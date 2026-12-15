@@ -1,255 +1,132 @@
 {
-  "MedOrbits JavaScript Module": {
+  "MedOrbits File Header": {
+    "prefix": "mo-header",
+    "body": [
+      "/**",
+      " * MedOrbits Global",
+      " * File: ${1:path/to/file.js}",
+      " * Module: ${2:MODULE_NAME}",
+      " * Version: ${3:1.0.0}",
+      " * Purpose: ${4:Module description}",
+      " */",
+      "",
+      "$0"
+    ],
+    "description": "Standard MedOrbits JavaScript documentation header"
+  },
+  "MedOrbits ES Module": {
     "prefix": "mo-module",
-    "description": "Standard ES module structure",
     "body": [
       "/**",
-      " * MedOrbits | ${1:Module Name}",
-      " * File: ${2:assets/js/module.js}",
-      " * Purpose: ${3:Module description}",
-      " * Version: 1.0.0",
+      " * ${1:Module description}",
       " */",
       "",
-      "import { ${4:dependency} } from '${5:./dependency.js}';",
-      "",
-      "const MODULE_NAME = '${6:module-name}';",
-      "",
-      "export function ${7:initializeModule}() {",
-      "  $0",
-      "}",
-      ""
-    ]
-  },
-
-  "MedOrbits Strict Function": {
-    "prefix": "mo-function",
-    "description": "Documented reusable JavaScript function",
-    "body": [
-      "/**",
-      " * ${1:Describe function purpose}.",
-      " * @param {${2:string}} ${3:value} - ${4:Parameter description}.",
-      " * @returns {${5:boolean}} ${6:Return description}.",
-      " */",
-      "export function ${7:functionName}(${3:value}) {",
-      "  ${8:// Implementation}",
-      "  $0",
-      "}",
-      ""
-    ]
-  },
-
-  "MedOrbits Async Function": {
-    "prefix": "mo-async",
-    "description": "Async function with structured error handling",
-    "body": [
-      "export async function ${1:functionName}(${2:options} = {}) {",
-      "  try {",
-      "    $0",
-      "  } catch (error) {",
-      "    console.error('[MedOrbits:${1:functionName}]', error);",
-      "    throw error;",
+      "const ${2:moduleName} = {",
+      "  initialize() {",
+      "    // Initialize module",
       "  }",
-      "}",
-      ""
-    ]
-  },
-
-  "MedOrbits Arrow Function": {
-    "prefix": "mo-arrow",
-    "description": "Reusable arrow function",
-    "body": [
-      "const ${1:functionName} = (${2:input}) => {",
-      "  $0",
       "};",
-      ""
-    ]
+      "",
+      "export default ${2:moduleName};"
+    ],
+    "description": "Reusable ES module structure"
   },
-
-  "MedOrbits Constants": {
-    "prefix": "mo-constants",
-    "description": "Centralized immutable module constants",
+  "MedOrbits Strict Configuration": {
+    "prefix": "mo-config",
     "body": [
       "export const ${1:APP_CONFIG} = Object.freeze({",
       "  name: 'MedOrbits',",
-      "  version: '3.0.0',",
-      "  environment: import.meta.env?.MODE ?? 'production',",
-      "  $2",
-      "});",
-      ""
-    ]
-  },
-
-  "MedOrbits DOM Ready": {
-    "prefix": "mo-dom",
-    "description": "Initialize functionality after DOM parsing",
-    "body": [
-      "document.addEventListener('DOMContentLoaded', () => {",
-      "  $0",
-      "});",
-      ""
-    ]
-  },
-
-  "MedOrbits Safe DOM Selector": {
-    "prefix": "mo-query",
-    "description": "Reusable DOM selector with null safety",
-    "body": [
-      "const ${1:element} = document.querySelector('${2:.selector}');",
-      "",
-      "if (!${1:element}) {",
-      "  throw new Error('Required DOM element not found: ${2:.selector}');",
-      "}",
-      "$0"
-    ]
-  },
-
-  "MedOrbits Event Listener": {
-    "prefix": "mo-event",
-    "description": "Safe event listener with optional abort signal",
-    "body": [
-      "${1:element}.addEventListener('${2:click}', (event) => {",
-      "  $0",
-      "}, {",
-      "  signal: ${3:controller.signal}",
+      "  environment: import.meta.env?.MODE ?? 'development',",
+      "  apiBaseUrl: import.meta.env?.VITE_API_BASE_URL ?? '/api',",
+      "  requestTimeout: 15000,",
+      "  defaultLanguage: 'en'",
       "});"
-    ]
+    ],
+    "description": "Centralized frontend configuration"
   },
-
   "MedOrbits API Client": {
     "prefix": "mo-api",
-    "description": "Secure reusable fetch API client",
     "body": [
-      "export async function apiRequest(path, {",
-      "  method = 'GET',",
-      "  body,",
-      "  headers = {},",
-      "  signal",
-      "} = {}) {",
-      "  const url = new URL(path, window.location.origin);",
-      "",
-      "  if (url.origin !== window.location.origin) {",
-      "    throw new Error('External API origin is not permitted.');",
-      "  }",
-      "",
-      "  const response = await fetch(url, {",
-      "    method,",
-      "    credentials: 'same-origin',",
-      "    redirect: 'error',",
-      "    signal,",
-      "    headers: {",
-      "      Accept: 'application/json',",
-      "      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),",
-      "      ...headers",
-      "    },",
-      "    ...(body !== undefined ? { body: JSON.stringify(body) } : {})",
-      "  });",
-      "",
-      "  if (!response.ok) {",
-      "    throw new Error(`API request failed: ${response.status}`);",
-      "  }",
-      "",
-      "  if (response.status === 204) return null;",
-      "",
-      "  return response.json();",
-      "}",
-      ""
-    ]
-  },
-
-  "MedOrbits API Error": {
-    "prefix": "mo-api-error",
-    "description": "Structured API error class",
-    "body": [
-      "export class ApiError extends Error {",
-      "  constructor(message, { status = 500, code = 'API_ERROR', details } = {}) {",
-      "    super(message);",
-      "    this.name = 'ApiError';",
-      "    this.status = status;",
-      "    this.code = code;",
-      "    this.details = details;",
-      "  }",
-      "}",
-      ""
-    ]
-  },
-
-  "MedOrbits Input Validation": {
-    "prefix": "mo-validate",
-    "description": "Reusable input validation function",
-    "body": [
-      "export function validateInput(value, {",
-      "  required = false,",
-      "  minLength = 0,",
-      "  maxLength = 500,",
-      "  pattern",
-      "} = {}) {",
-      "  if (typeof value !== 'string') return false;",
-      "",
-      "  const normalized = value.trim();",
-      "",
-      "  if (required && !normalized) return false;",
-      "  if (normalized.length < minLength) return false;",
-      "  if (normalized.length > maxLength) return false;",
-      "  if (pattern && !pattern.test(normalized)) return false;",
-      "",
-      "  return true;",
-      "}",
-      ""
-    ]
-  },
-
-  "MedOrbits Email Validation": {
-    "prefix": "mo-email",
-    "description": "Basic email format validation",
-    "body": [
-      "export function isValidEmail(email) {",
-      "  if (typeof email !== 'string' || email.length > 254) return false;",
-      "",
-      "  return /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim());",
-      "}",
-      ""
-    ]
-  },
-
-  "MedOrbits Form Handler": {
-    "prefix": "mo-form",
-    "description": "Accessible asynchronous form submission",
-    "body": [
-      "const form = document.querySelector('${1:form}');",
-      "",
-      "form?.addEventListener('submit', async (event) => {",
-      "  event.preventDefault();",
-      "",
-      "  if (!form.reportValidity()) return;",
-      "",
-      "  const submitButton = form.querySelector('[type=\"submit\"]');",
-      "  if (submitButton) submitButton.disabled = true;",
+      "export async function apiRequest(endpoint, options = {}) {",
+      "  const controller = new AbortController();",
+      "  const timeout = setTimeout(() => controller.abort(), 15000);",
       "",
       "  try {",
-      "    const formData = new FormData(form);",
-      "    const result = await ${2:submitForm}(formData);",
-      "    $0",
-      "    return result;",
-      "  } catch (error) {",
-      "    console.error('[MedOrbits:Form]', error);",
-      "    throw error;",
+      "    const response = await fetch(`${1:API_BASE_URL}${endpoint}`, {",
+      "      ...options,",
+      "      signal: controller.signal,",
+      "      headers: {",
+      "        Accept: 'application/json',",
+      "        ...(options.body ? { 'Content-Type': 'application/json' } : {}),",
+      "        ...options.headers",
+      "      }",
+      "    });",
+      "",
+      "    const data = await response.json().catch(() => null);",
+      "",
+      "    if (!response.ok) {",
+      "      throw new Error(data?.message || `Request failed: ${response.status}`);",
+      "    }",
+      "",
+      "    return data;",
       "  } finally {",
-      "    if (submitButton) submitButton.disabled = false;",
+      "    clearTimeout(timeout);",
       "  }",
-      "});"
-    ]
+      "}"
+    ],
+    "description": "Fetch API client with timeout and error handling"
   },
-
-  "MedOrbits JSON Fetch": {
-    "prefix": "mo-json",
-    "description": "Fetch and validate JSON resource",
+  "MedOrbits GET Request": {
+    "prefix": "mo-get",
     "body": [
-      "export async function loadJSON(path, { signal } = {}) {",
-      "  const response = await fetch(path, {",
-      "    headers: { Accept: 'application/json' },",
-      "    credentials: 'same-origin',",
-      "    redirect: 'error',",
-      "    signal",
+      "const ${1:data} = await apiRequest('${2:/resource}', {",
+      "  method: 'GET'",
+      "});"
+    ],
+    "description": "Standard GET request"
+  },
+  "MedOrbits POST Request": {
+    "prefix": "mo-post",
+    "body": [
+      "const ${1:result} = await apiRequest('${2:/resource}', {",
+      "  method: 'POST',",
+      "  body: JSON.stringify(${3:payload})",
+      "});"
+    ],
+    "description": "Standard POST request"
+  },
+  "MedOrbits Error Handler": {
+    "prefix": "mo-error",
+    "body": [
+      "try {",
+      "  $1",
+      "} catch (error) {",
+      "  console.error('[MedOrbits] ${2:Operation failed}:', error);",
+      "  ${3:throw error;}",
+      "}"
+    ],
+    "description": "Standard error handling"
+  },
+  "MedOrbits Async Function": {
+    "prefix": "mo-async",
+    "body": [
+      "export async function ${1:functionName}(${2:params}) {",
+      "  try {",
+      "    $3",
+      "  } catch (error) {",
+      "    console.error('[MedOrbits] ${1:functionName} failed:', error);",
+      "    throw error;",
+      "  }",
+      "}"
+    ],
+    "description": "Reusable asynchronous function"
+  },
+  "MedOrbits JSON Data Loader": {
+    "prefix": "mo-json",
+    "body": [
+      "export async function loadJSON(url) {",
+      "  const response = await fetch(url, {",
+      "    headers: { Accept: 'application/json' }",
       "  });",
       "",
       "  if (!response.ok) {",
@@ -257,430 +134,291 @@
       "  }",
       "",
       "  return response.json();",
-      "}",
-      ""
-    ]
+      "}"
+    ],
+    "description": "Load JSON-based college and admission data"
   },
-
-  "MedOrbits Local Storage": {
-    "prefix": "mo-storage",
-    "description": "Safe browser storage helper",
+  "MedOrbits Admission Data": {
+    "prefix": "mo-admission-data",
     "body": [
-      "export const storage = {",
-      "  get(key) {",
-      "    try {",
-      "      const value = localStorage.getItem(key);",
-      "      return value === null ? null : JSON.parse(value);",
-      "    } catch {",
-      "      return null;",
-      "    }",
-      "  },",
+      "export async function getAdmissionData() {",
+      "  return loadJSON('${1:/data/education/medical/ug/neet-ug/2026-27/counselling.json}');",
+      "}"
+    ],
+    "description": "Load NEET UG admission data"
+  },
+  "MedOrbits Form Validation": {
+    "prefix": "mo-validate",
+    "body": [
+      "export function validateForm(formData) {",
+      "  const errors = {};",
       "",
-      "  set(key, value) {",
-      "    try {",
-      "      localStorage.setItem(key, JSON.stringify(value));",
-      "      return true;",
-      "    } catch {",
-      "      return false;",
-      "    }",
-      "  },",
-      "",
-      "  remove(key) {",
-      "    localStorage.removeItem(key);",
+      "  if (!formData.fullName?.trim()) {",
+      "    errors.fullName = 'Full name is required';",
       "  }",
-      "};",
-      ""
-    ]
-  },
-
-  "MedOrbits Debounce": {
-    "prefix": "mo-debounce",
-    "description": "Debounce frequently triggered operations",
-    "body": [
-      "export function debounce(callback, delay = 300) {",
-      "  let timeoutId;",
       "",
-      "  return (...args) => {",
-      "    clearTimeout(timeoutId);",
-      "    timeoutId = setTimeout(() => callback(...args), delay);",
-      "  };",
-      "}",
-      ""
-    ]
-  },
-
-  "MedOrbits Throttle": {
-    "prefix": "mo-throttle",
-    "description": "Limit repeated function execution",
-    "body": [
-      "export function throttle(callback, delay = 300) {",
-      "  let lastExecution = 0;",
+      "  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(formData.email || '')) {",
+      "    errors.email = 'Enter a valid email address';",
+      "  }",
       "",
-      "  return (...args) => {",
-      "    const now = Date.now();",
-      "    if (now - lastExecution < delay) return;",
-      "    lastExecution = now;",
-      "    return callback(...args);",
-      "  };",
-      "}",
-      ""
-    ]
-  },
-
-  "MedOrbits Abort Controller": {
-    "prefix": "mo-abort",
-    "description": "Cancel asynchronous operations",
-    "body": [
-      "const controller = new AbortController();",
+      "  if (!formData.phone?.trim()) {",
+      "    errors.phone = 'Phone number is required';",
+      "  }",
       "",
-      "try {",
-      "  const result = await ${1:apiRequest}('${2:/api/resource}', {",
-      "    signal: controller.signal",
+      "  return { valid: Object.keys(errors).length === 0, errors };",
+      "}"
+    ],
+    "description": "Reusable client-side form validation"
+  },
+  "MedOrbits Form Submission": {
+    "prefix": "mo-form-submit",
+    "body": [
+      "export async function submitApplication(form) {",
+      "  const formData = new FormData(form);",
+      "  const payload = Object.fromEntries(formData.entries());",
+      "",
+      "  const validation = validateForm(payload);",
+      "",
+      "  if (!validation.valid) {",
+      "    return { success: false, errors: validation.errors };",
+      "  }",
+      "",
+      "  const result = await apiRequest('/applications', {",
+      "    method: 'POST',",
+      "    body: JSON.stringify(payload)",
       "  });",
-      "  $0",
-      "} catch (error) {",
-      "  if (error.name === 'AbortError') {",
-      "    console.info('Operation cancelled.');",
-      "  } else {",
-      "    throw error;",
-      "  }",
-      "}",
       "",
-      "// Cancel when appropriate:",
-      "// controller.abort();"
-    ]
+      "  return { success: true, data: result };",
+      "}"
+    ],
+    "description": "Student application submission workflow"
   },
-
-  "MedOrbits Structured Logger": {
-    "prefix": "mo-logger",
-    "description": "Environment-aware structured logger",
+  "MedOrbits Authentication Service": {
+    "prefix": "mo-auth",
     "body": [
-      "export const logger = {",
-      "  info(message, context = {}) {",
-      "    console.info('[MedOrbits]', message, context);",
-      "  },",
-      "",
-      "  warn(message, context = {}) {",
-      "    console.warn('[MedOrbits]', message, context);",
-      "  },",
-      "",
-      "  error(message, error, context = {}) {",
-      "    console.error('[MedOrbits]', message, {",
-      "      ...context,",
-      "      errorName: error?.name",
+      "export const authService = {",
+      "  async login(credentials) {",
+      "    return apiRequest('/auth/login', {",
+      "      method: 'POST',",
+      "      body: JSON.stringify(credentials)",
       "    });",
+      "  },",
+      "",
+      "  async logout() {",
+      "    return apiRequest('/auth/logout', { method: 'POST' });",
+      "  },",
+      "",
+      "  async getCurrentUser() {",
+      "    return apiRequest('/auth/me');",
       "  }",
-      "};",
-      ""
-    ]
+      "};"
+    ],
+    "description": "Authentication API service"
   },
-
-  "MedOrbits Error Boundary": {
-    "prefix": "mo-error-handler",
-    "description": "Reusable asynchronous error handling",
-    "body": [
-      "export async function withErrorHandling(operation, fallback) {",
-      "  try {",
-      "    return await operation();",
-      "  } catch (error) {",
-      "    console.error('[MedOrbits]', error);",
-      "    if (fallback) return fallback(error);",
-      "    throw error;",
-      "  }",
-      "}",
-      ""
-    ]
-  },
-
-  "MedOrbits Event Delegation": {
-    "prefix": "mo-delegate",
-    "description": "Efficient delegated DOM event handling",
-    "body": [
-      "document.addEventListener('${1:click}', (event) => {",
-      "  const target = event.target;",
-      "  if (!(target instanceof Element)) return;",
-      "",
-      "  const element = target.closest('${2:[data-action]}');",
-      "  if (!element) return;",
-      "",
-      "  $0",
-      "});"
-    ]
-  },
-
-  "MedOrbits Safe HTML Rendering": {
-    "prefix": "mo-safe-html",
-    "description": "Render untrusted text without HTML injection",
-    "body": [
-      "export function renderText(container, value) {",
-      "  if (!(container instanceof Element)) {",
-      "    throw new TypeError('A valid DOM element is required.');",
-      "  }",
-      "",
-      "  container.textContent = String(value ?? '');",
-      "}",
-      ""
-    ]
-  },
-
-  "MedOrbits Create Element": {
-    "prefix": "mo-create",
-    "description": "Create DOM elements safely",
-    "body": [
-      "export function createElement(tagName, {",
-      "  className = '',",
-      "  text = ''",
-      "} = {}) {",
-      "  const element = document.createElement(tagName);",
-      "  if (className) element.className = className;",
-      "  element.textContent = text;",
-      "  return element;",
-      "}",
-      ""
-    ]
-  },
-
-  "MedOrbits Intersection Observer": {
-    "prefix": "mo-observer",
-    "description": "Observe element visibility efficiently",
-    "body": [
-      "const observer = new IntersectionObserver((entries, observer) => {",
-      "  for (const entry of entries) {",
-      "    if (!entry.isIntersecting) continue;",
-      "",
-      "    $0",
-      "    observer.unobserve(entry.target);",
-      "  }",
-      "}, {",
-      "  root: null,",
-      "  threshold: 0.15",
-      "});",
-      "",
-      "observer.observe(${1:element});"
-    ]
-  },
-
-  "MedOrbits URL Parameters": {
-    "prefix": "mo-url",
-    "description": "Safe URL query parameter handling",
-    "body": [
-      "const url = new URL(window.location.href);",
-      "const ${1:parameter} = url.searchParams.get('${2:key}');",
-      "$0"
-    ]
-  },
-
-  "MedOrbits Date Formatter": {
-    "prefix": "mo-date",
-    "description": "Locale-aware date formatting",
-    "body": [
-      "export function formatDate(value, locale = 'en-IN') {",
-      "  const date = new Date(value);",
-      "",
-      "  if (Number.isNaN(date.getTime())) return 'Invalid date';",
-      "",
-      "  return new Intl.DateTimeFormat(locale, {",
-      "    day: '2-digit',",
-      "    month: 'short',",
-      "    year: 'numeric'",
-      "  }).format(date);",
-      "}",
-      ""
-    ]
-  },
-
-  "MedOrbits Currency Formatter": {
-    "prefix": "mo-currency",
-    "description": "Indian Rupee currency formatter",
-    "body": [
-      "export function formatCurrency(value, locale = 'en-IN') {",
-      "  const amount = Number(value);",
-      "  if (!Number.isFinite(amount)) return '--';",
-      "",
-      "  return new Intl.NumberFormat(locale, {",
-      "    style: 'currency',",
-      "    currency: 'INR',",
-      "    maximumFractionDigits: 2",
-      "  }).format(amount);",
-      "}",
-      ""
-    ]
-  },
-
   "MedOrbits Internationalization": {
     "prefix": "mo-i18n",
-    "description": "Lightweight translation helper",
     "body": [
-      "export function translate(dictionary, key, fallback = key) {",
-      "  return key.split('.').reduce((value, segment) => {",
-      "    return value && typeof value === 'object' ? value[segment] : undefined;",
-      "  }, dictionary) ?? fallback;",
-      "}",
-      ""
-    ]
-  },
-
-  "MedOrbits Fetch With Timeout": {
-    "prefix": "mo-timeout-fetch",
-    "description": "Fetch request with bounded timeout",
-    "body": [
-      "export async function fetchWithTimeout(url, options = {}, timeout = 10000) {",
-      "  const controller = new AbortController();",
-      "  const timeoutId = setTimeout(() => controller.abort(), timeout);",
+      "export async function loadTranslations(language = 'en') {",
+      "  const supportedLanguages = [",
+      "    'en', 'hi', 'bn', 'as', 'ne', 'mr', 'gu', 'pa',",
+      "    'ur', 'or', 'ps', 'fa', 'fr', 'de', 'es', 'zh',",
+      "    'ar', 'ru', 'ka', 'kk', 'uz', 'ky'",
+      "  ];",
       "",
-      "  try {",
-      "    return await fetch(url, {",
-      "      ...options,",
-      "      signal: controller.signal",
-      "    });",
-      "  } finally {",
-      "    clearTimeout(timeoutId);",
-      "  }",
-      "}",
-      ""
-    ]
-  },
-
-  "MedOrbits Promise All Settled": {
-    "prefix": "mo-settled",
-    "description": "Execute independent asynchronous operations",
-    "body": [
-      "const results = await Promise.allSettled([",
-      "  ${1:operationOne}(),",
-      "  ${2:operationTwo}(),",
-      "  ${3:operationThree}()",
-      "]);",
+      "  const selectedLanguage = supportedLanguages.includes(language)",
+      "    ? language",
+      "    : 'en';",
       "",
-      "for (const result of results) {",
-      "  if (result.status === 'fulfilled') {",
-      "    $0",
-      "  } else {",
-      "    console.error('Operation failed:', result.reason);",
+      "  const response = await fetch(`/assets/locales/${selectedLanguage}.json`);",
+      "",
+      "  if (!response.ok) {",
+      "    throw new Error('Translation file unavailable');",
       "  }",
+      "",
+      "  return response.json();",
       "}"
-    ]
+    ],
+    "description": "Multilingual translation loader"
   },
-
-  "MedOrbits Class": {
-    "prefix": "mo-class",
-    "description": "Reusable ES module class",
+  "MedOrbits DOM Ready": {
+    "prefix": "mo-dom",
     "body": [
-      "export class ${1:ServiceName} {",
-      "  constructor(options = {}) {",
-      "    this.options = options;",
+      "document.addEventListener('DOMContentLoaded', () => {",
+      "  $0",
+      "});"
+    ],
+    "description": "DOM initialization"
+  },
+  "MedOrbits Event Listener": {
+    "prefix": "mo-event",
+    "body": [
+      "document.querySelector('${1:.selector}')?.addEventListener('${2:click}', (event) => {",
+      "  $0",
+      "});"
+    ],
+    "description": "Safe DOM event listener"
+  },
+  "MedOrbits Debounce": {
+    "prefix": "mo-debounce",
+    "body": [
+      "export function debounce(callback, delay = 300) {",
+      "  let timer;",
+      "",
+      "  return (...args) => {",
+      "    clearTimeout(timer);",
+      "    timer = setTimeout(() => callback(...args), delay);",
+      "  };",
+      "}"
+    ],
+    "description": "Debounce search and input events"
+  },
+  "MedOrbits Search": {
+    "prefix": "mo-search",
+    "body": [
+      "export function searchItems(items, query, fields = ['name']) {",
+      "  const normalizedQuery = query.trim().toLowerCase();",
+      "",
+      "  if (!normalizedQuery) return items;",
+      "",
+      "  return items.filter(item =>",
+      "    fields.some(field =>",
+      "      String(item[field] ?? '')",
+      "        .toLowerCase()",
+      "        .includes(normalizedQuery)",
+      "    )",
+      "  );",
+      "}"
+    ],
+    "description": "Reusable college and course search"
+  },
+  "MedOrbits Pagination": {
+    "prefix": "mo-pagination",
+    "body": [
+      "export function paginate(items, page = 1, pageSize = 10) {",
+      "  const safePage = Math.max(1, Math.floor(page));",
+      "  const safePageSize = Math.max(1, Math.floor(pageSize));",
+      "  const totalItems = items.length;",
+      "  const totalPages = Math.ceil(totalItems / safePageSize);",
+      "  const start = (safePage - 1) * safePageSize;",
+      "",
+      "  return {",
+      "    data: items.slice(start, start + safePageSize),",
+      "    page: safePage,",
+      "    pageSize: safePageSize,",
+      "    totalItems,",
+      "    totalPages",
+      "  };",
+      "}"
+    ],
+    "description": "Reusable pagination utility"
+  },
+  "MedOrbits Safe HTML Rendering": {
+    "prefix": "mo-safe-html",
+    "body": [
+      "export function setSafeText(element, value) {",
+      "  if (!(element instanceof HTMLElement)) {",
+      "    throw new TypeError('A valid HTML element is required');",
       "  }",
       "",
-      "  async initialize() {",
-      "    $0",
+      "  element.textContent = String(value ?? '');",
+      "}"
+    ],
+    "description": "Safe text rendering without HTML injection"
+  },
+  "MedOrbits API Response": {
+    "prefix": "mo-response",
+    "body": [
+      "export function successResponse(data, message = 'Success') {",
+      "  return {",
+      "    success: true,",
+      "    message,",
+      "    data,",
+      "    timestamp: new Date().toISOString()",
+      "  };",
+      "}"
+    ],
+    "description": "Standard API success response"
+  },
+  "MedOrbits Express Error Middleware": {
+    "prefix": "mo-express-error",
+    "body": [
+      "export function errorMiddleware(error, req, res, next) {",
+      "  if (res.headersSent) {",
+      "    return next(error);",
       "  }",
-      "}",
-      ""
-    ]
+      "",
+      "  const status = Number.isInteger(error.statusCode)",
+      "    ? error.statusCode",
+      "    : 500;",
+      "",
+      "  res.status(status).json({",
+      "    success: false,",
+      "    message: status >= 500 ? 'Internal server error' : error.message,",
+      "    timestamp: new Date().toISOString()",
+      "  });",
+      "}"
+    ],
+    "description": "Express centralized error middleware"
   },
-
-  "MedOrbits Test": {
-    "prefix": "mo-test",
-    "description": "Vitest unit test structure",
-    "body": [
-      "import { describe, it, expect } from 'vitest';",
-      "import { ${1:functionName} } from '${2:../src/module.js}';",
-      "",
-      "describe('${3:Module}', () => {",
-      "  it('${4:should behave correctly}', () => {",
-      "    const result = ${1:functionName}(${5:input});",
-      "    expect(result).toBe(${6:expected});",
-      "  });",
-      "});",
-      ""
-    ]
-  },
-
-  "MedOrbits Test Setup": {
-    "prefix": "mo-test-setup",
-    "description": "Vitest test lifecycle setup",
-    "body": [
-      "import { beforeEach, afterEach, describe, it, expect } from 'vitest';",
-      "",
-      "describe('${1:Feature}', () => {",
-      "  beforeEach(() => {",
-      "    $2",
-      "  });",
-      "",
-      "  afterEach(() => {",
-      "    $3",
-      "  });",
-      "",
-      "  it('${4:should work correctly}', () => {",
-      "    $0",
-      "  });",
-      "});",
-      ""
-    ]
-  },
-
-  "MedOrbits Environment Check": {
+  "MedOrbits Environment Validation": {
     "prefix": "mo-env",
-    "description": "Validate required runtime environment variables",
     "body": [
-      "export function requireEnvironmentVariable(name) {",
-      "  const value = process.env[name];",
+      "export function validateEnvironment(env = process.env) {",
+      "  const required = [${1:'DATABASE_URL', 'SESSION_SECRET'}];",
+      "  const missing = required.filter(key => !env[key]);",
       "",
-      "  if (!value || !value.trim()) {",
-      "    throw new Error(`Missing required environment variable: ${name}`);",
+      "  if (missing.length > 0) {",
+      "    throw new Error(`Missing environment variables: ${missing.join(', ')}`);",
       "  }",
       "",
-      "  return value;",
-      "}",
-      ""
-    ]
+      "  return true;",
+      "}"
+    ],
+    "description": "Required environment variable validation"
   },
-
-  "MedOrbits Retry Utility": {
-    "prefix": "mo-retry",
-    "description": "Bounded retry for idempotent operations",
+  "MedOrbits Structured Logger": {
+    "prefix": "mo-logger",
     "body": [
-      "export async function retry(operation, {",
-      "  attempts = 3,",
-      "  delay = 500",
-      "} = {}) {",
-      "  let lastError;",
-      "",
-      "  for (let attempt = 1; attempt <= attempts; attempt++) {",
-      "    try {",
-      "      return await operation();",
-      "    } catch (error) {",
-      "      lastError = error;",
-      "      if (attempt === attempts) break;",
-      "      await new Promise(resolve => setTimeout(resolve, delay * attempt));",
-      "    }",
+      "export const logger = {",
+      "  info(message, metadata = {}) {",
+      "    console.info(JSON.stringify({ level: 'info', message, timestamp: new Date().toISOString(), ...metadata }));",
+      "  },",
+      "  warn(message, metadata = {}) {",
+      "    console.warn(JSON.stringify({ level: 'warn', message, timestamp: new Date().toISOString(), ...metadata }));",
+      "  },",
+      "  error(message, metadata = {}) {",
+      "    console.error(JSON.stringify({ level: 'error', message, timestamp: new Date().toISOString(), ...metadata }));",
       "  }",
+      "};"
+    ],
+    "description": "Structured application logger"
+  },
+  "MedOrbits Health Check": {
+    "prefix": "mo-health",
+    "body": [
+      "app.get('/health', (req, res) => {",
+      "  res.status(200).json({",
+      "    status: 'healthy',",
+      "    service: 'MedOrbits',",
+      "    timestamp: new Date().toISOString()",
+      "  });",
+      "});"
+    ],
+    "description": "Basic application health endpoint"
+  },
+  "MedOrbits Unit Test": {
+    "prefix": "mo-test",
+    "body": [
+      "import { describe, it } from 'node:test';",
+      "import assert from 'node:assert/strict';",
       "",
-      "  throw lastError;",
-      "}",
-      ""
-    ]
-  },
-
-  "MedOrbits Export Default": {
-    "prefix": "mo-export",
-    "description": "Default module export",
-    "body": [
-      "export default ${1:moduleName};",
-      ""
-    ]
-  },
-
-  "MedOrbits Documentation Comment": {
-    "prefix": "mo-comment",
-    "description": "Structured JavaScript documentation comment",
-    "body": [
-      "/**",
-      " * ${1:Description}.",
-      " *",
-      " * @module ${2:module-name}",
-      " * @since ${3:1.0.0}",
-      " */",
-      "$0"
-    ]
+      "describe('${1:Module}', () => {",
+      "  it('${2:should behave correctly}', () => {",
+      "    const actual = ${3:example};",
+      "    assert.equal(actual, ${4:example});",
+      "  });",
+      "});"
+    ],
+    "description": "Native Node.js test template"
   }
 }

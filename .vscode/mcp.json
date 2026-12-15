@@ -1,16 +1,56 @@
 {
-  "$schema": "https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/workbench/contrib/mcp/common/mcpServer.schema.json",
-  "servers": {},
-  "inputs": [],
-  "sandbox": {
-    "filesystem": {
-      "allowWrite": [],
-      "denyRead": [],
-      "denyWrite": []
+  "$schema": "https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/workbench/contrib/mcp/common/mcp.schema.json",
+  "servers": {
+    "medorbits-filesystem": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem",
+        "${workspaceFolder}"
+      ]
     },
-    "network": {
-      "allowedDomains": [],
-      "deniedDomains": []
+    "medorbits-github": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-github"
+      ],
+      "env": {
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "${input:github-token}"
+      }
+    },
+    "medorbits-memory": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-memory"
+      ]
+    },
+    "medorbits-postgres": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-postgres",
+        "${input:postgres-connection-string}"
+      ]
     }
-  }
+  },
+  "inputs": [
+    {
+      "id": "github-token",
+      "type": "promptString",
+      "description": "GitHub Personal Access Token",
+      "password": true
+    },
+    {
+      "id": "postgres-connection-string",
+      "type": "promptString",
+      "description": "MedOrbits PostgreSQL connection string",
+      "password": true
+    }
+  ]
 }

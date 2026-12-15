@@ -1,651 +1,942 @@
 {
-  "MedOrbits TypeScript Header": {
+  "MedOrbits TypeScript File Header": {
     "prefix": "mo-ts-header",
-    "description": "Standard MedOrbits TypeScript file header",
     "body": [
       "/**",
-      " * MedOrbits | ${1:Module Name}",
-      " * File: ${2:src/module/file.ts}",
-      " * Version: ${3:1.0.0}",
-      " * Purpose: ${4:Describe module responsibility.}",
+      " * MedOrbits Global",
+      " * File: ${TM_FILEPATH}",
+      " * Version: 1.0.0",
+      " * Purpose: ${1:Describe module purpose}",
       " * Runtime: Node.js >=22",
+      " * TypeScript: Strict mode",
       " */",
       "",
       "export {};",
-      "",
-      "$0"
-    ]
+      ""
+    ],
+    "description": "Standard MedOrbits TypeScript module header"
   },
-
-  "MedOrbits Interface": {
-    "prefix": "mo-ts-interface",
-    "description": "Typed application interface",
+  "Strict TypeScript Configuration": {
+    "prefix": "mo-ts-config",
     "body": [
-      "export interface ${1:Application} {",
+      "export const ${1:CONFIG_NAME} = {",
+      "  environment: process.env.NODE_ENV ?? \"development\",",
+      "  isProduction: process.env.NODE_ENV === \"production\",",
+      "  isDevelopment: process.env.NODE_ENV !== \"production\"",
+      "} as const;"
+    ],
+    "description": "Immutable typed configuration object"
+  },
+  "Typed Interface": {
+    "prefix": "mo-ts-interface",
+    "body": [
+      "export interface ${1:Entity} {",
       "  id: string;",
-      "  name: string;",
-      "  status: ${2:ApplicationStatus};",
       "  createdAt: Date;",
       "  updatedAt: Date;",
+      "  ${2:property}: ${3:string};",
       "}"
-    ]
+    ],
+    "description": "Domain interface template"
   },
-
-  "MedOrbits Type Alias": {
+  "Typed Type Alias": {
     "prefix": "mo-ts-type",
-    "description": "Reusable TypeScript type alias",
     "body": [
-      "export type ${1:ApplicationType} = {",
+      "export type ${1:EntityType} = {",
       "  id: string;",
-      "  name: string;",
-      "  status: ${2:ApplicationStatus};",
+      "  ${2:property}: ${3:string};",
       "};"
-    ]
+    ],
+    "description": "Reusable TypeScript type alias"
   },
-
-  "MedOrbits Enum": {
+  "String Union Status": {
+    "prefix": "mo-ts-status",
+    "body": [
+      "export type ${1:WorkflowStatus} =",
+      "  | \"${2:draft}\"",
+      "  | \"submitted\"",
+      "  | \"under_review\"",
+      "  | \"approved\"",
+      "  | \"rejected\"",
+      "  | \"cancelled\";"
+    ],
+    "description": "Explicit workflow status union"
+  },
+  "String Enum": {
     "prefix": "mo-ts-enum",
-    "description": "Application status enum",
     "body": [
-      "export enum ${1:ApplicationStatus} {",
-      "  PENDING = 'pending',",
-      "  SUBMITTED = 'submitted',",
-      "  UNDER_REVIEW = 'under_review',",
-      "  APPROVED = 'approved',",
-      "  REJECTED = 'rejected',",
-      "  CANCELLED = 'cancelled'",
+      "export enum ${1:WorkflowStatus} {",
+      "  DRAFT = \"draft\",",
+      "  SUBMITTED = \"submitted\",",
+      "  UNDER_REVIEW = \"under_review\",",
+      "  APPROVED = \"approved\",",
+      "  REJECTED = \"rejected\",",
+      "  CANCELLED = \"cancelled\"",
       "}"
-    ]
+    ],
+    "description": "String enum for stable domain values"
   },
-
-  "MedOrbits Union Type": {
-    "prefix": "mo-ts-union",
-    "description": "Discriminated union type",
-    "body": [
-      "export type ${1:ApiResult}<T> =",
-      "  | { success: true; data: T }",
-      "  | { success: false; error: { code: string; message: string } };"
-    ]
-  },
-
-  "MedOrbits Generic Function": {
-    "prefix": "mo-ts-generic",
-    "description": "Generic typed function",
-    "body": [
-      "export function ${1:identity}<T>(${2:value}: T): T {",
-      "  return ${2:value};",
-      "}"
-    ]
-  },
-
-  "MedOrbits Generic Repository": {
-    "prefix": "mo-ts-repository",
-    "description": "Generic repository interface",
-    "body": [
-      "export interface Repository<T, ID = string> {",
-      "  findById(id: ID): Promise<T | null>;",
-      "  findAll(): Promise<T[]>;",
-      "  create(data: Omit<T, 'id'>): Promise<T>;",
-      "  update(id: ID, data: Partial<T>): Promise<T | null>;",
-      "  delete(id: ID): Promise<boolean>;",
-      "}"
-    ]
-  },
-
-  "MedOrbits Utility Types": {
-    "prefix": "mo-ts-utility",
-    "description": "Common TypeScript utility types",
-    "body": [
-      "export type ${1:CreateApplication} = Omit<${2:Application}, 'id' | 'createdAt' | 'updatedAt'>;",
-      "",
-      "export type ${3:UpdateApplication} = Partial<${2:Application}>;",
-      "",
-      "export type ${4:ApplicationSummary} = Pick<${2:Application}, 'id' | 'name' | 'status'>;"
-    ]
-  },
-
-  "MedOrbits Constants": {
-    "prefix": "mo-ts-constants",
-    "description": "Immutable typed constants",
-    "body": [
-      "export const ${1:APPLICATION_CONFIG} = {",
-      "  name: 'MedOrbits',",
-      "  version: '${2:3.0.0}',",
-      "  defaultPageSize: 20,",
-      "  maximumPageSize: 100",
-      "} as const;"
-    ]
-  },
-
-  "MedOrbits Express Controller": {
-    "prefix": "mo-ts-controller",
-    "description": "Express TypeScript controller",
-    "body": [
-      "import type { Request, Response, NextFunction } from 'express';",
-      "",
-      "export async function ${1:handlerName}(",
-      "  req: Request,",
-      "  res: Response,",
-      "  next: NextFunction",
-      "): Promise<void> {",
-      "  try {",
-      "    const result = await ${2:serviceName}(req.params.id);",
-      "",
-      "    res.status(200).json({",
-      "      success: true,",
-      "      data: result",
-      "    });",
-      "  } catch (error) {",
-      "    next(error);",
-      "  }",
-      "}"
-    ]
-  },
-
-  "MedOrbits Express Router": {
-    "prefix": "mo-ts-route",
-    "description": "Typed Express router",
-    "body": [
-      "import { Router } from 'express';",
-      "import { ${1:handlerName} } from '${2:../controllers/controller.js}';",
-      "",
-      "const router = Router();",
-      "",
-      "router.get('${3:/}', ${1:handlerName});",
-      "",
-      "export default router;"
-    ]
-  },
-
-  "MedOrbits Express Middleware": {
-    "prefix": "mo-ts-middleware",
-    "description": "Typed Express middleware",
-    "body": [
-      "import type { Request, Response, NextFunction } from 'express';",
-      "",
-      "export function ${1:middlewareName}(",
-      "  req: Request,",
-      "  res: Response,",
-      "  next: NextFunction",
-      "): void {",
-      "  try {",
-      "    ${2:// Implement middleware logic.}",
-      "    next();",
-      "  } catch (error) {",
-      "    next(error);",
-      "  }",
-      "}"
-    ]
-  },
-
-  "MedOrbits Service": {
-    "prefix": "mo-ts-service",
-    "description": "Typed business logic service",
-    "body": [
-      "export async function ${1:serviceName}(",
-      "  ${2:input}: ${3:InputType}",
-      "): Promise<${4:OutputType}> {",
-      "  // Implement business logic.",
-      "  ${5:throw new Error('Not implemented');}",
-      "}"
-    ]
-  },
-
-  "MedOrbits API Response": {
+  "Generic API Response": {
     "prefix": "mo-ts-api-response",
-    "description": "Standard API response types",
     "body": [
-      "export interface ApiSuccess<T> {",
-      "  success: true;",
+      "export interface ApiResponse<T> {",
+      "  success: boolean;",
+      "  message: string;",
       "  data: T;",
-      "  meta?: {",
-      "    timestamp: string;",
-      "    requestId?: string;",
-      "  };",
-      "}",
-      "",
-      "export interface ApiFailure {",
+      "  timestamp: string;",
+      "  requestId?: string;",
+      "}"
+    ],
+    "description": "Generic API response contract"
+  },
+  "API Error Response": {
+    "prefix": "mo-ts-api-error",
+    "body": [
+      "export interface ApiErrorResponse {",
       "  success: false;",
       "  error: {",
       "    code: string;",
       "    message: string;",
       "    details?: unknown;",
       "  };",
+      "  timestamp: string;",
+      "  requestId?: string;",
+      "}"
+    ],
+    "description": "Standardized API error contract"
+  },
+  "Pagination Contract": {
+    "prefix": "mo-ts-pagination",
+    "body": [
+      "export interface PaginationParams {",
+      "  page: number;",
+      "  limit: number;",
+      "  sortBy?: string;",
+      "  sortOrder?: \"asc\" | \"desc\";",
       "}",
       "",
-      "export type ApiResponse<T> = ApiSuccess<T> | ApiFailure;"
-    ]
-  },
-
-  "MedOrbits Admission Model": {
-    "prefix": "mo-ts-admission",
-    "description": "Typed admission application model",
-    "body": [
-      "export interface AdmissionApplication {",
-      "  id: string;",
-      "  applicationNumber: string;",
-      "  applicantId: string;",
-      "  courseId: string;",
-      "  collegeId?: string;",
-      "  academicYear: string;",
-      "  status: ApplicationStatus;",
-      "  submittedAt?: Date;",
-      "  createdAt: Date;",
-      "  updatedAt: Date;",
-      "}",
-      "",
-      "export type ApplicationStatus =",
-      "  | 'pending'",
-      "  | 'submitted'",
-      "  | 'under_review'",
-      "  | 'approved'",
-      "  | 'rejected'",
-      "  | 'cancelled';"
-    ]
-  },
-
-  "MedOrbits College Model": {
-    "prefix": "mo-ts-college",
-    "description": "Medical college information model",
-    "body": [
-      "export interface College {",
-      "  id: string;",
-      "  name: string;",
-      "  institutionCode?: string;",
-      "  institutionType: 'government' | 'private' | 'deemed';",
-      "  state: string;",
-      "  city?: string;",
-      "  officialWebsite?: string;",
-      "  recognitionAuthority?: string;",
-      "  verificationStatus: 'pending' | 'verified' | 'rejected';",
-      "}"
-    ]
-  },
-
-  "MedOrbits Course Model": {
-    "prefix": "mo-ts-course",
-    "description": "Course catalogue interface",
-    "body": [
-      "export interface Course {",
-      "  id: string;",
-      "  code: string;",
-      "  name: string;",
-      "  category: string;",
-      "  durationMonths?: number;",
-      "  eligibility?: string;",
-      "  entranceExam?: string;",
-      "  isActive: boolean;",
-      "}"
-    ]
-  },
-
-  "MedOrbits Fee Model": {
-    "prefix": "mo-ts-fees",
-    "description": "Typed fee structure",
-    "body": [
-      "export interface FeeStructure {",
-      "  id: string;",
-      "  collegeId: string;",
-      "  courseId: string;",
-      "  academicYear: string;",
-      "  currency: 'INR';",
-      "  tuitionFee: number;",
-      "  hostelFee: number;",
-      "  otherFee: number;",
-      "  sourceUrl?: string;",
-      "  verifiedAt?: Date;",
-      "}"
-    ]
-  },
-
-  "MedOrbits Pydantic-Compatible Validation Schema": {
-    "prefix": "mo-ts-zod",
-    "description": "Zod request validation schema",
-    "body": [
-      "import { z } from 'zod';",
-      "",
-      "export const ${1:ApplicationSchema} = z.object({",
-      "  name: z.string().trim().min(1).max(150),",
-      "  email: z.string().trim().email().max(254),",
-      "  status: z.enum(['pending', 'submitted', 'approved', 'rejected'])",
-      "}).strict();",
-      "",
-      "export type ${2:ApplicationInput} = z.infer<typeof ${1:ApplicationSchema}>;"
-    ]
-  },
-
-  "MedOrbits Validation Middleware": {
-    "prefix": "mo-ts-validate",
-    "description": "Reusable Zod validation helper",
-    "body": [
-      "import type { Request, Response, NextFunction } from 'express';",
-      "import type { ZodType } from 'zod';",
-      "",
-      "export function validateBody<T>(schema: ZodType<T>) {",
-      "  return (req: Request, res: Response, next: NextFunction): void => {",
-      "    const result = schema.safeParse(req.body);",
-      "",
-      "    if (!result.success) {",
-      "      res.status(400).json({",
-      "        success: false,",
-      "        error: {",
-      "          code: 'VALIDATION_ERROR',",
-      "          message: 'Request validation failed.',",
-      "          details: result.error.issues",
-      "        }",
-      "      });",
-      "      return;",
-      "    }",
-      "",
-      "    res.locals.validatedBody = result.data;",
-      "    next();",
+      "export interface PaginatedResult<T> {",
+      "  items: T[];",
+      "  pagination: {",
+      "    page: number;",
+      "    limit: number;",
+      "    totalItems: number;",
+      "    totalPages: number;",
+      "    hasNextPage: boolean;",
+      "    hasPreviousPage: boolean;",
       "  };",
       "}"
-    ]
+    ],
+    "description": "Typed pagination request and response"
   },
-
-  "MedOrbits Error Class": {
-    "prefix": "mo-ts-error",
-    "description": "Typed application error",
-    "body": [
-      "export class AppError extends Error {",
-      "  constructor(",
-      "    message: string,",
-      "    public readonly statusCode = 500,",
-      "    public readonly code = 'INTERNAL_ERROR'",
-      "  ) {",
-      "    super(message);",
-      "    this.name = 'AppError';",
-      "    Error.captureStackTrace?.(this, this.constructor);",
-      "  }",
-      "}"
-    ]
-  },
-
-  "MedOrbits Result Type": {
+  "Result Type": {
     "prefix": "mo-ts-result",
-    "description": "Typed success and failure result",
     "body": [
       "export type Result<T, E = Error> =",
-      "  | { ok: true; value: T }",
-      "  | { ok: false; error: E };"
-    ]
+      "  | { success: true; data: T }",
+      "  | { success: false; error: E };"
+    ],
+    "description": "Discriminated union for operation results"
   },
-
-  "MedOrbits Async Handler": {
+  "Typed Error Class": {
+    "prefix": "mo-ts-error-class",
+    "body": [
+      "export class ${1:ApplicationError} extends Error {",
+      "  constructor(",
+      "    message: string,",
+      "    public readonly code: string,",
+      "    public readonly statusCode = 500,",
+      "    options?: ErrorOptions",
+      "  ) {",
+      "    super(message, options);",
+      "    this.name = new.target.name;",
+      "  }",
+      "}"
+    ],
+    "description": "Reusable application error with status and code"
+  },
+  "Typed Async Function": {
     "prefix": "mo-ts-async",
-    "description": "Typed asynchronous function",
     "body": [
       "export async function ${1:functionName}(",
       "  ${2:input}: ${3:InputType}",
       "): Promise<${4:OutputType}> {",
-      "  try {",
-      "    ${5:// Implement asynchronous operation.}",
-      "  } catch (error: unknown) {",
-      "    throw error;",
-      "  }",
+      "  ${5:throw new Error(\"Not implemented\");}",
       "}"
-    ]
+    ],
+    "description": "Explicitly typed asynchronous function"
   },
-
-  "MedOrbits Database Transaction": {
-    "prefix": "mo-ts-transaction",
-    "description": "Prisma transaction example",
+  "Typed Dependency Injection": {
+    "prefix": "mo-ts-dependency",
     "body": [
-      "const result = await prisma.$transaction(async (tx) => {",
-      "  const ${1:application} = await tx.${2:application}.create({",
-      "    data: ${3:input}",
-      "  });",
-      "",
-      "  return ${1:application};",
-      "});",
-      "",
-      "$0"
-    ]
-  },
-
-  "MedOrbits Prisma Model": {
-    "prefix": "mo-ts-prisma",
-    "description": "Prisma model starter",
-    "body": [
-      "model ${1:Application} {",
-      "  id        String   @id @default(uuid())",
-      "  name      String",
-      "  status    String   @default(\"pending\")",
-      "  createdAt DateTime @default(now())",
-      "  updatedAt DateTime @updatedAt",
-      "",
-      "  @@map(\"${2:applications}\")",
-      "}"
-    ]
-  },
-
-  "MedOrbits Logger": {
-    "prefix": "mo-ts-logger",
-    "description": "Structured application logging",
-    "body": [
-      "logger.${1:info}('${2:Operation completed}', {",
-      "  module: '${3:module-name}',",
-      "  operation: '${4:operation-name}',",
-      "  correlationId: ${5:correlationId}",
-      "});"
-    ]
-  },
-
-  "MedOrbits Environment Validation": {
-    "prefix": "mo-ts-env",
-    "description": "Typed environment variable validation",
-    "body": [
-      "const requiredVariables = [",
-      "  'DATABASE_URL',",
-      "  'SESSION_SECRET'",
-      "] as const;",
-      "",
-      "for (const variable of requiredVariables) {",
-      "  if (!process.env[variable]) {",
-      "    throw new Error(`Missing environment variable: ${variable}`);",
-      "  }",
+      "export interface ${1:ServiceDependencies} {",
+      "  ${2:repository}: ${3:Repository};",
       "}",
       "",
-      "$0"
-    ]
-  },
-
-  "MedOrbits Pagination": {
-    "prefix": "mo-ts-pagination",
-    "description": "Typed pagination interface",
-    "body": [
-      "export interface Pagination<T> {",
-      "  data: T[];",
-      "  page: number;",
-      "  limit: number;",
-      "  total: number;",
-      "  totalPages: number;",
-      "}",
+      "export function create${4:Service}(dependencies: ${1:ServiceDependencies}) {",
+      "  const { ${2:repository} } = dependencies;",
       "",
-      "export function createPagination<T>(",
-      "  data: T[],",
-      "  page: number,",
-      "  limit: number,",
-      "  total: number",
-      "): Pagination<T> {",
       "  return {",
-      "    data,",
-      "    page,",
-      "    limit,",
-      "    total,",
-      "    totalPages: Math.ceil(total / limit)",
+      "    async execute(input: ${5:InputType}): Promise<${6:OutputType}> {",
+      "      ${7:throw new Error(\"Not implemented\");}",
+      "    }",
       "  };",
       "}"
-    ]
+    ],
+    "description": "Dependency-injected service factory"
   },
-
-  "MedOrbits Type Guard": {
-    "prefix": "mo-ts-guard",
-    "description": "Reusable TypeScript type guard",
+  "Repository Contract": {
+    "prefix": "mo-ts-repository",
     "body": [
-      "export function is${1:Application}(",
-      "  value: unknown",
-      "): value is ${2:Application} {",
-      "  return typeof value === 'object' && value !== null &&",
-      "    '${3:id}' in value;",
+      "export interface ${1:Entity}Repository {",
+      "  findById(id: string): Promise<${1:Entity} | null>;",
+      "  findAll(): Promise<${1:Entity}[]>;",
+      "  create(input: ${2:CreateEntityInput}): Promise<${1:Entity}>;",
+      "  update(id: string, input: ${3:UpdateEntityInput}): Promise<${1:Entity}>;",
+      "  delete(id: string): Promise<void>;",
       "}"
-    ]
+    ],
+    "description": "Repository interface for domain persistence"
   },
-
-  "MedOrbits Exhaustive Check": {
-    "prefix": "mo-ts-exhaustive",
-    "description": "Exhaustive union type validation",
-    "body": [
-      "function assertNever(value: never): never {",
-      "  throw new Error(`Unexpected value: ${String(value)}`);",
-      "}",
-      "",
-      "switch (${1:status}) {",
-      "  case 'pending':",
-      "    return ${2:handlePending}();",
-      "  case 'approved':",
-      "    return ${3:handleApproved}();",
-      "  default:",
-      "    return assertNever(${1:status});",
-      "}"
-    ]
-  },
-
-  "MedOrbits Event Interface": {
-    "prefix": "mo-ts-event",
-    "description": "Typed domain event",
-    "body": [
-      "export interface DomainEvent<T = unknown> {",
-      "  readonly eventId: string;",
-      "  readonly eventType: string;",
-      "  readonly occurredAt: Date;",
-      "  readonly payload: T;",
-      "}"
-    ]
-  },
-
-  "MedOrbits Abortable Request": {
-    "prefix": "mo-ts-abort",
-    "description": "Abortable fetch request",
-    "body": [
-      "export async function ${1:fetchData}(",
-      "  url: string,",
-      "  signal?: AbortSignal",
-      "): Promise<${2:ResponseType}> {",
-      "  const response = await fetch(url, {",
-      "    method: 'GET',",
-      "    headers: { Accept: 'application/json' },",
-      "    signal",
-      "  });",
-      "",
-      "  if (!response.ok) {",
-      "    throw new Error(`HTTP error: ${response.status}`);",
-      "  }",
-      "",
-      "  return response.json() as Promise<${2:ResponseType}>;",
-      "}"
-    ]
-  },
-
-  "MedOrbits Vitest Test": {
-    "prefix": "mo-ts-test",
-    "description": "Vitest unit test",
-    "body": [
-      "import { describe, expect, it } from 'vitest';",
-      "",
-      "describe('${1:Module}', () => {",
-      "  it('${2:should behave correctly}', () => {",
-      "    const result = ${3:actualValue};",
-      "",
-      "    expect(result).toEqual(${4:expectedValue});",
-      "  });",
-      "});"
-    ]
-  },
-
-  "MedOrbits Async Test": {
-    "prefix": "mo-ts-async-test",
-    "description": "Vitest asynchronous test",
-    "body": [
-      "import { describe, expect, it } from 'vitest';",
-      "",
-      "describe('${1:Async Module}', () => {",
-      "  it('${2:should complete successfully}', async () => {",
-      "    const result = await ${3:asyncFunction}();",
-      "",
-      "    expect(result).toBeDefined();",
-      "  });",
-      "});"
-    ]
-  },
-
-  "MedOrbits Mock": {
-    "prefix": "mo-ts-mock",
-    "description": "Vitest mock function",
-    "body": [
-      "import { vi } from 'vitest';",
-      "",
-      "const ${1:mockFunction} = vi.fn<(${2:input}: ${3:string}) => ${4:void}>();",
-      "",
-      "${1:mockFunction}.mockReturnValue(${5:undefined});"
-    ]
-  },
-
-  "MedOrbits Dependency Injection": {
-    "prefix": "mo-ts-di",
-    "description": "Constructor dependency injection",
+  "Service Class": {
+    "prefix": "mo-ts-service",
     "body": [
       "export class ${1:ApplicationService} {",
       "  constructor(",
-      "    private readonly ${2:repository}: ${3:ApplicationRepository}",
+      "    private readonly repository: ${2:EntityRepository}",
       "  ) {}",
       "",
-      "  async execute(id: string): Promise<${4:Application}> {",
-      "    const result = await this.${2:repository}.findById(id);",
-      "",
-      "    if (!result) {",
-      "      throw new Error('Resource not found.');",
-      "    }",
-      "",
-      "    return result;",
+      "  async execute(input: ${3:InputType}): Promise<${4:OutputType}> {",
+      "    ${5:throw new Error(\"Not implemented\");}",
       "  }",
       "}"
-    ]
+    ],
+    "description": "Typed application service class"
   },
-
-  "MedOrbits TypeScript Main": {
-    "prefix": "mo-ts-main",
-    "description": "TypeScript application entry point",
+  "DTO Class": {
+    "prefix": "mo-ts-dto",
     "body": [
-      "async function main(): Promise<void> {",
-      "  ${1:// Initialize application.}",
+      "export interface ${1:CreateEntityDto} {",
+      "  ${2:name}: string;",
+      "  ${3:description}?: string;",
+      "}"
+    ],
+    "description": "Data transfer object contract"
+  },
+  "Type Guard": {
+    "prefix": "mo-ts-guard",
+    "body": [
+      "export function is${1:Entity}(",
+      "  value: unknown",
+      "): value is ${1:Entity} {",
+      "  return (",
+      "    typeof value === \"object\" &&",
+      "    value !== null &&",
+      "    \"${2:id}\" in value",
+      "  );",
+      "}"
+    ],
+    "description": "Runtime type guard for unknown values"
+  },
+  "Assert Never Exhaustiveness": {
+    "prefix": "mo-ts-never",
+    "body": [
+      "export function assertNever(value: never): never {",
+      "  throw new Error(`Unexpected value: ${String(value)}`);",
+      "}"
+    ],
+    "description": "Exhaustive switch checking helper"
+  },
+  "Safe Unknown Error Message": {
+    "prefix": "mo-ts-error-message",
+    "body": [
+      "export function getErrorMessage(error: unknown): string {",
+      "  if (error instanceof Error) {",
+      "    return error.message;",
+      "  }",
+      "  return \"An unexpected error occurred\";",
+      "}"
+    ],
+    "description": "Safely extract an error message from unknown"
+  },
+  "NEET Candidate Model": {
+    "prefix": "mo-ts-neet-candidate",
+    "body": [
+      "export interface NeetCandidate {",
+      "  id: string;",
+      "  applicationNumber: string;",
+      "  examinationYear: number;",
+      "  category: \"UR\" | \"EWS\" | \"OBC\" | \"SC\" | \"ST\" | \"PwD\";",
+      "  qualifyingStatus: \"qualified\" | \"not_qualified\" | \"pending\";",
+      "  score?: number;",
+      "  rank?: number;",
+      "  createdAt: Date;",
+      "  updatedAt: Date;",
+      "}"
+    ],
+    "description": "NEET UG candidate domain model"
+  },
+  "Medical Admission Application": {
+    "prefix": "mo-ts-admission",
+    "body": [
+      "export interface AdmissionApplication {",
+      "  id: string;",
+      "  candidateId: string;",
+      "  academicYear: string;",
+      "  course: \"MBBS\" | \"BDS\" | \"BAMS\" | \"BUMS\" | \"BHMS\" | \"OTHER\";",
+      "  state: string;",
+      "  counsellingAuthority: string;",
+      "  status: \"draft\" | \"submitted\" | \"under_review\" | \"approved\" | \"rejected\";",
+      "  submittedAt?: Date;",
+      "  createdAt: Date;",
+      "  updatedAt: Date;",
+      "}"
+    ],
+    "description": "Medical admission application model"
+  },
+  "Counselling Round": {
+    "prefix": "mo-ts-counselling",
+    "body": [
+      "export interface CounsellingRound {",
+      "  id: string;",
+      "  authority: string;",
+      "  academicYear: string;",
+      "  round: string;",
+      "  registrationStart?: string;",
+      "  registrationEnd?: string;",
+      "  choiceFillingStart?: string;",
+      "  choiceFillingEnd?: string;",
+      "  resultDate?: string;",
+      "  status: \"upcoming\" | \"open\" | \"closed\" | \"postponed\" | \"cancelled\";",
+      "  sourceUrl?: string;",
+      "  lastVerifiedAt?: string;",
+      "}"
+    ],
+    "description": "Counselling schedule model with verification metadata"
+  },
+  "College Model": {
+    "prefix": "mo-ts-college",
+    "body": [
+      "export interface MedicalCollege {",
+      "  id: string;",
+      "  name: string;",
+      "  state: string;",
+      "  city: string;",
+      "  institutionType: \"government\" | \"private\" | \"deemed\" | \"other\";",
+      "  courses: string[];",
+      "  officialWebsite?: string;",
+      "  recognitionStatus?: string;",
+      "  lastVerifiedAt?: string;",
+      "}"
+    ],
+    "description": "Medical college domain model"
+  },
+  "Seat Matrix": {
+    "prefix": "mo-ts-seat-matrix",
+    "body": [
+      "export interface SeatMatrixEntry {",
+      "  id: string;",
+      "  collegeId: string;",
+      "  course: string;",
+      "  academicYear: string;",
+      "  quota: string;",
+      "  category: string;",
+      "  totalSeats: number;",
+      "  sourceUrl?: string;",
+      "  lastVerifiedAt?: string;",
+      "}"
+    ],
+    "description": "Seat matrix data contract"
+  },
+  "Cutoff Record": {
+    "prefix": "mo-ts-cutoff",
+    "body": [
+      "export interface CutoffRecord {",
+      "  id: string;",
+      "  collegeId: string;",
+      "  academicYear: string;",
+      "  course: string;",
+      "  round: string;",
+      "  quota: string;",
+      "  category: string;",
+      "  closingRank?: number;",
+      "  closingScore?: number;",
+      "  sourceUrl?: string;",
+      "  lastVerifiedAt?: string;",
+      "}"
+    ],
+    "description": "Medical admission cutoff record"
+  },
+  "Document Metadata": {
+    "prefix": "mo-ts-document",
+    "body": [
+      "export interface DocumentMetadata {",
+      "  id: string;",
+      "  applicationId: string;",
+      "  documentType: string;",
+      "  storageKey: string;",
+      "  mimeType: string;",
+      "  sizeBytes: number;",
+      "  checksumSha256: string;",
+      "  verificationStatus: \"pending\" | \"verified\" | \"rejected\";",
+      "  uploadedAt: Date;",
+      "}"
+    ],
+    "description": "Secure document metadata; excludes public storage URLs"
+  },
+  "Payment Record": {
+    "prefix": "mo-ts-payment",
+    "body": [
+      "export interface PaymentRecord {",
+      "  id: string;",
+      "  applicationId: string;",
+      "  provider: string;",
+      "  providerOrderId: string;",
+      "  providerPaymentId?: string;",
+      "  amountMinor: number;",
+      "  currency: string;",
+      "  status: \"created\" | \"pending\" | \"paid\" | \"failed\" | \"refunded\";",
+      "  verifiedAt?: Date;",
+      "  createdAt: Date;",
+      "}"
+    ],
+    "description": "Payment model using minor currency units"
+  },
+  "Audit Log Record": {
+    "prefix": "mo-ts-audit",
+    "body": [
+      "export interface AuditLogRecord {",
+      "  id: string;",
+      "  actorId?: string;",
+      "  action: string;",
+      "  resourceType: string;",
+      "  resourceId?: string;",
+      "  requestId?: string;",
+      "  occurredAt: Date;",
+      "  outcome: \"success\" | \"failure\";",
+      "}"
+    ],
+    "description": "Minimal audit record without secrets or unnecessary personal data"
+  },
+  "Express Request Handler": {
+    "prefix": "mo-ts-express-handler",
+    "body": [
+      "import type { Request, Response, NextFunction } from \"express\";",
+      "",
+      "export function ${1:handlerName}(",
+      "  req: Request,",
+      "  res: Response,",
+      "  next: NextFunction",
+      "): void {",
+      "  try {",
+      "    ${2:res.status(200).json({ success: true });}",
+      "  } catch (error) {",
+      "    next(error);",
+      "  }",
+      "}"
+    ],
+    "description": "Express handler with explicit request and response types"
+  },
+  "Express Async Handler": {
+    "prefix": "mo-ts-express-async",
+    "body": [
+      "import type { Request, Response, NextFunction } from \"express\";",
+      "",
+      "export const ${1:handlerName} = async (",
+      "  req: Request,",
+      "  res: Response,",
+      "  next: NextFunction",
+      "): Promise<void> => {",
+      "  try {",
+      "    ${2:const result = await service.execute(req.body);}",
+      "    res.status(200).json({ success: true, data: ${3:result} });",
+      "  } catch (error) {",
+      "    next(error);",
+      "  }",
+      "};"
+    ],
+    "description": "Async Express handler with explicit error forwarding"
+  },
+  "Express Typed Middleware": {
+    "prefix": "mo-ts-middleware",
+    "body": [
+      "import type { Request, Response, NextFunction } from \"express\";",
+      "",
+      "export function ${1:middlewareName}(",
+      "  req: Request,",
+      "  res: Response,",
+      "  next: NextFunction",
+      "): void {",
+      "  ${2:next();}",
+      "}"
+    ],
+    "description": "Express middleware function"
+  },
+  "Express Error Middleware": {
+    "prefix": "mo-ts-error-middleware",
+    "body": [
+      "import type { ErrorRequestHandler } from \"express\";",
+      "",
+      "export const errorHandler: ErrorRequestHandler = (",
+      "  error,",
+      "  req,",
+      "  res,",
+      "  _next",
+      ") => {",
+      "  const statusCode =",
+      "    typeof error?.statusCode === \"number\" ? error.statusCode : 500;",
+      "",
+      "  const message =",
+      "    statusCode >= 500 ? \"Internal server error\" : String(error.message);",
+      "",
+      "  res.status(statusCode).json({",
+      "    success: false,",
+      "    error: {",
+      "      code: typeof error?.code === \"string\" ? error.code : \"INTERNAL_ERROR\",",
+      "      message",
+      "    }",
+      "  });",
+      "};"
+    ],
+    "description": "Central Express error handler with production-safe messages"
+  },
+  "Express Router": {
+    "prefix": "mo-ts-router",
+    "body": [
+      "import { Router } from \"express\";",
+      "import { ${1:handlerName} } from \"${2:../controllers/controller.js}\";",
+      "",
+      "const router = Router();",
+      "",
+      "router.${3:get}(\"/${4:resource}\", ${1:handlerName});",
+      "",
+      "export default router;"
+    ],
+    "description": "Express router module"
+  },
+  "Typed Environment Variables": {
+    "prefix": "mo-ts-env",
+    "body": [
+      "interface EnvironmentConfig {",
+      "  NODE_ENV: \"development\" | \"test\" | \"production\";",
+      "  PORT: number;",
+      "  DATABASE_URL: string;",
       "}",
       "",
-      "main().catch((error: unknown) => {",
-      "  console.error('Application startup failed:', error);",
-      "  process.exitCode = 1;",
+      "function requiredString(name: string): string {",
+      "  const value = process.env[name]?.trim();",
+      "  if (!value) throw new Error(`Missing environment variable: ${name}`);",
+      "  return value;",
+      "}",
+      "",
+      "export const env: EnvironmentConfig = {",
+      "  NODE_ENV: (process.env.NODE_ENV ?? \"development\") as EnvironmentConfig[\"NODE_ENV\"],",
+      "  PORT: Number(process.env.PORT ?? 3000),",
+      "  DATABASE_URL: requiredString(\"DATABASE_URL\")",
+      "};",
+      "",
+      "if (!Number.isInteger(env.PORT) || env.PORT < 1 || env.PORT > 65535) {",
+      "  throw new Error(\"PORT must be a valid TCP port\");",
+      "}"
+    ],
+    "description": "Typed environment configuration; add schema validation for production"
+  },
+  "Fetch JSON with Types": {
+    "prefix": "mo-ts-fetch",
+    "body": [
+      "export async function fetchJson<T>(",
+      "  url: string,",
+      "  init?: RequestInit",
+      "): Promise<T> {",
+      "  const response = await fetch(url, init);",
+      "",
+      "  if (!response.ok) {",
+      "    throw new Error(`Request failed with status ${response.status}`);",
+      "  }",
+      "",
+      "  return (await response.json()) as T;",
+      "}"
+    ],
+    "description": "Typed fetch helper; validate untrusted JSON at runtime"
+  },
+  "Abortable Request": {
+    "prefix": "mo-ts-abort",
+    "body": [
+      "const controller = new AbortController();",
+      "const timeout = setTimeout(() => controller.abort(), ${1:10000});",
+      "",
+      "try {",
+      "  const response = await fetch(${2:url}, {",
+      "    ...${3:options},",
+      "    signal: controller.signal",
+      "  });",
+      "  if (!response.ok) throw new Error(`HTTP ${response.status}`);",
+      "  ${4:const data = await response.json();}",
+      "} finally {",
+      "  clearTimeout(timeout);",
+      "}"
+    ],
+    "description": "Fetch with cancellation timeout"
+  },
+  "Runtime Validation Boundary": {
+    "prefix": "mo-ts-validation",
+    "body": [
+      "export interface Validator<T> {",
+      "  parse(input: unknown): T;",
+      "}",
+      "",
+      "export function parseInput<T>(",
+      "  validator: Validator<T>,",
+      "  input: unknown",
+      "): T {",
+      "  return validator.parse(input);",
+      "}"
+    ],
+    "description": "Runtime validation abstraction for untrusted input"
+  },
+  "Zod Schema": {
+    "prefix": "mo-ts-zod",
+    "body": [
+      "import { z } from \"zod\";",
+      "",
+      "export const ${1:Entity}Schema = z.object({",
+      "  id: z.string().uuid(),",
+      "  ${2:name}: z.string().trim().min(1).max(200),",
+      "  createdAt: z.coerce.date()",
+      "});",
+      "",
+      "export type ${1:Entity} = z.infer<typeof ${1:Entity}Schema>;"
+    ],
+    "description": "Runtime schema and inferred TypeScript type; requires zod"
+  },
+  "Typed Event Map": {
+    "prefix": "mo-ts-event-map",
+    "body": [
+      "export interface ${1:Application}EventMap {",
+      "  \"${2:application.created}\": { applicationId: string };",
+      "  \"application.submitted\": { applicationId: string; submittedAt: Date };",
+      "  \"application.reviewed\": { applicationId: string; reviewerId: string };",
+      "}",
+      "",
+      "export type EventName = keyof ${1:Application}EventMap;",
+      "export type EventPayload<K extends EventName> = ${1:Application}EventMap[K];"
+    ],
+    "description": "Strongly typed domain event map"
+  },
+  "Typed Event Emitter": {
+    "prefix": "mo-ts-event-emitter",
+    "body": [
+      "type Listener<T> = (payload: T) => void | Promise<void>;",
+      "",
+      "export class TypedEventEmitter<Events extends object> {",
+      "  private readonly listeners = new Map<keyof Events, Set<Listener<never>>>();",
+      "",
+      "  on<K extends keyof Events>(event: K, listener: Listener<Events[K]>): () => void {",
+      "    const bucket = this.listeners.get(event) ?? new Set<Listener<never>>();",
+      "    bucket.add(listener as Listener<never>);",
+      "    this.listeners.set(event, bucket);",
+      "    return () => bucket.delete(listener as Listener<never>);",
+      "  }",
+      "",
+      "  async emit<K extends keyof Events>(event: K, payload: Events[K]): Promise<void> {",
+      "    const bucket = this.listeners.get(event);",
+      "    if (!bucket) return;",
+      "    for (const listener of bucket) {",
+      "      await (listener as Listener<Events[K]>)(payload);",
+      "    }",
+      "  }",
+      "}"
+    ],
+    "description": "Small typed event emitter for in-process events"
+  },
+  "Typed Logger Contract": {
+    "prefix": "mo-ts-logger",
+    "body": [
+      "export interface Logger {",
+      "  debug(message: string, context?: Record<string, unknown>): void;",
+      "  info(message: string, context?: Record<string, unknown>): void;",
+      "  warn(message: string, context?: Record<string, unknown>): void;",
+      "  error(message: string, context?: Record<string, unknown>): void;",
+      "}"
+    ],
+    "description": "Structured logger interface"
+  },
+  "Safe Logger Context": {
+    "prefix": "mo-ts-safe-log",
+    "body": [
+      "export function safeLogContext(",
+      "  context: Record<string, unknown>",
+      "): Record<string, unknown> {",
+      "  const sensitiveKeys = /password|token|secret|authorization|cookie|api.?key|database.?url/i;",
+      "  return Object.fromEntries(",
+      "    Object.entries(context).map(([key, value]) => [",
+      "      key,",
+      "      sensitiveKeys.test(key) ? \"[REDACTED]\" : value",
+      "    ])",
+      "  );",
+      "}"
+    ],
+    "description": "Basic sensitive-key redaction helper; review nested values too"
+  },
+  "Date ISO Utility": {
+    "prefix": "mo-ts-date",
+    "body": [
+      "export function toIsoString(value: Date): string {",
+      "  if (Number.isNaN(value.getTime())) {",
+      "    throw new TypeError(\"Invalid date\");",
+      "  }",
+      "  return value.toISOString();",
+      "}"
+    ],
+    "description": "Validate and serialize dates as ISO 8601"
+  },
+  "Money Minor Units": {
+    "prefix": "mo-ts-money",
+    "body": [
+      "export interface Money {",
+      "  amountMinor: number;",
+      "  currency: string;",
+      "}",
+      "",
+      "export function createMoney(amountMinor: number, currency: string): Money {",
+      "  if (!Number.isSafeInteger(amountMinor)) {",
+      "    throw new TypeError(\"Money amount must be a safe integer in minor units\");",
+      "  }",
+      "  if (!/^[A-Z]{3}$/.test(currency)) {",
+      "    throw new TypeError(\"Currency must be a three-letter uppercase code\");",
+      "  }",
+      "  return { amountMinor, currency };",
+      "}"
+    ],
+    "description": "Represent money in integer minor units"
+  },
+  "Typed Cache Contract": {
+    "prefix": "mo-ts-cache",
+    "body": [
+      "export interface Cache<T> {",
+      "  get(key: string): Promise<T | null>;",
+      "  set(key: string, value: T, ttlSeconds: number): Promise<void>;",
+      "  delete(key: string): Promise<void>;",
+      "}"
+    ],
+    "description": "Generic asynchronous cache contract"
+  },
+  "Typed Queue Job": {
+    "prefix": "mo-ts-job",
+    "body": [
+      "export interface Job<TPayload> {",
+      "  id: string;",
+      "  type: string;",
+      "  payload: TPayload;",
+      "  attempts: number;",
+      "  createdAt: Date;",
+      "}",
+      "",
+      "export interface JobHandler<TPayload> {",
+      "  handle(job: Job<TPayload>): Promise<void>;",
+      "}"
+    ],
+    "description": "Background job and handler contracts"
+  },
+  "Typed Configuration Object": {
+    "prefix": "mo-ts-constant",
+    "body": [
+      "export const ${1:CONSTANTS} = {",
+      "  ${2:KEY}: \"${3:value}\"",
+      "} as const;",
+      "",
+      "export type ${1:CONSTANTS}Key = keyof typeof ${1:CONSTANTS};"
+    ],
+    "description": "Immutable constants with derived key type"
+  },
+  "Typed Map": {
+    "prefix": "mo-ts-map",
+    "body": [
+      "const ${1:items} = new Map<${2:string}, ${3:Entity}>();",
+      "",
+      "${1:items}.set(${4:key}, ${5:value});",
+      "const item = ${1:items}.get(${4:key});"
+    ],
+    "description": "Explicitly typed Map"
+  },
+  "Typed Set": {
+    "prefix": "mo-ts-set",
+    "body": [
+      "const ${1:uniqueIds} = new Set<${2:string}>();",
+      "${1:uniqueIds}.add(${3:id});"
+    ],
+    "description": "Explicitly typed Set"
+  },
+  "Typed Promise All": {
+    "prefix": "mo-ts-promise-all",
+    "body": [
+      "const [${1:first}, ${2:second}] = await Promise.all([",
+      "  ${3:firstPromise},",
+      "  ${4:secondPromise}",
+      "]);"
+    ],
+    "description": "Run independent async operations concurrently"
+  },
+  "Typed Test": {
+    "prefix": "mo-ts-test",
+    "body": [
+      "import { describe, it } from \"node:test\";",
+      "import assert from \"node:assert/strict\";",
+      "",
+      "describe(\"${1:module}\", () => {",
+      "  it(\"${2:should behave correctly}\", async () => {",
+      "    const actual = ${3:await operation()};",
+      "    assert.equal(actual, ${4:expected});",
+      "  });",
       "});"
-    ]
+    ],
+    "description": "Node.js built-in test runner template"
   },
-
-  "MedOrbits Deprecation": {
-    "prefix": "mo-ts-deprecated",
-    "description": "Deprecation annotation",
+  "Typed Mock Repository": {
+    "prefix": "mo-ts-mock-repository",
     "body": [
-      "/**",
-      " * @deprecated ${1:Use replacementFunction instead.}",
-      " */"
-    ]
+      "export function createMock${1:Entity}Repository(): ${2:EntityRepository} {",
+      "  const records = new Map<string, ${3:Entity}>();",
+      "",
+      "  return {",
+      "    async findById(id) {",
+      "      return records.get(id) ?? null;",
+      "    },",
+      "    async findAll() {",
+      "      return [...records.values()];",
+      "    },",
+      "    async create(input) {",
+      "      const entity = { id: crypto.randomUUID(), ...input } as ${3:Entity};",
+      "      records.set(entity.id, entity);",
+      "      return entity;",
+      "    },",
+      "    async update(id, input) {",
+      "      const existing = records.get(id);",
+      "      if (!existing) throw new Error(\"Entity not found\");",
+      "      const updated = { ...existing, ...input };",
+      "      records.set(id, updated);",
+      "      return updated;",
+      "    },",
+      "    async delete(id) {",
+      "      records.delete(id);",
+      "    }",
+      "  };",
+      "}"
+    ],
+    "description": "In-memory mock repository; adapt to the repository contract"
   },
-
-  "MedOrbits TODO": {
-    "prefix": "mo-ts-todo",
-    "description": "Structured engineering TODO",
+  "Node Process Signal Handling": {
+    "prefix": "mo-ts-signals",
     "body": [
-      "// TODO(${1:team}): ${2:Describe required work.}",
-      "// Priority: ${3:medium}",
-      "// Reference: ${4:issue-id}"
-    ]
+      "const shutdown = async (signal: NodeJS.Signals): Promise<void> => {",
+      "  logger.info(`Received ${signal}; starting graceful shutdown`);",
+      "  try {",
+      "    await ${1:server.close()};",
+      "    await ${2:database.close()};",
+      "    process.exitCode = 0;",
+      "  } catch (error) {",
+      "    logger.error(\"Graceful shutdown failed\", {",
+      "      error: error instanceof Error ? error.message : \"Unknown error\"",
+      "    });",
+      "    process.exitCode = 1;",
+      "  }",
+      "};",
+      "",
+      "process.once(\"SIGTERM\", () => void shutdown(\"SIGTERM\"));",
+      "process.once(\"SIGINT\", () => void shutdown(\"SIGINT\"));"
+    ],
+    "description": "Graceful Node.js shutdown pattern; adapt close methods"
+  },
+  "Health Check Contract": {
+    "prefix": "mo-ts-health",
+    "body": [
+      "export interface HealthStatus {",
+      "  status: \"healthy\" | \"degraded\" | \"unhealthy\";",
+      "  timestamp: string;",
+      "  checks: Record<string, {",
+      "    status: \"up\" | \"down\";",
+      "    latencyMs?: number;",
+      "  }>;",
+      "}"
+    ],
+    "description": "Typed service health response"
+  },
+  "Module Barrel": {
+    "prefix": "mo-ts-barrel",
+    "body": [
+      "export * from \"./${1:module}.js\";"
+    ],
+    "description": "ES module barrel export"
+  },
+  "Typed Import Types": {
+    "prefix": "mo-ts-import-type",
+    "body": [
+      "import type { ${1:TypeName} } from \"${2:./types.js}\";"
+    ],
+    "description": "Type-only import for ES modules"
+  },
+  "Readonly Array": {
+    "prefix": "mo-ts-readonly",
+    "body": [
+      "export const ${1:items}: readonly ${2:Item}[] = [",
+      "  ${3:item}",
+      "];"
+    ],
+    "description": "Readonly array declaration"
+  },
+  "Discriminated Union": {
+    "prefix": "mo-ts-discriminated",
+    "body": [
+      "export type ${1:OperationResult}<T> =",
+      "  | { status: \"success\"; data: T }",
+      "  | { status: \"failure\"; error: string };",
+      "",
+      "export function handle${1:OperationResult}<T>(",
+      "  result: ${1:OperationResult}<T>",
+      "): T {",
+      "  if (result.status === \"success\") return result.data;",
+      "  throw new Error(result.error);",
+      "}"
+    ],
+    "description": "Discriminated union with narrowing"
+  },
+  "Express Authenticated User": {
+    "prefix": "mo-ts-auth-user",
+    "body": [
+      "export interface AuthenticatedUser {",
+      "  id: string;",
+      "  roles: readonly string[];",
+      "  permissions: readonly string[];",
+      "}"
+    ],
+    "description": "Minimal authenticated principal; do not store credentials here"
+  },
+  "NEET Data Verification": {
+    "prefix": "mo-ts-data-verification",
+    "body": [
+      "export interface DataVerificationMetadata {",
+      "  sourceName: string;",
+      "  sourceUrl: string;",
+      "  publishedAt?: string;",
+      "  retrievedAt: string;",
+      "  verifiedAt?: string;",
+      "  verificationStatus: \"unverified\" | \"verified\" | \"superseded\";",
+      "  verifiedBy?: string;",
+      "}"
+    ],
+    "description": "Track provenance and verification of admission data"
+  },
+  "Feature Flag": {
+    "prefix": "mo-ts-feature-flag",
+    "body": [
+      "export interface FeatureFlags {",
+      "  ${1:featureName}: boolean;",
+      "}",
+      "",
+      "export const featureFlags: Readonly<FeatureFlags> = {",
+      "  ${1:featureName}: false",
+      "};"
+    ],
+    "description": "Typed feature flag configuration"
   }
 }

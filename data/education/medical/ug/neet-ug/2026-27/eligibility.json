@@ -1,0 +1,419 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "metadata": {
+    "id": "neet-ug-eligibility-2026-27",
+    "title": "NEET UG 2026-27 Eligibility Criteria",
+    "version": "1.0.0",
+    "academic_session": "2026-27",
+    "examination": "NEET UG 2026",
+    "country": "India",
+    "status": "official_rules_reference",
+    "last_updated": "2026-12-15",
+    "last_verified": null,
+    "source_policy": "NTA Information Bulletin 2026 and applicable statutory regulations.",
+    "official_bulletin": "https://neet.nta.nic.in/"
+  },
+  "examination": {
+    "name": "National Eligibility cum Entrance Test",
+    "abbreviation": "NEET UG",
+    "year": 2026,
+    "conducting_authority": "National Testing Agency",
+    "maximum_marks": 720,
+    "mandatory": true,
+    "applicable_courses": [
+      "MBBS",
+      "BDS",
+      "BAMS",
+      "BSMS",
+      "BUMS",
+      "BHMS",
+      "BSc Nursing"
+    ]
+  },
+  "age_criteria": {
+    "minimum_age": 17,
+    "minimum_age_unit": "years",
+    "age_cutoff_date": "2026-12-31",
+    "date_of_birth": {
+      "latest_eligible_date": "2009-12-31",
+      "inclusive": true
+    },
+    "maximum_age": null,
+    "maximum_age_limit": false,
+    "verification_required": true,
+    "source": "NEET UG 2026 Information Bulletin, Chapter 6"
+  },
+  "nationality": {
+    "eligible_categories": [
+      {
+        "id": "INDIAN",
+        "name": "Indian Nationals",
+        "eligible": true
+      },
+      {
+        "id": "NRI",
+        "name": "Non-Resident Indians",
+        "eligible": true
+      },
+      {
+        "id": "OCI",
+        "name": "Overseas Citizens of India",
+        "eligible": true
+      },
+      {
+        "id": "FOREIGN",
+        "name": "Foreign Nationals",
+        "eligible": true
+      }
+    ],
+    "document_requirements": {
+      "nri": [
+        "Certificate from concerned Indian Diplomatic Mission"
+      ],
+      "oci": [
+        "OCI documentation",
+        "Applicable nationality documents"
+      ],
+      "foreign": [
+        "Valid passport or competent authority citizenship certificate"
+      ]
+    },
+    "verification_required": true
+  },
+  "academic_qualification": {
+    "minimum_qualification": "10+2 or equivalent",
+    "recognized_board_required": true,
+    "required_subjects": [
+      "Physics",
+      "Chemistry",
+      "Biology or Biotechnology",
+      "English"
+    ],
+    "subject_requirements": {
+      "physics": true,
+      "chemistry": true,
+      "biology": true,
+      "biotechnology": true,
+      "english": true
+    },
+    "additional_subjects": {
+      "permitted": true,
+      "conditions": "Candidates may study the requisite subjects as additional subjects after passing Class 12 from a board recognized by the concerned Government, subject to applicable regulations.",
+      "source": "NEET UG 2026 Information Bulletin, Chapter 6"
+    },
+    "appearing_candidates": {
+      "eligible_to_apply": true,
+      "admission_condition": "Must pass the qualifying examination and satisfy all admission requirements."
+    },
+    "equivalent_qualifications": {
+      "permitted": true,
+      "foreign_qualification": true,
+      "equivalence_certificate": "Required where applicable from the competent Indian University or Association of Indian Universities."
+    }
+  },
+  "minimum_percentage": {
+    "calculation_basis": "Aggregate in Physics, Chemistry and Biology/Biotechnology",
+    "categories": [
+      {
+        "category": "UR",
+        "minimum_percentage": 50
+      },
+      {
+        "category": "EWS",
+        "minimum_percentage": 50
+      },
+      {
+        "category": "OBC_NCL",
+        "minimum_percentage": 40
+      },
+      {
+        "category": "SC",
+        "minimum_percentage": 40
+      },
+      {
+        "category": "ST",
+        "minimum_percentage": 40
+      },
+      {
+        "category": "UR_PWBD",
+        "minimum_percentage": 45
+      },
+      {
+        "category": "EWS_PWBD",
+        "minimum_percentage": 45
+      },
+      {
+        "category": "OBC_PWBD",
+        "minimum_percentage": 40
+      },
+      {
+        "category": "SC_PWBD",
+        "minimum_percentage": 40
+      },
+      {
+        "category": "ST_PWBD",
+        "minimum_percentage": 40
+      }
+    ],
+    "verification_status": "subject_to_applicable_course_regulations"
+  },
+  "neet_qualifying_criteria": {
+    "mandatory": true,
+    "percentile_based": true,
+    "categories": [
+      {
+        "category": "UR",
+        "minimum_percentile": 50
+      },
+      {
+        "category": "EWS",
+        "minimum_percentile": 50
+      },
+      {
+        "category": "OBC_NCL",
+        "minimum_percentile": 40
+      },
+      {
+        "category": "SC",
+        "minimum_percentile": 40
+      },
+      {
+        "category": "ST",
+        "minimum_percentile": 40
+      },
+      {
+        "category": "UR_PWBD",
+        "minimum_percentile": 45
+      },
+      {
+        "category": "EWS_PWBD",
+        "minimum_percentile": 45
+      },
+      {
+        "category": "OBC_PWBD",
+        "minimum_percentile": 40
+      },
+      {
+        "category": "SC_PWBD",
+        "minimum_percentile": 40
+      },
+      {
+        "category": "ST_PWBD",
+        "minimum_percentile": 40
+      }
+    ],
+    "actual_qualifying_marks": {
+      "source": "Official NTA NEET UG 2026 result",
+      "records": [],
+      "verification_status": "requires_result_validation"
+    }
+  },
+  "disability_eligibility": {
+    "applicable": true,
+    "category": "PwBD",
+    "assessment_authority": "Designated medical authority",
+    "requirements": [
+      "Applicable disability certificate",
+      "Authorized disability assessment",
+      "Course-specific functional eligibility assessment"
+    ],
+    "certificate_verification_required": true,
+    "admission_guidelines_source": "NTA Information Bulletin and applicable NMC guidelines"
+  },
+  "domicile_eligibility": {
+    "aiq": {
+      "state_domicile_required": false,
+      "conditions": "Subject to applicable AIQ eligibility and institutional rules."
+    },
+    "state_quota": {
+      "state_domicile_required": true,
+      "conditions": "Subject to the respective state's admission policy, eligibility and exemptions."
+    },
+    "documents": [
+      "Domicile Certificate",
+      "Residence Certificate",
+      "Category Certificate",
+      "Other state-specific documents"
+    ],
+    "state_specific_rules": true
+  },
+  "course_eligibility": [
+    {
+      "course": "MBBS",
+      "neet_required": true,
+      "regulator": "NMC",
+      "counselling_authority": "MCC and State Authorities"
+    },
+    {
+      "course": "BDS",
+      "neet_required": true,
+      "regulator": "Applicable dental statutory authority",
+      "counselling_authority": "MCC and State Authorities"
+    },
+    {
+      "course": "BAMS",
+      "neet_required": true,
+      "regulator": "NCISM",
+      "counselling_authority": "AACCC and State Authorities"
+    },
+    {
+      "course": "BSMS",
+      "neet_required": true,
+      "regulator": "NCISM",
+      "counselling_authority": "AACCC and State Authorities"
+    },
+    {
+      "course": "BUMS",
+      "neet_required": true,
+      "regulator": "NCISM",
+      "counselling_authority": "AACCC and State Authorities"
+    },
+    {
+      "course": "BHMS",
+      "neet_required": true,
+      "regulator": "NCH",
+      "counselling_authority": "AACCC and State Authorities"
+    },
+    {
+      "course": "BSc Nursing",
+      "neet_required": "institution_specific",
+      "regulator": "Applicable nursing regulator",
+      "counselling_authority": "Applicable admission authority"
+    }
+  ],
+  "reservation_categories": [
+    {
+      "id": "UR",
+      "name": "Unreserved"
+    },
+    {
+      "id": "EWS",
+      "name": "Economically Weaker Section"
+    },
+    {
+      "id": "OBC_NCL",
+      "name": "Other Backward Classes - Non Creamy Layer"
+    },
+    {
+      "id": "SC",
+      "name": "Scheduled Caste"
+    },
+    {
+      "id": "ST",
+      "name": "Scheduled Tribe"
+    },
+    {
+      "id": "PWBD",
+      "name": "Persons with Benchmark Disabilities"
+    }
+  ],
+  "documents_required": [
+    {
+      "id": "class_10_certificate",
+      "name": "Class 10 Certificate",
+      "mandatory": true
+    },
+    {
+      "id": "class_12_marksheet",
+      "name": "Class 12 Marksheet",
+      "mandatory": true
+    },
+    {
+      "id": "neet_admit_card",
+      "name": "NEET UG 2026 Admit Card",
+      "mandatory": true
+    },
+    {
+      "id": "neet_scorecard",
+      "name": "NEET UG 2026 Scorecard",
+      "mandatory": true
+    },
+    {
+      "id": "identity_proof",
+      "name": "Valid Identity Proof",
+      "mandatory": true
+    },
+    {
+      "id": "category_certificate",
+      "name": "Category Certificate",
+      "mandatory": false
+    },
+    {
+      "id": "ews_certificate",
+      "name": "EWS Certificate",
+      "mandatory": false
+    },
+    {
+      "id": "pwd_certificate",
+      "name": "PwBD Certificate",
+      "mandatory": false
+    },
+    {
+      "id": "domicile_certificate",
+      "name": "Domicile Certificate",
+      "mandatory": false
+    },
+    {
+      "id": "nationality_certificate",
+      "name": "Nationality or Embassy Certificate",
+      "mandatory": false
+    }
+  ],
+  "eligibility_engine": {
+    "enabled": true,
+    "engine_version": "1.0.0",
+    "evaluation_mode": "rule_based",
+    "possible_results": [
+      "ELIGIBLE",
+      "CONDITIONALLY_ELIGIBLE",
+      "NOT_ELIGIBLE",
+      "MANUAL_VERIFICATION_REQUIRED"
+    ],
+    "evaluation_checks": [
+      "AGE",
+      "NATIONALITY",
+      "CLASS_12_QUALIFICATION",
+      "SUBJECT_COMBINATION",
+      "MINIMUM_PERCENTAGE",
+      "NEET_QUALIFICATION",
+      "CATEGORY",
+      "PWBD",
+      "DOMICILE",
+      "DOCUMENTS",
+      "COURSE_SPECIFIC_RULES"
+    ],
+    "rules": {
+      "never_assume_missing_data": true,
+      "never_auto_approve_documents": true,
+      "manual_review_on_conflict": true,
+      "separate_exam_and_admission_eligibility": true,
+      "preserve_evaluation_history": true
+    }
+  },
+  "related_files": {
+    "counselling": "/data/education/medical/ug/neet-ug/2026-27/counselling.json",
+    "cutoffs": "/data/education/medical/ug/neet-ug/2026-27/cutoffs.json",
+    "seat_matrix": "/data/education/medical/ug/neet-ug/2026-27/seat-matrix.json",
+    "important_dates": "/data/education/medical/ug/neet-ug/2026-27/important-dates.json",
+    "official_notifications": "/data/education/medical/ug/neet-ug/2026-27/official-notifications.json"
+  },
+  "official_sources": {
+    "nta": "https://nta.ac.in/",
+    "neet": "https://neet.nta.nic.in/",
+    "information_bulletin": "https://www.nta.gov.in/uploads/neet_Information_Bulletin_2026_6aee60b758.pdf",
+    "mcc": "https://mcc.nic.in/",
+    "nmc": "https://www.nmc.org.in/",
+    "ncism": "https://ncismindia.org/",
+    "nch": "https://nch.org.in/"
+  },
+  "data_integrity": {
+    "require_official_source": true,
+    "require_academic_session": true,
+    "require_category_mapping": true,
+    "require_rule_version": true,
+    "reject_unverified_rules": true,
+    "preserve_historical_rules": true,
+    "audit_changes": true,
+    "last_validation": null
+  }
+}

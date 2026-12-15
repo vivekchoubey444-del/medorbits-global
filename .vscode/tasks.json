@@ -3,477 +3,101 @@
   "tasks": [
     {
       "label": "MedOrbits: Install Dependencies",
-      "type": "process",
-      "command": "npm",
-      "args": ["ci"],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": [],
+      "type": "shell",
+      "command": "npm ci",
       "group": "build",
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": false
-      },
-      "detail": "Install exact dependencies from the committed package-lock.json."
-    },
-    {
-      "label": "MedOrbits: Start Server",
-      "type": "process",
-      "command": "npm",
-      "args": ["start"],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "isBackground": true,
-      "problemMatcher": {
-        "owner": "medorbits-server",
-        "pattern": {
-          "regexp": "^(.*)$",
-          "message": 1
-        },
-        "background": {
-          "activeOnStart": true,
-          "beginsPattern": "^.*$",
-          "endsPattern": "^.*MEDORBITS_SERVER_READY.*$"
-        }
-      },
-      "presentation": {
-        "reveal": "always",
-        "panel": "dedicated",
-        "clear": false
-      },
-      "detail": "Start the production server. The application must emit MEDORBITS_SERVER_READY when ready."
+      "problemMatcher": []
     },
     {
       "label": "MedOrbits: Development Server",
-      "type": "process",
-      "command": "npm",
-      "args": ["run", "dev"],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "dedicated",
-        "clear": false
-      },
-      "detail": "Run the development server using the root package dev script."
+      "type": "shell",
+      "command": "npm run dev",
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: Production Server",
+      "type": "shell",
+      "command": "npm start",
+      "isBackground": true,
+      "problemMatcher": []
     },
     {
       "label": "MedOrbits: Build",
-      "type": "process",
-      "command": "npm",
-      "args": ["run", "build"],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": [],
-      "group": {
-        "kind": "build",
-        "isDefault": true
-      },
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true
-      },
-      "detail": "Execute the configured production build script."
+      "type": "shell",
+      "command": "npm run build",
+      "group": "build",
+      "problemMatcher": []
     },
     {
-      "label": "MedOrbits: JavaScript Syntax Check",
-      "type": "process",
-      "command": "node",
-      "args": ["tools/validate-javascript.js"],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": [],
+      "label": "MedOrbits: Lint",
+      "type": "shell",
+      "command": "npm run lint",
       "group": "test",
-      "detail": "Run the repository JavaScript syntax validator."
+      "problemMatcher": []
     },
     {
-      "label": "MedOrbits: Run ESLint",
-      "type": "process",
-      "command": "npm",
-      "args": [
-        "exec",
-        "--no",
-        "--",
-        "eslint",
-        ".",
-        "--max-warnings=0"
-      ],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": ["$eslint-stylish"],
+      "label": "MedOrbits: Format Check",
+      "type": "shell",
+      "command": "npm run format:check",
       "group": "test",
-      "detail": "Run the locally installed ESLint without downloading packages."
-    },
-    {
-      "label": "MedOrbits: Fix ESLint Issues",
-      "type": "process",
-      "command": "npm",
-      "args": [
-        "exec",
-        "--no",
-        "--",
-        "eslint",
-        ".",
-        "--fix"
-      ],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": ["$eslint-stylish"],
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared"
-      },
-      "detail": "Automatically fix supported ESLint issues. Review modifications before committing."
-    },
-    {
-      "label": "MedOrbits: Check Formatting",
-      "type": "process",
-      "command": "npm",
-      "args": [
-        "exec",
-        "--no",
-        "--",
-        "prettier",
-        ".",
-        "--check",
-        "--ignore-unknown"
-      ],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": [],
-      "group": "test",
-      "detail": "Check supported project files against the Prettier configuration."
-    },
-    {
-      "label": "MedOrbits: Format Files",
-      "type": "process",
-      "command": "npm",
-      "args": [
-        "exec",
-        "--no",
-        "--",
-        "prettier",
-        ".",
-        "--write",
-        "--ignore-unknown"
-      ],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared"
-      },
-      "detail": "Format supported project files. Review all changes before committing."
-    },
-    {
-      "label": "MedOrbits: Validate JSON and JSONC",
-      "type": "process",
-      "command": "python",
-      "args": [".github/scripts/validate-json.py"],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": [],
-      "group": "test",
-      "detail": "Validate repository JSON and JSONC files."
-    },
-    {
-      "label": "MedOrbits: Validate Repository",
-      "type": "process",
-      "command": "python",
-      "args": [".github/scripts/validate-repository.py"],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": [],
-      "group": "test",
-      "detail": "Validate repository structure, required files and project conventions."
-    },
-    {
-      "label": "MedOrbits: Python Compile Check",
-      "type": "process",
-      "command": "python",
-      "args": [
-        "-m",
-        "compileall",
-        "-q",
-        "-x",
-        "(^|[/\\\\])(node_modules|\\.git|\\.venv|venv|__pycache__|\\.pytest_cache|\\.ruff_cache)([/\\\\]|$)",
-        "."
-      ],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": [],
-      "group": "test",
-      "detail": "Compile Python files while excluding dependency and cache directories."
-    },
-    {
-      "label": "MedOrbits: Ruff Check",
-      "type": "process",
-      "command": "python",
-      "args": ["-m", "ruff", "check", "."],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": [],
-      "group": "test",
-      "detail": "Run Ruff lint checks using the active Python environment."
-    },
-    {
-      "label": "MedOrbits: Ruff Fix",
-      "type": "process",
-      "command": "python",
-      "args": ["-m", "ruff", "check", ".", "--fix"],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": [],
-      "detail": "Apply automatically fixable Ruff lint corrections."
-    },
-    {
-      "label": "MedOrbits: Ruff Format Check",
-      "type": "process",
-      "command": "python",
-      "args": ["-m", "ruff", "format", "--check", "."],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": [],
-      "group": "test",
-      "detail": "Verify Python formatting without modifying files."
-    },
-    {
-      "label": "MedOrbits: Ruff Format",
-      "type": "process",
-      "command": "python",
-      "args": ["-m", "ruff", "format", "."],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": [],
-      "detail": "Format Python files using Ruff."
-    },
-    {
-      "label": "MedOrbits: Python Tests",
-      "type": "process",
-      "command": "python",
-      "args": ["-m", "pytest", "-q"],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": [],
-      "group": "test",
-      "detail": "Run Python tests using pytest."
-    },
-    {
-      "label": "MedOrbits: Python Coverage",
-      "type": "process",
-      "command": "python",
-      "args": [
-        "-m",
-        "pytest",
-        "--cov",
-        "--cov-report=term-missing",
-        "--cov-report=xml"
-      ],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": [],
-      "detail": "Run pytest with coverage reporting. Requires pytest-cov."
-    },
-    {
-      "label": "MedOrbits: NPM Security Audit",
-      "type": "process",
-      "command": "npm",
-      "args": ["audit", "--audit-level=high"],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": [],
-      "group": "test",
-      "detail": "Check dependencies for high and critical reported vulnerabilities."
-    },
-    {
-      "label": "MedOrbits: Check Outdated Packages",
-      "type": "process",
-      "command": "npm",
-      "args": ["outdated"],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": [],
-      "detail": "Report outdated npm dependencies. A nonzero exit can indicate outdated packages."
+      "problemMatcher": []
     },
     {
       "label": "MedOrbits: Run Tests",
-      "type": "process",
-      "command": "npm",
-      "args": ["test"],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": [],
+      "type": "shell",
+      "command": "npm test",
       "group": "test",
-      "detail": "Run the root package configured test script."
+      "problemMatcher": []
     },
     {
-      "label": "MedOrbits: Type Check",
-      "type": "process",
-      "command": "npm",
-      "args": ["run", "typecheck"],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": [],
-      "detail": "Run the optional root package typecheck script when configured."
-    },
-    {
-      "label": "MedOrbits: Git Status",
-      "type": "process",
-      "command": "git",
-      "args": ["status", "--short", "--branch"],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": [],
-      "detail": "Display current Git branch and working tree status."
-    },
-    {
-      "label": "MedOrbits: Git Diff Check",
-      "type": "process",
-      "command": "git",
-      "args": ["diff", "--check"],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": [],
+      "label": "MedOrbits: Security Audit",
+      "type": "shell",
+      "command": "npm audit",
       "group": "test",
-      "detail": "Detect whitespace errors in unstaged changes."
+      "problemMatcher": []
     },
     {
-      "label": "MedOrbits: Git Staged Diff Check",
-      "type": "process",
-      "command": "git",
-      "args": ["diff", "--cached", "--check"],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": [],
-      "group": "test",
-      "detail": "Detect whitespace errors in staged changes."
+      "label": "MedOrbits: Dependency Validation",
+      "type": "shell",
+      "command": "npm ls",
+      "problemMatcher": []
     },
     {
-      "label": "MedOrbits: Docker Compose Validate",
-      "type": "process",
-      "command": "docker",
-      "args": ["compose", "config", "--quiet"],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": [],
-      "detail": "Validate Docker Compose configuration without starting containers."
+      "label": "MedOrbits: JSON Validation",
+      "type": "shell",
+      "command": "python scripts/validate_json.py",
+      "problemMatcher": []
     },
     {
-      "label": "MedOrbits: Docker Compose Start",
-      "type": "process",
-      "command": "docker",
-      "args": ["compose", "up", "-d", "--build"],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": [],
-      "detail": "Build and start configured Docker Compose services."
+      "label": "MedOrbits: Python Validation",
+      "type": "shell",
+      "command": "python -m compileall -q .",
+      "problemMatcher": []
     },
     {
-      "label": "MedOrbits: Docker Compose Stop",
-      "type": "process",
-      "command": "docker",
-      "args": ["compose", "down"],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": [],
-      "detail": "Stop and remove project Compose containers and networks."
-    },
-    {
-      "label": "MedOrbits: Docker Compose Status",
-      "type": "process",
-      "command": "docker",
-      "args": ["compose", "ps"],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": [],
-      "detail": "Display Docker Compose service status."
-    },
-    {
-      "label": "MedOrbits: Application Health Check",
-      "type": "process",
-      "command": "node",
-      "args": [
-        "-e",
-        "const url = process.env.MEDORBITS_HEALTH_URL || 'http://127.0.0.1:3000/health'; fetch(url, { signal: AbortSignal.timeout(10000) }).then(async response => { console.log('HTTP', response.status); console.log(await response.text()); if (!response.ok) process.exitCode = 1; }).catch(error => { console.error(error.message); process.exitCode = 1; });"
+      "label": "MedOrbits: Repository Validation",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "MedOrbits: Lint",
+        "MedOrbits: Format Check",
+        "MedOrbits: Run Tests",
+        "MedOrbits: JSON Validation"
       ],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": [],
-      "detail": "Check the application health endpoint. Override MEDORBITS_HEALTH_URL if necessary."
+      "group": "test"
     },
     {
       "label": "MedOrbits: Full Quality Check",
       "dependsOrder": "sequence",
       "dependsOn": [
-        "MedOrbits: JavaScript Syntax Check",
-        "MedOrbits: Validate JSON and JSONC",
-        "MedOrbits: Validate Repository",
-        "MedOrbits: Run ESLint",
-        "MedOrbits: Check Formatting",
-        "MedOrbits: Python Compile Check",
-        "MedOrbits: Ruff Check",
-        "MedOrbits: Ruff Format Check",
-        "MedOrbits: Python Tests",
-        "MedOrbits: NPM Security Audit",
+        "MedOrbits: Lint",
+        "MedOrbits: Format Check",
         "MedOrbits: Run Tests",
-        "MedOrbits: Git Diff Check",
-        "MedOrbits: Git Staged Diff Check"
+        "MedOrbits: JSON Validation",
+        "MedOrbits: Python Validation",
+        "MedOrbits: Security Audit"
       ],
-      "problemMatcher": [],
-      "group": {
-        "kind": "test",
-        "isDefault": true
-      },
-      "presentation": {
-        "reveal": "always",
-        "panel": "dedicated",
-        "clear": true
-      },
-      "detail": "Run repository validation, linting, formatting, Python tests, dependency audit and Git checks sequentially."
-    },
-    {
-      "label": "MedOrbits: Prepare Workspace",
-      "dependsOrder": "sequence",
-      "dependsOn": [
-        "MedOrbits: Install Dependencies",
-        "MedOrbits: Full Quality Check"
-      ],
-      "problemMatcher": [],
-      "detail": "Install dependencies and then execute the complete quality validation sequence."
+      "group": "build"
     }
   ]
 }

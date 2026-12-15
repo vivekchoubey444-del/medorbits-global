@@ -1,0 +1,590 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "metadata": {
+    "id": "neet-ug-counselling-2026-27",
+    "title": "NEET UG Counselling 2026-27",
+    "version": "1.0.0",
+    "academic_session": "2026-27",
+    "examination": "NEET UG 2026",
+    "country": "India",
+    "currency": "INR",
+    "timezone": "Asia/Kolkata",
+    "status": "active_academic_session",
+    "data_completeness": "requires_official_validation",
+    "created_at": null,
+    "last_updated": null,
+    "last_verified": null,
+    "source_policy": "Official NTA, MCC, state counselling authorities and statutory regulators.",
+    "previous_session": "2025-26",
+    "next_session": null
+  },
+  "examination": {
+    "name": "National Eligibility cum Entrance Test",
+    "abbreviation": "NEET UG",
+    "year": 2026,
+    "conducting_authority": "National Testing Agency",
+    "official_website": "https://exams.nta.ac.in/NEET/",
+    "maximum_marks": 720,
+    "qualifying_exam_required": true,
+    "result": {
+      "status": "requires_verification",
+      "result_date": null,
+      "result_notification": null,
+      "scorecard_url": null,
+      "merit_list_url": null
+    }
+  },
+  "counselling_authorities": [
+    {
+      "id": "mcc",
+      "name": "Medical Counselling Committee",
+      "abbreviation": "MCC",
+      "authority_type": "central",
+      "website": "https://mcc.nic.in/",
+      "responsibilities": [
+        "All India Quota",
+        "Deemed Universities",
+        "Central Universities",
+        "ESIC",
+        "Applicable institutional seats"
+      ],
+      "courses": [
+        "MBBS",
+        "BDS"
+      ]
+    },
+    {
+      "id": "assam-dme",
+      "name": "Directorate of Medical Education, Assam",
+      "authority_type": "state",
+      "state": "Assam",
+      "state_code": "AS",
+      "website": null,
+      "courses": [
+        "MBBS",
+        "BDS"
+      ]
+    },
+    {
+      "id": "west-bengal-wbmcc",
+      "name": "West Bengal Medical Counselling Committee",
+      "abbreviation": "WBMCC",
+      "authority_type": "state",
+      "state": "West Bengal",
+      "state_code": "WB",
+      "website": null,
+      "courses": [
+        "MBBS",
+        "BDS"
+      ]
+    },
+    {
+      "id": "up-dgme",
+      "name": "Directorate General of Medical Education and Training",
+      "authority_type": "state",
+      "state": "Uttar Pradesh",
+      "state_code": "UP",
+      "website": null,
+      "courses": [
+        "MBBS",
+        "BDS"
+      ]
+    },
+    {
+      "id": "bihar-bcece",
+      "name": "Bihar Combined Entrance Competitive Examination Board",
+      "abbreviation": "BCECEB",
+      "authority_type": "state",
+      "state": "Bihar",
+      "state_code": "BR",
+      "website": null,
+      "courses": [
+        "MBBS",
+        "BDS"
+      ]
+    }
+  ],
+  "counselling_types": [
+    {
+      "id": "aiq",
+      "name": "All India Quota",
+      "authority": "mcc",
+      "courses": [
+        "MBBS",
+        "BDS"
+      ],
+      "seat_distribution": "subject_to_institution_specific_rules"
+    },
+    {
+      "id": "deemed-university",
+      "name": "Deemed University Counselling",
+      "authority": "mcc",
+      "courses": [
+        "MBBS",
+        "BDS"
+      ]
+    },
+    {
+      "id": "central-university",
+      "name": "Central University Counselling",
+      "authority": "mcc",
+      "courses": [
+        "MBBS",
+        "BDS"
+      ]
+    },
+    {
+      "id": "state-quota",
+      "name": "State Quota Counselling",
+      "authority": "state-authorities",
+      "courses": [
+        "MBBS",
+        "BDS"
+      ],
+      "eligibility": "state_specific"
+    },
+    {
+      "id": "nri",
+      "name": "NRI Quota Counselling",
+      "authority": "applicable-authority",
+      "courses": [
+        "MBBS",
+        "BDS"
+      ]
+    },
+    {
+      "id": "management",
+      "name": "Management Quota Counselling",
+      "authority": "applicable-authority",
+      "courses": [
+        "MBBS",
+        "BDS"
+      ]
+    }
+  ],
+  "courses": [
+    {
+      "id": "mbbs",
+      "name": "Bachelor of Medicine and Bachelor of Surgery",
+      "abbreviation": "MBBS",
+      "entrance_exam": "NEET UG 2026",
+      "counselling_authorities": [
+        "mcc",
+        "state-authorities"
+      ],
+      "regulator": "National Medical Commission"
+    },
+    {
+      "id": "bds",
+      "name": "Bachelor of Dental Surgery",
+      "abbreviation": "BDS",
+      "entrance_exam": "NEET UG 2026",
+      "counselling_authorities": [
+        "mcc",
+        "state-authorities"
+      ],
+      "regulator": "Applicable dental statutory authority"
+    },
+    {
+      "id": "bams",
+      "name": "Bachelor of Ayurvedic Medicine and Surgery",
+      "abbreviation": "BAMS",
+      "entrance_exam": "NEET UG 2026",
+      "counselling_authorities": [
+        "AACCC",
+        "state-authorities"
+      ],
+      "regulator": "NCISM"
+    },
+    {
+      "id": "bhms",
+      "name": "Bachelor of Homoeopathic Medicine and Surgery",
+      "abbreviation": "BHMS",
+      "entrance_exam": "NEET UG 2026",
+      "counselling_authorities": [
+        "AACCC",
+        "state-authorities"
+      ],
+      "regulator": "NCH"
+    },
+    {
+      "id": "bums",
+      "name": "Bachelor of Unani Medicine and Surgery",
+      "abbreviation": "BUMS",
+      "entrance_exam": "NEET UG 2026",
+      "counselling_authorities": [
+        "AACCC",
+        "state-authorities"
+      ],
+      "regulator": "NCISM"
+    }
+  ],
+  "rounds": [
+    {
+      "id": "round-1",
+      "name": "Round 1",
+      "sequence": 1,
+      "status": "requires_official_verification",
+      "dates": {
+        "registration_start": null,
+        "registration_end": null,
+        "fee_payment_deadline": null,
+        "choice_filling_start": null,
+        "choice_filling_end": null,
+        "choice_locking": null,
+        "seat_allotment_result": null,
+        "reporting_start": null,
+        "reporting_end": null
+      }
+    },
+    {
+      "id": "round-2",
+      "name": "Round 2",
+      "sequence": 2,
+      "status": "requires_official_verification",
+      "dates": {
+        "registration_start": null,
+        "registration_end": null,
+        "fee_payment_deadline": null,
+        "choice_filling_start": null,
+        "choice_filling_end": null,
+        "choice_locking": null,
+        "seat_allotment_result": null,
+        "reporting_start": null,
+        "reporting_end": null
+      }
+    },
+    {
+      "id": "round-3",
+      "name": "Round 3",
+      "sequence": 3,
+      "status": "requires_official_verification",
+      "dates": {
+        "registration_start": null,
+        "registration_end": null,
+        "fee_payment_deadline": null,
+        "choice_filling_start": null,
+        "choice_filling_end": null,
+        "choice_locking": null,
+        "seat_allotment_result": null,
+        "reporting_start": null,
+        "reporting_end": null
+      }
+    },
+    {
+      "id": "stray-vacancy",
+      "name": "Stray Vacancy Round",
+      "sequence": 4,
+      "status": "requires_official_verification",
+      "dates": {
+        "registration_start": null,
+        "registration_end": null,
+        "choice_filling_start": null,
+        "choice_filling_end": null,
+        "seat_allotment_result": null,
+        "reporting_start": null,
+        "reporting_end": null
+      }
+    },
+    {
+      "id": "special-stray",
+      "name": "Special Stray Vacancy Round",
+      "sequence": 5,
+      "status": "conditional",
+      "activation_condition": "Only when officially notified by the competent authority.",
+      "dates": {
+        "registration_start": null,
+        "registration_end": null,
+        "seat_allotment_result": null,
+        "reporting_start": null,
+        "reporting_end": null
+      }
+    }
+  ],
+  "registration": {
+    "portal_type": "official_authority_portal",
+    "steps": [
+      {
+        "sequence": 1,
+        "id": "candidate-registration",
+        "title": "Candidate Registration",
+        "description": "Register using valid NEET UG 2026 credentials."
+      },
+      {
+        "sequence": 2,
+        "id": "fee-payment",
+        "title": "Registration Fee Payment",
+        "description": "Pay the applicable registration fee and security deposit."
+      },
+      {
+        "sequence": 3,
+        "id": "choice-filling",
+        "title": "College Choice Filling",
+        "description": "Select eligible colleges and courses."
+      },
+      {
+        "sequence": 4,
+        "id": "choice-locking",
+        "title": "Choice Locking",
+        "description": "Lock preferences before the official deadline."
+      },
+      {
+        "sequence": 5,
+        "id": "seat-allotment",
+        "title": "Seat Allotment",
+        "description": "Review the official seat allotment result."
+      },
+      {
+        "sequence": 6,
+        "id": "document-verification",
+        "title": "Document Verification",
+        "description": "Complete institutional document verification."
+      },
+      {
+        "sequence": 7,
+        "id": "admission-confirmation",
+        "title": "Admission Confirmation",
+        "description": "Complete admission and fee formalities."
+      }
+    ]
+  },
+  "eligibility": {
+    "reference_file": "/data/education/medical/ug/neet-ug/2026-27/eligibility.json",
+    "neet_qualification_required": true,
+    "age_criteria_source": "Official NEET UG 2026 Information Bulletin",
+    "minimum_age": null,
+    "age_cutoff_date": null,
+    "minimum_qualification": "10+2 or equivalent",
+    "required_subjects": [
+      "Physics",
+      "Chemistry",
+      "Biology or Biotechnology",
+      "English"
+    ],
+    "category_requirements": [],
+    "domicile_rules": "State-specific",
+    "verification_status": "pending"
+  },
+  "reservation_categories": [
+    {
+      "id": "UR",
+      "name": "Unreserved"
+    },
+    {
+      "id": "EWS",
+      "name": "Economically Weaker Section"
+    },
+    {
+      "id": "OBC-NCL",
+      "name": "Other Backward Classes - Non Creamy Layer"
+    },
+    {
+      "id": "SC",
+      "name": "Scheduled Caste"
+    },
+    {
+      "id": "ST",
+      "name": "Scheduled Tribe"
+    },
+    {
+      "id": "PwBD",
+      "name": "Persons with Benchmark Disabilities"
+    }
+  ],
+  "documents_required": [
+    {
+      "id": "neet-admit-card",
+      "name": "NEET UG 2026 Admit Card",
+      "mandatory": true
+    },
+    {
+      "id": "neet-scorecard",
+      "name": "NEET UG 2026 Scorecard",
+      "mandatory": true
+    },
+    {
+      "id": "class-10-certificate",
+      "name": "Class 10 Certificate",
+      "mandatory": true
+    },
+    {
+      "id": "class-12-marksheet",
+      "name": "Class 12 Marksheet",
+      "mandatory": true
+    },
+    {
+      "id": "identity-proof",
+      "name": "Valid Identity Proof",
+      "mandatory": true
+    },
+    {
+      "id": "category-certificate",
+      "name": "Category Certificate",
+      "mandatory": false
+    },
+    {
+      "id": "ews-certificate",
+      "name": "EWS Certificate",
+      "mandatory": false
+    },
+    {
+      "id": "domicile-certificate",
+      "name": "Domicile Certificate",
+      "mandatory": false
+    },
+    {
+      "id": "pwd-certificate",
+      "name": "PwBD Certificate",
+      "mandatory": false
+    },
+    {
+      "id": "allotment-letter",
+      "name": "Seat Allotment Letter",
+      "mandatory": true
+    },
+    {
+      "id": "photographs",
+      "name": "Recent Passport Size Photographs",
+      "mandatory": true
+    }
+  ],
+  "fees": {
+    "currency": "INR",
+    "registration_fees": [],
+    "security_deposits": [],
+    "refund_rules": {
+      "source": "Applicable official counselling notification",
+      "verified": false
+    },
+    "institutional_fees": {
+      "source": "Official college fee notification",
+      "verified": false
+    }
+  },
+  "seat_matrix": {
+    "reference_file": "/data/education/medical/ug/neet-ug/2026-27/seat-matrix.json",
+    "total_seats": null,
+    "available_seats": null,
+    "allotted_seats": null,
+    "vacant_seats": null,
+    "records": [],
+    "verification_status": "pending"
+  },
+  "cutoffs": {
+    "reference_file": "/data/education/medical/ug/neet-ug/2026-27/cutoffs.json",
+    "qualifying_cutoffs": [],
+    "admission_closing_ranks": [],
+    "verification_status": "pending"
+  },
+  "state_counselling": {
+    "enabled": true,
+    "states": [],
+    "state_specific_rules": true,
+    "domicile_verification_required": true,
+    "reservation_verification_required": true,
+    "state_portal_urls": []
+  },
+  "aaccc_counselling": {
+    "id": "aaccc",
+    "name": "Ayush Admissions Central Counseling Committee",
+    "website": "https://aaccc.gov.in/",
+    "courses": [
+      "BAMS",
+      "BHMS",
+      "BUMS",
+      "BSMS"
+    ],
+    "status": "requires_official_verification"
+  },
+  "allotment_rules": {
+    "method": "Merit and preference-based allocation",
+    "inputs": [
+      "NEET All India Rank",
+      "Candidate category",
+      "Quota eligibility",
+      "College preferences",
+      "Seat availability",
+      "Reservation eligibility",
+      "Applicable counselling rules"
+    ],
+    "rules": [
+      "Only officially published seats can be offered.",
+      "Candidates must meet applicable eligibility requirements.",
+      "Choice locking must follow the authority's published schedule.",
+      "Upgradation and resignation must follow the applicable round rules.",
+      "Vacant seats must be verified against the latest official matrix.",
+      "Seat conversion must follow official authority notifications."
+    ]
+  },
+  "notifications": {
+    "enabled": true,
+    "categories": [
+      "registration",
+      "schedule",
+      "choice_filling",
+      "choice_locking",
+      "seat_matrix",
+      "seat_allotment",
+      "cutoff",
+      "fee",
+      "document_verification",
+      "reporting",
+      "extension",
+      "correction",
+      "withdrawal",
+      "admission"
+    ],
+    "channels": [
+      "website",
+      "dashboard",
+      "email",
+      "push"
+    ],
+    "notification_records": []
+  },
+  "official_sources": {
+    "nta": {
+      "name": "National Testing Agency",
+      "url": "https://nta.ac.in/"
+    },
+    "neet": {
+      "name": "NEET UG Official Portal",
+      "url": "https://exams.nta.ac.in/NEET/"
+    },
+    "mcc": {
+      "name": "Medical Counselling Committee",
+      "url": "https://mcc.nic.in/"
+    },
+    "aaccc": {
+      "name": "AYUSH Admissions Central Counseling Committee",
+      "url": "https://aaccc.gov.in/"
+    },
+    "nmc": {
+      "name": "National Medical Commission",
+      "url": "https://www.nmc.org.in/"
+    },
+    "ncism": {
+      "name": "National Commission for Indian System of Medicine",
+      "url": "https://ncismindia.org/"
+    },
+    "nch": {
+      "name": "National Commission for Homoeopathy",
+      "url": "https://nch.org.in/"
+    }
+  },
+  "data_integrity": {
+    "require_official_source": true,
+    "require_source_url": true,
+    "require_notification_number": true,
+    "require_publication_date": true,
+    "reject_unverified_dates": true,
+    "reject_unverified_fees": true,
+    "reject_unverified_seat_counts": true,
+    "reject_unverified_cutoffs": true,
+    "preserve_historical_revisions": true,
+    "audit_changes": true,
+    "allow_tentative_schedule": true,
+    "tentative_data_must_be_labelled": true,
+    "last_validation": null
+  }
+}

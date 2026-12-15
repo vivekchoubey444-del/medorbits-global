@@ -1,0 +1,401 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "metadata": {
+    "id": "neet-ug-eligibility-2025-26",
+    "title": "NEET UG 2025-26 Eligibility Criteria",
+    "version": "1.0.0",
+    "academic_session": "2025-26",
+    "examination": "NEET UG 2025",
+    "country": "India",
+    "status": "historical",
+    "last_updated": null,
+    "last_verified": null,
+    "source_policy": "Official NTA information bulletin and applicable NMC regulations.",
+    "verification_status": "requires_official_source_validation"
+  },
+  "examination": {
+    "name": "National Eligibility cum Entrance Test",
+    "abbreviation": "NEET UG",
+    "conducting_authority": "National Testing Agency",
+    "maximum_marks": 720,
+    "subjects": [
+      "Physics",
+      "Chemistry",
+      "Biology",
+      "Biotechnology"
+    ],
+    "language_options": [
+      "English",
+      "Hindi",
+      "Assamese",
+      "Bengali",
+      "Gujarati",
+      "Kannada",
+      "Malayalam",
+      "Marathi",
+      "Odia",
+      "Punjabi",
+      "Tamil",
+      "Telugu",
+      "Urdu"
+    ]
+  },
+  "age_criteria": {
+    "minimum_age": 17,
+    "age_calculation_date": "2025-12-31",
+    "minimum_date_of_birth": "2008-12-31",
+    "maximum_age": null,
+    "maximum_age_restriction": false,
+    "verification_required": true,
+    "notes": [
+      "Candidate must attain 17 years of age on or before the prescribed cutoff date.",
+      "No upper age limit is prescribed under the applicable NEET UG framework."
+    ]
+  },
+  "nationality": {
+    "eligible_categories": [
+      {
+        "id": "indian",
+        "name": "Indian Nationals",
+        "eligible": true
+      },
+      {
+        "id": "nri",
+        "name": "Non-Resident Indians",
+        "eligible": true
+      },
+      {
+        "id": "oci",
+        "name": "Overseas Citizens of India",
+        "eligible": true
+      },
+      {
+        "id": "pio",
+        "name": "Persons of Indian Origin",
+        "eligible": true,
+        "conditions": "Subject to applicable admission and nationality rules."
+      },
+      {
+        "id": "foreign",
+        "name": "Foreign Nationals",
+        "eligible": true,
+        "conditions": "Subject to applicable admission authority and institutional requirements."
+      }
+    ],
+    "passport_requirements": {
+      "applicable": "As required by the candidate's nationality and admission category.",
+      "verification_required": true
+    }
+  },
+  "educational_qualification": {
+    "minimum_qualification": "Class 12 or equivalent",
+    "recognized_boards_required": true,
+    "required_subjects": [
+      {
+        "subject": "Physics",
+        "mandatory": true
+      },
+      {
+        "subject": "Chemistry",
+        "mandatory": true
+      },
+      {
+        "subject": "Biology",
+        "mandatory": true
+      },
+      {
+        "subject": "Biotechnology",
+        "mandatory": false
+      },
+      {
+        "subject": "English",
+        "mandatory": true
+      }
+    ],
+    "subject_combination_rule": "Physics, Chemistry, Biology/Biotechnology and English, subject to applicable NMC and NTA rules.",
+    "additional_subjects": {
+      "permitted": true,
+      "conditions": "Additional subject eligibility must follow the applicable official regulations."
+    },
+    "appearing_candidates": {
+      "eligible": true,
+      "description": "Candidates appearing in the qualifying examination may apply provisionally, subject to passing the qualifying examination and meeting admission requirements."
+    },
+    "improvement_candidates": {
+      "eligible": true,
+      "conditions": "Subject to applicable qualifying examination and admission regulations."
+    }
+  },
+  "minimum_percentage": {
+    "calculation_basis": "Aggregate marks in Physics, Chemistry and Biology/Biotechnology",
+    "categories": [
+      {
+        "category": "General",
+        "minimum_percentage": 50
+      },
+      {
+        "category": "EWS",
+        "minimum_percentage": 50
+      },
+      {
+        "category": "OBC-NCL",
+        "minimum_percentage": 40
+      },
+      {
+        "category": "SC",
+        "minimum_percentage": 40
+      },
+      {
+        "category": "ST",
+        "minimum_percentage": 40
+      },
+      {
+        "category": "General-PwBD",
+        "minimum_percentage": 45
+      },
+      {
+        "category": "EWS-PwBD",
+        "minimum_percentage": 45
+      },
+      {
+        "category": "OBC-PwBD",
+        "minimum_percentage": 40
+      },
+      {
+        "category": "SC-PwBD",
+        "minimum_percentage": 40
+      },
+      {
+        "category": "ST-PwBD",
+        "minimum_percentage": 40
+      }
+    ],
+    "verification_required": true
+  },
+  "neet_qualification": {
+    "mandatory": true,
+    "qualifying_percentiles": [
+      {
+        "category": "UR",
+        "percentile": 50
+      },
+      {
+        "category": "EWS",
+        "percentile": 50
+      },
+      {
+        "category": "OBC",
+        "percentile": 40
+      },
+      {
+        "category": "SC",
+        "percentile": 40
+      },
+      {
+        "category": "ST",
+        "percentile": 40
+      },
+      {
+        "category": "UR-PwBD",
+        "percentile": 45
+      },
+      {
+        "category": "EWS-PwBD",
+        "percentile": 45
+      },
+      {
+        "category": "OBC-PwBD",
+        "percentile": 40
+      },
+      {
+        "category": "SC-PwBD",
+        "percentile": 40
+      },
+      {
+        "category": "ST-PwBD",
+        "percentile": 40
+      }
+    ],
+    "actual_score_ranges": {
+      "source": "Official NTA NEET UG 2025 result",
+      "records": [],
+      "verification_status": "pending"
+    }
+  },
+  "disability_eligibility": {
+    "applicable": true,
+    "category": "Persons with Benchmark Disabilities",
+    "assessment_authority": "Designated medical authority",
+    "requirements": [
+      "Valid disability certificate where applicable.",
+      "Assessment under applicable medical education disability guidelines.",
+      "Compliance with course-specific functional eligibility requirements."
+    ],
+    "certificate_required": true,
+    "specific_course_eligibility": "Subject to applicable NMC regulations and authorized assessment."
+  },
+  "domicile_requirements": {
+    "applicable_for": [
+      "State quota counselling",
+      "State reservation",
+      "State-specific institutional seats"
+    ],
+    "aiq_domicile_required": false,
+    "state_specific_rules": true,
+    "documents": [
+      "Domicile Certificate",
+      "Residence Certificate",
+      "Category Certificate",
+      "Other state-prescribed supporting documents"
+    ],
+    "note": "Domicile requirements, residence periods and exemptions vary by state and counselling authority."
+  },
+  "course_eligibility": [
+    {
+      "course": "MBBS",
+      "neet_required": true,
+      "qualifying_exam_required": true,
+      "regulator": "National Medical Commission"
+    },
+    {
+      "course": "BDS",
+      "neet_required": true,
+      "qualifying_exam_required": true,
+      "regulator": "National Dental Commission / applicable statutory framework"
+    },
+    {
+      "course": "BAMS",
+      "neet_required": true,
+      "qualifying_exam_required": true,
+      "regulator": "National Commission for Indian System of Medicine"
+    },
+    {
+      "course": "BHMS",
+      "neet_required": true,
+      "qualifying_exam_required": true,
+      "regulator": "National Commission for Homoeopathy"
+    },
+    {
+      "course": "BUMS",
+      "neet_required": true,
+      "qualifying_exam_required": true,
+      "regulator": "National Commission for Indian System of Medicine"
+    }
+  ],
+  "documents_required": [
+    {
+      "id": "class-10-certificate",
+      "name": "Class 10 Certificate",
+      "mandatory": true
+    },
+    {
+      "id": "class-12-marksheet",
+      "name": "Class 12 Marksheet",
+      "mandatory": true
+    },
+    {
+      "id": "neet-admit-card",
+      "name": "NEET UG Admit Card",
+      "mandatory": true
+    },
+    {
+      "id": "neet-scorecard",
+      "name": "NEET UG Scorecard",
+      "mandatory": true
+    },
+    {
+      "id": "identity-proof",
+      "name": "Valid Identity Proof",
+      "mandatory": true
+    },
+    {
+      "id": "category-certificate",
+      "name": "Category Certificate",
+      "mandatory": false
+    },
+    {
+      "id": "ews-certificate",
+      "name": "EWS Certificate",
+      "mandatory": false
+    },
+    {
+      "id": "pwd-certificate",
+      "name": "PwBD Certificate",
+      "mandatory": false
+    },
+    {
+      "id": "domicile-certificate",
+      "name": "Domicile Certificate",
+      "mandatory": false
+    },
+    {
+      "id": "passport",
+      "name": "Passport",
+      "mandatory": false
+    }
+  ],
+  "disqualification_conditions": [
+    {
+      "id": "neet-not-qualified",
+      "description": "Failure to achieve the applicable NEET qualifying percentile."
+    },
+    {
+      "id": "age-ineligible",
+      "description": "Failure to satisfy the prescribed minimum age requirement."
+    },
+    {
+      "id": "subject-ineligible",
+      "description": "Failure to satisfy the qualifying subject requirements."
+    },
+    {
+      "id": "percentage-ineligible",
+      "description": "Failure to satisfy the applicable qualifying examination marks criteria."
+    },
+    {
+      "id": "invalid-documentation",
+      "description": "Failure to provide valid documents during verification."
+    }
+  ],
+  "eligibility_engine": {
+    "enabled": true,
+    "evaluation_mode": "rule_based",
+    "output_status": [
+      "eligible",
+      "conditionally_eligible",
+      "not_eligible",
+      "manual_verification_required"
+    ],
+    "checks": [
+      "age",
+      "nationality",
+      "qualifying_examination",
+      "subject_combination",
+      "minimum_percentage",
+      "neet_qualification",
+      "category",
+      "disability",
+      "domicile",
+      "documents"
+    ],
+    "never_assume_missing_data": true,
+    "manual_review_on_conflict": true,
+    "final_admission_authority": "Applicable official counselling authority"
+  },
+  "official_sources": {
+    "nta": "https://nta.ac.in/",
+    "neet": "https://exams.nta.ac.in/NEET/",
+    "mcc": "https://mcc.nic.in/",
+    "nmc": "https://www.nmc.org.in/",
+    "ncism": "https://ncismindia.org/",
+    "nch": "https://nch.org.in/"
+  },
+  "data_integrity": {
+    "require_official_source": true,
+    "preserve_historical_rules": true,
+    "reject_unverified_eligibility_rules": true,
+    "require_academic_session": true,
+    "require_category_mapping": true,
+    "require_source_reference": true,
+    "last_validation": null
+  }
+}

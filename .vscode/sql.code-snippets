@@ -1,635 +1,951 @@
 {
-  "MedOrbits SQL Header": {
+  "MedOrbits SQL File Header": {
     "prefix": "mo-sql-header",
-    "description": "Standard MedOrbits SQL file header",
     "body": [
       "-- =============================================================================",
-      "-- MEDORBITS | ${1:Database Module}",
-      "-- File: ${2:database/schema.sql}",
-      "-- Version: ${3:1.0.0}",
-      "-- Purpose: ${4:Describe database responsibility.}",
-      "-- Database: ${5:PostgreSQL}",
+      "-- MEDORBITS GLOBAL",
+      "-- File: ${TM_FILEPATH}",
+      "-- Version: 1.0.0",
+      "-- Database: PostgreSQL",
+      "-- Purpose: ${1:Describe migration or query purpose}",
       "-- =============================================================================",
       "",
-      "$0"
-    ]
-  },
-
-  "MedOrbits Database": {
-    "prefix": "mo-sql-database",
-    "description": "Database creation template",
-    "body": [
-      "CREATE DATABASE ${1:medorbits}",
-      "    WITH ENCODING = 'UTF8'",
-      "    TEMPLATE = template0;",
-      "",
-      "$0"
-    ]
-  },
-
-  "MedOrbits Schema": {
-    "prefix": "mo-sql-schema",
-    "description": "Create application schema",
-    "body": [
-      "CREATE SCHEMA IF NOT EXISTS ${1:admissions};",
-      "",
-      "COMMENT ON SCHEMA ${1:admissions}",
-      "IS '${2:MedOrbits application schema}';"
-    ]
-  },
-
-  "MedOrbits Table": {
-    "prefix": "mo-sql-table",
-    "description": "Create standard relational table",
-    "body": [
-      "CREATE TABLE IF NOT EXISTS ${1:applications} (",
-      "    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,",
-      "    name VARCHAR(150) NOT NULL,",
-      "    status VARCHAR(30) NOT NULL DEFAULT 'pending',",
-      "    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,",
-      "    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,",
-      "    CONSTRAINT chk_${1:applications}_status",
-      "        CHECK (status IN ('pending', 'approved', 'rejected'))",
-      ");",
-      "",
-      "$0"
-    ]
-  },
-
-  "MedOrbits UUID Table": {
-    "prefix": "mo-sql-uuid",
-    "description": "Create table with UUID primary key",
-    "body": [
-      "CREATE TABLE IF NOT EXISTS ${1:applications} (",
-      "    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),",
-      "    name VARCHAR(150) NOT NULL,",
-      "    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP",
-      ");"
-    ]
-  },
-
-  "MedOrbits Users Table": {
-    "prefix": "mo-sql-users",
-    "description": "User account table",
-    "body": [
-      "CREATE TABLE IF NOT EXISTS users (",
-      "    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,",
-      "    full_name VARCHAR(150) NOT NULL,",
-      "    email VARCHAR(254) NOT NULL UNIQUE,",
-      "    password_hash TEXT NOT NULL,",
-      "    role VARCHAR(30) NOT NULL DEFAULT 'student',",
-      "    is_active BOOLEAN NOT NULL DEFAULT TRUE,",
-      "    email_verified_at TIMESTAMPTZ,",
-      "    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,",
-      "    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,",
-      "    CONSTRAINT chk_users_role",
-      "        CHECK (role IN ('student', 'counsellor', 'admin'))",
-      ");"
-    ]
-  },
-
-  "MedOrbits Admission Table": {
-    "prefix": "mo-sql-admission",
-    "description": "Admission application table",
-    "body": [
-      "CREATE TABLE IF NOT EXISTS applications (",
-      "    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,",
-      "    application_number VARCHAR(40) NOT NULL UNIQUE,",
-      "    user_id BIGINT NOT NULL REFERENCES users(id),",
-      "    course_id BIGINT NOT NULL REFERENCES courses(id),",
-      "    institution_id BIGINT REFERENCES colleges(id),",
-      "    academic_year VARCHAR(9) NOT NULL,",
-      "    status VARCHAR(30) NOT NULL DEFAULT 'pending',",
-      "    submitted_at TIMESTAMPTZ,",
-      "    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,",
-      "    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,",
-      "    CONSTRAINT chk_application_status",
-      "        CHECK (status IN ('pending', 'submitted', 'under_review', 'approved', 'rejected'))",
-      ");"
-    ]
-  },
-
-  "MedOrbits Colleges Table": {
-    "prefix": "mo-sql-colleges",
-    "description": "Medical college directory table",
-    "body": [
-      "CREATE TABLE IF NOT EXISTS colleges (",
-      "    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,",
-      "    name VARCHAR(250) NOT NULL,",
-      "    institution_code VARCHAR(60) UNIQUE,",
-      "    institution_type VARCHAR(40) NOT NULL,",
-      "    state VARCHAR(100) NOT NULL,",
-      "    city VARCHAR(100),",
-      "    official_website TEXT,",
-      "    recognition_authority VARCHAR(150),",
-      "    is_active BOOLEAN NOT NULL DEFAULT TRUE,",
-      "    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP",
-      ");"
-    ]
-  },
-
-  "MedOrbits Courses Table": {
-    "prefix": "mo-sql-courses",
-    "description": "Course catalogue table",
-    "body": [
-      "CREATE TABLE IF NOT EXISTS courses (",
-      "    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,",
-      "    course_code VARCHAR(50) NOT NULL UNIQUE,",
-      "    name VARCHAR(150) NOT NULL,",
-      "    category VARCHAR(80) NOT NULL,",
-      "    duration_months INTEGER,",
-      "    eligibility TEXT,",
-      "    entrance_exam VARCHAR(100),",
-      "    is_active BOOLEAN NOT NULL DEFAULT TRUE,",
-      "    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP",
-      ");"
-    ]
-  },
-
-  "MedOrbits Fee Structure": {
-    "prefix": "mo-sql-fees",
-    "description": "Institution and course fee structure",
-    "body": [
-      "CREATE TABLE IF NOT EXISTS fee_structures (",
-      "    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,",
-      "    college_id BIGINT NOT NULL REFERENCES colleges(id),",
-      "    course_id BIGINT NOT NULL REFERENCES courses(id),",
-      "    academic_year VARCHAR(9) NOT NULL,",
-      "    fee_category VARCHAR(60) NOT NULL,",
-      "    tuition_fee NUMERIC(12, 2) NOT NULL DEFAULT 0,",
-      "    hostel_fee NUMERIC(12, 2) NOT NULL DEFAULT 0,",
-      "    other_fee NUMERIC(12, 2) NOT NULL DEFAULT 0,",
-      "    currency CHAR(3) NOT NULL DEFAULT 'INR',",
-      "    source_url TEXT,",
-      "    verified_at TIMESTAMPTZ,",
-      "    CONSTRAINT chk_fee_nonnegative",
-      "        CHECK (tuition_fee >= 0 AND hostel_fee >= 0 AND other_fee >= 0)",
-      ");"
-    ]
-  },
-
-  "MedOrbits Documents Table": {
-    "prefix": "mo-sql-documents",
-    "description": "Application document metadata table",
-    "body": [
-      "CREATE TABLE IF NOT EXISTS application_files (",
-      "    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,",
-      "    application_id BIGINT NOT NULL REFERENCES applications(id),",
-      "    document_type VARCHAR(80) NOT NULL,",
-      "    storage_key TEXT NOT NULL UNIQUE,",
-      "    original_filename VARCHAR(255) NOT NULL,",
-      "    mime_type VARCHAR(100) NOT NULL,",
-      "    file_size BIGINT NOT NULL,",
-      "    verification_status VARCHAR(30) NOT NULL DEFAULT 'pending',",
-      "    uploaded_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,",
-      "    CONSTRAINT chk_file_size CHECK (file_size > 0)",
-      ");"
-    ]
-  },
-
-  "MedOrbits Audit Log": {
-    "prefix": "mo-sql-audit",
-    "description": "Append-oriented audit log table",
-    "body": [
-      "CREATE TABLE IF NOT EXISTS audit_logs (",
-      "    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,",
-      "    actor_id BIGINT REFERENCES users(id),",
-      "    event_type VARCHAR(100) NOT NULL,",
-      "    resource_type VARCHAR(100) NOT NULL,",
-      "    resource_id VARCHAR(100),",
-      "    outcome VARCHAR(30) NOT NULL,",
-      "    correlation_id VARCHAR(100),",
-      "    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,",
-      "    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP",
-      ");"
-    ]
-  },
-
-  "MedOrbits Index": {
-    "prefix": "mo-sql-index",
-    "description": "Create database index",
-    "body": [
-      "CREATE INDEX IF NOT EXISTS idx_${1:applications}_${2:status}",
-      "ON ${1:applications} (${2:status});"
-    ]
-  },
-
-  "MedOrbits Composite Index": {
-    "prefix": "mo-sql-composite-index",
-    "description": "Create composite index",
-    "body": [
-      "CREATE INDEX IF NOT EXISTS idx_${1:applications}_user_status",
-      "ON ${1:applications} (${2:user_id}, ${3:status});"
-    ]
-  },
-
-  "MedOrbits Unique Index": {
-    "prefix": "mo-sql-unique-index",
-    "description": "Create unique index",
-    "body": [
-      "CREATE UNIQUE INDEX IF NOT EXISTS idx_${1:users}_email_unique",
-      "ON ${1:users} (${2:email});"
-    ]
-  },
-
-  "MedOrbits Insert": {
-    "prefix": "mo-sql-insert",
-    "description": "Insert database record",
-    "body": [
-      "INSERT INTO ${1:applications} (",
-      "    ${2:name},",
-      "    ${3:status}",
-      ")",
-      "VALUES (",
-      "    ${4:$1},",
-      "    ${5:$2}",
-      ")",
-      "RETURNING *;"
-    ]
-  },
-
-  "MedOrbits Select": {
-    "prefix": "mo-sql-select",
-    "description": "Select database records",
-    "body": [
-      "SELECT",
-      "    ${1:id},",
-      "    ${2:name},",
-      "    ${3:status}",
-      "FROM ${4:applications}",
-      "WHERE ${5:status} = ${6:$1}",
-      "ORDER BY ${7:created_at} DESC",
-      "LIMIT ${8:20};"
-    ]
-  },
-
-  "MedOrbits Update": {
-    "prefix": "mo-sql-update",
-    "description": "Update database record",
-    "body": [
-      "UPDATE ${1:applications}",
-      "SET",
-      "    ${2:status} = ${3:$1},",
-      "    updated_at = CURRENT_TIMESTAMP",
-      "WHERE id = ${4:$2}",
-      "RETURNING *;"
-    ]
-  },
-
-  "MedOrbits Delete": {
-    "prefix": "mo-sql-delete",
-    "description": "Delete database record",
-    "body": [
-      "DELETE FROM ${1:applications}",
-      "WHERE id = ${2:$1}",
-      "RETURNING id;"
-    ]
-  },
-
-  "MedOrbits Soft Delete": {
-    "prefix": "mo-sql-soft-delete",
-    "description": "Soft delete record",
-    "body": [
-      "ALTER TABLE ${1:applications}",
-      "ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;",
-      "",
-      "UPDATE ${1:applications}",
-      "SET deleted_at = CURRENT_TIMESTAMP",
-      "WHERE id = ${2:$1}",
-      "  AND deleted_at IS NULL;",
-      "",
-      "$0"
-    ]
-  },
-
-  "MedOrbits Join": {
-    "prefix": "mo-sql-join",
-    "description": "Relational table join",
-    "body": [
-      "SELECT",
-      "    a.id,",
-      "    a.application_number,",
-      "    u.full_name,",
-      "    c.name AS course_name",
-      "FROM applications AS a",
-      "INNER JOIN users AS u ON u.id = a.user_id",
-      "INNER JOIN courses AS c ON c.id = a.course_id",
-      "WHERE a.status = ${1:$1};"
-    ]
-  },
-
-  "MedOrbits CTE": {
-    "prefix": "mo-sql-cte",
-    "description": "Common table expression",
-    "body": [
-      "WITH ${1:application_summary} AS (",
-      "    SELECT",
-      "        status,",
-      "        COUNT(*) AS total",
-      "    FROM applications",
-      "    GROUP BY status",
-      ")",
-      "SELECT *",
-      "FROM ${1:application_summary}",
-      "ORDER BY total DESC;"
-    ]
-  },
-
-  "MedOrbits Window Function": {
-    "prefix": "mo-sql-window",
-    "description": "Window function query",
-    "body": [
-      "SELECT",
-      "    id,",
-      "    user_id,",
-      "    created_at,",
-      "    ROW_NUMBER() OVER (",
-      "        PARTITION BY user_id",
-      "        ORDER BY created_at DESC",
-      "    ) AS row_number",
-      "FROM applications;"
-    ]
-  },
-
-  "MedOrbits Pagination": {
-    "prefix": "mo-sql-pagination",
-    "description": "Limit and offset pagination",
-    "body": [
-      "SELECT *",
-      "FROM ${1:applications}",
-      "ORDER BY created_at DESC, id DESC",
-      "LIMIT ${2:20}",
-      "OFFSET ${3:0};"
-    ]
-  },
-
-  "MedOrbits Transaction": {
-    "prefix": "mo-sql-transaction",
-    "description": "Database transaction",
-    "body": [
       "BEGIN;",
       "",
-      "${1:-- Add transactional statements here}",
+      "${2:-- SQL statements}",
       "",
-      "COMMIT;",
-      "",
-      "-- Execute ROLLBACK instead of COMMIT if validation fails."
-    ]
+      "COMMIT;"
+    ],
+    "description": "Standard PostgreSQL SQL file header"
   },
-
-  "MedOrbits Rollback": {
-    "prefix": "mo-sql-rollback",
-    "description": "Rollback active transaction",
+  "Create Table": {
+    "prefix": "mo-sql-create-table",
     "body": [
-      "ROLLBACK;"
-    ]
+      "CREATE TABLE IF NOT EXISTS ${1:table_name} (",
+      "    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),",
+      "    ${2:name} VARCHAR(200) NOT NULL,",
+      "    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),",
+      "    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+      ");"
+    ],
+    "description": "Create a table with UUID and timestamps"
   },
-
-  "MedOrbits Upsert": {
-    "prefix": "mo-sql-upsert",
-    "description": "PostgreSQL insert or update",
+  "Create Table with Foreign Key": {
+    "prefix": "mo-sql-create-fk",
     "body": [
-      "INSERT INTO ${1:applications} (",
-      "    ${2:id},",
-      "    ${3:status}",
-      ")",
-      "VALUES (",
-      "    ${4:$1},",
-      "    ${5:$2}",
-      ")",
-      "ON CONFLICT (${2:id})",
-      "DO UPDATE SET",
-      "    ${3:status} = EXCLUDED.${3:status},",
-      "    updated_at = CURRENT_TIMESTAMP",
-      "RETURNING *;"
-    ]
+      "CREATE TABLE IF NOT EXISTS ${1:child_table} (",
+      "    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),",
+      "    ${2:parent_id} UUID NOT NULL,",
+      "    ${3:name} VARCHAR(200) NOT NULL,",
+      "    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),",
+      "    CONSTRAINT fk_${1:child_table}_${2:parent_id}",
+      "        FOREIGN KEY (${2:parent_id})",
+      "        REFERENCES ${4:parent_table}(id)",
+      "        ON UPDATE CASCADE",
+      "        ON DELETE RESTRICT",
+      ");"
+    ],
+    "description": "Create a table with a foreign key constraint"
   },
-
-  "MedOrbits JSONB": {
-    "prefix": "mo-sql-jsonb",
-    "description": "Query JSONB metadata",
+  "UUID Primary Key": {
+    "prefix": "mo-sql-uuid",
     "body": [
-      "SELECT",
-      "    id,",
-      "    metadata ->> '${1:event}' AS event",
-      "FROM audit_logs",
-      "WHERE metadata @> '${2:{\"event\":\"APPLICATION_UPDATED\"}}'::jsonb;"
-    ]
+      "id UUID PRIMARY KEY DEFAULT gen_random_uuid()"
+    ],
+    "description": "PostgreSQL UUID primary key"
   },
-
-  "MedOrbits Trigger Function": {
-    "prefix": "mo-sql-trigger-function",
-    "description": "Automatic updated_at trigger function",
+  "Audit Timestamps": {
+    "prefix": "mo-sql-timestamps",
     "body": [
-      "CREATE OR REPLACE FUNCTION update_updated_at_column()",
+      "created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),",
+      "updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()"
+    ],
+    "description": "Timezone-aware creation and update timestamps"
+  },
+  "Updated At Trigger Function": {
+    "prefix": "mo-sql-updated-function",
+    "body": [
+      "CREATE OR REPLACE FUNCTION set_updated_at()",
       "RETURNS TRIGGER",
       "LANGUAGE plpgsql",
       "AS $$",
       "BEGIN",
-      "    NEW.updated_at = CURRENT_TIMESTAMP;",
+      "    NEW.updated_at = NOW();",
       "    RETURN NEW;",
       "END;",
       "$$;"
-    ]
+    ],
+    "description": "Reusable updated_at trigger function"
   },
-
-  "MedOrbits Updated At Trigger": {
-    "prefix": "mo-sql-trigger",
-    "description": "Attach updated_at trigger",
+  "Updated At Trigger": {
+    "prefix": "mo-sql-updated-trigger",
     "body": [
-      "CREATE TRIGGER trg_${1:applications}_updated_at",
-      "BEFORE UPDATE ON ${1:applications}",
+      "DROP TRIGGER IF EXISTS trg_${1:table_name}_updated_at ON ${1:table_name};",
+      "",
+      "CREATE TRIGGER trg_${1:table_name}_updated_at",
+      "BEFORE UPDATE ON ${1:table_name}",
       "FOR EACH ROW",
-      "EXECUTE FUNCTION update_updated_at_column();"
-    ]
+      "EXECUTE FUNCTION set_updated_at();"
+    ],
+    "description": "Automatically update updated_at before row updates"
   },
-
-  "MedOrbits View": {
-    "prefix": "mo-sql-view",
-    "description": "Create reporting view",
+  "Create Index": {
+    "prefix": "mo-sql-index",
     "body": [
-      "CREATE OR REPLACE VIEW ${1:application_overview} AS",
+      "CREATE INDEX IF NOT EXISTS idx_${1:table_name}_${2:column_name}",
+      "ON ${1:table_name} (${2:column_name});"
+    ],
+    "description": "Create a standard B-tree index"
+  },
+  "Unique Index": {
+    "prefix": "mo-sql-unique-index",
+    "body": [
+      "CREATE UNIQUE INDEX IF NOT EXISTS uq_${1:table_name}_${2:column_name}",
+      "ON ${1:table_name} (${2:column_name});"
+    ],
+    "description": "Create a unique index"
+  },
+  "Composite Index": {
+    "prefix": "mo-sql-composite-index",
+    "body": [
+      "CREATE INDEX IF NOT EXISTS idx_${1:table_name}_${2:first_column}_${3:second_column}",
+      "ON ${1:table_name} (${2:first_column}, ${3:second_column});"
+    ],
+    "description": "Create a composite index"
+  },
+  "Partial Index": {
+    "prefix": "mo-sql-partial-index",
+    "body": [
+      "CREATE INDEX IF NOT EXISTS idx_${1:table_name}_${2:column_name}_active",
+      "ON ${1:table_name} (${2:column_name})",
+      "WHERE ${3:deleted_at} IS NULL;"
+    ],
+    "description": "Create a partial index for filtered queries"
+  },
+  "GIN JSONB Index": {
+    "prefix": "mo-sql-gin",
+    "body": [
+      "CREATE INDEX IF NOT EXISTS idx_${1:table_name}_${2:json_column}_gin",
+      "ON ${1:table_name} USING GIN (${2:json_column});"
+    ],
+    "description": "GIN index for JSONB or array search"
+  },
+  "Foreign Key Constraint": {
+    "prefix": "mo-sql-fk",
+    "body": [
+      "ALTER TABLE ${1:child_table}",
+      "ADD CONSTRAINT fk_${1:child_table}_${2:parent_table}",
+      "FOREIGN KEY (${3:parent_id})",
+      "REFERENCES ${2:parent_table}(id)",
+      "ON UPDATE CASCADE",
+      "ON DELETE RESTRICT;"
+    ],
+    "description": "Add a named foreign key"
+  },
+  "Check Constraint": {
+    "prefix": "mo-sql-check",
+    "body": [
+      "ALTER TABLE ${1:table_name}",
+      "ADD CONSTRAINT chk_${1:table_name}_${2:constraint_name}",
+      "CHECK (${3:column_name} ${4:>= 0});"
+    ],
+    "description": "Add a database check constraint"
+  },
+  "Unique Constraint": {
+    "prefix": "mo-sql-unique",
+    "body": [
+      "ALTER TABLE ${1:table_name}",
+      "ADD CONSTRAINT uq_${1:table_name}_${2:column_name}",
+      "UNIQUE (${2:column_name});"
+    ],
+    "description": "Add a named unique constraint"
+  },
+  "Not Null Constraint": {
+    "prefix": "mo-sql-not-null",
+    "body": [
+      "ALTER TABLE ${1:table_name}",
+      "ALTER COLUMN ${2:column_name} SET NOT NULL;"
+    ],
+    "description": "Require a column value"
+  },
+  "Enum Type": {
+    "prefix": "mo-sql-enum",
+    "body": [
+      "CREATE TYPE ${1:status_type} AS ENUM (",
+      "    '${2:draft}',",
+      "    '${3:submitted}',",
+      "    '${4:approved}',",
+      "    '${5:rejected}'",
+      ");"
+    ],
+    "description": "Create a PostgreSQL enum type"
+  },
+  "Safe Enum Creation": {
+    "prefix": "mo-sql-safe-enum",
+    "body": [
+      "DO $$",
+      "BEGIN",
+      "    CREATE TYPE ${1:status_type} AS ENUM ('${2:draft}', '${3:submitted}');",
+      "EXCEPTION",
+      "    WHEN duplicate_object THEN NULL;",
+      "END",
+      "$$;"
+    ],
+    "description": "Create an enum only when it does not already exist"
+  },
+  "JSONB Column": {
+    "prefix": "mo-sql-jsonb",
+    "body": [
+      "${1:metadata} JSONB NOT NULL DEFAULT '{}'::jsonb"
+    ],
+    "description": "JSONB column with an empty-object default"
+  },
+  "Insert Record": {
+    "prefix": "mo-sql-insert",
+    "body": [
+      "INSERT INTO ${1:table_name} (",
+      "    ${2:column_one},",
+      "    ${3:column_two}",
+      ")",
+      "VALUES (",
+      "    ${4:value_one},",
+      "    ${5:value_two}",
+      ")",
+      "RETURNING *;"
+    ],
+    "description": "Insert a record and return the inserted row"
+  },
+  "Parameterized Insert": {
+    "prefix": "mo-sql-param-insert",
+    "body": [
+      "-- Parameter placeholders are supplied by the application driver.",
+      "INSERT INTO ${1:table_name} (${2:column_one}, ${3:column_two})",
+      "VALUES ($1, $2)",
+      "RETURNING id, created_at;"
+    ],
+    "description": "Parameterized insert for PostgreSQL application queries"
+  },
+  "Select Query": {
+    "prefix": "mo-sql-select",
+    "body": [
       "SELECT",
-      "    a.id,",
-      "    a.application_number,",
-      "    u.full_name,",
-      "    a.status,",
-      "    a.created_at",
-      "FROM applications AS a",
-      "JOIN users AS u ON u.id = a.user_id;"
-    ]
+      "    ${2:id},",
+      "    ${3:name},",
+      "    created_at",
+      "FROM ${1:table_name}",
+      "WHERE ${4:id} = $1",
+      "LIMIT 1;"
+    ],
+    "description": "Parameterized select query"
   },
-
-  "MedOrbits Materialized View": {
-    "prefix": "mo-sql-materialized-view",
-    "description": "Create materialized reporting view",
+  "Paginated Query": {
+    "prefix": "mo-sql-pagination",
     "body": [
-      "CREATE MATERIALIZED VIEW ${1:admission_statistics} AS",
+      "SELECT ${2:*}",
+      "FROM ${1:table_name}",
+      "WHERE ${3:deleted_at} IS NULL",
+      "ORDER BY ${4:created_at} DESC",
+      "LIMIT $1",
+      "OFFSET $2;"
+    ],
+    "description": "Parameterized pagination query"
+  },
+  "Count Query": {
+    "prefix": "mo-sql-count",
+    "body": [
+      "SELECT COUNT(*)::BIGINT AS total_count",
+      "FROM ${1:table_name}",
+      "WHERE ${2:status} = $1;"
+    ],
+    "description": "Count matching records"
+  },
+  "Update Record": {
+    "prefix": "mo-sql-update",
+    "body": [
+      "UPDATE ${1:table_name}",
+      "SET",
+      "    ${2:column_name} = $1,",
+      "    updated_at = NOW()",
+      "WHERE id = $2",
+      "RETURNING *;"
+    ],
+    "description": "Parameterized update query"
+  },
+  "Soft Delete": {
+    "prefix": "mo-sql-soft-delete",
+    "body": [
+      "UPDATE ${1:table_name}",
+      "SET deleted_at = NOW(),",
+      "    updated_at = NOW()",
+      "WHERE id = $1",
+      "  AND deleted_at IS NULL",
+      "RETURNING id;"
+    ],
+    "description": "Soft-delete a record"
+  },
+  "Restore Soft Deleted Record": {
+    "prefix": "mo-sql-restore",
+    "body": [
+      "UPDATE ${1:table_name}",
+      "SET deleted_at = NULL,",
+      "    updated_at = NOW()",
+      "WHERE id = $1",
+      "  AND deleted_at IS NOT NULL",
+      "RETURNING id;"
+    ],
+    "description": "Restore a soft-deleted record"
+  },
+  "Upsert Record": {
+    "prefix": "mo-sql-upsert",
+    "body": [
+      "INSERT INTO ${1:table_name} (${2:unique_column}, ${3:value_column})",
+      "VALUES ($1, $2)",
+      "ON CONFLICT (${2:unique_column})",
+      "DO UPDATE SET",
+      "    ${3:value_column} = EXCLUDED.${3:value_column},",
+      "    updated_at = NOW()",
+      "RETURNING *;"
+    ],
+    "description": "Insert or update using a unique conflict target"
+  },
+  "Delete Record": {
+    "prefix": "mo-sql-delete",
+    "body": [
+      "DELETE FROM ${1:table_name}",
+      "WHERE id = $1",
+      "RETURNING id;"
+    ],
+    "description": "Parameterized hard delete; use with care"
+  },
+  "Transaction": {
+    "prefix": "mo-sql-transaction",
+    "body": [
+      "BEGIN;",
+      "",
+      "SAVEPOINT ${1:operation_start};",
+      "",
+      "${2:-- Database operations}",
+      "",
+      "RELEASE SAVEPOINT ${1:operation_start};",
+      "COMMIT;",
+      "",
+      "-- On failure, roll back the transaction:",
+      "-- ROLLBACK;"
+    ],
+    "description": "Transaction and savepoint template"
+  },
+  "Row Lock": {
+    "prefix": "mo-sql-lock",
+    "body": [
+      "SELECT *",
+      "FROM ${1:table_name}",
+      "WHERE id = $1",
+      "FOR UPDATE;"
+    ],
+    "description": "Lock selected rows during a transaction"
+  },
+  "Advisory Transaction Lock": {
+    "prefix": "mo-sql-advisory-lock",
+    "body": [
+      "SELECT pg_advisory_xact_lock($1::BIGINT);"
+    ],
+    "description": "Transaction-scoped advisory lock"
+  },
+  "CTE Query": {
+    "prefix": "mo-sql-cte",
+    "body": [
+      "WITH ${1:filtered_records} AS (",
+      "    SELECT *",
+      "    FROM ${2:table_name}",
+      "    WHERE ${3:status} = $1",
+      ")",
+      "SELECT *",
+      "FROM ${1:filtered_records}",
+      "ORDER BY created_at DESC;"
+    ],
+    "description": "Common table expression template"
+  },
+  "Window Function": {
+    "prefix": "mo-sql-window",
+    "body": [
       "SELECT",
-      "    status,",
-      "    COUNT(*) AS total",
-      "FROM applications",
-      "GROUP BY status",
-      "WITH DATA;"
-    ]
+      "    ${1:student_id},",
+      "    ${2:score},",
+      "    RANK() OVER (",
+      "        PARTITION BY ${3:category}",
+      "        ORDER BY ${2:score} DESC",
+      "    ) AS position",
+      "FROM ${4:results};"
+    ],
+    "description": "Ranking and analytical window function"
   },
-
-  "MedOrbits Explain Analyze": {
-    "prefix": "mo-sql-explain",
-    "description": "Inspect SQL query execution plan",
+  "JSONB Query": {
+    "prefix": "mo-sql-jsonb-query",
     "body": [
-      "EXPLAIN (ANALYZE, BUFFERS, VERBOSE)",
-      "${1:SELECT * FROM applications WHERE status = 'pending';}"
-    ]
+      "SELECT id, ${1:metadata}",
+      "FROM ${2:table_name}",
+      "WHERE ${1:metadata} @> $1::jsonb;"
+    ],
+    "description": "Query JSONB values using containment"
   },
-
-  "MedOrbits Migration": {
+  "JSONB Update": {
+    "prefix": "mo-sql-jsonb-update",
+    "body": [
+      "UPDATE ${1:table_name}",
+      "SET ${2:metadata} = jsonb_set(",
+      "    ${2:metadata},",
+      "    '{${3:property}}',",
+      "    $1::jsonb,",
+      "    true",
+      ")",
+      "WHERE id = $2",
+      "RETURNING id, ${2:metadata};"
+    ],
+    "description": "Update a JSONB property"
+  },
+  "Full Text Search": {
+    "prefix": "mo-sql-fulltext",
+    "body": [
+      "SELECT",
+      "    id,",
+      "    ${1:name},",
+      "    ts_rank(",
+      "        to_tsvector('english', coalesce(${1:name}, '')),",
+      "        plainto_tsquery('english', $1)",
+      "    ) AS relevance",
+      "FROM ${2:table_name}",
+      "WHERE to_tsvector('english', coalesce(${1:name}, ''))",
+      "      @@ plainto_tsquery('english', $1)",
+      "ORDER BY relevance DESC",
+      "LIMIT $2;"
+    ],
+    "description": "PostgreSQL full-text search"
+  },
+  "Date Range Query": {
+    "prefix": "mo-sql-date-range",
+    "body": [
+      "SELECT *",
+      "FROM ${1:table_name}",
+      "WHERE ${2:created_at} >= $1::timestamptz",
+      "  AND ${2:created_at} < $2::timestamptz",
+      "ORDER BY ${2:created_at} DESC;"
+    ],
+    "description": "Half-open timestamp range query"
+  },
+  "Duplicate Detection": {
+    "prefix": "mo-sql-duplicates",
+    "body": [
+      "SELECT ${1:email}, COUNT(*) AS duplicate_count",
+      "FROM ${2:table_name}",
+      "GROUP BY ${1:email}",
+      "HAVING COUNT(*) > 1",
+      "ORDER BY duplicate_count DESC;"
+    ],
+    "description": "Find duplicate values before adding a unique constraint"
+  },
+  "NEET Candidate Table": {
+    "prefix": "mo-sql-neet-candidate",
+    "body": [
+      "CREATE TABLE IF NOT EXISTS neet_candidates (",
+      "    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),",
+      "    application_number VARCHAR(80) NOT NULL UNIQUE,",
+      "    examination_year SMALLINT NOT NULL,",
+      "    category VARCHAR(20) NOT NULL,",
+      "    qualifying_status VARCHAR(30) NOT NULL DEFAULT 'pending',",
+      "    score NUMERIC(7,2),",
+      "    rank INTEGER,",
+      "    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),",
+      "    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),",
+      "    CONSTRAINT chk_neet_score CHECK (score IS NULL OR score >= 0),",
+      "    CONSTRAINT chk_neet_rank CHECK (rank IS NULL OR rank > 0)",
+      ");",
+      "",
+      "CREATE INDEX IF NOT EXISTS idx_neet_candidates_year_category",
+      "ON neet_candidates (examination_year, category);"
+    ],
+    "description": "NEET candidate table template"
+  },
+  "Medical College Table": {
+    "prefix": "mo-sql-college",
+    "body": [
+      "CREATE TABLE IF NOT EXISTS medical_colleges (",
+      "    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),",
+      "    institution_code VARCHAR(80) UNIQUE,",
+      "    name VARCHAR(250) NOT NULL,",
+      "    state VARCHAR(100) NOT NULL,",
+      "    city VARCHAR(120) NOT NULL,",
+      "    institution_type VARCHAR(30) NOT NULL,",
+      "    official_website TEXT,",
+      "    recognition_status VARCHAR(40),",
+      "    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),",
+      "    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),",
+      "    CONSTRAINT chk_college_type CHECK (",
+      "        institution_type IN ('government', 'private', 'deemed', 'other')",
+      "    )",
+      ");",
+      "",
+      "CREATE INDEX IF NOT EXISTS idx_medical_colleges_state",
+      "ON medical_colleges (state);"
+    ],
+    "description": "Medical college directory table"
+  },
+  "Medical Course Table": {
+    "prefix": "mo-sql-course",
+    "body": [
+      "CREATE TABLE IF NOT EXISTS medical_courses (",
+      "    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),",
+      "    course_code VARCHAR(40) NOT NULL UNIQUE,",
+      "    course_name VARCHAR(150) NOT NULL,",
+      "    qualification_level VARCHAR(40) NOT NULL,",
+      "    duration_years NUMERIC(3,1),",
+      "    is_active BOOLEAN NOT NULL DEFAULT TRUE,",
+      "    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+      ");"
+    ],
+    "description": "Medical course catalogue"
+  },
+  "Counselling Schedule Table": {
+    "prefix": "mo-sql-counselling",
+    "body": [
+      "CREATE TABLE IF NOT EXISTS counselling_schedules (",
+      "    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),",
+      "    authority VARCHAR(150) NOT NULL,",
+      "    academic_year VARCHAR(20) NOT NULL,",
+      "    course_code VARCHAR(40) NOT NULL,",
+      "    round_name VARCHAR(80) NOT NULL,",
+      "    registration_start TIMESTAMPTZ,",
+      "    registration_end TIMESTAMPTZ,",
+      "    choice_filling_start TIMESTAMPTZ,",
+      "    choice_filling_end TIMESTAMPTZ,",
+      "    result_date TIMESTAMPTZ,",
+      "    status VARCHAR(30) NOT NULL DEFAULT 'upcoming',",
+      "    source_url TEXT,",
+      "    verified_at TIMESTAMPTZ,",
+      "    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),",
+      "    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),",
+      "    CONSTRAINT chk_counselling_status CHECK (",
+      "        status IN ('upcoming', 'open', 'closed', 'postponed', 'cancelled')",
+      "    )",
+      ");",
+      "",
+      "CREATE INDEX IF NOT EXISTS idx_counselling_year_status",
+      "ON counselling_schedules (academic_year, status);"
+    ],
+    "description": "Counselling dates and round status"
+  },
+  "Seat Matrix Table": {
+    "prefix": "mo-sql-seat-matrix",
+    "body": [
+      "CREATE TABLE IF NOT EXISTS seat_matrix (",
+      "    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),",
+      "    college_id UUID NOT NULL REFERENCES medical_colleges(id) ON DELETE RESTRICT,",
+      "    course_code VARCHAR(40) NOT NULL,",
+      "    academic_year VARCHAR(20) NOT NULL,",
+      "    quota VARCHAR(80) NOT NULL,",
+      "    category VARCHAR(30) NOT NULL,",
+      "    total_seats INTEGER NOT NULL CHECK (total_seats >= 0),",
+      "    source_url TEXT,",
+      "    verified_at TIMESTAMPTZ,",
+      "    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),",
+      "    UNIQUE (college_id, course_code, academic_year, quota, category)",
+      ");"
+    ],
+    "description": "College-wise seat matrix template"
+  },
+  "Cutoff Records Table": {
+    "prefix": "mo-sql-cutoff",
+    "body": [
+      "CREATE TABLE IF NOT EXISTS admission_cutoffs (",
+      "    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),",
+      "    college_id UUID NOT NULL REFERENCES medical_colleges(id) ON DELETE RESTRICT,",
+      "    course_code VARCHAR(40) NOT NULL,",
+      "    academic_year VARCHAR(20) NOT NULL,",
+      "    round_name VARCHAR(80) NOT NULL,",
+      "    quota VARCHAR(80) NOT NULL,",
+      "    category VARCHAR(30) NOT NULL,",
+      "    closing_rank INTEGER CHECK (closing_rank IS NULL OR closing_rank > 0),",
+      "    closing_score NUMERIC(7,2) CHECK (closing_score IS NULL OR closing_score >= 0),",
+      "    source_url TEXT,",
+      "    verified_at TIMESTAMPTZ,",
+      "    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+      ");",
+      "",
+      "CREATE INDEX IF NOT EXISTS idx_cutoffs_lookup",
+      "ON admission_cutoffs (academic_year, course_code, quota, category);"
+    ],
+    "description": "Historical admission cutoff records"
+  },
+  "Student Application Table": {
+    "prefix": "mo-sql-application",
+    "body": [
+      "CREATE TABLE IF NOT EXISTS admission_applications (",
+      "    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),",
+      "    candidate_id UUID NOT NULL REFERENCES neet_candidates(id) ON DELETE RESTRICT,",
+      "    academic_year VARCHAR(20) NOT NULL,",
+      "    course_code VARCHAR(40) NOT NULL,",
+      "    counselling_authority VARCHAR(150) NOT NULL,",
+      "    status VARCHAR(30) NOT NULL DEFAULT 'draft',",
+      "    submitted_at TIMESTAMPTZ,",
+      "    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),",
+      "    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),",
+      "    CONSTRAINT chk_application_status CHECK (",
+      "        status IN ('draft', 'submitted', 'under_review', 'approved', 'rejected', 'cancelled')",
+      "    )",
+      ");",
+      "",
+      "CREATE INDEX IF NOT EXISTS idx_admission_applications_candidate",
+      "ON admission_applications (candidate_id, academic_year);"
+    ],
+    "description": "Student admission application table"
+  },
+  "Document Metadata Table": {
+    "prefix": "mo-sql-documents",
+    "body": [
+      "CREATE TABLE IF NOT EXISTS application_documents (",
+      "    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),",
+      "    application_id UUID NOT NULL REFERENCES admission_applications(id) ON DELETE RESTRICT,",
+      "    document_type VARCHAR(80) NOT NULL,",
+      "    storage_key TEXT NOT NULL UNIQUE,",
+      "    mime_type VARCHAR(120) NOT NULL,",
+      "    size_bytes BIGINT NOT NULL CHECK (size_bytes > 0),",
+      "    checksum_sha256 CHAR(64) NOT NULL,",
+      "    verification_status VARCHAR(30) NOT NULL DEFAULT 'pending',",
+      "    uploaded_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),",
+      "    verified_at TIMESTAMPTZ,",
+      "    CONSTRAINT chk_document_verification CHECK (",
+      "        verification_status IN ('pending', 'verified', 'rejected')",
+      "    )",
+      ");"
+    ],
+    "description": "Private document metadata; file bytes should live in controlled storage"
+  },
+  "Payment Records Table": {
+    "prefix": "mo-sql-payments",
+    "body": [
+      "CREATE TABLE IF NOT EXISTS payment_records (",
+      "    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),",
+      "    application_id UUID NOT NULL REFERENCES admission_applications(id) ON DELETE RESTRICT,",
+      "    provider VARCHAR(40) NOT NULL,",
+      "    provider_order_id VARCHAR(150) NOT NULL UNIQUE,",
+      "    provider_payment_id VARCHAR(150) UNIQUE,",
+      "    amount_minor BIGINT NOT NULL CHECK (amount_minor >= 0),",
+      "    currency CHAR(3) NOT NULL,",
+      "    status VARCHAR(30) NOT NULL DEFAULT 'created',",
+      "    verified_at TIMESTAMPTZ,",
+      "    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),",
+      "    CONSTRAINT chk_payment_status CHECK (",
+      "        status IN ('created', 'pending', 'paid', 'failed', 'refunded')",
+      "    )",
+      ");"
+    ],
+    "description": "Payment records with integer minor currency units"
+  },
+  "Audit Logs Table": {
+    "prefix": "mo-sql-audit",
+    "body": [
+      "CREATE TABLE IF NOT EXISTS audit_logs (",
+      "    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),",
+      "    actor_id UUID,",
+      "    action VARCHAR(120) NOT NULL,",
+      "    resource_type VARCHAR(100) NOT NULL,",
+      "    resource_id UUID,",
+      "    request_id VARCHAR(120),",
+      "    outcome VARCHAR(20) NOT NULL,",
+      "    occurred_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),",
+      "    CONSTRAINT chk_audit_outcome CHECK (outcome IN ('success', 'failure'))",
+      ");",
+      "",
+      "CREATE INDEX IF NOT EXISTS idx_audit_logs_resource",
+      "ON audit_logs (resource_type, resource_id, occurred_at DESC);"
+    ],
+    "description": "Application audit log table"
+  },
+  "Database Migration Version Table": {
+    "prefix": "mo-sql-migrations",
+    "body": [
+      "CREATE TABLE IF NOT EXISTS schema_migrations (",
+      "    version VARCHAR(100) PRIMARY KEY,",
+      "    description TEXT NOT NULL,",
+      "    checksum CHAR(64) NOT NULL,",
+      "    applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),",
+      "    execution_time_ms BIGINT CHECK (execution_time_ms >= 0)",
+      ");"
+    ],
+    "description": "Track applied database migrations"
+  },
+  "Database Migration Transaction": {
     "prefix": "mo-sql-migration",
-    "description": "Database migration template",
     "body": [
-      "-- Migration: ${1:001_create_applications}",
-      "-- Purpose: ${2:Describe schema change}",
-      "-- Review and execute through the migration runner.",
+      "-- Migration: ${1:202612160001_description}",
+      "-- Description: ${2:Describe schema change}",
       "",
       "BEGIN;",
       "",
-      "${3:-- Migration SQL}",
+      "${3:-- Schema changes}",
+      "",
+      "INSERT INTO schema_migrations (version, description, checksum)",
+      "VALUES ('${1:202612160001_description}', '${2:Describe schema change}', '${4:SHA256_CHECKSUM}')",
+      "ON CONFLICT (version) DO NOTHING;",
       "",
       "COMMIT;"
-    ]
+    ],
+    "description": "Transactional migration template; supply a real checksum"
   },
-
-  "MedOrbits Schema Inspection": {
-    "prefix": "mo-sql-inspect",
-    "description": "Inspect PostgreSQL table structure",
+  "Migration Rollback": {
+    "prefix": "mo-sql-rollback",
+    "body": [
+      "-- Rollback for migration: ${1:migration_version}",
+      "BEGIN;",
+      "",
+      "${2:-- Reverse the schema change}",
+      "",
+      "DELETE FROM schema_migrations",
+      "WHERE version = '${1:migration_version}';",
+      "",
+      "COMMIT;"
+    ],
+    "description": "Rollback template; only reverse changes when safe"
+  },
+  "Explain Query Plan": {
+    "prefix": "mo-sql-explain",
+    "body": [
+      "EXPLAIN (ANALYZE, BUFFERS, VERBOSE)",
+      "${1:SELECT * FROM table_name WHERE id = $1;}"
+    ],
+    "description": "Analyze query execution plan; ANALYZE executes the query"
+  },
+  "Analyze Table": {
+    "prefix": "mo-sql-analyze",
+    "body": [
+      "ANALYZE ${1:table_name};"
+    ],
+    "description": "Refresh planner statistics"
+  },
+  "Vacuum Analyze": {
+    "prefix": "mo-sql-vacuum",
+    "body": [
+      "VACUUM (ANALYZE) ${1:table_name};"
+    ],
+    "description": "Reclaim reusable space and update statistics"
+  },
+  "Table Size": {
+    "prefix": "mo-sql-table-size",
     "body": [
       "SELECT",
-      "    column_name,",
-      "    data_type,",
-      "    is_nullable,",
-      "    column_default",
-      "FROM information_schema.columns",
-      "WHERE table_schema = '${1:public}'",
-      "  AND table_name = '${2:applications}'",
-      "ORDER BY ordinal_position;"
-    ]
+      "    schemaname,",
+      "    tablename,",
+      "    pg_size_pretty(pg_total_relation_size(format('%I.%I', schemaname, tablename)::regclass)) AS total_size",
+      "FROM pg_tables",
+      "WHERE schemaname NOT IN ('pg_catalog', 'information_schema')",
+      "ORDER BY pg_total_relation_size(format('%I.%I', schemaname, tablename)::regclass) DESC;"
+    ],
+    "description": "Inspect user table sizes"
   },
-
-  "MedOrbits Database Health": {
+  "List Indexes": {
+    "prefix": "mo-sql-index-list",
+    "body": [
+      "SELECT",
+      "    schemaname,",
+      "    tablename,",
+      "    indexname,",
+      "    indexdef",
+      "FROM pg_indexes",
+      "WHERE schemaname = '${1:public}'",
+      "ORDER BY tablename, indexname;"
+    ],
+    "description": "Inspect database indexes"
+  },
+  "Find Unused Index Candidates": {
+    "prefix": "mo-sql-unused-indexes",
+    "body": [
+      "SELECT",
+      "    schemaname,",
+      "    relname AS table_name,",
+      "    indexrelname AS index_name,",
+      "    idx_scan,",
+      "    pg_size_pretty(pg_relation_size(indexrelid)) AS index_size",
+      "FROM pg_stat_user_indexes",
+      "WHERE idx_scan = 0",
+      "ORDER BY pg_relation_size(indexrelid) DESC;"
+    ],
+    "description": "Identify potentially unused indexes; review workload before removal"
+  },
+  "Check Active Connections": {
+    "prefix": "mo-sql-connections",
+    "body": [
+      "SELECT",
+      "    datname,",
+      "    usename,",
+      "    state,",
+      "    COUNT(*) AS connection_count",
+      "FROM pg_stat_activity",
+      "GROUP BY datname, usename, state",
+      "ORDER BY connection_count DESC;"
+    ],
+    "description": "Inspect PostgreSQL connection activity"
+  },
+  "Find Long Running Queries": {
+    "prefix": "mo-sql-long-queries",
+    "body": [
+      "SELECT",
+      "    pid,",
+      "    usename,",
+      "    state,",
+      "    NOW() - query_start AS duration,",
+      "    LEFT(query, 500) AS query_preview",
+      "FROM pg_stat_activity",
+      "WHERE state = 'active'",
+      "  AND query_start IS NOT NULL",
+      "  AND NOW() - query_start > INTERVAL '${1:30 seconds}'",
+      "ORDER BY query_start;"
+    ],
+    "description": "Find long-running active queries"
+  },
+  "Database Health": {
     "prefix": "mo-sql-health",
-    "description": "Inspect database health and connections",
     "body": [
       "SELECT",
       "    current_database() AS database_name,",
       "    current_user AS database_user,",
-      "    version() AS database_version,",
-      "    CURRENT_TIMESTAMP AS checked_at;",
-      "",
-      "SELECT",
-      "    state,",
-      "    COUNT(*) AS connection_count",
-      "FROM pg_stat_activity",
-      "WHERE datname = current_database()",
-      "GROUP BY state;"
-    ]
+      "    version() AS postgres_version,",
+      "    NOW() AS checked_at;"
+    ],
+    "description": "Basic PostgreSQL connection and version check"
   },
-
-  "MedOrbits Row Level Security": {
-    "prefix": "mo-sql-rls",
-    "description": "Enable PostgreSQL row-level security",
-    "body": [
-      "ALTER TABLE ${1:applications}",
-      "ENABLE ROW LEVEL SECURITY;",
-      "",
-      "CREATE POLICY ${2:application_owner_policy}",
-      "ON ${1:applications}",
-      "FOR SELECT",
-      "USING (user_id = current_setting('app.current_user_id', true)::BIGINT);"
-    ]
-  },
-
-  "MedOrbits Grant Permissions": {
+  "Grant Table Permissions": {
     "prefix": "mo-sql-grant",
-    "description": "Grant least-privilege table permissions",
     "body": [
-      "GRANT SELECT, INSERT, UPDATE",
-      "ON TABLE ${1:applications}",
-      "TO ${2:medorbits_app};"
-    ]
+      "GRANT SELECT, INSERT, UPDATE, DELETE",
+      "ON TABLE ${1:public.table_name}",
+      "TO ${2:application_role};"
+    ],
+    "description": "Grant minimum required table privileges"
   },
-
-  "MedOrbits Revoke Permissions": {
-    "prefix": "mo-sql-revoke",
-    "description": "Revoke database permissions",
+  "Grant Sequence Permissions": {
+    "prefix": "mo-sql-grant-sequence",
     "body": [
-      "REVOKE ${1:INSERT, UPDATE, DELETE}",
-      "ON TABLE ${2:applications}",
-      "FROM ${3:medorbits_app};"
-    ]
+      "GRANT USAGE, SELECT",
+      "ON ALL SEQUENCES IN SCHEMA ${1:public}",
+      "TO ${2:application_role};"
+    ],
+    "description": "Grant sequence permissions to application role"
   },
-
-  "MedOrbits PostgreSQL Function": {
-    "prefix": "mo-sql-function",
-    "description": "Create PostgreSQL function",
+  "Revoke Public Permissions": {
+    "prefix": "mo-sql-revoke-public",
     "body": [
-      "CREATE OR REPLACE FUNCTION ${1:get_application_count}()",
-      "RETURNS BIGINT",
-      "LANGUAGE SQL",
-      "STABLE",
-      "AS $$",
-      "    SELECT COUNT(*)",
-      "    FROM applications;",
-      "$$;"
-    ]
+      "REVOKE ALL ON TABLE ${1:public.table_name} FROM PUBLIC;"
+    ],
+    "description": "Revoke default public access to a table"
   },
-
-  "MedOrbits MySQL Table": {
-    "prefix": "mo-mysql-table",
-    "description": "Create MySQL 8 compatible table",
+  "Create Application Role": {
+    "prefix": "mo-sql-role",
     "body": [
-      "CREATE TABLE IF NOT EXISTS ${1:applications} (",
-      "    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,",
-      "    name VARCHAR(150) NOT NULL,",
-      "    status VARCHAR(30) NOT NULL DEFAULT 'pending',",
-      "    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,",
-      "    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,",
-      "    PRIMARY KEY (id),",
-      "    INDEX idx_${1:applications}_status (status)",
-      ") ENGINE=InnoDB",
-      "  DEFAULT CHARSET=utf8mb4",
-      "  COLLATE=utf8mb4_unicode_ci;"
-    ]
-  },
-
-  "MedOrbits MySQL Transaction": {
-    "prefix": "mo-mysql-transaction",
-    "description": "MySQL transaction",
-    "body": [
-      "START TRANSACTION;",
+      "CREATE ROLE ${1:medorbits_app}",
+      "    LOGIN",
+      "    NOSUPERUSER",
+      "    NOCREATEDB",
+      "    NOCREATEROLE",
+      "    NOREPLICATION;",
       "",
-      "${1:-- Add transactional statements here}",
-      "",
-      "COMMIT;",
-      "",
-      "-- Execute ROLLBACK if validation fails."
-    ]
+      "-- Set credentials through a secure provisioning process.",
+      "-- Do not put plaintext passwords in committed SQL files."
+    ],
+    "description": "Create a restricted application database role"
   },
-
-  "MedOrbits MySQL Upsert": {
-    "prefix": "mo-mysql-upsert",
-    "description": "MySQL insert or update",
+  "Row Level Security Enable": {
+    "prefix": "mo-sql-rls-enable",
     "body": [
-      "INSERT INTO ${1:applications} (",
-      "    ${2:id},",
-      "    ${3:status}",
+      "ALTER TABLE ${1:table_name} ENABLE ROW LEVEL SECURITY;",
+      "ALTER TABLE ${1:table_name} FORCE ROW LEVEL SECURITY;"
+    ],
+    "description": "Enable and force row-level security"
+  },
+  "Row Level Security Policy": {
+    "prefix": "mo-sql-rls-policy",
+    "body": [
+      "CREATE POLICY ${1:policy_name}",
+      "ON ${2:table_name}",
+      "FOR ${3:SELECT}",
+      "TO ${4:application_role}",
+      "USING (${5:owner_id = current_setting('app.user_id', true)::uuid})",
+      "WITH CHECK (${6:owner_id = current_setting('app.user_id', true)::uuid});"
+    ],
+    "description": "Create a row-level security policy; set identity securely per transaction"
+  },
+  "Drop Table Safely": {
+    "prefix": "mo-sql-drop",
+    "body": [
+      "-- Review dependencies and backup requirements before execution.",
+      "DROP TABLE IF EXISTS ${1:table_name} RESTRICT;"
+    ],
+    "description": "Drop a table without cascading dependent objects"
+  },
+  "Add Column": {
+    "prefix": "mo-sql-add-column",
+    "body": [
+      "ALTER TABLE ${1:table_name}",
+      "ADD COLUMN IF NOT EXISTS ${2:column_name} ${3:VARCHAR(200)};"
+    ],
+    "description": "Add a column safely when absent"
+  },
+  "Rename Column": {
+    "prefix": "mo-sql-rename-column",
+    "body": [
+      "ALTER TABLE ${1:table_name}",
+      "RENAME COLUMN ${2:old_name} TO ${3:new_name};"
+    ],
+    "description": "Rename a database column"
+  },
+  "Backfill in Batches": {
+    "prefix": "mo-sql-backfill",
+    "body": [
+      "WITH batch AS (",
+      "    SELECT id",
+      "    FROM ${1:table_name}",
+      "    WHERE ${2:target_column} IS NULL",
+      "    ORDER BY id",
+      "    LIMIT ${3:1000}",
       ")",
-      "VALUES (",
-      "    ${4:?},",
-      "    ${5:?}",
-      ")",
-      "ON DUPLICATE KEY UPDATE",
-      "    ${3:status} = VALUES(${3:status}),",
-      "    updated_at = CURRENT_TIMESTAMP;"
-    ]
+      "UPDATE ${1:table_name} AS target",
+      "SET ${2:target_column} = ${4:expression}",
+      "FROM batch",
+      "WHERE target.id = batch.id",
+      "RETURNING target.id;"
+    ],
+    "description": "Batch backfill template; repeat until no rows remain"
+  },
+  "Upsert with Returning": {
+    "prefix": "mo-sql-upsert-return",
+    "body": [
+      "INSERT INTO ${1:table_name} (${2:external_id}, ${3:payload})",
+      "VALUES ($1, $2)",
+      "ON CONFLICT (${2:external_id})",
+      "DO UPDATE SET",
+      "    ${3:payload} = EXCLUDED.${3:payload},",
+      "    updated_at = NOW()",
+      "RETURNING id, (xmax = 0) AS inserted;"
+    ],
+    "description": "Upsert with PostgreSQL inserted-versus-updated indicator"
+  },
+  "Parameterized Search Filter": {
+    "prefix": "mo-sql-search-filter",
+    "body": [
+      "SELECT id, ${1:name}",
+      "FROM ${2:table_name}",
+      "WHERE ${1:name} ILIKE '%' || $1 || '%'",
+      "ORDER BY ${1:name}",
+      "LIMIT $2;"
+    ],
+    "description": "Parameterized case-insensitive text search"
+  },
+  "Prevent Duplicate Insert": {
+    "prefix": "mo-sql-idempotent",
+    "body": [
+      "INSERT INTO ${1:table_name} (${2:external_reference}, ${3:payload})",
+      "VALUES ($1, $2)",
+      "ON CONFLICT (${2:external_reference}) DO NOTHING",
+      "RETURNING id;"
+    ],
+    "description": "Idempotent insert using a unique key"
   }
 }

@@ -1,0 +1,674 @@
+{
+  "$schema": "../../../../../schemas/official-notifications.schema.json",
+  "metadata": {
+    "id": "MEDORBITS-NEET-UG-OFFICIAL-NOTIFICATIONS-2026-27",
+    "name": "NEET UG 2026-27 Official Notifications",
+    "description": "Centralized registry of official examination notices, admission regulations, counselling notifications, amendments, schedules and government orders.",
+    "academic_year": "2026-27",
+    "examination_year": 2026,
+    "course": "NEET-UG",
+    "country": "India",
+    "version": "1.0.0",
+    "status": "active",
+    "timezone": "Asia/Kolkata",
+    "date_format": "YYYY-MM-DD",
+    "publication_approved": false,
+    "last_verified_at": "2026-12-15T19:15:00+05:30"
+  },
+  "authorities": [
+    {
+      "authority_id": "NTA",
+      "name": "National Testing Agency",
+      "type": "examination_authority",
+      "website": "https://nta.ac.in/",
+      "portal": "https://neet.nta.nic.in/"
+    },
+    {
+      "authority_id": "MCC",
+      "name": "Medical Counselling Committee",
+      "type": "central_counselling_authority",
+      "website": "https://mcc.nic.in/",
+      "portal": "https://mcc.nic.in/ug-medical-counselling/"
+    },
+    {
+      "authority_id": "NMC",
+      "name": "National Medical Commission",
+      "type": "medical_regulatory_authority",
+      "website": "https://www.nmc.org.in/"
+    },
+    {
+      "authority_id": "MOHFW",
+      "name": "Ministry of Health and Family Welfare",
+      "type": "central_government_ministry",
+      "website": "https://mohfw.gov.in/"
+    },
+    {
+      "authority_id": "STATE_AUTHORITY",
+      "name": "State Medical Counselling Authorities",
+      "type": "state_counselling_authority"
+    }
+  ],
+  "notification_categories": [
+    "information_bulletin",
+    "application",
+    "registration",
+    "correction_window",
+    "examination",
+    "syllabus",
+    "admit_card",
+    "examination_city",
+    "answer_key",
+    "omr_response",
+    "result",
+    "reexamination",
+    "eligibility",
+    "reservation",
+    "admission",
+    "counselling",
+    "registration",
+    "choice_filling",
+    "seat_matrix",
+    "seat_allotment",
+    "reporting",
+    "stray_vacancy",
+    "special_stray_vacancy",
+    "fee_refund",
+    "candidate_advisory",
+    "fraud_warning",
+    "regulatory_order",
+    "amendment",
+    "other"
+  ],
+  "notifications": [
+    {
+      "notification_id": "NEET26-NTA-001",
+      "title": "NEET UG 2026 Information Bulletin",
+      "authority_id": "NTA",
+      "category": "information_bulletin",
+      "notification_number": null,
+      "notification_date": null,
+      "academic_year": "2026-27",
+      "examination_year": 2026,
+      "applicability": [
+        "MBBS",
+        "BDS",
+        "BAMS",
+        "BUMS",
+        "BSMS",
+        "BHMS",
+        "BSc Nursing"
+      ],
+      "description": "Official information bulletin containing examination instructions, eligibility, application procedure, examination pattern, reservation and admission guidelines.",
+      "document_url": "https://nta.gov.in/uploads/neet_Information_Bulletin_2026_6aee60b758.pdf",
+      "source_url": "https://neet.nta.nic.in/",
+      "status": "published",
+      "verification_status": "official_document_available",
+      "priority": "critical",
+      "requires_candidate_action": true
+    },
+    {
+      "notification_id": "NEET26-NTA-002",
+      "title": "Inviting Online Application Form for NEET UG 2026",
+      "authority_id": "NTA",
+      "category": "application",
+      "notification_number": null,
+      "notification_date": null,
+      "applicability": [
+        "NEET UG 2026 applicants"
+      ],
+      "description": "Official notification inviting eligible candidates to submit the NEET UG 2026 online application.",
+      "document_url": null,
+      "source_url": "https://neet.nta.nic.in/",
+      "status": "published",
+      "verification_status": "official_notice_listed",
+      "priority": "critical",
+      "requires_candidate_action": true
+    },
+    {
+      "notification_id": "NEET26-NTA-003",
+      "title": "Extension of Last Date for Filling Online Application Form",
+      "authority_id": "NTA",
+      "category": "application",
+      "notification_number": null,
+      "notification_date": null,
+      "applicability": [
+        "NEET UG 2026 applicants"
+      ],
+      "description": "Notice concerning extension of the NEET UG 2026 online application deadline.",
+      "document_url": null,
+      "source_url": "https://neet.nta.nic.in/",
+      "status": "published",
+      "verification_status": "official_notice_listed",
+      "priority": "high",
+      "requires_candidate_action": true
+    },
+    {
+      "notification_id": "NEET26-NTA-004",
+      "title": "Correction in Particulars of NEET UG 2026 Application Form",
+      "authority_id": "NTA",
+      "category": "correction_window",
+      "notification_number": null,
+      "notification_date": null,
+      "applicability": [
+        "Registered candidates"
+      ],
+      "description": "Official instructions concerning correction of permitted particulars in submitted application forms.",
+      "document_url": null,
+      "source_url": "https://neet.nta.nic.in/",
+      "status": "published",
+      "verification_status": "official_notice_listed",
+      "priority": "high",
+      "requires_candidate_action": true
+    },
+    {
+      "notification_id": "NEET26-NTA-005",
+      "title": "Syllabus for NEET UG 2026 Examination",
+      "authority_id": "NTA",
+      "category": "syllabus",
+      "notification_number": null,
+      "notification_date": null,
+      "applicability": [
+        "NEET UG 2026 candidates"
+      ],
+      "description": "Official examination syllabus for NEET UG 2026.",
+      "document_url": null,
+      "source_url": "https://neet.nta.nic.in/",
+      "status": "published",
+      "verification_status": "official_notice_listed",
+      "priority": "high",
+      "requires_candidate_action": false
+    },
+    {
+      "notification_id": "NEET26-NTA-006",
+      "title": "Advisory on Updating Aadhaar, UDID and Category Certificate",
+      "authority_id": "NTA",
+      "category": "candidate_advisory",
+      "notification_number": null,
+      "notification_date": null,
+      "applicability": [
+        "NEET UG 2026 applicants",
+        "PwD candidates",
+        "Reserved category candidates"
+      ],
+      "description": "Advisory regarding updating identity and supporting documents before application submission.",
+      "document_url": null,
+      "source_url": "https://neet.nta.nic.in/",
+      "status": "published",
+      "verification_status": "official_notice_listed",
+      "priority": "high",
+      "requires_candidate_action": true
+    },
+    {
+      "notification_id": "NEET26-NTA-007",
+      "title": "Advance Intimation of Examination City",
+      "authority_id": "NTA",
+      "category": "examination_city",
+      "notification_number": null,
+      "notification_date": null,
+      "applicability": [
+        "NEET UG 2026 applicants"
+      ],
+      "description": "Examination city intimation for candidates appearing in the scheduled examination.",
+      "document_url": null,
+      "source_url": "https://neet.nta.nic.in/",
+      "status": "published",
+      "verification_status": "official_notice_listed",
+      "priority": "high",
+      "requires_candidate_action": false
+    },
+    {
+      "notification_id": "NEET26-NTA-008",
+      "title": "Release of Admit Cards for NEET UG 2026",
+      "authority_id": "NTA",
+      "category": "admit_card",
+      "notification_number": null,
+      "notification_date": null,
+      "applicability": [
+        "NEET UG 2026 candidates"
+      ],
+      "description": "Official notification regarding downloading examination admit cards.",
+      "document_url": null,
+      "source_url": "https://neet.nta.nic.in/",
+      "status": "published",
+      "verification_status": "official_notice_listed",
+      "priority": "critical",
+      "requires_candidate_action": true
+    },
+    {
+      "notification_id": "NEET26-NTA-009",
+      "title": "Conduct of NEET UG 2026 Re-examination",
+      "authority_id": "NTA",
+      "category": "reexamination",
+      "notification_number": null,
+      "notification_date": "2026-05-15",
+      "applicability": [
+        "Candidates covered by the re-examination notification"
+      ],
+      "description": "Official notice regarding the NEET UG 2026 re-examination.",
+      "document_url": "https://nta.ac.in/Download/Notice/Notice_20260516152513.pdf",
+      "source_url": "https://neet.nta.nic.in/",
+      "status": "completed",
+      "verification_status": "official_document_available",
+      "priority": "critical",
+      "requires_candidate_action": true
+    },
+    {
+      "notification_id": "NEET26-NTA-010",
+      "title": "Final Answer Keys for NEET UG 2026 Re-examination",
+      "authority_id": "NTA",
+      "category": "answer_key",
+      "notification_number": null,
+      "notification_date": null,
+      "applicability": [
+        "Candidates appearing in the re-examination"
+      ],
+      "description": "Final answer keys for the NEET UG 2026 re-examination.",
+      "document_url": null,
+      "source_url": "https://neet.nta.nic.in/",
+      "status": "published",
+      "verification_status": "official_notice_listed",
+      "priority": "high",
+      "requires_candidate_action": false
+    },
+    {
+      "notification_id": "NEET26-NTA-011",
+      "title": "Display of Scanned OMR Answer Sheets and Recorded Responses",
+      "authority_id": "NTA",
+      "category": "omr_response",
+      "notification_number": null,
+      "notification_date": null,
+      "applicability": [
+        "NEET UG 2026 candidates"
+      ],
+      "description": "Official notice regarding scanned OMR sheets and recorded responses.",
+      "document_url": null,
+      "source_url": "https://neet.nta.nic.in/",
+      "status": "published",
+      "verification_status": "official_notice_listed",
+      "priority": "high",
+      "requires_candidate_action": true
+    },
+    {
+      "notification_id": "NEET26-NTA-012",
+      "title": "Declaration of NEET UG 2026 Score Card",
+      "authority_id": "NTA",
+      "category": "result",
+      "notification_number": null,
+      "notification_date": null,
+      "applicability": [
+        "NEET UG 2026 candidates"
+      ],
+      "description": "Official declaration and availability of NEET UG 2026 scorecards.",
+      "document_url": null,
+      "source_url": "https://neet.nta.nic.in/",
+      "status": "published",
+      "verification_status": "official_notice_listed",
+      "priority": "critical",
+      "requires_candidate_action": true
+    },
+    {
+      "notification_id": "NEET26-NTA-013",
+      "title": "Notice Regarding Fake or AI-Generated NEET Documents",
+      "authority_id": "NTA",
+      "category": "fraud_warning",
+      "notification_number": null,
+      "notification_date": null,
+      "applicability": [
+        "NEET UG 2026 candidates",
+        "Parents",
+        "Admission consultants"
+      ],
+      "description": "Warning against fake, altered or AI-generated NEET UG documents.",
+      "document_url": null,
+      "source_url": "https://neet.nta.nic.in/",
+      "status": "published",
+      "verification_status": "official_notice_listed",
+      "priority": "critical",
+      "requires_candidate_action": false
+    },
+    {
+      "notification_id": "NEET26-MCC-001",
+      "title": "NEET UG 2026 MBBS AIQ and State Second Stray Round Schedule",
+      "authority_id": "MCC",
+      "category": "stray_vacancy",
+      "notification_number": null,
+      "notification_date": "2026-12-08",
+      "applicability": [
+        "MBBS",
+        "All India Quota",
+        "State counselling"
+      ],
+      "description": "Official schedule concerning the Second Stray Vacancy Round for MBBS AIQ and State counselling.",
+      "document_url": null,
+      "source_url": "https://mcc.nic.in/eservices-schedule-ug/",
+      "status": "published",
+      "verification_status": "official_schedule_listed",
+      "priority": "critical",
+      "requires_candidate_action": true
+    },
+    {
+      "notification_id": "NEET26-MCC-002",
+      "title": "Second Stray Vacancy Round of UG Counselling 2026 for MBBS",
+      "authority_id": "MCC",
+      "category": "stray_vacancy",
+      "notification_number": null,
+      "notification_date": "2026-12-08",
+      "applicability": [
+        "MBBS candidates"
+      ],
+      "description": "Official Second Stray Vacancy Round notification for undergraduate MBBS counselling.",
+      "document_url": null,
+      "source_url": "https://mcc.nic.in/ug-medical-counselling/",
+      "status": "published",
+      "verification_status": "official_notice_listed",
+      "priority": "critical",
+      "requires_candidate_action": true
+    },
+    {
+      "notification_id": "NEET26-MCC-003",
+      "title": "Notice Regarding Eligibility for Second Stray Vacancy Round",
+      "authority_id": "MCC",
+      "category": "eligibility",
+      "notification_number": null,
+      "notification_date": "2026-12-09",
+      "applicability": [
+        "Second Stray Vacancy Round candidates"
+      ],
+      "description": "Official clarification concerning candidate eligibility for the Second Stray Vacancy Round.",
+      "document_url": null,
+      "source_url": "https://mcc.nic.in/ug-medical-counselling/",
+      "status": "published",
+      "verification_status": "official_notice_listed",
+      "priority": "critical",
+      "requires_candidate_action": true
+    },
+    {
+      "notification_id": "NEET26-MCC-004",
+      "title": "Final Allotment Result for Second Stray Vacancy Round",
+      "authority_id": "MCC",
+      "category": "seat_allotment",
+      "notification_number": null,
+      "notification_date": null,
+      "applicability": [
+        "MBBS candidates"
+      ],
+      "description": "Final allotment result for the Second Stray Vacancy Round of UG Counselling 2026.",
+      "document_url": null,
+      "source_url": "https://mcc.nic.in/ug-medical-counselling/",
+      "status": "published",
+      "verification_status": "official_notice_listed",
+      "priority": "critical",
+      "requires_candidate_action": true
+    },
+    {
+      "notification_id": "NEET26-MCC-005",
+      "title": "Clear Vacancy List for Second Stray Vacancy Round",
+      "authority_id": "MCC",
+      "category": "seat_matrix",
+      "notification_number": null,
+      "notification_date": null,
+      "applicability": [
+        "MBBS candidates"
+      ],
+      "description": "Vacancy information for the Second Stray Vacancy Round.",
+      "document_url": null,
+      "source_url": "https://mcc.nic.in/ug-medical-counselling/",
+      "status": "published",
+      "verification_status": "official_notice_listed",
+      "priority": "high",
+      "requires_candidate_action": true
+    },
+    {
+      "notification_id": "NEET26-MCC-006",
+      "title": "Advisory Regarding Fake Counselling Notices",
+      "authority_id": "MCC",
+      "category": "fraud_warning",
+      "notification_number": null,
+      "notification_date": null,
+      "applicability": [
+        "NEET UG candidates",
+        "Parents",
+        "Admission consultants"
+      ],
+      "description": "Advisory warning candidates against fake counselling notifications.",
+      "document_url": null,
+      "source_url": "https://mcc.nic.in/ug-medical-counselling/",
+      "status": "published",
+      "verification_status": "official_notice_listed",
+      "priority": "critical",
+      "requires_candidate_action": false
+    },
+    {
+      "notification_id": "NEET26-MCC-007",
+      "title": "Notice Regarding Weeding Out of Candidates",
+      "authority_id": "MCC",
+      "category": "counselling",
+      "notification_number": null,
+      "notification_date": null,
+      "applicability": [
+        "UG counselling candidates"
+      ],
+      "description": "Official notice concerning removal or weeding out of candidates from the applicable counselling process.",
+      "document_url": null,
+      "source_url": "https://mcc.nic.in/ug-medical-counselling/",
+      "status": "published",
+      "verification_status": "official_notice_listed",
+      "priority": "high",
+      "requires_candidate_action": true
+    },
+    {
+      "notification_id": "NEET26-NMC-001",
+      "title": "NMC Undergraduate Medical Education Regulations and Admission Updates",
+      "authority_id": "NMC",
+      "category": "regulatory_order",
+      "notification_number": null,
+      "notification_date": null,
+      "applicability": [
+        "MBBS",
+        "Medical colleges",
+        "Medical universities"
+      ],
+      "description": "Regulatory notifications and updates applicable to undergraduate medical education and admissions.",
+      "document_url": null,
+      "source_url": "https://www.nmc.org.in/",
+      "status": "monitoring",
+      "verification_status": "individual_notification_not_registered",
+      "priority": "high",
+      "requires_candidate_action": false
+    }
+  ],
+  "state_notifications": {
+    "enabled": true,
+    "description": "State-wise NEET UG counselling notifications maintained independently.",
+    "states": [
+      {
+        "state_code": "WB",
+        "state_name": "West Bengal",
+        "counselling_authority": "West Bengal Medical Counselling Committee",
+        "website": "https://wbmcc.nic.in/",
+        "notifications": []
+      },
+      {
+        "state_code": "UP",
+        "state_name": "Uttar Pradesh",
+        "counselling_authority": "Directorate General of Medical Education and Training",
+        "website": "https://upneet.gov.in/",
+        "notifications": []
+      },
+      {
+        "state_code": "AS",
+        "state_name": "Assam",
+        "counselling_authority": "Directorate of Medical Education, Assam",
+        "website": "https://dme.assam.gov.in/",
+        "notifications": []
+      }
+    ]
+  },
+  "notification_lifecycle": {
+    "statuses": [
+      "draft",
+      "announced",
+      "published",
+      "revised",
+      "superseded",
+      "withdrawn",
+      "completed",
+      "archived"
+    ],
+    "verification_statuses": [
+      "unverified",
+      "official_source_available",
+      "official_document_available",
+      "official_notice_listed",
+      "official_schedule_listed",
+      "verified",
+      "rejected"
+    ],
+    "priority_levels": [
+      "low",
+      "normal",
+      "high",
+      "critical"
+    ]
+  },
+  "document_management": {
+    "allow_pdf": true,
+    "allow_html": true,
+    "allow_external_official_links": true,
+    "allow_null_document_url": true,
+    "download_enabled": true,
+    "archive_enabled": true,
+    "version_tracking": true,
+    "checksum_required_for_downloaded_files": true,
+    "preserve_original_document": true
+  },
+  "amendment_management": {
+    "enabled": true,
+    "preserve_previous_versions": true,
+    "track_revised_dates": true,
+    "track_withdrawals": true,
+    "link_superseding_notifications": true,
+    "require_amendment_reason": true,
+    "history": []
+  },
+  "data_quality": {
+    "unique_notification_ids": true,
+    "require_authority_id": true,
+    "require_title": true,
+    "require_source_url": true,
+    "require_official_source": true,
+    "allow_null_notification_date": true,
+    "allow_null_document_url": true,
+    "allow_unverified_records": true,
+    "require_verification_before_publication": true,
+    "prevent_estimated_notification_dates": true,
+    "prevent_fabricated_notification_numbers": true,
+    "validate_document_urls": true,
+    "validate_academic_year": true,
+    "detect_duplicate_notifications": true
+  },
+  "publication": {
+    "approved": false,
+    "public_api_enabled": false,
+    "show_unverified_records": false,
+    "show_official_source_links": true,
+    "show_notification_date": true,
+    "show_authority": true,
+    "show_revision_history": true,
+    "require_admin_approval": true
+  },
+  "api": {
+    "endpoint": "/api/education/medical/ug/neet-ug/2026-27/official-notifications",
+    "methods": [
+      "GET"
+    ],
+    "filters": [
+      "authority_id",
+      "category",
+      "status",
+      "academic_year",
+      "examination_year",
+      "priority",
+      "verification_status"
+    ],
+    "pagination": {
+      "enabled": true,
+      "default_limit": 20,
+      "maximum_limit": 100
+    },
+    "sorting": [
+      "notification_date",
+      "priority",
+      "updated_at"
+    ]
+  },
+  "related_datasets": [
+    {
+      "id": "NEET-IMPORTANT-DATES",
+      "path": "./important-dates.json"
+    },
+    {
+      "id": "NEET-COUNSELLING",
+      "path": "./counselling.json"
+    },
+    {
+      "id": "NEET-CUTOFFS",
+      "path": "./cutoffs.json"
+    },
+    {
+      "id": "NEET-ELIGIBILITY",
+      "path": "./eligibility.json"
+    },
+    {
+      "id": "NEET-SEAT-MATRIX",
+      "path": "./seat-matrix.json"
+    }
+  ],
+  "official_sources": [
+    {
+      "source_id": "NTA-PORTAL",
+      "name": "NEET UG Official Portal",
+      "url": "https://neet.nta.nic.in/",
+      "authority_id": "NTA"
+    },
+    {
+      "source_id": "NTA-DOCUMENTS",
+      "name": "NEET UG Official Documents",
+      "url": "https://neet.nta.nic.in/documents/",
+      "authority_id": "NTA"
+    },
+    {
+      "source_id": "MCC-UG",
+      "name": "MCC UG Medical Counselling",
+      "url": "https://mcc.nic.in/ug-medical-counselling/",
+      "authority_id": "MCC"
+    },
+    {
+      "source_id": "MCC-SCHEDULE",
+      "name": "MCC Counselling Schedules",
+      "url": "https://mcc.nic.in/eservices-schedule-ug/",
+      "authority_id": "MCC"
+    },
+    {
+      "source_id": "NMC-PORTAL",
+      "name": "National Medical Commission",
+      "url": "https://www.nmc.org.in/",
+      "authority_id": "NMC"
+    },
+    {
+      "source_id": "MOHFW-PORTAL",
+      "name": "Ministry of Health and Family Welfare",
+      "url": "https://mohfw.gov.in/",
+      "authority_id": "MOHFW"
+    }
+  ],
+  "audit": {
+    "created_at": "2026-12-15T19:15:00+05:30",
+    "updated_at": "2026-12-15T19:15:00+05:30",
+    "created_by": "MEDORBITS_DATA_ENGINE",
+    "updated_by": "MEDORBITS_DATA_ENGINE",
+    "version": 1,
+    "change_summary": "Created centralized official notification registry for NEET UG 2026-27 with NTA, MCC, NMC and state counselling authority support.",
+    "review_required": true
+  }
+}

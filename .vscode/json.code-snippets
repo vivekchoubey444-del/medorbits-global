@@ -1,40 +1,27 @@
 {
-  "MedOrbits Application Configuration": {
-    "prefix": "mo-json-config",
-    "description": "Centralized application configuration",
+  "MedOrbits JSON File Header": {
+    "prefix": "mo-json-header",
     "body": [
       "{",
-      "  \"application\": {",
-      "    \"name\": \"MedOrbits\",",
-      "    \"version\": \"${1:3.0.0}\",",
-      "    \"environment\": \"${2:development}\",",
-      "    \"description\": \"Medical education and career guidance platform\"",
-      "  },",
-      "  \"runtime\": {",
-      "    \"node\": \">=22.0.0\",",
-      "    \"npm\": \">=10.8.0\",",
-      "    \"python\": \"3.12\"",
-      "  },",
-      "  \"features\": {",
-      "    \"admissions\": true,",
-      "    \"careerGuidance\": true,",
-      "    \"internationalization\": true,",
-      "    \"securityMonitoring\": true",
-      "  }",
+      "  \"$schema\": \"${1:https://json-schema.org/draft/2020-12/schema}\",",
+      "  \"version\": \"${2:1.0.0}\",",
+      "  \"platform\": \"MedOrbits\",",
+      "  \"lastUpdated\": \"${CURRENT_YEAR}-${CURRENT_MONTH}-${CURRENT_DATE}\",",
+      "  \"description\": \"${3:Data file description}\",",
+      "  \"data\": []",
       "}"
-    ]
+    ],
+    "description": "Standard MedOrbits JSON data header"
   },
-
-  "MedOrbits Package Metadata": {
-    "prefix": "mo-json-package",
-    "description": "Enterprise Node.js package metadata",
+  "MedOrbits Package Configuration": {
+    "prefix": "mo-package",
     "body": [
       "{",
       "  \"name\": \"${1:medorbits}\",",
       "  \"version\": \"${2:3.0.0}\",",
       "  \"private\": true,",
       "  \"type\": \"module\",",
-      "  \"description\": \"${3:MedOrbits application module}\",",
+      "  \"description\": \"${3:MedOrbits medical education platform}\",",
       "  \"engines\": {",
       "    \"node\": \">=22.0.0\",",
       "    \"npm\": \">=10.8.0\"",
@@ -43,484 +30,383 @@
       "  \"dependencies\": {},",
       "  \"devDependencies\": {}",
       "}"
-    ]
+    ],
+    "description": "MedOrbits package.json template"
   },
-
-  "MedOrbits API Response": {
-    "prefix": "mo-json-response",
-    "description": "Standard API response structure",
+  "MedOrbits Application Configuration": {
+    "prefix": "mo-app-config",
     "body": [
       "{",
-      "  \"success\": ${1:true},",
-      "  \"code\": \"${2:SUCCESS}\",",
-      "  \"message\": \"${3:Request completed successfully}\",",
-      "  \"data\": ${4:null},",
-      "  \"meta\": {",
-      "    \"timestamp\": \"${5:2026-01-01T00:00:00.000Z}\",",
-      "    \"requestId\": \"${6:request-id}\",",
-      "    \"version\": \"v1\"",
+      "  \"application\": {",
+      "    \"name\": \"MedOrbits\",",
+      "    \"version\": \"${1:3.0.0}\",",
+      "    \"environment\": \"development\",",
+      "    \"baseUrl\": \"https://medorbits.in\",",
+      "    \"defaultLanguage\": \"en\",",
+      "    \"timezone\": \"Asia/Kolkata\"",
+      "  },",
+      "  \"features\": {",
+      "    \"admissions\": true,",
+      "    \"collegeSearch\": true,",
+      "    \"careerGuidance\": true,",
+      "    \"jobAssistance\": true,",
+      "    \"internationalization\": true",
       "  }",
       "}"
-    ]
+    ],
+    "description": "Central application configuration"
   },
-
-  "MedOrbits API Error Response": {
-    "prefix": "mo-json-error",
-    "description": "Consistent API error response",
+  "MedOrbits NEET UG Metadata": {
+    "prefix": "mo-neet-meta",
     "body": [
       "{",
-      "  \"success\": false,",
-      "  \"code\": \"${1:VALIDATION_ERROR}\",",
-      "  \"message\": \"${2:Request validation failed}\",",
-      "  \"errors\": [",
+      "  \"exam\": \"NEET UG\",",
+      "  \"academicSession\": \"2026-27\",",
+      "  \"conductingAuthority\": \"National Testing Agency\",",
+      "  \"officialWebsite\": \"https://neet.nta.nic.in/\",",
+      "  \"status\": \"pending-official-confirmation\",",
+      "  \"lastVerified\": null,",
+      "  \"source\": {",
+      "    \"name\": \"National Testing Agency\",",
+      "    \"url\": \"https://neet.nta.nic.in/\"",
+      "  }",
+      "}"
+    ],
+    "description": "NEET UG academic session metadata"
+  },
+  "MedOrbits Important Dates": {
+    "prefix": "mo-dates",
+    "body": [
+      "{",
+      "  \"academicSession\": \"2026-27\",",
+      "  \"exam\": \"NEET UG\",",
+      "  \"dates\": [",
       "    {",
-      "      \"field\": \"${3:fieldName}\",",
-      "      \"code\": \"${4:INVALID_VALUE}\",",
-      "      \"message\": \"${5:Invalid field value}\"",
+      "      \"id\": \"application-start\",",
+      "      \"event\": \"Application Start\",",
+      "      \"startDate\": null,",
+      "      \"endDate\": null,",
+      "      \"status\": \"unconfirmed\",",
+      "      \"sourceUrl\": null",
+      "    },",
+      "    {",
+      "      \"id\": \"application-deadline\",",
+      "      \"event\": \"Application Deadline\",",
+      "      \"startDate\": null,",
+      "      \"endDate\": null,",
+      "      \"status\": \"unconfirmed\",",
+      "      \"sourceUrl\": null",
+      "    },",
+      "    {",
+      "      \"id\": \"examination-date\",",
+      "      \"event\": \"Examination Date\",",
+      "      \"startDate\": null,",
+      "      \"endDate\": null,",
+      "      \"status\": \"unconfirmed\",",
+      "      \"sourceUrl\": null",
+      "    }",
+      "  ]",
+      "}"
+    ],
+    "description": "NEET UG important dates dataset"
+  },
+  "MedOrbits Official Notification": {
+    "prefix": "mo-notification",
+    "body": [
+      "{",
+      "  \"id\": \"${1:MO-NOTICE-001}\",",
+      "  \"title\": \"${2:Official Admission Notification}\",",
+      "  \"category\": \"admission\",",
+      "  \"academicSession\": \"2026-27\",",
+      "  \"issuingAuthority\": \"${3:Official Authority}\",",
+      "  \"publishedDate\": null,",
+      "  \"effectiveDate\": null,",
+      "  \"status\": \"unverified\",",
+      "  \"officialUrl\": \"${4:https://example.gov.in/}\",",
+      "  \"summary\": \"${5:Notification summary}\",",
+      "  \"lastVerified\": null",
+      "}"
+    ],
+    "description": "Official admission notification record"
+  },
+  "MedOrbits Counselling Configuration": {
+    "prefix": "mo-counselling",
+    "body": [
+      "{",
+      "  \"academicSession\": \"2026-27\",",
+      "  \"exam\": \"NEET UG\",",
+      "  \"counsellingAuthorities\": [",
+      "    {",
+      "      \"id\": \"mcc\",",
+      "      \"name\": \"Medical Counselling Committee\",",
+      "      \"scope\": \"All India Quota and other centrally administered seats\",",
+      "      \"website\": \"https://mcc.nic.in/\",",
+      "      \"status\": \"unverified\"",
+      "    },",
+      "    {",
+      "      \"id\": \"state-authority\",",
+      "      \"name\": \"State Counselling Authority\",",
+      "      \"scope\": \"State quota\",",
+      "      \"website\": null,",
+      "      \"status\": \"unverified\"",
       "    }",
       "  ],",
-      "  \"meta\": {",
-      "    \"timestamp\": \"${6:2026-01-01T00:00:00.000Z}\",",
-      "    \"requestId\": \"${7:request-id}\"",
-      "  }",
+      "  \"rounds\": [],",
+      "  \"lastVerified\": null",
       "}"
-    ]
+    ],
+    "description": "Medical counselling configuration"
   },
-
-  "MedOrbits Pagination": {
-    "prefix": "mo-json-pagination",
-    "description": "Standard pagination metadata",
+  "MedOrbits Seat Matrix": {
+    "prefix": "mo-seats",
     "body": [
       "{",
-      "  \"page\": ${1:1},",
-      "  \"limit\": ${2:20},",
-      "  \"totalRecords\": ${3:0},",
-      "  \"totalPages\": ${4:0},",
-      "  \"hasNextPage\": ${5:false},",
-      "  \"hasPreviousPage\": ${6:false}",
+      "  \"academicSession\": \"2026-27\",",
+      "  \"course\": \"MBBS\",",
+      "  \"sourceAuthority\": \"${1:Official Counselling Authority}\",",
+      "  \"sourceUrl\": null,",
+      "  \"lastVerified\": null,",
+      "  \"seats\": [",
+      "    {",
+      "      \"collegeId\": \"${2:COL-MBBS-001}\",",
+      "      \"collegeName\": \"${3:Medical College Name}\",",
+      "      \"state\": \"${4:State}\",",
+      "      \"quota\": \"${5:State Quota}\",",
+      "      \"category\": \"${6:General}\",",
+      "      \"totalSeats\": 0,",
+      "      \"availableSeats\": null,",
+      "      \"verificationStatus\": \"unverified\"",
+      "    }",
+      "  ]",
       "}"
-    ]
+    ],
+    "description": "MBBS seat matrix dataset"
   },
-
-  "MedOrbits Admission Record": {
-    "prefix": "mo-json-admission",
-    "description": "Medical admission record structure",
-    "body": [
-      "{",
-      "  \"id\": \"${1:ADM-2026-0001}\",",
-      "  \"applicant\": {",
-      "    \"fullName\": \"${2:Applicant Name}\",",
-      "    \"email\": \"${3:applicant@example.com}\",",
-      "    \"phone\": \"${4:+910000000000}\"",
-      "  },",
-      "  \"academic\": {",
-      "    \"course\": \"${5:MBBS}\",",
-      "    \"entranceExam\": \"NEET-UG\",",
-      "    \"score\": ${6:0},",
-      "    \"year\": ${7:2026}",
-      "  },",
-      "  \"application\": {",
-      "    \"status\": \"${8:submitted}\",",
-      "    \"submittedAt\": \"${9:2026-01-01T00:00:00.000Z}\",",
-      "    \"verified\": false",
-      "  }",
-      "}"
-    ]
-  },
-
   "MedOrbits College Record": {
-    "prefix": "mo-json-college",
-    "description": "College master data structure",
+    "prefix": "mo-college-json",
     "body": [
       "{",
-      "  \"id\": \"${1:COL-0001}\",",
-      "  \"name\": \"${2:College Name}\",",
-      "  \"type\": \"${3:government}\",",
-      "  \"university\": \"${4:University Name}\",",
-      "  \"location\": {",
-      "    \"city\": \"${5:City}\",",
-      "    \"state\": \"${6:State}\",",
-      "    \"country\": \"India\"",
-      "  },",
-      "  \"courses\": [",
-      "    \"MBBS\"",
-      "  ],",
-      "  \"website\": \"${7:https://example.edu.in}\",",
-      "  \"status\": \"${8:active}\",",
-      "  \"lastUpdated\": \"${9:2026-01-01T00:00:00.000Z}\"",
-      "}"
-    ]
-  },
-
-  "MedOrbits Course Record": {
-    "prefix": "mo-json-course",
-    "description": "Course catalogue record",
-    "body": [
-      "{",
-      "  \"id\": \"${1:COURSE-001}\",",
-      "  \"code\": \"${2:MBBS}\",",
-      "  \"name\": \"${3:Bachelor of Medicine and Bachelor of Surgery}\",",
-      "  \"category\": \"${4:medical}\",",
-      "  \"duration\": {",
-      "    \"academicYears\": ${5:4.5},",
-      "    \"internshipYears\": ${6:1}",
-      "  },",
-      "  \"eligibility\": {",
-      "    \"entranceExam\": \"NEET-UG\",",
-      "    \"minimumAge\": ${7:17}",
-      "  },",
-      "  \"status\": \"active\"",
-      "}"
-    ]
-  },
-
-  "MedOrbits University Record": {
-    "prefix": "mo-json-university",
-    "description": "University master record",
-    "body": [
-      "{",
-      "  \"id\": \"${1:UNI-001}\",",
-      "  \"name\": \"${2:University Name}\",",
-      "  \"type\": \"${3:state}\",",
+      "  \"id\": \"${1:COL-001}\",",
+      "  \"name\": \"${2:Medical College Name}\",",
+      "  \"slug\": \"${3:medical-college-name}\",",
+      "  \"institutionType\": \"government\",",
+      "  \"courses\": [\"MBBS\"],",
       "  \"location\": {",
       "    \"city\": \"${4:City}\",",
       "    \"state\": \"${5:State}\",",
       "    \"country\": \"India\"",
       "  },",
-      "  \"website\": \"${6:https://example.edu.in}\",",
-      "  \"recognition\": [],",
+      "  \"affiliation\": \"${6:University Name}\",",
+      "  \"recognitionAuthority\": \"National Medical Commission\",",
+      "  \"officialWebsite\": null,",
+      "  \"fees\": {},",
+      "  \"seatMatrixReference\": null,",
+      "  \"verification\": {",
+      "    \"status\": \"unverified\",",
+      "    \"lastVerified\": null,",
+      "    \"sourceUrl\": null",
+      "  }",
+      "}"
+    ],
+    "description": "Medical college database record"
+  },
+  "MedOrbits Course Record": {
+    "prefix": "mo-course-json",
+    "body": [
+      "{",
+      "  \"id\": \"${1:COURSE-001}\",",
+      "  \"name\": \"${2:MBBS}\",",
+      "  \"category\": \"medical\",",
+      "  \"level\": \"undergraduate\",",
+      "  \"duration\": {",
+      "    \"academicYears\": 4.5,",
+      "    \"internshipYears\": 1",
+      "  },",
+      "  \"eligibilityReference\": \"${3:ELIG-MBBS-001}\",",
+      "  \"entranceExam\": \"NEET UG\",",
+      "  \"regulatoryAuthority\": \"National Medical Commission\",",
       "  \"status\": \"active\"",
       "}"
-    ]
+    ],
+    "description": "Medical course database record"
   },
-
+  "MedOrbits Eligibility Record": {
+    "prefix": "mo-eligibility",
+    "body": [
+      "{",
+      "  \"id\": \"${1:ELIG-001}\",",
+      "  \"course\": \"${2:MBBS}\",",
+      "  \"academicSession\": \"2026-27\",",
+      "  \"minimumAge\": {",
+      "    \"years\": 17,",
+      "    \"cutoffDate\": null",
+      "  },",
+      "  \"academicQualification\": {",
+      "    \"requiredSubjects\": [\"Physics\", \"Chemistry\", \"Biology\", \"English\"],",
+      "    \"minimumMarks\": {},",
+      "    \"sourceUrl\": null",
+      "  },",
+      "  \"entranceExamination\": {",
+      "    \"name\": \"NEET UG\",",
+      "    \"qualificationRequired\": true",
+      "  },",
+      "  \"applicability\": \"subject-to-current-official-regulations\",",
+      "  \"lastVerified\": null",
+      "}"
+    ],
+    "description": "Medical admission eligibility record"
+  },
+  "MedOrbits Cutoff Record": {
+    "prefix": "mo-cutoff",
+    "body": [
+      "{",
+      "  \"academicSession\": \"2026-27\",",
+      "  \"exam\": \"NEET UG\",",
+      "  \"collegeId\": \"${1:COL-001}\",",
+      "  \"course\": \"MBBS\",",
+      "  \"round\": \"Round 1\",",
+      "  \"quota\": \"${2:All India Quota}\",",
+      "  \"category\": \"${3:General}\",",
+      "  \"openingRank\": null,",
+      "  \"closingRank\": null,",
+      "  \"cutoffScore\": null,",
+      "  \"sourceUrl\": null,",
+      "  \"verificationStatus\": \"unverified\"",
+      "}"
+    ],
+    "description": "NEET UG college cutoff record"
+  },
+  "MedOrbits Fee Structure": {
+    "prefix": "mo-fees",
+    "body": [
+      "{",
+      "  \"collegeId\": \"${1:COL-001}\",",
+      "  \"course\": \"${2:MBBS}\",",
+      "  \"academicSession\": \"2026-27\",",
+      "  \"currency\": \"INR\",",
+      "  \"feeComponents\": {",
+      "    \"tuitionFee\": null,",
+      "    \"admissionFee\": null,",
+      "    \"hostelFee\": null,",
+      "    \"securityDeposit\": null,",
+      "    \"otherCharges\": null",
+      "  },",
+      "  \"totalAnnualFee\": null,",
+      "  \"sourceUrl\": null,",
+      "  \"verificationStatus\": \"unverified\"",
+      "}"
+    ],
+    "description": "College fee structure"
+  },
   "MedOrbits Scholarship Record": {
-    "prefix": "mo-json-scholarship",
-    "description": "Scholarship information record",
+    "prefix": "mo-scholarship",
     "body": [
       "{",
       "  \"id\": \"${1:SCH-001}\",",
       "  \"name\": \"${2:Scholarship Name}\",",
       "  \"provider\": \"${3:Provider}\",",
-      "  \"amount\": {",
-      "    \"value\": ${4:0},",
+      "  \"eligibility\": [],",
+      "  \"benefits\": {",
+      "    \"amount\": null,",
       "    \"currency\": \"INR\"",
       "  },",
-      "  \"eligibility\": [],",
-      "  \"applicationDeadline\": \"${5:2026-12-31}\",",
-      "  \"status\": \"active\"",
+      "  \"applicationDeadline\": null,",
+      "  \"officialUrl\": null,",
+      "  \"verificationStatus\": \"unverified\"",
       "}"
-    ]
+    ],
+    "description": "Scholarship database record"
   },
-
-  "MedOrbits Fee Structure": {
-    "prefix": "mo-json-fees",
-    "description": "Course fee breakdown",
+  "MedOrbits API Success Response": {
+    "prefix": "mo-api-success",
     "body": [
       "{",
-      "  \"id\": \"${1:FEE-001}\",",
-      "  \"course\": \"${2:MBBS}\",",
-      "  \"academicYear\": \"${3:2026-27}\",",
-      "  \"currency\": \"INR\",",
-      "  \"components\": [",
-      "    {",
-      "      \"name\": \"Tuition Fee\",",
-      "      \"amount\": ${4:0},",
-      "      \"frequency\": \"annual\"",
-      "    },",
-      "    {",
-      "      \"name\": \"Other Charges\",",
-      "      \"amount\": ${5:0},",
-      "      \"frequency\": \"annual\"",
-      "    }",
-      "  ],",
-      "  \"source\": \"${6:Official fee notification}\",",
-      "  \"verifiedAt\": \"${7:2026-01-01T00:00:00.000Z}\"",
+      "  \"success\": true,",
+      "  \"message\": \"${1:Request completed successfully}\",",
+      "  \"data\": ${2:null},",
+      "  \"meta\": {",
+      "    \"timestamp\": \"${CURRENT_YEAR}-${CURRENT_MONTH}-${CURRENT_DATE}\",",
+      "    \"version\": \"v1\"",
+      "  }",
       "}"
-    ]
+    ],
+    "description": "Standard API success response"
   },
-
+  "MedOrbits API Error Response": {
+    "prefix": "mo-api-error",
+    "body": [
+      "{",
+      "  \"success\": false,",
+      "  \"error\": {",
+      "    \"code\": \"${1:VALIDATION_ERROR}\",",
+      "    \"message\": \"${2:Request validation failed}\",",
+      "    \"details\": []",
+      "  }",
+      "}"
+    ],
+    "description": "Standard API error response"
+  },
+  "MedOrbits Pagination Metadata": {
+    "prefix": "mo-pagination-json",
+    "body": [
+      "{",
+      "  \"page\": ${1:1},",
+      "  \"pageSize\": ${2:20},",
+      "  \"totalItems\": ${3:0},",
+      "  \"totalPages\": ${4:0},",
+      "  \"hasNextPage\": ${5:false},",
+      "  \"hasPreviousPage\": ${6:false}",
+      "}"
+    ],
+    "description": "API pagination metadata"
+  },
+  "MedOrbits Translation File": {
+    "prefix": "mo-translation",
+    "body": [
+      "{",
+      "  \"common\": {",
+      "    \"home\": \"${1:Home}\",",
+      "    \"search\": \"${2:Search}\",",
+      "    \"submit\": \"${3:Submit}\",",
+      "    \"loading\": \"${4:Loading...}\",",
+      "    \"error\": \"${5:Something went wrong}\"",
+      "  },",
+      "  \"admissions\": {",
+      "    \"title\": \"${6:Admissions}\",",
+      "    \"courses\": \"${7:Courses}\",",
+      "    \"colleges\": \"${8:Colleges}\",",
+      "    \"eligibility\": \"${9:Eligibility}\"",
+      "  }",
+      "}"
+    ],
+    "description": "MedOrbits multilingual JSON resource"
+  },
   "MedOrbits FAQ Record": {
-    "prefix": "mo-json-faq",
-    "description": "Frequently asked questions record",
+    "prefix": "mo-faq-json",
     "body": [
       "{",
       "  \"id\": \"${1:FAQ-001}\",",
       "  \"category\": \"${2:admissions}\",",
-      "  \"question\": \"${3:Question goes here?}\",",
-      "  \"answer\": \"${4:Answer goes here.}\",",
+      "  \"question\": \"${3:Question text}\",",
+      "  \"answer\": \"${4:Answer text}\",",
       "  \"language\": \"en\",",
       "  \"published\": true,",
-      "  \"lastUpdated\": \"${5:2026-01-01T00:00:00.000Z}\"",
+      "  \"lastReviewed\": null,",
+      "  \"sourceUrl\": null",
       "}"
-    ]
+    ],
+    "description": "FAQ database record"
   },
-
-  "MedOrbits Notification": {
-    "prefix": "mo-json-notification",
-    "description": "Application notification record",
-    "body": [
-      "{",
-      "  \"id\": \"${1:NOT-001}\",",
-      "  \"type\": \"${2:information}\",",
-      "  \"title\": \"${3:Notification Title}\",",
-      "  \"message\": \"${4:Notification message}\",",
-      "  \"priority\": \"${5:normal}\",",
-      "  \"published\": true,",
-      "  \"createdAt\": \"${6:2026-01-01T00:00:00.000Z}\",",
-      "  \"expiresAt\": null",
-      "}"
-    ]
-  },
-
-  "MedOrbits Environment Configuration": {
-    "prefix": "mo-json-env",
-    "description": "Environment configuration without secret values",
-    "body": [
-      "{",
-      "  \"environment\": \"${1:development}\",",
-      "  \"server\": {",
-      "    \"host\": \"${2:127.0.0.1}\",",
-      "    \"port\": ${3:3000}",
-      "  },",
-      "  \"database\": {",
-      "    \"provider\": \"${4:postgresql}\",",
-      "    \"ssl\": ${5:false},",
-      "    \"pool\": {",
-      "      \"min\": 2,",
-      "      \"max\": 10",
-      "    }",
-      "  },",
-      "  \"security\": {",
-      "    \"secureCookies\": ${6:false},",
-      "    \"trustProxy\": ${7:false}",
-      "  }",
-      "}"
-    ]
-  },
-
-  "MedOrbits Feature Flags": {
-    "prefix": "mo-json-features",
-    "description": "Application feature flags",
-    "body": [
-      "{",
-      "  \"features\": {",
-      "    \"admissions\": true,",
-      "    \"collegeDirectory\": true,",
-      "    \"feeExplorer\": true,",
-      "    \"careerServices\": true,",
-      "    \"jobAssistance\": true,",
-      "    \"notifications\": true,",
-      "    \"multilingual\": true,",
-      "    \"aiGuidance\": false",
-      "  }",
-      "}"
-    ]
-  },
-
-  "MedOrbits Localization": {
-    "prefix": "mo-json-i18n",
-    "description": "Internationalization translation dictionary",
-    "body": [
-      "{",
-      "  \"language\": \"${1:en}\",",
-      "  \"translations\": {",
-      "    \"common\": {",
-      "      \"home\": \"Home\",",
-      "      \"search\": \"Search\",",
-      "      \"submit\": \"Submit\",",
-      "      \"cancel\": \"Cancel\",",
-      "      \"loading\": \"Loading...\"",
-      "    },",
-      "    \"admissions\": {",
-      "      \"title\": \"Admissions\",",
-      "      \"application\": \"Application\",",
-      "      \"eligibility\": \"Eligibility\"",
-      "    }",
-      "  }",
-      "}"
-    ]
-  },
-
-  "MedOrbits Validation Rules": {
-    "prefix": "mo-json-validation",
-    "description": "Reusable validation policy configuration",
-    "body": [
-      "{",
-      "  \"version\": \"${1:1.0.0}\",",
-      "  \"rules\": {",
-      "    \"required\": ${2:true},",
-      "    \"strictTypes\": true,",
-      "    \"rejectUnknownFields\": true",
-      "  },",
-      "  \"fields\": {",
-      "    \"name\": {",
-      "      \"type\": \"string\",",
-      "      \"minLength\": 2,",
-      "      \"maxLength\": 120",
-      "    },",
-      "    \"email\": {",
-      "      \"type\": \"string\",",
-      "      \"format\": \"email\",",
-      "      \"maxLength\": 254",
-      "    }",
-      "  }",
-      "}"
-    ]
-  },
-
-  "MedOrbits Security Policy": {
-    "prefix": "mo-json-security",
-    "description": "Application security policy configuration",
-    "body": [
-      "{",
-      "  \"version\": \"${1:1.0.0}\",",
-      "  \"security\": {",
-      "    \"httpsRequired\": true,",
-      "    \"secureCookies\": true,",
-      "    \"httpOnlyCookies\": true,",
-      "    \"sameSiteCookies\": \"strict\",",
-      "    \"contentSecurityPolicy\": true,",
-      "    \"rateLimiting\": true",
-      "  },",
-      "  \"secrets\": {",
-      "    \"allowHardcodedSecrets\": false,",
-      "    \"requireEnvironmentVariables\": true,",
-      "    \"redactSensitiveLogs\": true",
-      "  },",
-      "  \"validation\": {",
-      "    \"rejectUnknownFields\": true,",
-      "    \"validateFileUploads\": true",
-      "  }",
-      "}"
-    ]
-  },
-
-  "MedOrbits GitHub Workflow Configuration": {
-    "prefix": "mo-json-workflow",
-    "description": "CI workflow metadata configuration",
-    "body": [
-      "{",
-      "  \"name\": \"${1:MedOrbits CI}\",",
-      "  \"runtime\": {",
-      "    \"node\": \"22\",",
-      "    \"npm\": \"10.8.0\",",
-      "    \"python\": \"3.12\"",
-      "  },",
-      "  \"validation\": {",
-      "    \"lint\": true,",
-      "    \"tests\": true,",
-      "    \"build\": true,",
-      "    \"security\": true",
-      "  },",
-      "  \"deployment\": {",
-      "    \"enabled\": false,",
-      "    \"environment\": \"production\",",
-      "    \"requireApproval\": true",
-      "  }",
-      "}"
-    ]
-  },
-
-  "MedOrbits Database Configuration": {
-    "prefix": "mo-json-database",
-    "description": "Database connection policy without credentials",
-    "body": [
-      "{",
-      "  \"provider\": \"${1:postgresql}\",",
-      "  \"host\": \"${2:localhost}\",",
-      "  \"port\": ${3:5432},",
-      "  \"database\": \"${4:medorbits}\",",
-      "  \"ssl\": {",
-      "    \"enabled\": ${5:false},",
-      "    \"rejectUnauthorized\": true",
-      "  },",
-      "  \"pool\": {",
-      "    \"min\": 2,",
-      "    \"max\": 10,",
-      "    \"idleTimeoutMillis\": 30000",
-      "  },",
-      "  \"credentials\": \"environment-managed\"",
-      "}"
-    ]
-  },
-
-  "MedOrbits Document Metadata": {
-    "prefix": "mo-json-document",
-    "description": "Document and file metadata",
-    "body": [
-      "{",
-      "  \"id\": \"${1:DOC-001}\",",
-      "  \"name\": \"${2:document.pdf}\",",
-      "  \"mimeType\": \"${3:application/pdf}\",",
-      "  \"size\": ${4:0},",
-      "  \"category\": \"${5:academic}\",",
-      "  \"uploadedAt\": \"${6:2026-01-01T00:00:00.000Z}\",",
-      "  \"verification\": {",
-      "    \"status\": \"pending\",",
-      "    \"verifiedAt\": null",
-      "  }",
-      "}"
-    ]
-  },
-
-  "MedOrbits Audit Event": {
-    "prefix": "mo-json-audit",
-    "description": "Structured audit event",
-    "body": [
-      "{",
-      "  \"eventId\": \"${1:EVT-001}\",",
-      "  \"eventType\": \"${2:APPLICATION_CREATED}\",",
-      "  \"actor\": {",
-      "    \"type\": \"${3:user}\",",
-      "    \"id\": \"${4:USER-001}\"",
-      "  },",
-      "  \"resource\": {",
-      "    \"type\": \"${5:application}\",",
-      "    \"id\": \"${6:ADM-001}\"",
-      "  },",
-      "  \"timestamp\": \"${7:2026-01-01T00:00:00.000Z}\",",
-      "  \"result\": \"${8:success}\",",
-      "  \"metadata\": {}",
-      "}"
-    ]
-  },
-
-  "MedOrbits Empty JSON Array": {
-    "prefix": "mo-json-array",
-    "description": "Empty JSON collection",
-    "body": [
-      "[",
-      "  $0",
-      "]"
-    ]
-  },
-
-  "MedOrbits JSON Object": {
-    "prefix": "mo-json-object",
-    "description": "Standard JSON object",
-    "body": [
-      "{",
-      "  \"${1:key}\": ${2:null}",
-      "}"
-    ]
-  },
-
-  "MedOrbits JSON Schema Draft 2020": {
-    "prefix": "mo-json-schema",
-    "description": "JSON Schema Draft 2020-12 template",
+  "MedOrbits JSON Schema": {
+    "prefix": "mo-schema",
     "body": [
       "{",
       "  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",",
-      "  \"$id\": \"${1:https://medorbits.in/schemas/record.schema.json}\",",
-      "  \"title\": \"${2:MedOrbits Record}\",",
-      "  \"description\": \"${3:Schema description}\",",
+      "  \"$id\": \"${1:https://medorbits.in/schemas/example.schema.json}\",",
+      "  \"title\": \"${2:MedOrbits Data Schema}\",",
+      "  \"description\": \"${3:Validation schema description}\",",
       "  \"type\": \"object\",",
       "  \"additionalProperties\": false,",
-      "  \"required\": [",
-      "    \"id\",",
-      "    \"name\"",
-      "  ],",
       "  \"properties\": {",
       "    \"id\": {",
       "      \"type\": \"string\",",
@@ -528,25 +414,16 @@
       "    },",
       "    \"name\": {",
       "      \"type\": \"string\",",
-      "      \"minLength\": 2,",
-      "      \"maxLength\": 120",
+      "      \"minLength\": 1",
+      "    },",
+      "    \"status\": {",
+      "      \"type\": \"string\",",
+      "      \"enum\": [\"active\", \"inactive\", \"unverified\"]",
       "    }",
-      "  }",
+      "  },",
+      "  \"required\": [\"id\", \"name\"]",
       "}"
-    ]
-  },
-
-  "MedOrbits JSON Array Record": {
-    "prefix": "mo-json-records",
-    "description": "Array of reusable data records",
-    "body": [
-      "[",
-      "  {",
-      "    \"id\": \"${1:REC-001}\",",
-      "    \"name\": \"${2:Record Name}\",",
-      "    \"status\": \"${3:active}\"",
-      "  }",
-      "]"
-    ]
+    ],
+    "description": "JSON Schema Draft 2020-12 template"
   }
 }

@@ -1,0 +1,342 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "metadata": {
+    "id": "neet-ug-cutoffs-2026-27",
+    "title": "NEET UG 2026-27 Cutoff Database",
+    "version": "1.0.0",
+    "academic_session": "2026-27",
+    "examination": "NEET UG 2026",
+    "country": "India",
+    "maximum_marks": 720,
+    "status": "historical_data_collection",
+    "data_version": "1.0.0",
+    "last_updated": "2026-12-15",
+    "last_verified": null,
+    "source_policy": "NTA, MCC and official state counselling authorities only."
+  },
+  "examination": {
+    "name": "National Eligibility cum Entrance Test",
+    "conducting_authority": "National Testing Agency",
+    "maximum_marks": 720,
+    "rank_type": "ALL_INDIA_RANK",
+    "official_sources": {
+      "nta": "https://nta.ac.in/",
+      "neet": "https://exams.nta.ac.in/NEET/"
+    }
+  },
+  "qualifying_cutoffs": {
+    "description": "Minimum NEET qualifying percentile and corresponding examination score ranges.",
+    "source": "NEET UG 2026 result and official NTA notification",
+    "records": [
+      {
+        "category": "UR",
+        "name": "Unreserved",
+        "percentile": 50,
+        "minimum_marks": 213,
+        "maximum_marks": 715,
+        "verification_status": "secondary_source_reported",
+        "official_source_url": "https://nta.ac.in/"
+      },
+      {
+        "category": "EWS",
+        "name": "Economically Weaker Section",
+        "percentile": 50,
+        "minimum_marks": 213,
+        "maximum_marks": 715,
+        "verification_status": "secondary_source_reported",
+        "official_source_url": "https://nta.ac.in/"
+      },
+      {
+        "category": "OBC",
+        "name": "Other Backward Classes",
+        "percentile": 40,
+        "minimum_marks": 177,
+        "maximum_marks": 212,
+        "verification_status": "secondary_source_reported",
+        "official_source_url": "https://nta.ac.in/"
+      },
+      {
+        "category": "SC",
+        "name": "Scheduled Caste",
+        "percentile": 40,
+        "minimum_marks": 177,
+        "maximum_marks": 212,
+        "verification_status": "secondary_source_reported",
+        "official_source_url": "https://nta.ac.in/"
+      },
+      {
+        "category": "ST",
+        "name": "Scheduled Tribe",
+        "percentile": 40,
+        "minimum_marks": 177,
+        "maximum_marks": 212,
+        "verification_status": "secondary_source_reported",
+        "official_source_url": "https://nta.ac.in/"
+      },
+      {
+        "category": "UR_PWBD",
+        "name": "Unreserved PwBD",
+        "percentile": 45,
+        "minimum_marks": 194,
+        "maximum_marks": 212,
+        "verification_status": "secondary_source_reported",
+        "official_source_url": "https://nta.ac.in/"
+      },
+      {
+        "category": "EWS_PWBD",
+        "name": "EWS PwBD",
+        "percentile": 45,
+        "minimum_marks": 194,
+        "maximum_marks": 212,
+        "verification_status": "secondary_source_reported",
+        "official_source_url": "https://nta.ac.in/"
+      },
+      {
+        "category": "OBC_PWBD",
+        "name": "OBC PwBD",
+        "percentile": 40,
+        "minimum_marks": 177,
+        "maximum_marks": 193,
+        "verification_status": "secondary_source_reported",
+        "official_source_url": "https://nta.ac.in/"
+      },
+      {
+        "category": "SC_PWBD",
+        "name": "SC PwBD",
+        "percentile": 40,
+        "minimum_marks": 177,
+        "maximum_marks": 193,
+        "verification_status": "secondary_source_reported",
+        "official_source_url": "https://nta.ac.in/"
+      },
+      {
+        "category": "ST_PWBD",
+        "name": "ST PwBD",
+        "percentile": 40,
+        "minimum_marks": 177,
+        "maximum_marks": 191,
+        "verification_status": "secondary_source_reported",
+        "official_source_url": "https://nta.ac.in/"
+      }
+    ],
+    "important_note": "Score ranges are reported from secondary coverage and must be reconciled against the official NTA result before being treated as verified."
+  },
+  "admission_cutoffs": {
+    "description": "College-wise admission closing ranks and scores.",
+    "rank_type": "ALL_INDIA_RANK",
+    "courses": [
+      "MBBS",
+      "BDS",
+      "BAMS",
+      "BHMS",
+      "BUMS",
+      "BSMS"
+    ],
+    "quotas": [
+      "AIQ",
+      "STATE_QUOTA",
+      "DEEMED_UNIVERSITY",
+      "CENTRAL_UNIVERSITY",
+      "MANAGEMENT",
+      "NRI",
+      "INSTITUTIONAL_QUOTA",
+      "ESIC",
+      "AFMC"
+    ],
+    "rounds": [
+      "ROUND_1",
+      "ROUND_2",
+      "ROUND_3",
+      "STRAY_VACANCY",
+      "SPECIAL_STRAY_VACANCY",
+      "ADDITIONAL_ROUNDS"
+    ],
+    "records": []
+  },
+  "college_cutoff_schema": {
+    "record_id": null,
+    "academic_session": "2026-27",
+    "examination": "NEET UG 2026",
+    "college_id": null,
+    "college_name": null,
+    "university_id": null,
+    "university_name": null,
+    "course": "MBBS",
+    "state_code": null,
+    "state_name": null,
+    "district": null,
+    "college_type": "GOVERNMENT",
+    "quota": "AIQ",
+    "round": "ROUND_1",
+    "category": "UR",
+    "opening_rank": null,
+    "closing_rank": null,
+    "opening_score": null,
+    "closing_score": null,
+    "seat_count": null,
+    "allotment_status": null,
+    "source": {
+      "authority": null,
+      "document_name": null,
+      "document_url": null,
+      "notification_number": null,
+      "publication_date": null,
+      "page_number": null
+    },
+    "verification": {
+      "status": "UNVERIFIED",
+      "verified_by": null,
+      "verified_at": null
+    }
+  },
+  "state_wise_cutoffs": [
+    {
+      "state_code": "AS",
+      "state": "Assam",
+      "authority": "Directorate of Medical Education, Assam",
+      "courses": ["MBBS", "BDS"],
+      "records": []
+    },
+    {
+      "state_code": "WB",
+      "state": "West Bengal",
+      "authority": "West Bengal Medical Counselling Committee",
+      "courses": ["MBBS", "BDS"],
+      "records": []
+    },
+    {
+      "state_code": "UP",
+      "state": "Uttar Pradesh",
+      "authority": "Directorate General of Medical Education and Training",
+      "courses": ["MBBS", "BDS"],
+      "records": []
+    },
+    {
+      "state_code": "BR",
+      "state": "Bihar",
+      "authority": "BCECEB",
+      "courses": ["MBBS", "BDS"],
+      "records": []
+    },
+    {
+      "state_code": "MH",
+      "state": "Maharashtra",
+      "authority": "State Common Entrance Test Cell",
+      "courses": ["MBBS", "BDS"],
+      "records": []
+    },
+    {
+      "state_code": "RJ",
+      "state": "Rajasthan",
+      "authority": "NEET UG Medical and Dental Counselling Board",
+      "courses": ["MBBS", "BDS"],
+      "records": []
+    }
+  ],
+  "category_mapping": [
+    {
+      "id": "UR",
+      "name": "Unreserved",
+      "neet_category": "General"
+    },
+    {
+      "id": "EWS",
+      "name": "Economically Weaker Section",
+      "neet_category": "EWS"
+    },
+    {
+      "id": "OBC",
+      "name": "Other Backward Classes",
+      "neet_category": "OBC-NCL"
+    },
+    {
+      "id": "SC",
+      "name": "Scheduled Caste",
+      "neet_category": "SC"
+    },
+    {
+      "id": "ST",
+      "name": "Scheduled Tribe",
+      "neet_category": "ST"
+    },
+    {
+      "id": "PWBD",
+      "name": "Persons with Benchmark Disabilities",
+      "neet_category": "PwBD"
+    }
+  ],
+  "cutoff_analysis": {
+    "metrics": [
+      "Qualifying percentile",
+      "Qualifying marks",
+      "All India Rank",
+      "Opening rank",
+      "Closing rank",
+      "Opening score",
+      "Closing score",
+      "Category-wise cutoff",
+      "Quota-wise cutoff",
+      "State-wise cutoff",
+      "College-wise cutoff",
+      "Round-wise cutoff"
+    ],
+    "comparison": {
+      "enabled": true,
+      "reference_sessions": [
+        "2025-26",
+        "2026-27"
+      ],
+      "compare_by": [
+        "course",
+        "college",
+        "category",
+        "quota",
+        "round"
+      ]
+    },
+    "prediction": {
+      "enabled": false,
+      "require_verified_historical_data": true,
+      "require_rank_and_score_data": true,
+      "display_confidence_level": true
+    }
+  },
+  "official_sources": {
+    "nta": "https://nta.ac.in/",
+    "neet": "https://exams.nta.ac.in/NEET/",
+    "mcc": "https://mcc.nic.in/ug-medical-counselling/",
+    "mcc_archive": "https://mcc.nic.in/archive-ug/",
+    "assam": null,
+    "west_bengal": null,
+    "uttar_pradesh": null,
+    "bihar": null,
+    "maharashtra": null,
+    "rajasthan": null
+  },
+  "related_files": {
+    "counselling": "/data/education/medical/ug/neet-ug/2026-27/counselling.json",
+    "eligibility": "/data/education/medical/ug/neet-ug/2026-27/eligibility.json",
+    "seat_matrix": "/data/education/medical/ug/neet-ug/2026-27/seat-matrix.json",
+    "important_dates": "/data/education/medical/ug/neet-ug/2026-27/important-dates.json",
+    "official_notifications": "/data/education/medical/ug/neet-ug/2026-27/official-notifications.json"
+  },
+  "data_integrity": {
+    "require_official_source": true,
+    "require_source_url": true,
+    "require_academic_session": true,
+    "require_college_id": true,
+    "require_course": true,
+    "require_category": true,
+    "require_quota": true,
+    "require_round": true,
+    "reject_negative_ranks": true,
+    "reject_negative_scores": true,
+    "reject_scores_above_maximum": true,
+    "reject_duplicate_records": true,
+    "reject_unverified_closing_ranks": true,
+    "preserve_original_allotment_results": true,
+    "preserve_historical_revisions": true,
+    "audit_changes": true,
+    "last_validation": null
+  }
+}

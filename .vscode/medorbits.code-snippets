@@ -1,568 +1,371 @@
 {
-  "MedOrbits Project Header": {
-    "prefix": "mo-project-header",
-    "description": "Standard MedOrbits source file header",
+  "MedOrbits Platform Header": {
+    "prefix": "mo-platform",
     "body": [
       "/**",
-      " * MedOrbits | ${1:Module Name}",
-      " * File: ${2:src/module/file.js}",
-      " * Version: ${3:1.0.0}",
-      " * Purpose: ${4:Describe module responsibility.}",
+      " * MEDORBITS GLOBAL",
+      " * Platform: Medical Education and Admission Management",
+      " * Module: ${1:MODULE_NAME}",
+      " * Version: ${2:1.0.0}",
+      " * Academic Session: ${3:2026-27}",
+      " * Architecture: Modular Service-Oriented Architecture",
       " * Runtime: Node.js >=22",
-      " * Module System: ES Modules",
       " */",
       "",
       "$0"
-    ]
+    ],
+    "description": "MedOrbits platform documentation header"
   },
-
-  "MedOrbits Module": {
-    "prefix": "mo-module",
-    "description": "ES module starter",
+  "MedOrbits Module Registration": {
+    "prefix": "mo-register",
+    "body": [
+      "export const ${1:moduleName} = Object.freeze({",
+      "  name: '${2:module-name}',",
+      "  version: '${3:1.0.0}',",
+      "  enabled: true,",
+      "  initialize: async () => {",
+      "    // Initialize module dependencies",
+      "  },",
+      "  shutdown: async () => {",
+      "    // Release module resources",
+      "  }",
+      "});"
+    ],
+    "description": "Reusable platform module registration"
+  },
+  "MedOrbits Student Profile": {
+    "prefix": "mo-student",
+    "body": [
+      "{",
+      "  \"studentId\": \"${1:STU-000001}\",",
+      "  \"fullName\": \"${2:Student Name}\",",
+      "  \"email\": \"${3:student@example.com}\",",
+      "  \"phone\": null,",
+      "  \"academicSession\": \"2026-27\",",
+      "  \"education\": {",
+      "    \"qualification\": \"12th\",",
+      "    \"board\": null,",
+      "    \"passingYear\": null,",
+      "    \"subjects\": [\"Physics\", \"Chemistry\", \"Biology\"]",
+      "  },",
+      "  \"preferredCourses\": [\"MBBS\"],",
+      "  \"applicationStatus\": \"draft\",",
+      "  \"createdAt\": null,",
+      "  \"updatedAt\": null",
+      "}"
+    ],
+    "description": "Student profile data structure; use synthetic data only in public fixtures"
+  },
+  "MedOrbits Admission Application": {
+    "prefix": "mo-application",
+    "body": [
+      "{",
+      "  \"applicationId\": \"${1:APP-000001}\",",
+      "  \"studentId\": \"${2:STU-000001}\",",
+      "  \"academicSession\": \"2026-27\",",
+      "  \"course\": \"${3:MBBS}\",",
+      "  \"entranceExam\": \"NEET UG\",",
+      "  \"counsellingAuthority\": null,",
+      "  \"preferredColleges\": [],",
+      "  \"documents\": [],",
+      "  \"status\": \"submitted\",",
+      "  \"verificationStatus\": \"pending\",",
+      "  \"createdAt\": null,",
+      "  \"updatedAt\": null",
+      "}"
+    ],
+    "description": "Student admission application record"
+  },
+  "MedOrbits NEET UG Record": {
+    "prefix": "mo-neet",
+    "body": [
+      "{",
+      "  \"examId\": \"NEET-UG-2026\",",
+      "  \"academicSession\": \"2026-27\",",
+      "  \"candidateId\": \"${1:CANDIDATE-ID}\",",
+      "  \"applicationNumber\": null,",
+      "  \"score\": null,",
+      "  \"percentile\": null,",
+      "  \"allIndiaRank\": null,",
+      "  \"categoryRank\": null,",
+      "  \"qualified\": null,",
+      "  \"resultVerification\": \"pending\",",
+      "  \"sourceAuthority\": \"National Testing Agency\"",
+      "}"
+    ],
+    "description": "NEET UG candidate result record"
+  },
+  "MedOrbits College Database Record": {
+    "prefix": "mo-institution",
+    "body": [
+      "{",
+      "  \"institutionId\": \"${1:INST-000001}\",",
+      "  \"name\": \"${2:Institution Name}\",",
+      "  \"slug\": \"${3:institution-name}\",",
+      "  \"institutionType\": \"medical-college\",",
+      "  \"courses\": [\"MBBS\"],",
+      "  \"location\": {",
+      "    \"city\": \"${4:City}\",",
+      "    \"state\": \"${5:State}\",",
+      "    \"country\": \"India\"",
+      "  },",
+      "  \"regulatoryAuthority\": \"National Medical Commission\",",
+      "  \"officialWebsite\": null,",
+      "  \"recognitionStatus\": \"unverified\",",
+      "  \"lastVerified\": null",
+      "}"
+    ],
+    "description": "Institution master database record"
+  },
+  "MedOrbits Counselling Application": {
+    "prefix": "mo-counselling-app",
+    "body": [
+      "{",
+      "  \"counsellingId\": \"${1:COUN-000001}\",",
+      "  \"studentId\": \"${2:STU-000001}\",",
+      "  \"academicSession\": \"2026-27\",",
+      "  \"exam\": \"NEET UG\",",
+      "  \"authority\": \"${3:MCC}\",",
+      "  \"quota\": \"${4:All India Quota}\",",
+      "  \"round\": \"Round 1\",",
+      "  \"choicePreferences\": [],",
+      "  \"registrationStatus\": \"pending\",",
+      "  \"allotmentStatus\": \"pending\",",
+      "  \"sourceUrl\": null",
+      "}"
+    ],
+    "description": "Medical counselling application"
+  },
+  "MedOrbits Document Verification": {
+    "prefix": "mo-document",
+    "body": [
+      "{",
+      "  \"documentId\": \"${1:DOC-000001}\",",
+      "  \"studentId\": \"${2:STU-000001}\",",
+      "  \"documentType\": \"${3:NEET_SCORECARD}\",",
+      "  \"storageReference\": null,",
+      "  \"mimeType\": \"application/pdf\",",
+      "  \"verificationStatus\": \"pending\",",
+      "  \"verifiedBy\": null,",
+      "  \"verifiedAt\": null,",
+      "  \"rejectionReason\": null",
+      "}"
+    ],
+    "description": "Secure student document metadata"
+  },
+  "MedOrbits Career Guidance": {
+    "prefix": "mo-career",
+    "body": [
+      "{",
+      "  \"guidanceId\": \"${1:CAREER-000001}\",",
+      "  \"studentId\": \"${2:STU-000001}\",",
+      "  \"careerCategory\": \"medical\",",
+      "  \"preferredCourses\": [],",
+      "  \"interests\": [],",
+      "  \"recommendedPathways\": [],",
+      "  \"assignedCounsellor\": null,",
+      "  \"status\": \"pending\",",
+      "  \"createdAt\": null",
+      "}"
+    ],
+    "description": "Career guidance workflow record"
+  },
+  "MedOrbits Recruitment Record": {
+    "prefix": "mo-recruitment",
+    "body": [
+      "{",
+      "  \"recruitmentId\": \"${1:REC-000001}\",",
+      "  \"position\": \"${2:Position Title}\",",
+      "  \"department\": \"${3:Department}\",",
+      "  \"employmentType\": \"full-time\",",
+      "  \"location\": \"${4:Location}\",",
+      "  \"requirements\": [],",
+      "  \"applicationDeadline\": null,",
+      "  \"status\": \"draft\",",
+      "  \"createdAt\": null",
+      "}"
+    ],
+    "description": "Recruitment and job assistance record"
+  },
+  "MedOrbits Consultancy Service": {
+    "prefix": "mo-service",
+    "body": [
+      "{",
+      "  \"serviceId\": \"${1:SERVICE-001}\",",
+      "  \"name\": \"${2:Admission Guidance}\",",
+      "  \"category\": \"education-consultancy\",",
+      "  \"description\": \"${3:Service description}\",",
+      "  \"eligibility\": [],",
+      "  \"deliverables\": [],",
+      "  \"pricing\": {",
+      "    \"currency\": \"INR\",",
+      "    \"amount\": null",
+      "  },",
+      "  \"status\": \"active\"",
+      "}"
+    ],
+    "description": "MedOrbits consultancy service record"
+  },
+  "MedOrbits Payment Transaction": {
+    "prefix": "mo-payment",
+    "body": [
+      "{",
+      "  \"transactionId\": \"${1:TXN-000001}\",",
+      "  \"studentId\": \"${2:STU-000001}\",",
+      "  \"provider\": \"${3:razorpay}\",",
+      "  \"providerOrderId\": null,",
+      "  \"amount\": 0,",
+      "  \"currency\": \"INR\",",
+      "  \"paymentStatus\": \"pending\",",
+      "  \"verificationStatus\": \"unverified\",",
+      "  \"createdAt\": null",
+      "}"
+    ],
+    "description": "Payment transaction metadata; never trust client-supplied payment status"
+  },
+  "MedOrbits Notification": {
+    "prefix": "mo-alert",
+    "body": [
+      "{",
+      "  \"notificationId\": \"${1:NOTIFY-000001}\",",
+      "  \"type\": \"admission\",",
+      "  \"title\": \"${2:Important Admission Update}\",",
+      "  \"message\": \"${3:Notification message}\",",
+      "  \"priority\": \"normal\",",
+      "  \"audience\": \"students\",",
+      "  \"published\": false,",
+      "  \"scheduledAt\": null,",
+      "  \"createdAt\": null",
+      "}"
+    ],
+    "description": "Platform notification record"
+  },
+  "MedOrbits Audit Log": {
+    "prefix": "mo-audit",
+    "body": [
+      "{",
+      "  \"eventId\": \"${1:EVENT-000001}\",",
+      "  \"actorId\": null,",
+      "  \"action\": \"${2:RESOURCE_UPDATED}\",",
+      "  \"resourceType\": \"${3:application}\",",
+      "  \"resourceId\": \"${4:RESOURCE-ID}\",",
+      "  \"outcome\": \"success\",",
+      "  \"timestamp\": null,",
+      "  \"correlationId\": null",
+      "}"
+    ],
+    "description": "Security audit event structure; exclude secrets and sensitive payloads"
+  },
+  "MedOrbits Standard Status Enum": {
+    "prefix": "mo-status",
+    "body": [
+      "\"status\": \"${1|draft,pending,submitted,under-review,approved,rejected,completed,cancelled,archived|}\""
+    ],
+    "description": "Standard workflow status"
+  },
+  "MedOrbits API Endpoint Documentation": {
+    "prefix": "mo-endpoint",
     "body": [
       "/**",
-      " * ${1:Module description}",
+      " * @route ${1:GET} ${2:/api/resource}",
+      " * @description ${3:Endpoint description}",
+      " * @access ${4:Authenticated}",
+      " * @permission ${5:resource:read}",
+      " * @returns {Object} Standardized API response",
       " */",
-      "",
-      "const ${2:moduleName} = {",
-      "  name: '${3:module}',",
-      "  version: '${4:1.0.0}',",
-      "};",
-      "",
-      "export default ${2:moduleName};"
-    ]
+      "$0"
+    ],
+    "description": "MedOrbits API route documentation"
   },
-
-  "MedOrbits API Controller": {
+  "MedOrbits Controller": {
     "prefix": "mo-controller",
-    "description": "Express controller with centralized error handling",
     "body": [
-      "export async function ${1:handlerName}(req, res, next) {",
+      "export async function ${1:getResource}(req, res, next) {",
       "  try {",
-      "    const result = await ${2:serviceName}(${3:req.params.id});",
-      "",
-      "    return res.status(${4:200}).json({",
-      "      success: true,",
-      "      data: result,",
-      "    });",
-      "  } catch (error) {",
-      "    return next(error);",
-      "  }",
-      "}"
-    ]
-  },
-
-  "MedOrbits Express Route": {
-    "prefix": "mo-route",
-    "description": "Express router endpoint",
-    "body": [
-      "import { Router } from 'express';",
-      "import { ${1:handlerName} } from '${2:../controllers/controller.js}';",
-      "",
-      "const router = Router();",
-      "",
-      "router.${3:get}('${4:/}', ${1:handlerName});",
-      "",
-      "export default router;"
-    ]
-  },
-
-  "MedOrbits Service": {
-    "prefix": "mo-service",
-    "description": "Business logic service",
-    "body": [
-      "export async function ${1:serviceName}(${2:input}) {",
-      "  if (${2:input} == null) {",
-      "    throw new TypeError('Required input is missing.');",
-      "  }",
-      "",
-      "  // Implement business logic.",
-      "  return ${2:input};",
-      "}"
-    ]
-  },
-
-  "MedOrbits Express Middleware": {
-    "prefix": "mo-middleware",
-    "description": "Express middleware starter",
-    "body": [
-      "export function ${1:middlewareName}(req, res, next) {",
-      "  try {",
-      "    // Implement middleware logic.",
-      "    next();",
-      "  } catch (error) {",
-      "    next(error);",
-      "  }",
-      "}"
-    ]
-  },
-
-  "MedOrbits Request Validation": {
-    "prefix": "mo-validate",
-    "description": "Request validation middleware",
-    "body": [
-      "export function ${1:validateRequest}(req, res, next) {",
-      "  const errors = [];",
-      "",
-      "  // Add schema-based validation here.",
-      "",
-      "  if (errors.length > 0) {",
-      "    return res.status(400).json({",
-      "      success: false,",
-      "      error: {",
-      "        code: 'VALIDATION_ERROR',",
-      "        message: 'Request validation failed.',",
-      "        details: errors,",
-      "      },",
-      "    });",
-      "  }",
-      "",
-      "  return next();",
-      "}"
-    ]
-  },
-
-  "MedOrbits API Success Response": {
-    "prefix": "mo-api-success",
-    "description": "Consistent API success response",
-    "body": [
-      "return res.status(${1:200}).json({",
-      "  success: true,",
-      "  data: ${2:data},",
-      "  meta: {",
-      "    timestamp: new Date().toISOString(),",
-      "  },",
-      "});"
-    ]
-  },
-
-  "MedOrbits API Error Response": {
-    "prefix": "mo-api-error",
-    "description": "Consistent API error response",
-    "body": [
-      "return res.status(${1:400}).json({",
-      "  success: false,",
-      "  error: {",
-      "    code: '${2:INVALID_REQUEST}',",
-      "    message: '${3:Request could not be processed.}',",
-      "  },",
-      "});"
-    ]
-  },
-
-  "MedOrbits Admission Application": {
-    "prefix": "mo-admission",
-    "description": "Admission application data structure",
-    "body": [
-      "const application = {",
-      "  applicationNumber: ${1:null},",
-      "  applicant: {",
-      "    fullName: '${2:}',",
-      "    email: '${3:}',",
-      "    phone: '${4:}',",
-      "    dateOfBirth: '${5:}',",
-      "  },",
-      "  admission: {",
-      "    course: '${6:MBBS}',",
-      "    institution: '${7:}',",
-      "    academicYear: '${8:2026-27}',",
-      "    counsellingAuthority: '${9:}',",
-      "  },",
-      "  status: '${10:pending}',",
-      "  submittedAt: new Date().toISOString(),",
-      "};",
-      "",
-      "$0"
-    ]
-  },
-
-  "MedOrbits College Record": {
-    "prefix": "mo-college",
-    "description": "College information record",
-    "body": [
-      "const college = {",
-      "  id: '${1:college-id}',",
-      "  name: '${2:College Name}',",
-      "  institutionType: '${3:government}',",
-      "  state: '${4:}',",
-      "  city: '${5:}',",
-      "  courses: ['${6:MBBS}'],",
-      "  affiliation: '${7:}',",
-      "  recognitionAuthority: '${8:}',",
-      "  officialWebsite: '${9:}',",
-      "  verification: {",
-      "    status: 'pending',",
-      "    source: '${10:}',",
-      "    verifiedAt: null,",
-      "  },",
-      "};",
-      "",
-      "$0"
-    ]
-  },
-
-  "MedOrbits Course Record": {
-    "prefix": "mo-course",
-    "description": "Course catalogue record",
-    "body": [
-      "const course = {",
-      "  id: '${1:course-id}',",
-      "  name: '${2:Course Name}',",
-      "  category: '${3:medical}',",
-      "  duration: '${4:}',",
-      "  eligibility: '${5:}',",
-      "  entranceExam: '${6:NEET-UG}',",
-      "  qualification: '${7:}',",
-      "  description: '${8:}',",
-      "  status: 'active',",
-      "};",
-      "",
-      "$0"
-    ]
-  },
-
-  "MedOrbits Fee Structure": {
-    "prefix": "mo-fees",
-    "description": "College and course fee structure",
-    "body": [
-      "const feeStructure = {",
-      "  institutionId: '${1:college-id}',",
-      "  courseId: '${2:course-id}',",
-      "  academicYear: '${3:2026-27}',",
-      "  currency: 'INR',",
-      "  components: {",
-      "    tuition: ${4:0},",
-      "    admission: ${5:0},",
-      "    hostel: ${6:0},",
-      "    other: ${7:0},",
-      "  },",
-      "  source: '${8:official-notification}',",
-      "  verifiedAt: null,",
-      "};",
-      "",
-      "$0"
-    ]
-  },
-
-  "MedOrbits Document Metadata": {
-    "prefix": "mo-document",
-    "description": "Uploaded document metadata",
-    "body": [
-      "const documentRecord = {",
-      "  id: '${1:document-id}',",
-      "  applicationId: '${2:application-id}',",
-      "  category: '${3:identity}',",
-      "  originalName: '${4:}',",
-      "  storageKey: '${5:}',",
-      "  mimeType: '${6:application/pdf}',",
-      "  sizeBytes: ${7:0},",
-      "  uploadedAt: new Date().toISOString(),",
-      "  verificationStatus: 'pending',",
-      "};",
-      "",
-      "$0"
-    ]
-  },
-
-  "MedOrbits Audit Event": {
-    "prefix": "mo-audit",
-    "description": "Security-conscious audit event",
-    "body": [
-      "const auditEvent = {",
-      "  eventType: '${1:APPLICATION_UPDATED}',",
-      "  actorId: '${2:}',",
-      "  resourceType: '${3:application}',",
-      "  resourceId: '${4:}',",
-      "  outcome: '${5:success}',",
-      "  correlationId: '${6:}',",
-      "  timestamp: new Date().toISOString(),",
-      "};",
-      "",
-      "// Do not include passwords, tokens, or sensitive personal data.",
-      "$0"
-    ]
-  },
-
-  "MedOrbits Database Transaction": {
-    "prefix": "mo-transaction",
-    "description": "PostgreSQL transaction using a connection pool",
-    "body": [
-      "const client = await pool.connect();",
-      "",
-      "try {",
-      "  await client.query('BEGIN');",
-      "",
-      "  ${1:// Execute transactional database operations.}",
-      "",
-      "  await client.query('COMMIT');",
-      "} catch (error) {",
-      "  await client.query('ROLLBACK');",
-      "  throw error;",
-      "} finally {",
-      "  client.release();",
-      "}"
-    ]
-  },
-
-  "MedOrbits Database Query": {
-    "prefix": "mo-query",
-    "description": "Parameterized PostgreSQL query",
-    "body": [
-      "const result = await pool.query(",
-      "  '${1:SELECT id, name FROM users WHERE id = $1}',",
-      "  [${2:id}]",
-      ");",
-      "",
-      "return result.rows;"
-    ]
-  },
-
-  "MedOrbits Security Environment": {
-    "prefix": "mo-security-env",
-    "description": "Server-side environment variable validation",
-    "body": [
-      "const requiredEnvironmentVariables = [",
-      "  'NODE_ENV',",
-      "  'SESSION_SECRET',",
-      "  'DATABASE_URL',",
-      "];",
-      "",
-      "const missingVariables = requiredEnvironmentVariables.filter(",
-      "  (key) => !process.env[key]",
-      ");",
-      "",
-      "if (missingVariables.length > 0) {",
-      "  throw new Error(",
-      "    `Missing required environment variables: ${missingVariables.join(', ')}`",
-      "  );",
-      "}",
-      "",
-      "$0"
-    ]
-  },
-
-  "MedOrbits Password Hashing": {
-    "prefix": "mo-password-hash",
-    "description": "Password hashing with Argon2",
-    "body": [
-      "import argon2 from 'argon2';",
-      "",
-      "export async function hashPassword(password) {",
-      "  return argon2.hash(password, {",
-      "    type: argon2.argon2id,",
-      "  });",
-      "}",
-      "",
-      "export async function verifyPassword(hash, password) {",
-      "  return argon2.verify(hash, password);",
-      "}"
-    ]
-  },
-
-  "MedOrbits Localization": {
-    "prefix": "mo-i18n",
-    "description": "Translation dictionary structure",
-    "body": [
-      "export default {",
-      "  common: {",
-      "    loading: '${1:Loading...}',",
-      "    submit: '${2:Submit}',",
-      "    cancel: '${3:Cancel}',",
-      "    save: '${4:Save}',",
-      "  },",
-      "  admission: {",
-      "    title: '${5:Admission Guidance}',",
-      "    application: '${6:Application}',",
-      "    eligibility: '${7:Eligibility}',",
-      "  },",
-      "};"
-    ]
-  },
-
-  "MedOrbits Feature Flag": {
-    "prefix": "mo-feature-flag",
-    "description": "Feature flag configuration",
-    "body": [
-      "export const featureFlags = {",
-      "  ${1:FEATURE_NAME}: {",
-      "    enabled: ${2:false},",
-      "    description: '${3:Feature description}',",
-      "  },",
-      "};"
-    ]
-  },
-
-  "MedOrbits Vitest Test": {
-    "prefix": "mo-test",
-    "description": "Vitest unit test structure",
-    "body": [
-      "import { describe, expect, it } from 'vitest';",
-      "",
-      "describe('${1:Module}', () => {",
-      "  it('${2:should behave correctly}', () => {",
-      "    const result = ${3:actualValue};",
-      "",
-      "    expect(result).toBe(${4:expectedValue});",
-      "  });",
-      "});"
-    ]
-  },
-
-  "MedOrbits Integration Test": {
-    "prefix": "mo-integration-test",
-    "description": "Integration test structure",
-    "body": [
-      "import { beforeAll, afterAll, describe, expect, it } from 'vitest';",
-      "",
-      "describe('${1:Integration Suite}', () => {",
-      "  beforeAll(async () => {",
-      "    ${2:// Initialize test dependencies.}",
-      "  });",
-      "",
-      "  afterAll(async () => {",
-      "    ${3:// Release test dependencies.}",
-      "  });",
-      "",
-      "  it('${4:should complete the workflow}', async () => {",
-      "    const result = await ${5:performOperation}();",
-      "",
-      "    expect(result).toBeDefined();",
-      "  });",
-      "});"
-    ]
-  },
-
-  "MedOrbits Structured Logger": {
-    "prefix": "mo-logger",
-    "description": "Structured application logging",
-    "body": [
-      "logger.${1:info}('${2:Event description}', {",
-      "  module: '${3:module-name}',",
-      "  operation: '${4:operation-name}',",
-      "  correlationId: ${5:correlationId},",
-      "});"
-    ]
-  },
-
-  "MedOrbits Retry Operation": {
-    "prefix": "mo-retry",
-    "description": "Bounded retry for an idempotent operation",
-    "body": [
-      "export async function ${1:retryOperation}({",
-      "  operation,",
-      "  attempts = 3,",
-      "  delayMs = 500,",
-      "}) {",
-      "  let lastError;",
-      "",
-      "  for (let attempt = 1; attempt <= attempts; attempt += 1) {",
-      "    try {",
-      "      return await operation();",
-      "    } catch (error) {",
-      "      lastError = error;",
-      "",
-      "      if (attempt === attempts) {",
-      "        break;",
-      "      }",
-      "",
-      "      await new Promise((resolve) =>",
-      "        setTimeout(resolve, delayMs * attempt)",
-      "      );",
-      "    }",
-      "  }",
-      "",
-      "  throw lastError;",
-      "}"
-    ]
-  },
-
-  "MedOrbits Pagination": {
-    "prefix": "mo-pagination",
-    "description": "Consistent paginated API response metadata",
-    "body": [
-      "const page = Math.max(1, Number(${1:req.query.page}) || 1);",
-      "const limit = Math.min(100, Math.max(1, Number(${2:req.query.limit}) || 20));",
-      "const offset = (page - 1) * limit;",
-      "",
-      "const pagination = {",
-      "  page,",
-      "  limit,",
-      "  total: ${3:total},",
-      "  totalPages: Math.ceil(${3:total} / limit),",
-      "};",
-      "",
-      "$0"
-    ]
-  },
-
-  "MedOrbits Health Check": {
-    "prefix": "mo-health",
-    "description": "Basic service health check handler",
-    "body": [
-      "export async function healthCheck(req, res, next) {",
-      "  try {",
+      "    const result = await ${2:resourceService}.${3:getAll}();",
       "    return res.status(200).json({",
       "      success: true,",
-      "      status: 'healthy',",
-      "      service: '${1:medorbits-api}',",
-      "      timestamp: new Date().toISOString(),",
+      "      data: result",
       "    });",
       "  } catch (error) {",
       "    return next(error);",
       "  }",
       "}"
-    ]
+    ],
+    "description": "Express controller template"
   },
-
-  "MedOrbits Error Class": {
-    "prefix": "mo-error-class",
-    "description": "Application error class",
+  "MedOrbits Service": {
+    "prefix": "mo-service-js",
     "body": [
-      "export class ${1:AppError} extends Error {",
-      "  constructor(message, { statusCode = 500, code = 'INTERNAL_ERROR' } = {}) {",
-      "    super(message);",
-      "    this.name = '${1:AppError}';",
-      "    this.statusCode = statusCode;",
-      "    this.code = code;",
-      "    Error.captureStackTrace?.(this, this.constructor);",
-      "  }",
-      "}"
-    ]
-  },
-
-  "MedOrbits Configuration Object": {
-    "prefix": "mo-config",
-    "description": "Centralized runtime configuration",
-    "body": [
-      "export const config = Object.freeze({",
-      "  environment: process.env.NODE_ENV ?? 'development',",
-      "  port: Number(process.env.PORT ?? 3000),",
-      "  logLevel: process.env.LOG_LEVEL ?? 'info',",
-      "  isProduction: process.env.NODE_ENV === 'production',",
-      "});",
+      "export const ${1:resourceService} = {",
+      "  async getAll(filters = {}) {",
+      "    // Apply validated filters",
+      "    return [];",
+      "  },",
       "",
-      "$0"
-    ]
+      "  async getById(id) {",
+      "    if (!id) {",
+      "      throw new TypeError('Resource ID is required');",
+      "    }",
+      "",
+      "    return null;",
+      "  }",
+      "};"
+    ],
+    "description": "Business logic service template"
   },
-
-  "MedOrbits Deprecation Notice": {
-    "prefix": "mo-deprecated",
-    "description": "Deprecation notice for source code",
+  "MedOrbits Repository": {
+    "prefix": "mo-repository",
     "body": [
-      "/**",
-      " * @deprecated ${1:Use replacementFunction instead.}",
-      " * Planned removal: ${2:Next major release}.",
-      " */"
-    ]
+      "export const ${1:resourceRepository} = {",
+      "  async findAll(database, filters = {}) {",
+      "    // Implement parameterized database query",
+      "    return [];",
+      "  },",
+      "",
+      "  async findById(database, id) {",
+      "    // Implement parameterized lookup",
+      "    return null;",
+      "  },",
+      "",
+      "  async create(database, data) {",
+      "    // Implement validated insert",
+      "    return null;",
+      "  }",
+      "};"
+    ],
+    "description": "Database repository pattern"
   },
-
-  "MedOrbits TODO": {
-    "prefix": "mo-todo",
-    "description": "Structured engineering TODO",
+  "MedOrbits Workflow Checklist": {
+    "prefix": "mo-workflow",
     "body": [
-      "// TODO(${1:team}): ${2:Describe required work.}",
-      "// Priority: ${3:medium}",
-      "// Reference: ${4:issue-or-ticket-id}"
-    ]
+      "{",
+      "  \"workflowId\": \"${1:WF-000001}\",",
+      "  \"name\": \"${2:Admission Workflow}\",",
+      "  \"version\": \"1.0.0\",",
+      "  \"steps\": [",
+      "    { \"id\": \"registration\", \"order\": 1, \"required\": true },",
+      "    { \"id\": \"document-verification\", \"order\": 2, \"required\": true },",
+      "    { \"id\": \"review\", \"order\": 3, \"required\": true },",
+      "    { \"id\": \"completion\", \"order\": 4, \"required\": true }",
+      "  ],",
+      "  \"status\": \"active\"",
+      "}"
+    ],
+    "description": "Configurable admission workflow"
+  },
+  "MedOrbits Health Endpoint": {
+    "prefix": "mo-healthcheck",
+    "body": [
+      "app.get('/health', (req, res) => {",
+      "  res.status(200).json({",
+      "    success: true,",
+      "    service: 'MedOrbits',",
+      "    status: 'healthy',",
+      "    timestamp: new Date().toISOString()",
+      "  });",
+      "});"
+    ],
+    "description": "Application health check"
   }
 }

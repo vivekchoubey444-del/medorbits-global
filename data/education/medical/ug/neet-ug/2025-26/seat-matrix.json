@@ -1,0 +1,450 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "metadata": {
+    "id": "neet-ug-seat-matrix-2025-26",
+    "title": "NEET UG 2025-26 Official Seat Matrix",
+    "version": "1.0.0",
+    "academic_session": "2025-26",
+    "examination": "NEET UG 2025",
+    "country": "India",
+    "currency": "INR",
+    "status": "historical",
+    "data_completeness": "baseline",
+    "last_updated": null,
+    "last_verified": null,
+    "source_policy": "Official MCC, state counselling authority and institutional seat matrix notifications only."
+  },
+  "configuration": {
+    "supported_courses": [
+      "MBBS",
+      "BDS",
+      "BAMS",
+      "BHMS",
+      "BUMS",
+      "BSMS",
+      "BNYS"
+    ],
+    "supported_quotas": [
+      "AIQ",
+      "STATE_QUOTA",
+      "DEEMED_UNIVERSITY",
+      "CENTRAL_UNIVERSITY",
+      "INSTITUTIONAL_QUOTA",
+      "NRI",
+      "MANAGEMENT",
+      "ESIC",
+      "AFMC",
+      "OTHER"
+    ],
+    "supported_rounds": [
+      "ROUND_1",
+      "ROUND_2",
+      "ROUND_3",
+      "STRAY_VACANCY",
+      "SPECIAL_STRAY_VACANCY"
+    ],
+    "rank_type": "ALL_INDIA_RANK",
+    "seat_count_type": "INTEGER",
+    "allow_estimated_seats": false,
+    "require_official_verification": true
+  },
+  "authorities": [
+    {
+      "id": "mcc",
+      "name": "Medical Counselling Committee",
+      "abbreviation": "MCC",
+      "website": "https://mcc.nic.in/",
+      "responsibility": [
+        "All India Quota",
+        "Deemed Universities",
+        "Central Universities",
+        "ESIC",
+        "Applicable institutional counselling"
+      ]
+    },
+    {
+      "id": "nta",
+      "name": "National Testing Agency",
+      "abbreviation": "NTA",
+      "website": "https://nta.ac.in/",
+      "responsibility": [
+        "NEET UG examination"
+      ]
+    },
+    {
+      "id": "state-authorities",
+      "name": "State Counselling Authorities",
+      "abbreviation": "SCA",
+      "website": null,
+      "responsibility": [
+        "State quota seat matrices",
+        "State reservation",
+        "State counselling rounds"
+      ]
+    }
+  ],
+  "quota_definitions": [
+    {
+      "id": "AIQ",
+      "name": "All India Quota",
+      "description": "Seats offered through centralized All India counselling.",
+      "standard_percentage": 15,
+      "applicability": "Subject to institution and seat-specific rules."
+    },
+    {
+      "id": "STATE_QUOTA",
+      "name": "State Quota",
+      "description": "Seats administered through applicable state counselling authorities.",
+      "standard_percentage": 85,
+      "applicability": "Applicable government college seat distribution; exceptions may apply."
+    },
+    {
+      "id": "DEEMED_UNIVERSITY",
+      "name": "Deemed University Quota",
+      "description": "Seats offered through applicable centralized counselling.",
+      "standard_percentage": null
+    },
+    {
+      "id": "CENTRAL_UNIVERSITY",
+      "name": "Central University Quota",
+      "description": "Seats governed by applicable central university admission rules.",
+      "standard_percentage": null
+    },
+    {
+      "id": "NRI",
+      "name": "Non-Resident Indian Quota",
+      "description": "Seats designated for eligible NRI candidates.",
+      "standard_percentage": null
+    },
+    {
+      "id": "MANAGEMENT",
+      "name": "Management Quota",
+      "description": "Seats governed by applicable institutional and regulatory rules.",
+      "standard_percentage": null
+    },
+    {
+      "id": "INSTITUTIONAL_QUOTA",
+      "name": "Institutional Quota",
+      "description": "Institution-specific seats where officially permitted.",
+      "standard_percentage": null
+    },
+    {
+      "id": "ESIC",
+      "name": "ESIC Quota",
+      "description": "Seats governed by applicable ESIC admission provisions.",
+      "standard_percentage": null
+    },
+    {
+      "id": "AFMC",
+      "name": "Armed Forces Medical College",
+      "description": "Admission under AFMC-specific eligibility and selection procedures.",
+      "standard_percentage": null
+    }
+  ],
+  "reservation_categories": [
+    {
+      "id": "UR",
+      "name": "Unreserved"
+    },
+    {
+      "id": "EWS",
+      "name": "Economically Weaker Section"
+    },
+    {
+      "id": "OBC_NCL",
+      "name": "Other Backward Classes - Non Creamy Layer"
+    },
+    {
+      "id": "SC",
+      "name": "Scheduled Caste"
+    },
+    {
+      "id": "ST",
+      "name": "Scheduled Tribe"
+    },
+    {
+      "id": "UR_PWBD",
+      "name": "Unreserved PwBD"
+    },
+    {
+      "id": "EWS_PWBD",
+      "name": "EWS PwBD"
+    },
+    {
+      "id": "OBC_PWBD",
+      "name": "OBC-NCL PwBD"
+    },
+    {
+      "id": "SC_PWBD",
+      "name": "SC PwBD"
+    },
+    {
+      "id": "ST_PWBD",
+      "name": "ST PwBD"
+    }
+  ],
+  "rounds": [
+    {
+      "id": "ROUND_1",
+      "name": "Round 1",
+      "sequence": 1,
+      "status": "historical"
+    },
+    {
+      "id": "ROUND_2",
+      "name": "Round 2",
+      "sequence": 2,
+      "status": "historical"
+    },
+    {
+      "id": "ROUND_3",
+      "name": "Round 3",
+      "sequence": 3,
+      "status": "historical"
+    },
+    {
+      "id": "STRAY_VACANCY",
+      "name": "Stray Vacancy Round",
+      "sequence": 4,
+      "status": "historical"
+    },
+    {
+      "id": "SPECIAL_STRAY_VACANCY",
+      "name": "Special Stray Vacancy Round",
+      "sequence": 5,
+      "status": "historical"
+    }
+  ],
+  "seat_record_schema": {
+    "record_id": null,
+    "academic_session": "2025-26",
+    "course": "MBBS",
+    "college_id": null,
+    "college_name": null,
+    "university_id": null,
+    "university_name": null,
+    "institution_type": "GOVERNMENT",
+    "state_code": null,
+    "state_name": null,
+    "district": null,
+    "quota": "AIQ",
+    "round": "ROUND_1",
+    "category": "UR",
+    "total_seats": null,
+    "available_seats": null,
+    "allotted_seats": null,
+    "vacant_seats": null,
+    "gender_restriction": "NONE",
+    "special_reservation": [],
+    "fee_category": null,
+    "source": {
+      "authority": null,
+      "document_name": null,
+      "document_url": null,
+      "page_number": null,
+      "notification_number": null,
+      "publication_date": null
+    },
+    "verification": {
+      "status": "UNVERIFIED",
+      "verified_by": null,
+      "verified_at": null
+    }
+  },
+  "course_matrices": {
+    "MBBS": {
+      "course_name": "Bachelor of Medicine and Bachelor of Surgery",
+      "duration_years": 5.5,
+      "regulator": "National Medical Commission",
+      "total_seats": null,
+      "records": []
+    },
+    "BDS": {
+      "course_name": "Bachelor of Dental Surgery",
+      "duration_years": 5,
+      "regulator": "Applicable dental statutory authority",
+      "total_seats": null,
+      "records": []
+    },
+    "BAMS": {
+      "course_name": "Bachelor of Ayurvedic Medicine and Surgery",
+      "regulator": "National Commission for Indian System of Medicine",
+      "total_seats": null,
+      "records": []
+    },
+    "BHMS": {
+      "course_name": "Bachelor of Homoeopathic Medicine and Surgery",
+      "regulator": "National Commission for Homoeopathy",
+      "total_seats": null,
+      "records": []
+    },
+    "BUMS": {
+      "course_name": "Bachelor of Unani Medicine and Surgery",
+      "regulator": "National Commission for Indian System of Medicine",
+      "total_seats": null,
+      "records": []
+    },
+    "BSMS": {
+      "course_name": "Bachelor of Siddha Medicine and Surgery",
+      "regulator": "National Commission for Indian System of Medicine",
+      "total_seats": null,
+      "records": []
+    },
+    "BNYS": {
+      "course_name": "Bachelor of Naturopathy and Yogic Sciences",
+      "regulator": null,
+      "total_seats": null,
+      "records": []
+    }
+  },
+  "state_matrices": [
+    {
+      "state_code": "AS",
+      "state_name": "Assam",
+      "counselling_authority": "Directorate of Medical Education, Assam",
+      "website": null,
+      "courses": [
+        "MBBS",
+        "BDS"
+      ],
+      "total_seats": null,
+      "records": []
+    },
+    {
+      "state_code": "WB",
+      "state_name": "West Bengal",
+      "counselling_authority": "West Bengal Medical Counselling Committee",
+      "website": null,
+      "courses": [
+        "MBBS",
+        "BDS"
+      ],
+      "total_seats": null,
+      "records": []
+    },
+    {
+      "state_code": "UP",
+      "state_name": "Uttar Pradesh",
+      "counselling_authority": "Directorate General of Medical Education and Training",
+      "website": null,
+      "courses": [
+        "MBBS",
+        "BDS"
+      ],
+      "total_seats": null,
+      "records": []
+    },
+    {
+      "state_code": "BR",
+      "state_name": "Bihar",
+      "counselling_authority": "Bihar Combined Entrance Competitive Examination Board",
+      "website": null,
+      "courses": [
+        "MBBS",
+        "BDS"
+      ],
+      "total_seats": null,
+      "records": []
+    },
+    {
+      "state_code": "MH",
+      "state_name": "Maharashtra",
+      "counselling_authority": "State Common Entrance Test Cell",
+      "website": null,
+      "courses": [
+        "MBBS",
+        "BDS"
+      ],
+      "total_seats": null,
+      "records": []
+    },
+    {
+      "state_code": "RJ",
+      "state_name": "Rajasthan",
+      "counselling_authority": "NEET UG Medical and Dental Admission/Counselling Board",
+      "website": null,
+      "courses": [
+        "MBBS",
+        "BDS"
+      ],
+      "total_seats": null,
+      "records": []
+    }
+  ],
+  "seat_allocation": {
+    "allocation_method": "Merit and preference-based counselling",
+    "primary_inputs": [
+      "NEET All India Rank",
+      "Candidate category",
+      "Quota eligibility",
+      "College preference",
+      "Seat availability",
+      "Reservation eligibility"
+    ],
+    "rules": [
+      "A candidate must satisfy the applicable eligibility criteria.",
+      "Only officially published seats may be offered.",
+      "Seat availability must be tracked independently for each round.",
+      "Category conversion must follow the applicable counselling notification.",
+      "Vacant seats must not be assumed available until officially published."
+    ]
+  },
+  "seat_conversion": {
+    "enabled": true,
+    "conversion_rules_source": "Applicable official MCC or state counselling notification",
+    "conversion_records": [],
+    "automatic_conversion": false,
+    "require_authority_approval": true
+  },
+  "management_and_nri": {
+    "enabled": true,
+    "records": [],
+    "requirements": [
+      "Verify institution-specific permission.",
+      "Verify officially approved seat count.",
+      "Verify applicable candidate eligibility.",
+      "Verify fee and admission conditions.",
+      "Verify applicable counselling authority."
+    ]
+  },
+  "analytics": {
+    "enabled": true,
+    "metrics": [
+      "Total sanctioned seats",
+      "Total counselling seats",
+      "Quota-wise seats",
+      "Category-wise seats",
+      "College-wise seats",
+      "State-wise seats",
+      "Round-wise vacancies",
+      "Allotted seats",
+      "Unfilled seats",
+      "Seat conversion"
+    ],
+    "seat_prediction_enabled": false,
+    "vacancy_forecasting_enabled": false,
+    "historical_comparison_enabled": true
+  },
+  "data_integrity": {
+    "reject_negative_seats": true,
+    "reject_duplicate_record_ids": true,
+    "reject_unverified_seat_counts": true,
+    "require_official_source": true,
+    "require_academic_session": true,
+    "require_course": true,
+    "require_quota": true,
+    "require_round": true,
+    "require_category": true,
+    "preserve_original_notifications": true,
+    "audit_changes": true,
+    "last_validation": null
+  },
+  "official_sources": {
+    "mcc": "https://mcc.nic.in/",
+    "nta": "https://nta.ac.in/",
+    "neet": "https://exams.nta.ac.in/NEET/",
+    "nmc": "https://www.nmc.org.in/",
+    "ncism": "https://ncismindia.org/",
+    "nch": "https://nch.org.in/"
+  }
+}

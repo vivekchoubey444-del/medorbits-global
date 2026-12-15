@@ -2,194 +2,132 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "MedOrbits: Debug Server",
+      "name": "MedOrbits: Node.js Server",
       "type": "node",
       "request": "launch",
       "program": "${workspaceFolder}/server.js",
       "cwd": "${workspaceFolder}",
       "runtimeExecutable": "node",
       "runtimeArgs": [
-        "--enable-source-maps",
-        "--unhandled-rejections=strict"
-      ],
-      "envFile": "${workspaceFolder}/.env",
-      "env": {
-        "NODE_ENV": "development",
-        "NODE_OPTIONS": "--enable-source-maps"
-      },
-      "console": "integratedTerminal",
-      "internalConsoleOptions": "neverOpen",
-      "sourceMaps": true,
-      "smartStep": true,
-      "outFiles": [
-        "${workspaceFolder}/dist/**/*.js",
-        "${workspaceFolder}/build/**/*.js"
-      ],
-      "resolveSourceMapLocations": [
-        "${workspaceFolder}/**",
-        "!**/node_modules/**",
-        "!**/coverage/**"
-      ],
-      "skipFiles": [
-        "<node_internals>/**",
-        "${workspaceFolder}/node_modules/**"
-      ],
-      "autoAttachChildProcesses": true,
-      "restart": false
-    },
-    {
-      "name": "MedOrbits: Attach to Node.js",
-      "type": "node",
-      "request": "attach",
-      "address": "127.0.0.1",
-      "port": 9229,
-      "restart": false,
-      "timeout": 15000,
-      "sourceMaps": true,
-      "smartStep": true,
-      "outFiles": [
-        "${workspaceFolder}/dist/**/*.js",
-        "${workspaceFolder}/build/**/*.js"
-      ],
-      "resolveSourceMapLocations": [
-        "${workspaceFolder}/**",
-        "!**/node_modules/**",
-        "!**/coverage/**"
-      ],
-      "skipFiles": [
-        "<node_internals>/**",
-        "${workspaceFolder}/node_modules/**"
-      ]
-    },
-    {
-      "name": "MedOrbits: Debug Current Node.js File",
-      "type": "node",
-      "request": "launch",
-      "program": "${file}",
-      "cwd": "${workspaceFolder}",
-      "runtimeExecutable": "node",
-      "runtimeArgs": [
-        "--enable-source-maps",
-        "--unhandled-rejections=strict"
+        "--enable-source-maps"
       ],
       "envFile": "${workspaceFolder}/.env",
       "env": {
         "NODE_ENV": "development"
       },
       "console": "integratedTerminal",
-      "internalConsoleOptions": "neverOpen",
-      "sourceMaps": true,
-      "smartStep": true,
       "skipFiles": [
-        "<node_internals>/**",
-        "${workspaceFolder}/node_modules/**"
+        "<node_internals>/**"
       ],
-      "resolveSourceMapLocations": [
-        "${workspaceFolder}/**",
-        "!**/node_modules/**"
-      ]
+      "autoAttachChildProcesses": true
     },
     {
-      "name": "MedOrbits: Debug Node.js Tests",
+      "name": "MedOrbits: Node.js Inspector",
+      "type": "node",
+      "request": "attach",
+      "address": "localhost",
+      "port": 9229,
+      "restart": true,
+      "skipFiles": [
+        "<node_internals>/**"
+      ],
+      "sourceMaps": true
+    },
+    {
+      "name": "MedOrbits: Express Development",
       "type": "node",
       "request": "launch",
-      "runtimeExecutable": "node",
-      "runtimeArgs": [
-        "--enable-source-maps",
-        "--test"
-      ],
-      "program": "${workspaceFolder}",
+      "program": "${workspaceFolder}/server.js",
       "cwd": "${workspaceFolder}",
+      "runtimeExecutable": "nodemon",
+      "runtimeArgs": [
+        "--inspect=9229",
+        "server.js"
+      ],
       "envFile": "${workspaceFolder}/.env",
       "env": {
-        "NODE_ENV": "test",
-        "CI": "true"
+        "NODE_ENV": "development"
       },
       "console": "integratedTerminal",
-      "internalConsoleOptions": "neverOpen",
-      "sourceMaps": true,
+      "restart": true,
       "skipFiles": [
-        "<node_internals>/**",
-        "${workspaceFolder}/node_modules/**"
+        "<node_internals>/**"
       ]
     },
     {
-      "name": "MedOrbits: Run Python Repository Validator",
-      "type": "debugpy",
+      "name": "MedOrbits: TypeScript Debugging",
+      "type": "node",
       "request": "launch",
-      "program": "${workspaceFolder}/.github/scripts/validate-repository.py",
+      "program": "${workspaceFolder}/dist/server.js",
       "cwd": "${workspaceFolder}",
-      "python": "${command:python.interpreterPath}",
+      "runtimeArgs": [
+        "--enable-source-maps"
+      ],
+      "envFile": "${workspaceFolder}/.env",
+      "env": {
+        "NODE_ENV": "development"
+      },
       "console": "integratedTerminal",
-      "internalConsoleOptions": "neverOpen",
-      "justMyCode": true,
-      "redirectOutput": true,
-      "subProcess": false,
-      "args": []
+      "sourceMaps": true,
+      "outFiles": [
+        "${workspaceFolder}/dist/**/*.js"
+      ],
+      "skipFiles": [
+        "<node_internals>/**"
+      ]
     },
     {
-      "name": "MedOrbits: Debug Current Python File",
+      "name": "MedOrbits: Python Debugging",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": [
+        "-q"
+      ],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    },
+    {
+      "name": "MedOrbits: Python Current File",
       "type": "debugpy",
       "request": "launch",
       "program": "${file}",
       "cwd": "${workspaceFolder}",
-      "python": "${command:python.interpreterPath}",
       "console": "integratedTerminal",
-      "internalConsoleOptions": "neverOpen",
-      "justMyCode": true,
-      "redirectOutput": true,
-      "subProcess": false
+      "justMyCode": true
     },
     {
-      "name": "MedOrbits: Debug Python Tests",
-      "type": "debugpy",
+      "name": "MedOrbits: Browser Debugging",
+      "type": "chrome",
       "request": "launch",
-      "module": "pytest",
-      "args": [
-        "-ra",
-        "--strict-markers",
-        "-q"
-      ],
-      "cwd": "${workspaceFolder}",
-      "python": "${command:python.interpreterPath}",
-      "console": "integratedTerminal",
-      "internalConsoleOptions": "neverOpen",
-      "justMyCode": true,
-      "subProcess": false
+      "url": "http://localhost:3000",
+      "webRoot": "${workspaceFolder}",
+      "sourceMaps": true
     },
     {
-      "name": "MedOrbits: Debug Python Tests with Coverage",
-      "type": "debugpy",
+      "name": "MedOrbits: Node.js Tests",
+      "type": "node",
       "request": "launch",
-      "module": "pytest",
+      "program": "${workspaceFolder}/node_modules/.bin/mocha",
       "args": [
-        "--cov",
-        "--cov-report=term-missing",
-        "-ra",
-        "tests"
+        "--timeout",
+        "10000",
+        "tests/**/*.test.js"
       ],
       "cwd": "${workspaceFolder}",
-      "python": "${command:python.interpreterPath}",
       "console": "integratedTerminal",
-      "internalConsoleOptions": "neverOpen",
-      "justMyCode": true,
-      "subProcess": false
+      "skipFiles": [
+        "<node_internals>/**"
+      ]
     }
   ],
   "compounds": [
     {
-      "name": "MedOrbits: Debug Server and Validator",
+      "name": "MedOrbits: Full Stack Debugging",
       "configurations": [
-        "MedOrbits: Debug Server",
-        "MedOrbits: Run Python Repository Validator"
-      ],
-      "stopAll": true
-    },
-    {
-      "name": "MedOrbits: Full Backend Debug",
-      "configurations": [
-        "MedOrbits: Debug Server",
-        "MedOrbits: Debug Python Tests"
+        "MedOrbits: Node.js Server",
+        "MedOrbits: Browser Debugging"
       ],
       "stopAll": true
     }

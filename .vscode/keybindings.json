@@ -1,225 +1,82 @@
 [
   {
-    "key": "ctrl+shift+p",
-    "command": "workbench.action.showCommands"
-  },
-  {
-    "key": "ctrl+shift+r",
-    "command": "workbench.action.reloadWindow"
-  },
-  {
-    "key": "ctrl+shift+n",
-    "command": "workbench.action.files.newUntitledFile"
-  },
-  {
-    "key": "ctrl+shift+s",
-    "command": "workbench.action.files.saveAs"
-  },
-  {
-    "key": "ctrl+alt+l",
-    "command": "workbench.action.files.save"
-  },
-  {
     "key": "ctrl+shift+b",
     "command": "workbench.action.tasks.build"
   },
   {
     "key": "ctrl+shift+t",
-    "command": "workbench.action.tasks.runTask"
+    "command": "workbench.action.tasks.test"
   },
   {
-    "key": "ctrl+alt+f",
-    "command": "editor.action.formatDocument",
-    "when": "editorTextFocus && !editorReadonly"
+    "key": "ctrl+shift+alt+l",
+    "command": "workbench.action.tasks.runTask",
+    "args": "MedOrbits: Lint"
   },
   {
     "key": "ctrl+shift+alt+f",
-    "command": "editor.action.formatSelection",
-    "when": "editorTextFocus && !editorReadonly && editorHasSelection"
-  },
-  {
-    "key": "ctrl+shift+e",
-    "command": "workbench.view.explorer"
-  },
-  {
-    "key": "ctrl+shift+g",
-    "command": "workbench.view.scm"
-  },
-  {
-    "key": "ctrl+shift+x",
-    "command": "workbench.view.extensions"
-  },
-  {
-    "key": "ctrl+shift+d",
-    "command": "workbench.view.debug"
-  },
-  {
-    "key": "ctrl+shift+m",
-    "command": "workbench.actions.view.problems"
-  },
-  {
-    "key": "ctrl+shift+j",
-    "command": "workbench.action.togglePanel"
-  },
-  {
-    "key": "ctrl+shift+u",
-    "command": "workbench.action.output.toggleOutput"
-  },
-  {
-    "key": "ctrl+shift+/",
-    "command": "editor.action.commentLine",
-    "when": "editorTextFocus && !editorReadonly"
-  },
-  {
-    "key": "ctrl+shift+]",
-    "command": "editor.action.indentLines",
-    "when": "editorTextFocus && !editorReadonly"
-  },
-  {
-    "key": "ctrl+shift+[",
-    "command": "editor.action.outdentLines",
-    "when": "editorTextFocus && !editorReadonly"
-  },
-  {
-    "key": "ctrl+alt+down",
-    "command": "editor.action.copyLinesDownAction",
-    "when": "editorTextFocus && !editorReadonly"
-  },
-  {
-    "key": "ctrl+alt+up",
-    "command": "editor.action.copyLinesUpAction",
-    "when": "editorTextFocus && !editorReadonly"
-  },
-  {
-    "key": "ctrl+shift+alt+down",
-    "command": "editor.action.moveLinesDownAction",
-    "when": "editorTextFocus && !editorReadonly"
-  },
-  {
-    "key": "ctrl+shift+alt+up",
-    "command": "editor.action.moveLinesUpAction",
-    "when": "editorTextFocus && !editorReadonly"
-  },
-  {
-    "key": "ctrl+shift+o",
-    "command": "workbench.action.gotoSymbol"
-  },
-  {
-    "key": "ctrl+p",
-    "command": "workbench.action.quickOpen"
-  },
-  {
-    "key": "ctrl+shift+f",
-    "command": "workbench.action.findInFiles"
-  },
-  {
-    "key": "ctrl+h",
-    "command": "editor.action.startFindReplaceAction",
-    "when": "editorFocus"
-  },
-  {
-    "key": "ctrl+shift+.",
-    "command": "editor.action.quickFix",
-    "when": "editorTextFocus && !editorReadonly"
-  },
-  {
-    "key": "ctrl+.",
-    "command": "editor.action.quickFix",
-    "when": "editorTextFocus && !editorReadonly"
-  },
-  {
-    "key": "f5",
-    "command": "workbench.action.debug.start"
-  },
-  {
-    "key": "shift+f5",
-    "command": "workbench.action.debug.stop"
-  },
-  {
-    "key": "ctrl+shift+f5",
-    "command": "workbench.action.debug.restart",
-    "when": "inDebugMode"
-  },
-  {
-    "key": "f9",
-    "command": "editor.debug.action.toggleBreakpoint",
-    "when": "editorTextFocus && !editorReadonly"
-  },
-  {
-    "key": "f10",
-    "command": "workbench.action.debug.stepOver",
-    "when": "inDebugMode"
-  },
-  {
-    "key": "f11",
-    "command": "workbench.action.debug.stepInto",
-    "when": "inDebugMode"
-  },
-  {
-    "key": "shift+f11",
-    "command": "workbench.action.debug.stepOut",
-    "when": "inDebugMode"
-  },
-  {
-    "key": "ctrl+shift+f9",
-    "command": "workbench.debug.viewlet.action.removeAllBreakpoints"
-  },
-  {
-    "key": "ctrl+`",
-    "command": "workbench.action.terminal.toggleTerminal"
-  },
-  {
-    "key": "ctrl+shift+`",
-    "command": "workbench.action.terminal.new"
-  },
-  {
-    "key": "ctrl+shift+c",
-    "command": "workbench.action.terminal.openNativeConsole"
-  },
-  {
-    "key": "ctrl+shift+5",
-    "command": "workbench.action.terminal.split"
-  },
-  {
-    "key": "ctrl+shift+w",
-    "command": "workbench.action.closeActiveEditor"
-  },
-  {
-    "key": "ctrl+shift+tab",
-    "command": "workbench.action.previousEditor"
-  },
-  {
-    "key": "ctrl+tab",
-    "command": "workbench.action.nextEditor"
-  },
-  {
-    "key": "ctrl+k ctrl+s",
-    "command": "workbench.action.openGlobalKeybindings"
-  },
-  {
-    "key": "ctrl+shift+v",
-    "command": "markdown.showPreview",
-    "when": "editorLangId == markdown"
+    "command": "workbench.action.tasks.runTask",
+    "args": "MedOrbits: Format Check"
   },
   {
     "key": "ctrl+shift+alt+v",
-    "command": "markdown.showPreviewToSide",
-    "when": "editorLangId == markdown"
+    "command": "workbench.action.tasks.runTask",
+    "args": "MedOrbits: Repository Validation"
   },
   {
-    "key": "ctrl+shift+f10",
-    "command": "workbench.action.tasks.restartTask"
+    "key": "ctrl+shift+alt+q",
+    "command": "workbench.action.tasks.runTask",
+    "args": "MedOrbits: Full Quality Check"
   },
   {
-    "key": "ctrl+shift+escape",
-    "command": "workbench.action.openProcessExplorer"
+    "key": "ctrl+shift+alt+a",
+    "command": "workbench.action.tasks.runTask",
+    "args": "MedOrbits: Security Audit"
+  },
+  {
+    "key": "ctrl+shift+alt+j",
+    "command": "workbench.action.tasks.runTask",
+    "args": "MedOrbits: JSON Validation"
+  },
+  {
+    "key": "ctrl+shift+alt+d",
+    "command": "workbench.action.tasks.runTask",
+    "args": "MedOrbits: Development Server"
+  },
+  {
+    "key": "ctrl+shift+alt+c",
+    "command": "workbench.action.tasks.runTask",
+    "args": "MedOrbits: Install Dependencies"
   },
   {
     "key": "ctrl+shift+alt+g",
-    "command": "git.openChange"
+    "command": "workbench.view.scm"
+  },
+  {
+    "key": "ctrl+shift+alt+e",
+    "command": "workbench.view.explorer"
+  },
+  {
+    "key": "ctrl+shift+alt+x",
+    "command": "workbench.action.terminal.toggleTerminal"
   },
   {
     "key": "ctrl+shift+alt+m",
     "command": "workbench.actions.view.problems"
+  },
+  {
+    "key": "ctrl+shift+alt+r",
+    "command": "workbench.action.reloadWindow"
+  },
+  {
+    "key": "ctrl+shift+alt+p",
+    "command": "workbench.action.showCommands"
+  },
+  {
+    "key": "ctrl+shift+alt+n",
+    "command": "workbench.action.files.newUntitledFile"
+  },
+  {
+    "key": "ctrl+shift+alt+o",
+    "command": "workbench.action.files.openFolder"
   }
 ]

@@ -1,62 +1,36 @@
 {
-  "$schema": "https://json.schemastore.org/vscode-extensions.json",
+  "$schema": "https://raw.githubusercontent.com/microsoft/vscode/main/extensions/extensions.schema.json",
   "recommendations": [
     "dbaeumer.vscode-eslint",
     "esbenp.prettier-vscode",
     "editorconfig.editorconfig",
-    "christian-kohler.npm-intellisense",
+    "eamodio.gitlens",
+    "mhutchie.git-graph",
+    "github.vscode-github-actions",
+    "github.vscode-pull-request-github",
+    "redhat.vscode-yaml",
+    "redhat.vscode-xml",
+    "tamasfe.even-better-toml",
+    "usernamehw.errorlens",
+    "streetsidesoftware.code-spell-checker",
     "christian-kohler.path-intellisense",
-    "yoavbls.pretty-ts-errors",
-
+    "christian-kohler.npm-intellisense",
+    "formulahendry.auto-rename-tag",
+    "bradlc.vscode-tailwindcss",
+    "ms-vscode.vscode-typescript-next",
+    "prisma.prisma",
     "ms-python.python",
     "ms-python.vscode-pylance",
     "ms-python.debugpy",
-    "charliermarsh.ruff",
-
-    "ecmel.vscode-html-css",
-    "formulahendry.auto-rename-tag",
-    "formulahendry.auto-close-tag",
-    "bradlc.vscode-tailwindcss",
-
-    "redhat.vscode-yaml",
-    "tamasfe.even-better-toml",
-    "mikestead.dotenv",
-    "usernamehw.errorlens",
-
-    "github.vscode-github-actions",
-    "github.vscode-pull-request-github",
-    "eamodio.gitlens",
-    "github.copilot",
-
-    "docker.docker",
-    "ms-vscode-remote.remote-containers",
-
-    "mtxr.sqltools",
-    "mtxr.sqltools-driver-pg",
-    "mtxr.sqltools-driver-mysql",
-
+    "ms-azuretools.vscode-docker",
     "humao.rest-client",
     "42crunch.vscode-openapi",
-
-    "vitest.explorer",
-    "ryanluker.vscode-coverage-gutters",
-
-    "deque-systems.vscode-axe-linter",
-    "snyk-security.snyk-vulnerability-scanner",
-    "sonarsource.sonarlint-vscode",
-
-    "yzhang.markdown-all-in-one",
-    "davidanson.vscode-markdownlint",
-    "streetsidesoftware.code-spell-checker",
-
-    "timonwong.shellcheck",
-    "foxundermoon.shell-format",
-
-    "alefragnani.project-manager",
-    "gruntfuggly.todo-tree"
+    "redhat.vscode-json",
+    "github.copilot",
+    "github.copilot-chat"
   ],
   "unwantedRecommendations": [
-    "ms-vscode.vscode-typescript-next",
-    "orta.vscode-jest"
+    "hookyqr.beautify",
+    "esbenp.prettier-vscode-insiders"
   ]
 }
