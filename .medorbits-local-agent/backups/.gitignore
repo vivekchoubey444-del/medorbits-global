@@ -94,7 +94,7 @@ quarantine/*
 *.log.*
 *.core
 *.stackdump
-
+*.gitkeep
 # OS and editor artifacts
 .DS_Store
 Thumbs.db
