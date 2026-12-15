@@ -1,0 +1,211 @@
+# =============================================================================
+# MEDORBITS SHELL ENVIRONMENT TEMPLATE
+# File: shell/environment/environment.example
+# Version: 1.0.0
+# Project: MedOrbits 3.0.8
+#
+# IMPORTANT:
+# - Template only. Never put real credentials in this file.
+# - Copy to shell/environment/.env for local shell configuration.
+# - Keep production secrets in the deployment platform's secret manager.
+# - Do not commit populated environment files.
+# =============================================================================
+
+# =============================================================================
+# PROJECT IDENTITY
+# =============================================================================
+
+MEDORBITS_ENVIRONMENT=development
+MEDORBITS_PROJECT_VERSION=3.0.8
+MEDORBITS_SHELL_VERSION=1.0.0
+MEDORBITS_SHELL_MODE=standard
+
+# Set this to the absolute repository root when invoking shell tools
+# from outside the project directory.
+# MEDORBITS_PROJECT_ROOT=/absolute/path/to/MedOrbits
+
+# =============================================================================
+# RUNTIME REQUIREMENTS
+# =============================================================================
+
+MEDORBITS_REQUIRED_NODE_VERSION=22.13.0
+MEDORBITS_REQUIRED_NPM_VERSION=10.8.0
+MEDORBITS_REQUIRED_PYTHON_VERSION=3.12
+
+# =============================================================================
+# SHELL OUTPUT AND DEBUGGING
+# =============================================================================
+
+MEDORBITS_SHELL_VERBOSE=false
+MEDORBITS_SHELL_DEBUG=false
+MEDORBITS_SHELL_TRACE=false
+MEDORBITS_SHELL_QUIET=false
+MEDORBITS_SHELL_COLOR=auto
+
+MEDORBITS_SHELL_OUTPUT_FORMAT=text
+MEDORBITS_SHELL_SHOW_BANNER=true
+MEDORBITS_SHELL_SHOW_VERSION=true
+MEDORBITS_SHELL_SHOW_TIMING=false
+
+# =============================================================================
+# SHELL EXECUTION POLICY
+# =============================================================================
+
+MEDORBITS_SHELL_ALLOW_INTERACTIVE=true
+MEDORBITS_SHELL_ALLOW_NETWORK=true
+MEDORBITS_SHELL_ALLOW_SUDO=false
+MEDORBITS_SHELL_ALLOW_ROOT=true
+
+MEDORBITS_SHELL_ALLOW_PRODUCTION_OPERATIONS=false
+MEDORBITS_SHELL_ALLOW_DATABASE_RESET=false
+MEDORBITS_SHELL_ALLOW_DATABASE_ROLLBACK=false
+MEDORBITS_SHELL_ALLOW_DEPLOYMENT=false
+MEDORBITS_SHELL_ALLOW_DESTRUCTIVE_CLEANUP=false
+
+# =============================================================================
+# CONFIRMATION AND APPROVAL
+# =============================================================================
+
+MEDORBITS_SHELL_REQUIRE_CONFIRMATION=true
+MEDORBITS_SHELL_REQUIRE_PRODUCTION_APPROVAL=true
+MEDORBITS_SHELL_REQUIRE_DATABASE_APPROVAL=true
+MEDORBITS_SHELL_REQUIRE_CLEANUP_APPROVAL=true
+
+MEDORBITS_SHELL_CONFIRMATION_FLAG=--yes
+
+# Explicit production migration approval.
+# This is an additional operational gate, not an authentication mechanism.
+# Set only in a controlled deployment environment after independent approval.
+# MEDORBITS_ALLOW_PRODUCTION_MIGRATIONS=false
+
+# =============================================================================
+# DATABASE CONFIGURATION
+# =============================================================================
+
+MEDORBITS_DATABASE_ENGINE=postgresql
+MEDORBITS_DATABASE_DRIVER=pg
+MEDORBITS_DATABASE_REQUIRE_URL=true
+
+# Supply the actual value through a secret manager or local untracked env file.
+# DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DATABASE
+
+MEDORBITS_DATABASE_SSL_MODE=verify-full
+MEDORBITS_DATABASE_CONNECTION_TIMEOUT=10000
+
+# Keep destructive database operations disabled.
+MEDORBITS_DATABASE_ALLOW_RESET=false
+MEDORBITS_DATABASE_ALLOW_ROLLBACK=false
+
+# =============================================================================
+# LOGGING
+# =============================================================================
+
+MEDORBITS_SHELL_LOG_LEVEL=INFO
+MEDORBITS_SHELL_LOG_FORMAT=text
+MEDORBITS_SHELL_LOG_TIMESTAMP=true
+MEDORBITS_SHELL_LOG_TO_FILE=false
+MEDORBITS_SHELL_LOG_TO_STDERR=false
+
+MEDORBITS_SHELL_LOG_DIRECTORY=logs
+MEDORBITS_SHELL_LOG_FILENAME=shell.log
+
+# =============================================================================
+# TEMPORARY FILES
+# =============================================================================
+
+MEDORBITS_SHELL_TEMP_PREFIX=medorbits-shell
+MEDORBITS_SHELL_TEMP_PRIVATE=true
+MEDORBITS_SHELL_TEMP_CLEANUP_ON_EXIT=true
+
+# Uses the operating system temporary directory by default.
+# TMPDIR=/secure/private/temp/directory
+
+# =============================================================================
+# EXECUTION LIMITS
+# =============================================================================
+
+MEDORBITS_SHELL_COMMAND_TIMEOUT=300
+MEDORBITS_SHELL_NETWORK_TIMEOUT=15
+MEDORBITS_SHELL_CONNECT_TIMEOUT=5
+
+MEDORBITS_SHELL_MAX_RETRIES=2
+MEDORBITS_SHELL_RETRY_DELAY=2
+
+# =============================================================================
+# VALIDATION
+# =============================================================================
+
+MEDORBITS_SHELL_VALIDATE_PROJECT=true
+MEDORBITS_SHELL_VALIDATE_JSON=true
+MEDORBITS_SHELL_VALIDATE_SHELL=true
+MEDORBITS_SHELL_VALIDATE_ENVIRONMENT=true
+MEDORBITS_SHELL_VALIDATE_DEPENDENCIES=true
+
+MEDORBITS_SHELL_STRICT_MODE=false
+MEDORBITS_SHELL_FAIL_ON_WARNING=false
+
+# =============================================================================
+# SECURITY CHECKS
+# =============================================================================
+
+MEDORBITS_SHELL_SECURITY_SCAN=true
+MEDORBITS_SHELL_SECRET_SCAN=true
+MEDORBITS_SHELL_PERMISSION_SCAN=true
+MEDORBITS_SHELL_GIT_EXPOSURE_SCAN=true
+
+MEDORBITS_SHELL_PRINT_SECRETS=false
+MEDORBITS_SHELL_ALLOW_SECRET_OUTPUT=false
+MEDORBITS_SHELL_ALLOW_INSECURE_TLS=false
+
+# =============================================================================
+# MAINTENANCE AND CLEANUP
+# =============================================================================
+
+MEDORBITS_SHELL_CLEANUP_ALLOWED=false
+MEDORBITS_SHELL_CLEANUP_REQUIRE_CONFIRMATION=true
+
+MEDORBITS_SHELL_CLEANUP_CACHE_DIRS=.cache .pytest_cache .ruff_cache .mypy_cache
+MEDORBITS_SHELL_CLEANUP_PROTECTED_DIRS=storage uploads database .git node_modules
+
+# =============================================================================
+# DIAGNOSTICS
+# =============================================================================
+
+MEDORBITS_DIAGNOSTICS_ENABLED=true
+MEDORBITS_DIAGNOSTICS_STRICT=false
+MEDORBITS_DIAGNOSTICS_JSON=false
+
+MEDORBITS_HEALTH_CHECK_ENABLED=true
+MEDORBITS_HEALTH_CHECK_TIMEOUT=15
+
+# Configure only when an actual deployed health endpoint exists.
+# MEDORBITS_HEALTH_URL=https://medorbits.in/health
+
+# =============================================================================
+# DEPENDENCY AUDIT
+# =============================================================================
+
+MEDORBITS_SECURITY_AUDIT_ENABLED=false
+MEDORBITS_SECURITY_AUDIT_LEVEL=high
+MEDORBITS_SECURITY_AUDIT_OMIT=dev
+
+# =============================================================================
+# CI/CD
+# =============================================================================
+
+MEDORBITS_CI=false
+MEDORBITS_CI_STRICT=true
+MEDORBITS_CI_ALLOW_DEPLOYMENT=false
+
+# =============================================================================
+# PYTHON TOOLING
+# =============================================================================
+
+MEDORBITS_PYTHON_MIN_VERSION=3.12
+MEDORBITS_PYTHON_TEST_COMMAND=pytest
+MEDORBITS_PYTHON_LINT_COMMAND=ruff
+MEDORBITS_PYTHON_TYPECHECK_COMMAND=mypy
+
+# =============================================================================
+# END OF TEMPLATE
+# =============================================================================

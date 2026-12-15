@@ -1,37 +1,20 @@
 #!/usr/bin/env python3
 “””
-MedOrbits — Advanced Python Smart-Quote Repair
-================================================
+MedOrbits | Python Smart-Quote Repair
+Version: 2.1.0
+Python: >= 3.12
 
-Purpose:
-    Detect and repair typographic quotation marks used as Python
-    string delimiters across a Git repository.
-
-Features:
-    - Git-aware discovery of tracked and untracked Python files.
-    - Supports .py and .pyi files.
-    - Repairs curly single and double quote delimiters.
-    - Preserves smart quotes inside existing strings and comments.
-    - Preserves UTF-8 BOM, file permissions and line endings.
-    - Creates collision-safe .bak backups.
-    - Uses atomic file replacement.
-    - Supports dry-run and check-only modes.
-    - Validates Python syntax after modifications.
-    - Reports existing syntax errors separately.
-    - Skips symlinks, excluded directories and binary files.
-    - Returns meaningful exit codes for CI pipelines.
+Repairs typographic string delimiters in Git-tracked and untracked
+Python files while preserving existing strings, comments, BOMs,
+line endings and file permissions.
 
 Usage:
-    python repair-python-quotes.py
-    python repair-python-quotes.py —dry-run
-    python repair-python-quotes.py —check
-    python repair-python-quotes.py —root .
-    python repair-python-quotes.py —include-pyi
-    python repair-python-quotes.py —no-backup
-
-Safety:
-    Backups are enabled by default.
-    Existing backups are never overwritten.
+    python scripts/repair-python-quotes.py
+    python scripts/repair-python-quotes.py —dry-run
+    python scripts/repair-python-quotes.py —check
+    python scripts/repair-python-quotes.py —root .
+    python scripts/repair-python-quotes.py —no-pyi
+    python scripts/repair-python-quotes.py —no-backup
 “””
 
 from __future__ import annotations
@@ -49,48 +32,28 @@ from typing import Sequence
 
 
 APP_NAME = “MedOrbits Python Smart-Quote Repair”
-VERSION = “2.0.0”
+VERSION = “2.1.0”
+UTF8_BOM = b”\xef\xbb\xbf”
 
-DEFAULT_EXCLUDED = {
-    “.git”,
-    “.venv”,
-    “venv”,
-    “env”,
-    “node_modules”,
-    “__pycache__”,
-    “.pytest_cache”,
-    “.mypy_cache”,
-    “.ruff_cache”,
-    “.tox”,
-    “.nox”,
-    “dist”,
-    “build”,
-    “.next”,
-    “.nuxt”,
-    “coverage”,
-    “htmlcov”,
-    “site-packages”,
-    “vendor”,
-    “third_party”,
+EXCLUDED_DIRS = {
+    “.git”, “.venv”, “venv”, “env”, “node_modules”,
+    “__pycache__”, “.pytest_cache”, “.mypy_cache”,
+    “.ruff_cache”, “.tox”, “.nox”, “.hypothesis”,
+    “dist”, “build”, “.next”, “.nuxt”, “coverage”,
+    “htmlcov”, “site-packages”, “vendor”, “third_party”,
     “generated”,
 }
 
-SMART_OPENERS = {
-    “\u201c”: ‘”’,
-    “\u2018”: “’”,
+SMART_QUOTES = {
+    “\u201c”: (‘”’, “\u201d”),
+    “\u2018”: (“’”, “\u2019”),
 }
-
-SMART_CLOSERS = {
-    “\u201d”: ‘”’,
-    “\u2019”: “’”,
-}
-
-UTF8_BOM = b”\xef\xbb\xbf”
 
 
 @dataclass
 class RepairResult:
     path: Path
+    source: str | None = None
     changed: bool = False
     success: bool = True
     error: str | None = None
@@ -98,23 +61,16 @@ class RepairResult:
     replacements: int = 0
 
 
-@dataclass
-class SyntaxResult:
-    path: Path
-    valid: bool
-    error: str | None = None
-
-
-def log(message: str) -> None:
+def log(message: str = “”) -> None:
     print(message)
 
 
 def is_excluded(path: PurePosixPath) -> bool:
-    return bool(DEFAULT_EXCLUDED.intersection(path.parts))
+    return bool(EXCLUDED_DIRS.intersection(path.parts))
 
 
 def find_git_root(start: Path) -> Path:
-    “””Find the Git repository root, falling back to the supplied path.”””
+    “””Find the Git root, or use the supplied directory.”””
 
     try:
         result = subprocess.run(
@@ -125,14 +81,9 @@ def find_git_root(start: Path) -> Path:
             check=True,
             timeout=15,
         )
-
         return Path(result.stdout.strip()).resolve()
 
-    except (
-        subprocess.SubprocessError,
-        OSError,
-        ValueError,
-    ):
+    except (OSError, subprocess.SubprocessError, ValueError):
         return start.resolve()
 
 
@@ -140,23 +91,11 @@ def discover_files(
     root: Path,
     include_pyi: bool = True,
 ) -> tuple[list[Path], str | None]:
-    “””
-    Discover tracked and untracked Python files.
-
-    Git is used to respect repository ignore rules.
-    “””
-
-    command = [
-        “git”,
-        “ls-files”,
-        “-co”,
-        “—exclude-standard”,
-        “-z”,
-    ]
+    “””Discover tracked and untracked Python files.”””
 
     try:
         result = subprocess.run(
-            command,
+            [“git”, “ls-files”, “-co”, “—exclude-standard”, “-z”],
             cwd=root,
             capture_output=True,
             check=True,
@@ -165,20 +104,15 @@ def discover_files(
 
     except FileNotFoundError:
         return [], “Git executable was not found.”
-
-    except subprocess.CalledProcessError as exc:
-        detail = exc.stderr.decode(errors=“replace”)
-        return [], f”Git file discovery failed: {detail}”
-
     except subprocess.TimeoutExpired:
         return [], “Git file discovery timed out.”
+    except subprocess.CalledProcessError as exc:
+        detail = exc.stderr.decode(errors=“replace”)
+        return [], f”Git discovery failed: {detail}”
 
-    extensions = {“.py”}
-
-    if include_pyi:
-        extensions.add(“.pyi”)
-
+    extensions = {“.py”, “.pyi”} if include_pyi else {“.py”}
     discovered: set[Path] = set()
+    resolved_root = root.resolve()
 
     for raw in result.stdout.split(b”\0”):
         if not raw:
@@ -196,15 +130,12 @@ def discover_files(
         candidate = root / Path(relative)
 
         try:
-            if not candidate.is_file():
-                continue
-
-            if candidate.is_symlink():
+            if candidate.is_symlink() or not candidate.is_file():
                 continue
 
             resolved = candidate.resolve(strict=True)
 
-            if not resolved.is_relative_to(root.resolve()):
+            if not resolved.is_relative_to(resolved_root):
                 continue
 
             discovered.add(candidate)
@@ -217,27 +148,18 @@ def discover_files(
 
 def repair_source(source: str) -> tuple[str, int]:
     “””
-    Replace curly quotation marks used as string delimiters.
+    Repair curly quotation marks used as Python string delimiters.
 
-    Comments and the contents of existing strings are preserved.
+    Existing ASCII strings and comments are preserved. Smart quotes
+    inside existing strings are not modified.
 
-    Handles:
-        “example”       -> “example”
-        ‘example’       -> ‘example’
-        “example”       -> “example”
-        ‘example’       -> ‘example’
-
-    Triple curly delimiters are also supported.
-
-    This is a conservative lexical repair, not a general-purpose
-    Python parser or an automatic code-correction engine.
+    This is a conservative lexical repair, not a complete Python parser.
     “””
 
     output: list[str] = []
-
     index = 0
-    length = len(source)
     replacements = 0
+    length = len(source)
 
     quote: str | None = None
     closing_smart: str | None = None
@@ -247,13 +169,7 @@ def repair_source(source: str) -> tuple[str, int]:
     while index < length:
         char = source[index]
 
-        # ——————————————————
-        # Inside an existing string literal
-        # ——————————————————
-
         if quote is not None:
-
-            # Preserve escaped characters.
             if char == “\\”:
                 output.append(char)
                 index += 1
@@ -264,77 +180,51 @@ def repair_source(source: str) -> tuple[str, int]:
 
                 continue
 
-            # Close a smart-quoted string.
             if smart_delimiter:
-
                 if triple:
-                    smart_sequence = closing_smart * 3
-                    ascii_sequence = quote * 3
+                    smart_close = closing_smart * 3
+                    ascii_close = quote * 3
 
-                    if source.startswith(smart_sequence, index):
-                        output.append(ascii_sequence)
+                    if source.startswith(smart_close, index):
+                        output.append(ascii_close)
                         index += 3
                         replacements += 3
-
-                        quote = None
-                        closing_smart = None
-                        triple = False
-                        smart_delimiter = False
+                        quote = closing_smart = None
+                        triple = smart_delimiter = False
                         continue
 
-                    if source.startswith(ascii_sequence, index):
-                        output.append(ascii_sequence)
+                    if source.startswith(ascii_close, index):
+                        output.append(ascii_close)
                         index += 3
-
-                        quote = None
-                        closing_smart = None
-                        triple = False
-                        smart_delimiter = False
+                        quote = closing_smart = None
+                        triple = smart_delimiter = False
                         continue
 
-                else:
-                    if char == closing_smart or char == quote:
-                        output.append(quote)
-
-                        if char != quote:
-                            replacements += 1
-
-                        index += 1
-
-                        quote = None
-                        closing_smart = None
-                        smart_delimiter = False
-                        continue
-
-            # Close a conventional ASCII string.
-            elif triple:
-                sequence = quote * 3
-
-                if source.startswith(sequence, index):
-                    output.append(sequence)
-                    index += 3
-
-                    quote = None
-                    triple = False
+                elif char in (closing_smart, quote):
+                    output.append(quote)
+                    replacements += char != quote
+                    index += 1
+                    quote = closing_smart = None
+                    smart_delimiter = False
                     continue
 
-            elif char == quote:
+            elif triple and source.startswith(quote * 3, index):
+                output.append(quote * 3)
+                index += 3
+                quote = None
+                triple = False
+                continue
+
+            elif not triple and char == quote:
                 output.append(char)
                 index += 1
-
                 quote = None
                 continue
 
-            # Preserve string content exactly.
             output.append(char)
             index += 1
             continue
 
-        # ——————————————————
-        # Outside a string literal
-        # ——————————————————
-
-        # Preserve comments without modifying their contents.
         if char == “#”:
             newline = source.find(“\n”, index)
 
@@ -346,40 +236,24 @@ def repair_source(source: str) -> tuple[str, int]:
             index = newline + 1
             continue
 
-        # Conventional Python string delimiters.
         if char in (“’”, ‘”’):
             triple = source.startswith(char * 3, index)
-
-            if triple:
-                output.append(char * 3)
-                index += 3
-            else:
-                output.append(char)
-                index += 1
-
+            delimiter_length = 3 if triple else 1
+            output.append(char * delimiter_length)
+            index += delimiter_length
             quote = char
             smart_delimiter = False
             continue
 
-        # Typographic opening delimiters.
-        if char in SMART_OPENERS:
-            quote = SMART_OPENERS[char]
-            closing_smart = (
-                “\u201d” if char == “\u201c” else “\u2019”
-            )
-
+        if char in SMART_QUOTES:
+            quote, closing_smart = SMART_QUOTES[char]
             triple = source.startswith(char * 3, index)
+            delimiter_length = 3 if triple else 1
+
+            output.append(quote * delimiter_length)
+            index += delimiter_length
+            replacements += delimiter_length
             smart_delimiter = True
-
-            if triple:
-                output.append(quote * 3)
-                index += 3
-                replacements += 3
-            else:
-                output.append(quote)
-                index += 1
-                replacements += 1
-
             continue
 
         output.append(char)
@@ -394,26 +268,14 @@ def read_python_file(path: Path) -> tuple[bytes, str]:
     if b”\x00” in original:
         raise ValueError(“Binary content detected.”)
 
-    has_bom = original.startswith(UTF8_BOM)
-
-    source = original.decode(
-        “utf-8-sig”,
-        errors=“strict”,
-    )
-
-    # The decoded source retains its original newline characters.
+    source = original.decode(“utf-8-sig”, errors=“strict”)
     return original, source
 
 
 def make_backup(path: Path, original: bytes) -> Path:
-    “””
-    Create an exclusive backup.
-
-    Existing backups are never overwritten.
-    “””
+    “””Create an exclusive backup without overwriting existing files.”””
 
     backup = path.with_name(path.name + “.bak”)
-
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
 
     if hasattr(os, “O_BINARY”):
@@ -432,11 +294,7 @@ def make_backup(path: Path, original: bytes) -> Path:
             os.fsync(stream.fileno())
 
     except Exception:
-        try:
-            backup.unlink(missing_ok=True)
-        except OSError:
-            pass
-
+        backup.unlink(missing_ok=True)
         raise
 
     return backup
@@ -447,7 +305,7 @@ def atomic_write(
     content: bytes,
     original_mode: int,
 ) -> None:
-    “””Write through a temporary file and atomically replace the target.”””
+    “””Atomically replace a file using a same-directory temporary file.”””
 
     descriptor, temporary_name = tempfile.mkstemp(
         prefix=f”.{path.name}.”,
@@ -467,15 +325,12 @@ def atomic_write(
 
         os.replace(temporary, path)
 
-        # Best-effort directory metadata synchronization.
         try:
             directory_fd = os.open(path.parent, os.O_RDONLY)
-
             try:
                 os.fsync(directory_fd)
             finally:
                 os.close(directory_fd)
-
         except OSError:
             pass
 
@@ -488,111 +343,92 @@ def repair_file(
     dry_run: bool = False,
     backup_enabled: bool = True,
 ) -> RepairResult:
-
     result = RepairResult(path=path)
 
     try:
         original, source = read_python_file(path)
-
         repaired, replacements = repair_source(source)
 
+        result.source = repaired
         result.replacements = replacements
+        result.changed = repaired != source
 
-        if repaired == source:
+        if not result.changed:
             return result
-
-        result.changed = True
 
         if dry_run:
-            log(
-                f”DRY-RUN: {path} “
-                f”({replacements} replacement(s))”
-            )
+            log(f”DRY-RUN: {path} ({replacements} replacement(s))”)
             return result
 
-        file_mode = stat.S_IMODE(path.stat().st_mode)
+        if path.is_symlink():
+            raise ValueError(“Refusing to modify a symbolic link.”)
+
+        original_mode = stat.S_IMODE(path.stat().st_mode)
 
         if backup_enabled:
             result.backup = make_backup(path, original)
 
-        has_bom = original.startswith(UTF8_BOM)
-
         output = repaired.encode(“utf-8”)
 
-        if has_bom:
+        if original.startswith(UTF8_BOM):
             output = UTF8_BOM + output
 
-        atomic_write(
-            path,
-            output,
-            file_mode,
-        )
+        atomic_write(path, output, original_mode)
 
-        log(
-            f”REPAIRED: {path} “
-            f”({replacements} replacement(s))”
-        )
+        log(f”REPAIRED: {path} ({replacements} replacement(s))”)
 
         if result.backup:
             log(f”  BACKUP: {result.backup}”)
 
-        return result
-
-    except (
-        OSError,
-        UnicodeError,
-        ValueError,
-        RuntimeError,
-    ) as exc:
-
+    except (OSError, UnicodeError, ValueError, RuntimeError) as exc:
         result.success = False
         result.error = str(exc)
-
         log(f”ERROR: {path}: {exc}”)
 
-        return result
+    return result
+
+
+def validate_source(path: Path, source: str) -> SyntaxResult:
+    try:
+        compile(
+            source,
+            str(path),
+            “exec”,
+            dont_inherit=True,
+        )
+        return SyntaxResult(path, True)
+
+    except (SyntaxError, ValueError) as exc:
+        return SyntaxResult(path, False, str(exc))
+
+
+@dataclass
+class SyntaxResult:
+    path: Path
+    valid: bool
+    error: str | None = None
 
 
 def validate_syntax(
     files: Sequence[Path],
+    repaired_sources: dict[Path, str],
 ) -> list[SyntaxResult]:
-    “””Compile Python files without importing or executing them.”””
+    “””Compile repaired source without importing or executing it.”””
 
-    results: list[SyntaxResult] = []
+    results = []
 
     for path in files:
         try:
-            source = path.read_text(
-                encoding=“utf-8-sig”,
-            )
+            source = repaired_sources.get(path)
 
-            compile(
-                source,
-                str(path),
-                “exec”,
-                dont_inherit=True,
-            )
+            if source is None:
+                _, source = read_python_file(path)
 
+            results.append(validate_source(path, source))
+
+        except (OSError, UnicodeError, ValueError) as exc:
             results.append(
-                SyntaxResult(
-                    path=path,
-                    valid=True,
-                )
-            )
-
-        except (
-            SyntaxError,
-            UnicodeError,
-            OSError,
-            ValueError,
-        ) as exc:
-
-            results.append(
-                SyntaxResult(
-                    path=path,
-                    valid=False,
-                    error=str(exc),
-                )
+                SyntaxResult(path, False, str(exc))
             )
 
     return results
@@ -610,43 +446,37 @@ def parse_arguments() -> argparse.Namespace:
         default=Path.cwd(),
         help=“Repository directory.”,
     )
-
     parser.add_argument(
         “—dry-run”,
         action=“store_true”,
-        help=“Show planned changes without modifying files.”,
+        help=“Preview repairs without modifying files.”,
     )
-
     parser.add_argument(
         “—check”,
         action=“store_true”,
-        help=“Check for smart-quote issues without modifying files.”,
+        help=“Return failure if smart-quote repairs are required.”,
     )
-
     parser.add_argument(
         “—no-backup”,
         action=“store_true”,
-        help=“Disable .bak backups. Use with caution.”,
+        help=“Disable backup creation.”,
     )
-
     parser.add_argument(
         “—include-pyi”,
         action=“store_true”,
         default=True,
-        help=“Include Python stub files (.pyi).”,
+        help=“Include Python stub files.”,
     )
-
     parser.add_argument(
         “—no-pyi”,
         action=“store_false”,
         dest=“include_pyi”,
         help=“Exclude Python stub files.”,
     )
-
     parser.add_argument(
         “—no-syntax-check”,
         action=“store_true”,
-        help=“Skip post-repair syntax validation.”,
+        help=“Skip syntax validation.”,
     )
 
     return parser.parse_args()
@@ -654,45 +484,44 @@ def parse_arguments() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_arguments()
-
     requested_root = args.root.expanduser().resolve()
 
     if not requested_root.is_dir():
-        log(f”ERROR: Repository directory not found: {requested_root}”)
+        log(f”ERROR: Directory not found: {requested_root}”)
         return 2
 
     root = find_git_root(requested_root)
+    dry_run = args.dry_run or args.check
 
-    log(“=“ * 68)
+    log(“=“ * 60)
     log(f”{APP_NAME} v{VERSION}”)
-    log(“=“ * 68)
+    log(“=“ * 60)
     log(f”Repository: {root}”)
-    log(f”Mode: {‘CHECK’ if args.check else ‘DRY-RUN’ if args.dry_run else ‘REPAIR’}”)
+    log(f”Mode: {‘CHECK’ if args.check else ‘DRY-RUN’ if dry_run else ‘REPAIR’}”)
     log(f”Backups: {‘disabled’ if args.no_backup else ‘enabled’}”)
-    log(“”)
+    log()
 
-    files, discovery_error = discover_files(
+    files, error = discover_files(
         root,
         include_pyi=args.include_pyi,
     )
 
-    if discovery_error:
-        log(f”ERROR: {discovery_error}”)
+    if error:
+        log(f”ERROR: {error}”)
         return 2
 
     if not files:
         log(“No eligible Python files found.”)
         return 0
 
-    log(f”Python files discovered: {len(files)}”)
-    log(“”)
-
-    dry_run = args.dry_run or args.check
-
-    repaired_count = 0
-    failure_count = 0
+    repaired_sources: dict[Path, str] = {}
     changed_count = 0
+    repaired_count = 0
     replacement_count = 0
+    failure_count = 0
+
+    log(f”Files discovered: {len(files)}”)
+    log()
 
     for path in files:
         result = repair_file(
@@ -711,38 +540,40 @@ def main() -> int:
         if not result.success:
             failure_count += 1
 
-    log(“”)
-    log(“-“ * 68)
-    log(“REPAIR SUMMARY”)
-    log(“-“ * 68)
+        if result.success and result.source is not None:
+            repaired_sources[path] = result.source
 
+    log()
+    log(“-“ * 60)
+    log(“REPAIR SUMMARY”)
+    log(“-“ * 60)
     log(f”Files scanned:       {len(files)}”)
     log(f”Files requiring fix: {changed_count}”)
     log(f”Files repaired:      {repaired_count}”)
     log(f”Quote replacements:  {replacement_count}”)
     log(f”Repair failures:     {failure_count}”)
 
-    if args.check and changed_count:
-        log(“”)
-        log(“CHECK FAILED: Smart-quote delimiters require repair.”)
-        return 1
-
     if failure_count:
-        log(“”)
-        log(“REPAIR FAILED: Review the errors above.”)
+        log(“Repair failed. Review the errors above.”)
         return 2
 
+    if args.check and changed_count:
+        log(“CHECK FAILED: Smart-quote repairs are required.”)
+        return 1
+
     if args.no_syntax_check:
-        log(“”)
-        log(“Syntax validation skipped by request.”)
+        log(“Syntax validation skipped.”)
         return 0
 
-    log(“”)
-    log(“-“ * 68)
+    log()
+    log(“-“ * 60)
     log(“PYTHON SYNTAX VALIDATION”)
-    log(“-“ * 68)
+    log(“-“ * 60)
 
-    syntax_results = validate_syntax(files)
+    syntax_results = validate_syntax(
+        files,
+        repaired_sources,
+    )
 
     syntax_errors = [
         item for item in syntax_results
@@ -753,18 +584,13 @@ def main() -> int:
         log(f”SYNTAX ERROR: {item.path}”)
         log(f”  {item.error}”)
 
-    log(f”Files syntax-checked: {len(syntax_results)}”)
-    log(f”Syntax errors:        {len(syntax_errors)}”)
+    log(f”Files checked: {len(syntax_results)}”)
+    log(f”Syntax errors: {len(syntax_errors)}”)
 
     if syntax_errors:
-        log(“”)
-        log(
-            “VALIDATION FAILED: Some files contain syntax errors. “
-            “Review them manually.”
-        )
+        log(“VALIDATION FAILED.”)
         return 1
 
-    log(“”)
     log(“SUCCESS: Python syntax validation passed.”)
 
     if dry_run:

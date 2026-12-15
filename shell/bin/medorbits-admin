@@ -1,0 +1,397 @@
+#!/usr/bin/env sh
+# =============================================================================
+# MEDORBITS ADMIN CLI
+# File: shell/bin/medorbits-admin
+# Version: 1.0.0
+# Project: MedOrbits 3.0.8
+# Runtime: Node.js >=22.13.0 | npm >=10.8.0
+# =============================================================================
+
+set -eu
+
+APP_NAME="medorbits-admin"
+CLI_VERSION="1.0.0"
+SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)"
+PROJECT_ROOT="$(CDPATH= cd -- "$SCRIPT_DIR/../.." && pwd -P)"
+
+cd "$PROJECT_ROOT"
+
+# Output helpers.
+info() {
+  printf '[%s] %s\n' "$APP_NAME" "$*"
+}
+
+warn() {
+  printf '[%s] WARNING: %s\n' "$APP_NAME" "$*" >&2
+}
+
+error() {
+  printf '[%s] ERROR: %s\n' "$APP_NAME" "$*" >&2
+}
+
+usage() {
+  cat <<'EOF'
+MedOrbits Administrative CLI
+
+Usage:
+  medorbits-admin <command> [options]
+
+System:
+  status             Display project and runtime status
+  doctor             Check required runtime and project files
+  version            Display CLI and project versions
+  root               Display the project root
+  help               Display this help message
+
+Application:
+  start              Start the production application
+  restart            Restart is not supported by this CLI
+  logs               Display application logs when configured
+
+Quality:
+  validate           Run repository validation
+  test               Run the test suite
+  audit              Run npm dependency security audit
+  lint               Run ESLint when configured
+
+Database:
+  db:check           Check configured database connectivity
+  db:migrate         Run database migrations when configured
+  db:seed            Run database seeding when configured
+
+Maintenance:
+  clean              Refuse destructive cleanup without a dedicated script
+  install            Install dependencies using npm ci
+
+Options:
+  --yes              Confirm supported administrative actions
+  --json             Print machine-readable status where supported
+
+Examples:
+  medorbits-admin doctor
+  medorbits-admin status
+  medorbits-admin audit
+  medorbits-admin validate
+
+Safety:
+  This CLI does not perform automatic deployments, database resets,
+  destructive cleanup, or production migrations without an explicit
+  project-specific implementation and approval.
+
+EOF
+}
+
+# Required executable check.
+require_command() {
+  if ! command -v "$1" >/dev/null 2>&1; then
+    error "Required command not found: $1"
+    exit 127
+  fi
+}
+
+# Runtime checks.
+check_node() {
+  require_command node
+
+  NODE_VERSION="$(node -p 'process.versions.node')"
+
+  if ! node -e '
+    const [major, minor] = process.versions.node.split(".").map(Number);
+    process.exit(
+      major > 22 || (major === 22 && minor >= 13) ? 0 : 1
+    );
+  '; then
+    error "Node.js >=22.13.0 required. Found: $NODE_VERSION"
+    exit 1
+  fi
+}
+
+check_npm() {
+  require_command npm
+
+  NPM_VERSION="$(npm --version)"
+
+  if ! printf '%s\n' "$NPM_VERSION" | node -e '
+    let input = "";
+    process.stdin.on("data", chunk => input += chunk);
+    process.stdin.on("end", () => {
+      const [major, minor] = input.trim().split(".").map(Number);
+      process.exit(
+        major > 10 || (major === 10 && minor >= 8) ? 0 : 1
+      );
+    });
+  '; then
+    error "npm >=10.8.0 required. Found: $NPM_VERSION"
+    exit 1
+  fi
+}
+
+check_project() {
+  if [ ! -f "$PROJECT_ROOT/package.json" ]; then
+    error "package.json not found: $PROJECT_ROOT"
+    exit 1
+  fi
+}
+
+# Check that an npm script exists.
+has_script() {
+  SCRIPT_NAME="$1"
+
+  node --input-type=module -e '
+    import fs from "node:fs";
+
+    const packageJson = JSON.parse(
+      fs.readFileSync("package.json", "utf8")
+    );
+
+    process.exit(
+      Object.hasOwn(packageJson.scripts ?? {}, process.argv[1]) ? 0 : 1
+    );
+  ' "$SCRIPT_NAME"
+}
+
+# Execute an approved project script.
+run_script() {
+  SCRIPT_NAME="$1"
+  shift
+
+  check_project
+  check_node
+  check_npm
+
+  if ! has_script "$SCRIPT_NAME"; then
+    error "Required npm script is not configured: $SCRIPT_NAME"
+    exit 2
+  fi
+
+  info "Executing npm script: $SCRIPT_NAME"
+  exec npm run "$SCRIPT_NAME" -- "$@"
+}
+
+# Display system status.
+show_status() {
+  check_project
+  check_node
+  check_npm
+
+  PROJECT_VERSION="$(node -p "require('./package.json').version")"
+  NODE_VERSION="$(node --version)"
+  NPM_VERSION="$(npm --version)"
+
+  printf 'MedOrbits Administrative Status\n'
+  printf '%s\n' '--------------------------------'
+  printf 'Project root: %s\n' "$PROJECT_ROOT"
+  printf 'Project version: %s\n' "$PROJECT_VERSION"
+  printf 'CLI version: %s\n' "$CLI_VERSION"
+  printf 'Node.js: %s\n' "$NODE_VERSION"
+  printf 'npm: %s\n' "$NPM_VERSION"
+
+  if [ -f "$PROJECT_ROOT/package-lock.json" ]; then
+    printf 'Package lock: present\n'
+  else
+    printf 'Package lock: missing\n'
+  fi
+
+  if [ -f "$PROJECT_ROOT/.env" ]; then
+    printf 'Environment file: present (contents not inspected)\n'
+  else
+    printf 'Environment file: not present\n'
+  fi
+
+  if [ -f "$PROJECT_ROOT/server.js" ]; then
+    printf 'Application entry: present\n'
+  else
+    printf 'Application entry: missing\n'
+  fi
+}
+
+# Check expected project files.
+run_doctor() {
+  check_project
+  check_node
+  check_npm
+
+  FAILED=0
+
+  for FILE in \
+    package.json \
+    package-lock.json \
+    server.js \
+    project.manifest.json
+  do
+    if [ -f "$PROJECT_ROOT/$FILE" ]; then
+      info "OK: $FILE"
+    else
+      warn "Missing: $FILE"
+      FAILED=1
+    fi
+  done
+
+  if [ "$FAILED" -ne 0 ]; then
+    error "One or more expected project files are missing."
+    return 1
+  fi
+
+  info "Basic project checks passed."
+}
+
+# Check database connectivity through a configured npm script.
+run_database_check() {
+  if has_script db:check; then
+    run_script db:check
+  elif has_script database:check; then
+    run_script database:check
+  else
+    error "No db:check or database:check script is configured."
+    exit 2
+  fi
+}
+
+# Logs are only available when a project log directory exists.
+show_logs() {
+  LOG_DIR="$PROJECT_ROOT/logs"
+
+  if [ ! -d "$LOG_DIR" ]; then
+    warn "No logs directory is configured."
+    exit 2
+  fi
+
+  require_command find
+
+  find "$LOG_DIR" -type f -name '*.log' -print
+}
+
+# Require explicit confirmation for supported actions.
+require_confirmation() {
+  if [ "${CONFIRM:-false}" != "true" ]; then
+    error "This operation requires --yes."
+    exit 2
+  fi
+}
+
+# Parse command and global confirmation option.
+COMMAND="${1:-help}"
+CONFIRM="false"
+
+if [ "$#" -gt 0 ]; then
+  shift
+fi
+
+ARGS=""
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --yes)
+      CONFIRM="true"
+      ;;
+    --json)
+      warn "--json is not supported for this command."
+      ;;
+    *)
+      ARGS="$ARGS
+$1"
+      ;;
+  esac
+  shift
+done
+
+case "$COMMAND" in
+  status)
+    show_status
+    ;;
+  doctor)
+    run_doctor
+    ;;
+  version)
+    printf '%s %s\n' "$APP_NAME" "$CLI_VERSION"
+    if [ -f "$PROJECT_ROOT/package.json" ]; then
+      node -p "'Project version: ' + require('./package.json').version"
+    fi
+    ;;
+  root)
+    printf '%s\n' "$PROJECT_ROOT"
+    ;;
+  start)
+    run_script start
+    ;;
+  restart)
+    error "Restart is not implemented. Use your configured process manager."
+    exit 2
+    ;;
+  logs)
+    show_logs
+    ;;
+  validate)
+    run_script validate
+    ;;
+  test)
+    run_script test
+    ;;
+  audit)
+    check_node
+    check_npm
+    info "Running dependency audit."
+    exec npm audit
+    ;;
+  lint)
+    run_script lint
+    ;;
+  db:check)
+    check_project
+    check_node
+    check_npm
+    run_database_check
+    ;;
+  db:migrate)
+    require_confirmation
+    if has_script db:migrate; then
+      run_script db:migrate
+    elif has_script migrate; then
+      run_script migrate
+    else
+      error "No database migration script is configured."
+      exit 2
+    fi
+    ;;
+  db:seed)
+    require_confirmation
+    if has_script db:seed; then
+      run_script db:seed
+    elif has_script seed; then
+      run_script seed
+    else
+      error "No database seed script is configured."
+      exit 2
+    fi
+    ;;
+  install)
+    check_project
+    check_node
+    check_npm
+
+    if [ ! -f "$PROJECT_ROOT/package-lock.json" ]; then
+      error "package-lock.json is required."
+      exit 1
+    fi
+
+    require_confirmation
+    info "Installing locked dependencies."
+    exec npm ci
+    ;;
+  clean)
+    error "Automatic cleanup is disabled. Use a reviewed maintenance script."
+    exit 2
+    ;;
+  help|-h|--help)
+    usage
+    ;;
+  --version|-v)
+    printf '%s %s\n' "$APP_NAME" "$CLI_VERSION"
+    ;;
+  *)
+    error "Unknown command: $COMMAND"
+    printf '\n'
+    usage >&2
+    exit 2
+    ;;
+esac

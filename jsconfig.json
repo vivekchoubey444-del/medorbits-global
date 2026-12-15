@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json.schemastore.org/jsconfig",
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "checkJs": true,
+    "allowJs": true,
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "verbatimModuleSyntax": true,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "strictFunctionTypes": true,
+    "strictBindCallApply": true,
+    "strictPropertyInitialization": true,
+    "noImplicitThis": true,
+    "useUnknownInCatchVariables": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitReturns": true,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "baseUrl": ".",
+    "paths": {
+      "@/*": [
+        "src/*"
+      ],
+      "@api/*": [
+        "api/*"
+      ],
+      "@assets/*": [
+        "assets/*"
+      ],
+      "@config/*": [
+        "config/*"
+      ],
+      "@scripts/*": [
+        "scripts/*"
+      ],
+      "@tools/*": [
+        "tools/*"
+      ],
+      "@tests/*": [
+        "tests/*"
+      ]
+    },
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "server.js",
+    "middleware.js",
+    "src/**/*.js",
+    "src/**/*.mjs",
+    "api/**/*.js",
+    "api/**/*.mjs",
+    "config/**/*.js",
+    "config/**/*.mjs",
+    "scripts/**/*.js",
+    "scripts/**/*.mjs",
+    "tools/**/*.js",
+    "tools/**/*.mjs",
+    "tests/**/*.js",
+    "tests/**/*.mjs",
+    "pwa-register.js",
+    "service-worker.js",
+    "vite.config.js",
+    "eslint.config.mjs",
+    "lint-staged.config.js",
+    "prettier.config.js"
+  ],
+  "exclude": [
+    "node_modules",
+    ".git",
+    ".venv",
+    "venv",
+    "env",
+    "dist",
+    "build",
+    "coverage",
+    "htmlcov",
+    ".cache",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    "vendor",
+    "third_party",
+    "generated",
+    "public/vendor",
+    "public/generated"
+  ]
+}

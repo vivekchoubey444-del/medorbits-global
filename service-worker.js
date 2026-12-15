@@ -1,45 +1,41 @@
 /**
  * =============================================================================
- * MEDORBITS -- ENTERPRISE SERVICE WORKER
+ * MEDORBITS GLOBAL
  * File: /service-worker.js
- * Version: 4.1.0
+ * Version: 4.1.1
  *
  * Runtime:
  *   Service Worker API
  *   HTTPS or localhost
  *
- * Features:
- *   - Offline application shell
+ * Architecture:
  *   - Versioned cache namespaces
- *   - Network-first navigation strategy
+ *   - Offline application shell
+ *   - Network-first navigation
  *   - Stale-while-revalidate static assets
  *   - Public-response-only caching
  *   - Cache expiration and entry limits
  *   - Strict same-origin request handling
- *   - API, authentication and payment exclusions
- *   - Protection against personalized response caching
- *   - Offline fallback responses
+ *   - Sensitive endpoint exclusions
+ *   - Offline fallback
  *   - Controlled service worker activation
  *   - Client update notifications
- *   - Explicit service worker messaging
- *   - Cache management safeguards
+ *   - Explicit messaging protocol
  *
- * Security:
- *   - Never caches non-GET requests.
- *   - Never caches cross-origin requests.
- *   - Never caches sensitive endpoints.
- *   - Never caches responses without Cache-Control: public.
- *   - Never caches no-store, private or no-cache responses.
- *   - Never caches responses containing Set-Cookie.
- *   - Never caches responses varying by Cookie or Authorization.
- *   - Does not intercept payment or webhook requests.
+ * SECURITY:
+ *   - GET requests only
+ *   - Same-origin requests only
+ *   - Explicit Cache-Control: public required
+ *   - Rejects private, no-store and no-cache responses
+ *   - Rejects responses varying by Cookie or Authorization
+ *   - Rejects sensitive URL paths and query parameters
+ *   - Never intentionally caches authentication, payment or personal data
  *
- * Deployment:
- *   - Update SW_VERSION when deploying a new cache generation.
- *   - Keep APP_SHELL aligned with deployed public resources.
- *   - Configure public cache headers for cacheable resources.
- *   - Keep private application responses out of public caches.
- *   - Offline support does not imply offline authentication or payments.
+ * DEPLOYMENT:
+ *   - Update SW_VERSION when changing cache behavior or shell resources.
+ *   - Keep APP_SHELL synchronized with deployed public resources.
+ *   - Configure public cache headers for eligible resources.
+ *   - Offline support does not provide offline authentication or payments.
  * =============================================================================
  */
 
@@ -49,11 +45,12 @@
 // 01. VERSION AND CACHE GOVERNANCE
 // =============================================================================
 
-const SW_VERSION = "4.1.0";
+const SW_VERSION = "4.1.1";
 
 const CACHE_PREFIX = "medorbits";
 
 const STATIC_CACHE = `${CACHE_PREFIX}-static-${SW_VERSION}`;
+
 const PAGE_CACHE = `${CACHE_PREFIX}-pages-${SW_VERSION}`;
 
 const CACHE_NAMES = Object.freeze([
@@ -67,13 +64,12 @@ const OWNED_CACHE_PATTERN =
 const OFFLINE_URL = "/offline.html";
 
 const MAX_PAGE_CACHE_ENTRIES = 30;
+
 const MAX_STATIC_CACHE_ENTRIES = 150;
 
-const PAGE_CACHE_MAX_AGE =
-  24 * 60 * 60 * 1000;
+const PAGE_CACHE_MAX_AGE = 24 * 60 * 60 * 1000;
 
-const STATIC_CACHE_MAX_AGE =
-  30 * 24 * 60 * 60 * 1000;
+const STATIC_CACHE_MAX_AGE = 30 * 24 * 60 * 60 * 1000;
 
 const FETCH_TIMEOUT_MS = 15000;
 
@@ -103,7 +99,7 @@ const STATIC_DESTINATIONS = new Set([
 ]);
 
 // =============================================================================
-// 04. SENSITIVE ROUTE PROTECTION
+// 04. SENSITIVE ROUTE EXCLUSIONS
 // =============================================================================
 
 const NEVER_CACHE_PATHS = Object.freeze([
@@ -120,6 +116,7 @@ const NEVER_CACHE_PATHS = Object.freeze([
   /^\/payments(?:\/|$)/i,
   /^\/checkout(?:\/|$)/i,
   /^\/webhook(?:\/|$)/i,
+  /^\/webhooks(?:\/|$)/i,
   /^\/subscription(?:\/|$)/i,
   /^\/subscriptions(?:\/|$)/i,
   /^\/application(?:\/|$)/i,
@@ -135,7 +132,6 @@ const NEVER_CACHE_PATHS = Object.freeze([
   /^\/password(?:\/|$)/i,
   /^\/reset-password(?:\/|$)/i,
   /^\/verify(?:\/|$)/i,
-  /^\/webhooks?(?:\/|$)/i,
   /^\/private(?:\/|$)/i,
   /^\/internal(?:\/|$)/i
 ]);
@@ -222,13 +218,11 @@ function isCacheableRequest(request, url) {
     return false;
   }
 
-  if (request.headers.get("Cache-Control")) {
-    const requestCacheControl =
-      request.headers.get("Cache-Control");
+  const requestCacheControl =
+    request.headers.get("Cache-Control") || "";
 
-    if (/\bno-store\b/i.test(requestCacheControl)) {
-      return false;
-    }
+  if (/\b(?:no-store|no-cache)\b/i.test(requestCacheControl)) {
+    return false;
   }
 
   return true;
@@ -259,10 +253,10 @@ function isExplicitlyNonCacheable(response) {
   const vary =
     response.headers.get("Vary") || "";
 
-  const cacheControlForbidden =
+  const forbiddenCacheControl =
     /\b(?:no-store|private|no-cache)\b/i.test(cacheControl);
 
-  const pragmaForbidden =
+  const forbiddenPragma =
     /\bno-cache\b/i.test(pragma);
 
   const varyValues = vary
@@ -270,15 +264,15 @@ function isExplicitlyNonCacheable(response) {
     .map((value) => value.trim().toLowerCase())
     .filter(Boolean);
 
-  const varyForbidden =
+  const forbiddenVary =
     varyValues.includes("*") ||
     varyValues.includes("cookie") ||
     varyValues.includes("authorization");
 
   return (
-    cacheControlForbidden ||
-    pragmaForbidden ||
-    varyForbidden ||
+    forbiddenCacheControl ||
+    forbiddenPragma ||
+    forbiddenVary ||
     response.headers.has("Set-Cookie")
   );
 }
@@ -300,12 +294,7 @@ function isCacheableResponse(response) {
     return false;
   }
 
-  // Only explicitly public responses may enter shared caches.
-  if (!hasPublicCacheDirective(response)) {
-    return false;
-  }
-
-  return true;
+  return hasPublicCacheDirective(response);
 }
 
 function isCacheablePageResponse(response) {
@@ -342,24 +331,28 @@ async function fetchWithTimeout(request) {
 }
 
 // =============================================================================
-// 09. CACHE EXPIRATION
+// 09. CACHE SIZE MANAGEMENT
 // =============================================================================
 
 async function trimCache(cacheName, maxEntries) {
   const cache = await caches.open(cacheName);
 
-  const keys = await cache.keys();
+  const requests = await cache.keys();
 
-  if (keys.length <= maxEntries) {
+  if (requests.length <= maxEntries) {
     return;
   }
 
-  const excess = keys.length - maxEntries;
+  const excess = requests.length - maxEntries;
 
-  for (const request of keys.slice(0, excess)) {
+  for (const request of requests.slice(0, excess)) {
     await cache.delete(request);
   }
 }
+
+// =============================================================================
+// 10. CACHE EXPIRATION
+// =============================================================================
 
 async function cleanupExpiredCache(cacheName, maxAge) {
   const cache = await caches.open(cacheName);
@@ -391,7 +384,7 @@ async function cleanupExpiredCache(cacheName, maxAge) {
 }
 
 // =============================================================================
-// 10. CACHE RESPONSE METADATA
+// 11. CACHE RESPONSE METADATA
 // =============================================================================
 
 async function addCacheMetadata(response) {
@@ -402,9 +395,7 @@ async function addCacheMetadata(response) {
     String(Date.now())
   );
 
-  const body = response.clone().body;
-
-  return new Response(body, {
+  return new Response(response.clone().body, {
     status: response.status,
     statusText: response.statusText,
     headers
@@ -412,7 +403,7 @@ async function addCacheMetadata(response) {
 }
 
 // =============================================================================
-// 11. SAFE CACHE WRITE
+// 12. SAFE CACHE WRITE
 // =============================================================================
 
 async function safeCachePut(
@@ -437,13 +428,13 @@ async function safeCachePut(
 
     return true;
   } catch {
-    // Cache failures must not break normal network requests.
+    // Cache failures must never break normal network requests.
     return false;
   }
 }
 
 // =============================================================================
-// 12. OFFLINE RESPONSES
+// 13. OFFLINE RESPONSES
 // =============================================================================
 
 function createOfflineResponse() {
@@ -478,7 +469,7 @@ async function getOfflinePage() {
 }
 
 // =============================================================================
-// 13. INSTALL
+// 14. INSTALL EVENT
 // =============================================================================
 
 self.addEventListener("install", (event) => {
@@ -510,11 +501,12 @@ self.addEventListener("install", (event) => {
 
             const response = await fetchWithTimeout(request);
 
-            if (
+            const validResponse =
               path === OFFLINE_URL
                 ? isCacheablePageResponse(response)
-                : isCacheableResponse(response)
-            ) {
+                : isCacheableResponse(response);
+
+            if (validResponse) {
               await safeCachePut(
                 STATIC_CACHE,
                 request,
@@ -523,7 +515,7 @@ self.addEventListener("install", (event) => {
               );
             }
           } catch {
-            // Continue installing other available resources.
+            // Continue installing the remaining shell resources.
           }
         })
       );
@@ -533,14 +525,14 @@ self.addEventListener("install", (event) => {
         MAX_STATIC_CACHE_ENTRIES
       );
 
-      // Deliberately do not call skipWaiting() automatically.
-      // The active application controls when an update activates.
+      // No automatic skipWaiting().
+      // Activation is controlled by the application.
     })()
   );
 });
 
 // =============================================================================
-// 14. ACTIVATE
+// 15. ACTIVATE EVENT
 // =============================================================================
 
 self.addEventListener("activate", (event) => {
@@ -588,7 +580,7 @@ self.addEventListener("activate", (event) => {
 });
 
 // =============================================================================
-// 15. NETWORK-FIRST NAVIGATION
+// 16. NETWORK-FIRST NAVIGATION
 // =============================================================================
 
 async function handleNavigation(request) {
@@ -629,21 +621,11 @@ async function handleNavigation(request) {
 }
 
 // =============================================================================
-// 16. STALE-WHILE-REVALIDATE STATIC ASSETS
+// 17. STALE-WHILE-REVALIDATE STATIC ASSETS
 // =============================================================================
 
-async function handleStaticAsset(request) {
-  const url = new URL(request.url);
-
-  if (!isCacheableRequest(request, url)) {
-    return fetch(request);
-  }
-
-  const cache = await caches.open(STATIC_CACHE);
-
-  const cachedResponse = await cache.match(request);
-
-  const networkUpdate = fetchWithTimeout(request)
+function createStaticAssetUpdate(request) {
+  return fetchWithTimeout(request)
     .then(async (response) => {
       if (isCacheableResponse(response)) {
         await safeCachePut(
@@ -657,11 +639,22 @@ async function handleStaticAsset(request) {
       return response;
     })
     .catch(() => null);
+}
+
+async function handleStaticAsset(request, event) {
+  const cache = await caches.open(STATIC_CACHE);
+
+  // Start network refresh immediately.
+  const networkUpdate = createStaticAssetUpdate(request);
+
+  // Keep the background refresh alive after returning a cached response.
+  event.waitUntil(
+    networkUpdate.then(() => undefined)
+  );
+
+  const cachedResponse = await cache.match(request);
 
   if (cachedResponse) {
-    // The update runs independently of the cached response.
-    networkUpdate.catch(() => {});
-
     return cachedResponse;
   }
 
@@ -686,7 +679,7 @@ async function handleStaticAsset(request) {
 }
 
 // =============================================================================
-// 17. FETCH EVENT
+// 18. FETCH EVENT
 // =============================================================================
 
 self.addEventListener("fetch", (event) => {
@@ -735,13 +728,13 @@ self.addEventListener("fetch", (event) => {
     STATIC_EXTENSIONS.test(url.pathname)
   ) {
     event.respondWith(
-      handleStaticAsset(request)
+      handleStaticAsset(request, event)
     );
   }
 });
 
 // =============================================================================
-// 18. MESSAGE VALIDATION
+// 19. MESSAGE VALIDATION
 // =============================================================================
 
 function isValidMessage(message) {
@@ -754,7 +747,7 @@ function isValidMessage(message) {
 }
 
 // =============================================================================
-// 19. MESSAGE EVENT
+// 20. MESSAGE EVENT
 // =============================================================================
 
 self.addEventListener("message", (event) => {
@@ -813,5 +806,5 @@ self.addEventListener("message", (event) => {
 });
 
 // =============================================================================
-// 20. END OF SERVICE WORKER
+// 21. END OF SERVICE WORKER
 // =============================================================================

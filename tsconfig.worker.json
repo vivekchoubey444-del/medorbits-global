@@ -1,0 +1,123 @@
+{
+  "compilerOptions": {
+    // ========================================================================
+    // 01. LANGUAGE AND RUNTIME
+    // ========================================================================
+
+    "target": "ES2022",
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+
+    // ========================================================================
+    // 02. MODULE SYSTEM
+    // ========================================================================
+
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "allowImportingTsExtensions": true,
+
+    // ========================================================================
+    // 03. JAVASCRIPT AND TYPESCRIPT SUPPORT
+    // ========================================================================
+
+    "allowJs": true,
+    "checkJs": false,
+    "strict": true,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "strictFunctionTypes": true,
+    "strictBindCallApply": true,
+    "noImplicitThis": true,
+    "useUnknownInCatchVariables": true,
+    "forceConsistentCasingInFileNames": true,
+
+    // ========================================================================
+    // 04. CLOUDFLARE WORKERS TYPES
+    // ========================================================================
+
+    "types": [
+      "@cloudflare/workers-types"
+    ],
+
+    "typeRoots": [
+      "./node_modules/@types",
+      "./node_modules/@cloudflare"
+    ],
+
+    // ========================================================================
+    // 05. MODULE RESOLUTION
+    // ========================================================================
+
+    "resolveJsonModule": true,
+    "allowSyntheticDefaultImports": true,
+    "esModuleInterop": true,
+    "preserveSymlinks": false,
+
+    // ========================================================================
+    // 06. TYPE VALIDATION
+    // ========================================================================
+
+    "skipLibCheck": true,
+    "noEmit": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": true,
+
+    // ========================================================================
+    // 07. BUILD AND SOURCE MAP SETTINGS
+    // ========================================================================
+
+    "sourceMap": true,
+    "inlineSources": true,
+    "declaration": false,
+    "declarationMap": false,
+    "incremental": false,
+
+    // ========================================================================
+    // 08. INTEROPERABILITY
+    // ========================================================================
+
+    "experimentalDecorators": false,
+    "emitDecoratorMetadata": false,
+    "useDefineForClassFields": true
+  },
+
+  // ==========================================================================
+  // 09. WORKER SOURCE FILES
+  // ==========================================================================
+
+  "include": [
+    "worker-configuration.d.ts",
+    "cloudflare/**/*.ts",
+    "cloudflare/**/*.tsx",
+    "cloudflare/**/*.js",
+    "cloudflare/**/*.mjs"
+  ],
+
+  // ==========================================================================
+  // 10. EXCLUDED FILES
+  // ==========================================================================
+
+  "exclude": [
+    "node_modules",
+    ".git",
+    ".github",
+    ".next",
+    ".vercel",
+    ".wrangler",
+    "dist",
+    "build",
+    "coverage",
+    "reports",
+    "logs",
+    "tests",
+    "test",
+    "playwright-report",
+    "test-results"
+  ]
+}

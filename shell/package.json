@@ -1,10 +1,85 @@
+
 {
-  "name": "shell",
-  "version": "3.2.1",
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "@medorbits/shell",
+  "version": "3.0.8",
   "private": true,
-  "description": "MedOrbits package: shell",
+  "license": "MIT",
+  "description": "MedOrbits POSIX shell command-line utilities, administrative tools, development launchers, filesystem utilities, environment management, and automated shell tests.",
+  "packageManager": "npm@10.9.0",
   "engines": {
     "node": ">=22.13.0",
     "npm": ">=10.8.0"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vivekchoubey366-dot/MedOrbits-global.git",
+    "directory": "shell"
+  },
+  "scripts": {
+    "test": "npm run test:all",
+    "test:all": "npm run test:commands && npm run test:environment && npm run test:functions && npm run test:scripts",
+    "test:commands": "sh tests/commands.test.sh",
+    "test:environment": "sh tests/environment.test.sh",
+    "test:functions": "sh tests/functions.test.sh",
+    "test:scripts": "sh tests/scripts.test.sh",
+    "test:cli": "npm run test:commands",
+    "test:runtime": "npm run test:environment",
+    "test:utilities": "npm run test:functions",
+    "test:integrity": "npm run test:scripts",
+    "lint": "npm run lint:shell",
+    "lint:shell": "find . -type d \\( -name .git -o -name node_modules -o -name .venv -o -name __pycache__ -o -name .pytest_cache \\) -prune -o -type f -name '*.sh' -exec sh -n {} \\;",
+    "validate": "npm run lint:shell && npm run test:all",
+    "check": "npm run validate",
+    "version:check": "node -e \"const p=require('./package.json'); console.log(p.name + '@' + p.version)\"",
+    "metadata:check": "node -e \"const p=require('./package.json'); if (!p.private || p.name !== '@medorbits/shell' || !p.engines || !p.scripts) process.exit(1); console.log('Shell package metadata valid.')\"",
+    "ci": "npm run metadata:check && npm run validate"
+  },
+  "config": {
+    "project": "MedOrbits",
+    "projectVersion": "3.0.8",
+    "packageType": "private",
+    "runtime": "POSIX shell",
+    "entrypoints": {
+      "main": "bin/medorbits",
+      "admin": "bin/medorbits-admin",
+      "development": "bin/medorbits-dev"
+    },
+    "directories": {
+      "bin": "bin",
+      "commands": "commands",
+      "config": "config",
+      "environment": "environment",
+      "functions": "functions",
+      "tests": "tests"
+    },
+    "testDirectory": "tests",
+    "supportedShell": "POSIX sh",
+    "dependencyPolicy": {
+      "runtimeDependencies": false,
+      "developmentDependencies": false,
+      "externalShellDependencies": false
+    },
+    "safetyPolicy": {
+      "productionOperationsDisabledByDefault": true,
+      "databaseResetDisabledByDefault": true,
+      "databaseRollbackDisabledByDefault": true,
+      "destructiveCleanupDisabledByDefault": true,
+      "secretValuesExcludedFromLogs": true
+    }
+  },
+  "keywords": [
+    "medorbits",
+    "shell",
+    "posix",
+    "cli",
+    "administration",
+    "development",
+    "automation",
+    "filesystem",
+    "environment",
+    "diagnostics",
+    "security",
+    "testing"
+  ]
 }

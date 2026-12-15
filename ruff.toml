@@ -1,249 +1,84 @@
-# ============================================================
-# MEDORBITS -- RUFF CONFIGURATION
+  # ============================================================
+# MEDORBITS | RUFF CONFIGURATION
 # File: /ruff.toml
-# Version: 4.2.0
-#
-# Purpose:
-#   Python linting, import sorting, formatting, security checks,
-#   modernization and code quality enforcement.
-#
-# Runtime:
-#   Python >= 3.12
-#
-# Configuration:
-#   Repository root
-# ============================================================
-
-
-# ============================================================
-# 01. PYTHON COMPATIBILITY
+# Version: 4.2.1
+# Python: >= 3.12
 # ============================================================
 
 target-version = "py312"
+src = ["src/python", ".github/scripts", "scripts", "tools", "tests"]
 
-
-# ============================================================
-# 02. SOURCE DIRECTORIES
-# ============================================================
-
-src = [
-    "src/python",
-    ".github/scripts",
-    "scripts",
-    "tools",
-    "tests",
-]
-
-
-# ============================================================
-# 03. FILE DISCOVERY
-# ============================================================
-
-include = [
-    "*.py",
-    "*.pyi",
-]
-
+include = ["*.py", "*.pyi"]
 respect-gitignore = true
 force-exclude = true
 
-
-# ============================================================
-# 04. EXCLUDED DIRECTORIES AND GENERATED FILES
-# ============================================================
+line-length = 100
+indent-width = 4
+output-format = "concise"
+show-fixes = true
+show-source = true
 
 extend-exclude = [
-    # Version control
     "**/.git/**",
-
-    # Python environments
     "**/.venv/**",
     "**/venv/**",
     "**/env/**",
     "**/__pycache__/**",
     "**/site-packages/**",
-
-    # Python tooling caches
     "**/.pytest_cache/**",
     "**/.mypy_cache/**",
     "**/.ruff_cache/**",
     "**/.tox/**",
     "**/.nox/**",
     "**/.hypothesis/**",
-
-    # JavaScript dependencies
     "**/node_modules/**",
-
-    # Build and distribution output
     "**/build/**",
     "**/dist/**",
     "**/coverage/**",
     "**/htmlcov/**",
-
-    # Third-party and generated source
     "**/vendor/**",
     "**/third_party/**",
     "**/generated/**",
-
-    # Generated database migrations
     "**/migrations/versions/**",
-
-    # Test artifacts
     "**/test-results/**",
     "**/playwright-report/**",
 ]
 
-
-# ============================================================
-# 05. LINE LENGTH AND INDENTATION
-# ============================================================
-
-line-length = 100
-indent-width = 4
-
-
-# ============================================================
-# 06. OUTPUT AND DISCOVERY BEHAVIOR
-# ============================================================
-
-output-format = "concise"
-
-show-fixes = true
-show-source = true
-
-
-# ============================================================
-# 07. LINT RULES
-# ============================================================
-
 [lint]
-
 select = [
-    "E",       # pycodestyle errors
-    "F",       # Pyflakes
-    "W",       # pycodestyle warnings
-    "I",       # isort import sorting
-    "UP",      # pyupgrade modernization
-    "B",       # flake8-bugbear
-    "A",       # flake8-builtins
-    "C4",      # flake8-comprehensions
-    "DTZ",     # datetime timezone checks
-    "EM",      # exception message formatting
-    "EXE",     # executable checks
-    "ISC",     # implicit string concatenation
-    "ICN",     # import conventions
-    "G",       # logging format
-    "PIE",     # miscellaneous improvements
-    "PT",      # pytest style
-    "RET",     # return statement checks
-    "SIM",     # simplify code
-    "T20",     # print statement checks
-    "ARG",     # unused arguments
-    "PTH",     # pathlib usage
-    "ERA",     # commented-out code
-    "PGH",     # pygrep-hooks
-    "RUF",     # Ruff-specific rules
-    "S",       # flake8-bandit security checks
-    "PERF",    # performance improvements
-    "FURB",    # refurb modernization
-    "LOG",     # logging best practices
+    "E", "F", "W", "I", "UP", "B", "A", "C4",
+    "DTZ", "EM", "EXE", "ISC", "ICN", "G", "PIE",
+    "PT", "RET", "SIM", "T20", "ARG", "PTH", "ERA",
+    "PGH", "RUF", "S", "PERF", "FURB", "LOG",
 ]
-
-ignore = [
-    "E501",    # Formatter manages line length.
-]
-
-# Do not enable preview rules implicitly.
+ignore = ["E501"]
 preview = false
 
-
-# ============================================================
-# 08. PER-FILE LINT EXCEPTIONS
-# ============================================================
-
 [lint.per-file-ignores]
+"tests/**/*.py" = ["ARG", "S101"]
+"**/test_*.py" = ["ARG", "S101"]
+"**/*_test.py" = ["ARG", "S101"]
+"**/*.test.py" = ["ARG", "S101"]
+"**/*.spec.py" = ["ARG", "S101"]
 
-# Test files may use assertions and test-specific arguments.
-"tests/**/*.py" = [
-    "ARG",
-    "S101",
-]
-
-"**/test_*.py" = [
-    "ARG",
-    "S101",
-]
-
-"**/*_test.py" = [
-    "ARG",
-    "S101",
-]
-
-"**/*.test.py" = [
-    "ARG",
-    "S101",
-]
-
-"**/*.spec.py" = [
-    "ARG",
-    "S101",
-]
-
-# Repository automation scripts may print CLI output.
-".github/scripts/**/*.py" = [
-    "T201",
-]
-
-"scripts/**/*.py" = [
-    "T201",
-]
-
-"tools/**/*.py" = [
-    "T201",
-]
-
-
-# ============================================================
-# 09. IMPORT SORTING
-# ============================================================
+".github/scripts/**/*.py" = ["T201"]
+"scripts/**/*.py" = ["T201"]
+"tools/**/*.py" = ["T201"]
 
 [lint.isort]
-
-known-first-party = [
-    "medorbits",
-    "scripts",
-    "tools",
-]
-
+known-first-party = ["medorbits", "scripts", "tools"]
 force-single-line = false
-
 combine-as-imports = true
-
 force-sort-within-sections = true
-
 split-on-trailing-comma = true
 
-
-# ============================================================
-# 10. PYTHON FORMATTER
-# ============================================================
-
 [format]
-
 quote-style = "double"
-
 indent-style = "space"
-
 line-ending = "lf"
-
 skip-magic-trailing-comma = false
-
-# Format Python examples inside docstrings.
 docstring-code-format = true
-
-# Maximum line length for docstring code examples.
 docstring-code-line-length = 88
-
 
 # ============================================================
 # END OF MEDORBITS RUFF CONFIGURATION

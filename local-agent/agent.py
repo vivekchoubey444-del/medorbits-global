@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
 “””
 MedOrbits Local Agent
-=====================
-
 File: /local-agent/agent.py
-Version: 1.4.0
+Version: 2.0.0
 
 Purpose:
-    Inspect, validate, catalogue and generate repository files.
-    Load and execute the MedOrbits Local Agent startup workflow.
+    Validate MedOrbits project configuration, load the local-agent workflow,
+    inspect the repository, execute an explicit automation plan, generate
+    missing pages and modules, and perform explicitly authorized deletions.
 
 Runtime:
     Python >= 3.12
@@ -16,19 +15,27 @@ Runtime:
 Dependency:
     PyYAML >= 6.0
 
-Startup:
+Commands:
     python local-agent/agent.py start
+    python local-agent/agent.py start —apply
+    python local-agent/agent.py start —apply —force
+    python local-agent/agent.py start —apply —allow-delete
+    python local-agent/agent.py plan
+    python local-agent/agent.py validate
+    python local-agent/agent.py inventory
+    python local-agent/agent.py status
 
 Safety:
-    - Repository-root confinement.
+    - Repository-relative paths only.
     - No arbitrary shell execution.
     - No network access.
-    - No automatic package installation.
-    - No deployment or Git operations.
-    - Startup only performs inspection and writes local reports/logs.
-    - File generation requires an explicit command.
+    - No dependency installation.
+    - No Git commit or push.
+    - No deployment.
+    - File generation is controlled by autobot-plan.json.
     - Existing files are skipped unless —force is supplied.
-    - Replacements are backed up before writing.
+    - Replacements and deletions are backed up.
+    - Deletion requires —allow-delete.
 “””
 
 from __future__ import annotations
@@ -53,33 +60,40 @@ except ImportError:
     yaml = None
 
 
-VERSION = “1.4.0”
+# =============================================================================
+# CONFIGURATION
+# =============================================================================
+
+VERSION = “2.0.0”
 MIN_PYTHON = (3, 12)
 
-MAX_SPEC_BYTES = 2_000_000
-MAX_FILE_BYTES = 5_000_000
-MAX_FILES_PER_SPEC = 500
+PACKAGE_FILE = “package.json”
+PLAN_FILE = “scripts/autobot-plan.json”
+WORKFLOW_FILE = “local-agent/workflows/start.yml”
+
+REPORT_DIRECTORY = “.medorbits-local-agent/reports”
+LOG_DIRECTORY = “.medorbits-local-agent/logs”
+BACKUP_DIRECTORY = “.local-agent/backups”
+
+MAX_JSON_BYTES = 5_000_000
+MAX_WORKFLOW_BYTES = 2_000_000
+MAX_FILES_PER_PLAN = 500
+MAX_GENERATED_FILE_BYTES = 5_000_000
 MAX_INVENTORY_FILES = 100_000
 
-WORKFLOW_RELATIVE = “local-agent/workflows/start.yml”
-AGENT_RELATIVE = “local-agent/agent.py”
-
-SKIP = {
+SKIP_DIRECTORIES = {
     “.git”,
     “.hg”,
     “.svn”,
-    “node_modules”,
-    “vendor”,
     “.venv”,
     “venv”,
+    “node_modules”,
+    “vendor”,
     “__pycache__”,
     “dist”,
     “build”,
     “.next”,
     “.nuxt”,
-    “.local-agent”,
-    “.medorbits-local-agent”,
-    “coverage”,
     “.pytest_cache”,
     “.mypy_cache”,
     “.ruff_cache”,
@@ -87,17 +101,9 @@ SKIP = {
     “.nox”,
     “.cache”,
     “.turbo”,
-}
-
-KINDS = {
-    “text”,
-    “json”,
-    “html”,
-    “css”,
-    “js”,
-    “python”,
-    “markdown”,
-    “env”,
+    “.local-agent”,
+    “.medorbits-local-agent”,
+    “coverage”,
 }
 
 SENSITIVE_NAMES = {
@@ -134,47 +140,86 @@ ALLOWED_HANDLERS = {
     “logs.write”,
 }
 
+PLAN_FIELDS = {
+    “version”,
+    “project”,
+    “pages”,
+    “python_modules”,
+    “javascript_modules”,
+    “delete_files”,
+}
+
+
+# =============================================================================
+# EXCEPTIONS AND GENERAL UTILITIES
+# =============================================================================
 
 class AgentError(Exception):
-    “””Raised for invalid or unsafe agent operations.”””
+    “””Raised when an agent operation is invalid or unsafe.”””
 
 
-# =============================================================================
-# GENERAL UTILITIES
-# =============================================================================
-
-def utc_now() -> str:
+def timestamp() -> str:
     return dt.datetime.now(dt.timezone.utc).isoformat()
 
 
-def json_default(value: Any) -> str:
-    return str(value)
+def print_error(message: str) -> None:
+    print(f”ERROR: {message}”, file=sys.stderr)
 
 
-def write_json(path: Path, data: Any) -> None:
+def write_json_atomic(path: Path, data: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
 
-    temporary = path.with_name(path.name + “.tmp”)
+    descriptor, temporary_name = tempfile.mkstemp(
+        prefix=“.medorbits-agent-“,
+        suffix=“.tmp”,
+        dir=str(path.parent),
+    )
 
-    payload = json.dumps(
-        data,
-        ensure_ascii=False,
-        indent=2,
-        default=json_default,
-    ) + “\n”
+    temporary = Path(temporary_name)
 
-    temporary.write_text(payload, encoding=“utf-8”)
-    os.replace(temporary, path)
+    try:
+        with os.fdopen(descriptor, “w”, encoding=“utf-8”) as stream:
+            json.dump(
+                data,
+                stream,
+                ensure_ascii=False,
+                indent=2,
+            )
+            stream.write(“\n”)
+            stream.flush()
+            os.fsync(stream.fileno())
 
+        os.replace(temporary, path)
+
+    except Exception:
+        temporary.unlink(missing_ok=True)
+        raise
+
+
+def append_jsonl(path: Path, records: list[dict[str, Any]]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    with path.open(“a”, encoding=“utf-8”) as stream:
+        for record in records:
+            stream.write(
+                json.dumps(record, ensure_ascii=False) + “\n”
+            )
+
+
+# =============================================================================
+# PATH SECURITY
+# =============================================================================
 
 def safe_root(value: str | Path) -> Path:
     try:
         root = Path(value).expanduser().resolve(strict=True)
     except (OSError, RuntimeError) as exc:
-        raise AgentError(f”Cannot resolve repository root: {exc}”) from exc
+        raise AgentError(
+            f”Cannot resolve repository root: {exc}”
+        ) from exc
 
     if not root.is_dir():
-        raise AgentError(f”Not a directory: {root}”)
+        raise AgentError(f”Not a repository directory: {root}”)
 
     return root
 
@@ -183,21 +228,32 @@ def validate_relative_path(relative: str) -> Path:
     if not isinstance(relative, str) or not relative.strip():
         raise AgentError(“A non-empty relative path is required.”)
 
-    if “\x00” in relative or “\\” in relative:
-        raise AgentError(f”Invalid repository path: {relative}”)
+    if “\x00” in relative:
+        raise AgentError(“Null characters are prohibited in paths.”)
+
+    if “\\” in relative:
+        raise AgentError(
+            f”Use forward slashes in repository paths: {relative}”
+        )
 
     if relative.startswith(“/“):
-        raise AgentError(f”Absolute paths are prohibited: {relative}”)
+        raise AgentError(
+            f”Absolute paths are prohibited: {relative}”
+        )
 
     windows_path = PureWindowsPath(relative)
 
     if windows_path.is_absolute() or windows_path.drive:
-        raise AgentError(f”Drive-qualified paths are prohibited: {relative}”)
+        raise AgentError(
+            f”Drive-qualified paths are prohibited: {relative}”
+        )
 
     parts = relative.split(“/“)
 
     if any(part in {“”, “.”, “..”} for part in parts):
-        raise AgentError(f”Invalid path component: {relative}”)
+        raise AgentError(
+            f”Invalid path component: {relative}”
+        )
 
     return Path(*parts)
 
@@ -212,14 +268,18 @@ def safe_target(root: Path, relative: str) -> Path:
         current = current / part
 
         if current.is_symlink():
-            raise AgentError(f”Symbolic-link path prohibited: {relative}”)
+            raise AgentError(
+                f”Symbolic-link path prohibited: {relative}”
+            )
 
     output = current.resolve(strict=False)
 
     try:
         output.relative_to(resolved_root)
     except ValueError as exc:
-        raise AgentError(f”Path escapes repository: {relative}”) from exc
+        raise AgentError(
+            f”Path escapes repository root: {relative}”
+        ) from exc
 
     return output
 
@@ -228,98 +288,456 @@ def ensure_regular_file(path: Path) -> None:
     try:
         metadata = path.lstat()
     except OSError as exc:
-        raise AgentError(f”Cannot inspect file {path}: {exc}”) from exc
+        raise AgentError(
+            f”Cannot inspect file {path}: {exc}”
+        ) from exc
 
     if stat.S_ISLNK(metadata.st_mode):
-        raise AgentError(f”Symbolic links are prohibited: {path}”)
+        raise AgentError(
+            f”Symbolic links are prohibited: {path}”
+        )
 
     if not stat.S_ISREG(metadata.st_mode):
-        raise AgentError(f”Not a regular file: {path}”)
+        raise AgentError(
+            f”Not a regular file: {path}”
+        )
 
 
 def is_sensitive(path: Path) -> bool:
     name = path.name.lower()
 
-    return (
-        name in SENSITIVE_NAMES
-        or name.startswith(“.env”)
-        or (
-            name.startswith(“service-account”)
-            and name.endswith(“.json”)
+    if name in SENSITIVE_NAMES:
+        return True
+
+    if name.startswith(“.env”):
+        return True
+
+    if (
+        name.startswith(“service-account”)
+        and name.endswith(“.json”)
+    ):
+        return True
+
+    return path.suffix.lower() in SENSITIVE_SUFFIXES
+
+
+def ensure_allowed_target(
+    relative: str,
+    category: str,
+) -> None:
+    path = validate_relative_path(relative)
+    normalized = path.as_posix()
+
+    allowed = {
+        “page”: (
+            normalized.startswith(“pages/“)
+            and normalized.endswith(“.html”)
+        ),
+        “python”: (
+            normalized.startswith(“src/modules/“)
+            and normalized.endswith(“.py”)
+        ),
+        “javascript”: (
+            normalized.startswith(“src/modules/“)
+            and normalized.endswith(“.js”)
+        ),
+        “delete”: (
+            normalized.startswith(“pages/“)
+            and normalized.endswith(“.html”)
+        ),
+    }
+
+    if category not in allowed or not allowed[category]:
+        raise AgentError(
+            f”Path is not permitted for {category}: {relative}”
         )
-        or path.suffix.lower() in SENSITIVE_SUFFIXES
-    )
+
+    if is_sensitive(path):
+        raise AgentError(
+            f”Sensitive paths cannot be automated: {relative}”
+        )
 
 
 # =============================================================================
-# YAML WORKFLOW LOADER
+# STRICT JSON LOADING
+# =============================================================================
+
+def reject_duplicate_json_keys(
+    pairs: list[tuple[str, Any]],
+) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+
+    for key, value in pairs:
+        if key in result:
+            raise AgentError(
+                f”Duplicate JSON key: {key}”
+            )
+
+        result[key] = value
+
+    return result
+
+
+def reject_json_constant(value: str) -> None:
+    raise AgentError(
+        f”Non-standard JSON constant is prohibited: {value}”
+    )
+
+
+def parse_json(raw: str, source: str) -> Any:
+    try:
+        return json.loads(
+            raw,
+            object_pairs_hook=reject_duplicate_json_keys,
+            parse_constant=reject_json_constant,
+        )
+
+    except (
+        json.JSONDecodeError,
+        RecursionError,
+        AgentError,
+    ) as exc:
+        raise AgentError(
+            f”Invalid JSON in {source}: {exc}”
+        ) from exc
+
+
+def load_json_file(
+    root: Path,
+    relative: str,
+) -> Any:
+    path = safe_target(root, relative)
+
+    if not path.is_file():
+        raise AgentError(
+            f”Required file not found: {relative}”
+        )
+
+    ensure_regular_file(path)
+
+    if path.stat().st_size > MAX_JSON_BYTES:
+        raise AgentError(
+            f”JSON file exceeds size limit: {relative}”
+        )
+
+    try:
+        raw = path.read_text(encoding=“utf-8”)
+    except (OSError, UnicodeError) as exc:
+        raise AgentError(
+            f”Cannot read {relative}: {exc}”
+        ) from exc
+
+    return parse_json(raw, relative)
+
+
+# =============================================================================
+# PACKAGE.JSON VALIDATION
+# =============================================================================
+
+def validate_package(root: Path) -> dict[str, Any]:
+    package = load_json_file(root, PACKAGE_FILE)
+
+    if not isinstance(package, dict):
+        raise AgentError(“package.json must contain a JSON object.”)
+
+    required = {
+        “name”,
+        “version”,
+        “type”,
+        “scripts”,
+        “engines”,
+    }
+
+    missing = sorted(required - set(package))
+
+    if missing:
+        raise AgentError(
+            “package.json is missing fields: “
+            + “, “.join(missing)
+        )
+
+    if package[“name”] != “medorbits”:
+        raise AgentError(
+            “Unexpected package name. Expected ‘medorbits’.”
+        )
+
+    if not isinstance(package[“version”], str):
+        raise AgentError(“Package version must be a string.”)
+
+    if not re.fullmatch(
+        r”\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?”,
+        package[“version”],
+    ):
+        raise AgentError(
+            f”Invalid package version: {package[‘version’]}”
+        )
+
+    if package[“type”] != “module”:
+        raise AgentError(
+            “MedOrbits package type must be ‘module’.”
+        )
+
+    if not isinstance(package[“scripts”], dict):
+        raise AgentError(
+            “package.json scripts must be an object.”
+        )
+
+    if not isinstance(package[“engines”], dict):
+        raise AgentError(
+            “package.json engines must be an object.”
+        )
+
+    return package
+
+
+def inspect_package_scripts(
+    root: Path,
+    package: dict[str, Any],
+) -> list[dict[str, str]]:
+    “””
+    Inspect common local script targets.
+
+    This reports missing referenced scripts. It does not execute them.
+    “””
+
+    missing: list[dict[str, str]] = []
+
+    script_pattern = re.compile(
+        r”(?:node|python3?|vite|vitest|playwright|eslint|prettier)”
+        r”\s+(?:—[A-Za-z0-9_-]+\s+)*”
+        r”([A-Za-z0-9_./-]+\.(?:js|mjs|cjs|py))”
+    )
+
+    for script_name, command in package.get(“scripts”, {}).items():
+        if not isinstance(command, str):
+            continue
+
+        for match in script_pattern.finditer(command):
+            target = match.group(1)
+
+            try:
+                candidate = safe_target(root, target)
+            except AgentError:
+                continue
+
+            if not candidate.exists():
+                missing.append({
+                    “script”: script_name,
+                    “target”: target,
+                })
+
+    return missing
+
+
+# =============================================================================
+# AUTOMATION PLAN VALIDATION
+# =============================================================================
+
+def validate_string_list(
+    plan: dict[str, Any],
+    field: str,
+    category: str,
+) -> list[str]:
+    values = plan.get(field, [])
+
+    if not isinstance(values, list):
+        raise AgentError(
+            f”Plan field ‘{field}’ must be an array.”
+        )
+
+    if len(values) > MAX_FILES_PER_PLAN:
+        raise AgentError(
+            f”Plan field ‘{field}’ exceeds the file limit.”
+        )
+
+    seen: set[str] = set()
+
+    for value in values:
+        if not isinstance(value, str):
+            raise AgentError(
+                f”All entries in ‘{field}’ must be strings.”
+            )
+
+        ensure_allowed_target(value, category)
+
+        key = value.casefold()
+
+        if key in seen:
+            raise AgentError(
+                f”Duplicate path in ‘{field}’: {value}”
+            )
+
+        seen.add(key)
+
+    return values
+
+
+def load_plan(root: Path) -> dict[str, Any]:
+    plan = load_json_file(root, PLAN_FILE)
+
+    if not isinstance(plan, dict):
+        raise AgentError(
+            “autobot-plan.json must contain a JSON object.”
+        )
+
+    unknown_fields = set(plan) - PLAN_FIELDS
+
+    if unknown_fields:
+        raise AgentError(
+            “Unknown automation plan fields: “
+            + “, “.join(sorted(unknown_fields))
+        )
+
+    if plan.get(“project”) != “medorbits”:
+        raise AgentError(
+            “Automation plan project must be ‘medorbits’.”
+        )
+
+    version = plan.get(“version”, “1.0.0”)
+
+    if not isinstance(version, str):
+        raise AgentError(
+            “Automation plan version must be a string.”
+        )
+
+    pages = validate_string_list(
+        plan,
+        “pages”,
+        “page”,
+    )
+
+    python_modules = validate_string_list(
+        plan,
+        “python_modules”,
+        “python”,
+    )
+
+    javascript_modules = validate_string_list(
+        plan,
+        “javascript_modules”,
+        “javascript”,
+    )
+
+    delete_files = validate_string_list(
+        plan,
+        “delete_files”,
+        “delete”,
+    )
+
+    all_paths = (
+        pages
+        + python_modules
+        + javascript_modules
+        + delete_files
+    )
+
+    normalized = [path.casefold() for path in all_paths]
+
+    if len(normalized) != len(set(normalized)):
+        raise AgentError(
+            “A path cannot appear in multiple automation categories.”
+        )
+
+    return {
+        “version”: version,
+        “project”: “medorbits”,
+        “pages”: pages,
+        “python_modules”: python_modules,
+        “javascript_modules”: javascript_modules,
+        “delete_files”: delete_files,
+    }
+
+
+# =============================================================================
+# WORKFLOW LOADING AND VALIDATION
 # =============================================================================
 
 def load_workflow(root: Path) -> dict[str, Any]:
     if yaml is None:
         raise AgentError(
             “PyYAML is required to load start.yml. “
-            “Install it using: python -m pip install PyYAML”
+            “Install it with: python -m pip install PyYAML”
         )
 
-    path = safe_target(root, WORKFLOW_RELATIVE)
+    path = safe_target(root, WORKFLOW_FILE)
 
     if not path.is_file():
         raise AgentError(
-            f”Startup workflow not found: {WORKFLOW_RELATIVE}”
+            f”Workflow not found: {WORKFLOW_FILE}”
         )
 
     ensure_regular_file(path)
 
-    if path.stat().st_size > MAX_SPEC_BYTES:
-        raise AgentError(“Workflow file exceeds the permitted size.”)
+    if path.stat().st_size > MAX_WORKFLOW_BYTES:
+        raise AgentError(
+            “Workflow exceeds permitted file size.”
+        )
 
     try:
-        raw = path.read_text(encoding=“utf-8”)
-        data = yaml.safe_load(raw)
+        data = yaml.safe_load(
+            path.read_text(encoding=“utf-8”)
+        )
     except (OSError, UnicodeError, yaml.YAMLError) as exc:
-        raise AgentError(f”Cannot parse startup workflow: {exc}”) from exc
+        raise AgentError(
+            f”Cannot load startup workflow: {exc}”
+        ) from exc
 
     if not isinstance(data, dict):
-        raise AgentError(“Workflow root must be a YAML object.”)
+        raise AgentError(
+            “Workflow must contain a YAML mapping.”
+        )
 
     return data
 
 
-def validate_workflow_structure(
+def validate_workflow(
     workflow: dict[str, Any],
 ) -> list[dict[str, Any]]:
     metadata = workflow.get(“workflow”)
 
     if not isinstance(metadata, dict):
-        raise AgentError(“Missing workflow configuration object.”)
+        raise AgentError(
+            “Workflow is missing its workflow configuration.”
+        )
 
     if metadata.get(“enabled”) is not True:
-        raise AgentError(“The startup workflow is disabled.”)
+        raise AgentError(
+            “Startup workflow is disabled.”
+        )
 
     tasks = metadata.get(“tasks”)
 
     if not isinstance(tasks, list) or not tasks:
-        raise AgentError(“Workflow must contain a non-empty tasks list.”)
+        raise AgentError(
+            “Workflow must contain a non-empty tasks array.”
+        )
 
-    if len(tasks) > MAX_FILES_PER_SPEC:
-        raise AgentError(“Workflow contains too many tasks.”)
+    if len(tasks) > MAX_FILES_PER_PLAN:
+        raise AgentError(
+            “Workflow contains too many tasks.”
+        )
 
     seen: set[str] = set()
 
     for task in tasks:
         if not isinstance(task, dict):
-            raise AgentError(“Every workflow task must be an object.”)
+            raise AgentError(
+                “Every workflow task must be an object.”
+            )
 
         task_id = task.get(“id”)
         handler = task.get(“handler”)
         dependencies = task.get(“depends_on”, [])
 
         if not isinstance(task_id, str) or not task_id.strip():
-            raise AgentError(“Every task requires a valid id.”)
+            raise AgentError(
+                “Every workflow task requires an id.”
+            )
 
         if task_id in seen:
-            raise AgentError(f”Duplicate workflow task: {task_id}”)
+            raise AgentError(
+                f”Duplicate workflow task id: {task_id}”
+            )
 
         seen.add(task_id)
 
@@ -330,26 +748,27 @@ def validate_workflow_structure(
 
         if not isinstance(dependencies, list):
             raise AgentError(
-                f”Dependencies must be a list: {task_id}”
+                f”Task dependencies must be a list: {task_id}”
             )
 
         if not all(isinstance(item, str) for item in dependencies):
             raise AgentError(
-                f”Invalid dependency declaration: {task_id}”
+                f”Invalid task dependency: {task_id}”
             )
 
     for task in tasks:
         for dependency in task.get(“depends_on”, []):
             if dependency not in seen:
                 raise AgentError(
-                    f”Unknown dependency {dependency} in {task[‘id’]}”
+                    f”Unknown dependency ‘{dependency}’ in {task[‘id’]}”
                 )
 
     return tasks
 
 
-def topological_order(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    task_map = {task[“id”]: task for task in tasks}
+def order_workflow_tasks(
+    tasks: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
     completed: set[str] = set()
     ordered: list[dict[str, Any]] = []
 
@@ -381,8 +800,8 @@ def topological_order(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]:
 # REPOSITORY INVENTORY
 # =============================================================================
 
-def iter_files(root: Path):
-    yielded = 0
+def iter_repository_files(root: Path):
+    count = 0
 
     for current, directories, filenames in os.walk(
         root,
@@ -391,10 +810,10 @@ def iter_files(root: Path):
         base = Path(current)
 
         directories[:] = sorted(
-            name
-            for name in directories
-            if name not in SKIP
-            and not (base / name).is_symlink()
+            directory
+            for directory in directories
+            if directory not in SKIP_DIRECTORIES
+            and not (base / directory).is_symlink()
         )
 
         for filename in sorted(filenames):
@@ -411,17 +830,17 @@ def iter_files(root: Path):
 
             yield path
 
-            yielded += 1
+            count += 1
 
-            if yielded >= MAX_INVENTORY_FILES:
+            if count >= MAX_INVENTORY_FILES:
                 return
 
 
-def collect_inventory(root: Path) -> dict[str, Any]:
+def build_inventory(root: Path) -> dict[str, Any]:
     files: list[str] = []
     extensions: dict[str, int] = {}
 
-    for path in iter_files(root):
+    for path in iter_repository_files(root):
         relative = path.relative_to(root).as_posix()
         files.append(relative)
 
@@ -437,465 +856,240 @@ def collect_inventory(root: Path) -> dict[str, Any]:
 
 
 # =============================================================================
-# STARTUP WORKFLOW ENGINE
+# FILE GENERATION
 # =============================================================================
 
-class LocalAgent:
-    def __init__(self, root: Path):
-        self.root = root
-        self.started_at = utc_now()
-        self.workflow: dict[str, Any] = {}
-        self.tasks: list[dict[str, Any]] = []
-        self.inventory: dict[str, Any] = {}
-        self.registered_handlers: set[str] = set()
-        self.results: list[dict[str, Any]] = []
-        self.errors: list[str] = []
-        self.warnings: list[str] = []
-
-        self.state = {
-            “agent”: “MedOrbits Local Agent”,
-            “version”: VERSION,
-            “status”: “initialized”,
-            “repository_root”: str(root),
-            “started_at”: self.started_at,
-        }
-
-    def log_result(
-        self,
-        task_id: str,
-        handler: str,
-        status: str,
-        message: str,
-    ) -> None:
-        self.results.append({
-            “task_id”: task_id,
-            “handler”: handler,
-            “status”: status,
-            “message”: message,
-            “timestamp”: utc_now(),
-        })
-
-    def handle_config_validate(self, task: dict[str, Any]) -> str:
-        agent_path = safe_target(self.root, AGENT_RELATIVE)
-
-        if not agent_path.is_file():
-            raise AgentError(“Agent entrypoint does not exist.”)
-
-        ensure_regular_file(agent_path)
-
-        if sys.version_info < MIN_PYTHON:
-            raise AgentError(“Python 3.12 or newer is required.”)
-
-        return “Agent entrypoint and Python runtime validated.”
-
-    def handle_repository_resolve_root(
-        self,
-        task: dict[str, Any],
-    ) -> str:
-        resolved = self.root.resolve(strict=True)
-
-        if not resolved.is_dir():
-            raise AgentError(“Repository root is not a directory.”)
-
-        return f”Repository root verified: {resolved}”
-
-    def handle_handlers_register(
-        self,
-        task: dict[str, Any],
-    ) -> str:
-        self.registered_handlers = set(ALLOWED_HANDLERS)
-
-        return (
-            f”{len(self.registered_handlers)} approved handlers registered.”
-        )
-
-    def handle_repository_inventory(
-        self,
-        task: dict[str, Any],
-    ) -> str:
-        self.inventory = collect_inventory(self.root)
-
-        return (
-            f”{self.inventory[‘file_count’]} repository files inventoried.”
-        )
-
-    def handle_workflow_validate(
-        self,
-        task: dict[str, Any],
-    ) -> str:
-        self.tasks = validate_workflow_structure(self.workflow)
-
-        return (
-            f”Workflow validated: {len(self.tasks)} task definitions.”
-        )
-
-    def handle_tasks_prepare(
-        self,
-        task: dict[str, Any],
-    ) -> str:
-        self.tasks = topological_order(self.tasks)
-
-        return (
-            f”Execution plan prepared: {len(self.tasks)} ordered tasks.”
-        )
-
-    def handle_tasks_execute(
-        self,
-        task: dict[str, Any],
-    ) -> str:
-        return “Task execution coordinator reached.”
-
-    def dispatch(
-        self,
-        task: dict[str, Any],
-    ) -> str:
-        handler = task[“handler”]
-
-        if handler not in self.registered_handlers:
-            raise AgentError(
-                f”Handler has not been registered: {handler}”
-            )
-
-        if handler in {“reports.write”, “logs.write”}:
-            return “Deferred until workflow completion.”
-
-        method_name = “handle_” + handler.replace(“.”, “_”)
-        method = getattr(self, method_name, None)
-
-        if method is None:
-            raise AgentError(
-                f”No implementation exists for handler: {handler}”
-            )
-
-        return method(task)
-
-    def execute(self) -> int:
-        self.workflow = load_workflow(self.root)
-
-        metadata = self.workflow[“workflow”]
-
-        if metadata.get(“version”) is None:
-            raise AgentError(“Workflow version is missing.”)
-
-        self.tasks = validate_workflow_structure(self.workflow)
-
-        ordered_tasks = topological_order(self.tasks)
-
-        self.state[“workflow_id”] = metadata.get(“id”)
-        self.state[“workflow_version”] = metadata.get(“version”)
-        self.state[“status”] = “running”
-
-        print(f”MedOrbits Local Agent {VERSION}”)
-        print(f”Repository: {self.root}”)
-        print(f”Workflow: {metadata.get(‘name’, ‘Unnamed workflow’)}”)
-        print(“-“ * 65)
-
-        task_results: dict[str, str] = {}
-
-        for task in ordered_tasks:
-            task_id = task[“id”]
-            handler = task[“handler”]
-
-            dependencies = task.get(“depends_on”, [])
-
-            failed_dependencies = [
-                dependency
-                for dependency in dependencies
-                if task_results.get(dependency) != “success”
-            ]
-
-            if failed_dependencies:
-                message = (
-                    “Skipped because dependencies failed: “
-                    + “, “.join(failed_dependencies)
-                )
-
-                task_results[task_id] = “skipped”
-                self.log_result(
-                    task_id,
-                    handler,
-                    “skipped”,
-                    message,
-                )
-
-                print(f”SKIP  {task_id}: {message}”)
-                continue
-
-            try:
-                message = self.dispatch(task)
-
-                task_results[task_id] = “success”
-
-                self.log_result(
-                    task_id,
-                    handler,
-                    “success”,
-                    message,
-                )
-
-                print(f”OK    {task_id}: {message}”)
-
-            except Exception as exc:
-                task_results[task_id] = “failed”
-                message = str(exc)
-
-                self.errors.append(
-                    f”{task_id}: {message}”
-                )
-
-                self.log_result(
-                    task_id,
-                    handler,
-                    “failed”,
-                    message,
-                )
-
-                print(
-                    f”FAIL  {task_id}: {message}”,
-                    file=sys.stderr,
-                )
-
-                if task.get(“required”, False):
-                    self.state[“status”] = “failed”
-                    self.save_outputs()
-                    return 1
-
-        self.state[“completed_at”] = utc_now()
-
-        failed = any(
-            result[“status”] == “failed”
-            for result in self.results
-        )
-
-        skipped = any(
-            result[“status”] == “skipped”
-            for result in self.results
-        )
-
-        if failed:
-            self.state[“status”] = “completed_with_errors”
-        elif skipped:
-            self.state[“status”] = “completed_with_errors”
-        else:
-            self.state[“status”] = “completed”
-
-        self.save_outputs()
-
-        print(“-“ * 65)
-        print(f”Startup status: {self.state[‘status’]}”)
-        print(f”Tasks recorded: {len(self.results)}”)
-        print(f”Errors: {len(self.errors)}”)
-
-        print(
-            “Report: .medorbits-local-agent/reports/start-report.json”
-        )
-        print(
-            “Log:    .medorbits-local-agent/logs/start.log.jsonl”
-        )
-
-        return 1 if failed else 0
-
-    def save_outputs(self) -> None:
-        output_root = self.root / “.medorbits-local-agent”
-
-        report = {
-            **self.state,
-            “task_results”: self.results,
-            “errors”: self.errors,
-            “warnings”: self.warnings,
-            “inventory_summary”: {
-                “file_count”: self.inventory.get(“file_count”, 0),
-                “extensions”: self.inventory.get(“extensions”, {}),
-                “limit_reached”: self.inventory.get(
-                    “limit_reached”,
-                    False,
-                ),
-            },
-        }
-
-        report_path = (
-            output_root / “reports” / “start-report.json”
-        )
-
-        log_path = (
-            output_root / “logs” / “start.log.jsonl”
-        )
-
-        try:
-            write_json(report_path, report)
-
-            log_path.parent.mkdir(
-                parents=True,
-                exist_ok=True,
-            )
-
-            with log_path.open(“a”, encoding=“utf-8”) as stream:
-                for result in self.results:
-                    stream.write(
-                        json.dumps(result, ensure_ascii=False) + “\n”
-                    )
-
-        except OSError as exc:
-            print(
-                f”WARNING: Could not write startup outputs: {exc}”,
-                file=sys.stderr,
-            )
-
-
-# =============================================================================
-# JSON SPECIFICATION
-# =============================================================================
-
-def reject_duplicate_json_keys(
-    pairs: list[tuple[str, Any]],
-) -> dict[str, Any]:
-    result: dict[str, Any] = {}
-
-    for key, value in pairs:
-        if key in result:
-            raise AgentError(f”Duplicate JSON key: {key}”)
-
-        result[key] = value
-
-    return result
-
-
-def parse_json(raw: str, source: str) -> Any:
-    try:
-        return json.loads(
-            raw,
-            object_pairs_hook=reject_duplicate_json_keys,
-            parse_constant=lambda value: (
-                (_ for _ in ()).throw(
-                    AgentError(f”Invalid JSON constant: {value}”)
-                )
-            ),
-        )
-    except (json.JSONDecodeError, RecursionError, AgentError) as exc:
-        raise AgentError(f”Invalid JSON in {source}: {exc}”) from exc
-
-
-def load_spec(path: Path) -> dict[str, Any]:
-    ensure_regular_file(path)
-
-    if path.stat().st_size > MAX_SPEC_BYTES:
-        raise AgentError(“Specification exceeds permitted size.”)
-
-    try:
-        raw = path.read_text(encoding=“utf-8”)
-    except (OSError, UnicodeError) as exc:
-        raise AgentError(f”Cannot read specification: {exc}”) from exc
-
-    data = parse_json(raw, str(path))
+def render_page(relative: str) -> bytes:
+    title = Path(relative).stem.replace(“-“, “ “).replace(“_”, “ “).title()
+
+    content = f”””<!doctype html>
+<html lang=“en-IN”>
+<head>
+  <meta charset=“utf-8”>
+  <meta name=“viewport” content=“width=device-width, initial-scale=1”>
+  <meta name=“theme-color” content=“#142B52”>
+  <meta name=“description” content=“{title} | MedOrbits medical education and career guidance.”>
+  <title>{title} | MedOrbits</title>
+  <link rel=“manifest” href=“/manifest.json”>
+  <link rel=“stylesheet” href=“/assets/css/main.css”>
+</head>
+<body>
+  <header class=“site-header”>
+    <a class=“brand” href=“/“ aria-label=“MedOrbits home”>MedOrbits</a>
+    <nav aria-label=“Main navigation”>
+      <a href=“/“>Home</a>
+      <a href=“/pages/courses.html”>Courses</a>
+      <a href=“/pages/colleges.html”>Colleges</a>
+      <a href=“/pages/contact.html”>Contact</a>
+    </nav>
+  </header>
+
+  <main id=“main-content”>
+    <section class=“page-hero”>
+      <p class=“eyebrow”>MedOrbits</p>
+      <h1>{title}</h1>
+      <p>
+        Explore medical education, admissions information,
+        student services and career guidance.
+      </p>
+    </section>
+
+    <section class=“page-content” aria-label=“{title} content”>
+      <!— TODO: Add reviewed and verified MedOrbits page content. —>
+    </section>
+  </main>
+
+  <footer class=“site-footer”>
+    <p>&copy; {dt.datetime.now(dt.timezone.utc).year} MedOrbits. All rights reserved.</p>
+  </footer>
+</body>
+</html>
+“””
+
+    return content.encode(“utf-8”)
+
+
+def render_python_module(relative: str) -> bytes:
+    module_name = Path(relative).stem
+
+    content = f’’’”””
+MedOrbits {module_name.replace(“_”, “ “).title()} Module.
+
+Generated scaffold.
+Add reviewed business logic and tests before production use.
+“””
+
+from __future__ import annotations
+
+from typing import Any
+
+
+def process(data: dict[str, Any]) -> dict[str, Any]:
+    “””
+    Validate and process an admission-related request.
+
+    This is an interface scaffold, not a complete admissions engine.
+    “””
 
     if not isinstance(data, dict):
-        raise AgentError(“Specification must be a JSON object.”)
+        raise TypeError(“data must be a dictionary”)
 
-    entries = data.get(“files”)
+    return {{
+        “status”: “not_implemented”,
+        “module”: “{module_name}”,
+        “message”: “Implement and test the required business rules.”,
+    }}
+‘’’
 
-    if not isinstance(entries, list):
-        raise AgentError(“Specification must contain a files array.”)
-
-    if len(entries) > MAX_FILES_PER_SPEC:
-        raise AgentError(“Too many files in specification.”)
-
-    seen: set[str] = set()
-
-    for index, item in enumerate(entries, start=1):
-        if not isinstance(item, dict):
-            raise AgentError(f”Entry {index} must be an object.”)
-
-        relative = item.get(“path”)
-
-        validate_relative_path(relative)
-
-        if relative.casefold() in seen:
-            raise AgentError(f”Duplicate specification path: {relative}”)
-
-        seen.add(relative.casefold())
-
-        kind = item.get(“kind”, “text”)
-
-        if not isinstance(kind, str) or kind.lower() not in KINDS:
-            raise AgentError(f”Unsupported file kind: {kind}”)
-
-        if “content” in item and not isinstance(item[“content”], str):
-            raise AgentError(f”Content must be a string: {relative}”)
-
-    return data
+    return content.encode(“utf-8”)
 
 
-def render(item: dict[str, Any]) -> bytes:
-    relative = item[“path”]
-    kind = item.get(“kind”, “text”).lower()
+def render_javascript_module(relative: str) -> bytes:
+    module_name = Path(relative).stem
 
-    if kind == “json”:
-        if “data” not in item:
-            raise AgentError(f”JSON entry requires data: {relative}”)
+    content = f’’’/**
+ * MedOrbits {module_name.replace(“_”, “ “).title()} Module.
+ *
+ * Generated scaffold.
+ * Add reviewed business logic and tests before production use.
+ */
 
-        content = json.dumps(
-            item[“data”],
-            ensure_ascii=False,
-            indent=2,
-            allow_nan=False,
-        ) + “\n”
+“use strict”;
 
-    elif “content” in item:
-        content = item[“content”]
+/**
+ * Search the supplied in-memory collection.
+ *
+ * This scaffold does not connect to a database or external service.
+ *
+ * @param {{Array<object>}} records
+ * @param {{string}} query
+ * @returns {{Array<object>}}
+ */
+export function search(records, query) {{
+  if (!Array.isArray(records)) {{
+    throw new TypeError(“records must be an array”);
+  }}
 
-    elif kind == “python”:
-        content = (
-            ‘”””Generated Python module.”””\n’
-            “from __future__ import annotations\n\n”
-            “def main() -> int:\n”
-            “    return 0\n\n”
-            ‘if __name__ == “__main__”:\n’
-            “    raise SystemExit(main())\n”
-        )
+  if (typeof query !== “string”) {{
+    throw new TypeError(“query must be a string”);
+  }}
 
-    elif kind == “js”:
-        content = ‘”use strict”;\n’
+  const normalizedQuery = query.trim().toLocaleLowerCase();
 
-    elif kind == “css”:
-        content = “/* Generated stylesheet */\n”
+  if (!normalizedQuery) {{
+    return [];
+  }}
 
-    elif kind == “markdown”:
-        content = f”# {Path(relative).stem.replace(‘-‘, ‘ ‘).title()}\n\n”
+  return records.filter((record) => {{
+    if (
+      record === null ||
+      typeof record !== “object” ||
+      Array.isArray(record)
+    ) {{
+      return false;
+    }}
 
-    elif kind == “html”:
-        title = Path(relative).stem.replace(“-“, “ “).title()
-        content = (
-            “<!doctype html>\n”
-            ‘<html lang=“en”>\n’
-            “<head>\n”
-            ‘  <meta charset=“utf-8”>\n’
-            ‘  <meta name=“viewport” content=“width=device-width, initial-scale=1”>\n’
-            f”  <title>{title}</title>\n”
-            “</head>\n”
-            “<body>\n”
-            f”  <main><h1>{title}</h1></main>\n”
-            “</body>\n”
-            “</html>\n”
-        )
+    return Object.values(record).some((value) =>
+      String(value ?? “”)
+        .toLocaleLowerCase()
+        .includes(normalizedQuery)
+    );
+  }});
+}}
+‘’’
 
-    elif kind == “env”:
-        content = “# Template only. Do not commit secrets.\n”
+    return content.encode(“utf-8”)
 
+
+def render_generated_file(
+    relative: str,
+    category: str,
+) -> bytes:
+    if category == “page”:
+        payload = render_page(relative)
+    elif category == “python”:
+        payload = render_python_module(relative)
+    elif category == “javascript”:
+        payload = render_javascript_module(relative)
     else:
-        content = “”
+        raise AgentError(
+            f”Unsupported generation category: {category}”
+        )
 
-    payload = content.encode(“utf-8”)
-
-    if len(payload) > MAX_FILE_BYTES:
-        raise AgentError(f”Generated file too large: {relative}”)
+    if len(payload) > MAX_GENERATED_FILE_BYTES:
+        raise AgentError(
+            f”Generated file exceeds size limit: {relative}”
+        )
 
     return payload
 
 
-def atomic_write(root: Path, relative: str, payload: bytes) -> None:
+# =============================================================================
+# BACKUPS AND ATOMIC WRITES
+# =============================================================================
+
+def backup_file(
+    root: Path,
+    target: Path,
+    operation: str,
+) -> Path:
+    target = target.resolve(strict=True)
+    ensure_regular_file(target)
+
+    try:
+        relative = target.relative_to(root)
+    except ValueError as exc:
+        raise AgentError(
+            “Cannot back up a file outside the repository.”
+        ) from exc
+
+    stamp = dt.datetime.now(
+        dt.timezone.utc
+    ).strftime(“%Y%m%dT%H%M%S-%fZ”)
+
+    backup_relative = (
+        Path(BACKUP_DIRECTORY)
+        / operation
+        / stamp
+        / relative
+    )
+
+    backup = safe_target(
+        root,
+        backup_relative.as_posix(),
+    )
+
+    backup.parent.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    backup = safe_target(
+        root,
+        backup_relative.as_posix(),
+    )
+
+    if backup.exists():
+        raise AgentError(
+            f”Backup destination already exists: {backup}”
+        )
+
+    shutil.copy2(target, backup)
+
+    return backup
+
+
+def atomic_write(
+    root: Path,
+    relative: str,
+    payload: bytes,
+) -> None:
     target = safe_target(root, relative)
 
-    target.parent.mkdir(parents=True, exist_ok=True)
+    target.parent.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
 
     target = safe_target(root, relative)
 
@@ -903,7 +1097,8 @@ def atomic_write(root: Path, relative: str, payload: bytes) -> None:
         ensure_regular_file(target)
 
     descriptor, temporary_name = tempfile.mkstemp(
-        prefix=“.local-agent-“,
+        prefix=“.medorbits-agent-“,
+        suffix=“.tmp”,
         dir=str(target.parent),
     )
 
@@ -927,122 +1122,240 @@ def atomic_write(root: Path, relative: str, payload: bytes) -> None:
         raise
 
 
-def backup_existing(root: Path, target: Path) -> Path:
-    target = target.resolve(strict=True)
-    ensure_regular_file(target)
+# =============================================================================
+# AUTOMATION PLAN
+# =============================================================================
 
-    relative = target.relative_to(root)
+def build_operations(
+    root: Path,
+    plan: dict[str, Any],
+    force: bool,
+    allow_delete: bool,
+) -> list[dict[str, Any]]:
+    operations: list[dict[str, Any]] = []
 
-    stamp = dt.datetime.now(
-        dt.timezone.utc
-    ).strftime(“%Y%m%dT%H%M%S-%fZ”)
-
-    backup_relative = (
-        Path(“.local-agent”)
-        / “backups”
-        / stamp
-        / relative
+    categories = (
+        (“pages”, “page”),
+        (“python_modules”, “python”),
+        (“javascript_modules”, “javascript”),
     )
 
-    backup = safe_target(root, backup_relative.as_posix())
-    backup.parent.mkdir(parents=True, exist_ok=True)
-
-    backup = safe_target(root, backup_relative.as_posix())
-
-    if backup.exists():
-        raise AgentError(f”Backup already exists: {backup}”)
-
-    shutil.copy2(target, backup)
-
-    return backup
-
-
-def generate(
-    root: Path,
-    specfile: Path,
-    apply: bool,
-    force: bool,
-) -> int:
-    spec = load_spec(specfile)
-
-    plan: list[tuple[str, bytes, str]] = []
-    errors: list[str] = []
-
-    for item in spec[“files”]:
-        relative = item[“path”]
-
-        try:
+    for field, category in categories:
+        for relative in plan[field]:
             target = safe_target(root, relative)
-
-            if is_sensitive(target):
-                raise AgentError(“Sensitive file path prohibited.”)
-
-            payload = render(item)
 
             if target.exists():
                 ensure_regular_file(target)
+
                 action = “REPLACE” if force else “SKIP”
             else:
                 action = “CREATE”
 
-            plan.append((relative, payload, action))
+            operations.append({
+                “path”: relative,
+                “category”: category,
+                “action”: action,
+                “payload”: render_generated_file(
+                    relative,
+                    category,
+                ),
+            })
 
-        except Exception as exc:
-            errors.append(f”{relative}: {exc}”)
-
-    if errors:
-        for error in errors:
-            print(f”ERROR {error}”, file=sys.stderr)
-
-        raise AgentError(“Generation cancelled; preflight failed.”)
-
-    if not apply:
-        for relative, payload, action in plan:
-            print(f”{action} {relative} ({len(payload)} bytes)”)
-
-        print(“Dry-run complete. No files were written.”)
-        return 0
-
-    written = 0
-    skipped = 0
-    backups = 0
-
-    for relative, payload, action in plan:
+    for relative in plan[“delete_files”]:
         target = safe_target(root, relative)
 
-        if action == “SKIP”:
-            print(f”SKIP {relative}”)
-            skipped += 1
-            continue
+        if not target.exists():
+            action = “DELETE_MISSING”
+        else:
+            ensure_regular_file(target)
+            action = “DELETE” if allow_delete else “DELETE_REQUIRES_APPROVAL”
 
-        if action == “CREATE” and target.exists():
-            raise AgentError(
-                f”Creation target appeared during generation: {relative}”
-            )
+        operations.append({
+            “path”: relative,
+            “category”: “delete”,
+            “action”: action,
+            “payload”: None,
+        })
 
-        if action == “REPLACE”:
-            backup = backup_existing(root, target)
-            backups += 1
-            print(f”BACKUP {backup.relative_to(root)}”)
+    return operations
 
-        atomic_write(root, relative, payload)
 
-        print(f”{action} {relative}”)
-        written += 1
+def print_plan(operations: list[dict[str, Any]]) -> None:
+    print(“\nAUTOMATION PLAN”)
+    print(“=“ * 75)
+
+    for operation in operations:
+        action = operation[“action”]
+        relative = operation[“path”]
+
+        payload = operation.get(“payload”)
+        size = len(payload) if payload is not None else 0
+
+        suffix = f” ({size} bytes)” if size else “”
+
+        print(f”{action:28} {relative}{suffix}”)
+
+    print(“=“ * 75)
 
     print(
-        f”Generation completed: {written} written, “
-        f”{skipped} skipped, {backups} backups.”
+        f”{len(operations)} planned operation(s).”
     )
 
-    return 0
+
+def apply_operations(
+    root: Path,
+    operations: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], bool]:
+    results: list[dict[str, Any]] = []
+    has_errors = False
+
+    for operation in operations:
+        relative = operation[“path”]
+        action = operation[“action”]
+
+        try:
+            target = safe_target(root, relative)
+
+            if action == “SKIP”:
+                results.append({
+                    “path”: relative,
+                    “action”: action,
+                    “status”: “skipped”,
+                    “message”: “Existing file preserved.”,
+                })
+
+                print(f”SKIP     {relative}”)
+                continue
+
+            if action in {
+                “DELETE_REQUIRES_APPROVAL”,
+                “DELETE_MISSING”,
+            }:
+                status = (
+                    “approval_required”
+                    if action == “DELETE_REQUIRES_APPROVAL”
+                    else “missing”
+                )
+
+                results.append({
+                    “path”: relative,
+                    “action”: action,
+                    “status”: status,
+                    “message”: (
+                        “Deletion requires —allow-delete.”
+                        if status == “approval_required”
+                        else “Deletion target does not exist.”
+                    ),
+                })
+
+                print(f”{action:28} {relative}”)
+                continue
+
+            if action == “CREATE”:
+                if target.exists():
+                    raise AgentError(
+                        “Creation target appeared after planning.”
+                    )
+
+                atomic_write(
+                    root,
+                    relative,
+                    operation[“payload”],
+                )
+
+                results.append({
+                    “path”: relative,
+                    “action”: action,
+                    “status”: “created”,
+                    “message”: “File created.”,
+                })
+
+                print(f”CREATE   {relative}”)
+                continue
+
+            if action == “REPLACE”:
+                if not target.exists():
+                    raise AgentError(
+                        “Replacement target disappeared after planning.”
+                    )
+
+                backup = backup_file(
+                    root,
+                    target,
+                    “replaced”,
+                )
+
+                atomic_write(
+                    root,
+                    relative,
+                    operation[“payload”],
+                )
+
+                results.append({
+                    “path”: relative,
+                    “action”: action,
+                    “status”: “replaced”,
+                    “backup”: backup.relative_to(root).as_posix(),
+                    “message”: “File replaced after backup.”,
+                })
+
+                print(f”REPLACE  {relative}”)
+                continue
+
+            if action == “DELETE”:
+                if not target.exists():
+                    raise AgentError(
+                        “Deletion target disappeared after planning.”
+                    )
+
+                backup = backup_file(
+                    root,
+                    target,
+                    “deleted”,
+                )
+
+                # Revalidate before deletion.
+                target = safe_target(root, relative)
+                ensure_regular_file(target)
+                target.unlink()
+
+                results.append({
+                    “path”: relative,
+                    “action”: action,
+                    “status”: “deleted”,
+                    “backup”: backup.relative_to(root).as_posix(),
+                    “message”: “File deleted after backup.”,
+                })
+
+                print(f”DELETE   {relative}”)
+                continue
+
+            raise AgentError(
+                f”Unknown planned action: {action}”
+            )
+
+        except Exception as exc:
+            has_errors = True
+
+            results.append({
+                “path”: relative,
+                “action”: action,
+                “status”: “failed”,
+                “message”: str(exc),
+            })
+
+            print_error(
+                f”{relative}: {exc}”
+            )
+
+    return results, has_errors
 
 
 # =============================================================================
-# REPOSITORY VALIDATION
+# VALIDATION
 # =============================================================================
 
-def validate(root: Path) -> int:
+def validate_repository(root: Path) -> dict[str, Any]:
     errors: list[str] = []
     warnings: list[str] = []
 
@@ -1051,12 +1364,14 @@ def validate(root: Path) -> int:
         “python”: 0,
     }
 
-    for path in iter_files(root):
+    for path in iter_repository_files(root):
         relative = path.relative_to(root).as_posix()
 
         try:
-            if path.stat().st_size > MAX_FILE_BYTES:
-                warnings.append(f”Large file skipped: {relative}”)
+            if path.stat().st_size > MAX_GENERATED_FILE_BYTES:
+                warnings.append(
+                    f”Large file skipped: {relative}”
+                )
                 continue
 
             suffix = path.suffix.lower()
@@ -1070,7 +1385,9 @@ def validate(root: Path) -> int:
                         relative,
                     )
                 except Exception as exc:
-                    errors.append(f”JSON {relative}: {exc}”)
+                    errors.append(
+                        f”JSON {relative}: {exc}”
+                    )
 
             elif suffix == “.py”:
                 counts[“python”] += 1
@@ -1080,72 +1397,414 @@ def validate(root: Path) -> int:
                         path.read_text(encoding=“utf-8”),
                         filename=relative,
                     )
-                except Exception as exc:
-                    errors.append(f”PYTHON {relative}: {exc}”)
+                except (
+                    OSError,
+                    UnicodeError,
+                    SyntaxError,
+                    ValueError,
+                    RecursionError,
+                ) as exc:
+                    errors.append(
+                        f”PYTHON {relative}: {exc}”
+                    )
 
         except OSError as exc:
-            warnings.append(f”READ {relative}: {exc}”)
+            warnings.append(
+                f”READ {relative}: {exc}”
+            )
 
-    print(json.dumps(counts, indent=2))
-
-    for error in errors:
-        print(f”ERROR {error}”)
-
-    for warning in warnings:
-        print(f”WARN {warning}”)
-
-    print(f”{len(errors)} error(s), {len(warnings)} warning(s).”)
-
-    return 1 if errors else 0
+    return {
+        “counts”: counts,
+        “errors”: errors,
+        “warnings”: warnings,
+        “valid”: not errors,
+    }
 
 
 # =============================================================================
-# STATUS AND INVENTORY
+# AGENT EXECUTION
 # =============================================================================
 
-def status(root: Path) -> int:
+class MedOrbitsAgent:
+    def __init__(self, root: Path):
+        self.root = root
+        self.started_at = timestamp()
+        self.results: list[dict[str, Any]] = []
+        self.errors: list[str] = []
+        self.warnings: list[str] = []
+
+    def record(
+        self,
+        task: str,
+        status: str,
+        message: str,
+    ) -> None:
+        self.results.append({
+            “task”: task,
+            “status”: status,
+            “message”: message,
+            “timestamp”: timestamp(),
+        })
+
+    def save_report(
+        self,
+        status: str,
+        package: dict[str, Any] | None = None,
+        plan: dict[str, Any] | None = None,
+        operations: list[dict[str, Any]] | None = None,
+        inventory: dict[str, Any] | None = None,
+        missing_scripts: list[dict[str, str]] | None = None,
+        validation: dict[str, Any] | None = None,
+    ) -> None:
+        report = {
+            “agent”: “MedOrbits Local Agent”,
+            “agent_version”: VERSION,
+            “project”: “medorbits”,
+            “status”: status,
+            “started_at”: self.started_at,
+            “completed_at”: timestamp(),
+            “repository_root”: str(self.root),
+            “package”: {
+                “name”: package.get(“name”),
+                “version”: package.get(“version”),
+            } if package else None,
+            “plan”: plan,
+            “operations”: [
+                {
+                    key: value
+                    for key, value in operation.items()
+                    if key != “payload”
+                }
+                for operation in (operations or [])
+            ],
+            “inventory”: {
+                “file_count”: inventory.get(“file_count”, 0),
+                “extensions”: inventory.get(“extensions”, {}),
+                “limit_reached”: inventory.get(
+                    “limit_reached”,
+                    False,
+                ),
+            } if inventory else None,
+            “missing_package_script_targets”: missing_scripts or [],
+            “validation”: validation,
+            “task_results”: self.results,
+            “errors”: self.errors,
+            “warnings”: self.warnings,
+        }
+
+        report_path = safe_target(
+            self.root,
+            f”{REPORT_DIRECTORY}/start-report.json”,
+        )
+
+        log_path = safe_target(
+            self.root,
+            f”{LOG_DIRECTORY}/start.log.jsonl”,
+        )
+
+        write_json_atomic(report_path, report)
+        append_jsonl(log_path, self.results)
+
+    def start(
+        self,
+        apply: bool = False,
+        force: bool = False,
+        allow_delete: bool = False,
+    ) -> int:
+        print(“=“ * 72)
+        print(f”MEDORBITS LOCAL AGENT {VERSION}”)
+        print(“=“ * 72)
+        print(f”Repository: {self.root}”)
+        print(f”Mode: {‘APPLY’ if apply else ‘DRY RUN’}”)
+        print(f”Force replacement: {force}”)
+        print(f”Deletion authorized: {allow_delete}”)
+        print()
+
+        package = None
+        plan = None
+        operations: list[dict[str, Any]] = []
+        inventory_data = None
+        missing_scripts: list[dict[str, str]] = []
+        validation = None
+
+        try:
+            package = validate_package(self.root)
+
+            self.record(
+                “package-validation”,
+                “success”,
+                f”Validated MedOrbits {package[‘version’]}.”,
+            )
+
+            print(
+                f”OK       package.json ({package[‘version’]})”
+            )
+
+            workflow = load_workflow(self.root)
+            workflow_tasks = validate_workflow(workflow)
+            ordered_tasks = order_workflow_tasks(workflow_tasks)
+
+            self.record(
+                “workflow-validation”,
+                “success”,
+                f”{len(ordered_tasks)} workflow tasks validated.”,
+            )
+
+            print(
+                f”OK       {WORKFLOW_FILE} “
+                f”({len(ordered_tasks)} tasks)”
+            )
+
+            plan = load_plan(self.root)
+
+            total_plan_items = sum(
+                len(plan[field])
+                for field in (
+                    “pages”,
+                    “python_modules”,
+                    “javascript_modules”,
+                    “delete_files”,
+                )
+            )
+
+            self.record(
+                “plan-validation”,
+                “success”,
+                f”{total_plan_items} plan entries validated.”,
+            )
+
+            print(
+                f”OK       {PLAN_FILE} “
+                f”({total_plan_items} entries)”
+            )
+
+            inventory_data = build_inventory(self.root)
+
+            self.record(
+                “repository-inventory”,
+                “success”,
+                f”{inventory_data[‘file_count’]} files inspected.”,
+            )
+
+            print(
+                f”OK       Repository inventory: “
+                f”{inventory_data[‘file_count’]} files”
+            )
+
+            missing_scripts = inspect_package_scripts(
+                self.root,
+                package,
+            )
+
+            if missing_scripts:
+                self.warnings.extend(
+                    f”Missing target for npm script “
+                    f”{item[‘script’]}: {item[‘target’]}”
+                    for item in missing_scripts
+                )
+
+                print(
+                    f”WARN     {len(missing_scripts)} “
+                    “package script target(s) are missing.”
+                )
+
+            validation = validate_repository(self.root)
+
+            for error in validation[“errors”]:
+                self.errors.append(error)
+
+            for warning in validation[“warnings”]:
+                self.warnings.append(warning)
+
+            self.record(
+                “repository-validation”,
+                “success” if validation[“valid”] else “failed”,
+                (
+                    “JSON and Python syntax validation completed.”
+                    if validation[“valid”]
+                    else “Repository validation found errors.”
+                ),
+            )
+
+            if not validation[“valid”]:
+                raise AgentError(
+                    “Repository validation failed. Review the report.”
+                )
+
+            operations = build_operations(
+                self.root,
+                plan,
+                force=force,
+                allow_delete=allow_delete,
+            )
+
+            print_plan(operations)
+
+            if not apply:
+                self.record(
+                    “automation-plan”,
+                    “success”,
+                    “Dry-run completed. No project files changed.”,
+                )
+
+                status = “planned”
+
+            else:
+                results, has_errors = apply_operations(
+                    self.root,
+                    operations,
+                )
+
+                for result in results:
+                    self.results.append({
+                        “task”: result[“path”],
+                        “status”: result[“status”],
+                        “message”: result[“message”],
+                        “timestamp”: timestamp(),
+                        “action”: result[“action”],
+                        “backup”: result.get(“backup”),
+                    })
+
+                if has_errors:
+                    self.errors.append(
+                        “One or more automation operations failed.”
+                    )
+
+                self.record(
+                    “automation-apply”,
+                    “failed” if has_errors else “success”,
+                    “Automation operations finished.”,
+                )
+
+                status = (
+                    “completed_with_errors”
+                    if has_errors
+                    else “completed”
+                )
+
+            self.save_report(
+                status=status,
+                package=package,
+                plan=plan,
+                operations=operations,
+                inventory=inventory_data,
+                missing_scripts=missing_scripts,
+                validation=validation,
+            )
+
+            print()
+            print(“=“ * 72)
+            print(f”STATUS: {status.upper()}”)
+            print(
+                “REPORT: “
+                f”{REPORT_DIRECTORY}/start-report.json”
+            )
+            print(
+                “LOG:    “
+                f”{LOG_DIRECTORY}/start.log.jsonl”
+            )
+            print(“=“ * 72)
+
+            return 1 if status == “completed_with_errors” else 0
+
+        except Exception as exc:
+            self.errors.append(str(exc))
+
+            self.record(
+                “startup”,
+                “failed”,
+                str(exc),
+            )
+
+            try:
+                self.save_report(
+                    status=“failed”,
+                    package=package,
+                    plan=plan,
+                    operations=operations,
+                    inventory=inventory_data,
+                    missing_scripts=missing_scripts,
+                    validation=validation,
+                )
+            except Exception as report_exc:
+                print_error(
+                    f”Could not save failure report: {report_exc}”
+                )
+
+            print_error(str(exc))
+            return 1
+
+
+# =============================================================================
+# STATUS AND INVENTORY COMMANDS
+# =============================================================================
+
+def command_status(root: Path) -> int:
     print(f”MedOrbits Local Agent {VERSION}”)
     print(f”Repository: {root}”)
+    print(f”Python: {sys.version.split()[0]}”)
+    print(f”PyYAML: {‘available’ if yaml else ‘missing’}”)
 
     for relative in (
         “package.json”,
-        “server.js”,
         “manifest.json”,
+        “scripts/autobot-plan.json”,
         “local-agent/agent.py”,
         “local-agent/workflows/start.yml”,
-        “local-agent/config”,
-        “local-agent/core”,
-        “local-agent/services”,
-        “local-agent/tests”,
+        “pages”,
+        “src/modules”,
     ):
         path = root / relative
 
         print(
-            f”{‘FOUND’ if path.exists() else ‘MISSING’}  {relative}”
+            f”{‘FOUND’ if path.exists() else ‘MISSING’:8} {relative}”
         )
 
-    print(f”Python: {sys.version.split()[0]}”)
-    print(f”PyYAML: {‘available’ if yaml else ‘not installed’}”)
-
     return 0
 
 
-def inventory(root: Path) -> int:
-    result = collect_inventory(root)
+def command_inventory(root: Path) -> int:
+    inventory = build_inventory(root)
 
-    for relative in result[“files”]:
+    for relative in inventory[“files”]:
         print(relative)
 
-    print(f”\n{result[‘file_count’]} file(s) listed.”)
+    print(
+        f”\n{inventory[‘file_count’]} file(s) listed.”
+    )
 
-    if result[“limit_reached”]:
-        print(“WARNING: Inventory limit reached.”)
+    if inventory[“limit_reached”]:
+        print(
+            “WARNING: Inventory limit reached; listing may be incomplete.”
+        )
 
     return 0
+
+
+def command_validate(root: Path) -> int:
+    package = validate_package(root)
+    plan = load_plan(root)
+    workflow = load_workflow(root)
+    tasks = validate_workflow(workflow)
+    ordered = order_workflow_tasks(tasks)
+    result = validate_repository(root)
+
+    print(f”Package: {package[‘name’]} {package[‘version’]}”)
+    print(f”Plan entries: {sum(len(plan[key]) for key in (‘pages’, ‘python_modules’, ‘javascript_modules’, ‘delete_files’))}”)
+    print(f”Workflow tasks: {len(ordered)}”)
+    print(f”Repository valid: {result[‘valid’]}”)
+
+    for error in result[“errors”]:
+        print_error(error)
+
+    for warning in result[“warnings”]:
+        print(f”WARN: {warning}”)
+
+    return 0 if result[“valid”] else 1
 
 
 # =============================================================================
-# COMMAND LINE
+# CLI
 # =============================================================================
 
 def build_parser() -> argparse.ArgumentParser:
@@ -1158,7 +1817,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         “—root”,
         default=“.”,
-        help=“Repository root directory.”,
+        help=“MedOrbits repository root.”,
     )
 
     parser.add_argument(
@@ -1167,40 +1826,61 @@ def build_parser() -> argparse.ArgumentParser:
         version=f”MedOrbits Local Agent {VERSION}”,
     )
 
-    commands = parser.add_subparsers(
-        dest=“cmd”,
+    subparsers = parser.add_subparsers(
+        dest=“command”,
         required=True,
     )
 
-    commands.add_parser(“start”, help=“Load and execute start.yml.”)
-    commands.add_parser(“status”, help=“Show agent and repository status.”)
-    commands.add_parser(“validate”, help=“Validate JSON and Python files.”)
-    commands.add_parser(“inventory”, help=“List repository files.”)
-
-    plan = commands.add_parser(“plan”, help=“Preview file generation.”)
-    plan.add_argument(“—spec”, required=True)
-
-    create = commands.add_parser(“create”, help=“Generate files.”)
-    create.add_argument(“—spec”, required=True)
-    create.add_argument(“—dry-run”, action=“store_true”)
-    create.add_argument(“—force”, action=“store_true”)
-
-    scaffold = commands.add_parser(
-        “scaffold”,
-        help=“Generate scaffold files.”,
+    start = subparsers.add_parser(
+        “start”,
+        help=“Load and execute the MedOrbits startup workflow.”,
     )
-    scaffold.add_argument(“—spec”, required=True)
-    scaffold.add_argument(“—apply”, action=“store_true”)
-    scaffold.add_argument(“—force”, action=“store_true”)
+
+    start.add_argument(
+        “—apply”,
+        action=“store_true”,
+        help=“Apply approved file-generation operations.”,
+    )
+
+    start.add_argument(
+        “—force”,
+        action=“store_true”,
+        help=“Back up and replace existing generated files.”,
+    )
+
+    start.add_argument(
+        “—allow-delete”,
+        action=“store_true”,
+        help=“Authorize deletion of exact files in delete_files.”,
+    )
+
+    subparsers.add_parser(
+        “plan”,
+        help=“Preview the automation plan without changing files.”,
+    )
+
+    subparsers.add_parser(
+        “status”,
+        help=“Show agent and project status.”,
+    )
+
+    subparsers.add_parser(
+        “validate”,
+        help=“Validate package, workflow, plan and repository.”,
+    )
+
+    subparsers.add_parser(
+        “inventory”,
+        help=“List repository files.”,
+    )
 
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     if sys.version_info < MIN_PYTHON:
-        print(
-            “ERROR: Python 3.12 or newer is required.”,
-            file=sys.stderr,
+        print_error(
+            “Python 3.12 or newer is required.”
         )
         return 2
 
@@ -1210,49 +1890,58 @@ def main(argv: list[str] | None = None) -> int:
     try:
         root = safe_root(args.root)
 
-        if args.cmd == “start”:
-            return LocalAgent(root).execute()
+        if args.command == “status”:
+            return command_status(root)
 
-        if args.cmd == “status”:
-            return status(root)
+        if args.command == “inventory”:
+            return command_inventory(root)
 
-        if args.cmd == “validate”:
-            return validate(root)
+        if args.command == “validate”:
+            return command_validate(root)
 
-        if args.cmd == “inventory”:
-            return inventory(root)
+        if args.command == “plan”:
+            package = validate_package(root)
+            workflow = load_workflow(root)
+            tasks = order_workflow_tasks(
+                validate_workflow(workflow)
+            )
+            plan = load_plan(root)
 
-        specfile = Path(args.spec).expanduser().resolve(strict=True)
-        ensure_regular_file(specfile)
-
-        if args.cmd == “plan”:
-            return generate(
+            operations = build_operations(
                 root,
-                specfile,
-                apply=False,
+                plan,
                 force=False,
+                allow_delete=False,
             )
 
-        if args.cmd == “create”:
-            return generate(
-                root,
-                specfile,
-                apply=not args.dry_run,
-                force=args.force,
+            print(f”MedOrbits {package[‘version’]}”)
+            print(f”Workflow tasks: {len(tasks)}”)
+            print_plan(operations)
+
+            print(
+                “\nDry-run only. No files were changed.”
             )
 
-        if args.cmd == “scaffold”:
-            return generate(
-                root,
-                specfile,
+            return 0
+
+        if args.command == “start”:
+            agent = MedOrbitsAgent(root)
+
+            return agent.start(
                 apply=args.apply,
                 force=args.force,
+                allow_delete=args.allow_delete,
             )
 
         parser.error(“Unsupported command.”)
 
-    except (AgentError, OSError, ValueError, RuntimeError) as exc:
-        print(f”ERROR: {exc}”, file=sys.stderr)
+    except (
+        AgentError,
+        OSError,
+        ValueError,
+        RuntimeError,
+    ) as exc:
+        print_error(str(exc))
         return 2
 
     return 2

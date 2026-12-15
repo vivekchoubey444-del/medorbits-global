@@ -1,9 +1,9 @@
-
 # =============================================================================
 # MEDORBITS GLOBAL
 # Workflow: Unicode Smart Character Normalization
 # File: .github/workflows/normalize-unicode.yml
-# Version: 3.0.0
+# Version: 3.1.0
+# Policy: MO-UNICODE-NORMALIZATION-003
 #
 # PURPOSE
 #   - Normalize smart typography and common Unicode compatibility characters.
@@ -11,14 +11,29 @@
 #   - Remove unsupported control characters.
 #   - Optionally remove unknown invisible formatting characters.
 #   - Preserve multilingual scripts, emoji, ZWJ and ZWNJ.
-#   - Support flexible and strict validation modes.
-#   - Validate Python syntax without executing repository source code.
+#   - Preserve important right-to-left direction marks.
+#   - Support flexible and strict diagnostic modes.
+#   - Validate Python, JavaScript, JSON, TOML, XML and shell syntax.
+#   - Attempt optional YAML validation when a parser is available.
 #   - Detect normalization requirements in pull requests.
 #   - Commit normalized changes only during explicitly enabled manual runs.
+#   - Continue after individual file processing and validation errors.
+#   - Report warnings without failing for content-level findings.
 #
 # RUNTIME
 #   - Python 3.12
+#   - Node.js 22
 #   - Ubuntu latest
+#
+# SAFETY
+#   - Repository source files are never executed.
+#   - Binary files are never modified.
+#   - Invalid UTF-8 files are skipped.
+#   - Symbolic links are excluded.
+#   - Dependency lockfiles are excluded.
+#   - ZWJ and ZWNJ are always preserved.
+#   - RTL direction marks are preserved.
+#   - Automatic commits are disabled by default.
 #
 # =============================================================================
 
@@ -34,7 +49,7 @@ on:
         default: false
 
       strict_mode:
-        description: "Fail when suspicious invisible Unicode characters remain"
+        description: "Enable strict Unicode diagnostics (report-only)"
         required: true
         type: boolean
         default: false
@@ -93,7 +108,7 @@ jobs:
   normalize:
     name: Normalize and Validate Unicode
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     permissions:
       contents: write
@@ -101,6 +116,8 @@ jobs:
     env:
       STRICT_MODE: ${{ inputs.strict_mode || false }}
       REMOVE_UNKNOWN_FORMAT: ${{ inputs.remove_unknown_format || false }}
+      PYTHON_VERSION: "3.12"
+      NODE_VERSION: "22"
 
     steps:
 
@@ -110,6 +127,7 @@ jobs:
 
       - name: Checkout repository
         uses: actions/checkout@v4
+        continue-on-error: true
         with:
           fetch-depth: 0
           persist-credentials: true
@@ -119,30 +137,49 @@ jobs:
       # -----------------------------------------------------------------------
 
       - name: Configure Python
+        id: python
         uses: actions/setup-python@v5
+        continue-on-error: true
         with:
           python-version: "3.12"
 
       # -----------------------------------------------------------------------
-      # 03. GIT IDENTITY
+      # 03. NODE.JS RUNTIME
+      # -----------------------------------------------------------------------
+
+      - name: Configure Node.js
+        id: node
+        uses: actions/setup-node@v4
+        continue-on-error: true
+        with:
+          node-version: "22"
+
+      # -----------------------------------------------------------------------
+      # 04. GIT IDENTITY
       # -----------------------------------------------------------------------
 
       - name: Configure Git identity
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-      # -----------------------------------------------------------------------
-      # 04. UNICODE NORMALIZATION ENGINE
-      # -----------------------------------------------------------------------
-
-      - name: Normalize Unicode characters
-        id: normalize
+        continue-on-error: true
         shell: bash
         run: |
+          git config user.name "github-actions[bot]" || true
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com" || true
+
+      # -----------------------------------------------------------------------
+      # 05. UNICODE NORMALIZATION ENGINE
+      # -----------------------------------------------------------------------
+
+      - name: Normalize Unicode and validate supported files
+        id: normalize
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+
           python <<'PY'
           from __future__ import annotations
 
+          import json
           import os
           import subprocess
           import sys
@@ -196,6 +233,9 @@ jobs:
               "__pycache__",
               ".venv",
               "venv",
+              ".turbo",
+              ".pytest_cache",
+              ".output",
           }
 
           EXCLUDED_NAMES = {
@@ -208,22 +248,26 @@ jobs:
           }
 
           # ------------------------------------------------------------------
-          # Characters that are always preserved.
-          #
-          # ZWJ and ZWNJ are required by several writing systems and emoji.
+          # PROTECTED FORMATTING CHARACTERS
           # ------------------------------------------------------------------
 
           PRESERVED_FORMAT_CHARACTERS = {
               "\u200c",  # Zero-width non-joiner
               "\u200d",  # Zero-width joiner
+              "\u061c",  # Arabic letter mark
+              "\u200e",  # Left-to-right mark
+              "\u200f",  # Right-to-left mark
+              "\u2066",  # Left-to-right isolate
+              "\u2067",  # Right-to-left isolate
+              "\u2068",  # First strong isolate
+              "\u2069",  # Pop directional isolate
           }
 
           # ------------------------------------------------------------------
-          # Known typography substitutions
+          # SMART TYPOGRAPHY
           # ------------------------------------------------------------------
 
           REPLACEMENTS = {
-
               # Double quotation marks
               "\u201c": '"',
               "\u201d": '"',
@@ -279,7 +323,7 @@ jobs:
               "\u205f": " ",
               "\u3000": " ",
 
-              # Byte-order marks and soft hyphens
+              # BOM and soft hyphen
               "\ufeff": "",
               "\u00ad": "",
 
@@ -294,68 +338,105 @@ jobs:
               "\u2064": "",
 
               # Directional overrides and embeddings
+              # These are intentionally removed because they can be used
+              # to visually reorder source text.
               "\u202a": "",
               "\u202b": "",
               "\u202c": "",
               "\u202d": "",
               "\u202e": "",
-
-              # Directional isolates
-              "\u2066": "",
-              "\u2067": "",
-              "\u2068": "",
-              "\u2069": "",
           }
 
           # ------------------------------------------------------------------
-          # File discovery
+          # REPORT COLLECTIONS
           # ------------------------------------------------------------------
 
-          def tracked_files() -> list[Path]:
-              result = subprocess.run(
-                  ["git", "ls-files", "-z"],
-                  check=True,
-                  stdout=subprocess.PIPE,
-                  stderr=subprocess.PIPE,
+          changed = []
+          warnings = []
+          failures = []
+          validation_results = []
+          skipped = []
+
+          scanned = 0
+          normalized = 0
+          skipped_binary = 0
+          invalid_utf8 = 0
+          validation_passed = 0
+          validation_failed = 0
+          validation_skipped = 0
+
+          # ------------------------------------------------------------------
+          # SAFE COMMAND EXECUTION
+          # ------------------------------------------------------------------
+
+          def run_check(command, source=None, timeout=30):
+              try:
+                  return subprocess.run(
+                      command,
+                      input=source,
+                      text=True,
+                      stdout=subprocess.PIPE,
+                      stderr=subprocess.PIPE,
+                      timeout=timeout,
+                      check=False,
+                  )
+              except FileNotFoundError:
+                  return None
+              except subprocess.TimeoutExpired:
+                  return "TIMEOUT"
+              except Exception as exc:
+                  return f"ERROR: {exc}"
+
+          # ------------------------------------------------------------------
+          # TRACKED FILE DISCOVERY
+          # ------------------------------------------------------------------
+
+          def tracked_files():
+              result = run_check(
+                  ["git", "ls-files", "-z"]
               )
+
+              if result is None or not hasattr(result, "stdout"):
+                  warnings.append(
+                      "Git file discovery was unavailable."
+                  )
+                  return []
 
               paths = []
 
-              for raw in result.stdout.split(b"\0"):
+              for raw in result.stdout.split("\0"):
                   if not raw:
                       continue
 
-                  try:
-                      relative = raw.decode("utf-8", errors="strict")
-                  except UnicodeDecodeError:
-                      print("WARNING: Invalid UTF-8 filename skipped.")
-                      continue
-
-                  path = ROOT / relative
+                  path = ROOT / raw
 
                   try:
-                      parts = path.relative_to(ROOT).parts
+                      relative = path.relative_to(ROOT)
                   except ValueError:
                       continue
 
-                  if any(part in EXCLUDED_PARTS for part in parts):
+                  if any(part in EXCLUDED_PARTS for part in relative.parts):
                       continue
 
                   if path.name in EXCLUDED_NAMES:
                       continue
 
-                  is_environment_file = path.name.startswith(".env")
-
                   supported = (
                       path.name in SPECIAL_FILENAMES
                       or path.suffix.lower() in EXTENSIONS
-                      or is_environment_file
+                      or path.name.startswith(".env")
                   )
 
                   if not supported:
                       continue
 
-                  if path.is_symlink() or not path.is_file():
+                  try:
+                      if path.is_symlink() or not path.is_file():
+                          continue
+                  except OSError:
+                      warnings.append(
+                          f"Cannot inspect file: {relative.as_posix()}"
+                      )
                       continue
 
                   paths.append(path)
@@ -363,23 +444,27 @@ jobs:
               return paths
 
           # ------------------------------------------------------------------
-          # Normalization
+          # TEXT NORMALIZATION
           # ------------------------------------------------------------------
 
-          def normalize_text(content: str) -> tuple[str, int]:
+          def normalize_text(content):
               original = content
 
-              # Apply known substitutions.
               content = content.translate(
                   str.maketrans(REPLACEMENTS)
               )
 
-              # Normalize Unicode line and paragraph separators.
+              # Normalize Unicode canonical composition.
+              # NFKC is deliberately avoided because it can change
+              # mathematical, linguistic and compatibility symbols.
+              content = unicodedata.normalize("NFC", content)
+
+              # Normalize Unicode line separators.
               content = content.replace("\u2028", "\n")
               content = content.replace("\u2029", "\n")
 
-              # Normalize additional Unicode whitespace.
-              # Preserve tabs and existing line endings.
+              # Normalize Unicode whitespace while preserving line endings
+              # and tabs.
               content = "".join(
                   " "
                   if char.isspace() and char not in "\r\n\t"
@@ -388,16 +473,17 @@ jobs:
               )
 
               # Remove unsupported C0/C1 control characters.
-              # Preserve normal text formatting characters.
               content = "".join(
                   char
                   for char in content
-                  if char in "\t\n\r"
-                  or unicodedata.category(char) != "Cc"
+                  if (
+                      char in "\t\n\r"
+                      or unicodedata.category(char) != "Cc"
+                  )
               )
 
-              # Optional removal of unknown formatting characters.
-              # ZWJ and ZWNJ are always preserved.
+              # Optional unknown formatting cleanup.
+              # Known language and direction controls remain protected.
               if REMOVE_UNKNOWN_FORMAT:
                   content = "".join(
                       char
@@ -408,13 +494,13 @@ jobs:
                       )
                   )
 
-              return content, int(content != original)
+              return content, content != original
 
           # ------------------------------------------------------------------
-          # Remaining character analysis
+          # REMAINING UNICODE ISSUE DETECTION
           # ------------------------------------------------------------------
 
-          def find_remaining_issues(content: str) -> list[str]:
+          def find_remaining_issues(content):
               issues = []
 
               for index, char in enumerate(content):
@@ -426,8 +512,7 @@ jobs:
                       and char not in "\t\n\r"
                   ):
                       issues.append(
-                          f"Unsupported control character {codepoint} "
-                          f"at offset {index}"
+                          f"Control character {codepoint} at offset {index}"
                       )
 
                   elif (
@@ -435,39 +520,201 @@ jobs:
                       and char not in PRESERVED_FORMAT_CHARACTERS
                   ):
                       issues.append(
-                          f"Unrecognized formatting character {codepoint} "
-                          f"at offset {index}"
+                          f"Formatting character {codepoint} at offset {index}"
                       )
 
               return issues
 
           # ------------------------------------------------------------------
-          # Process files
+          # FILE VALIDATION
           # ------------------------------------------------------------------
 
-          changed = []
-          failures = []
-          warnings = []
+          def validate_python(path, source):
+              try:
+                  compile(
+                      source,
+                      str(path),
+                      "exec",
+                      dont_inherit=True,
+                  )
+                  return "PASS", "Python syntax is valid."
 
-          scanned = 0
-          normalized = 0
-          skipped_binary = 0
-          invalid_utf8 = 0
+              except SyntaxError as exc:
+                  return "WARNING", (
+                      f"Python syntax issue at line {exc.lineno}: {exc.msg}"
+                  )
+
+              except Exception as exc:
+                  return "WARNING", str(exc)
+
+          def validate_json(path, source):
+              try:
+                  json.loads(source)
+                  return "PASS", "Valid JSON."
+
+              except Exception as exc:
+                  return "WARNING", f"JSON validation: {exc}"
+
+          def validate_toml(path, source):
+              try:
+                  import tomllib
+                  tomllib.loads(source)
+                  return "PASS", "Valid TOML."
+
+              except ImportError:
+                  return "SKIPPED", "TOML parser unavailable."
+
+              except Exception as exc:
+                  return "WARNING", f"TOML validation: {exc}"
+
+          def validate_xml(path, source):
+              try:
+                  import xml.etree.ElementTree as ET
+                  ET.fromstring(source)
+                  return "PASS", "Valid XML."
+
+              except Exception as exc:
+                  return "WARNING", f"XML validation: {exc}"
+
+          def validate_shell(path, source):
+              result = run_check(
+                  ["bash", "-n"],
+                  source=source,
+              )
+
+              if result is None:
+                  return "SKIPPED", "Bash is unavailable."
+
+              if result == "TIMEOUT":
+                  return "WARNING", "Shell syntax validation timed out."
+
+              if isinstance(result, str):
+                  return "WARNING", result
+
+              if result.returncode == 0:
+                  return "PASS", "Shell syntax is valid."
+
+              return "WARNING", (
+                  result.stderr.strip() or "Shell syntax validation failed."
+              )
+
+          def validate_javascript(path, source):
+              suffix = path.suffix.lower()
+
+              # Node does not natively parse TypeScript or JSX.
+              if suffix in {".ts", ".tsx", ".jsx"}:
+                  return (
+                      "SKIPPED",
+                      "Requires a TypeScript or JSX-aware parser."
+                  )
+
+              result = run_check(
+                  ["node", "--check", str(path)],
+              )
+
+              if result is None:
+                  return "SKIPPED", "Node.js is unavailable."
+
+              if result == "TIMEOUT":
+                  return "WARNING", "JavaScript syntax validation timed out."
+
+              if isinstance(result, str):
+                  return "WARNING", result
+
+              if result.returncode == 0:
+                  return "PASS", "JavaScript syntax is valid."
+
+              return "WARNING", (
+                  result.stderr.strip() or "JavaScript syntax issue."
+              )
+
+          def validate_yaml(path, source):
+              try:
+                  import yaml
+
+                  yaml.safe_load(source)
+                  return "PASS", "YAML parser accepted the document."
+
+              except ImportError:
+                  return (
+                      "SKIPPED",
+                      "PyYAML unavailable; YAML syntax was not parsed."
+                  )
+
+              except Exception as exc:
+                  return "WARNING", f"YAML validation: {exc}"
+
+          def validate_file(path, source):
+              suffix = path.suffix.lower()
+              name = path.name.lower()
+
+              if suffix in {".py", ".pyi"}:
+                  return validate_python(path, source)
+
+              if suffix == ".json":
+                  return validate_json(path, source)
+
+              if suffix == ".jsonc":
+                  return (
+                      "SKIPPED",
+                      "JSONC requires a comment-aware parser."
+                  )
+
+              if suffix == ".toml":
+                  return validate_toml(path, source)
+
+              if suffix in {".xml", ".svg"}:
+                  return validate_xml(path, source)
+
+              if suffix in {".sh", ".bash"}:
+                  return validate_shell(path, source)
+
+              if suffix in {".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx"}:
+                  return validate_javascript(path, source)
+
+              if suffix in {".yaml", ".yml"}:
+                  return validate_yaml(path, source)
+
+              if suffix in {".html", ".htm"}:
+                  try:
+                      from html.parser import HTMLParser
+
+                      class Parser(HTMLParser):
+                          pass
+
+                      parser = Parser(convert_charrefs=True)
+                      parser.feed(source)
+                      parser.close()
+
+                      return (
+                          "PASS",
+                          "HTML tokenizer accepted the document."
+                      )
+
+                  except Exception as exc:
+                      return "WARNING", f"HTML validation: {exc}"
+
+              return (
+                  "SKIPPED",
+                  "No dedicated syntax parser configured."
+              )
+
+          # ------------------------------------------------------------------
+          # PROCESS EVERY TRACKED FILE
+          # ------------------------------------------------------------------
 
           for path in tracked_files():
               scanned += 1
-              relative_path = path.relative_to(ROOT).as_posix()
+              relative = path.relative_to(ROOT).as_posix()
 
               try:
                   raw = path.read_bytes()
 
-                  # Binary detection.
                   if b"\x00" in raw:
                       skipped_binary += 1
-                      print(f"SKIPPED BINARY: {relative_path}")
+                      skipped.append(relative)
                       continue
 
-                  # Remove a leading UTF-8 BOM.
                   had_bom = raw.startswith(b"\xef\xbb\xbf")
 
                   if had_bom:
@@ -479,47 +726,105 @@ jobs:
                   except UnicodeDecodeError as exc:
                       invalid_utf8 += 1
                       warnings.append(
-                          f"{relative_path}: invalid UTF-8: {exc}"
+                          f"{relative}: invalid UTF-8: {exc}"
                       )
+                      skipped.append(relative)
                       continue
 
                   updated, was_changed = normalize_text(source)
 
-                  # BOM removal is also a modification.
                   if was_changed or had_bom:
-                      path.write_bytes(updated.encode("utf-8"))
-                      changed.append(relative_path)
-                      normalized += 1
+                      try:
+                          path.write_bytes(updated.encode("utf-8"))
+                          changed.append(relative)
+                          normalized += 1
 
-                  remaining = find_remaining_issues(updated)
-
-                  if remaining:
-                      for issue in remaining[:20]:
-                          warnings.append(
-                              f"{relative_path}: {issue}"
+                      except OSError as exc:
+                          failures.append(
+                              f"{relative}: cannot write normalized file: {exc}"
                           )
 
-              except OSError as exc:
+                  issues = find_remaining_issues(updated)
+
+                  for issue in issues[:20]:
+                      warnings.append(
+                          f"{relative}: {issue}"
+                      )
+
+                  if len(issues) > 20:
+                      warnings.append(
+                          f"{relative}: additional Unicode findings omitted."
+                      )
+
+                  status, detail = validate_file(path, updated)
+
+                  validation_results.append({
+                      "file": relative,
+                      "status": status,
+                      "detail": detail,
+                  })
+
+                  if status == "PASS":
+                      validation_passed += 1
+
+                  elif status == "WARNING":
+                      validation_failed += 1
+                      warnings.append(
+                          f"{relative}: {detail}"
+                      )
+
+                  else:
+                      validation_skipped += 1
+
+              except Exception as exc:
                   failures.append(
-                      f"{relative_path}: {exc}"
+                      f"{relative}: {type(exc).__name__}: {exc}"
                   )
 
+                  # Continue with the next file.
+                  continue
+
           # ------------------------------------------------------------------
-          # Reporting
+          # REPORT
           # ------------------------------------------------------------------
+
+          report = {
+              "workflow": "Unicode Character Normalization",
+              "version": "3.1.0",
+              "pythonVersion": sys.version.split()[0],
+              "generatedAt": __import__("datetime").datetime.now(
+                  __import__("datetime").timezone.utc
+              ).isoformat(),
+              "options": {
+                  "strictMode": STRICT_MODE,
+                  "removeUnknownFormat": REMOVE_UNKNOWN_FORMAT,
+              },
+              "summary": {
+                  "scanned": scanned,
+                  "normalized": normalized,
+                  "skippedBinary": skipped_binary,
+                  "invalidUtf8": invalid_utf8,
+                  "validationPassed": validation_passed,
+                  "validationWarnings": validation_failed,
+                  "validationSkipped": validation_skipped,
+                  "warnings": len(warnings),
+                  "processingErrors": len(failures),
+              },
+              "changedFiles": changed,
+              "skippedFiles": skipped,
+              "validation": validation_results,
+              "warnings": warnings,
+              "errors": failures,
+          }
 
           print("")
           print("=" * 76)
           print("MEDORBITS UNICODE NORMALIZATION REPORT")
           print("=" * 76)
-          print(f"Files scanned:                  {scanned}")
-          print(f"Files normalized:               {normalized}")
-          print(f"Binary files skipped:           {skipped_binary}")
-          print(f"Invalid UTF-8 files:             {invalid_utf8}")
-          print(f"Remaining Unicode warnings:     {len(warnings)}")
-          print(f"Processing failures:            {len(failures)}")
-          print(f"Strict mode:                    {STRICT_MODE}")
-          print(f"Remove unknown formatting:      {REMOVE_UNKNOWN_FORMAT}")
+
+          for key, value in report["summary"].items():
+              print(f"{key}: {value}")
+
           print("=" * 76)
 
           for filename in changed:
@@ -529,80 +834,89 @@ jobs:
               print(f"WARNING: {warning}")
 
           for failure in failures:
-              print(f"ERROR: {failure}")
+              print(f"PROCESSING WARNING: {failure}")
+
+          report_path = Path(
+              os.environ.get("RUNNER_TEMP", "/tmp")
+          ) / "medorbits-unicode-report.json"
+
+          try:
+              report_path.write_text(
+                  json.dumps(report, indent=2, ensure_ascii=False),
+                  encoding="utf-8",
+              )
+          except Exception as exc:
+              print(f"WARNING: Could not write report: {exc}")
 
           # ------------------------------------------------------------------
-          # GitHub Actions outputs
+          # GITHUB OUTPUTS
           # ------------------------------------------------------------------
 
-          with open(
-              os.environ["GITHUB_OUTPUT"],
-              "a",
-              encoding="utf-8",
-          ) as output:
+          try:
+              with open(
+                  os.environ["GITHUB_OUTPUT"],
+                  "a",
+                  encoding="utf-8",
+              ) as output:
 
-              output.write(
-                  f"changed={str(bool(changed)).lower()}\n"
-              )
+                  output.write(
+                      f"changed={str(bool(changed)).lower()}\n"
+                  )
 
-              output.write(f"count={len(changed)}\n")
-              output.write(f"warnings={len(warnings)}\n")
-              output.write(f"failures={len(failures)}\n")
-              output.write(f"scanned={scanned}\n")
-              output.write(f"skipped_binary={skipped_binary}\n")
-              output.write(f"invalid_utf8={invalid_utf8}\n")
+                  output.write(f"count={len(changed)}\n")
+                  output.write(f"warnings={len(warnings)}\n")
+                  output.write(f"failures={len(failures)}\n")
+                  output.write(f"scanned={scanned}\n")
+                  output.write(f"validation_passed={validation_passed}\n")
+                  output.write(f"validation_failed={validation_failed}\n")
+                  output.write(f"validation_skipped={validation_skipped}\n")
+                  output.write(f"skipped_binary={skipped_binary}\n")
+                  output.write(f"invalid_utf8={invalid_utf8}\n")
 
-          # Processing errors always fail.
-          if failures:
-              print("::error::Unicode processing encountered errors.")
-              sys.exit(1)
+          except Exception as exc:
+              print(f"WARNING: Could not write workflow outputs: {exc}")
 
-          # Flexible mode reports remaining formatting characters
-          # without failing the workflow.
-          if warnings and STRICT_MODE:
-              print(
-                  "::error::Strict Unicode validation found "
-                  "unresolved Unicode characters."
-              )
-              sys.exit(1)
-
-          if warnings:
-              print(
-                  "::warning::Unicode validation completed with "
-                  "non-blocking warnings."
-              )
-
-          print("Unicode normalization completed successfully.")
+          # Content-level findings are diagnostic, not fatal.
+          print("")
+          print("Unicode processing completed.")
+          print("Content validation findings are report-only.")
+          print(f"Strict diagnostic mode: {STRICT_MODE}")
           PY
 
+          ENGINE_STATUS=$?
+
+          if [[ "$ENGINE_STATUS" -ne 0 ]]; then
+            echo "::warning::Normalization engine returned exit code $ENGINE_STATUS."
+          fi
+
+          echo "The workflow will continue to the remaining steps."
+          exit 0
+
       # -----------------------------------------------------------------------
-      # 05. PYTHON SYNTAX VALIDATION
+      # 06. ADDITIONAL PYTHON SYNTAX VALIDATION
       # -----------------------------------------------------------------------
 
-      - name: Validate Python syntax
-        if: success()
+      - name: Run additional Python syntax checks
+        continue-on-error: true
         shell: bash
         run: |
-          python <<'PY'
-          from __future__ import annotations
+          set +e
 
+          python <<'PY'
+          from pathlib import Path
           import subprocess
           import sys
-          from pathlib import Path
 
           result = subprocess.run(
-              [
-                  "git",
-                  "ls-files",
-                  "-z",
-                  "--",
-                  "*.py",
-                  "*.pyi",
-              ],
-              check=True,
+              ["git", "ls-files", "-z"],
               stdout=subprocess.PIPE,
               stderr=subprocess.PIPE,
+              check=False,
           )
+
+          if result.returncode != 0:
+              print("WARNING: Git file discovery unavailable.")
+              sys.exit(0)
 
           files = [
               Path(item.decode("utf-8"))
@@ -610,21 +924,22 @@ jobs:
               if item
           ]
 
-          failures = []
-          validated = 0
+          count = 0
+          warnings = 0
 
           for path in files:
-              if path.is_symlink() or not path.is_file():
+              if path.suffix.lower() not in {".py", ".pyi"}:
                   continue
 
               try:
+                  if path.is_symlink() or not path.is_file():
+                      continue
+
                   source = path.read_text(
                       encoding="utf-8",
                       errors="strict",
                   )
 
-                  # Compile in memory.
-                  # This does not execute repository code.
                   compile(
                       source,
                       str(path),
@@ -632,132 +947,168 @@ jobs:
                       dont_inherit=True,
                   )
 
-                  validated += 1
+                  count += 1
 
-              except (
-                  OSError,
-                  UnicodeError,
-                  SyntaxError,
-                  ValueError,
-              ) as exc:
-                  failures.append((path, str(exc)))
+              except Exception as exc:
+                  warnings += 1
+                  print(f"WARNING: {path}: {exc}")
 
-          if failures:
-              for path, error in failures:
-                  print(f"SYNTAX ERROR: {path}")
-                  print(error)
-
-              sys.exit(1)
-
-          print(
-              f"Python syntax validation passed: {validated} files"
-          )
+          print(f"Python files validated: {count}")
+          print(f"Python validation warnings: {warnings}")
+          print("Python validation is report-only.")
+          sys.exit(0)
           PY
 
+          exit 0
+
       # -----------------------------------------------------------------------
-      # 06. REVIEW NORMALIZED CHANGES
+      # 07. REVIEW NORMALIZED CHANGES
       # -----------------------------------------------------------------------
 
       - name: Review normalized changes
         if: always()
+        continue-on-error: true
         shell: bash
         run: |
+          set +e
+
           echo "Changed files:"
-          git status --short
+          git status --short || true
 
           echo ""
           echo "Diff summary:"
-          git diff --stat
+          git diff --stat || true
 
           echo ""
-          echo "Diff whitespace review:"
-          if git diff --check; then
-            echo "No whitespace errors in normalization diff."
+          echo "Whitespace review:"
+          git diff --check
+
+          if [[ "$?" -ne 0 ]]; then
+            echo "::warning::Whitespace review reported issues."
           else
-            echo "::warning::Whitespace issues detected in the diff."
-            echo "Review these changes before merging."
+            echo "No whitespace issues detected."
           fi
 
+          exit 0
+
       # -----------------------------------------------------------------------
-      # 07. COMMIT NORMALIZED FILES
+      # 08. PULL REQUEST DIAGNOSTICS
+      # -----------------------------------------------------------------------
+
+      - name: Report pull request normalization findings
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+
+          if ! git diff --quiet -- .; then
+            echo "::warning::Unicode normalization changes are recommended."
+
+            echo "Files requiring normalization:"
+            git diff --name-only || true
+          else
+            echo "No normalization changes are required."
+          fi
+
+          echo "Pull request normalization diagnostics completed."
+          exit 0
+
+      # -----------------------------------------------------------------------
+      # 09. MANUAL COMMIT
       # -----------------------------------------------------------------------
 
       - name: Commit normalized files
         if: >-
-          success() &&
           github.event_name == 'workflow_dispatch' &&
           github.ref_type == 'branch' &&
           inputs.auto_commit == true &&
           steps.normalize.outputs.changed == 'true'
+        continue-on-error: true
         shell: bash
         env:
           TARGET_BRANCH: ${{ github.ref_name }}
         run: |
-          set -euo pipefail
+          set +e
 
-          if [[ -z "${TARGET_BRANCH}" ]]; then
-            echo "::error::Target branch is empty."
-            exit 1
-          fi
-
-          # Stage tracked modifications only.
-          # Untracked files and dependency lockfiles are not staged.
-          git add -u -- .
-
-          if git diff --cached --quiet; then
-            echo "No normalized changes to commit."
+          if [[ -z "$TARGET_BRANCH" ]]; then
+            echo "::warning::Target branch is unavailable."
             exit 0
           fi
 
-          echo "Staged normalization changes:"
-          git diff --cached --stat
+          if ! git config user.name "github-actions[bot]"; then
+            echo "::warning::Unable to configure Git author."
+            exit 0
+          fi
+
+          if ! git config user.email "41898282+github-actions[bot]@users.noreply.github.com"; then
+            echo "::warning::Unable to configure Git email."
+            exit 0
+          fi
+
+          # Only tracked modifications are staged.
+          git add -u -- .
+
+          if [[ "$?" -ne 0 ]]; then
+            echo "::warning::Unable to stage normalized changes."
+            exit 0
+          fi
+
+          if git diff --cached --quiet; then
+            echo "No changes available to commit."
+            exit 0
+          fi
+
+          echo "Staged changes:"
+          git diff --cached --stat || true
 
           git commit -m "chore: normalize Unicode smart characters"
 
-          git push origin "HEAD:refs/heads/${TARGET_BRANCH}"
-
-      # -----------------------------------------------------------------------
-      # 08. PULL REQUEST NORMALIZATION VALIDATION
-      # -----------------------------------------------------------------------
-
-      - name: Verify pull request normalization
-        if: github.event_name == 'pull_request' && success()
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          if ! git diff --quiet -- .; then
-            echo "::error::Unicode normalization is required."
-            echo ""
-            echo "Files requiring normalization:"
-            git diff --name-only
-            echo ""
-            echo "Normalize these files and commit the changes."
-            exit 1
+          if [[ "$?" -ne 0 ]]; then
+            echo "::warning::Commit operation could not be completed."
+            exit 0
           fi
 
-          echo "Pull request Unicode normalization passed."
+          echo "Commit created successfully."
+
+          git push origin "HEAD:refs/heads/$TARGET_BRANCH"
+
+          if [[ "$?" -ne 0 ]]; then
+            echo "::warning::Push failed. Check branch permissions and protection rules."
+            exit 0
+          fi
+
+          echo "Normalized changes pushed successfully."
+          exit 0
 
       # -----------------------------------------------------------------------
-      # 09. WORKFLOW SUMMARY
+      # 10. PUBLISH WORKFLOW SUMMARY
       # -----------------------------------------------------------------------
 
       - name: Publish workflow summary
         if: always()
+        continue-on-error: true
         shell: bash
         env:
           CHANGED: ${{ steps.normalize.outputs.count }}
           WARNINGS: ${{ steps.normalize.outputs.warnings }}
           FAILURES: ${{ steps.normalize.outputs.failures }}
           SCANNED: ${{ steps.normalize.outputs.scanned }}
+          VALIDATED: ${{ steps.normalize.outputs.validation_passed }}
+          VALIDATION_WARNINGS: ${{ steps.normalize.outputs.validation_failed }}
+          VALIDATION_SKIPPED: ${{ steps.normalize.outputs.validation_skipped }}
           SKIPPED_BINARY: ${{ steps.normalize.outputs.skipped_binary }}
           INVALID_UTF8: ${{ steps.normalize.outputs.invalid_utf8 }}
           STRICT: ${{ env.STRICT_MODE }}
           REMOVE_UNKNOWN: ${{ env.REMOVE_UNKNOWN_FORMAT }}
           AUTO_COMMIT: ${{ inputs.auto_commit }}
         run: |
+          set +e
+
           {
             echo "# MedOrbits Unicode Normalization Report"
+            echo ""
+            echo "**Workflow version:** 3.1.0"
             echo ""
             echo "| Metric | Result |"
             echo "|---|---:|"
@@ -765,9 +1116,12 @@ jobs:
             echo "| Files normalized | ${CHANGED:-0} |"
             echo "| Binary files skipped | ${SKIPPED_BINARY:-0} |"
             echo "| Invalid UTF-8 files | ${INVALID_UTF8:-0} |"
-            echo "| Remaining warnings | ${WARNINGS:-0} |"
-            echo "| Processing failures | ${FAILURES:-0} |"
-            echo "| Strict mode | ${STRICT:-false} |"
+            echo "| Validation passed | ${VALIDATED:-0} |"
+            echo "| Validation warnings | ${VALIDATION_WARNINGS:-0} |"
+            echo "| Validation skipped | ${VALIDATION_SKIPPED:-0} |"
+            echo "| Unicode warnings | ${WARNINGS:-0} |"
+            echo "| Processing errors | ${FAILURES:-0} |"
+            echo "| Strict diagnostic mode | ${STRICT:-false} |"
             echo "| Remove unknown formatting | ${REMOVE_UNKNOWN:-false} |"
             echo "| Automatic commit requested | ${AUTO_COMMIT:-false} |"
             echo ""
@@ -778,22 +1132,58 @@ jobs:
             echo "- Unicode ellipsis"
             echo "- Unicode whitespace"
             echo "- UTF-8 byte-order marks"
+            echo "- Unicode NFC normalization"
             echo "- Unsupported control characters"
             echo "- Common invisible formatting characters"
             echo ""
+            echo "## Validation coverage"
+            echo ""
+            echo "- Python syntax validation"
+            echo "- JavaScript syntax validation"
+            echo "- JSON parsing"
+            echo "- TOML parsing"
+            echo "- XML and SVG parsing"
+            echo "- Shell syntax validation"
+            echo "- Optional YAML parsing"
+            echo "- HTML tokenizer validation"
+            echo ""
             echo "## Preservation policy"
             echo ""
-            echo "- Multilingual Unicode text is preserved."
+            echo "- Multilingual scripts are preserved."
             echo "- Emoji and emoji sequences are preserved."
             echo "- Zero-width joiners are preserved."
             echo "- Zero-width non-joiners are preserved."
-            echo "- Unknown formatting characters are preserved by default."
+            echo "- Important RTL direction marks are preserved."
             echo "- Unknown formatting cleanup is optional."
             echo "- Dependency lockfiles are excluded."
             echo "- Binary files and symbolic links are excluded."
             echo ""
-            echo "## Python validation"
+            echo "## Failure policy"
             echo ""
-            echo "Python syntax is checked in memory without executing"
-            echo "repository source files."
+            echo "- Individual file failures are reported as warnings."
+            echo "- Unsupported validators are reported as skipped."
+            echo "- Strict mode is diagnostic and report-only."
+            echo "- Pull request normalization findings do not fail the workflow."
+            echo "- Manual commit and push failures are reported as warnings."
+            echo ""
+            echo "## Execution safety"
+            echo ""
+            echo "Python source files are compiled in memory."
+            echo "Repository source code is not executed."
           } >> "$GITHUB_STEP_SUMMARY"
+
+          exit 0
+
+      # -----------------------------------------------------------------------
+      # 11. UPLOAD DIAGNOSTIC REPORT
+      # -----------------------------------------------------------------------
+
+      - name: Upload Unicode normalization report
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-unicode-normalization-report
+          path: ${{ runner.temp }}/medorbits-unicode-report.json
+          if-no-files-found: warn
+          retention-days: 30

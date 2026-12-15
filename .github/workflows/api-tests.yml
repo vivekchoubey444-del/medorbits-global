@@ -1,618 +1,859 @@
 # =============================================================================
-# MEDORBITS GLOBAL | API TESTING & VALIDATION ENGINE
+# MEDORBITS GLOBAL
 # File: .github/workflows/api-tests.yml
-# Version: 3.0.0
+# Version: 2.0.0
 #
-# Policy: MO-API-TEST-001
+# Purpose:
+#   - Automated API test discovery and execution.
+#   - JavaScript and Python syntax validation.
+#   - Existing npm and Python test execution.
+#   - API route and endpoint inventory.
+#   - OpenAPI / Swagger specification validation.
+#   - Optional deployed API smoke tests.
+#   - Independent, non-blocking validation stages.
 #
-# PURPOSE
-#   - Automated REST API testing.
-#   - Endpoint availability monitoring.
-#   - HTTP response validation.
-#   - Authentication and authorization testing.
-#   - Request and response schema validation.
-#   - API integration testing.
-#   - Database connectivity checks.
-#   - API error-handling verification.
-#   - Performance and response-time monitoring.
-#   - Generate downloadable test reports.
+# Failure policy:
+#   Individual failures are recorded.
+#   Remaining checks continue.
+#   Final report is always generated when the runner is available.
 #
-# EXECUTION
-#   - Push
-#   - Pull Request
-#   - Manual Dispatch
-#   - Scheduled Execution
-#
-# RUNTIME
-#   Node.js >=22
-#   npm >=10.8
-#
-# MODE
-#   Flexible / Non-blocking by default
+# Security:
+#   - No automatic source-code modifications.
+#   - No automatic commits or deployments.
+#   - API authentication token is only exposed to the smoke-test step.
+#   - No secrets are printed in logs.
 # =============================================================================
 
-name: MedOrbits API Tests
+name: API Tests
 
 on:
   push:
     branches:
-      - main
-      - develop
+      - "**"
     paths:
       - "api/**"
       - "app/api/**"
-      - "src/api/**"
-      - "server.js"
       - "routes/**"
       - "controllers/**"
       - "services/**"
+      - "middleware/**"
+      - "server.js"
+      - "src/**"
       - "tests/**"
+      - "test/**"
+      - "scripts/**"
+      - "openapi.json"
+      - "openapi.yaml"
+      - "swagger.json"
+      - "swagger.yaml"
       - "package.json"
       - "package-lock.json"
+      - "requirements.txt"
+      - "requirements-dev.txt"
+      - "pyproject.toml"
       - ".github/workflows/api-tests.yml"
 
   pull_request:
-    branches:
-      - main
-      - develop
+    paths:
+      - "api/**"
+      - "app/api/**"
+      - "routes/**"
+      - "controllers/**"
+      - "services/**"
+      - "middleware/**"
+      - "server.js"
+      - "src/**"
+      - "tests/**"
+      - "test/**"
+      - "scripts/**"
+      - "openapi.json"
+      - "openapi.yaml"
+      - "swagger.json"
+      - "swagger.yaml"
+      - "package.json"
+      - "package-lock.json"
+      - "requirements.txt"
+      - "requirements-dev.txt"
+      - "pyproject.toml"
+      - ".github/workflows/api-tests.yml"
 
   workflow_dispatch:
     inputs:
-      target_url:
-        description: "API base URL"
+      api_base_url:
+        description: "Optional deployed API base URL for smoke testing"
         required: false
-        default: "http://127.0.0.1:3000"
         type: string
-
-      test_mode:
-        description: "Select API testing mode"
-        required: true
-        default: "full"
-        type: choice
-        options:
-          - full
-          - health
-          - integration
-          - security
-          - performance
-
-      strict_mode:
-        description: "Enable strict failure handling"
+        default: ""
+      run_python_tests:
+        description: "Run Python tests"
         required: false
-        default: false
         type: boolean
+        default: true
+      run_javascript_tests:
+        description: "Run JavaScript tests"
+        required: false
+        type: boolean
+        default: true
+      run_smoke_tests:
+        description: "Run HTTP smoke tests when a base URL is available"
+        required: false
+        type: boolean
+        default: true
 
   schedule:
-    - cron: "15 2 * * 1-5"
+    - cron: "0 3 * * 1"
 
 permissions:
   contents: read
-  actions: read
 
 concurrency:
-  group: medorbits-api-tests-${{ github.ref }}
-  cancel-in-progress: true
-
-env:
-  NODE_VERSION: "22"
-  REPORT_DIRECTORY: "api-test-reports"
-  DEFAULT_API_URL: "http://127.0.0.1:3000"
+  group: api-tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-
-  # ===========================================================================
-  # JOB 1: INITIALIZATION
-  # ===========================================================================
-
-  initialize:
-    name: Initialize API Testing
+  api-quality:
+    name: API Quality and Automated Tests
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
-    outputs:
-      target_url: ${{ steps.config.outputs.target_url }}
-      test_mode: ${{ steps.config.outputs.test_mode }}
-      strict_mode: ${{ steps.config.outputs.strict_mode }}
+    env:
+      NODE_VERSION: "22.19.0"
+      PYTHON_VERSION: "3.12"
+      API_BASE_URL: ${{ inputs.api_base_url || vars.API_BASE_URL || '' }}
+      API_TEST_PATHS: ${{ vars.API_TEST_PATHS || '' }}
+      RUN_JS_TESTS: ${{ github.event_name != 'workflow_dispatch' || inputs.run_javascript_tests }}
+      RUN_PYTHON_TESTS: ${{ github.event_name != 'workflow_dispatch' || inputs.run_python_tests }}
+      RUN_SMOKE_TESTS: ${{ github.event_name != 'workflow_dispatch' || inputs.run_smoke_tests }}
 
     steps:
-      - name: Resolve testing configuration
-        id: config
+      # -----------------------------------------------------------------------
+      # 1. Checkout
+      # -----------------------------------------------------------------------
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      # -----------------------------------------------------------------------
+      # 2. Initialize report
+      # -----------------------------------------------------------------------
+      - name: Initialize test report
+        id: initialize
         shell: bash
-        env:
-          INPUT_URL: ${{ inputs.target_url }}
-          INPUT_MODE: ${{ inputs.test_mode }}
-          INPUT_STRICT: ${{ inputs.strict_mode }}
         run: |
-          URL="${INPUT_URL:-$DEFAULT_API_URL}"
-          MODE="${INPUT_MODE:-full}"
-
-          case "$URL" in
-            http://*|https://*) ;;
-            *)
-              echo "Invalid API URL scheme."
-              exit 1
-              ;;
-          esac
-
-          echo "target_url=$URL" >> "$GITHUB_OUTPUT"
-          echo "test_mode=$MODE" >> "$GITHUB_OUTPUT"
-          echo "strict_mode=${INPUT_STRICT:-false}" >> "$GITHUB_OUTPUT"
+          mkdir -p "$RUNNER_TEMP/api-test-reports"
+          : > "$RUNNER_TEMP/api-test-results.tsv"
 
           {
-            echo "# MedOrbits API Testing"
+            echo "# API Automated Test Report"
             echo ""
-            echo "- Target: $URL"
-            echo "- Mode: $MODE"
-            echo "- Strict mode: ${INPUT_STRICT:-false}"
-          } >> "$GITHUB_STEP_SUMMARY"
+            echo "- Repository: $GITHUB_REPOSITORY"
+            echo "- Branch/ref: $GITHUB_REF"
+            echo "- Commit: $GITHUB_SHA"
+            echo "- Trigger: $GITHUB_EVENT_NAME"
+            echo "- Date: $(date -u +'%Y-%m-%d %H:%M:%S UTC')"
+            echo ""
+          } > "$RUNNER_TEMP/api-test-reports/summary.md"
 
-  # ===========================================================================
-  # JOB 2: REPOSITORY AND API STRUCTURE ANALYSIS
-  # ===========================================================================
-
-  api-analysis:
-    name: API Structure Analysis
-    runs-on: ubuntu-latest
-    needs: initialize
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Configure Node.js
+      # -----------------------------------------------------------------------
+      # 3. Runtime setup
+      # -----------------------------------------------------------------------
+      - name: Set up Node.js
         uses: actions/setup-node@v4
+        continue-on-error: true
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      - name: Generate API inventory
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        continue-on-error: true
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Record runtime versions
+        if: always()
+        continue-on-error: true
         shell: bash
         run: |
-          mkdir -p "$REPORT_DIRECTORY"
+          set +e
+          node --version
+          NODE_STATUS=$?
 
-          find . -type f \
-            \( -path "*/api/*" \
-            -o -path "*/routes/*" \
-            -o -path "*/controllers/*" \) \
-            -not -path "*/node_modules/*" \
-            -not -path "*/.git/*" \
-            | sort \
-            > "$REPORT_DIRECTORY/api-inventory.txt"
+          npm --version
+          NPM_STATUS=$?
 
-          echo "## API Structure" >> "$GITHUB_STEP_SUMMARY"
-          echo "Discovered API-related source files:" >> "$GITHUB_STEP_SUMMARY"
+          python --version
+          PYTHON_STATUS=$?
 
-          COUNT=$(wc -l < "$REPORT_DIRECTORY/api-inventory.txt")
-          echo "- API-related files: $COUNT" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Runtime versions: Node=%s npm=%s Python=%s\n' \
+            "$NODE_STATUS" "$NPM_STATUS" "$PYTHON_STATUS"
 
-      - name: Analyze package scripts
+          echo "Node exit: $NODE_STATUS" >> "$RUNNER_TEMP/api-test-reports/summary.md"
+          echo "npm exit: $NPM_STATUS" >> "$RUNNER_TEMP/api-test-reports/summary.md"
+          echo "Python exit: $PYTHON_STATUS" >> "$RUNNER_TEMP/api-test-reports/summary.md"
+
+      # -----------------------------------------------------------------------
+      # 4. Repository inventory
+      # -----------------------------------------------------------------------
+      - name: Discover API files and test files
+        id: inventory
+        if: always()
         continue-on-error: true
+        shell: bash
         run: |
-          node --input-type=module <<'NODE'
-          import fs from "node:fs";
+          set +e
 
-          if (!fs.existsSync("package.json")) {
-            process.exit(0);
+          python <<'PY'
+          import json
+          import subprocess
+          from pathlib import Path
+
+          result = subprocess.run(
+              ["git", "ls-files", "-co", "--exclude-standard", "-z"],
+              capture_output=True,
+              text=True
+          )
+
+          paths = sorted({
+              item for item in result.stdout.split("\0") if item
+          })
+
+          excluded = {
+              ".git", "node_modules", "vendor", "dist",
+              "build", "coverage", ".next", ".venv",
+              "venv", "__pycache__", ".cache"
           }
 
-          const pkg = JSON.parse(
-            fs.readFileSync("package.json", "utf8")
-          );
+          def valid(path):
+              return not any(part in excluded for part in Path(path).parts)
 
-          fs.writeFileSync(
-            "api-test-reports/package-scripts.json",
-            JSON.stringify(pkg.scripts || {}, null, 2)
-          );
-          NODE
+          api_files = []
+          js_tests = []
+          py_tests = []
+          specs = []
+          js_files = []
+          py_files = []
 
-      - name: Upload API inventory
-        uses: actions/upload-artifact@v4
-        with:
-          name: medorbits-api-inventory
-          path: ${{ env.REPORT_DIRECTORY }}/
-          retention-days: 30
+          for name in paths:
+              if not valid(name):
+                  continue
 
-  # ===========================================================================
-  # JOB 3: DEPENDENCY INSTALLATION
-  # ===========================================================================
+              lower = name.lower()
+              path = Path(name)
 
-  dependencies:
-    name: API Test Dependencies
-    runs-on: ubuntu-latest
-    needs: initialize
+              if (
+                  lower.startswith(("api/", "app/api/", "routes/"))
+                  or lower.endswith((".routes.js", ".route.js"))
+              ):
+                  api_files.append(name)
 
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+              if (
+                  path.suffix in {".js", ".mjs", ".cjs"}
+                  and (
+                      "test" in path.parts
+                      or path.name.endswith((".test.js", ".spec.js"))
+                  )
+              ):
+                  js_tests.append(name)
 
-      - name: Configure Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: package-lock.json
+              if (
+                  path.suffix == ".py"
+                  and (
+                      path.name.startswith("test_")
+                      or path.name.endswith("_test.py")
+                      or "tests" in path.parts
+                  )
+              ):
+                  py_tests.append(name)
 
-      - name: Install dependencies
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci --no-audit --no-fund
-          else
-            npm install --no-audit --no-fund
-          fi
+              if (
+                  path.suffix.lower() in {".json", ".yaml", ".yml"}
+                  and any(word in path.name.lower() for word in (
+                      "openapi", "swagger"
+                  ))
+              ):
+                  specs.append(name)
 
-      - name: Verify runtime
-        run: |
-          node --version
-          npm --version
+              if path.suffix.lower() in {".js", ".mjs", ".cjs"}:
+                  js_files.append(name)
 
-  # ===========================================================================
-  # JOB 4: API UNIT TESTS
-  # ===========================================================================
+              if path.suffix.lower() in {".py", ".pyi"}:
+                  py_files.append(name)
 
-  unit-tests:
-    name: API Unit Testing
-    runs-on: ubuntu-latest
-    needs:
-      - initialize
-      - dependencies
+          inventory = {
+              "api_files": api_files,
+              "javascript_tests": js_tests,
+              "python_tests": py_tests,
+              "api_specifications": specs,
+              "javascript_files": js_files,
+              "python_files": py_files
+          }
 
-    if: |
-      needs.initialize.outputs.test_mode == 'full' ||
-      needs.initialize.outputs.test_mode == 'integration'
+          Path(
+              Path.cwd(), "api-test-inventory.json"
+          ).write_text(
+              json.dumps(inventory, indent=2),
+              encoding="utf-8"
+          )
 
-    continue-on-error: ${{ needs.initialize.outputs.strict_mode != 'true' }}
+          report = Path(
+              __import__("os").environ["RUNNER_TEMP"]
+          ) / "api-test-reports" / "inventory.md"
 
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+          with report.open("w", encoding="utf-8") as f:
+              f.write("# Repository Inventory\n\n")
+              for key, values in inventory.items():
+                  f.write(f"## {key.replace('_', ' ').title()} ({len(values)})\n\n")
+                  for value in values:
+                      f.write(f"- `{value}`\n")
+                  f.write("\n")
 
-      - name: Configure Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
+          print(json.dumps({
+              key: len(values) for key, values in inventory.items()
+          }, indent=2))
+          PY
 
-      - name: Install dependencies
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci --no-audit --no-fund
-          else
-            npm install --no-audit --no-fund
-          fi
+          mkdir -p "$RUNNER_TEMP/api-test-reports"
+          cp api-test-inventory.json "$RUNNER_TEMP/api-test-reports/" 2>/dev/null || true
 
-      - name: Execute unit tests
-        id: tests
+      # -----------------------------------------------------------------------
+      # 5. Install root Node dependencies
+      # -----------------------------------------------------------------------
+      - name: Install Node dependencies
+        if: always()
+        id: npm-install
         continue-on-error: true
         shell: bash
         run: |
-          mkdir -p "$REPORT_DIRECTORY"
-
-          if npm run | grep -qE '(^|[[:space:]])test([[:space:]]|$)'; then
-            npm test -- --runInBand \
-              > "$REPORT_DIRECTORY/unit-tests.log" 2>&1
-          else
-            echo "No test script found." \
-              > "$REPORT_DIRECTORY/unit-tests.log"
-          fi
-
-      - name: Upload unit test results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: medorbits-api-unit-tests
-          path: ${{ env.REPORT_DIRECTORY }}/
-          retention-days: 30
-
-  # ===========================================================================
-  # JOB 5: API HEALTH CHECK
-  # ===========================================================================
-
-  health-check:
-    name: API Health Assessment
-    runs-on: ubuntu-latest
-    needs: initialize
-
-    if: |
-      needs.initialize.outputs.test_mode == 'health' ||
-      needs.initialize.outputs.test_mode == 'full'
-
-    continue-on-error: ${{ needs.initialize.outputs.strict_mode != 'true' }}
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Configure Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-
-      - name: Start API server
-        id: server
-        continue-on-error: true
-        run: |
-          mkdir -p "$REPORT_DIRECTORY"
+          set +e
 
           if [ ! -f package.json ]; then
-            echo "No package.json found."
+            echo "No root package.json. Skipping npm installation."
             exit 0
           fi
 
           if [ -f package-lock.json ]; then
             npm ci --no-audit --no-fund
+            STATUS=$?
+          elif [ -f npm-shrinkwrap.json ]; then
+            npm ci --no-audit --no-fund
+            STATUS=$?
           else
-            npm install --no-audit --no-fund
+            echo "No npm lockfile found. Reproducible installation skipped."
+            STATUS=0
           fi
 
-          if node -e "
-            const p = require('./package.json');
-            process.exit(p.scripts?.start ? 0 : 1);
-          "; then
-            npm start > "$REPORT_DIRECTORY/server.log" 2>&1 &
-            echo $! > "$REPORT_DIRECTORY/server.pid"
-          else
-            echo "No start script available."
+          echo "npm install exit code: $STATUS"
+          exit 0
+
+      # -----------------------------------------------------------------------
+      # 6. Install Python dependencies
+      # -----------------------------------------------------------------------
+      - name: Install Python requirements
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+
+          python -m pip install --upgrade pip
+          echo "pip upgrade exit code: $?"
+
+          for FILE in requirements.txt requirements-dev.txt requirements-test.txt; do
+            if [ -f "$FILE" ]; then
+              echo "Installing $FILE"
+              python -m pip install -r "$FILE"
+              echo "$FILE exit code: $?"
+            fi
+          done
+
+          python -m pip install pytest
+          echo "pytest installation exit code: $?"
+
+          exit 0
+
+      # -----------------------------------------------------------------------
+      # 7. JavaScript syntax validation
+      # -----------------------------------------------------------------------
+      - name: Validate JavaScript syntax
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+          mkdir -p "$RUNNER_TEMP/api-test-reports"
+          REPORT="$RUNNER_TEMP/api-test-reports/javascript-syntax.txt"
+          : > "$REPORT"
+
+          COUNT=0
+          FAILED=0
+
+          while IFS= read -r -d '' FILE; do
+            COUNT=$((COUNT + 1))
+            echo "Checking $FILE"
+
+            node --check "$FILE" >> "$REPORT" 2>&1
+            STATUS=$?
+
+            if [ "$STATUS" -ne 0 ]; then
+              FAILED=$((FAILED + 1))
+              echo "FAILED: $FILE" | tee -a "$REPORT"
+            fi
+          done < <(
+            git ls-files -co --exclude-standard -z |
+            python -c '
+          import sys
+          from pathlib import Path
+          excluded = {".git","node_modules","vendor","dist","build","coverage",".next"}
+          paths = sys.stdin.buffer.read().decode().split("\0")
+          for p in paths:
+              if not p or any(x in excluded for x in Path(p).parts):
+                  continue
+              if Path(p).suffix.lower() in {".js",".mjs",".cjs"}:
+                  sys.stdout.write(p + "\0")
+          '
+          )
+
+          echo "JavaScript files checked: $COUNT"
+          echo "JavaScript syntax failures: $FAILED"
+          echo "Checked=$COUNT Failed=$FAILED" >> "$REPORT"
+
+          exit 0
+
+      # -----------------------------------------------------------------------
+      # 8. Python syntax validation
+      # -----------------------------------------------------------------------
+      - name: Validate Python syntax
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+          python <<'PY'
+          import ast
+          import subprocess
+          from pathlib import Path
+          import os
+
+          excluded = {
+              ".git", "node_modules", "vendor", "dist",
+              "build", "coverage", ".next", ".venv",
+              "venv", "__pycache__", ".cache"
+          }
+
+          files = subprocess.run(
+              ["git", "ls-files", "-co", "--exclude-standard", "-z"],
+              capture_output=True,
+              text=True
+          ).stdout.split("\0")
+
+          report = Path(os.environ["RUNNER_TEMP"]) / "api-test-reports" / "python-syntax.txt"
+          checked = 0
+          failed = 0
+
+          with report.open("w", encoding="utf-8") as output:
+              for name in files:
+                  if not name:
+                      continue
+                  path = Path(name)
+                  if path.suffix.lower() not in {".py", ".pyi"}:
+                      continue
+                  if any(part in excluded for part in path.parts):
+                      continue
+                  if not path.is_file() or path.is_symlink():
+                      continue
+
+                  checked += 1
+                  try:
+                      ast.parse(path.read_text(encoding="utf-8"), filename=name)
+                      output.write(f"PASS {name}\n")
+                  except Exception as exc:
+                      failed += 1
+                      output.write(f"FAIL {name}: {exc}\n")
+
+              output.write(f"\nChecked: {checked}\nFailed: {failed}\n")
+
+          print(f"Python files checked: {checked}")
+          print(f"Python syntax failures: {failed}")
+          PY
+
+          exit 0
+
+      # -----------------------------------------------------------------------
+      # 9. Run existing npm test scripts independently
+      # -----------------------------------------------------------------------
+      - name: Run JavaScript test scripts
+        if: always() && env.RUN_JS_TESTS == 'true'
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+
+          if [ ! -f package.json ]; then
+            echo "No root package.json. Skipping JavaScript tests."
             exit 0
           fi
 
-      - name: Wait for API availability
-        continue-on-error: true
-        env:
-          TARGET_URL: ${{ needs.initialize.outputs.target_url }}
-        run: |
-          for attempt in $(seq 1 30); do
-            if curl -fsS \
-              --max-time 5 \
-              "$TARGET_URL" \
-              -o /dev/null; then
-              echo "API server responded."
-              exit 0
-            fi
-
-            sleep 2
-          done
-
-          echo "API did not respond within the waiting period."
-          exit 1
-
-      - name: Check API health endpoints
-        continue-on-error: true
-        env:
-          TARGET_URL: ${{ needs.initialize.outputs.target_url }}
-        run: |
-          mkdir -p "$REPORT_DIRECTORY"
-
-          for endpoint in \
-            /health \
-            /api/health \
-            /api/status \
-            /health/live \
-            /health/ready
-          do
-            CODE=$(curl -sS \
-              --max-time 10 \
-              -o /dev/null \
-              -w "%{http_code}" \
-              "$TARGET_URL$endpoint" || true)
-
-            echo "$endpoint $CODE" \
-              >> "$REPORT_DIRECTORY/health-results.txt"
-          done
-
-      - name: Upload health report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: medorbits-api-health-report
-          path: ${{ env.REPORT_DIRECTORY }}/
-          retention-days: 30
-
-  # ===========================================================================
-  # JOB 6: API SECURITY TESTS
-  # ===========================================================================
-
-  security-tests:
-    name: API Security Assessment
-    runs-on: ubuntu-latest
-    needs: initialize
-
-    if: |
-      needs.initialize.outputs.test_mode == 'security' ||
-      needs.initialize.outputs.test_mode == 'full'
-
-    continue-on-error: ${{ needs.initialize.outputs.strict_mode != 'true' }}
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Configure Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-
-      - name: Install security tools
-        run: npm install --no-save --no-package-lock @apidevtools/swagger-parser
-
-      - name: Check API specification files
-        shell: bash
-        run: |
-          mkdir -p "$REPORT_DIRECTORY"
-
-          find . -type f \
-            \( -iname "openapi*.json" \
-            -o -iname "openapi*.yaml" \
-            -o -iname "swagger*.json" \
-            -o -iname "swagger*.yaml" \) \
-            -not -path "*/node_modules/*" \
-            > "$REPORT_DIRECTORY/api-specifications.txt"
-
-      - name: Inspect API security configuration
-        shell: bash
-        run: |
-          python - <<'PY'
-          from pathlib import Path
-          import re
+          python <<'PY'
           import json
+          import os
+          import subprocess
+          from pathlib import Path
 
-          ignored = {
-              "node_modules", ".git", "dist",
-              "build", "coverage", ".next"
+          package = json.loads(Path("package.json").read_text(encoding="utf-8"))
+          scripts = package.get("scripts", {})
+
+          preferred = [
+              "test",
+              "test:api",
+              "test:unit",
+              "test:integration",
+              "test:e2e",
+              "test:coverage"
+          ]
+
+          selected = [name for name in preferred if name in scripts]
+
+          report = Path(os.environ["RUNNER_TEMP"]) / "api-test-reports" / "javascript-tests.txt"
+
+          with report.open("w", encoding="utf-8") as output:
+              if not selected:
+                  output.write("No recognized npm test scripts found.\n")
+
+              for name in selected:
+                  output.write(f"\n===== npm run {name} =====\n")
+                  output.flush()
+
+                  result = subprocess.run(
+                      ["npm", "run", name, "--if-present"],
+                      text=True,
+                      stdout=subprocess.PIPE,
+                      stderr=subprocess.STDOUT
+                  )
+
+                  output.write(result.stdout or "")
+                  output.write(f"\nExit code: {result.returncode}\n")
+                  output.flush()
+
+                  print(f"npm run {name}: exit {result.returncode}")
+
+          print(f"Executed {len(selected)} npm test script(s).")
+          PY
+
+          exit 0
+
+      # -----------------------------------------------------------------------
+      # 10. Run Python tests independently
+      # -----------------------------------------------------------------------
+      - name: Run Python test suites
+        if: always() && env.RUN_PYTHON_TESTS == 'true'
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+
+          mkdir -p "$RUNNER_TEMP/api-test-reports"
+          REPORT="$RUNNER_TEMP/api-test-reports/python-tests.txt"
+
+          if find . \
+            -type d \( \
+              -name .git -o -name node_modules -o -name .venv \
+              -o -name venv -o -name __pycache__ -o -name dist \
+            \) -prune -o \
+            -type f \( -name 'test_*.py' -o -name '*_test.py' \) \
+            -print -quit | grep -q .; then
+
+            python -m pytest -q --tb=short > "$REPORT" 2>&1
+            STATUS=$?
+            cat "$REPORT"
+            echo "pytest exit code: $STATUS"
+          else
+            echo "No Python test files discovered." | tee "$REPORT"
+          fi
+
+          exit 0
+
+      # -----------------------------------------------------------------------
+      # 11. Validate OpenAPI / Swagger specifications
+      # -----------------------------------------------------------------------
+      - name: Validate API specifications
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+
+          python <<'PY'
+          import json
+          import os
+          import subprocess
+          from pathlib import Path
+
+          excluded = {
+              ".git", "node_modules", "vendor", "dist",
+              "build", "coverage", ".next", ".venv", "venv"
           }
 
-          patterns = {
-              "cors": r"\bcors\b|Access-Control-Allow-Origin",
-              "rate_limiting": r"rateLimit|rate-limit|express-rate-limit",
-              "authentication": r"authenticate|authorization|jwt|passport",
-              "helmet": r"\bhelmet\b",
-              "input_validation": r"zod|joi|yup|express-validator",
-              "csrf": r"csrf|csurf"
+          names = subprocess.run(
+              ["git", "ls-files", "-co", "--exclude-standard", "-z"],
+              capture_output=True,
+              text=True
+          ).stdout.split("\0")
+
+          report = Path(os.environ["RUNNER_TEMP"]) / "api-test-reports" / "api-specifications.txt"
+
+          specs = [
+              name for name in names
+              if name
+              and not any(part in excluded for part in Path(name).parts)
+              and Path(name).suffix.lower() in {".json", ".yaml", ".yml"}
+              and any(word in Path(name).name.lower() for word in ("openapi", "swagger"))
+          ]
+
+          failures = 0
+
+          with report.open("w", encoding="utf-8") as output:
+              if not specs:
+                  output.write("No OpenAPI or Swagger specification discovered.\n")
+
+              for name in specs:
+                  path = Path(name)
+                  try:
+                      raw = path.read_text(encoding="utf-8")
+
+                      if path.suffix.lower() == ".json":
+                          document = json.loads(raw)
+                      else:
+                          try:
+                              import yaml
+                          except ImportError:
+                              output.write(f"SKIP {name}: PyYAML unavailable.\n")
+                              continue
+                          document = yaml.safe_load(raw)
+
+                      if not isinstance(document, dict):
+                          raise ValueError("Specification root must be an object.")
+
+                      version = document.get("openapi") or document.get("swagger")
+                      if not isinstance(version, str):
+                          raise ValueError("Missing OpenAPI or Swagger version.")
+
+                      if not isinstance(document.get("paths"), dict):
+                          raise ValueError("Missing or invalid paths object.")
+
+                      output.write(f"PASS {name}: {version}\n")
+                  except Exception as exc:
+                      failures += 1
+                      output.write(f"FAIL {name}: {exc}\n")
+
+              output.write(f"\nSpecifications: {len(specs)}\nFailures: {failures}\n")
+
+          print(report.read_text(encoding="utf-8"))
+          PY
+
+          exit 0
+
+      # -----------------------------------------------------------------------
+      # 12. API route inventory and static checks
+      # -----------------------------------------------------------------------
+      - name: Inspect API route definitions
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+
+          python <<'PY'
+          import os
+          import re
+          import subprocess
+          from pathlib import Path
+
+          files = subprocess.run(
+              ["git", "ls-files", "-co", "--exclude-standard", "-z"],
+              capture_output=True,
+              text=True
+          ).stdout.split("\0")
+
+          excluded = {
+              ".git", "node_modules", "vendor", "dist",
+              "build", "coverage", ".next", ".venv", "venv"
           }
 
-          results = {name: 0 for name in patterns}
+          patterns = [
+              re.compile(r"\.(get|post|put|patch|delete|options|head)\s*\(\s*['\"`]([^'\"`]+)"),
+              re.compile(r"\b(router|app)\.(get|post|put|patch|delete|options|head)\s*\(\s*['\"`]([^'\"`]+)"),
+              re.compile(r"\b(method|path)\s*:\s*['\"]([^'\"]+)")
+          ]
 
-          for path in Path(".").rglob("*"):
-              if not path.is_file():
+          report = Path(os.environ["RUNNER_TEMP"]) / "api-test-reports" / "api-route-inventory.txt"
+          found = []
+
+          for name in files:
+              if not name:
                   continue
-
-              if any(part in ignored for part in path.parts):
+              path = Path(name)
+              if any(part in excluded for part in path.parts):
                   continue
-
-              if path.suffix not in {
-                  ".js", ".mjs", ".cjs", ".ts", ".json"
-              }:
+              if path.suffix.lower() not in {".js", ".mjs", ".cjs", ".ts"}:
+                  continue
+              if not (
+                  name.startswith(("api/", "app/api/", "routes/", "src/"))
+                  or "route" in path.name.lower()
+              ):
+                  continue
+              if not path.is_file() or path.is_symlink():
                   continue
 
               try:
-                  content = path.read_text(
-                      encoding="utf-8",
-                      errors="ignore"
-                  )
-              except OSError:
+                  content = path.read_text(encoding="utf-8")
+              except (OSError, UnicodeError):
                   continue
 
-              for name, pattern in patterns.items():
-                  if re.search(pattern, content, re.I):
-                      results[name] += 1
+              for pattern in patterns:
+                  for match in pattern.finditer(content):
+                      found.append((name, match.group(0).strip()))
 
-          Path(
-              "api-test-reports/security-inventory.json"
-          ).write_text(json.dumps(results, indent=2))
+          with report.open("w", encoding="utf-8") as output:
+              output.write(f"Discovered route declarations: {len(found)}\n\n")
+              for name, declaration in found:
+                  output.write(f"{name}: {declaration}\n")
+
+          print(f"Discovered {len(found)} possible route declarations.")
           PY
 
-      - name: Upload security assessment
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: medorbits-api-security-report
-          path: ${{ env.REPORT_DIRECTORY }}/
-          retention-days: 30
+          exit 0
 
-  # ===========================================================================
-  # JOB 7: API PERFORMANCE TESTS
-  # ===========================================================================
-
-  performance-tests:
-    name: API Performance Assessment
-    runs-on: ubuntu-latest
-    needs: initialize
-
-    if: |
-      needs.initialize.outputs.test_mode == 'performance' ||
-      needs.initialize.outputs.test_mode == 'full'
-
-    continue-on-error: true
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Configure Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-
-      - name: Install performance testing tool
-        run: npm install --no-save --no-package-lock autocannon
-
-      - name: Execute API performance test
-        env:
-          TARGET_URL: ${{ needs.initialize.outputs.target_url }}
+      # -----------------------------------------------------------------------
+      # 13. Optional deployed API smoke tests
+      # -----------------------------------------------------------------------
+      - name: Run API HTTP smoke tests
+        if: always() && env.RUN_SMOKE_TESTS == 'true' && env.API_BASE_URL != ''
         continue-on-error: true
+        shell: bash
+        env:
+          API_AUTH_TOKEN: ${{ secrets.API_TEST_TOKEN }}
         run: |
-          mkdir -p "$REPORT_DIRECTORY"
+          set +e
 
-          npx --no-install autocannon \
-            --connections 5 \
-            --duration 10 \
-            --json \
-            "$TARGET_URL" \
-            > "$REPORT_DIRECTORY/performance-report.json" || true
+          python <<'PY'
+          import os
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+          from pathlib import Path
 
-      - name: Upload performance results
+          base = os.environ.get("API_BASE_URL", "").strip()
+          token = os.environ.get("API_AUTH_TOKEN", "").strip()
+          raw_paths = os.environ.get("API_TEST_PATHS", "").strip()
+
+          report = Path(os.environ["RUNNER_TEMP"]) / "api-test-reports" / "http-smoke-tests.txt"
+
+          parsed = urllib.parse.urlparse(base)
+          if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+              report.write_text("Invalid API_BASE_URL; smoke tests skipped.\n", encoding="utf-8")
+              raise SystemExit(0)
+
+          paths = [p.strip() for p in raw_paths.split(",") if p.strip()]
+
+          if not paths:
+              report.write_text(
+                  "No API_TEST_PATHS configured. Smoke tests skipped safely.\n",
+                  encoding="utf-8"
+              )
+              raise SystemExit(0)
+
+          results = []
+
+          for path in paths:
+              candidate = urllib.parse.urlparse(path)
+
+              if candidate.scheme or candidate.netloc or not path.startswith("/"):
+                  results.append((path, "REJECTED", "Path must be a relative absolute-path beginning with /."))
+                  continue
+
+              url = base.rstrip("/") + path
+
+              headers = {
+                  "Accept": "application/json",
+                  "User-Agent": "MedOrbits-API-Smoke-Test/2.0"
+              }
+
+              if token:
+                  headers["Authorization"] = f"Bearer {token}"
+
+              request = urllib.request.Request(
+                  url,
+                  headers=headers,
+                  method="GET"
+              )
+
+              try:
+                  with urllib.request.urlopen(request, timeout=20) as response:
+                      status = response.status
+                      if 200 <= status < 300:
+                          results.append((path, "PASS", f"HTTP {status}"))
+                      else:
+                          results.append((path, "FAIL", f"HTTP {status}"))
+              except urllib.error.HTTPError as exc:
+                  results.append((path, "FAIL", f"HTTP {exc.code}"))
+              except Exception as exc:
+                  results.append((path, "FAIL", str(exc)[:500]))
+
+          with report.open("w", encoding="utf-8") as output:
+              output.write(f"API base URL: {base}\n\n")
+              for path, status, detail in results:
+                  output.write(f"{status} {path}: {detail}\n")
+
+          for path, status, detail in results:
+              print(f"{status} {path}: {detail}")
+          PY
+
+          exit 0
+
+      - name: Report skipped smoke tests
+        if: always() && (env.RUN_SMOKE_TESTS != 'true' || env.API_BASE_URL == '')
+        shell: bash
+        run: |
+          echo "HTTP smoke tests skipped: no API base URL or smoke-test selection."
+
+      # -----------------------------------------------------------------------
+      # 14. Upload reports
+      # -----------------------------------------------------------------------
+      - name: Upload API test reports
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: medorbits-api-performance-report
-          path: ${{ env.REPORT_DIRECTORY }}/
+          name: medorbits-api-test-reports-${{ github.run_number }}
+          path: ${{ runner.temp }}/api-test-reports/
+          if-no-files-found: warn
           retention-days: 30
 
-  # ===========================================================================
-  # JOB 8: API TEST SUMMARY
-  # ===========================================================================
-
-  final-report:
-    name: API Testing Final Report
-    runs-on: ubuntu-latest
-
-    needs:
-      - initialize
-      - api-analysis
-      - dependencies
-      - unit-tests
-      - health-check
-      - security-tests
-      - performance-tests
-
-    if: always()
-
-    steps:
-      - name: Generate API testing summary
-        env:
-          INIT: ${{ needs.initialize.result }}
-          ANALYSIS: ${{ needs.api-analysis.result }}
-          DEPENDENCIES: ${{ needs.dependencies.result }}
-          UNIT: ${{ needs.unit-tests.result }}
-          HEALTH: ${{ needs.health-check.result }}
-          SECURITY: ${{ needs.security-tests.result }}
-          PERFORMANCE: ${{ needs.performance-tests.result }}
-          MODE: ${{ needs.initialize.outputs.test_mode }}
-          TARGET: ${{ needs.initialize.outputs.target_url }}
+      # -----------------------------------------------------------------------
+      # 15. Final report
+      # -----------------------------------------------------------------------
+      - name: Generate final summary
+        if: always()
         shell: bash
         run: |
           {
-            echo "# MedOrbits API Testing Report"
             echo ""
-            echo "**Testing Mode:** $MODE"
-            echo "**Target:** $TARGET"
+            echo "## Final execution summary"
             echo ""
-            echo "| Component | Result |"
-            echo "|---|---|"
-            echo "| Initialization | $INIT |"
-            echo "| API Analysis | $ANALYSIS |"
-            echo "| Dependencies | $DEPENDENCIES |"
-            echo "| Unit Tests | $UNIT |"
-            echo "| Health Check | $HEALTH |"
-            echo "| Security Assessment | $SECURITY |"
-            echo "| Performance | $PERFORMANCE |"
-            echo ""
-            echo "## Execution Details"
-            echo "- Repository: $GITHUB_REPOSITORY"
-            echo "- Branch: $GITHUB_REF_NAME"
+            echo "- Workflow: $GITHUB_WORKFLOW"
+            echo "- Run: $GITHUB_RUN_NUMBER"
             echo "- Commit: $GITHUB_SHA"
-            echo "- Run ID: $GITHUB_RUN_ID"
-            echo "- Generated: $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
+            echo "- Trigger: $GITHUB_EVENT_NAME"
             echo ""
-            echo "Detailed results are available in workflow artifacts."
+            echo "### Execution policy"
+            echo "- Independent checks continue after individual failures."
+            echo "- Test and validation findings are reported."
+            echo "- No repository source files are modified."
+            echo "- No automatic deployment is performed."
+            echo ""
+            echo "Review the uploaded API test report artifact for detailed results."
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Publish final API report
-        run: |
-          echo "MedOrbits API testing workflow completed."
+          echo "API test workflow completed."

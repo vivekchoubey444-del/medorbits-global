@@ -1,0 +1,209 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+
+  "compilerOptions": {
+    // ========================================================================
+    // 01. LANGUAGE TARGET
+    // ========================================================================
+
+    "target": "ES2022",
+
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+
+    // ========================================================================
+    // 02. MODULE SYSTEM
+    // ========================================================================
+
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+
+    // ========================================================================
+    // 03. REACT CONFIGURATION
+    // ========================================================================
+
+    "jsx": "react-jsx",
+
+    // ========================================================================
+    // 04. STRICT TYPE CHECKING
+    // ========================================================================
+
+    "strict": true,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "strictFunctionTypes": true,
+    "strictBindCallApply": true,
+    "strictPropertyInitialization": true,
+    "noImplicitThis": true,
+    "useUnknownInCatchVariables": true,
+    "noImplicitOverride": true,
+
+    // ========================================================================
+    // 05. JAVASCRIPT SUPPORT
+    // ========================================================================
+
+    "allowJs": true,
+    "checkJs": false,
+
+    // ========================================================================
+    // 06. MODULE INTEROPERABILITY
+    // ========================================================================
+
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "resolveJsonModule": true,
+    "forceConsistentCasingInFileNames": true,
+
+    // ========================================================================
+    // 07. FRONTEND TYPE DEFINITIONS
+    // ========================================================================
+
+    "types": [
+      "vite/client"
+    ],
+
+    // ========================================================================
+    // 08. IMPORT ALIASES
+    // ========================================================================
+
+    "baseUrl": ".",
+
+    "paths": {
+      "@/*": [
+        "src/*"
+      ],
+      "@components/*": [
+        "src/components/*"
+      ],
+      "@pages/*": [
+        "src/pages/*"
+      ],
+      "@assets/*": [
+        "src/assets/*"
+      ],
+      "@styles/*": [
+        "src/styles/*"
+      ],
+      "@services/*": [
+        "src/services/*"
+      ],
+      "@hooks/*": [
+        "src/hooks/*"
+      ],
+      "@utils/*": [
+        "src/utils/*"
+      ],
+      "@config/*": [
+        "config/*"
+      ]
+    },
+
+    // ========================================================================
+    // 09. CODE QUALITY
+    // ========================================================================
+
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitReturns": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "exactOptionalPropertyTypes": true,
+
+    // ========================================================================
+    // 10. BUILD OUTPUT
+    // ========================================================================
+
+    "noEmit": true,
+    "declaration": false,
+    "declarationMap": false,
+    "sourceMap": true,
+    "skipLibCheck": true,
+
+    // ========================================================================
+    // 11. TYPESCRIPT BUILD PERFORMANCE
+    // ========================================================================
+
+    "incremental": true,
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
+
+    // ========================================================================
+    // 12. MODULE IMPORT RULES
+    // ========================================================================
+
+    "allowImportingTsExtensions": true,
+    "useDefineForClassFields": true
+  },
+
+  // ==========================================================================
+  // 13. APPLICATION SOURCE FILES
+  // ==========================================================================
+
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "src/**/*.mts",
+    "src/**/*.cts",
+    "src/**/*.js",
+    "src/**/*.jsx",
+    "src/**/*.d.ts",
+    "vite-env.d.ts"
+  ],
+
+  // ==========================================================================
+  // 14. EXCLUDED FILES AND DIRECTORIES
+  // ==========================================================================
+
+  "exclude": [
+    "node_modules",
+    "**/node_modules/**",
+
+    ".git",
+    "**/.git/**",
+
+    ".next",
+    "**/.next/**",
+
+    ".wrangler",
+    "**/.wrangler/**",
+
+    "dist",
+    "**/dist/**",
+
+    "build",
+    "**/build/**",
+
+    "coverage",
+    "**/coverage/**",
+
+    "reports",
+    "**/reports/**",
+
+    "logs",
+    "**/logs/**",
+
+    "generated",
+    "**/generated/**",
+
+    "vendor",
+    "**/vendor/**",
+
+    "tests",
+    "**/tests/**",
+
+    "scripts",
+    "**/scripts/**",
+
+    "tools",
+    "**/tools/**",
+
+    "cloudflare",
+    "**/cloudflare/**",
+
+    "mobile",
+    "**/mobile/**"
+  ]
+}

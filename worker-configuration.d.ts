@@ -1,41 +1,55 @@
 /**
- * MedOrbits -- Cloudflare Worker Environment Types
+ * ============================================================================
+ * MEDORBITS GLOBAL
  * File: /worker-configuration.d.ts
- * Version: 3.0.8
+ * Version: 3.2.2
+ * Module: TypeScript Declaration
+ * Platform: Cloudflare Workers
  *
- * Purpose:
+ * PURPOSE
  *   Define type-safe Cloudflare Worker environment bindings.
  *
- * Source of configuration:
+ * SOURCE OF CONFIGURATION
  *   wrangler.jsonc
  *
- * Important:
- *   This is a maintained baseline declaration.
- *   Regenerate Cloudflare binding types after changing Wrangler
- *   configuration or adding/removing Worker bindings.
+ * MAINTENANCE
+ *   Regenerate Cloudflare binding declarations whenever Wrangler bindings,
+ *   variables, secrets, resources or compatibility settings change.
+ *
+ * GENERATION
+ *   npx wrangler types worker-configuration.d.ts
+ * ============================================================================
  */
 
-// Cloudflare Workers runtime type definitions.
 /// <reference types="@cloudflare/workers-types" />
 
 /**
- * Application environment values.
+ * ============================================================================
+ * MEDORBITS APPLICATION ENVIRONMENT
+ * ============================================================================
  */
+
 type MedOrbitsAppEnvironment =
   | "development"
   | "staging"
   | "production";
 
 /**
- * Cloudflare Worker environment bindings.
+ * ============================================================================
+ * CLOUDFLARE WORKER ENVIRONMENT BINDINGS
+ * ============================================================================
  *
- * Keep this interface synchronized with wrangler.jsonc.
+ * Keep synchronized with wrangler.jsonc.
+ *
+ * Secrets should be declared here only when their names are known.
+ * Cloudflare secret values must never be hardcoded in this file.
  */
-interface Env {
+
+interface MedOrbitsWorkerEnv {
   /**
    * Cloudflare Static Assets binding.
    *
-   * Wrangler binding:
+   * Wrangler:
    *   assets.binding = "ASSETS"
    */
   ASSETS: Fetcher;
@@ -43,43 +57,68 @@ interface Env {
   /**
    * Application name.
    *
-   * Wrangler variable:
-   *   APP_NAME
+   * Wrangler:
+   *   vars.APP_NAME
    */
   APP_NAME: string;
 
   /**
    * Application release version.
    *
-   * Wrangler variable:
-   *   APP_VERSION
+   * Wrangler:
+   *   vars.APP_VERSION
    */
   APP_VERSION: string;
 
   /**
-   * Runtime environment.
+   * Application environment.
    *
-   * Wrangler variable:
-   *   APP_ENV
+   * Wrangler:
+   *   vars.APP_ENV
    */
   APP_ENV: MedOrbitsAppEnvironment;
 
   /**
    * Hosting platform identifier.
    *
-   * Wrangler variable:
-   *   APP_PLATFORM
+   * Wrangler:
+   *   vars.APP_PLATFORM
    */
   APP_PLATFORM: "cloudflare-workers";
 }
 
 /**
- * Cloudflare's generated environment namespace.
+ * ============================================================================
+ * GLOBAL ENVIRONMENT DECLARATION
+ * ============================================================================
  *
- * Allows compatibility with code using Cloudflare.Env.
+ * Makes Env available throughout the TypeScript project.
  */
-declare namespace Cloudflare {
-  interface Env extends globalThis.Env {}
+
+declare global {
+  interface Env extends MedOrbitsWorkerEnv {}
 }
+
+/**
+ * ============================================================================
+ * CLOUDFLARE NAMESPACE COMPATIBILITY
+ * ============================================================================
+ *
+ * Supports code that references Cloudflare.Env.
+ */
+
+declare namespace Cloudflare {
+  interface Env extends MedOrbitsWorkerEnv {}
+}
+
+/**
+ * ============================================================================
+ * CLOUDFLARE EXECUTION CONTEXT
+ * ============================================================================
+ *
+ * Use the Cloudflare Workers runtime's ExecutionContext type directly.
+ * This file intentionally does not redefine platform runtime interfaces.
+ * ============================================================================
+ */
 
 export {};

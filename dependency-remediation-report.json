@@ -1,5 +1,418 @@
 {
-  "processed": 7,
-  "failed": [],
-  "changed_files": []
+  "$schema": "https://medorbits.in/schemas/dependency-remediation-report.schema.json",
+  "$id": "https://medorbits.in/reports/dependency-remediation-report.json",
+  "reportVersion": "1.0.0",
+  "project": "MedOrbits",
+  "projectVersion": "3.0.8",
+  "reportType": "dependency-remediation-report",
+  "reportStatus": "not-assessed",
+  "created": "2026-12-15",
+  "lastUpdated": "2026-12-15",
+  "description": "Centralized dependency inventory, vulnerability assessment, remediation tracking, supply-chain security and dependency governance report.",
+  "metadata": {
+    "reportOwner": "MedOrbits Maintainers",
+    "sourceOfTruth": "package.json",
+    "nodeLockfile": "package-lock.json",
+    "pythonManifest": "pyproject.toml",
+    "pythonProductionRequirements": "requirements.txt",
+    "pythonDevelopmentRequirements": "requirements-dev.txt",
+    "pythonProductionLockfile": "requirements.lock",
+    "pythonDevelopmentLockfile": "requirements-dev.lock",
+    "repository": "https://github.com/vivekchoubey366-dot/MedOrbits-global",
+    "website": "https://medorbits.in",
+    "reportIsAnAudit": false,
+    "actualDependencyInventoryVerified": false,
+    "vulnerabilityAssessmentCompleted": false,
+    "remediationCompleted": false,
+    "productionImpactAssessed": false,
+    "maintainerReviewRequired": true,
+    "securityReviewRequired": true,
+    "evidenceRequiredForVerifiedFindings": true,
+    "unverifiedFindingsMustRemainUnverified": true
+  },
+  "environment": {
+    "runtime": {
+      "platform": "Node.js",
+      "minimumVersion": "22.19.0",
+      "supportedVersionRange": "^22.19.0 || ^24.0.0 || >=26.0.0",
+      "packageManager": "npm",
+      "minimumPackageManagerVersion": "10.9.0",
+      "moduleSystem": "esm",
+      "status": "must-be-verified"
+    },
+    "python": {
+      "minimumVersion": "3.12",
+      "packageManager": "pip",
+      "environment": "virtual-environment",
+      "dependencyManifest": "pyproject.toml",
+      "productionRequirements": "requirements.txt",
+      "developmentRequirements": "requirements-dev.txt",
+      "status": "must-be-verified"
+    }
+  },
+  "assessment": {
+    "assessmentStatus": "not-started",
+    "assessmentDate": null,
+    "assessmentToolVersions": {
+      "npm": null,
+      "node": null,
+      "pip": null,
+      "pipAudit": null,
+      "osvScanner": null
+    },
+    "scope": [
+      "direct-production-dependencies",
+      "direct-development-dependencies",
+      "transitive-node-dependencies",
+      "python-production-dependencies",
+      "python-development-dependencies",
+      "transitive-python-dependencies",
+      "lockfile-integrity",
+      "known-security-vulnerabilities",
+      "license-compliance",
+      "dependency-maintenance-status",
+      "supply-chain-risk",
+      "runtime-compatibility",
+      "unused-dependencies",
+      "deprecated-dependencies"
+    ],
+    "evidence": {
+      "packageManifest": {
+        "path": "package.json",
+        "status": "not-inspected"
+      },
+      "nodeLockfile": {
+        "path": "package-lock.json",
+        "status": "not-inspected"
+      },
+      "pythonProjectManifest": {
+        "path": "pyproject.toml",
+        "status": "not-inspected"
+      },
+      "pythonProductionRequirements": {
+        "path": "requirements.txt",
+        "status": "not-inspected"
+      },
+      "pythonDevelopmentRequirements": {
+        "path": "requirements-dev.txt",
+        "status": "not-inspected"
+      },
+      "pythonProductionLockfile": {
+        "path": "requirements.lock",
+        "status": "not-inspected"
+      },
+      "pythonDevelopmentLockfile": {
+        "path": "requirements-dev.lock",
+        "status": "not-inspected"
+      }
+    },
+    "summary": {
+      "totalDependencies": null,
+      "directDependencies": null,
+      "transitiveDependencies": null,
+      "productionDependencies": null,
+      "developmentDependencies": null,
+      "vulnerabilities": {
+        "critical": null,
+        "high": null,
+        "moderate": null,
+        "low": null,
+        "informational": null,
+        "unknown": null
+      },
+      "deprecatedPackages": null,
+      "unmaintainedPackages": null,
+      "licenseIssues": null,
+      "lockfileIssues": null,
+      "remediatedFindings": null,
+      "openFindings": null,
+      "acceptedRisks": null,
+      "unverifiedFindings": null,
+      "status": "not-assessed"
+    }
+  },
+  "dependencyInventory": {
+    "node": {
+      "manifest": "package.json",
+      "lockfile": "package-lock.json",
+      "production": [],
+      "development": [],
+      "transitive": [],
+      "inventoryStatus": "not-inspected",
+      "packageNamesAndVersionsMustComeFromLockfile": true,
+      "manifestRangesMustNotBeTreatedAsInstalledVersions": true
+    },
+    "python": {
+      "manifest": "pyproject.toml",
+      "productionRequirements": "requirements.txt",
+      "developmentRequirements": "requirements-dev.txt",
+      "productionLockfile": "requirements.lock",
+      "developmentLockfile": "requirements-dev.lock",
+      "production": [],
+      "development": [],
+      "transitive": [],
+      "inventoryStatus": "not-inspected",
+      "installedVersionsMustBeVerified": true,
+      "lockfileVersionsMustBeVerified": true,
+      "directAndTransitiveDependenciesMustBeDistinguished": true
+    }
+  },
+  "securityPolicy": {
+    "severityLevels": {
+      "critical": {
+        "priority": "P0",
+        "remediationRequired": true,
+        "productionReleaseBlocked": true,
+        "target": "immediate-triage"
+      },
+      "high": {
+        "priority": "P1",
+        "remediationRequired": true,
+        "productionReleaseBlocked": true,
+        "target": "within-7-days"
+      },
+      "moderate": {
+        "priority": "P2",
+        "remediationRequired": true,
+        "target": "within-30-days"
+      },
+      "low": {
+        "priority": "P3",
+        "remediationRequired": true,
+        "target": "within-90-days"
+      },
+      "informational": {
+        "priority": "P4",
+        "remediationRequired": false,
+        "target": "review-next-maintenance-cycle"
+      }
+    },
+    "policy": {
+      "knownExploitedVulnerabilitiesRequireImmediateReview": true,
+      "productionRuntimeVulnerabilitiesRequirePriorityReview": true,
+      "authenticationAndAuthorizationDependenciesRequirePriorityReview": true,
+      "paymentDependenciesRequirePriorityReview": true,
+      "fileUploadAndDocumentDependenciesRequirePriorityReview": true,
+      "transitiveVulnerabilitiesMustBeTracked": true,
+      "vulnerabilitiesMustBeEvaluatedForActualExposure": true,
+      "securityFixesMustNotBeAppliedBlindly": true,
+      "majorDependencyUpgradesRequireCompatibilityReview": true,
+      "unverifiedSecurityClaimsAreForbidden": true,
+      "securityExceptionsRequireDocumentedApproval": true,
+      "acceptedRisksRequireExpirationDates": true
+    }
+  },
+  "remediationPolicy": {
+    "automaticFixingEnabled": false,
+    "automaticMajorUpgradesEnabled": false,
+    "automaticLockfileReplacementEnabled": false,
+    "automaticDependencyRemovalEnabled": false,
+    "automaticProductionDeploymentEnabled": false,
+    "explicitApprovalRequiredForDependencyChanges": true,
+    "explicitApprovalRequiredForBreakingChanges": true,
+    "explicitApprovalRequiredForProductionChanges": true,
+    "lockfileMustBeRegeneratedAfterApprovedChanges": true,
+    "lockfileMustBeReviewedBeforeCommit": true,
+    "dependencyChangesMustBeTested": true,
+    "rollbackPlanRequiredForProductionChanges": true,
+    "originalDependencyStateMustBeRecorded": true,
+    "remediationMustPreserveRequiredFunctionality": true,
+    "securityFixesMustNotDisableExistingControls": true,
+    "remediationMustNotExposeSecrets": true,
+    "remediationMustNotModifyUnrelatedFiles": true
+  },
+  "findings": [],
+  "remediationQueue": [],
+  "acceptedRisks": [],
+  "excludedDependencies": [],
+  "licenseAssessment": {
+    "status": "not-assessed",
+    "policy": {
+      "licenseMetadataMustBeReviewed": true,
+      "licenseCompatibilityMustBeReviewed": true,
+      "copyleftObligationsMustBeReviewed": true,
+      "unknownLicensesMustBeFlagged": true,
+      "licenseFilesMustBePreserved": true,
+      "commercialUseRestrictionsMustBeReviewed": true
+    },
+    "findings": []
+  },
+  "supplyChainAssessment": {
+    "status": "not-assessed",
+    "checks": {
+      "lockfileIntegrity": "not-checked",
+      "packageProvenance": "not-checked",
+      "packageMaintainerChanges": "not-checked",
+      "DependencyConfusionRisk": "not-checked",
+      "typosquattingRisk": "not-checked",
+      "installLifecycleScripts": "not-checked",
+      "untrustedRegistryConfiguration": "not-checked",
+      "dependencyNameAndVersionConsistency": "not-checked",
+      "registryIntegrity": "not-checked"
+    },
+    "policy": {
+      "unapprovedRegistriesForbidden": true,
+      "unexpectedGitDependenciesRequireReview": true,
+      "unreviewedInstallScriptsRequireReview": true,
+      "dependencyProvenanceShouldBeRecorded": true,
+      "lockfileIntegrityMustBeVerified": true,
+      "unexpectedPackageSourcesMustBeFlagged": true
+    }
+  },
+  "databaseDependencies": {
+    "intendedDatabase": "postgresql",
+    "intendedDriver": "pg",
+    "architectureApprovalRequiredForAlternativeDrivers": true,
+    "mongooseMustNotBeIntroducedWithoutArchitectureApproval": true,
+    "driverVersionMustBeReadFromLockfile": true,
+    "databaseDriverCompatibilityMustBeTested": true,
+    "databaseConnectionAndPoolingMustBeTested": true,
+    "status": "not-assessed"
+  },
+  "remediationWorkflow": [
+    {
+      "step": 1,
+      "name": "Inventory",
+      "description": "Collect actual installed and locked dependency versions.",
+      "status": "pending"
+    },
+    {
+      "step": 2,
+      "name": "Security assessment",
+      "description": "Identify known vulnerabilities and affected dependency paths.",
+      "status": "pending"
+    },
+    {
+      "step": 3,
+      "name": "Risk prioritization",
+      "description": "Assess severity, exploitability, exposure and application impact.",
+      "status": "pending"
+    },
+    {
+      "step": 4,
+      "name": "Remediation planning",
+      "description": "Select compatible fixed versions and define migration requirements.",
+      "status": "pending"
+    },
+    {
+      "step": 5,
+      "name": "Approval",
+      "description": "Obtain required maintainer approval before modifying dependencies.",
+      "status": "pending"
+    },
+    {
+      "step": 6,
+      "name": "Implementation",
+      "description": "Apply approved updates and regenerate applicable lockfiles.",
+      "status": "pending"
+    },
+    {
+      "step": 7,
+      "name": "Validation",
+      "description": "Run tests, type checks, builds and security audits.",
+      "status": "pending"
+    },
+    {
+      "step": 8,
+      "name": "Closure",
+      "description": "Record evidence, remaining risks and remediation results.",
+      "status": "pending"
+    }
+  ],
+  "validation": {
+    "node": {
+      "inventory": "npm ls --all",
+      "productionInventory": "npm ls --omit=dev --all",
+      "securityAudit": "npm audit --json",
+      "productionSecurityAudit": "npm audit --omit=dev --json",
+      "lockfileValidation": "npm ci",
+      "tests": "npm test",
+      "repositoryValidation": "npm run validate:repository"
+    },
+    "python": {
+      "inventory": "python -m pip list --format=json",
+      "dependencyConsistency": "python -m pip check",
+      "securityAudit": "pip-audit --format=json",
+      "tests": "python -m pytest python/tests",
+      "lint": "python -m ruff check .",
+      "format": "python -m ruff format --check .",
+      "typeCheck": "python -m mypy --config-file mypy.ini"
+    },
+    "policy": {
+      "commandsMustExistBeforeExecution": true,
+      "validationMustUseIsolatedEnvironments": true,
+      "productionCredentialsMustNotBeUsed": true,
+      "destructiveCommandsRequireApproval": true,
+      "auditOutputMustBeRetained": true,
+      "failedChecksMustRemainFailed": true,
+      "skippedChecksMustNotBeReportedAsPassed": true,
+      "networkDependentChecksMustBeIdentified": true,
+      "validationMustNotSilentlyChangeDependencyManifests": true
+    }
+  },
+  "evidence": {
+    "directory": ".reports/dependency-remediation",
+    "requiredArtifacts": [
+      "node-inventory.json",
+      "npm-audit.json",
+      "python-inventory.json",
+      "pip-audit.json",
+      "lockfile-validation.txt",
+      "test-results.txt",
+      "remediation-summary.json"
+    ],
+    "evidenceRetentionRequired": true,
+    "evidenceMustIncludeTimestamp": true,
+    "evidenceMustIncludeToolVersions": true,
+    "evidenceMustIdentifyRepositoryRevision": true,
+    "evidenceMustIdentifyAffectedPackages": true,
+    "evidenceMustRecordValidationResults": true,
+    "evidenceMustNotContainCredentials": true,
+    "status": "not-collected"
+  },
+  "reporting": {
+    "findingStatuses": [
+      "open",
+      "investigating",
+      "approved",
+      "in-progress",
+      "remediated",
+      "accepted-risk",
+      "false-positive",
+      "not-applicable",
+      "unverified"
+    ],
+    "requiredFindingFields": [
+      "id",
+      "package",
+      "ecosystem",
+      "installedVersion",
+      "affectedVersionRange",
+      "fixedVersion",
+      "severity",
+      "source",
+      "affectedDependencyPath",
+      "applicationImpact",
+      "remediationAction",
+      "status",
+      "evidence"
+    ],
+    "closureRequiresValidationEvidence": true,
+    "acceptedRiskRequiresMaintainerApproval": true,
+    "falsePositiveRequiresDocumentedJustification": true,
+    "unverifiedFindingsMustRemainOpen": true
+  },
+  "limitations": {
+    "actualDependenciesInspected": false,
+    "installedVersionsVerified": false,
+    "lockfilesInspected": false,
+    "vulnerabilityDatabaseQueried": false,
+    "knownExploitedVulnerabilitiesChecked": false,
+    "licenseCompatibilityChecked": false,
+    "supplyChainProvenanceChecked": false,
+    "remediationApplied": false,
+    "testsExecuted": false,
+    "productionImpactVerified": false,
+    "securityCertificationProvided": false
+  }
 }

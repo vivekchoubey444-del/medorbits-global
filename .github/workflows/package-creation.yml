@@ -1,1168 +1,1245 @@
 # =============================================================================
-# MEDORBITS -- REPOSITORY-WIDE PACKAGE.JSON CREATION AND REPAIR
+# MEDORBITS GLOBAL | AUTOMATED PACKAGE CREATION AND MANIFEST SYNCHRONIZATION
 # File: .github/workflows/package-creation.yml
-# Version: 1.1.0
+# Version: 1.2.0
+# Policy: MO-PACKAGE-CREATION-002
 #
 # PURPOSE
-#   - Discover independent npm package projects throughout the repository.
-#   - Create missing package.json files only in identifiable package roots.
-#   - Populate empty manifests using available npm lockfile metadata.
-#   - Repair missing or invalid name/version metadata in valid JSON manifests.
-#   - Preserve valid package-specific metadata, scripts and dependencies.
-#   - Commit and push package.json files changed by this workflow only.
+#   - Discover independent npm package roots.
+#   - Create missing package.json files where package identity is identifiable.
+#   - Safely repair empty or incomplete package.json files.
+#   - Preserve valid package metadata, scripts and dependencies.
+#   - Create missing manifest.json files.
+#   - Synchronize package.json metadata into manifest.json.
+#   - Replace incorrect manifest metadata without destroying custom sections.
+#   - Validate every discovered package and its corresponding manifest.
+#   - Commit package.json and manifest.json files only.
+#
+# SOURCE OF TRUTH
+#   package.json is authoritative for npm package metadata.
+#   manifest.json mirrors package metadata and retains architecture metadata.
 #
 # RUNTIME
-#   Node.js : 22.19.0
-#   npm     : 10.9.0
-#   Python  : Not required
-#
-# FAILURE INVESTIGATION POLICY
-#   - Inspect the failed workflow logs and relevant error messages.
-#   - Inspect related workflows, especially repair-package-lock.yml.
-#   - Inspect existing package.json files and prewritten runtime/config files.
-#   - Correct affected existing files when the error originates there.
-#   - Do not limit repairs to newly created manifests.
-#   - Do not invent dependencies, scripts, configuration or credentials.
-#   - Preserve valid project-specific configuration unless correction is
-#     necessary to resolve a confirmed compatibility or validation failure.
+#   Node.js: 22.19.0
+#   npm:     10.9.0
 #
 # SAFETY
-#   - Never replace valid, populated manifests wholesale.
-#   - Never overwrite non-empty malformed JSON.
-#   - Never stage lockfiles or unrelated files.
-#   - Never bypass branch protection or repository rulesets.
+#   - Never overwrite a populated valid package.json wholesale.
+#   - Never overwrite a non-empty malformed JSON file.
+#   - Never follow package or manifest symlinks.
+#   - Never invent dependencies, scripts, secrets or credentials.
+#   - Never stage unrelated files or lockfiles.
+#   - Never bypass branch protection.
 # =============================================================================
 
-name: MedOrbits | Package Manifest Creation and Repair
-
-# =============================================================================
-# 01 | WORKFLOW TRIGGERS
-# =============================================================================
+name: Package Creation and Manifest Synchronization
 
 on:
   push:
+    branches:
+      - "**"
     paths:
-      - '**/package.json'
-      - '**/package-lock.json'
-      - '**/npm-shrinkwrap.json'
-      - '**/pnpm-lock.yaml'
-      - '**/yarn.lock'
-      - '.github/workflows/package-creation.yml'
-      - '.github/workflows/repair-package-lock.yml'
-
+      - "**/package.json"
+      - "**/package-lock.json"
+      - "**/npm-shrinkwrap.json"
+      - "**/manifest.json"
+      - "**/pnpm-lock.yaml"
+      - "**/yarn.lock"
+      - ".github/workflows/package-creation.yml"
   workflow_dispatch:
-
-# =============================================================================
-# 02 | PERMISSIONS
-# =============================================================================
 
 permissions:
   contents: write
 
-# =============================================================================
-# 03 | CONCURRENCY
-# =============================================================================
-
 concurrency:
-  group: medorbits-package-creation-${{ github.ref }}
+  group: package-creation-${{ github.ref }}
   cancel-in-progress: false
 
-# =============================================================================
-# 04 | PACKAGE DISCOVERY AND REPAIR
-# =============================================================================
-
 jobs:
-  create-and-repair:
-    name: Discover · Create · Repair · Validate · Commit
-
-    if: >-
-      github.actor != 'github-actions[bot]' &&
-      startsWith(github.ref, 'refs/heads/')
-
+  package-creation:
+    name: Discover, Repair and Synchronize Packages
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
-    permissions:
-      contents: write
+    if: github.actor != 'github-actions[bot]'
 
     env:
-      NODE_VERSION: '22.19.0'
-      NPM_VERSION: '10.9.0'
-
-# =============================================================================
-# 05 | EXECUTION STEPS
-# =============================================================================
+      CI: "true"
+      NODE_VERSION: "22.19.0"
+      NPM_VERSION: "10.9.0"
+      REPORT_FILE: "package-creation-report.json"
 
     steps:
-
       # -----------------------------------------------------------------------
-      # 05.01 | CHECKOUT
+      # 1. CHECKOUT
       # -----------------------------------------------------------------------
-
-      - name: Checkout triggering branch
+      - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref }}
           fetch-depth: 0
           persist-credentials: true
 
       # -----------------------------------------------------------------------
-      # 05.02 | NODE.JS SETUP
+      # 2. NODE.JS
       # -----------------------------------------------------------------------
-
-      - name: Configure Node.js
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22.19.0'
+          node-version: "22.19.0"
+          cache: npm
 
-      # -----------------------------------------------------------------------
-      # 05.03 | TOOLCHAIN VALIDATION
-      # -----------------------------------------------------------------------
-
-      - name: Verify Node.js and npm runtime
-        id: toolchain
+      - name: Configure npm
         shell: bash
         run: |
           set -Eeuo pipefail
 
-          NODE_ACTUAL="$(node --version)"
-          NPM_ACTUAL="$(npm --version)"
+          CURRENT_NPM="$(npm --version)"
 
-          node -e '
-            const expected = "22.19.0";
-            const actual = process.versions.node;
-
-            if (actual !== expected) {
-              console.error(
-                `Expected Node.js ${expected}; received ${actual}`
-              );
-              process.exit(1);
-            }
-          '
-
-          if [[ "$NPM_ACTUAL" != "10.9.0" ]]; then
-            echo "Installing npm 10.9.0..."
-            npm install --global npm@10.9.0
+          if [[ "$CURRENT_NPM" != "$NPM_VERSION" ]]; then
+            npm install --global "npm@$NPM_VERSION"
           fi
 
-          NPM_ACTUAL="$(npm --version)"
+          ACTUAL_NODE="$(node --version)"
+          ACTUAL_NPM="$(npm --version)"
 
-          if [[ "$NPM_ACTUAL" != "10.9.0" ]]; then
-            echo "::error::Expected npm 10.9.0; received $NPM_ACTUAL"
+          [[ "$ACTUAL_NODE" == "v$NODE_VERSION" ]] || {
+            echo "::error::Unexpected Node.js version: $ACTUAL_NODE"
             exit 1
-          fi
+          }
 
-          {
-            echo "node=$NODE_ACTUAL"
-            echo "npm=$NPM_ACTUAL"
-          } >> "$GITHUB_OUTPUT"
+          [[ "$ACTUAL_NPM" == "$NPM_VERSION" ]] || {
+            echo "::error::Unexpected npm version: $ACTUAL_NPM"
+            exit 1
+          }
 
-          echo "Node.js: $NODE_ACTUAL"
-          echo "npm: $NPM_ACTUAL"
+          echo "Node.js: $ACTUAL_NODE"
+          echo "npm: $ACTUAL_NPM"
 
       # -----------------------------------------------------------------------
-      # 05.04 | DISCOVER AND REPAIR MANIFESTS
+      # 3. PACKAGE DISCOVERY AND REPAIR
       # -----------------------------------------------------------------------
-
-      - name: Discover and repair package manifests
-        id: repair
+      - name: Discover packages and synchronize manifests
+        id: package_sync
         shell: bash
         run: |
           set -Eeuo pipefail
 
-          node --input-type=commonjs <<'NODE'
-          'use strict';
+          node <<'NODE'
+          "use strict";
 
-          const fs = require('node:fs');
-          const path = require('node:path');
+          const fs = require("node:fs");
+          const path = require("node:path");
 
-          // ===================================================================
-          // 01 | REPOSITORY CONTEXT
-          // ===================================================================
+          const ROOT = process.cwd();
+          const REPORT_PATH = path.join(ROOT, process.env.REPORT_FILE);
 
-          const root = process.cwd();
-
-          const temporaryResult = path.join(
-            process.env.RUNNER_TEMP,
-            'package-manifest-result.json'
-          );
-
-          const summaryFile = process.env.GITHUB_STEP_SUMMARY;
-
-          const ignoredDirectories = new Set([
-            '.git',
-            'node_modules',
-            'bower_components',
-            'vendor',
-            'third_party',
-            'third-party',
-            'external',
-            'dist',
-            'build',
-            'out',
-            'target',
-            'release',
-            'coverage',
-            '.nyc_output',
-            '.next',
-            '.nuxt',
-            '.output',
-            '.turbo',
-            '.cache',
-            '.parcel-cache',
-            '.vercel',
-            '.netlify',
-            '.venv',
-            'venv',
-            '__pycache__',
-            '.pytest_cache',
-            '.mypy_cache',
-            '.ruff_cache',
-            'playwright-report',
-            'test-results',
-            'storybook-static'
+          const IGNORED_DIRECTORIES = new Set([
+            ".git",
+            ".github",
+            ".next",
+            ".nuxt",
+            ".output",
+            ".turbo",
+            ".vercel",
+            ".netlify",
+            ".cache",
+            ".pytest_cache",
+            ".venv",
+            "venv",
+            "node_modules",
+            "bower_components",
+            "coverage",
+            "dist",
+            "build",
+            "out",
+            "vendor",
+            "tmp",
+            "temp",
+            "logs",
+            "storage",
+            "uploads"
           ]);
 
-          const fallbackEngines = {
-            node: '^22.19.0 || ^24.0.0 || >=26.0.0',
-            npm: '>=10.9.0'
-          };
+          const PACKAGE_MARKERS = [
+            "package-lock.json",
+            "npm-shrinkwrap.json",
+            "pnpm-lock.yaml",
+            "yarn.lock",
+            "tsconfig.json",
+            "jsconfig.json",
+            "vite.config.js",
+            "vite.config.ts",
+            "webpack.config.js",
+            "rollup.config.js",
+            "next.config.js",
+            "next.config.mjs",
+            "nest-cli.json"
+          ];
 
-          const rootManifestPath = path.join(root, 'package.json');
+          const SOURCE_DIRECTORIES = [
+            "src",
+            "app",
+            "lib",
+            "bin",
+            "scripts",
+            "server",
+            "client"
+          ];
 
-          if (!fs.existsSync(rootManifestPath)) {
-            throw new Error(
-              'Root package.json is required as the repository baseline.'
-            );
-          }
-
-          // ===================================================================
-          // 02 | RESULT COLLECTION
-          // ===================================================================
-
-          const changed = new Set();
-          const discovered = new Set();
-          const created = new Set();
-          const repaired = new Set();
-          const errors = [];
+          const changedFiles = new Set();
+          const discoveredPackages = new Set();
+          const createdPackages = [];
+          const repairedPackages = [];
+          const createdManifests = [];
+          const synchronizedManifests = [];
           const warnings = [];
+          const errors = [];
 
-          // ===================================================================
-          // 03 | JSON AND SEMVER VALIDATION
-          // ===================================================================
-
-          function readJson(file) {
-            return JSON.parse(
-              fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '')
-            );
+          function relative(filePath) {
+            return path.relative(ROOT, filePath).split(path.sep).join("/");
           }
 
-          function validName(value) {
-            if (
-              typeof value !== 'string' ||
-              value.length === 0 ||
-              value.length > 214
-            ) {
+          function isObject(value) {
+            return value !== null &&
+              typeof value === "object" &&
+              !Array.isArray(value);
+          }
+
+          function readJson(filePath, allowEmpty = false) {
+            if (!fs.existsSync(filePath)) {
+              return null;
+            }
+
+            const stat = fs.lstatSync(filePath);
+
+            if (stat.isSymbolicLink() || !stat.isFile()) {
+              throw new Error(
+                `Refusing non-regular or symbolic-link file: ${relative(filePath)}`
+              );
+            }
+
+            const content = fs.readFileSync(filePath, "utf8");
+
+            if (!content.trim() && allowEmpty) {
+              return {};
+            }
+
+            if (!content.trim()) {
+              throw new Error(`Empty JSON file: ${relative(filePath)}`);
+            }
+
+            try {
+              const parsed = JSON.parse(content);
+
+              if (!isObject(parsed)) {
+                throw new Error("JSON root must be an object.");
+              }
+
+              return parsed;
+            } catch (error) {
+              throw new Error(
+                `Invalid JSON in ${relative(filePath)}: ${error.message}`
+              );
+            }
+          }
+
+          function writeJson(filePath, value) {
+            const directory = path.dirname(filePath);
+
+            fs.mkdirSync(directory, { recursive: true });
+
+            const temporaryPath =
+              `${filePath}.tmp-${process.pid}-${Date.now()}`;
+
+            const output = `${JSON.stringify(value, null, 2)}\n`;
+
+            try {
+              fs.writeFileSync(temporaryPath, output, {
+                encoding: "utf8",
+                flag: "wx",
+                mode: 0o644
+              });
+
+              fs.renameSync(temporaryPath, filePath);
+              changedFiles.add(relative(filePath));
+            } finally {
+              if (fs.existsSync(temporaryPath)) {
+                fs.unlinkSync(temporaryPath);
+              }
+            }
+          }
+
+          function validPackageName(name) {
+            if (typeof name !== "string" || !name.trim()) {
               return false;
             }
 
-            if (
-              value.startsWith('.') ||
-              value.startsWith('-') ||
-              value.endsWith('.') ||
-              value.endsWith('-')
-            ) {
+            if (name.length > 214 || name !== name.toLowerCase()) {
               return false;
             }
 
-            return /^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/.test(value);
-          }
-
-          function validVersion(value) {
-            if (typeof value !== 'string') {
+            if (name.startsWith(".") || name.startsWith("_")) {
               return false;
             }
 
-            return /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(value);
-          }
+            if (name.includes(" ") || name.includes("\\")) {
+              return false;
+            }
 
-          function relativePath(file) {
-            return path.relative(root, file)
-              .split(path.sep)
-              .join('/');
-          }
+            const parts = name.split("/");
 
-          // ===================================================================
-          // 04 | ROOT BASELINE
-          // ===================================================================
+            if (parts.length > 2) {
+              return false;
+            }
 
-          let rootManifest;
+            if (parts.length === 2 && !parts[0].startsWith("@")) {
+              return false;
+            }
 
-          try {
-            rootManifest = readJson(rootManifestPath);
-          } catch (error) {
-            throw new Error(
-              `Root package.json is invalid: ${error.message}`
+            return parts.every(part =>
+              /^[a-z0-9][a-z0-9._~-]*$/.test(part.replace(/^@/, ""))
             );
           }
 
-          if (
-            !rootManifest ||
-            Array.isArray(rootManifest) ||
-            typeof rootManifest !== 'object'
-          ) {
-            throw new Error(
-              'Root package.json must contain a JSON object.'
-            );
+          function validVersion(version) {
+            if (typeof version !== "string") {
+              return false;
+            }
+
+            return /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(version);
           }
 
-          const fallbackVersion = validVersion(rootManifest.version)
-            ? rootManifest.version
-            : '0.0.0';
+          function safePackageName(directory, rootPackage) {
+            const relativeDirectory = path.relative(ROOT, directory);
 
-          // ===================================================================
-          // 05 | PACKAGE NAME GENERATION
-          // ===================================================================
-
-          function packageName(relativeDirectory) {
-            if (relativeDirectory === '.') {
-              return 'medorbits';
+            if (!relativeDirectory) {
+              return rootPackage.name;
             }
 
             const normalized = relativeDirectory
               .split(path.sep)
               .filter(Boolean)
-              .join('-')
-              .toLowerCase()
-              .replace(/[^a-z0-9._-]+/g, '-')
-              .replace(/^[.-]+|[.-]+$/g, '')
-              .slice(0, 180);
+              .map(part => part.toLowerCase().replace(/[^a-z0-9._~-]+/g, "-"))
+              .join("-");
 
-            const result = normalized || 'medorbits-package';
+            const rootName = rootPackage.name || "medorbits";
 
-            return validName(result)
-              ? result
-              : 'medorbits-package';
+            if (rootName.startsWith("@")) {
+              const [scope, base] = rootName.split("/");
+              return `${scope}/${base}-${normalized}`;
+            }
+
+            return `${rootName}-${normalized}`;
           }
 
-          // ===================================================================
-          // 06 | LOCKFILE METADATA
-          // ===================================================================
+          function inferModuleType(directory, rootPackage) {
+            const currentPackage = path.join(directory, "package.json");
 
-          function lockMetadata(directory) {
+            if (fs.existsSync(currentPackage)) {
+              try {
+                const existing = readJson(currentPackage, true);
+
+                if (existing && existing.type === "module") {
+                  return "module";
+                }
+
+                if (existing && existing.type === "commonjs") {
+                  return "commonjs";
+                }
+              } catch (_) {
+                // The caller handles malformed package files separately.
+              }
+            }
+
+            return rootPackage.type === "module" ? "module" : undefined;
+          }
+
+          function readLockMetadata(directory) {
             const lockFiles = [
-              'package-lock.json',
-              'npm-shrinkwrap.json'
+              "package-lock.json",
+              "npm-shrinkwrap.json"
             ];
 
             for (const filename of lockFiles) {
-              const lockPath = path.join(directory, filename);
+              const filePath = path.join(directory, filename);
 
-              if (!fs.existsSync(lockPath)) {
+              if (!fs.existsSync(filePath)) {
                 continue;
               }
 
               try {
-                const lock = readJson(lockPath);
+                const lock = readJson(filePath);
 
-                const rootPackage =
-                  lock.packages &&
-                  lock.packages[''];
+                if (isObject(lock.packages) && isObject(lock.packages[""])) {
+                  return lock.packages[""];
+                }
 
                 return {
-                  name:
-                    (rootPackage && rootPackage.name) ||
-                    lock.name,
-
-                  version:
-                    (rootPackage && rootPackage.version) ||
-                    lock.version
+                  name: lock.name,
+                  version: lock.version
                 };
-
               } catch (error) {
-                warnings.push(
-                  `${relativePath(lockPath)}: unable to read lockfile metadata: ${error.message}`
-                );
+                warnings.push(error.message);
               }
             }
 
             return {};
           }
 
-          // ===================================================================
-          // 07 | PACKAGE ROOT IDENTIFICATION
-          // ===================================================================
+          function hasSourceFiles(directory) {
+            for (const sourceDirectory of SOURCE_DIRECTORIES) {
+              const candidate = path.join(directory, sourceDirectory);
 
-          const packageMarkers = new Set([
-            'package-lock.json',
-            'npm-shrinkwrap.json',
-            'pnpm-lock.yaml',
-            'yarn.lock',
-            'vite.config.js',
-            'vite.config.mjs',
-            'vite.config.ts',
-            'next.config.js',
-            'next.config.mjs',
-            'next.config.ts',
-            'nuxt.config.js',
-            'nuxt.config.ts',
-            'playwright.config.js',
-            'playwright.config.mjs',
-            'playwright.config.ts',
-            'tsconfig.json',
-            'webpack.config.js',
-            'rollup.config.js',
-            'rollup.config.mjs',
-            'babel.config.js',
-            'jest.config.js',
-            'jest.config.mjs',
-            'vitest.config.js',
-            'vitest.config.mjs',
-            'vitest.config.ts',
-            'eslint.config.js',
-            'eslint.config.mjs'
-          ]);
+              if (!fs.existsSync(candidate)) {
+                continue;
+              }
 
-          function hasPackageMarkers(entries) {
+              try {
+                if (fs.lstatSync(candidate).isDirectory()) {
+                  return true;
+                }
+              } catch (_) {
+                // Ignore inaccessible or unsafe directory entries.
+              }
+            }
+
+            return false;
+          }
+
+          function isPackageRoot(directory, entries) {
+            const names = new Set(entries);
+
             if (
-              entries.some(entry =>
-                entry.isFile() && packageMarkers.has(entry.name)
-              )
+              names.has("package.json") ||
+              names.has("manifest.json") ||
+              PACKAGE_MARKERS.some(marker => names.has(marker))
             ) {
               return true;
             }
 
-            const sourceDirectories = new Set([
-              'src',
-              'scripts',
-              'lib',
-              'app'
-            ]);
-
-            const hasSourceDirectory = entries.some(entry =>
-              entry.isDirectory() &&
-              sourceDirectories.has(entry.name)
-            );
-
-            const hasSourceFile = entries.some(entry =>
-              entry.isFile() &&
-              /\.(?:js|mjs|cjs|ts|tsx|jsx|mts|cts)$/.test(entry.name)
-            );
-
-            return hasSourceDirectory && hasSourceFile;
-          }
-
-          // ===================================================================
-          // 08 | MODULE SYSTEM DETECTION
-          // ===================================================================
-
-          function inferType(directory, entries) {
-            if (
-              entries.some(entry =>
-                entry.isFile() && /\.mjs$/.test(entry.name)
-              )
-            ) {
-              return 'module';
-            }
-
-            if (
-              entries.some(entry =>
-                entry.isFile() && /\.cjs$/.test(entry.name)
-              )
-            ) {
-              return 'commonjs';
-            }
-
-            const sourceFiles = entries
-              .filter(entry =>
-                entry.isFile() &&
-                /\.(?:js|ts|tsx|jsx)$/.test(entry.name)
-              )
-              .slice(0, 12);
-
-            for (const entry of sourceFiles) {
-              try {
-                const sample = fs.readFileSync(
-                  path.join(directory, entry.name),
-                  'utf8'
-                ).slice(0, 12000);
-
-                if (
-                  /\b(?:import\s.+\sfrom|export\s+(?:default|const|function|class)|import\s*\()/.test(sample)
-                ) {
-                  return 'module';
-                }
-
-                if (
-                  /\b(?:require\s*\(|module\.exports|exports\.)/.test(sample)
-                ) {
-                  return 'commonjs';
-                }
-
-              } catch (error) {
-                warnings.push(
-                  `${relativePath(path.join(directory, entry.name))}: unable to inspect module type: ${error.message}`
-                );
-              }
-            }
-
-            return undefined;
-          }
-
-          // ===================================================================
-          // 09 | ATOMIC FILE WRITING
-          // ===================================================================
-
-          function writeManifest(file, manifest) {
-            const output =
-              `${JSON.stringify(manifest, null, 2)}\n`;
-
-            const temporaryFile =
-              `${file}.medorbits-${process.pid}.tmp`;
-
-            try {
-              fs.writeFileSync(
-                temporaryFile,
-                output,
-                {
-                  encoding: 'utf8',
-                  flag: 'wx'
-                }
+            return hasSourceFiles(directory) &&
+              (
+                names.has("README.md") ||
+                names.has("README") ||
+                names.has("LICENSE") ||
+                names.has("LICENSE.md")
               );
-
-              fs.renameSync(temporaryFile, file);
-
-            } catch (error) {
-              try {
-                if (fs.existsSync(temporaryFile)) {
-                  fs.unlinkSync(temporaryFile);
-                }
-              } catch {
-                // Preserve the original write failure.
-              }
-
-              throw error;
-            }
           }
-
-          // ===================================================================
-          // 10 | CREATE NEW MANIFEST
-          // ===================================================================
-
-          function createManifest(directory, relativeDirectory, entries) {
-            const metadata = lockMetadata(directory);
-
-            const name = validName(metadata.name)
-              ? metadata.name
-              : packageName(relativeDirectory);
-
-            const version = validVersion(metadata.version)
-              ? metadata.version
-              : fallbackVersion;
-
-            const manifest = {
-              name,
-              version,
-              private: true,
-              description:
-                `MedOrbits package: ${
-                  relativeDirectory === '.'
-                    ? 'root project'
-                    : relativeDirectory
-                }`,
-              engines: { ...fallbackEngines }
-            };
-
-            const type = inferType(directory, entries);
-
-            if (type) {
-              manifest.type = type;
-            }
-
-            return manifest;
-          }
-
-          // ===================================================================
-          // 11 | REPAIR EXISTING MANIFEST
-          // ===================================================================
-
-          function repairManifest(file, directory, relativeDirectory) {
-            const raw = fs.readFileSync(file, 'utf8');
-
-            const isEmpty = raw.trim().length === 0;
-
-            let manifest;
-
-            if (isEmpty) {
-              const entries = fs.readdirSync(
-                directory,
-                { withFileTypes: true }
-              );
-
-              manifest = createManifest(
-                directory,
-                relativeDirectory,
-                entries
-              );
-
-              created.add(relativePath(file));
-
-            } else {
-              try {
-                manifest = JSON.parse(
-                  raw.replace(/^\uFEFF/, '')
-                );
-
-              } catch (error) {
-                throw new Error(
-                  `Refusing to overwrite non-empty invalid JSON: ${relativePath(file)} (${error.message})`
-                );
-              }
-
-              if (
-                !manifest ||
-                Array.isArray(manifest) ||
-                typeof manifest !== 'object'
-              ) {
-                throw new Error(
-                  `Manifest root must be a JSON object: ${relativePath(file)}`
-                );
-              }
-
-              const metadata = lockMetadata(directory);
-
-              if (!validName(manifest.name)) {
-                manifest.name = validName(metadata.name)
-                  ? metadata.name
-                  : packageName(relativeDirectory);
-              }
-
-              if (!validVersion(manifest.version)) {
-                manifest.version = validVersion(metadata.version)
-                  ? metadata.version
-                  : fallbackVersion;
-              }
-
-              if (
-                Object.prototype.hasOwnProperty.call(manifest, 'private') &&
-                typeof manifest.private !== 'boolean'
-              ) {
-                manifest.private = true;
-              }
-
-              if (
-                !manifest.engines ||
-                typeof manifest.engines !== 'object' ||
-                Array.isArray(manifest.engines)
-              ) {
-                manifest.engines = { ...fallbackEngines };
-              }
-
-              repaired.add(relativePath(file));
-            }
-
-            const output =
-              `${JSON.stringify(manifest, null, 2)}\n`;
-
-            if (output !== raw) {
-              writeManifest(file, manifest);
-              changed.add(relativePath(file));
-            }
-          }
-
-          // ===================================================================
-          // 12 | REPOSITORY DISCOVERY
-          // ===================================================================
 
           function walk(directory) {
             let entries;
 
             try {
-              entries = fs.readdirSync(
-                directory,
-                { withFileTypes: true }
-              );
-
+              entries = fs.readdirSync(directory);
             } catch (error) {
-              errors.push(
-                `${relativePath(directory)}: cannot read directory (${error.message})`
+              warnings.push(
+                `Cannot read directory ${relative(directory)}: ${error.message}`
               );
-
               return;
             }
 
-            const relativeDirectory =
-              path.relative(root, directory) || '.';
-
-            const manifestPath =
-              path.join(directory, 'package.json');
-
-            if (fs.existsSync(manifestPath)) {
-              discovered.add(relativePath(manifestPath));
-
-              try {
-                repairManifest(
-                  manifestPath,
-                  directory,
-                  relativeDirectory
-                );
-
-              } catch (error) {
-                errors.push(error.message);
-              }
-
-            } else if (
-              directory !== root &&
-              hasPackageMarkers(entries)
-            ) {
-              try {
-                const manifest = createManifest(
-                  directory,
-                  relativeDirectory,
-                  entries
-                );
-
-                writeManifest(manifestPath, manifest);
-
-                discovered.add(relativePath(manifestPath));
-                created.add(relativePath(manifestPath));
-                changed.add(relativePath(manifestPath));
-
-                console.log(
-                  `CREATED: ${relativePath(manifestPath)}`
-                );
-
-              } catch (error) {
-                errors.push(
-                  `${relativePath(directory)}: ${error.message}`
-                );
-              }
+            if (isPackageRoot(directory, entries)) {
+              discoveredPackages.add(directory);
             }
 
             for (const entry of entries) {
-              if (
-                !entry.isDirectory() ||
-                entry.isSymbolicLink() ||
-                ignoredDirectories.has(entry.name)
-              ) {
+              if (IGNORED_DIRECTORIES.has(entry)) {
                 continue;
               }
 
-              walk(path.join(directory, entry.name));
+              const child = path.join(directory, entry);
+
+              let stat;
+
+              try {
+                stat = fs.lstatSync(child);
+              } catch (_) {
+                continue;
+              }
+
+              if (stat.isSymbolicLink() || !stat.isDirectory()) {
+                continue;
+              }
+
+              walk(child);
             }
           }
 
-          // ===================================================================
-          // 13 | RUN DISCOVERY
-          // ===================================================================
+          function mergeMissing(target, source) {
+            for (const [key, value] of Object.entries(source)) {
+              if (
+                target[key] === undefined &&
+                value !== undefined
+              ) {
+                target[key] = value;
+              }
+            }
+          }
 
-          console.log('Starting repository-wide package discovery.');
+          function createPackage(directory, rootPackage) {
+            const packagePath = path.join(directory, "package.json");
 
-          walk(root);
+            if (fs.existsSync(packagePath)) {
+              const stat = fs.lstatSync(packagePath);
 
-          // ===================================================================
-          // 14 | RESULT GENERATION
-          // ===================================================================
+              if (stat.isSymbolicLink() || !stat.isFile()) {
+                throw new Error(
+                  `Unsafe package.json: ${relative(packagePath)}`
+                );
+              }
 
-          const result = {
-            status: errors.length ? 'failed' : 'success',
-            manifests_discovered: discovered.size,
-            manifests_created: created.size,
-            manifests_repaired: repaired.size,
-            manifests_changed: changed.size,
-            changed_files: [...changed].sort(),
-            warnings,
-            errors
-          };
+              const content = fs.readFileSync(packagePath, "utf8");
 
-          fs.writeFileSync(
-            temporaryResult,
-            JSON.stringify(result, null, 2),
-            'utf8'
-          );
+              if (content.trim()) {
+                try {
+                  const parsed = JSON.parse(content);
 
-          const report = [
-            '## MedOrbits | Package Manifest Repair',
-            '',
-            '| Metric | Result |',
-            '|:--|--:|',
-            `| Manifests discovered | ${result.manifests_discovered} |`,
-            `| Manifests created | ${result.manifests_created} |`,
-            `| Manifests repaired | ${result.manifests_repaired} |`,
-            `| Manifests changed | ${result.manifests_changed} |`,
-            `| Warnings | ${warnings.length} |`,
-            `| Errors | ${errors.length} |`,
-            '',
-            '### Changed files',
-            '',
-            ...(result.changed_files.length
-              ? result.changed_files.map(file => `- \`${file}\``)
-              : ['- No manifest changes required.']),
-            '',
-            ...(warnings.length
-              ? [
-                  '### Warnings',
-                  '',
-                  ...warnings.map(item => `- ${item}`),
-                  ''
-                ]
-              : []),
-            ...(errors.length
-              ? [
-                  '### Errors',
-                  '',
-                  ...errors.map(item => `- ${item}`),
-                  ''
-                ]
-              : [])
-          ].join('\n');
+                  if (!isObject(parsed)) {
+                    throw new Error("JSON root must be an object.");
+                  }
 
-          fs.appendFileSync(
-            summaryFile,
-            report + '\n'
-          );
+                  return parsed;
+                } catch (error) {
+                  throw new Error(
+                    `Refusing to replace non-empty malformed package.json: ${relative(packagePath)}. ${error.message}`
+                  );
+                }
+              }
+            }
 
-          // ===================================================================
-          // 15 | FINAL STATUS
-          // ===================================================================
+            const lock = readLockMetadata(directory);
 
-          console.log(JSON.stringify(result, null, 2));
+            const packageName =
+              validPackageName(lock.name)
+                ? lock.name
+                : safePackageName(directory, rootPackage);
 
-          if (errors.length > 0) {
-            console.error(
-              'Manifest repair completed with errors.'
+            const packageVersion =
+              validVersion(lock.version)
+                ? lock.version
+                : (
+                    validVersion(rootPackage.version)
+                      ? rootPackage.version
+                      : "1.0.0"
+                  );
+
+            const manifest = {
+              name: packageName,
+              version: packageVersion,
+              private: true
+            };
+
+            if (rootPackage.license) {
+              manifest.license = rootPackage.license;
+            }
+
+            if (rootPackage.engines) {
+              manifest.engines = structuredClone(rootPackage.engines);
+            }
+
+            if (rootPackage.packageManager) {
+              manifest.packageManager = rootPackage.packageManager;
+            }
+
+            const moduleType = inferModuleType(directory, rootPackage);
+
+            if (moduleType) {
+              manifest.type = moduleType;
+            }
+
+            writeJson(packagePath, manifest);
+            createdPackages.push(relative(packagePath));
+
+            return manifest;
+          }
+
+          function repairPackage(packagePath, packageData, directory, rootPackage) {
+            let changed = false;
+
+            const lock = readLockMetadata(directory);
+
+            if (!validPackageName(packageData.name)) {
+              const replacement =
+                validPackageName(lock.name)
+                  ? lock.name
+                  : safePackageName(directory, rootPackage);
+
+              packageData.name = replacement;
+              changed = true;
+            }
+
+            if (!validVersion(packageData.version)) {
+              const replacement =
+                validVersion(lock.version)
+                  ? lock.version
+                  : (
+                      validVersion(rootPackage.version)
+                        ? rootPackage.version
+                        : "1.0.0"
+                    );
+
+              packageData.version = replacement;
+              changed = true;
+            }
+
+            if (changed) {
+              writeJson(packagePath, packageData);
+              repairedPackages.push(relative(packagePath));
+            }
+
+            return packageData;
+          }
+
+          function parsePackageManager(value) {
+            if (typeof value !== "string" || !value.trim()) {
+              return {
+                name: null,
+                version: null
+              };
+            }
+
+            const separator = value.lastIndexOf("@");
+
+            if (separator <= 0) {
+              return {
+                name: value,
+                version: null
+              };
+            }
+
+            return {
+              name: value.slice(0, separator),
+              version: value.slice(separator + 1) || null
+            };
+          }
+
+          function synchronizeManifest(directory, packageData) {
+            const manifestPath = path.join(directory, "manifest.json");
+
+            let manifest;
+            let wasCreated = false;
+
+            if (!fs.existsSync(manifestPath)) {
+              manifest = {
+                manifestVersion: "1.0.0"
+              };
+              wasCreated = true;
+            } else {
+              const stat = fs.lstatSync(manifestPath);
+
+              if (stat.isSymbolicLink() || !stat.isFile()) {
+                throw new Error(
+                  `Unsafe manifest.json: ${relative(manifestPath)}`
+                );
+              }
+
+              const content = fs.readFileSync(manifestPath, "utf8");
+
+              if (!content.trim()) {
+                manifest = {
+                  manifestVersion: "1.0.0"
+                };
+                wasCreated = true;
+              } else {
+                try {
+                  manifest = JSON.parse(content);
+                } catch (error) {
+                  throw new Error(
+                    `Refusing to replace non-empty malformed manifest.json: ${relative(manifestPath)}. ${error.message}`
+                  );
+                }
+
+                if (!isObject(manifest)) {
+                  throw new Error(
+                    `manifest.json must contain a JSON object: ${relative(manifestPath)}`
+                  );
+                }
+              }
+            }
+
+            if (!isObject(manifest.package)) {
+              manifest.package = {};
+            }
+
+            let changed = wasCreated;
+
+            // These fields are the top-level npm package metadata mirror.
+            const mirrorFields = [
+              "name",
+              "version",
+              "private",
+              "license",
+              "description",
+              "engines",
+              "repository"
+            ];
+
+            for (const field of mirrorFields) {
+              if (packageData[field] !== undefined) {
+                const value = packageData[field];
+
+                if (
+                  JSON.stringify(manifest[field]) !== JSON.stringify(value)
+                ) {
+                  manifest[field] = structuredClone(value);
+                  changed = true;
+                }
+              } else if (manifest[field] !== undefined) {
+                delete manifest[field];
+                changed = true;
+              }
+            }
+
+            // Keep the full npm packageManager string at the top level.
+            if (packageData.packageManager !== undefined) {
+              if (manifest.packageManager !== packageData.packageManager) {
+                manifest.packageManager = packageData.packageManager;
+                changed = true;
+              }
+            } else if (manifest.packageManager !== undefined) {
+              delete manifest.packageManager;
+              changed = true;
+            }
+
+            // Mirror npm metadata inside manifest.package while preserving
+            // existing architecture-specific fields.
+            const nestedFields = [
+              "name",
+              "version",
+              "private",
+              "license",
+              "description",
+              "engines",
+              "repository"
+            ];
+
+            for (const field of nestedFields) {
+              if (packageData[field] !== undefined) {
+                const value = packageData[field];
+
+                if (
+                  JSON.stringify(manifest.package[field]) !== JSON.stringify(value)
+                ) {
+                  manifest.package[field] = structuredClone(value);
+                  changed = true;
+                }
+              } else if (manifest.package[field] !== undefined) {
+                delete manifest.package[field];
+                changed = true;
+              }
+            }
+
+            const manager = parsePackageManager(packageData.packageManager);
+
+            if (manager.name !== null) {
+              if (manifest.package.packageManager !== manager.name) {
+                manifest.package.packageManager = manager.name;
+                changed = true;
+              }
+
+              if (
+                manager.version !== null &&
+                manifest.package.packageManagerVersion !== manager.version
+              ) {
+                manifest.package.packageManagerVersion = manager.version;
+                changed = true;
+              }
+            }
+
+            if (changed) {
+              writeJson(manifestPath, manifest);
+
+              if (wasCreated) {
+                createdManifests.push(relative(manifestPath));
+              } else {
+                synchronizedManifests.push(relative(manifestPath));
+              }
+            }
+
+            return manifest;
+          }
+
+          function validatePair(directory) {
+            const packagePath = path.join(directory, "package.json");
+            const manifestPath = path.join(directory, "manifest.json");
+
+            const packageData = readJson(packagePath);
+            const manifest = readJson(manifestPath);
+
+            if (!validPackageName(packageData.name)) {
+              throw new Error(
+                `Invalid package name in ${relative(packagePath)}`
+              );
+            }
+
+            if (!validVersion(packageData.version)) {
+              throw new Error(
+                `Invalid package version in ${relative(packagePath)}`
+              );
+            }
+
+            const fields = [
+              "name",
+              "version",
+              "private",
+              "license",
+              "description",
+              "engines",
+              "repository"
+            ];
+
+            for (const field of fields) {
+              const expected = packageData[field];
+              const actual = manifest[field];
+
+              if (JSON.stringify(expected) !== JSON.stringify(actual)) {
+                throw new Error(
+                  `Top-level manifest mismatch for "${field}" in ${relative(manifestPath)}`
+                );
+              }
+
+              const nested = manifest.package || {};
+
+              if (
+                JSON.stringify(expected) !== JSON.stringify(nested[field])
+              ) {
+                throw new Error(
+                  `Nested manifest mismatch for "${field}" in ${relative(manifestPath)}`
+                );
+              }
+            }
+
+            if (
+              JSON.stringify(packageData.packageManager) !==
+              JSON.stringify(manifest.packageManager)
+            ) {
+              throw new Error(
+                `packageManager mismatch in ${relative(manifestPath)}`
+              );
+            }
+
+            const manager = parsePackageManager(packageData.packageManager);
+
+            if (
+              manager.name !== null &&
+              manifest.package.packageManager !== manager.name
+            ) {
+              throw new Error(
+                `Nested packageManager mismatch in ${relative(manifestPath)}`
+              );
+            }
+
+            if (
+              manager.version !== null &&
+              manifest.package.packageManagerVersion !== manager.version
+            ) {
+              throw new Error(
+                `Nested packageManagerVersion mismatch in ${relative(manifestPath)}`
+              );
+            }
+
+            return {
+              directory: relative(directory),
+              packageName: packageData.name,
+              version: packageData.version,
+              manifest: relative(manifestPath),
+              valid: true
+            };
+          }
+
+          function main() {
+            const rootPackagePath = path.join(ROOT, "package.json");
+
+            if (!fs.existsSync(rootPackagePath)) {
+              throw new Error(
+                "Root package.json is required as the package metadata baseline."
+              );
+            }
+
+            const rootPackage = readJson(rootPackagePath);
+
+            if (!validPackageName(rootPackage.name)) {
+              throw new Error("Root package.json has an invalid package name.");
+            }
+
+            if (!validVersion(rootPackage.version)) {
+              throw new Error("Root package.json has an invalid version.");
+            }
+
+            walk(ROOT);
+
+            // Always include the repository root.
+            discoveredPackages.add(ROOT);
+
+            const orderedDirectories = [...discoveredPackages].sort(
+              (a, b) => a.length - b.length || a.localeCompare(b)
+            );
+
+            for (const directory of orderedDirectories) {
+              try {
+                const packagePath = path.join(directory, "package.json");
+
+                let packageData;
+
+                if (!fs.existsSync(packagePath)) {
+                  packageData = createPackage(directory, rootPackage);
+                } else {
+                  packageData = createPackage(directory, rootPackage);
+                }
+
+                packageData = repairPackage(
+                  packagePath,
+                  packageData,
+                  directory,
+                  rootPackage
+                );
+
+                synchronizeManifest(directory, packageData);
+              } catch (error) {
+                errors.push({
+                  directory: relative(directory) || ".",
+                  message: error.message
+                });
+              }
+            }
+
+            const validationResults = [];
+
+            for (const directory of orderedDirectories) {
+              try {
+                validationResults.push(validatePair(directory));
+              } catch (error) {
+                errors.push({
+                  directory: relative(directory) || ".",
+                  message: error.message
+                });
+              }
+            }
+
+            const report = {
+              workflow: "package-creation",
+              version: "1.2.0",
+              generatedAt: new Date().toISOString(),
+              sourceOfTruth: "package.json",
+              summary: {
+                discovered: orderedDirectories.length,
+                createdPackages: createdPackages.length,
+                repairedPackages: repairedPackages.length,
+                createdManifests: createdManifests.length,
+                synchronizedManifests: synchronizedManifests.length,
+                validated: validationResults.length,
+                changedFiles: changedFiles.size,
+                warnings: warnings.length,
+                errors: errors.length
+              },
+              createdPackages,
+              repairedPackages,
+              createdManifests,
+              synchronizedManifests,
+              changedFiles: [...changedFiles].sort(),
+              discoveredPackages: orderedDirectories.map(relative),
+              validationResults,
+              warnings,
+              errors
+            };
+
+            fs.writeFileSync(
+              REPORT_PATH,
+              `${JSON.stringify(report, null, 2)}\n`,
+              "utf8"
+            );
+
+            console.log(JSON.stringify(report, null, 2));
+
+            if (errors.length > 0) {
+              process.exitCode = 1;
+            }
+
+            if (validationResults.length !== orderedDirectories.length) {
+              console.error(
+                "Package validation did not complete for every discovered package."
+              );
+              process.exitCode = 1;
+            }
+          }
+
+          try {
+            main();
+          } catch (error) {
+            console.error(`::error::${error.message}`);
+
+            const failureReport = {
+              workflow: "package-creation",
+              version: "1.2.0",
+              generatedAt: new Date().toISOString(),
+              fatalError: error.message
+            };
+
+            fs.writeFileSync(
+              REPORT_PATH,
+              `${JSON.stringify(failureReport, null, 2)}\n`,
+              "utf8"
             );
 
             process.exitCode = 1;
-
-          } else {
-            console.log(
-              `Completed: ${discovered.size} discovered, ` +
-              `${created.size} created, ` +
-              `${repaired.size} repaired.`
-            );
           }
-
           NODE
 
-      # -----------------------------------------------------------------------
-      # 05.05 | VALIDATE CHANGED MANIFESTS
-      # -----------------------------------------------------------------------
+          if [[ -f "$REPORT_FILE" ]]; then
+            echo "report_created=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Package report was not generated."
+            exit 1
+          fi
 
-      - name: Validate changed package manifests
-        id: validate
-        if: success()
+      # -----------------------------------------------------------------------
+      # 4. VALIDATE GENERATED FILES
+      # -----------------------------------------------------------------------
+      - name: Validate package and manifest JSON files
         shell: bash
         run: |
           set -Eeuo pipefail
 
-          RESULT="$RUNNER_TEMP/package-manifest-result.json"
+          node <<'NODE'
+          "use strict";
 
-          if [[ ! -f "$RESULT" ]]; then
-            echo "::error::Manifest result file is missing."
-            exit 1
-          fi
+          const fs = require("node:fs");
+          const path = require("node:path");
 
-          node - "$RESULT" <<'NODE'
-          const fs = require('node:fs');
+          const reportPath = process.env.REPORT_FILE;
+          const report = JSON.parse(fs.readFileSync(reportPath, "utf8"));
 
-          const result = JSON.parse(
-            fs.readFileSync(process.argv[2], 'utf8')
-          );
-
-          if (result.errors.length > 0) {
-            throw new Error(
-              `Manifest repair reported ${result.errors.length} error(s).`
-            );
+          if (report.errors && report.errors.length > 0) {
+            console.error("Package discovery reported errors.");
+            process.exit(1);
           }
 
-          for (const file of result.changed_files) {
-            if (!file.endsWith('package.json')) {
-              throw new Error(
-                `Unexpected changed file: ${file}`
-              );
-            }
+          if (
+            report.summary.validated !==
+            report.summary.discovered
+          ) {
+            console.error("Not all discovered packages were validated.");
+            process.exit(1);
+          }
+
+          for (const item of report.validationResults) {
+            const packagePath = path.join(
+              process.cwd(),
+              item.directory,
+              "package.json"
+            );
+
+            const manifestPath = path.join(
+              process.cwd(),
+              item.directory,
+              "manifest.json"
+            );
+
+            const packageData = JSON.parse(
+              fs.readFileSync(packagePath, "utf8")
+            );
 
             const manifest = JSON.parse(
-              fs.readFileSync(file, 'utf8')
+              fs.readFileSync(manifestPath, "utf8")
             );
 
             if (
-              !manifest ||
-              Array.isArray(manifest) ||
-              typeof manifest !== 'object'
+              packageData.name !== manifest.name ||
+              packageData.version !== manifest.version ||
+              packageData.name !== manifest.package.name ||
+              packageData.version !== manifest.package.version
             ) {
               throw new Error(
-                `Invalid manifest object: ${file}`
+                `Package identity mismatch: ${item.directory}`
               );
             }
 
-            if (
-              typeof manifest.name !== 'string' ||
-              typeof manifest.version !== 'string'
-            ) {
+            if (!item.valid) {
               throw new Error(
-                `Missing package name or version: ${file}`
+                `Package validation failed: ${item.directory}`
               );
             }
           }
 
           console.log(
-            `Validated ${result.changed_files.length} changed manifest(s).`
+            `Validated ${report.validationResults.length} package/manifest pairs.`
           );
           NODE
 
       # -----------------------------------------------------------------------
-      # 05.06 | STAGE PACKAGE.JSON FILES ONLY
+      # 5. STAGE ONLY PACKAGE AND MANIFEST FILES
       # -----------------------------------------------------------------------
-
-      - name: Stage package.json files exclusively
+      - name: Stage package configuration files
         id: stage
-        if: success()
         shell: bash
         run: |
           set -Eeuo pipefail
 
-          git add -A -- \
+          git add -- \
             'package.json' \
-            ':(glob)**/package.json'
+            ':(glob)**/package.json' \
+            'manifest.json' \
+            ':(glob)**/manifest.json'
 
-          git diff --cached --name-only \
-            > "$RUNNER_TEMP/staged-manifests.txt"
+          if git diff --cached --quiet; then
+            echo "changes_detected=false" >> "$GITHUB_OUTPUT"
+            echo "No package or manifest changes to commit."
+          else
+            echo "changes_detected=true" >> "$GITHUB_OUTPUT"
 
-          if [[ ! -s "$RUNNER_TEMP/staged-manifests.txt" ]]; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "count=0" >> "$GITHUB_OUTPUT"
-
-            echo "No package.json changes detected."
-            exit 0
+            echo "Files staged for commit:"
+            git diff --cached --name-only
           fi
 
-          if grep -Ev '(^|/)package\.json$' \
-            "$RUNNER_TEMP/staged-manifests.txt"; then
+      # -----------------------------------------------------------------------
+      # 6. VERIFY STAGED FILE SCOPE
+      # -----------------------------------------------------------------------
+      - name: Verify staged file scope
+        if: steps.stage.outputs.changes_detected == 'true'
+        shell: bash
+        run: |
+          set -Eeuo pipefail
 
-            echo "::error::Unexpected file staged. Refusing to commit."
-            exit 1
-          fi
+          while IFS= read -r file; do
+            [[ -n "$file" ]] || continue
 
-          COUNT="$(
-            wc -l < "$RUNNER_TEMP/staged-manifests.txt" |
-            tr -d ' '
-          )"
-
-          echo "changed=true" >> "$GITHUB_OUTPUT"
-          echo "count=$COUNT" >> "$GITHUB_OUTPUT"
-
-          echo "Package manifests staged: $COUNT"
-
-          cat "$RUNNER_TEMP/staged-manifests.txt"
+            if [[ ! "$file" =~ (^|/)(package|manifest)\.json$ ]]; then
+              echo "::error::Unexpected staged file: $file"
+              exit 1
+            fi
+          done < <(git diff --cached --name-only)
 
       # -----------------------------------------------------------------------
-      # 05.07 | GIT IDENTITY
+      # 7. COMMIT
       # -----------------------------------------------------------------------
-
-      - name: Configure Git automation identity
-        if: steps.stage.outputs.changed == 'true'
+      - name: Commit package and manifest updates
+        if: steps.stage.outputs.changes_detected == 'true'
+        id: commit
         shell: bash
         run: |
           set -Eeuo pipefail
 
           git config user.name "github-actions[bot]"
-
-          git config \
-            user.email \
-            "41898282+github-actions[bot]@users.noreply.github.com"
-
-      # -----------------------------------------------------------------------
-      # 05.08 | COMMIT
-      # -----------------------------------------------------------------------
-
-      - name: Commit package manifest changes
-        if: steps.stage.outputs.changed == 'true'
-        shell: bash
-        run: |
-          set -Eeuo pipefail
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           git commit \
-            -m "chore(packages): create and repair package manifests"
+            -m "chore(packages): create and synchronize package manifests" \
+            -m "Automated package discovery, package metadata repair, and manifest synchronization."
+
+          echo "commit_created=true" >> "$GITHUB_OUTPUT"
 
       # -----------------------------------------------------------------------
-      # 05.09 | REMOTE BRANCH SYNCHRONIZATION
+      # 8. REBASE AND PUSH
       # -----------------------------------------------------------------------
-
-      - name: Synchronize with latest branch
-        if: steps.stage.outputs.changed == 'true'
+      - name: Rebase and push package updates
+        if: steps.commit.outputs.commit_created == 'true'
         shell: bash
         env:
-          BRANCH_REF: ${{ github.ref }}
+          BRANCH_NAME: ${{ github.ref_name }}
         run: |
           set -Eeuo pipefail
 
-          if [[ "$BRANCH_REF" != refs/heads/* ]]; then
-            echo "::error::Invalid branch reference."
+          if [[ "$GITHUB_REF" != refs/heads/* ]]; then
+            echo "::error::This workflow only pushes to branch refs."
             exit 1
           fi
 
-          BRANCH="${BRANCH_REF#refs/heads/}"
+          git fetch origin "$BRANCH_NAME"
 
-          git fetch origin "$BRANCH"
+          git rebase "origin/$BRANCH_NAME"
 
-          git rebase "origin/$BRANCH"
+          git push origin "HEAD:$BRANCH_NAME"
 
       # -----------------------------------------------------------------------
-      # 05.10 | POST-REBASE MANIFEST VALIDATION
+      # 9. VERIFY COMMITTED FILE SCOPE
       # -----------------------------------------------------------------------
-
-      - name: Verify package manifests after synchronization
-        if: steps.stage.outputs.changed == 'true'
+      - name: Verify committed files
+        if: steps.commit.outputs.commit_created == 'true'
         shell: bash
         run: |
           set -Eeuo pipefail
-
-          git diff HEAD^ HEAD \
-            --name-only \
-            > "$RUNNER_TEMP/committed-manifests.txt"
-
-          if grep -Ev '(^|/)package\.json$' \
-            "$RUNNER_TEMP/committed-manifests.txt"; then
-
-            echo "::error::Unexpected committed file detected."
-            exit 1
-          fi
 
           while IFS= read -r file; do
-            [[ -z "$file" ]] && continue
+            [[ -n "$file" ]] || continue
 
-            if [[ ! -f "$file" ]]; then
-              echo "::error::Committed manifest missing: $file"
+            if [[ ! "$file" =~ (^|/)(package|manifest)\.json$ ]]; then
+              echo "::error::Unexpected committed file: $file"
               exit 1
             fi
+          done < <(git diff-tree --no-commit-id --name-only -r HEAD)
 
-            node - "$file" <<'NODE'
-          const fs = require('node:fs');
-
-          const file = process.argv[2];
-
-          const manifest = JSON.parse(
-            fs.readFileSync(file, 'utf8')
-          );
-
-          if (
-            !manifest ||
-            Array.isArray(manifest) ||
-            typeof manifest !== 'object' ||
-            typeof manifest.name !== 'string' ||
-            typeof manifest.version !== 'string'
-          ) {
-            throw new Error(`Invalid package manifest: ${file}`);
-          }
-          NODE
-          done < "$RUNNER_TEMP/committed-manifests.txt"
-
-          echo "Post-synchronization validation passed."
+          echo "Committed file scope verified."
 
       # -----------------------------------------------------------------------
-      # 05.11 | PUSH
+      # 10. WORKFLOW SUMMARY
       # -----------------------------------------------------------------------
-
-      - name: Push package manifest updates
-        if: steps.stage.outputs.changed == 'true'
-        shell: bash
-        env:
-          BRANCH_REF: ${{ github.ref }}
-        run: |
-          set -Eeuo pipefail
-
-          if [[ "$BRANCH_REF" != refs/heads/* ]]; then
-            echo "::error::Push is permitted only to the triggering branch."
-            exit 1
-          fi
-
-          BRANCH="${BRANCH_REF#refs/heads/}"
-
-          git push \
-            origin \
-            "HEAD:refs/heads/$BRANCH"
-
-      # -----------------------------------------------------------------------
-      # 05.12 | FAILURE CONTEXT AND WORKFLOW REPORT
-      # -----------------------------------------------------------------------
-
-      - name: Publish package repair report
+      - name: Publish workflow summary
         if: always()
         shell: bash
-        env:
-          JOB_RESULT: ${{ job.status }}
-          NODE_VERSION: ${{ steps.toolchain.outputs.node || 'Not available' }}
-          NPM_VERSION: ${{ steps.toolchain.outputs.npm || 'Not available' }}
-          CHANGED_COUNT: ${{ steps.stage.outputs.count || '0' }}
         run: |
           set -Eeuo pipefail
 
           {
-            echo "# MedOrbits · Package Manifest Creation and Repair"
+            echo "# Package Creation and Manifest Synchronization"
             echo
-
-            echo "| Check | Result |"
-            echo "|:--|:--|"
-
-            echo "| Workflow | \`$JOB_RESULT\` |"
-            echo "| Node.js | \`$NODE_VERSION\` |"
-            echo "| npm | \`$NPM_VERSION\` |"
-            echo "| Changed manifests | **$CHANGED_COUNT** |"
-            echo "| Branch | \`$GITHUB_REF_NAME\` |"
-            echo "| Trigger | \`$GITHUB_EVENT_NAME\` |"
-
+            echo "- Workflow version: 1.2.0"
+            echo "- Node.js: $NODE_VERSION"
+            echo "- npm: $NPM_VERSION"
+            echo "- Source of truth: package.json"
             echo
-
-            if [[ -s "$RUNNER_TEMP/staged-manifests.txt" ]]; then
-              echo "<details>"
-              echo "<summary>Changed package manifests</summary>"
-              echo
-
-              sed 's/^/- `/' \
-                "$RUNNER_TEMP/staged-manifests.txt" |
-                sed 's/$/`/'
-
-              echo
-              echo "</details>"
-              echo
-            fi
-
-            if [[ -f "$RUNNER_TEMP/package-manifest-result.json" ]]; then
-              echo "<details>"
-              echo "<summary>Manifest repair result</summary>"
-              echo
-              echo '```json'
-
-              cat "$RUNNER_TEMP/package-manifest-result.json"
-
-              echo '```'
-              echo
-              echo "</details>"
-              echo
-            fi
-
-            if [[ "$JOB_RESULT" != "success" ]]; then
-              echo "## Required failure investigation"
-              echo
-              echo "- Inspect this workflow's failed step and complete logs."
-              echo "- Inspect \`.github/workflows/repair-package-lock.yml\`."
-              echo "- Inspect related CI workflows and their failure logs."
-              echo "- Inspect existing package.json files and prewritten runtime,"
-              echo "  configuration, scripts and lockfile-related files."
-              echo "- Correct every affected existing file when the root cause"
-              echo "  is located outside newly generated manifests."
-              echo "- Preserve valid project-specific metadata and configuration."
-              echo "- Rerun the relevant validation and related workflows."
-              echo
-            fi
-
-            echo
-            echo "_Scope: package.json files only. No deployment or publishing._"
-
           } >> "$GITHUB_STEP_SUMMARY"
 
-# =============================================================================
-# END OF MEDORBITS PACKAGE MANIFEST CREATION AND REPAIR
-# =============================================================================
+          if [[ -f "$REPORT_FILE" ]]; then
+            node <<'NODE' >> "$GITHUB_STEP_SUMMARY"
+          const fs = require("node:fs");
+          const report = JSON.parse(
+            fs.readFileSync(process.env.REPORT_FILE, "utf8")
+          );
+
+          if (report.summary) {
+            console.log("## Results");
+            console.log();
+            console.log("| Metric | Count |");
+            console.log("|---|---:|");
+            console.log(`| Packages discovered | ${report.summary.discovered} |`);
+            console.log(`| Packages created | ${report.summary.createdPackages} |`);
+            console.log(`| Packages repaired | ${report.summary.repairedPackages} |`);
+            console.log(`| Manifests created | ${report.summary.createdManifests} |`);
+            console.log(`| Manifests synchronized | ${report.summary.synchronizedManifests} |`);
+            console.log(`| Packages validated | ${report.summary.validated} |`);
+            console.log(`| Files changed | ${report.summary.changedFiles} |`);
+            console.log(`| Warnings | ${report.summary.warnings} |`);
+            console.log(`| Errors | ${report.summary.errors} |`);
+          }
+
+          if (report.errors && report.errors.length > 0) {
+            console.log();
+            console.log("## Errors");
+            for (const error of report.errors) {
+              console.log(`- ${error.directory}: ${error.message}`);
+            }
+          }
+
+          if (report.warnings && report.warnings.length > 0) {
+            console.log();
+            console.log("## Warnings");
+            for (const warning of report.warnings) {
+              console.log(`- ${warning}`);
+            }
+          }
+          NODE
+          else
+            echo "No package report was generated." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # -----------------------------------------------------------------------
+      # 11. UPLOAD REPORT
+      # -----------------------------------------------------------------------
+      - name: Upload package creation report
+        if: always() && steps.package_sync.outputs.report_created == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: package-creation-report
+          path: package-creation-report.json
+          if-no-files-found: warn
+          retention-days: 30

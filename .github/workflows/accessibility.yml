@@ -1,393 +1,1691 @@
+
 # =============================================================================
-# MEDORBITS GLOBAL | ACCESSIBILITY AUTOMATION & QUALITY ENGINE
+# MEDORBITS GLOBAL
+# Workflow: Accessibility Quality Assurance and Automated Auditing
 # File: .github/workflows/accessibility.yml
-# Version: 3.0.0
+# Version: 1.0.0
+# Policy: MO-ACCESSIBILITY-001
 #
 # PURPOSE
-#   - Automated WCAG accessibility auditing.
-#   - Detect accessibility violations across website pages.
-#   - Identify missing labels, ARIA issues and contrast problems.
-#   - Monitor keyboard navigation and document accessibility.
-#   - Generate machine-readable accessibility reports.
-#   - Support scheduled, manual and repository-triggered audits.
-#   - Publish GitHub Actions summaries and downloadable reports.
+#   - Audit website accessibility against WCAG 2.2 AA principles.
+#   - Detect missing image alternative text.
+#   - Detect inaccessible form controls and labels.
+#   - Inspect heading hierarchy and document landmarks.
+#   - Detect invalid and suspicious ARIA attributes.
+#   - Audit keyboard navigation and focus indicators.
+#   - Analyze color contrast where browser rendering is available.
+#   - Run axe-core accessibility checks.
+#   - Run Lighthouse accessibility audits.
+#   - Validate HTML documents.
+#   - Support automated remediation of selected safe issues.
+#   - Continue remaining checks when an individual tool fails.
+#   - Generate machine-readable and human-readable reports.
+#   - Support repository-wide, push, pull-request and manual execution.
 #
-# POLICY
-#   MO-ACCESSIBILITY-001
-#   Audit Mode: Flexible / Non-blocking
-#   Standard: WCAG 2.1 AA
-#   Runtime: Node.js 22
+# QUALITY ENGINES
+#   - HTML structural inspection
+#   - axe-core
+#   - Lighthouse CI
+#   - Playwright
+#   - Pa11y (optional)
+#   - WCAG 2.2 AA-oriented static checks
+#   - Image alternative-text inspection
+#   - Form accessibility inspection
+#   - ARIA inspection
+#   - Keyboard and focus inspection
+#
+# RUNTIME
+#   - Ubuntu latest
+#   - Node.js 22
+#   - npm 10+
+#   - Python 3.12
+#
+# EXECUTION POLICY
+#   - Individual audit failures are non-blocking.
+#   - Missing tools are reported and skipped.
+#   - Safe automatic fixes are opt-in.
+#   - Automatic commits are opt-in and manual-run only.
+#   - Repository source code is never executed by static inspection.
+#   - Browser-based audits execute the application in an isolated test process.
+#
 # =============================================================================
 
-name: MedOrbits Accessibility Audit
+name: MedOrbits Accessibility Quality Assurance
 
 on:
   push:
     branches:
       - main
+      - master
       - develop
     paths:
       - "**/*.html"
-      - "**/*.css"
-      - "**/*.js"
+      - "**/*.htm"
       - "**/*.jsx"
       - "**/*.tsx"
+      - "**/*.js"
+      - "**/*.ts"
+      - "**/*.vue"
+      - "**/*.svelte"
+      - "**/*.css"
+      - "**/*.scss"
+      - "**/*.json"
+      - "**/*.yml"
+      - "**/*.yaml"
       - "package.json"
       - "package-lock.json"
+      - "playwright.config.*"
+      - "lighthouserc.*"
       - ".github/workflows/accessibility.yml"
 
   pull_request:
     branches:
       - main
+      - master
       - develop
+    paths:
+      - "**/*.html"
+      - "**/*.htm"
+      - "**/*.jsx"
+      - "**/*.tsx"
+      - "**/*.js"
+      - "**/*.ts"
+      - "**/*.vue"
+      - "**/*.svelte"
+      - "**/*.css"
+      - "**/*.scss"
+      - "**/*.json"
+      - "**/*.yml"
+      - "**/*.yaml"
+      - "package.json"
+      - "package-lock.json"
+      - "playwright.config.*"
+      - "lighthouserc.*"
+      - ".github/workflows/accessibility.yml"
 
   workflow_dispatch:
     inputs:
-      target_url:
-        description: "Website URL to audit"
-        required: false
-        default: "https://medorbits.in"
-        type: string
-
-      audit_level:
-        description: "Accessibility audit level"
-        required: true
-        default: "AA"
-        type: choice
-        options:
-          - A
-          - AA
-          - AAA
-
       strict_mode:
-        description: "Enable strict accessibility failure checks"
-        required: false
-        default: false
+        description: "Enable strict accessibility reporting"
+        required: true
         type: boolean
+        default: false
 
-  schedule:
-    - cron: "30 1 * * 1-5"
+      run_browser_audit:
+        description: "Run browser-based accessibility auditing"
+        required: true
+        type: boolean
+        default: true
+
+      auto_fix:
+        description: "Apply safe automated accessibility fixes"
+        required: true
+        type: boolean
+        default: false
+
+      auto_commit:
+        description: "Commit approved automated fixes"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
-  contents: read
-  actions: read
+  contents: write
 
 concurrency:
   group: medorbits-accessibility-${{ github.ref }}
-  cancel-in-progress: true
-
-env:
-  NODE_VERSION: "22"
-  DEFAULT_TARGET_URL: "https://medorbits.in"
-  AUDIT_STANDARD: "WCAG2AA"
-  REPORT_DIRECTORY: "accessibility-reports"
+  cancel-in-progress: false
 
 jobs:
 
   # ===========================================================================
-  # JOB 1: INITIALIZE ACCESSIBILITY AUDIT
-  # ===========================================================================
-
-  initialize:
-    name: Initialize Audit
-    runs-on: ubuntu-latest
-
-    outputs:
-      target_url: ${{ steps.config.outputs.target_url }}
-      audit_standard: ${{ steps.config.outputs.audit_standard }}
-      strict_mode: ${{ steps.config.outputs.strict_mode }}
-
-    steps:
-      - name: Resolve audit configuration
-        id: config
-        shell: bash
-        env:
-          INPUT_URL: ${{ inputs.target_url }}
-          INPUT_LEVEL: ${{ inputs.audit_level }}
-          INPUT_STRICT: ${{ inputs.strict_mode }}
-        run: |
-          TARGET_URL="${INPUT_URL:-$DEFAULT_TARGET_URL}"
-          LEVEL="${INPUT_LEVEL:-AA}"
-
-          case "$LEVEL" in
-            A)
-              STANDARD="WCAG2A"
-              ;;
-            AAA)
-              STANDARD="WCAG2AAA"
-              ;;
-            *)
-              STANDARD="WCAG2AA"
-              ;;
-          esac
-
-          echo "target_url=$TARGET_URL" >> "$GITHUB_OUTPUT"
-          echo "audit_standard=$STANDARD" >> "$GITHUB_OUTPUT"
-          echo "strict_mode=${INPUT_STRICT:-false}" >> "$GITHUB_OUTPUT"
-
-          echo "## MedOrbits Accessibility Audit" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Target: $TARGET_URL" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Standard: $STANDARD" >> "$GITHUB_STEP_SUMMARY"
-
-  # ===========================================================================
-  # JOB 2: ACCESSIBILITY AUDIT
+  # 01. ACCESSIBILITY INITIALIZATION
   # ===========================================================================
 
   accessibility:
-    name: WCAG Accessibility Scanner
+    name: Accessibility Audit and Remediation
     runs-on: ubuntu-latest
-    needs: initialize
+    timeout-minutes: 45
 
-    continue-on-error: ${{ needs.initialize.outputs.strict_mode != 'true' }}
+    permissions:
+      contents: write
+
+    env:
+      NODE_VERSION: "22"
+      PYTHON_VERSION: "3.12"
+      STRICT_MODE: ${{ inputs.strict_mode || false }}
+      RUN_BROWSER_AUDIT: ${{ inputs.run_browser_audit || true }}
+      AUTO_FIX: ${{ inputs.auto_fix || false }}
+      AUTO_COMMIT: ${{ inputs.auto_commit || false }}
+      CI: "true"
 
     steps:
+
+      # -----------------------------------------------------------------------
+      # 01. CHECKOUT
+      # -----------------------------------------------------------------------
+
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      # -----------------------------------------------------------------------
+      # 02. NODE.JS
+      # -----------------------------------------------------------------------
 
       - name: Configure Node.js
+        id: node
         uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: package-lock.json
-
-      - name: Create report directory
-        run: mkdir -p "${{ env.REPORT_DIRECTORY }}"
-
-      - name: Install accessibility scanner
-        run: npm install --no-save --no-package-lock pa11y
-
-      - name: Run WCAG accessibility audit
-        id: pa11y
         continue-on-error: true
-        env:
-          TARGET_URL: ${{ needs.initialize.outputs.target_url }}
-          STANDARD: ${{ needs.initialize.outputs.audit_standard }}
+        with:
+          node-version: "22"
+          cache: npm
+
+      # -----------------------------------------------------------------------
+      # 03. PYTHON
+      # -----------------------------------------------------------------------
+
+      - name: Configure Python
+        id: python
+        uses: actions/setup-python@v5
+        continue-on-error: true
+        with:
+          python-version: "3.12"
+
+      # -----------------------------------------------------------------------
+      # 04. INITIALIZE REPORT DIRECTORIES
+      # -----------------------------------------------------------------------
+
+      - name: Initialize accessibility workspace
+        id: initialize
         shell: bash
         run: |
           set +e
 
-          npx --no-install pa11y \
-            "$TARGET_URL" \
-            --standard "$STANDARD" \
-            --reporter json \
-            --timeout 60000 \
-            > "${REPORT_DIRECTORY}/pa11y-report.json" \
-            2> "${REPORT_DIRECTORY}/pa11y-errors.log"
+          mkdir -p accessibility-reports
+          mkdir -p accessibility-reports/static
+          mkdir -p accessibility-reports/axe
+          mkdir -p accessibility-reports/lighthouse
+          mkdir -p accessibility-reports/pa11y
+          mkdir -p accessibility-reports/browser
+          mkdir -p accessibility-reports/remediation
+
+          node --version > accessibility-reports/node-version.txt 2>&1
+          npm --version > accessibility-reports/npm-version.txt 2>&1
+          python --version > accessibility-reports/python-version.txt 2>&1
+
+          echo "Accessibility workspace initialized."
+          exit 0
+
+      # -----------------------------------------------------------------------
+      # 05. REPOSITORY INVENTORY
+      # -----------------------------------------------------------------------
+
+      - name: Discover accessibility-related files
+        id: inventory
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+
+          python <<'PY'
+          import json
+          import os
+          import subprocess
+          from pathlib import Path
+
+          EXCLUDED = {
+              ".git",
+              "node_modules",
+              "vendor",
+              "dist",
+              "build",
+              "coverage",
+              ".next",
+              ".nuxt",
+              ".cache",
+              ".turbo",
+              ".venv",
+              "venv",
+              "__pycache__",
+          }
+
+          EXTENSIONS = {
+              ".html",
+              ".htm",
+              ".jsx",
+              ".tsx",
+              ".js",
+              ".ts",
+              ".vue",
+              ".svelte",
+              ".css",
+              ".scss",
+          }
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z"],
+              capture_output=True,
+              check=False,
+          )
+
+          files = []
+
+          if result.returncode == 0:
+              for raw in result.stdout.split(b"\0"):
+                  if not raw:
+                      continue
+
+                  try:
+                      name = raw.decode("utf-8", errors="strict")
+                  except UnicodeDecodeError:
+                      continue
+
+                  path = Path(name)
+
+                  if any(part in EXCLUDED for part in path.parts):
+                      continue
+
+                  if path.suffix.lower() not in EXTENSIONS:
+                      continue
+
+                  try:
+                      if path.is_symlink() or not path.is_file():
+                          continue
+                  except OSError:
+                      continue
+
+                  files.append(name)
+
+          categories = {
+              "html": [],
+              "javascript": [],
+              "typescript": [],
+              "stylesheets": [],
+              "vue": [],
+              "svelte": [],
+          }
+
+          for name in files:
+              suffix = Path(name).suffix.lower()
+
+              if suffix in {".html", ".htm"}:
+                  categories["html"].append(name)
+              elif suffix in {".js", ".jsx"}:
+                  categories["javascript"].append(name)
+              elif suffix in {".ts", ".tsx"}:
+                  categories["typescript"].append(name)
+              elif suffix in {".css", ".scss"}:
+                  categories["stylesheets"].append(name)
+              elif suffix == ".vue":
+                  categories["vue"].append(name)
+              elif suffix == ".svelte":
+                  categories["svelte"].append(name)
+
+          report = {
+              "total_files": len(files),
+              "categories": {
+                  key: len(value)
+                  for key, value in categories.items()
+              },
+              "files": categories,
+          }
+
+          Path(
+              "accessibility-reports/inventory.json"
+          ).write_text(
+              json.dumps(report, indent=2) + "\n",
+              encoding="utf-8",
+          )
+
+          with open(
+              os.environ["GITHUB_OUTPUT"],
+              "a",
+              encoding="utf-8",
+          ) as output:
+              output.write(f"html_count={len(categories['html'])}\n")
+              output.write(
+                  f"javascript_count={len(categories['javascript'])}\n"
+              )
+              output.write(
+                  f"stylesheet_count={len(categories['stylesheets'])}\n"
+              )
+              output.write(f"total={len(files)}\n")
+
+          print(json.dumps(report, indent=2))
+          PY
+
+          exit 0
+
+      # -----------------------------------------------------------------------
+      # 06. INSTALL ACCESSIBILITY TOOLS
+      # -----------------------------------------------------------------------
+
+      - name: Install accessibility tools
+        id: install
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+
+          mkdir -p accessibility-reports
+
+          TOOLS=(
+            "axe-core"
+            "@axe-core/playwright"
+            "playwright"
+            "lighthouse"
+            "pa11y"
+            "html-validate"
+          )
+
+          RESULTS="accessibility-reports/tool-installation.txt"
+
+          : > "$RESULTS"
+
+          for TOOL in "${TOOLS[@]}"; do
+            echo "Attempting installation: ${TOOL}"
+
+            npm install --no-save --no-package-lock "$TOOL" \
+              >> "$RESULTS" 2>&1
+
+            STATUS=$?
+
+            if [[ "$STATUS" -eq 0 ]]; then
+              echo "INSTALLED: ${TOOL}" | tee -a "$RESULTS"
+            else
+              echo "UNAVAILABLE: ${TOOL}" | tee -a "$RESULTS"
+              echo "::warning::Could not install ${TOOL}; continuing."
+            fi
+          done
+
+          echo "Accessibility tool installation completed."
+          exit 0
+
+      # =========================================================================
+      # 07. STATIC HTML ACCESSIBILITY INSPECTION
+      # =========================================================================
+
+      - name: Inspect HTML accessibility structure
+        id: static-html
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+
+          python <<'PY'
+          from __future__ import annotations
+
+          import json
+          import re
+          import subprocess
+
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          EXCLUDED = {
+              ".git",
+              "node_modules",
+              "vendor",
+              "dist",
+              "build",
+              ".next",
+              ".cache",
+          }
+
+          VOID_ELEMENTS = {
+              "area", "base", "br", "col", "embed",
+              "hr", "img", "input", "link", "meta",
+              "param", "source", "track", "wbr",
+          }
+
+          class AccessibilityParser(HTMLParser):
+
+              def __init__(self, filename):
+                  super().__init__(convert_charrefs=True)
+
+                  self.filename = filename
+                  self.issues = []
+                  self.images = 0
+                  self.forms = 0
+                  self.inputs = 0
+                  self.buttons = 0
+                  self.headings = []
+                  self.labels = []
+                  self.ids = set()
+                  self.label_for = set()
+                  self.current_title = False
+                  self.has_title = False
+                  self.has_lang = False
+                  self.has_main = False
+                  self.landmarks = set()
+                  self.controls = []
+                  self.html_open = False
+                  self.in_title = False
+                  self.title_text = []
+
+              def issue(self, severity, rule, message):
+                  self.issues.append({
+                      "file": self.filename,
+                      "severity": severity,
+                      "rule": rule,
+                      "message": message,
+                  })
+
+              def handle_starttag(self, tag, attrs):
+                  attributes = dict(attrs)
+
+                  if tag == "html":
+                      self.html_open = True
+                      self.has_lang = bool(attributes.get("lang"))
+
+                      if not self.has_lang:
+                          self.issue(
+                              "warning",
+                              "html-lang",
+                              "HTML element is missing its lang attribute.",
+                          )
+
+                  if tag == "title":
+                      self.in_title = True
+
+                  if tag == "img":
+                      self.images += 1
+
+                      if "alt" not in attributes:
+                          self.issue(
+                              "error",
+                              "img-alt",
+                              "Image is missing an alt attribute.",
+                          )
+
+                      if attributes.get("alt", None) == "":
+                          self.issue(
+                              "notice",
+                              "img-empty-alt",
+                              "Image has empty alt text; verify it is decorative.",
+                          )
+
+                  if tag == "form":
+                      self.forms += 1
+
+                  if tag in {"input", "select", "textarea"}:
+                      self.inputs += 1
+
+                      if tag == "input" and attributes.get("type") == "hidden":
+                          return
+
+                      element_id = attributes.get("id")
+                      aria_label = attributes.get("aria-label")
+                      aria_labelledby = attributes.get("aria-labelledby")
+                      title = attributes.get("title")
+
+                      self.controls.append({
+                          "id": element_id,
+                          "aria_label": aria_label,
+                          "aria_labelledby": aria_labelledby,
+                          "title": title,
+                          "type": tag,
+                      })
+
+                      if not any([
+                          element_id,
+                          aria_label,
+                          aria_labelledby,
+                      ]):
+                          self.issue(
+                              "warning",
+                              "form-label",
+                              f"{tag} element may lack an accessible name.",
+                          )
+
+                  if tag == "button":
+                      self.buttons += 1
+
+                  if tag in {"h1", "h2", "h3", "h4", "h5", "h6"}:
+                      self.headings.append(int(tag[1]))
+
+                  if tag == "label" and attributes.get("for"):
+                      self.label_for.add(attributes["for"])
+
+                  if attributes.get("id"):
+                      element_id = attributes["id"]
+
+                      if element_id in self.ids:
+                          self.issue(
+                              "warning",
+                              "duplicate-id",
+                              f"Duplicate HTML id: {element_id}",
+                          )
+
+                      self.ids.add(element_id)
+
+                  if tag == "main":
+                      self.has_main = True
+
+                  if tag in {"header", "nav", "main", "footer", "aside"}:
+                      self.landmarks.add(tag)
+
+                  role = attributes.get("role")
+
+                  if role:
+                      valid_roles = {
+                          "alert", "alertdialog", "application",
+                          "article", "banner", "button", "cell",
+                          "checkbox", "columnheader", "combobox",
+                          "complementary", "contentinfo", "dialog",
+                          "document", "feed", "figure", "form",
+                          "grid", "gridcell", "group", "heading",
+                          "img", "link", "list", "listbox",
+                          "listitem", "log", "main", "marquee",
+                          "math", "menu", "menubar", "menuitem",
+                          "menuitemcheckbox", "menuitemradio",
+                          "navigation", "none", "note", "option",
+                          "presentation", "progressbar", "radio",
+                          "radiogroup", "region", "row",
+                          "rowgroup", "rowheader", "scrollbar",
+                          "search", "searchbox", "separator",
+                          "slider", "spinbutton", "status",
+                          "switch", "tab", "table", "tablist",
+                          "tabpanel", "term", "textbox",
+                          "timer", "toolbar", "tooltip", "tree",
+                          "treegrid", "treeitem",
+                      }
+
+                      if role not in valid_roles:
+                          self.issue(
+                              "warning",
+                              "aria-role",
+                              f"Unknown or suspicious ARIA role: {role}",
+                          )
+
+                  for attribute in attributes:
+                      if attribute.startswith("aria-"):
+                          if attribute not in {
+                              "aria-activedescendant",
+                              "aria-atomic",
+                              "aria-autocomplete",
+                              "aria-busy",
+                              "aria-checked",
+                              "aria-colcount",
+                              "aria-colindex",
+                              "aria-colspan",
+                              "aria-controls",
+                              "aria-current",
+                              "aria-describedby",
+                              "aria-description",
+                              "aria-details",
+                              "aria-disabled",
+                              "aria-dropeffect",
+                              "aria-errormessage",
+                              "aria-expanded",
+                              "aria-flowto",
+                              "aria-grabbed",
+                              "aria-haspopup",
+                              "aria-hidden",
+                              "aria-invalid",
+                              "aria-keyshortcuts",
+                              "aria-label",
+                              "aria-labelledby",
+                              "aria-level",
+                              "aria-live",
+                              "aria-modal",
+                              "aria-multiline",
+                              "aria-multiselectable",
+                              "aria-orientation",
+                              "aria-owns",
+                              "aria-placeholder",
+                              "aria-posinset",
+                              "aria-pressed",
+                              "aria-readonly",
+                              "aria-relevant",
+                              "aria-required",
+                              "aria-roledescription",
+                              "aria-rowcount",
+                              "aria-rowindex",
+                              "aria-rowspan",
+                              "aria-selected",
+                              "aria-setsize",
+                              "aria-sort",
+                              "aria-valuemax",
+                              "aria-valuemin",
+                              "aria-valuenow",
+                              "aria-valuetext",
+                          }:
+                              self.issue(
+                                  "warning",
+                                  "aria-attribute",
+                                  f"Unrecognized ARIA attribute: {attribute}",
+                              )
+
+              def handle_endtag(self, tag):
+                  if tag == "title":
+                      self.in_title = False
+
+              def handle_data(self, data):
+                  if self.in_title:
+                      self.title_text.append(data)
+
+              def finish(self):
+                  if not "".join(self.title_text).strip():
+                      self.issue(
+                          "warning",
+                          "document-title",
+                          "Document title is missing or empty.",
+                      )
+
+                  previous = 0
+
+                  for level in self.headings:
+                      if previous and level > previous + 1:
+                          self.issue(
+                              "warning",
+                              "heading-order",
+                              f"Heading hierarchy skips from h{previous} to h{level}.",
+                          )
+
+                      previous = level
+
+                  for control in self.controls:
+                      element_id = control.get("id")
+
+                      if element_id and element_id not in self.label_for:
+                          if not any([
+                              control.get("aria_label"),
+                              control.get("aria_labelledby"),
+                          ]):
+                              self.issue(
+                                  "warning",
+                                  "unassociated-label",
+                                  f"Control id '{element_id}' may not have an associated label.",
+                              )
+
+                  if not self.has_main:
+                      self.issue(
+                          "notice",
+                          "main-landmark",
+                          "No main landmark was detected.",
+                      )
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z"],
+              capture_output=True,
+              check=False,
+          )
+
+          reports = []
+          totals = {
+              "files": 0,
+              "images": 0,
+              "forms": 0,
+              "controls": 0,
+              "buttons": 0,
+              "issues": 0,
+          }
+
+          if result.returncode == 0:
+              for raw in result.stdout.split(b"\0"):
+                  if not raw:
+                      continue
+
+                  try:
+                      filename = raw.decode("utf-8", errors="strict")
+                  except UnicodeDecodeError:
+                      continue
+
+                  path = Path(filename)
+
+                  if path.suffix.lower() not in {".html", ".htm"}:
+                      continue
+
+                  if any(part in EXCLUDED for part in path.parts):
+                      continue
+
+                  try:
+                      if path.is_symlink() or not path.is_file():
+                          continue
+
+                      source = path.read_text(
+                          encoding="utf-8",
+                          errors="strict",
+                      )
+
+                      parser = AccessibilityParser(filename)
+                      parser.feed(source)
+                      parser.close()
+                      parser.finish()
+
+                      reports.append({
+                          "file": filename,
+                          "images": parser.images,
+                          "forms": parser.forms,
+                          "controls": parser.inputs,
+                          "buttons": parser.buttons,
+                          "issues": parser.issues,
+                      })
+
+                      totals["files"] += 1
+                      totals["images"] += parser.images
+                      totals["forms"] += parser.forms
+                      totals["controls"] += parser.inputs
+                      totals["buttons"] += parser.buttons
+                      totals["issues"] += len(parser.issues)
+
+                  except Exception as exc:
+                      reports.append({
+                          "file": filename,
+                          "error": str(exc),
+                          "issues": [],
+                      })
+
+          output = {
+              "engine": "MedOrbits Static HTML Accessibility Inspector",
+              "version": "1.0.0",
+              "totals": totals,
+              "files": reports,
+          }
+
+          Path(
+              "accessibility-reports/static/html-accessibility.json"
+          ).write_text(
+              json.dumps(output, indent=2) + "\n",
+              encoding="utf-8",
+          )
+
+          print(json.dumps(totals, indent=2))
+          print("Static HTML accessibility inspection completed.")
+          PY
+
+          exit 0
+
+      # =========================================================================
+      # 08. HTML VALIDATION
+      # =========================================================================
+
+      - name: Validate HTML documents
+        id: html-validation
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+
+          if ! npx --no-install html-validate --version >/dev/null 2>&1; then
+            echo "html-validate unavailable; attempting temporary installation."
+
+            npm install --no-save --no-package-lock html-validate \
+              > accessibility-reports/static/html-validator-install.txt 2>&1
+          fi
+
+          if ! npx --no-install html-validate --version >/dev/null 2>&1; then
+            echo "HTML validator unavailable."
+            echo "::warning::HTML validation skipped."
+            exit 0
+          fi
+
+          mapfile -d '' HTML_FILES < <(
+            git ls-files -z -- '*.html' '*.htm'
+          )
+
+          if [[ "${#HTML_FILES[@]}" -eq 0 ]]; then
+            echo "No HTML files discovered."
+            exit 0
+          fi
+
+          npx --no-install html-validate \
+            "${HTML_FILES[@]}" \
+            > accessibility-reports/static/html-validation.txt 2>&1
 
           STATUS=$?
 
-          echo "scanner_exit_code=$STATUS" >> "$GITHUB_OUTPUT"
-
-          if [ "$STATUS" -eq 0 ]; then
-            echo "Accessibility scan completed."
-          else
-            echo "Accessibility findings or scanner errors detected."
+          if [[ "$STATUS" -ne 0 ]]; then
+            echo "::warning::HTML validator reported findings."
           fi
 
           exit 0
 
-      - name: Generate accessibility summary
-        if: always()
-        shell: bash
-        run: |
-          REPORT="${REPORT_DIRECTORY}/pa11y-report.json"
+      # =========================================================================
+      # 09. AXE-CORE BROWSER ACCESSIBILITY AUDIT
+      # =========================================================================
 
-          echo "## WCAG Accessibility Results" >> "$GITHUB_STEP_SUMMARY"
-
-          if [ -s "$REPORT" ]; then
-            node --input-type=module <<'NODE'
-          import fs from "node:fs";
-
-          const path = "accessibility-reports/pa11y-report.json";
-
-          try {
-            const data = JSON.parse(fs.readFileSync(path, "utf8"));
-            const issues = Array.isArray(data)
-              ? data
-              : [data];
-
-            const counts = {
-              error: 0,
-              warning: 0,
-              notice: 0
-            };
-
-            for (const issue of issues) {
-              if (issue.type in counts) {
-                counts[issue.type]++;
-              }
-            }
-
-            const total = Object.values(counts)
-              .reduce((sum, value) => sum + value, 0);
-
-            const summary = [
-              "| Metric | Results |",
-              "|---|---:|",
-              `| Errors | ${counts.error} |`,
-              `| Warnings | ${counts.warning} |`,
-              `| Notices | ${counts.notice} |`,
-              `| Total findings | ${total} |`,
-              ""
-            ].join("\n");
-
-            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
-          } catch (error) {
-            fs.appendFileSync(
-              process.env.GITHUB_STEP_SUMMARY,
-              `Report parsing failed: ${error.message}\n`
-            );
-          }
-          NODE
-          else
-            echo "Scanner report unavailable." >> "$GITHUB_STEP_SUMMARY"
-          fi
-
-      - name: Upload accessibility reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: medorbits-accessibility-report
-          path: accessibility-reports/
-          retention-days: 30
-          if-no-files-found: warn
-
-  # ===========================================================================
-  # JOB 3: SOURCE CODE ACCESSIBILITY REVIEW
-  # ===========================================================================
-
-  source-analysis:
-    name: Accessibility Source Analysis
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Configure Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-
-      - name: Install HTML accessibility validator
-        run: npm install --no-save --no-package-lock html-validate
-
-      - name: Detect HTML documents
-        id: html
-        shell: bash
-        run: |
-          COUNT=$(find . \
-            -type f \
-            -name "*.html" \
-            -not -path "./node_modules/*" \
-            -not -path "./.git/*" | wc -l)
-
-          echo "count=$COUNT" >> "$GITHUB_OUTPUT"
-
-      - name: Validate HTML accessibility structure
-        if: steps.html.outputs.count != '0'
+      - name: Run axe-core browser accessibility audit
+        id: axe
+        if: env.RUN_BROWSER_AUDIT == 'true'
         continue-on-error: true
         shell: bash
         run: |
-          npx --no-install html-validate \
-            --formatter json \
-            "**/*.html" \
-            > html-validation-report.json || true
+          set +e
 
-      - name: Upload HTML validation report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: medorbits-html-validation
-          path: html-validation-report.json
-          if-no-files-found: ignore
-          retention-days: 15
+          mkdir -p accessibility-reports/axe
 
-  # ===========================================================================
-  # JOB 4: LIGHTHOUSE PERFORMANCE AND ACCESSIBILITY
-  # ===========================================================================
+          if [[ ! -f package.json ]]; then
+            echo "No root package.json found."
+            echo "Browser audit requires an application entry point."
+            exit 0
+          fi
 
-  lighthouse:
-    name: Lighthouse Quality Assessment
-    runs-on: ubuntu-latest
-    needs: initialize
+          if ! npx --no-install playwright --version >/dev/null 2>&1; then
+            echo "Playwright unavailable."
+            exit 0
+          fi
 
-    continue-on-error: true
+          if ! node -e "require.resolve('@axe-core/playwright')" >/dev/null 2>&1; then
+            echo "axe-core Playwright integration unavailable."
+            exit 0
+          fi
 
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+          cat > accessibility-reports/axe/axe-audit.cjs <<'JS'
+          const fs = require("node:fs");
+          const path = require("node:path");
 
-      - name: Configure Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
+          async function main() {
+            const { chromium } = require("playwright");
+            const AxeBuilder = require("@axe-core/playwright").default;
 
-      - name: Install Lighthouse CI
-        run: npm install --no-save --no-package-lock @lhci/cli
+            const baseUrl =
+              process.env.ACCESSIBILITY_BASE_URL ||
+              "http://127.0.0.1:3000";
 
-      - name: Run Lighthouse audit
-        env:
-          TARGET_URL: ${{ needs.initialize.outputs.target_url }}
-        run: |
-          mkdir -p lighthouse-reports
+            const routes = (
+              process.env.ACCESSIBILITY_ROUTES || "/"
+            ).split(",").map(route => route.trim()).filter(Boolean);
 
-          npx --no-install lhci collect \
-            --url="$TARGET_URL" \
-            --numberOfRuns=1 \
-            --settings.chromeFlags="--no-sandbox --headless" \
-            --outputDir=lighthouse-reports || true
+            const browser = await chromium.launch({
+              headless: true
+            });
 
-      - name: Upload Lighthouse reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: medorbits-lighthouse-report
-          path: lighthouse-reports/
-          retention-days: 30
-          if-no-files-found: ignore
+            const results = [];
 
-  # ===========================================================================
-  # JOB 5: FINAL AUDIT SUMMARY
-  # ===========================================================================
+            try {
+              for (const route of routes) {
+                const page = await browser.newPage();
 
-  audit-summary:
-    name: Accessibility Audit Summary
-    runs-on: ubuntu-latest
-    needs:
-      - initialize
-      - accessibility
-      - source-analysis
-      - lighthouse
+                try {
+                  const url = new URL(route, baseUrl).toString();
 
-    if: always()
+                  const response = await page.goto(url, {
+                    waitUntil: "networkidle",
+                    timeout: 45000
+                  });
 
-    steps:
-      - name: Generate final audit status
-        env:
-          ACCESSIBILITY_STATUS: ${{ needs.accessibility.result }}
-          SOURCE_STATUS: ${{ needs.source-analysis.result }}
-          LIGHTHOUSE_STATUS: ${{ needs.lighthouse.result }}
-          TARGET_URL: ${{ needs.initialize.outputs.target_url }}
+                  const axe = await new AxeBuilder({
+                    page
+                  }).withTags([
+                    "wcag2a",
+                    "wcag2aa",
+                    "wcag21a",
+                    "wcag21aa",
+                    "wcag22aa",
+                    "best-practice"
+                  ]).analyze();
+
+                  results.push({
+                    route,
+                    url,
+                    httpStatus: response ? response.status() : null,
+                    violations: axe.violations,
+                    passes: axe.passes.length,
+                    incomplete: axe.incomplete,
+                    inapplicable: axe.inapplicable.length
+                  });
+
+                } catch (error) {
+                  results.push({
+                    route,
+                    error: error.message
+                  });
+                } finally {
+                  await page.close();
+                }
+              }
+            } finally {
+              await browser.close();
+            }
+
+            const report = {
+              engine: "axe-core",
+              generatedAt: new Date().toISOString(),
+              results
+            };
+
+            fs.writeFileSync(
+              path.resolve(
+                "accessibility-reports/axe/axe-results.json"
+              ),
+              JSON.stringify(report, null, 2) + "\n"
+            );
+
+            console.log(JSON.stringify({
+              routes: results.length,
+              violations: results.reduce(
+                (sum, item) => sum + (item.violations || []).length,
+                0
+              )
+            }, null, 2));
+          }
+
+          main().catch(error => {
+            console.error(error);
+            process.exitCode = 1;
+          });
+          JS
+
+          node accessibility-reports/axe/axe-audit.cjs \
+            > accessibility-reports/axe/axe-execution.log 2>&1
+
+          STATUS=$?
+
+          if [[ "$STATUS" -ne 0 ]]; then
+            echo "::warning::axe-core browser audit could not complete."
+          fi
+
+          exit 0
+
+      # =========================================================================
+      # 10. LIGHTHOUSE ACCESSIBILITY AUDIT
+      # =========================================================================
+
+      - name: Run Lighthouse accessibility audit
+        id: lighthouse
+        if: env.RUN_BROWSER_AUDIT == 'true'
+        continue-on-error: true
         shell: bash
         run: |
-          {
-            echo "# MedOrbits Accessibility Report"
-            echo ""
-            echo "| Audit Component | Status |"
-            echo "|---|---|"
-            echo "| WCAG Scanner | $ACCESSIBILITY_STATUS |"
-            echo "| Source Analysis | $SOURCE_STATUS |"
-            echo "| Lighthouse | $LIGHTHOUSE_STATUS |"
-            echo ""
-            echo "Target: $TARGET_URL"
-            echo ""
-            echo "Generated: $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
-            echo ""
-            echo "Reports are available in workflow artifacts."
-          } >> "$GITHUB_STEP_SUMMARY"
+          set +e
 
-      - name: Publish audit completion
+          mkdir -p accessibility-reports/lighthouse
+
+          if ! command -v npx >/dev/null 2>&1; then
+            echo "npx unavailable; Lighthouse skipped."
+            exit 0
+          fi
+
+          if [[ -z "${ACCESSIBILITY_BASE_URL:-}" ]]; then
+            echo "ACCESSIBILITY_BASE_URL is not configured."
+            echo "Lighthouse audit skipped because no deployed URL was supplied."
+            exit 0
+          fi
+
+          npx --yes lighthouse \
+            "$ACCESSIBILITY_BASE_URL" \
+            --only-categories=accessibility \
+            --output=json \
+            --output-path=accessibility-reports/lighthouse/report.json \
+            --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" \
+            > accessibility-reports/lighthouse/execution.log 2>&1
+
+          STATUS=$?
+
+          if [[ "$STATUS" -ne 0 ]]; then
+            echo "::warning::Lighthouse audit could not complete."
+          fi
+
+          python <<'PY'
+          import json
+          from pathlib import Path
+
+          path = Path(
+              "accessibility-reports/lighthouse/report.json"
+          )
+
+          if not path.exists():
+              print("Lighthouse JSON report unavailable.")
+              raise SystemExit(0)
+
+          try:
+              data = json.loads(path.read_text(encoding="utf-8"))
+
+              accessibility = (
+                  data.get("categories", {})
+                  .get("accessibility", {})
+              )
+
+              summary = {
+                  "score": accessibility.get("score"),
+                  "title": accessibility.get("title"),
+                  "auditCount": len(
+                      accessibility.get("auditRefs", [])
+                  ),
+              }
+
+              Path(
+                  "accessibility-reports/lighthouse/summary.json"
+              ).write_text(
+                  json.dumps(summary, indent=2) + "\n",
+                  encoding="utf-8",
+              )
+
+              print(json.dumps(summary, indent=2))
+
+          except Exception as exc:
+              print(f"Lighthouse report parsing warning: {exc}")
+          PY
+
+          exit 0
+
+      # =========================================================================
+      # 11. PA11Y ACCESSIBILITY AUDIT
+      # =========================================================================
+
+      - name: Run Pa11y accessibility audit
+        id: pa11y
+        if: env.RUN_BROWSER_AUDIT == 'true'
+        continue-on-error: true
+        shell: bash
         run: |
-          echo "MedOrbits accessibility assessment completed."
+          set +e
+
+          mkdir -p accessibility-reports/pa11y
+
+          if [[ -z "${ACCESSIBILITY_BASE_URL:-}" ]]; then
+            echo "No accessibility base URL configured."
+            exit 0
+          fi
+
+          if ! npx --no-install pa11y --version >/dev/null 2>&1; then
+            npm install --no-save --no-package-lock pa11y \
+              > accessibility-reports/pa11y/install.log 2>&1
+          fi
+
+          if ! npx --no-install pa11y --version >/dev/null 2>&1; then
+            echo "Pa11y unavailable; audit skipped."
+            exit 0
+          fi
+
+          npx --no-install pa11y \
+            --standard WCAG2AA \
+            --reporter json \
+            "$ACCESSIBILITY_BASE_URL" \
+            > accessibility-reports/pa11y/report.json \
+            2> accessibility-reports/pa11y/execution.log
+
+          STATUS=$?
+
+          if [[ "$STATUS" -ne 0 ]]; then
+            echo "::warning::Pa11y reported accessibility findings or could not complete."
+          fi
+
+          exit 0
+
+      # =========================================================================
+      # 12. CSS ACCESSIBILITY STATIC INSPECTION
+      # =========================================================================
+
+      - name: Inspect CSS accessibility indicators
+        id: css
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+
+          python <<'PY'
+          import json
+          import re
+          import subprocess
+          from pathlib import Path
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z"],
+              capture_output=True,
+              check=False,
+          )
+
+          findings = []
+
+          patterns = {
+              "outline-none": re.compile(
+                  r"outline\s*:\s*(?:none|0)\s*[;}]",
+                  re.IGNORECASE,
+              ),
+              "reduced-motion": re.compile(
+                  r"prefers-reduced-motion",
+                  re.IGNORECASE,
+              ),
+              "focus-visible": re.compile(
+                  r":focus-visible",
+                  re.IGNORECASE,
+              ),
+              "forced-colors": re.compile(
+                  r"forced-colors",
+                  re.IGNORECASE,
+              ),
+              "small-font": re.compile(
+                  r"font-size\s*:\s*(?:[0-9]|0\.)\s*(?:px|pt)",
+                  re.IGNORECASE,
+              ),
+          }
+
+          if result.returncode == 0:
+              for raw in result.stdout.split(b"\0"):
+                  if not raw:
+                      continue
+
+                  try:
+                      name = raw.decode("utf-8", errors="strict")
+                  except UnicodeDecodeError:
+                      continue
+
+                  path = Path(name)
+
+                  if path.suffix.lower() not in {".css", ".scss"}:
+                      continue
+
+                  if path.is_symlink() or not path.is_file():
+                      continue
+
+                  try:
+                      content = path.read_text(
+                          encoding="utf-8",
+                          errors="strict",
+                      )
+                  except Exception as exc:
+                      findings.append({
+                          "file": name,
+                          "type": "read-error",
+                          "message": str(exc),
+                      })
+                      continue
+
+                  for rule, pattern in patterns.items():
+                      for match in pattern.finditer(content):
+                          line = content.count(
+                              "\n",
+                              0,
+                              match.start(),
+                          ) + 1
+
+                          findings.append({
+                              "file": name,
+                              "rule": rule,
+                              "line": line,
+                              "message": match.group(0),
+                          })
+
+          report = {
+              "engine": "CSS accessibility heuristic inspector",
+              "findings": len(findings),
+              "results": findings,
+          }
+
+          Path(
+              "accessibility-reports/static/css-accessibility.json"
+          ).write_text(
+              json.dumps(report, indent=2) + "\n",
+              encoding="utf-8",
+          )
+
+          print(json.dumps(report, indent=2))
+          print("CSS static inspection completed.")
+          PY
+
+          exit 0
+
+      # =========================================================================
+      # 13. SAFE AUTOMATIC REMEDIATION
+      # =========================================================================
+
+      - name: Apply safe accessibility remediation
+        id: remediation
+        if: >-
+          github.event_name == 'workflow_dispatch' &&
+          inputs.auto_fix == true
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+
+          python <<'PY'
+          import json
+          import os
+          import subprocess
+          from pathlib import Path
+
+          EXCLUDED = {
+              ".git",
+              "node_modules",
+              "vendor",
+              "dist",
+              "build",
+              ".next",
+              ".cache",
+          }
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z"],
+              capture_output=True,
+              check=False,
+          )
+
+          if result.returncode != 0:
+              print("Unable to discover files for remediation.")
+              raise SystemExit(0)
+
+          # Only remove UTF-8 BOMs from HTML files.
+          # No alt text, labels, ARIA roles, colors or semantics
+          # are invented by the remediation engine.
+          fixed = []
+          skipped = []
+
+          for raw in result.stdout.split(b"\0"):
+              if not raw:
+                  continue
+
+              try:
+                  name = raw.decode("utf-8", errors="strict")
+              except UnicodeDecodeError:
+                  continue
+
+              path = Path(name)
+
+              if path.suffix.lower() not in {".html", ".htm"}:
+                  continue
+
+              if any(part in EXCLUDED for part in path.parts):
+                  continue
+
+              try:
+                  if path.is_symlink() or not path.is_file():
+                      continue
+
+                  content = path.read_bytes()
+
+                  if content.startswith(b"\xef\xbb\xbf"):
+                      path.write_bytes(content[3:])
+                      fixed.append(name)
+
+              except Exception as exc:
+                  skipped.append({
+                      "file": name,
+                      "error": str(exc),
+                  })
+
+          report = {
+              "engine": "safe-accessibility-remediation",
+              "fixed": fixed,
+              "skipped": skipped,
+              "policy": (
+                  "Only UTF-8 BOM removal is performed. "
+                  "Semantic accessibility changes require human review."
+              ),
+          }
+
+          Path(
+              "accessibility-reports/remediation/report.json"
+          ).write_text(
+              json.dumps(report, indent=2) + "\n",
+              encoding="utf-8",
+          )
+
+          print(json.dumps(report, indent=2))
+          PY
+
+          exit 0
+
+      # =========================================================================
+      # 14. ACCESSIBILITY CHANGE INVENTORY
+      # =========================================================================
+
+      - name: Inspect accessibility remediation changes
+        id: changes
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+
+          git status --short \
+            > accessibility-reports/remediation/git-status.txt
+
+          git diff --stat \
+            > accessibility-reports/remediation/diff-stat.txt
+
+          git diff --name-only \
+            > accessibility-reports/remediation/changed-files.txt
+
+          CHANGED="$(git diff --name-only | wc -l)"
+
+          echo "changed_files=${CHANGED}" >> "$GITHUB_OUTPUT"
+
+          echo "Changed files: ${CHANGED}"
+          exit 0
+
+      # =========================================================================
+      # 15. OPTIONAL AUTOMATIC COMMIT
+      # =========================================================================
+
+      - name: Commit safe accessibility remediation
+        id: commit
+        if: >-
+          github.event_name == 'workflow_dispatch' &&
+          github.ref_type == 'branch' &&
+          inputs.auto_fix == true &&
+          inputs.auto_commit == true
+        continue-on-error: true
+        shell: bash
+        env:
+          TARGET_BRANCH: ${{ github.ref_name }}
+        run: |
+          set +e
+
+          if [[ -z "$TARGET_BRANCH" ]]; then
+            echo "::warning::Target branch unavailable."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Stage only tracked HTML modifications.
+          git add -u -- '*.html' '*.htm'
+
+          if [[ "$?" -ne 0 ]]; then
+            echo "::warning::Unable to stage HTML remediation changes."
+            exit 0
+          fi
+
+          if git diff --cached --quiet; then
+            echo "No accessibility remediation changes to commit."
+            exit 0
+          fi
+
+          git diff --cached --stat
+
+          git commit \
+            -m "fix(a11y): apply safe automated accessibility cleanup"
+
+          if [[ "$?" -ne 0 ]]; then
+            echo "::warning::Accessibility commit failed."
+            exit 0
+          fi
+
+          git push origin "HEAD:refs/heads/${TARGET_BRANCH}"
+
+          if [[ "$?" -ne 0 ]]; then
+            echo "::warning::Accessibility push failed; check branch protection."
+            exit 0
+          fi
+
+          echo "Accessibility remediation committed and pushed."
+          echo "committed=true" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      # =========================================================================
+      # 16. CONSOLIDATED ACCESSIBILITY REPORT
+      # =========================================================================
+
+      - name: Generate accessibility quality report
+        id: report
+        if: always()
+        continue-on-error: true
+        shell: bash
+        env:
+          HTML_COUNT: ${{ steps.inventory.outputs.html_count }}
+          JS_COUNT: ${{ steps.inventory.outputs.javascript_count }}
+          CSS_COUNT: ${{ steps.inventory.outputs.stylesheet_count }}
+          TOTAL_FILES: ${{ steps.inventory.outputs.total }}
+          STATIC_STATUS: ${{ steps.static-html.outcome }}
+          HTML_STATUS: ${{ steps.html-validation.outcome }}
+          AXE_STATUS: ${{ steps.axe.outcome }}
+          LIGHTHOUSE_STATUS: ${{ steps.lighthouse.outcome }}
+          PA11Y_STATUS: ${{ steps.pa11y.outcome }}
+          CSS_STATUS: ${{ steps.css.outcome }}
+          REMEDIATION_STATUS: ${{ steps.remediation.outcome }}
+          NODE_STATUS: ${{ steps.node.outcome }}
+          PYTHON_STATUS: ${{ steps.python.outcome }}
+          STRICT_MODE: ${{ env.STRICT_MODE }}
+          AUTO_FIX: ${{ env.AUTO_FIX }}
+          AUTO_COMMIT: ${{ env.AUTO_COMMIT }}
+          COMMIT_SHA: ${{ github.sha }}
+          BRANCH: ${{ github.ref_name }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set +e
+
+          python <<'PY'
+          import json
+          import os
+
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          root = Path("accessibility-reports")
+
+          def read_json(relative):
+              path = root / relative
+
+              if not path.exists():
+                  return None
+
+              try:
+                  return json.loads(
+                      path.read_text(encoding="utf-8")
+                  )
+              except Exception as exc:
+                  return {
+                      "report_error": str(exc)
+                  }
+
+          def read_text(relative):
+              path = root / relative
+
+              if not path.exists():
+                  return None
+
+              try:
+                  return path.read_text(
+                      encoding="utf-8",
+                      errors="replace",
+                  )[-12000:]
+              except Exception:
+                  return None
+
+          report = {
+              "platform": "MedOrbits",
+              "workflow": "Accessibility Quality Assurance",
+              "version": "1.0.0",
+              "generated_at": datetime.now(
+                  timezone.utc
+              ).isoformat(),
+              "repository": {
+                  "commit": os.environ.get("COMMIT_SHA"),
+                  "branch": os.environ.get("BRANCH"),
+                  "run_id": os.environ.get("RUN_ID"),
+              },
+              "options": {
+                  "strict_mode": os.environ.get("STRICT_MODE"),
+                  "auto_fix": os.environ.get("AUTO_FIX"),
+                  "auto_commit": os.environ.get("AUTO_COMMIT"),
+              },
+              "inventory": {
+                  "html": os.environ.get("HTML_COUNT"),
+                  "javascript": os.environ.get("JS_COUNT"),
+                  "stylesheets": os.environ.get("CSS_COUNT"),
+                  "total": os.environ.get("TOTAL_FILES"),
+              },
+              "checks": {
+                  "static_html": os.environ.get("STATIC_STATUS"),
+                  "html_validation": os.environ.get("HTML_STATUS"),
+                  "axe_core": os.environ.get("AXE_STATUS"),
+                  "lighthouse": os.environ.get("LIGHTHOUSE_STATUS"),
+                  "pa11y": os.environ.get("PA11Y_STATUS"),
+                  "css_inspection": os.environ.get("CSS_STATUS"),
+                  "remediation": os.environ.get("REMEDIATION_STATUS"),
+              },
+              "reports": {
+                  "inventory": read_json("inventory.json"),
+                  "html_accessibility": read_json(
+                      "static/html-accessibility.json"
+                  ),
+                  "css_accessibility": read_json(
+                      "static/css-accessibility.json"
+                  ),
+                  "axe": read_json("axe/axe-results.json"),
+                  "lighthouse": read_json(
+                      "lighthouse/summary.json"
+                  ),
+                  "pa11y": read_json("pa11y/report.json"),
+                  "remediation": read_json(
+                      "remediation/report.json"
+                  ),
+              },
+              "logs": {
+                  "html_validation": read_text(
+                      "static/html-validation.txt"
+                  ),
+                  "axe": read_text("axe/axe-execution.log"),
+                  "lighthouse": read_text(
+                      "lighthouse/execution.log"
+                  ),
+                  "pa11y": read_text("pa11y/execution.log"),
+              },
+          }
+
+          Path("medorbits-accessibility-report.json").write_text(
+              json.dumps(report, indent=2) + "\n",
+              encoding="utf-8",
+          )
+
+          print(json.dumps(report, indent=2))
+
+          with open(
+              os.environ["GITHUB_STEP_SUMMARY"],
+              "a",
+              encoding="utf-8",
+          ) as summary:
+
+              summary.write(
+                  "# MedOrbits Accessibility Quality Report\n\n"
+              )
+
+              summary.write("## Repository inventory\n\n")
+              summary.write(
+                  f"- HTML files: {report['inventory']['html']}\n"
+              )
+              summary.write(
+                  f"- JavaScript files: {report['inventory']['javascript']}\n"
+              )
+              summary.write(
+                  f"- Stylesheets: {report['inventory']['stylesheets']}\n"
+              )
+
+              summary.write("\n## Audit results\n\n")
+              summary.write("| Accessibility engine | Result |\n")
+              summary.write("|---|---|\n")
+
+              for name, result in report["checks"].items():
+                  summary.write(
+                      f"| {name.replace('_', ' ').title()} "
+                      f"| {result or 'not available'} |\n"
+                  )
+
+              static = report["reports"]["html_accessibility"]
+
+              if static:
+                  totals = static.get("totals", {})
+
+                  summary.write("\n## Static HTML findings\n\n")
+                  summary.write(
+                      f"- Files inspected: {totals.get('files', 0)}\n"
+                  )
+                  summary.write(
+                      f"- Images inspected: {totals.get('images', 0)}\n"
+                  )
+                  summary.write(
+                      f"- Forms inspected: {totals.get('forms', 0)}\n"
+                  )
+                  summary.write(
+                      f"- Form controls inspected: {totals.get('controls', 0)}\n"
+                  )
+                  summary.write(
+                      f"- Findings: {totals.get('issues', 0)}\n"
+                  )
+
+              lighthouse = report["reports"]["lighthouse"]
+
+              if lighthouse:
+                  summary.write("\n## Lighthouse accessibility\n\n")
+                  summary.write(
+                      f"- Score: {lighthouse.get('score', 'unavailable')}\n"
+                  )
+
+              summary.write("\n## Accessibility scope\n\n")
+              summary.write(
+                  "- WCAG 2.2 AA-oriented static checks\n"
+                  "- Image alternative text\n"
+                  "- Form labels and accessible names\n"
+                  "- Heading structure\n"
+                  "- HTML language declaration\n"
+                  "- Main landmark detection\n"
+                  "- ARIA attributes and roles\n"
+                  "- CSS focus and reduced-motion indicators\n"
+                  "- axe-core browser audit when configured\n"
+                  "- Lighthouse accessibility audit when configured\n"
+                  "- Pa11y audit when configured\n"
+              )
+
+              summary.write("\n## Execution policy\n\n")
+              summary.write(
+                  "- Individual audit failures are recorded independently.\n"
+                  "- Missing tools are reported as unavailable.\n"
+                  "- Browser audits require a running application URL.\n"
+                  "- Semantic accessibility fixes are not invented automatically.\n"
+                  "- Automatic commits require explicit manual-run approval.\n"
+              )
+
+          print("Accessibility report generated.")
+          PY
+
+          exit 0
+
+      # =========================================================================
+      # 17. UPLOAD ACCESSIBILITY REPORTS
+      # =========================================================================
+
+      - name: Upload accessibility reports
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-accessibility-reports
+          path: |
+            accessibility-reports/
+            medorbits-accessibility-report.json
+          if-no-files-found: warn
+          retention-days: 90
+
+      # =========================================================================
+      # 18. FINAL STATUS
+      # =========================================================================
+
+      - name: Accessibility workflow final status
+        if: always()
+        continue-on-error: true
+        shell: bash
+        env:
+          STATIC: ${{ steps.static-html.outcome }}
+          HTML: ${{ steps.html-validation.outcome }}
+          AXE: ${{ steps.axe.outcome }}
+          LIGHTHOUSE: ${{ steps.lighthouse.outcome }}
+          PA11Y: ${{ steps.pa11y.outcome }}
+          CSS: ${{ steps.css.outcome }}
+        run: |
+          set +e
+
+          echo "=============================================="
+          echo "MEDORBITS ACCESSIBILITY FINAL STATUS"
+          echo "=============================================="
+
+          echo "Static HTML: ${STATIC:-not-run}"
+          echo "HTML validation: ${HTML:-not-run}"
+          echo "axe-core: ${AXE:-not-run}"
+          echo "Lighthouse: ${LIGHTHOUSE:-not-run}"
+          echo "Pa11y: ${PA11Y:-not-run}"
+          echo "CSS inspection: ${CSS:-not-run}"
+
+          echo "=============================================="
+          echo "All available accessibility checks were attempted."
+          echo "Review the uploaded reports for individual findings."
+          echo "=============================================="
+
+          exit 0

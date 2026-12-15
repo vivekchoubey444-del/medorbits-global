@@ -1,0 +1,416 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/schemas/shell/manifest.schema.json",
+  "manifestVersion": "1.0.0",
+  "name": "@medorbits/shell",
+  "displayName": "MedOrbits Shell",
+  "version": "3.0.8",
+  "project": {
+    "name": "MedOrbits",
+    "version": "3.0.8",
+    "repository": "https://github.com/vivekchoubey366-dot/MedOrbits-global",
+    "repositoryDirectory": "shell",
+    "website": "https://medorbits.in",
+    "license": "MIT",
+    "private": true
+  },
+  "description": "POSIX-compatible shell command-line utilities, administration tools, development launchers, environment management, filesystem utilities, diagnostics, maintenance, security validation, and automated testing for MedOrbits.",
+  "package": {
+    "manifestFile": "manifest.json",
+    "packageFile": "package.json",
+    "packageManager": "npm",
+    "packageManagerVersion": "10.9.0",
+    "packageType": "private",
+    "moduleType": "posix-shell",
+    "runtimeDependencies": [],
+    "developmentDependencies": [],
+    "externalShellDependencies": []
+  },
+  "runtime": {
+    "shell": {
+      "standard": "POSIX",
+      "interpreter": "sh",
+      "minimumCompatibility": "POSIX.1-2017",
+      "extensionsRequired": false
+    },
+    "node": {
+      "minimumVersion": "22.13.0",
+      "required": true,
+      "purpose": [
+        "Package metadata validation",
+        "Node.js application integration",
+        "CLI package management"
+      ]
+    },
+    "npm": {
+      "minimumVersion": "10.8.0",
+      "required": true,
+      "purpose": [
+        "Shell package scripts",
+        "Test orchestration",
+        "Repository integration"
+      ]
+    },
+    "python": {
+      "minimumVersion": "3.12",
+      "required": false,
+      "purpose": [
+        "Optional repository validation",
+        "Python-based diagnostics and tooling"
+      ]
+    }
+  },
+  "entrypoints": {
+    "main": {
+      "path": "bin/medorbits",
+      "description": "Primary MedOrbits shell command launcher",
+      "executable": true
+    },
+    "admin": {
+      "path": "bin/medorbits-admin",
+      "description": "Administrative and operational command launcher",
+      "executable": true
+    },
+    "development": {
+      "path": "bin/medorbits-dev",
+      "description": "Development and local validation launcher",
+      "executable": true
+    }
+  },
+  "structure": {
+    "bin": {
+      "path": "bin",
+      "purpose": "Executable CLI launchers",
+      "files": [
+        "medorbits",
+        "medorbits-admin",
+        "medorbits-dev"
+      ]
+    },
+    "commands": {
+      "path": "commands",
+      "purpose": "Operational command implementations",
+      "files": [
+        "database.sh",
+        "diagnostics.sh",
+        "health-check.sh",
+        "maintenance.sh",
+        "migrations.sh",
+        "security-check.sh"
+      ]
+    },
+    "config": {
+      "path": "config",
+      "purpose": "Centralized shell configuration",
+      "files": [
+        "commands.config.sh",
+        "paths.config.sh",
+        "shell.config.sh"
+      ]
+    },
+    "environment": {
+      "path": "environment",
+      "purpose": "Environment templates, loading, and validation",
+      "files": [
+        "environment.example",
+        "load-env.sh",
+        "validate-env.sh"
+      ],
+      "sensitiveFiles": [
+        ".env"
+      ],
+      "commitPolicy": {
+        "templatesAllowed": true,
+        "populatedEnvironmentFilesAllowed": false
+      }
+    },
+    "functions": {
+      "path": "functions",
+      "purpose": "Reusable shell utility functions",
+      "files": [
+        "colors.sh",
+        "filesystem.sh"
+      ]
+    },
+    "lib": {
+      "path": "lib",
+      "purpose": "Shared internal shell libraries",
+      "files": [],
+      "status": "Reserved for future shared modules"
+    },
+    "tests": {
+      "path": "tests",
+      "purpose": "Automated shell tests",
+      "files": [
+        "commands.test.sh",
+        "environment.test.sh",
+        "functions.test.sh",
+        "scripts.test.sh"
+      ]
+    }
+  },
+  "configuration": {
+    "loadingOrder": [
+      "environment/load-env.sh",
+      "config/paths.config.sh",
+      "config/commands.config.sh",
+      "config/shell.config.sh",
+      "functions/colors.sh",
+      "functions/filesystem.sh"
+    ],
+    "projectRootVariable": "MEDORBITS_PROJECT_ROOT",
+    "environmentFileVariable": "MEDORBITS_ENV_FILE",
+    "defaultEnvironmentFile": "environment/.env",
+    "defaultEnvironment": "development",
+    "supportedEnvironments": [
+      "development",
+      "test",
+      "staging",
+      "production"
+    ],
+    "environmentFileFormat": "trusted-shell-assignments",
+    "secretManagement": {
+      "source": "deployment-secret-manager-or-untracked-local-environment-file",
+      "printSecrets": false,
+      "commitSecrets": false,
+      "allowUntrustedEnvironmentFiles": false
+    }
+  },
+  "environmentVariables": {
+    "project": [
+      "MEDORBITS_PROJECT_ROOT",
+      "MEDORBITS_ENVIRONMENT",
+      "MEDORBITS_PROJECT_VERSION"
+    ],
+    "shell": [
+      "MEDORBITS_SHELL_MODE",
+      "MEDORBITS_SHELL_VERBOSE",
+      "MEDORBITS_SHELL_DEBUG",
+      "MEDORBITS_SHELL_TRACE",
+      "MEDORBITS_SHELL_QUIET",
+      "MEDORBITS_SHELL_COLOR",
+      "MEDORBITS_SHELL_OUTPUT_FORMAT"
+    ],
+    "database": [
+      "DATABASE_URL",
+      "MEDORBITS_DATABASE_ENGINE",
+      "MEDORBITS_DATABASE_DRIVER",
+      "MEDORBITS_DATABASE_REQUIRE_URL",
+      "MEDORBITS_DATABASE_SSL_MODE",
+      "MEDORBITS_DATABASE_CONNECTION_TIMEOUT"
+    ],
+    "security": [
+      "MEDORBITS_SHELL_SECURITY_SCAN",
+      "MEDORBITS_SHELL_SECRET_SCAN",
+      "MEDORBITS_SHELL_PERMISSION_SCAN",
+      "MEDORBITS_SHELL_GIT_EXPOSURE_SCAN",
+      "MEDORBITS_SHELL_PRINT_SECRETS",
+      "MEDORBITS_SHELL_ALLOW_INSECURE_TLS"
+    ],
+    "operations": [
+      "MEDORBITS_SHELL_ALLOW_PRODUCTION_OPERATIONS",
+      "MEDORBITS_SHELL_ALLOW_DATABASE_RESET",
+      "MEDORBITS_SHELL_ALLOW_DATABASE_ROLLBACK",
+      "MEDORBITS_SHELL_ALLOW_DEPLOYMENT",
+      "MEDORBITS_SHELL_ALLOW_DESTRUCTIVE_CLEANUP",
+      "MEDORBITS_ALLOW_PRODUCTION_MIGRATIONS"
+    ]
+  },
+  "database": {
+    "engine": "postgresql",
+    "driver": "pg",
+    "connectionVariable": "DATABASE_URL",
+    "operations": {
+      "check": "db:check",
+      "migrate": "database:migrate",
+      "migrationStatus": "database:migrate:status",
+      "rollback": "database:migrate:rollback",
+      "seed": "db:seed"
+    },
+    "safety": {
+      "requireExplicitConfirmation": true,
+      "requireProductionApproval": true,
+      "resetEnabledByDefault": false,
+      "rollbackEnabledByDefault": false,
+      "connectionPresenceIsNotConnectivityProof": true
+    }
+  },
+  "commands": {
+    "database": {
+      "path": "commands/database.sh",
+      "purpose": "Database configuration checks and controlled database operations"
+    },
+    "diagnostics": {
+      "path": "commands/diagnostics.sh",
+      "purpose": "Project and runtime diagnostics"
+    },
+    "healthCheck": {
+      "path": "commands/health-check.sh",
+      "purpose": "Application and runtime health checks"
+    },
+    "maintenance": {
+      "path": "commands/maintenance.sh",
+      "purpose": "Controlled maintenance and cache management"
+    },
+    "migrations": {
+      "path": "commands/migrations.sh",
+      "purpose": "Database migration inspection and execution"
+    },
+    "securityCheck": {
+      "path": "commands/security-check.sh",
+      "purpose": "Secret exposure, permissions, dependencies, and security checks"
+    }
+  },
+  "utilities": {
+    "colors": {
+      "path": "functions/colors.sh",
+      "purpose": "Terminal colors, formatting, and semantic status labels",
+      "supportsNoColor": true,
+      "supportsAutomaticDetection": true
+    },
+    "filesystem": {
+      "path": "functions/filesystem.sh",
+      "purpose": "Filesystem validation, path handling, permissions, temporary files, and controlled file operations",
+      "followsSymbolicLinks": false,
+      "automaticRecursiveDeletion": false
+    }
+  },
+  "security": {
+    "principles": [
+      "Least privilege",
+      "Explicit operational approval",
+      "Secret minimization",
+      "Safe filesystem operations",
+      "Production protection",
+      "Fail-closed validation"
+    ],
+    "defaults": {
+      "productionOperations": false,
+      "databaseReset": false,
+      "databaseRollback": false,
+      "deployment": false,
+      "destructiveCleanup": false,
+      "secretOutput": false,
+      "insecureTls": false
+    },
+    "environmentFiles": {
+      "template": "environment/environment.example",
+      "local": "environment/.env",
+      "localFilePermissions": "0600",
+      "gitTracked": false
+    },
+    "temporaryFiles": {
+      "privatePermissions": "0700",
+      "automaticCleanup": true,
+      "untrustedPathsAllowed": false
+    },
+    "limitations": [
+      "Configuration flags are not an authorization boundary.",
+      "Lexical path checks do not prevent every symbolic-link traversal attack.",
+      "Secret pattern scanning cannot guarantee detection of every secret.",
+      "Database URL validation does not prove database connectivity."
+    ]
+  },
+  "testing": {
+    "framework": "POSIX shell test scripts",
+    "directory": "tests",
+    "scripts": {
+      "all": "npm run test:all",
+      "commands": "npm run test:commands",
+      "environment": "npm run test:environment",
+      "functions": "npm run test:functions",
+      "scripts": "npm run test:scripts"
+    },
+    "validation": {
+      "lint": "npm run lint:shell",
+      "validate": "npm run validate",
+      "ci": "npm run ci"
+    },
+    "requirements": {
+      "syntaxValidation": true,
+      "commandValidation": true,
+      "environmentValidation": true,
+      "utilityValidation": true,
+      "scriptIntegrityValidation": true
+    }
+  },
+  "packageScripts": {
+    "test": "npm run test:all",
+    "test:all": "npm run test:commands && npm run test:environment && npm run test:functions && npm run test:scripts",
+    "test:commands": "sh tests/commands.test.sh",
+    "test:environment": "sh tests/environment.test.sh",
+    "test:functions": "sh tests/functions.test.sh",
+    "test:scripts": "sh tests/scripts.test.sh",
+    "lint": "npm run lint:shell",
+    "lint:shell": "POSIX shell syntax validation",
+    "validate": "npm run lint:shell && npm run test:all",
+    "check": "npm run validate",
+    "metadata:check": "Shell package metadata validation",
+    "ci": "npm run metadata:check && npm run validate"
+  },
+  "integration": {
+    "parentProject": "MedOrbits",
+    "parentPackage": "../package.json",
+    "integrationType": "nested-private-package",
+    "workspaceEnabled": false,
+    "rootScriptIntegrationRequired": true,
+    "rootScriptWorkingDirectory": "shell",
+    "apiRuntimeCoupling": false,
+    "webApplicationRuntimeCoupling": false
+  },
+  "logging": {
+    "defaultLevel": "INFO",
+    "defaultFormat": "text",
+    "secretValuesExcluded": true,
+    "defaultLogDirectory": "logs",
+    "defaultLogFile": "shell.log"
+  },
+  "maintenance": {
+    "cacheDirectories": [
+      ".cache",
+      ".pytest_cache",
+      ".ruff_cache",
+      ".mypy_cache"
+    ],
+    "protectedDirectories": [
+      "storage",
+      "uploads",
+      "database",
+      ".git",
+      "node_modules"
+    ],
+    "cleanupEnabledByDefault": false,
+    "confirmationRequired": true
+  },
+  "compatibility": {
+    "operatingSystems": [
+      "Linux",
+      "macOS",
+      "Unix-like systems"
+    ],
+    "shells": [
+      "sh",
+      "dash",
+      "bash in POSIX mode",
+      "BusyBox ash"
+    ],
+    "windows": {
+      "nativeCmdSupported": false,
+      "wslSupported": true,
+      "gitBashCompatibility": "Best effort"
+    }
+  },
+  "documentation": {
+    "readme": "README.md",
+    "environmentTemplate": "environment/environment.example",
+    "packageMetadata": "package.json",
+    "manifest": "manifest.json"
+  },
+  "lifecycle": {
+    "status": "active-development",
+    "releasePolicy": "version-aligned-with-parent-project",
+    "versionSource": "package.json",
+    "manifestVersionSource": "manifest.json",
+    "breakingChangesRequireVersionUpdate": true
+  }
+}

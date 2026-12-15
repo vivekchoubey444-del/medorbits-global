@@ -1,0 +1,143 @@
+{
+  "compilerOptions": {
+    // ========================================================================
+    // 01. NODE.JS LANGUAGE TARGET
+    // ========================================================================
+
+    "target": "ES2022",
+    "lib": [
+      "ES2022"
+    ],
+
+    // ========================================================================
+    // 02. MODULE SYSTEM
+    // ========================================================================
+
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "verbatimModuleSyntax": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "resolveJsonModule": true,
+    "forceConsistentCasingInFileNames": true,
+
+    // ========================================================================
+    // 03. NODE.JS TYPE DEFINITIONS
+    // ========================================================================
+
+    "types": [
+      "node"
+    ],
+
+    "typeRoots": [
+      "./node_modules/@types"
+    ],
+
+    // ========================================================================
+    // 04. STRICT TYPE CHECKING
+    // ========================================================================
+
+    "strict": true,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "strictFunctionTypes": true,
+    "strictBindCallApply": true,
+    "strictPropertyInitialization": true,
+    "noImplicitThis": true,
+    "useUnknownInCatchVariables": true,
+    "noImplicitOverride": true,
+
+    // ========================================================================
+    // 05. MODULE AND IMPORT VALIDATION
+    // ========================================================================
+
+    "allowJs": true,
+    "checkJs": false,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "preserveSymlinks": false,
+
+    // ========================================================================
+    // 06. CODE QUALITY
+    // ========================================================================
+
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitReturns": true,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "noPropertyAccessFromIndexSignature": true,
+    "exactOptionalPropertyTypes": true,
+
+    // ========================================================================
+    // 07. BUILD BEHAVIOR
+    // ========================================================================
+
+    "noEmit": true,
+    "declaration": false,
+    "declarationMap": false,
+    "sourceMap": true,
+    "inlineSources": true,
+    "incremental": false,
+    "skipLibCheck": true,
+
+    // ========================================================================
+    // 08. INTEROPERABILITY
+    // ========================================================================
+
+    "allowImportingTsExtensions": true,
+    "useDefineForClassFields": true,
+    "experimentalDecorators": false,
+    "emitDecoratorMetadata": false
+  },
+
+  // ==========================================================================
+  // 09. NODE.JS CONFIGURATION FILES
+  // ==========================================================================
+
+  "include": [
+    "vite.config.ts",
+    "vitest.config.js",
+    "next.config.js",
+    "eslint.config.js",
+    "postcss.config.js",
+    "tailwind.config.js",
+    "playwright.config.ts",
+    "scripts/**/*.ts",
+    "scripts/**/*.mts",
+    "scripts/**/*.js",
+    "scripts/**/*.mjs",
+    "tools/**/*.ts",
+    "tools/**/*.mts",
+    "tools/**/*.js",
+    "tools/**/*.mjs",
+    "tests/**/*.node.test.ts",
+    "tests/**/*.node.test.mts",
+    "tests/**/*.node.spec.ts",
+    "tests/**/*.node.spec.mts"
+  ],
+
+  // ==========================================================================
+  // 10. EXCLUDED DIRECTORIES
+  // ==========================================================================
+
+  "exclude": [
+    "node_modules",
+    ".git",
+    ".next",
+    ".vercel",
+    ".wrangler",
+    "dist",
+    "build",
+    "coverage",
+    "reports",
+    "logs",
+    "backups",
+    "public",
+    "vendor",
+    "playwright-report",
+    "test-results",
+    "tests/e2e",
+    "tests/browser",
+    "tests/python"
+  ]
+}

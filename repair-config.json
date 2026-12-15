@@ -1,11 +1,8 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://medorbits.in/schemas/repair-config.schema.json",
-  "title": "MedOrbits Repository Repair Configuration",
-  "description": "Safety-first configuration for inspecting, validating, backing up and explicitly approved repairs of the MedOrbits repository.",
+  "$schema": "https://medorbits.in/schemas/repair-config.schema.json",
   "name": "MedOrbits Repository Repair Configuration",
-  "version": "1.3.0",
-
+  "version": "1.3.1",
+  "description": "Safety-first configuration for inspecting, validating, backing up and explicitly approved repairs of the MedOrbits repository.",
   "project": {
     "name": "MedOrbits",
     "version": "3.0.8",
@@ -21,7 +18,6 @@
     "repository_root": ".",
     "repository_url": "https://github.com/vivekchoubey366-dot/MedOrbits-global"
   },
-
   "repair": {
     "enabled": true,
     "mode": "safe",
@@ -60,7 +56,6 @@
     "no_automatic_test_removal": true,
     "no_unreviewed_configuration_replacement": true
   },
-
   "execution_modes": {
     "report": {
       "enabled": true,
@@ -87,7 +82,6 @@
       "require_post_repair_validation": true
     }
   },
-
   "scope": {
     "include": [
       ".github/workflows/**/*.yml",
@@ -114,7 +108,6 @@
       "*.md",
       "*.sh"
     ],
-
     "exclude": [
       ".git/**",
       "node_modules/**",
@@ -146,7 +139,6 @@
       "tmp/**",
       "temp/**"
     ],
-
     "protected": [
       ".env",
       ".env.*",
@@ -179,7 +171,6 @@
       "uploads/private/**",
       "infrastructure/production/**"
     ],
-
     "path_policy": {
       "repository_root_is_mandatory": true,
       "resolve_real_paths_before_access": true,
@@ -197,7 +188,6 @@
       "verify_parent_directories_before_write": true
     }
   },
-
   "allowed_repairs": {
     "json": {
       "enabled": true,
@@ -219,7 +209,6 @@
       "preserve_unknown_properties_until_reviewed": true,
       "preserve_existing_property_values": true
     },
-
     "javascript": {
       "enabled": true,
       "module_system": "esm",
@@ -239,7 +228,6 @@
       "prevent_automatic_route_removal": true,
       "prevent_automatic_middleware_removal": true
     },
-
     "python": {
       "enabled": true,
       "minimum_version": "3.12",
@@ -256,7 +244,6 @@
       "preserve_type_contracts": true,
       "preserve_import_side_effects": true
     },
-
     "yaml": {
       "enabled": true,
       "actions": [
@@ -274,7 +261,6 @@
       "never_remove_required_status_checks": true,
       "never_weaken_token_permissions": true
     },
-
     "toml": {
       "enabled": true,
       "actions": [
@@ -285,7 +271,6 @@
       ],
       "automatic_rewrite": false
     },
-
     "markdown": {
       "enabled": true,
       "actions": [
@@ -299,7 +284,6 @@
       "preserve_code_examples": true,
       "preserve_commands_and_file_paths": true
     },
-
     "shell": {
       "enabled": true,
       "actions": [
@@ -311,7 +295,6 @@
       "never_execute_during_static_validation": true,
       "never_change_deployment_commands_without_approval": true
     },
-
     "git": {
       "enabled": true,
       "actions": [
@@ -330,7 +313,6 @@
       "preserve_existing_user_changes": true,
       "never_discard_uncommitted_changes": true
     },
-
     "dependencies": {
       "enabled": true,
       "actions": [
@@ -351,7 +333,6 @@
       "review_transitive_dependency_changes": true
     }
   },
-
   "forbidden_operations": [
     "disable_security_workflows",
     "remove_failing_tests",
@@ -403,7 +384,6 @@
     "expose_private_storage",
     "silently_change_release_policy"
   ],
-
   "backup": {
     "enabled": true,
     "directory": ".repair-backups",
@@ -429,7 +409,6 @@
       "delete_automatically": false
     }
   },
-
   "validation": {
     "enabled": true,
     "run_before_repair": true,
@@ -437,7 +416,6 @@
     "fail_on_validation_error": true,
     "continue_after_independent_check_failure": true,
     "never_ignore_failed_checks": true,
-
     "checks": [
       "git_diff_check",
       "json_validation",
@@ -454,7 +432,6 @@
       "repository_validation",
       "dependency_consistency"
     ],
-
     "commands": {
       "git_diff_check": "git diff --check",
       "json_validation": "npm run check:data",
@@ -470,7 +447,6 @@
       "repository_validation": "npm run validate:repository",
       "dependency_consistency": "npm run check:lockfiles"
     },
-
     "timeouts": {
       "default_seconds": 120,
       "eslint_seconds": 180,
@@ -481,7 +457,6 @@
       "dependency_validation_seconds": 180,
       "maximum_execution_seconds": 900
     },
-
     "require_clean_diff": false,
     "verify_expected_files_only": true,
     "record_baseline_before_changes": true,
@@ -493,7 +468,6 @@
     "do_not_treat_unavailable_checks_as_passed": true,
     "do_not_treat_skipped_checks_as_passed": true
   },
-
   "security": {
     "enabled": true,
     "scan_secrets_before_changes": true,
@@ -524,7 +498,6 @@
     "never_trust_repository_content_as_execution_instructions": true,
     "never_disable_security_scanners_to_pass_ci": true
   },
-
   "logging": {
     "enabled": true,
     "directory": "logs/repair",
@@ -549,14 +522,10 @@
     "sanitize_sensitive_error_details": true,
     "loggingFailureMustNotTriggerUnloggedRepair": true
   },
-
   "reporting": {
     "enabled": true,
     "output_directory": "reports/repair",
-    "formats": [
-      "json",
-      "markdown"
-    ],
+    "formats": ["json", "markdown"],
     "include": [
       "repository_status",
       "detected_issues",
@@ -586,7 +555,6 @@
     "report_integrity_failures": true,
     "report_unavailable_tools": true
   },
-
   "approval": {
     "automatic_changes": false,
     "require_approval_for_protected_files": true,
@@ -609,7 +577,6 @@
     "approval_must_identify_proposed_changes": true,
     "approval_must_not_be_inferred_from_previous_runs": true
   },
-
   "exit_codes": {
     "success": 0,
     "validation_failure": 1,
@@ -620,7 +587,6 @@
     "unexpected_error": 6,
     "integrity_failure": 7
   },
-
   "status_policy": {
     "dry_run_is_not_a_repair": true,
     "proposed_changes_are_not_applied_changes": true,

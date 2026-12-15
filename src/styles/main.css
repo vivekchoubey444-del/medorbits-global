@@ -1,0 +1,34 @@
+@import "tailwindcss";
+
+/* Load the centralized MedOrbits Tailwind configuration. */
+@config "../../tailwind.config.js";
+
+/* MedOrbits global design tokens. */
+@theme {
+  --color-medorbits-brand: #713B50;
+  --color-medorbits-champagne: #B99A65;
+  --color-medorbits-sage: #688968;
+  --color-medorbits-lavender: #8D75B0;
+  --color-medorbits-peach: #CE795A;
+  --color-medorbits-background: #F3EEE7;
+  --color-medorbits-surface: #F8F6F3;
+  --color-medorbits-text: #292521;
+}
+
+/* Accessible motion preferences. */
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    scroll-behavior: smooth;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
