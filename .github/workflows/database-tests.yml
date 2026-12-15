@@ -129,7 +129,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Resolve database test configuration
         id: config
@@ -264,20 +264,20 @@ jobs:
       # -----------------------------------------------------------------------
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # -----------------------------------------------------------------------
       # RUNTIME SETUP
       # -----------------------------------------------------------------------
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
@@ -589,7 +589,7 @@ jobs:
 
       - name: Upload database test reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-database-${{ matrix.engine }}-reports
           path: |
@@ -613,10 +613,10 @@ jobs:
     steps:
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
 
@@ -669,7 +669,7 @@ jobs:
 
       - name: Upload database configuration report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-database-configuration
           path: database-config-report.json
@@ -694,7 +694,7 @@ jobs:
     steps:
 
       - name: Download database artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: medorbits-database-*
           path: collected-reports
@@ -789,7 +789,7 @@ jobs:
 
       - name: Upload final database report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-database-final-report
           path: final-report/

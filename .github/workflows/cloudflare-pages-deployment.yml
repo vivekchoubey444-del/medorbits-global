@@ -178,10 +178,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Configure Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -237,14 +237,14 @@ jobs:
           EOF
 
       - name: Upload website build
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-cloudflare-build
           path: ${{ needs.initialize.outputs.build_directory }}/
           retention-days: 7
 
       - name: Upload build metadata
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-cloudflare-build-metadata
           path: ${{ env.REPORT_DIRECTORY }}/
@@ -280,16 +280,16 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Configure Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
 
       - name: Download build artifact
         if: needs.initialize.outputs.skip_build != 'true'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: medorbits-cloudflare-build
           path: ${{ needs.initialize.outputs.build_directory }}
@@ -376,7 +376,7 @@ jobs:
 
       - name: Upload deployment report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-cloudflare-deployment-report
           path: ${{ env.REPORT_DIRECTORY }}/

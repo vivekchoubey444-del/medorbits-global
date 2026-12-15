@@ -83,7 +83,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -156,7 +156,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -178,14 +178,14 @@ jobs:
 
       - name: Set up Node.js
         if: needs.inspect.outputs.node_project == 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         continue-on-error: true
         with:
           node-version: ${{ env.NODE_VERSION }}
 
       - name: Set up Python
         if: needs.inspect.outputs.python_project == 'true'
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         continue-on-error: true
         with:
           python-version: ${{ env.PYTHON_VERSION }}
@@ -652,7 +652,7 @@ jobs:
       - name: Upload quality reports
         if: always()
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-release-quality-${{ github.run_number }}
           path: ${{ runner.temp }}/release-report/
@@ -719,7 +719,7 @@ jobs:
 
     steps:
       - name: Checkout tagged source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.ref }}
           fetch-depth: 0
