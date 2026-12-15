@@ -1,0 +1,361 @@
+
+# =============================================================================
+# MEDORBITS LOCAL AGENT
+# File: /local-agent/workflows/start.yml
+# Version: 1.0.0
+#
+# Purpose:
+#   Define the controlled startup lifecycle for the local automation agent.
+#
+# Runtime:
+#   Python >= 3.10
+#
+# Security:
+#   - Repository-root confinement
+#   - Explicit handler allowlist
+#   - Least-privilege execution
+#   - No arbitrary shell commands
+#   - No network access
+#   - No dependency installation
+#   - No deployment operations
+# =============================================================================
+
+schema_version: "1.0"
+
+workflow:
+  id: "medorbits-local-agent-start"
+  name: "MedOrbits Local Agent Startup"
+  version: "1.0.0"
+  description: >
+    Initialize the local agent, validate its configuration,
+    establish the permitted repository boundary, register
+    approved handlers, inspect the project and prepare
+    validated tasks for controlled execution.
+
+  enabled: true
+
+  trigger:
+    type: "manual"
+    command: "python local-agent/agent.py status"
+
+  runtime:
+    language: "python"
+    minimum_version: "3.10"
+    dependencies: "standard-library-only"
+    entrypoint: "local-agent/agent.py"
+
+  paths:
+    workflow_root: "local-agent/workflows"
+    configuration_root: "local-agent/config"
+    core_root: "local-agent/core"
+    services_root: "local-agent/services"
+    api_root: "local-agent/api"
+    tests_root: "local-agent/tests"
+    reports_root: ".medorbits-local-agent/reports"
+    logs_root: ".medorbits-local-agent/logs"
+
+  execution:
+    mode: "controlled"
+    concurrency: 1
+    continue_independent_tasks: true
+    stop_on_critical_failure: true
+    continue_on_recoverable_failure: true
+    retry_failed_tasks: false
+    task_timeout_seconds: 120
+    workflow_timeout_seconds: 900
+
+  security:
+    repository_root:
+      required: true
+      resolve_from: "git_repository_root"
+      allow_external_paths: false
+      prevent_path_traversal: true
+      follow_external_symlinks: false
+
+    permissions:
+      default: "read"
+      allow_read: true
+      allow_create: true
+      allow_update: false
+      allow_delete: false
+      allow_execute: false
+      allow_network: false
+      allow_install: false
+      allow_deploy: false
+
+    handlers:
+      allowlist:
+        - "config.validate"
+        - "repository.resolve_root"
+        - "handlers.register"
+        - "repository.inventory"
+        - "workflow.validate"
+        - "tasks.prepare"
+        - "tasks.execute"
+        - "reports.write"
+        - "logs.write"
+
+      deny_unknown_handlers: true
+      deny_dynamic_handler_imports: true
+      deny_arbitrary_commands: true
+
+    secrets:
+      load_from_environment: false
+      log_secret_values: false
+      expose_to_tasks: false
+
+  failure_policy:
+    critical:
+      action: "stop_workflow"
+      examples:
+        - "repository_root_violation"
+        - "configuration_integrity_failure"
+        - "unauthorized_handler"
+        - "permission_escalation"
+        - "invalid_workflow_structure"
+
+    recoverable:
+      action: "record_and_continue_independent_tasks"
+      examples:
+        - "optional_directory_missing"
+        - "non_critical_inventory_failure"
+        - "optional_report_generation_failure"
+
+  lifecycle:
+    - id: "startup"
+      name: "Initialize workflow"
+      handler: "workflow.validate"
+      required: true
+      permissions:
+        - "read"
+
+    - id: "configuration"
+      name: "Validate local-agent configuration"
+      handler: "config.validate"
+      required: true
+      permissions:
+        - "read"
+
+    - id: "repository"
+      name: "Resolve and validate repository root"
+      handler: "repository.resolve_root"
+      required: true
+      permissions:
+        - "read"
+
+    - id: "handler-registration"
+      name: "Register approved handlers"
+      handler: "handlers.register"
+      required: true
+      permissions:
+        - "read"
+
+    - id: "inventory"
+      name: "Inspect repository structure"
+      handler: "repository.inventory"
+      required: true
+      permissions:
+        - "read"
+
+    - id: "task-validation"
+      name: "Validate workflow task definitions"
+      handler: "workflow.validate"
+      required: true
+      permissions:
+        - "read"
+
+    - id: "task-preparation"
+      name: "Prepare approved tasks"
+      handler: "tasks.prepare"
+      required: true
+      permissions:
+        - "read"
+
+    - id: "task-execution"
+      name: "Execute permitted independent tasks"
+      handler: "tasks.execute"
+      required: false
+      permissions:
+        - "read"
+
+    - id: "reporting"
+      name: "Write workflow execution report"
+      handler: "reports.write"
+      required: false
+      permissions:
+        - "create"
+
+    - id: "logging"
+      name: "Record workflow execution logs"
+      handler: "logs.write"
+      required: false
+      permissions:
+        - "create"
+
+  tasks:
+    - id: "validate-agent"
+      name: "Validate agent entrypoint"
+      handler: "config.validate"
+      required: true
+      depends_on: []
+      inputs:
+        target: "local-agent/agent.py"
+      permissions:
+        - "read"
+      on_failure: "stop"
+
+    - id: "validate-workflow-config"
+      name: "Validate workflow configuration"
+      handler: "workflow.validate"
+      required: true
+      depends_on:
+        - "validate-agent"
+      inputs:
+        target: "local-agent/workflows/start.yml"
+      permissions:
+        - "read"
+      on_failure: "stop"
+
+    - id: "resolve-project-root"
+      name: "Resolve permitted project root"
+      handler: "repository.resolve_root"
+      required: true
+      depends_on:
+        - "validate-agent"
+      inputs:
+        require_git_root: true
+        enforce_confinement: true
+      permissions:
+        - "read"
+      on_failure: "stop"
+
+    - id: "register-handlers"
+      name: "Register approved task handlers"
+      handler: "handlers.register"
+      required: true
+      depends_on:
+        - "resolve-project-root"
+      inputs:
+        allowlist_from: "workflow.security.handlers.allowlist"
+      permissions:
+        - "read"
+      on_failure: "stop"
+
+    - id: "repository-inventory"
+      name: "Generate repository inventory"
+      handler: "repository.inventory"
+      required: true
+      depends_on:
+        - "register-handlers"
+      inputs:
+        include_hidden: false
+        include_files: true
+        include_directories: true
+        exclude:
+          - ".git"
+          - "node_modules"
+          - ".venv"
+          - "venv"
+          - "__pycache__"
+          - ".pytest_cache"
+          - ".mypy_cache"
+          - ".ruff_cache"
+          - "dist"
+          - "build"
+          - "coverage"
+      permissions:
+        - "read"
+      on_failure: "stop"
+
+    - id: "prepare-tasks"
+      name: "Validate and prepare task execution plan"
+      handler: "tasks.prepare"
+      required: true
+      depends_on:
+        - "repository-inventory"
+      inputs:
+        validate_dependencies: true
+        reject_dependency_cycles: true
+        reject_unknown_handlers: true
+        enforce_permissions: true
+      permissions:
+        - "read"
+      on_failure: "stop"
+
+    - id: "execute-independent-tasks"
+      name: "Execute approved independent tasks"
+      handler: "tasks.execute"
+      required: false
+      depends_on:
+        - "prepare-tasks"
+      inputs:
+        concurrency: 1
+        continue_independent_tasks: true
+        retry_failed_tasks: false
+      permissions:
+        - "read"
+      on_failure: "continue_independent"
+
+    - id: "write-execution-report"
+      name: "Save startup execution report"
+      handler: "reports.write"
+      required: false
+      depends_on:
+        - "execute-independent-tasks"
+      inputs:
+        output_directory: ".medorbits-local-agent/reports"
+        format: "json"
+        include_task_status: true
+        include_failure_summary: true
+        include_execution_metadata: true
+      permissions:
+        - "create"
+      on_failure: "continue"
+
+    - id: "write-execution-log"
+      name: "Save startup execution log"
+      handler: "logs.write"
+      required: false
+      depends_on:
+        - "write-execution-report"
+      inputs:
+        output_directory: ".medorbits-local-agent/logs"
+        format: "jsonl"
+        redact_secrets: true
+      permissions:
+        - "create"
+      on_failure: "continue"
+
+  outputs:
+    status:
+      - "initialized"
+      - "completed"
+      - "completed_with_errors"
+      - "failed"
+
+    report:
+      path: ".medorbits-local-agent/reports/start-report.json"
+      format: "json"
+
+    log:
+      path: ".medorbits-local-agent/logs/start.log.jsonl"
+      format: "jsonl"
+
+  completion:
+    success_when:
+      required_tasks_completed: true
+      critical_failures: 0
+
+    partial_success_when:
+      required_tasks_completed: true
+      recoverable_failures_greater_than: 0
+
+    failure_when:
+      critical_failure_detected: true
+      required_task_failed: true
+
+  shutdown:
+    release_resources: true
+    preserve_execution_report: true
+    preserve_execution_logs: true
+    leave_repository_state_unchanged: true

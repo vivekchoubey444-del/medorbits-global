@@ -4,32 +4,31 @@ MedOrbits Local Agent
 =====================
 
 File: /local-agent/agent.py
-Version: 1.3.0
+Version: 1.4.0
 
 Purpose:
-    Safe repository manager for inspecting, validating, cataloguing,
-    and generating files from an explicit JSON specification.
+    Inspect, validate, catalogue and generate repository files.
+    Load and execute the MedOrbits Local Agent startup workflow.
 
 Runtime:
-    Python 3.12+
+    Python >= 3.12
 
-Dependencies:
-    Python standard library only.
+Dependency:
+    PyYAML >= 6.0
+
+Startup:
+    python local-agent/agent.py start
 
 Safety:
-    - Read-only inspection by default.
-    - No shell execution, network access, package installation, or deployment.
+    - Repository-root confinement.
+    - No arbitrary shell execution.
+    - No network access.
+    - No automatic package installation.
+    - No deployment or Git operations.
+    - Startup only performs inspection and writes local reports/logs.
     - File generation requires an explicit command.
     - Existing files are skipped unless —force is supplied.
-    - Replacements are backed up under .local-agent/backups/.
-    - Repository paths and symbolic links are checked before file operations.
-    - Generated files are written atomically, one file at a time.
-    - All specification entries are validated before generation begins.
-
-Important:
-    Multi-file generation is not a transactional operation. If a later write
-    fails, earlier successful writes remain in place. Their replacement
-    backups are retained.
+    - Replacements are backed up before writing.
 “””
 
 from __future__ import annotations
@@ -37,7 +36,6 @@ from __future__ import annotations
 import argparse
 import ast
 import datetime as dt
-import html
 import json
 import os
 import re
@@ -48,21 +46,23 @@ import tempfile
 
 from pathlib import Path, PureWindowsPath
 from typing import Any
-from urllib.parse import urlsplit
+
+try:
+    import yaml
+except ImportError:
+    yaml = None
 
 
-# ==============================================================================
-# METADATA AND LIMITS
-# ==============================================================================
-
-VERSION = “1.3.0”
-
+VERSION = “1.4.0”
 MIN_PYTHON = (3, 12)
 
 MAX_SPEC_BYTES = 2_000_000
-MAX_FILES_PER_SPEC = 500
 MAX_FILE_BYTES = 5_000_000
+MAX_FILES_PER_SPEC = 500
 MAX_INVENTORY_FILES = 100_000
+
+WORKFLOW_RELATIVE = “local-agent/workflows/start.yml”
+AGENT_RELATIVE = “local-agent/agent.py”
 
 SKIP = {
     “.git”,
@@ -78,6 +78,7 @@ SKIP = {
     “.next”,
     “.nuxt”,
     “.local-agent”,
+    “.medorbits-local-agent”,
     “coverage”,
     “.pytest_cache”,
     “.mypy_cache”,
@@ -121,927 +122,269 @@ SENSITIVE_SUFFIXES = {
     “.keystore”,
 }
 
-HTML_REFERENCE_PATTERN = re.compile(
-    r”””(?:src|href)\s*=\s*([‘”])(.*?)\1”””,
-    re.IGNORECASE,
-)
+ALLOWED_HANDLERS = {
+    “config.validate”,
+    “repository.resolve_root”,
+    “handlers.register”,
+    “repository.inventory”,
+    “workflow.validate”,
+    “tasks.prepare”,
+    “tasks.execute”,
+    “reports.write”,
+    “logs.write”,
+}
 
 
-# ==============================================================================
-# EXCEPTIONS
-# ==============================================================================
-
-class AgentError(ValueError):
-    “””Raised when an agent operation is invalid or unsafe.”””
+class AgentError(Exception):
+    “””Raised for invalid or unsafe agent operations.”””
 
 
-# ==============================================================================
-# JSON UTILITIES
-# ==============================================================================
+# =============================================================================
+# GENERAL UTILITIES
+# =============================================================================
 
-def reject_duplicate_json_keys(
-    pairs: list[tuple[str, Any]],
-) -> dict[str, Any]:
-    “””Reject duplicate object keys during JSON parsing.”””
-
-    result: dict[str, Any] = {}
-
-    for key, value in pairs:
-        if key in result:
-            raise AgentError(
-                f”Duplicate JSON object key: {key}”
-            )
-
-        result[key] = value
-
-    return result
+def utc_now() -> str:
+    return dt.datetime.now(dt.timezone.utc).isoformat()
 
 
-def reject_json_constant(value: str) -> None:
-    “””Reject non-standard JSON constants such as NaN and Infinity.”””
-
-    raise AgentError(
-        f”Non-standard JSON constant is not permitted: {value}”
-    )
+def json_default(value: Any) -> str:
+    return str(value)
 
 
-def parse_json_text(raw: str, source: str) -> Any:
-    “””Parse strict JSON and reject duplicate keys and non-standard values.”””
+def write_json(path: Path, data: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
 
-    try:
-        return json.loads(
-            raw,
-            object_pairs_hook=reject_duplicate_json_keys,
-            parse_constant=reject_json_constant,
-        )
+    temporary = path.with_name(path.name + “.tmp”)
 
-    except (
-        json.JSONDecodeError,
-        RecursionError,
-        AgentError,
-    ) as exc:
-        raise AgentError(
-            f”Invalid JSON in {source}: {exc}”
-        ) from exc
+    payload = json.dumps(
+        data,
+        ensure_ascii=False,
+        indent=2,
+        default=json_default,
+    ) + “\n”
 
+    temporary.write_text(payload, encoding=“utf-8”)
+    os.replace(temporary, path)
 
-# ==============================================================================
-# PATH SAFETY
-# ==============================================================================
 
 def safe_root(value: str | Path) -> Path:
-    “””Resolve and validate the repository root.”””
-
     try:
         root = Path(value).expanduser().resolve(strict=True)
-
     except (OSError, RuntimeError) as exc:
-        raise AgentError(
-            f”Cannot resolve repository root: {exc}”
-        ) from exc
+        raise AgentError(f”Cannot resolve repository root: {exc}”) from exc
 
     if not root.is_dir():
-        raise AgentError(
-            f”Not a repository directory: {root}”
-        )
+        raise AgentError(f”Not a directory: {root}”)
 
     return root
 
 
 def validate_relative_path(relative: str) -> Path:
-    “””Validate a portable repository-relative file path.”””
-
     if not isinstance(relative, str) or not relative.strip():
-        raise AgentError(
-            “A non-empty relative path is required.”
-        )
+        raise AgentError(“A non-empty relative path is required.”)
 
-    if “\x00” in relative:
-        raise AgentError(
-            “Null characters are not allowed in paths.”
-        )
-
-    if “\\” in relative:
-        raise AgentError(
-            f”Use forward slashes in repository paths: {relative}”
-        )
+    if “\x00” in relative or “\\” in relative:
+        raise AgentError(f”Invalid repository path: {relative}”)
 
     if relative.startswith(“/“):
-        raise AgentError(
-            f”Absolute paths are not allowed: {relative}”
-        )
+        raise AgentError(f”Absolute paths are prohibited: {relative}”)
 
-    windows_candidate = PureWindowsPath(relative)
+    windows_path = PureWindowsPath(relative)
 
-    if windows_candidate.is_absolute() or windows_candidate.drive:
-        raise AgentError(
-            f”Absolute or drive-qualified paths are not allowed: {relative}”
-        )
+    if windows_path.is_absolute() or windows_path.drive:
+        raise AgentError(f”Drive-qualified paths are prohibited: {relative}”)
 
     parts = relative.split(“/“)
 
     if any(part in {“”, “.”, “..”} for part in parts):
-        raise AgentError(
-            f”Invalid or traversing path component: {relative}”
-        )
+        raise AgentError(f”Invalid path component: {relative}”)
 
-    candidate = Path(*parts)
-
-    if candidate.is_absolute() or not candidate.parts:
-        raise AgentError(
-            f”Invalid repository-relative path: {relative}”
-        )
-
-    return candidate
+    return Path(*parts)
 
 
 def safe_target(root: Path, relative: str) -> Path:
-    “””
-    Resolve a repository-relative path.
-
-    Reject:
-        - Absolute paths.
-        - Parent traversal.
-        - Symbolic links in any existing path component.
-        - Paths resolving outside the repository root.
-    “””
-
     candidate = validate_relative_path(relative)
+    resolved_root = root.resolve(strict=True)
 
-    try:
-        resolved_root = root.resolve(strict=True)
-        unresolved = resolved_root / candidate
+    current = resolved_root
 
-        current = resolved_root
+    for part in candidate.parts:
+        current = current / part
 
-        for part in candidate.parts:
-            current = current / part
+        if current.is_symlink():
+            raise AgentError(f”Symbolic-link path prohibited: {relative}”)
 
-            if current.is_symlink():
-                raise AgentError(
-                    f”Symbolic-link paths are not allowed: {relative}”
-                )
-
-        output = unresolved.resolve(strict=False)
-
-    except AgentError:
-        raise
-
-    except (OSError, RuntimeError) as exc:
-        raise AgentError(
-            f”Cannot resolve target path: {exc}”
-        ) from exc
+    output = current.resolve(strict=False)
 
     try:
         output.relative_to(resolved_root)
-
     except ValueError as exc:
-        raise AgentError(
-            f”Path escapes repository root: {relative}”
-        ) from exc
+        raise AgentError(f”Path escapes repository: {relative}”) from exc
 
     return output
 
 
-def ensure_regular_file(path: Path, description: str) -> None:
-    “””Require an existing non-symlink regular file.”””
-
+def ensure_regular_file(path: Path) -> None:
     try:
         metadata = path.lstat()
-
     except OSError as exc:
-        raise AgentError(
-            f”Cannot inspect {description}: {exc}”
-        ) from exc
+        raise AgentError(f”Cannot inspect file {path}: {exc}”) from exc
 
     if stat.S_ISLNK(metadata.st_mode):
-        raise AgentError(
-            f”Symbolic links are not permitted: {description}”
-        )
+        raise AgentError(f”Symbolic links are prohibited: {path}”)
 
     if not stat.S_ISREG(metadata.st_mode):
-        raise AgentError(
-            f”Not a regular file: {description}”
-        )
+        raise AgentError(f”Not a regular file: {path}”)
 
-
-# ==============================================================================
-# SENSITIVE FILE DETECTION
-# ==============================================================================
 
 def is_sensitive(path: Path) -> bool:
-    “””Identify common secret and credential filenames.”””
-
     name = path.name.lower()
 
-    if name in SENSITIVE_NAMES:
-        return True
-
-    if name.startswith(“.env”):
-        return True
-
-    if (
-        name.startswith(“service-account”)
-        and name.endswith(“.json”)
-    ):
-        return True
-
-    if path.suffix.lower() in SENSITIVE_SUFFIXES:
-        return True
-
-    return False
+    return (
+        name in SENSITIVE_NAMES
+        or name.startswith(“.env”)
+        or (
+            name.startswith(“service-account”)
+            and name.endswith(“.json”)
+        )
+        or path.suffix.lower() in SENSITIVE_SUFFIXES
+    )
 
 
-# ==============================================================================
-# SPECIFICATION LOADING
-# ==============================================================================
+# =============================================================================
+# YAML WORKFLOW LOADER
+# =============================================================================
 
-def load_spec(path: Path) -> dict[str, Any]:
-    “””Load and validate a bounded JSON generation specification.”””
+def load_workflow(root: Path) -> dict[str, Any]:
+    if yaml is None:
+        raise AgentError(
+            “PyYAML is required to load start.yml. “
+            “Install it using: python -m pip install PyYAML”
+        )
+
+    path = safe_target(root, WORKFLOW_RELATIVE)
+
+    if not path.is_file():
+        raise AgentError(
+            f”Startup workflow not found: {WORKFLOW_RELATIVE}”
+        )
+
+    ensure_regular_file(path)
+
+    if path.stat().st_size > MAX_SPEC_BYTES:
+        raise AgentError(“Workflow file exceeds the permitted size.”)
 
     try:
-        resolved = path.expanduser().resolve(strict=True)
-
-        ensure_regular_file(
-            resolved,
-            “specification file”,
-        )
-
-        size = resolved.stat().st_size
-
-        if size > MAX_SPEC_BYTES:
-            raise AgentError(
-                f”Specification exceeds {MAX_SPEC_BYTES} bytes.”
-            )
-
-        raw = resolved.read_text(encoding=“utf-8”)
-
-    except AgentError:
-        raise
-
-    except (OSError, UnicodeError, RuntimeError) as exc:
-        raise AgentError(
-            f”Could not read specification: {exc}”
-        ) from exc
-
-    data = parse_json_text(raw, str(resolved))
+        raw = path.read_text(encoding=“utf-8”)
+        data = yaml.safe_load(raw)
+    except (OSError, UnicodeError, yaml.YAMLError) as exc:
+        raise AgentError(f”Cannot parse startup workflow: {exc}”) from exc
 
     if not isinstance(data, dict):
-        raise AgentError(
-            “Specification must be a JSON object.”
-        )
-
-    entries = data.get(“files”)
-
-    if not isinstance(entries, list):
-        raise AgentError(
-            “Specification must contain a files array.”
-        )
-
-    if len(entries) > MAX_FILES_PER_SPEC:
-        raise AgentError(
-            f”Specification exceeds {MAX_FILES_PER_SPEC} file entries.”
-        )
-
-    seen: set[str] = set()
-
-    for index, item in enumerate(entries, start=1):
-        if not isinstance(item, dict):
-            raise AgentError(
-                f”Specification entry {index} must be an object.”
-            )
-
-        relative = item.get(“path”)
-
-        if not isinstance(relative, str):
-            raise AgentError(
-                f”Entry {index} requires a string path.”
-            )
-
-        validate_relative_path(relative)
-
-        normalized = relative.casefold()
-
-        if normalized in seen:
-            raise AgentError(
-                f”Duplicate path in specification: {relative}”
-            )
-
-        seen.add(normalized)
-
-        kind = item.get(“kind”, “text”)
-
-        if (
-            not isinstance(kind, str)
-            or kind.lower() not in KINDS
-        ):
-            raise AgentError(
-                f”Unsupported file kind for {relative}: {kind}”
-            )
-
-        if “content” in item and not isinstance(
-            item[“content”],
-            str,
-        ):
-            raise AgentError(
-                f”content must be a string: {relative}”
-            )
+        raise AgentError(“Workflow root must be a YAML object.”)
 
     return data
 
 
-# ==============================================================================
-# HTML ASSET VALIDATION
-# ==============================================================================
+def validate_workflow_structure(
+    workflow: dict[str, Any],
+) -> list[dict[str, Any]]:
+    metadata = workflow.get(“workflow”)
 
-def validate_asset_reference(
-    value: Any,
-    field: str,
-    relative: str,
-) -> str:
-    “””Accept local asset references only.”””
+    if not isinstance(metadata, dict):
+        raise AgentError(“Missing workflow configuration object.”)
 
-    if not isinstance(value, str) or not value.strip():
-        raise AgentError(
-            f”HTML {field} must be a non-empty local path: {relative}”
-        )
+    if metadata.get(“enabled”) is not True:
+        raise AgentError(“The startup workflow is disabled.”)
 
-    value = value.strip()
+    tasks = metadata.get(“tasks”)
 
-    if any(ord(char) < 32 for char in value):
-        raise AgentError(
-            f”Control characters are not allowed in HTML {field}.”
-        )
+    if not isinstance(tasks, list) or not tasks:
+        raise AgentError(“Workflow must contain a non-empty tasks list.”)
 
-    if “\\” in value:
-        raise AgentError(
-            f”Backslashes are not allowed in HTML {field}.”
-        )
+    if len(tasks) > MAX_FILES_PER_SPEC:
+        raise AgentError(“Workflow contains too many tasks.”)
 
-    parsed = urlsplit(value)
+    seen: set[str] = set()
 
-    if parsed.scheme or parsed.netloc:
-        raise AgentError(
-            f”External URLs are not allowed in generated HTML {field}.”
-        )
+    for task in tasks:
+        if not isinstance(task, dict):
+            raise AgentError(“Every workflow task must be an object.”)
 
-    if value.startswith(“//“):
-        raise AgentError(
-            f”Protocol-relative URLs are not allowed in HTML {field}.”
-        )
+        task_id = task.get(“id”)
+        handler = task.get(“handler”)
+        dependencies = task.get(“depends_on”, [])
 
-    if “..” in Path(parsed.path).parts:
-        raise AgentError(
-            f”Parent-directory traversal is not allowed in HTML {field}.”
-        )
+        if not isinstance(task_id, str) or not task_id.strip():
+            raise AgentError(“Every task requires a valid id.”)
 
-    return value
+        if task_id in seen:
+            raise AgentError(f”Duplicate workflow task: {task_id}”)
 
+        seen.add(task_id)
 
-# ==============================================================================
-# FILE RENDERING
-# ==============================================================================
-
-def render(item: dict[str, Any]) -> bytes:
-    “””Render one specification entry into bounded UTF-8 bytes.”””
-
-    relative = item[“path”]
-    kind = item.get(“kind”, “text”)
-
-    if not isinstance(kind, str):
-        raise AgentError(
-            f”Invalid kind for {relative}.”
-        )
-
-    kind = kind.lower()
-
-    if kind not in KINDS:
-        raise AgentError(
-            f”Unsupported kind: {kind}”
-        )
-
-    if kind == “json”:
-        if “data” not in item:
+        if handler not in ALLOWED_HANDLERS:
             raise AgentError(
-                f”JSON entry needs a data field: {relative}”
+                f”Handler is not allowlisted: {handler}”
             )
 
-        try:
-            content = json.dumps(
-                item[“data”],
-                ensure_ascii=False,
-                indent=2,
-                allow_nan=False,
-            ) + “\n”
-
-        except (TypeError, ValueError, RecursionError) as exc:
+        if not isinstance(dependencies, list):
             raise AgentError(
-                f”Cannot serialize JSON for {relative}: {exc}”
-            ) from exc
+                f”Dependencies must be a list: {task_id}”
+            )
 
-    elif “content” in item:
-        content = item[“content”]
-
-    elif kind == “html”:
-        data = item.get(“data”, {})
-
-        if not isinstance(data, dict):
+        if not all(isinstance(item, str) for item in dependencies):
             raise AgentError(
-                f”HTML data must be an object: {relative}”
+                f”Invalid dependency declaration: {task_id}”
             )
 
-        title_value = data.get(
-            “title”,
-            Path(relative).stem.replace(“-“, “ “).title(),
-        )
-
-        description_value = data.get(
-            “description”,
-            “Education and career guidance from MedOrbits.”,
-        )
-
-        title = html.escape(
-            str(title_value),
-            quote=True,
-        )
-
-        description = html.escape(
-            str(description_value),
-            quote=True,
-        )
-
-        css = validate_asset_reference(
-            data.get(“css”, “/assets/css/main.css”),
-            “css”,
-            relative,
-        )
-
-        js = validate_asset_reference(
-            data.get(“js”, “/assets/js/main.js”),
-            “js”,
-            relative,
-        )
-
-        css = html.escape(css, quote=True)
-        js = html.escape(js, quote=True)
-
-        content = (
-            “<!doctype html>\n”
-            ‘<html lang=“en”>\n’
-            “<head>\n”
-            ‘  <meta charset=“utf-8”>\n’
-            ‘  <meta name=“viewport” content=“width=device-width, initial-scale=1”>\n’
-            f’  <meta name=“description” content=“{description}”>\n’
-            f”  <title>{title}</title>\n”
-            f’  <link rel=“stylesheet” href=“{css}”>\n’
-            “</head>\n”
-            “<body>\n”
-            f”  <main><h1>{title}</h1></main>\n”
-            f’  <script src=“{js}” defer></script>\n’
-            “</body>\n”
-            “</html>\n”
-        )
-
-    else:
-        templates = {
-            “text”: “”,
-            “markdown”: (
-                f”# {Path(relative).stem.replace(‘-‘, ‘ ‘).title()}\n\n”
-            ),
-            “python”: (
-                ‘”””Generated Python module.”””\n’
-                “from __future__ import annotations\n\n”
-                “def main() -> int:\n”
-                “    return 0\n\n”
-                ‘if __name__ == “__main__”:\n’
-                “    raise SystemExit(main())\n”
-            ),
-            “js”: (
-                ‘”use strict”;\n’
-            ),
-            “css”: (
-                “/* Generated stylesheet */\n”
-                “:root {\n”
-                “  color-scheme: light dark;\n”
-                “}\n”
-            ),
-            “env”: (
-                “# Template only; never commit secrets.\n”
-            ),
-        }
-
-        content = templates[kind]
-
-    try:
-        payload = content.encode(“utf-8”)
-
-    except UnicodeEncodeError as exc:
-        raise AgentError(
-            f”Cannot encode generated file: {relative}”
-        ) from exc
-
-    if len(payload) > MAX_FILE_BYTES:
-        raise AgentError(
-            f”Generated output exceeds {MAX_FILE_BYTES} bytes: {relative}”
-        )
-
-    return payload
-
-
-# ==============================================================================
-# ATOMIC FILE WRITING
-# ==============================================================================
-
-def atomic_write(
-    root: Path,
-    relative: str,
-    payload: bytes,
-) -> None:
-    “””
-    Write a file atomically using a temporary file in its destination directory.
-
-    The destination is revalidated before publishing the temporary file.
-    “””
-
-    path = safe_target(root, relative)
-
-    path.parent.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
-
-    path = safe_target(root, relative)
-
-    if path.exists():
-        ensure_regular_file(
-            path,
-            relative,
-        )
-
-    descriptor, temporary_name = tempfile.mkstemp(
-        prefix=“.local-agent-“,
-        dir=str(path.parent),
-    )
-
-    temporary = Path(temporary_name)
-
-    try:
-        with os.fdopen(descriptor, “wb”) as stream:
-            stream.write(payload)
-            stream.flush()
-            os.fsync(stream.fileno())
-
-        # Revalidate the destination immediately before replacement.
-        path = safe_target(root, relative)
-
-        if path.exists():
-            ensure_regular_file(
-                path,
-                relative,
-            )
-
-        os.replace(
-            temporary,
-            path,
-        )
-
-    except Exception:
-        try:
-            temporary.unlink(missing_ok=True)
-        except OSError:
-            pass
-
-        raise
-
-
-# ==============================================================================
-# BACKUP EXISTING FILE
-# ==============================================================================
-
-def backup_existing(
-    root: Path,
-    target: Path,
-) -> Path:
-    “””Back up an existing regular file before replacement.”””
-
-    target = target.resolve(strict=True)
-
-    try:
-        relative = target.relative_to(root)
-
-    except ValueError as exc:
-        raise AgentError(
-            “Backup target is outside the repository.”
-        ) from exc
-
-    ensure_regular_file(
-        target,
-        relative.as_posix(),
-    )
-
-    stamp = dt.datetime.now(
-        dt.timezone.utc
-    ).strftime(“%Y%m%dT%H%M%S-%fZ”)
-
-    backup_relative = (
-        Path(“.local-agent”)
-        / “backups”
-        / stamp
-        / relative
-    )
-
-    backup = safe_target(
-        root,
-        backup_relative.as_posix(),
-    )
-
-    backup.parent.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
-
-    backup = safe_target(
-        root,
-        backup_relative.as_posix(),
-    )
-
-    if backup.exists():
-        raise AgentError(
-            f”Backup destination already exists: {backup_relative}”
-        )
-
-    ensure_regular_file(
-        target,
-        relative.as_posix(),
-    )
-
-    try:
-        shutil.copy2(
-            target,
-            backup,
-        )
-
-    except OSError as exc:
-        raise AgentError(
-            f”Could not back up {relative}: {exc}”
-        ) from exc
-
-    return backup
-
-
-# ==============================================================================
-# GENERATION PLANNING
-# ==============================================================================
-
-def build_generation_plan(
-    root: Path,
-    spec: dict[str, Any],
-    force: bool,
-) -> list[tuple[str, bytes, str]]:
-    “””Validate and render every entry without writing files.”””
-
-    plan: list[tuple[str, bytes, str]] = []
-    errors: list[str] = []
-
-    for item in spec[“files”]:
-        relative = item[“path”]
-
-        try:
-            target = safe_target(
-                root,
-                relative,
-            )
-
-            if is_sensitive(target):
+    for task in tasks:
+        for dependency in task.get(“depends_on”, []):
+            if dependency not in seen:
                 raise AgentError(
-                    “Refusing to generate a file at a sensitive path.”
+                    f”Unknown dependency {dependency} in {task[‘id’]}”
                 )
 
-            payload = render(item)
+    return tasks
 
-            if target.exists():
-                ensure_regular_file(
-                    target,
-                    relative,
-                )
 
-                action = “REPLACE” if force else “SKIP”
+def topological_order(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    task_map = {task[“id”]: task for task in tasks}
+    completed: set[str] = set()
+    ordered: list[dict[str, Any]] = []
 
-            else:
-                action = “CREATE”
+    while len(ordered) < len(tasks):
+        progressed = False
 
-            plan.append(
-                (relative, payload, action)
+        for task in tasks:
+            task_id = task[“id”]
+
+            if task_id in completed:
+                continue
+
+            dependencies = set(task.get(“depends_on”, []))
+
+            if dependencies.issubset(completed):
+                ordered.append(task)
+                completed.add(task_id)
+                progressed = True
+
+        if not progressed:
+            raise AgentError(
+                “Workflow contains a dependency cycle.”
             )
 
-        except (
-            AgentError,
-            OSError,
-            TypeError,
-            ValueError,
-            RuntimeError,
-        ) as exc:
-            errors.append(
-                f”ERROR {relative}: {exc}”
-            )
-
-    if errors:
-        for message in errors:
-            print(
-                message,
-                file=sys.stderr,
-            )
-
-        raise AgentError(
-            “No writes performed: correct the specification first.”
-        )
-
-    return plan
+    return ordered
 
 
-# ==============================================================================
-# GENERATION ENGINE
-# ==============================================================================
-
-def generate(
-    root: Path,
-    specfile: Path,
-    apply: bool = False,
-    force: bool = False,
-) -> int:
-    “””Plan or apply a validated generation specification.”””
-
-    spec = load_spec(specfile)
-
-    plan = build_generation_plan(
-        root,
-        spec,
-        force,
-    )
-
-    # —————————————————————————
-    # Phase 1: Dry-run
-    # —————————————————————————
-
-    if not apply:
-        for relative, payload, action in plan:
-            if action == “SKIP”:
-                print(
-                    f”SKIP {relative} “
-                    “(exists; use —force to replace)”
-                )
-            else:
-                print(
-                    f”WOULD_{action} {relative} “
-                    f”({len(payload)} bytes)”
-                )
-
-        print(
-            f”{len(plan)} item(s); dry-run only.”
-        )
-
-        return 0
-
-    # —————————————————————————
-    # Phase 2: Preflight
-    # —————————————————————————
-
-    try:
-        for relative, _, action in plan:
-            target = safe_target(
-                root,
-                relative,
-            )
-
-            if action == “REPLACE”:
-                ensure_regular_file(
-                    target,
-                    relative,
-                )
-
-            elif action == “CREATE” and target.exists():
-                raise AgentError(
-                    f”Creation target appeared during preflight: {relative}”
-                )
-
-    except (
-        AgentError,
-        OSError,
-        RuntimeError,
-    ) as exc:
-        print(
-            f”ERROR before generation: {exc}”,
-            file=sys.stderr,
-        )
-
-        return 2
-
-    # —————————————————————————
-    # Phase 3: Apply
-    # —————————————————————————
-
-    written = 0
-    skipped = 0
-    backups = 0
-
-    try:
-        for relative, payload, action in plan:
-            target = safe_target(
-                root,
-                relative,
-            )
-
-            # Recheck the original action immediately before writing.
-            if action == “SKIP”:
-                if target.exists():
-                    print(
-                        f”SKIP {relative} (already exists)”
-                    )
-
-                    skipped += 1
-                    continue
-
-                # If the file disappeared after planning, do not silently
-                # change the original plan.
-                raise AgentError(
-                    f”Skip target disappeared during generation: {relative}”
-                )
-
-            if action == “CREATE”:
-                if target.exists():
-                    raise AgentError(
-                        f”Creation target appeared during generation: {relative}”
-                    )
-
-            elif action == “REPLACE”:
-                ensure_regular_file(
-                    target,
-                    relative,
-                )
-
-                backup = backup_existing(
-                    root,
-                    target,
-                )
-
-                backups += 1
-
-                print(
-                    f”BACKUP {backup.relative_to(root).as_posix()}”
-                )
-
-            atomic_write(
-                root,
-                relative,
-                payload,
-            )
-
-            print(
-                f”{action} {relative}”
-            )
-
-            written += 1
-
-    except (
-        AgentError,
-        OSError,
-        ValueError,
-        RuntimeError,
-    ) as exc:
-        print(
-            f”ERROR during generation: {exc}”,
-            file=sys.stderr,
-        )
-
-        print(
-            f”Generation stopped. {written} file(s) written, “
-            f”{skipped} skipped, {backups} backup(s) created.”
-        )
-
-        print(
-            “Earlier successful writes are not automatically rolled back.”
-        )
-
-        return 2
-
-    print(
-        f”Generation completed: {written} written, “
-        f”{skipped} skipped, {backups} backup(s) created.”
-    )
-
-    return 0
-
-
-# ==============================================================================
+# =============================================================================
 # REPOSITORY INVENTORY
-# ==============================================================================
+# =============================================================================
 
 def iter_files(root: Path):
-    “””Yield regular repository files without following symbolic links.”””
-
     yielded = 0
 
-    for current, directories, names in os.walk(
+    for current, directories, filenames in os.walk(
         root,
         followlinks=False,
     ):
@@ -1054,8 +397,8 @@ def iter_files(root: Path):
             and not (base / name).is_symlink()
         )
 
-        for name in sorted(names):
-            path = base / name
+        for filename in sorted(filenames):
+            path = base / filename
 
             if path.is_symlink():
                 continue
@@ -1063,7 +406,6 @@ def iter_files(root: Path):
             try:
                 if not path.is_file():
                     continue
-
             except OSError:
                 continue
 
@@ -1075,316 +417,748 @@ def iter_files(root: Path):
                 return
 
 
-def inventory(root: Path) -> int:
-    “””Print repository-relative file paths.”””
-
-    count = 0
+def collect_inventory(root: Path) -> dict[str, Any]:
+    files: list[str] = []
+    extensions: dict[str, int] = {}
 
     for path in iter_files(root):
-        print(
-            path.relative_to(root).as_posix()
+        relative = path.relative_to(root).as_posix()
+        files.append(relative)
+
+        extension = path.suffix.lower() or “[no extension]”
+        extensions[extension] = extensions.get(extension, 0) + 1
+
+    return {
+        “file_count”: len(files),
+        “files”: files,
+        “extensions”: dict(sorted(extensions.items())),
+        “limit_reached”: len(files) >= MAX_INVENTORY_FILES,
+    }
+
+
+# =============================================================================
+# STARTUP WORKFLOW ENGINE
+# =============================================================================
+
+class LocalAgent:
+    def __init__(self, root: Path):
+        self.root = root
+        self.started_at = utc_now()
+        self.workflow: dict[str, Any] = {}
+        self.tasks: list[dict[str, Any]] = []
+        self.inventory: dict[str, Any] = {}
+        self.registered_handlers: set[str] = set()
+        self.results: list[dict[str, Any]] = []
+        self.errors: list[str] = []
+        self.warnings: list[str] = []
+
+        self.state = {
+            “agent”: “MedOrbits Local Agent”,
+            “version”: VERSION,
+            “status”: “initialized”,
+            “repository_root”: str(root),
+            “started_at”: self.started_at,
+        }
+
+    def log_result(
+        self,
+        task_id: str,
+        handler: str,
+        status: str,
+        message: str,
+    ) -> None:
+        self.results.append({
+            “task_id”: task_id,
+            “handler”: handler,
+            “status”: status,
+            “message”: message,
+            “timestamp”: utc_now(),
+        })
+
+    def handle_config_validate(self, task: dict[str, Any]) -> str:
+        agent_path = safe_target(self.root, AGENT_RELATIVE)
+
+        if not agent_path.is_file():
+            raise AgentError(“Agent entrypoint does not exist.”)
+
+        ensure_regular_file(agent_path)
+
+        if sys.version_info < MIN_PYTHON:
+            raise AgentError(“Python 3.12 or newer is required.”)
+
+        return “Agent entrypoint and Python runtime validated.”
+
+    def handle_repository_resolve_root(
+        self,
+        task: dict[str, Any],
+    ) -> str:
+        resolved = self.root.resolve(strict=True)
+
+        if not resolved.is_dir():
+            raise AgentError(“Repository root is not a directory.”)
+
+        return f”Repository root verified: {resolved}”
+
+    def handle_handlers_register(
+        self,
+        task: dict[str, Any],
+    ) -> str:
+        self.registered_handlers = set(ALLOWED_HANDLERS)
+
+        return (
+            f”{len(self.registered_handlers)} approved handlers registered.”
         )
 
-        count += 1
+    def handle_repository_inventory(
+        self,
+        task: dict[str, Any],
+    ) -> str:
+        self.inventory = collect_inventory(self.root)
 
-    print(
-        f”\n{count} file(s) listed.”,
-        file=sys.stderr,
+        return (
+            f”{self.inventory[‘file_count’]} repository files inventoried.”
+        )
+
+    def handle_workflow_validate(
+        self,
+        task: dict[str, Any],
+    ) -> str:
+        self.tasks = validate_workflow_structure(self.workflow)
+
+        return (
+            f”Workflow validated: {len(self.tasks)} task definitions.”
+        )
+
+    def handle_tasks_prepare(
+        self,
+        task: dict[str, Any],
+    ) -> str:
+        self.tasks = topological_order(self.tasks)
+
+        return (
+            f”Execution plan prepared: {len(self.tasks)} ordered tasks.”
+        )
+
+    def handle_tasks_execute(
+        self,
+        task: dict[str, Any],
+    ) -> str:
+        return “Task execution coordinator reached.”
+
+    def dispatch(
+        self,
+        task: dict[str, Any],
+    ) -> str:
+        handler = task[“handler”]
+
+        if handler not in self.registered_handlers:
+            raise AgentError(
+                f”Handler has not been registered: {handler}”
+            )
+
+        if handler in {“reports.write”, “logs.write”}:
+            return “Deferred until workflow completion.”
+
+        method_name = “handle_” + handler.replace(“.”, “_”)
+        method = getattr(self, method_name, None)
+
+        if method is None:
+            raise AgentError(
+                f”No implementation exists for handler: {handler}”
+            )
+
+        return method(task)
+
+    def execute(self) -> int:
+        self.workflow = load_workflow(self.root)
+
+        metadata = self.workflow[“workflow”]
+
+        if metadata.get(“version”) is None:
+            raise AgentError(“Workflow version is missing.”)
+
+        self.tasks = validate_workflow_structure(self.workflow)
+
+        ordered_tasks = topological_order(self.tasks)
+
+        self.state[“workflow_id”] = metadata.get(“id”)
+        self.state[“workflow_version”] = metadata.get(“version”)
+        self.state[“status”] = “running”
+
+        print(f”MedOrbits Local Agent {VERSION}”)
+        print(f”Repository: {self.root}”)
+        print(f”Workflow: {metadata.get(‘name’, ‘Unnamed workflow’)}”)
+        print(“-“ * 65)
+
+        task_results: dict[str, str] = {}
+
+        for task in ordered_tasks:
+            task_id = task[“id”]
+            handler = task[“handler”]
+
+            dependencies = task.get(“depends_on”, [])
+
+            failed_dependencies = [
+                dependency
+                for dependency in dependencies
+                if task_results.get(dependency) != “success”
+            ]
+
+            if failed_dependencies:
+                message = (
+                    “Skipped because dependencies failed: “
+                    + “, “.join(failed_dependencies)
+                )
+
+                task_results[task_id] = “skipped”
+                self.log_result(
+                    task_id,
+                    handler,
+                    “skipped”,
+                    message,
+                )
+
+                print(f”SKIP  {task_id}: {message}”)
+                continue
+
+            try:
+                message = self.dispatch(task)
+
+                task_results[task_id] = “success”
+
+                self.log_result(
+                    task_id,
+                    handler,
+                    “success”,
+                    message,
+                )
+
+                print(f”OK    {task_id}: {message}”)
+
+            except Exception as exc:
+                task_results[task_id] = “failed”
+                message = str(exc)
+
+                self.errors.append(
+                    f”{task_id}: {message}”
+                )
+
+                self.log_result(
+                    task_id,
+                    handler,
+                    “failed”,
+                    message,
+                )
+
+                print(
+                    f”FAIL  {task_id}: {message}”,
+                    file=sys.stderr,
+                )
+
+                if task.get(“required”, False):
+                    self.state[“status”] = “failed”
+                    self.save_outputs()
+                    return 1
+
+        self.state[“completed_at”] = utc_now()
+
+        failed = any(
+            result[“status”] == “failed”
+            for result in self.results
+        )
+
+        skipped = any(
+            result[“status”] == “skipped”
+            for result in self.results
+        )
+
+        if failed:
+            self.state[“status”] = “completed_with_errors”
+        elif skipped:
+            self.state[“status”] = “completed_with_errors”
+        else:
+            self.state[“status”] = “completed”
+
+        self.save_outputs()
+
+        print(“-“ * 65)
+        print(f”Startup status: {self.state[‘status’]}”)
+        print(f”Tasks recorded: {len(self.results)}”)
+        print(f”Errors: {len(self.errors)}”)
+
+        print(
+            “Report: .medorbits-local-agent/reports/start-report.json”
+        )
+        print(
+            “Log:    .medorbits-local-agent/logs/start.log.jsonl”
+        )
+
+        return 1 if failed else 0
+
+    def save_outputs(self) -> None:
+        output_root = self.root / “.medorbits-local-agent”
+
+        report = {
+            **self.state,
+            “task_results”: self.results,
+            “errors”: self.errors,
+            “warnings”: self.warnings,
+            “inventory_summary”: {
+                “file_count”: self.inventory.get(“file_count”, 0),
+                “extensions”: self.inventory.get(“extensions”, {}),
+                “limit_reached”: self.inventory.get(
+                    “limit_reached”,
+                    False,
+                ),
+            },
+        }
+
+        report_path = (
+            output_root / “reports” / “start-report.json”
+        )
+
+        log_path = (
+            output_root / “logs” / “start.log.jsonl”
+        )
+
+        try:
+            write_json(report_path, report)
+
+            log_path.parent.mkdir(
+                parents=True,
+                exist_ok=True,
+            )
+
+            with log_path.open(“a”, encoding=“utf-8”) as stream:
+                for result in self.results:
+                    stream.write(
+                        json.dumps(result, ensure_ascii=False) + “\n”
+                    )
+
+        except OSError as exc:
+            print(
+                f”WARNING: Could not write startup outputs: {exc}”,
+                file=sys.stderr,
+            )
+
+
+# =============================================================================
+# JSON SPECIFICATION
+# =============================================================================
+
+def reject_duplicate_json_keys(
+    pairs: list[tuple[str, Any]],
+) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+
+    for key, value in pairs:
+        if key in result:
+            raise AgentError(f”Duplicate JSON key: {key}”)
+
+        result[key] = value
+
+    return result
+
+
+def parse_json(raw: str, source: str) -> Any:
+    try:
+        return json.loads(
+            raw,
+            object_pairs_hook=reject_duplicate_json_keys,
+            parse_constant=lambda value: (
+                (_ for _ in ()).throw(
+                    AgentError(f”Invalid JSON constant: {value}”)
+                )
+            ),
+        )
+    except (json.JSONDecodeError, RecursionError, AgentError) as exc:
+        raise AgentError(f”Invalid JSON in {source}: {exc}”) from exc
+
+
+def load_spec(path: Path) -> dict[str, Any]:
+    ensure_regular_file(path)
+
+    if path.stat().st_size > MAX_SPEC_BYTES:
+        raise AgentError(“Specification exceeds permitted size.”)
+
+    try:
+        raw = path.read_text(encoding=“utf-8”)
+    except (OSError, UnicodeError) as exc:
+        raise AgentError(f”Cannot read specification: {exc}”) from exc
+
+    data = parse_json(raw, str(path))
+
+    if not isinstance(data, dict):
+        raise AgentError(“Specification must be a JSON object.”)
+
+    entries = data.get(“files”)
+
+    if not isinstance(entries, list):
+        raise AgentError(“Specification must contain a files array.”)
+
+    if len(entries) > MAX_FILES_PER_SPEC:
+        raise AgentError(“Too many files in specification.”)
+
+    seen: set[str] = set()
+
+    for index, item in enumerate(entries, start=1):
+        if not isinstance(item, dict):
+            raise AgentError(f”Entry {index} must be an object.”)
+
+        relative = item.get(“path”)
+
+        validate_relative_path(relative)
+
+        if relative.casefold() in seen:
+            raise AgentError(f”Duplicate specification path: {relative}”)
+
+        seen.add(relative.casefold())
+
+        kind = item.get(“kind”, “text”)
+
+        if not isinstance(kind, str) or kind.lower() not in KINDS:
+            raise AgentError(f”Unsupported file kind: {kind}”)
+
+        if “content” in item and not isinstance(item[“content”], str):
+            raise AgentError(f”Content must be a string: {relative}”)
+
+    return data
+
+
+def render(item: dict[str, Any]) -> bytes:
+    relative = item[“path”]
+    kind = item.get(“kind”, “text”).lower()
+
+    if kind == “json”:
+        if “data” not in item:
+            raise AgentError(f”JSON entry requires data: {relative}”)
+
+        content = json.dumps(
+            item[“data”],
+            ensure_ascii=False,
+            indent=2,
+            allow_nan=False,
+        ) + “\n”
+
+    elif “content” in item:
+        content = item[“content”]
+
+    elif kind == “python”:
+        content = (
+            ‘”””Generated Python module.”””\n’
+            “from __future__ import annotations\n\n”
+            “def main() -> int:\n”
+            “    return 0\n\n”
+            ‘if __name__ == “__main__”:\n’
+            “    raise SystemExit(main())\n”
+        )
+
+    elif kind == “js”:
+        content = ‘”use strict”;\n’
+
+    elif kind == “css”:
+        content = “/* Generated stylesheet */\n”
+
+    elif kind == “markdown”:
+        content = f”# {Path(relative).stem.replace(‘-‘, ‘ ‘).title()}\n\n”
+
+    elif kind == “html”:
+        title = Path(relative).stem.replace(“-“, “ “).title()
+        content = (
+            “<!doctype html>\n”
+            ‘<html lang=“en”>\n’
+            “<head>\n”
+            ‘  <meta charset=“utf-8”>\n’
+            ‘  <meta name=“viewport” content=“width=device-width, initial-scale=1”>\n’
+            f”  <title>{title}</title>\n”
+            “</head>\n”
+            “<body>\n”
+            f”  <main><h1>{title}</h1></main>\n”
+            “</body>\n”
+            “</html>\n”
+        )
+
+    elif kind == “env”:
+        content = “# Template only. Do not commit secrets.\n”
+
+    else:
+        content = “”
+
+    payload = content.encode(“utf-8”)
+
+    if len(payload) > MAX_FILE_BYTES:
+        raise AgentError(f”Generated file too large: {relative}”)
+
+    return payload
+
+
+def atomic_write(root: Path, relative: str, payload: bytes) -> None:
+    target = safe_target(root, relative)
+
+    target.parent.mkdir(parents=True, exist_ok=True)
+
+    target = safe_target(root, relative)
+
+    if target.exists():
+        ensure_regular_file(target)
+
+    descriptor, temporary_name = tempfile.mkstemp(
+        prefix=“.local-agent-“,
+        dir=str(target.parent),
     )
 
-    if count >= MAX_INVENTORY_FILES:
-        print(
-            “WARNING: Inventory limit reached; listing may be incomplete.”,
-            file=sys.stderr,
-        )
+    temporary = Path(temporary_name)
+
+    try:
+        with os.fdopen(descriptor, “wb”) as stream:
+            stream.write(payload)
+            stream.flush()
+            os.fsync(stream.fileno())
+
+        target = safe_target(root, relative)
+
+        if target.exists():
+            ensure_regular_file(target)
+
+        os.replace(temporary, target)
+
+    except Exception:
+        temporary.unlink(missing_ok=True)
+        raise
+
+
+def backup_existing(root: Path, target: Path) -> Path:
+    target = target.resolve(strict=True)
+    ensure_regular_file(target)
+
+    relative = target.relative_to(root)
+
+    stamp = dt.datetime.now(
+        dt.timezone.utc
+    ).strftime(“%Y%m%dT%H%M%S-%fZ”)
+
+    backup_relative = (
+        Path(“.local-agent”)
+        / “backups”
+        / stamp
+        / relative
+    )
+
+    backup = safe_target(root, backup_relative.as_posix())
+    backup.parent.mkdir(parents=True, exist_ok=True)
+
+    backup = safe_target(root, backup_relative.as_posix())
+
+    if backup.exists():
+        raise AgentError(f”Backup already exists: {backup}”)
+
+    shutil.copy2(target, backup)
+
+    return backup
+
+
+def generate(
+    root: Path,
+    specfile: Path,
+    apply: bool,
+    force: bool,
+) -> int:
+    spec = load_spec(specfile)
+
+    plan: list[tuple[str, bytes, str]] = []
+    errors: list[str] = []
+
+    for item in spec[“files”]:
+        relative = item[“path”]
+
+        try:
+            target = safe_target(root, relative)
+
+            if is_sensitive(target):
+                raise AgentError(“Sensitive file path prohibited.”)
+
+            payload = render(item)
+
+            if target.exists():
+                ensure_regular_file(target)
+                action = “REPLACE” if force else “SKIP”
+            else:
+                action = “CREATE”
+
+            plan.append((relative, payload, action))
+
+        except Exception as exc:
+            errors.append(f”{relative}: {exc}”)
+
+    if errors:
+        for error in errors:
+            print(f”ERROR {error}”, file=sys.stderr)
+
+        raise AgentError(“Generation cancelled; preflight failed.”)
+
+    if not apply:
+        for relative, payload, action in plan:
+            print(f”{action} {relative} ({len(payload)} bytes)”)
+
+        print(“Dry-run complete. No files were written.”)
+        return 0
+
+    written = 0
+    skipped = 0
+    backups = 0
+
+    for relative, payload, action in plan:
+        target = safe_target(root, relative)
+
+        if action == “SKIP”:
+            print(f”SKIP {relative}”)
+            skipped += 1
+            continue
+
+        if action == “CREATE” and target.exists():
+            raise AgentError(
+                f”Creation target appeared during generation: {relative}”
+            )
+
+        if action == “REPLACE”:
+            backup = backup_existing(root, target)
+            backups += 1
+            print(f”BACKUP {backup.relative_to(root)}”)
+
+        atomic_write(root, relative, payload)
+
+        print(f”{action} {relative}”)
+        written += 1
+
+    print(
+        f”Generation completed: {written} written, “
+        f”{skipped} skipped, {backups} backups.”
+    )
 
     return 0
 
 
-# ==============================================================================
-# HTML REFERENCE VALIDATION
-# ==============================================================================
-
-def validate_html_references(
-    root: Path,
-    html_file: Path,
-    body: str,
-    warnings: list[str],
-) -> None:
-    “””Check basic local src and href references in HTML.”””
-
-    relative = html_file.relative_to(root).as_posix()
-
-    for match in HTML_REFERENCE_PATTERN.finditer(body):
-        reference = match.group(2).strip()
-
-        if not reference:
-            continue
-
-        if any(ord(char) < 32 for char in reference):
-            warnings.append(
-                f”Control character in HTML reference: {relative}”
-            )
-            continue
-
-        try:
-            parsed = urlsplit(reference)
-
-        except ValueError:
-            warnings.append(
-                f”Invalid HTML reference in {relative}: {reference[:120]}”
-            )
-            continue
-
-        if parsed.scheme or parsed.netloc:
-            if parsed.scheme.lower() in {
-                “javascript”,
-                “vbscript”,
-            }:
-                warnings.append(
-                    f”Unsafe URL scheme in {relative}: {reference[:120]}”
-                )
-
-            continue
-
-        if reference.startswith(“#”):
-            continue
-
-        if reference.startswith(“//“):
-            continue
-
-        local = parsed.path
-
-        if not local:
-            continue
-
-        if “\\” in local:
-            warnings.append(
-                f”Backslash in HTML reference in {relative}: {reference[:120]}”
-            )
-            continue
-
-        try:
-            candidate = validate_relative_path(
-                local.lstrip(“/“)
-            )
-
-            if local.startswith(“/“):
-                target = root / candidate
-            else:
-                target = html_file.parent / candidate
-
-            resolved = target.resolve(strict=False)
-            resolved.relative_to(root)
-
-        except (AgentError, ValueError, OSError, RuntimeError):
-            warnings.append(
-                f”Invalid or escaping HTML reference in “
-                f”{relative}: {reference[:120]}”
-            )
-            continue
-
-        if not target.exists():
-            warnings.append(
-                f”Missing reference in {relative}: {reference[:120]}”
-            )
-
-
-# ==============================================================================
+# =============================================================================
 # REPOSITORY VALIDATION
-# ==============================================================================
+# =============================================================================
 
 def validate(root: Path) -> int:
-    “””
-    Validate JSON and Python syntax and inspect basic HTML references.
-
-    Oversized files are reported as warnings rather than silently ignored.
-    “””
-
     errors: list[str] = []
     warnings: list[str] = []
 
     counts = {
-        “JSON”: 0,
-        “Python”: 0,
-        “HTML”: 0,
+        “json”: 0,
+        “python”: 0,
     }
 
-    scanned = 0
-
     for path in iter_files(root):
-        scanned += 1
+        relative = path.relative_to(root).as_posix()
 
         try:
-            metadata = path.stat()
-
-            if metadata.st_size > MAX_FILE_BYTES:
-                warnings.append(
-                    f”SIZE {path.relative_to(root).as_posix()}: “
-                    f”file exceeds {MAX_FILE_BYTES} bytes; skipped.”
-                )
+            if path.stat().st_size > MAX_FILE_BYTES:
+                warnings.append(f”Large file skipped: {relative}”)
                 continue
 
-            relative = path.relative_to(root).as_posix()
             suffix = path.suffix.lower()
 
             if suffix == “.json”:
-                counts[“JSON”] += 1
+                counts[“json”] += 1
 
                 try:
-                    raw = path.read_text(encoding=“utf-8”)
-                    parse_json_text(raw, relative)
-
-                except (
-                    AgentError,
-                    OSError,
-                    UnicodeError,
-                    ValueError,
-                ) as exc:
-                    errors.append(
-                        f”JSON {relative}: {exc}”
+                    parse_json(
+                        path.read_text(encoding=“utf-8”),
+                        relative,
                     )
+                except Exception as exc:
+                    errors.append(f”JSON {relative}: {exc}”)
 
             elif suffix == “.py”:
-                counts[“Python”] += 1
+                counts[“python”] += 1
 
                 try:
-                    source = path.read_text(encoding=“utf-8”)
-
                     ast.parse(
-                        source,
+                        path.read_text(encoding=“utf-8”),
                         filename=relative,
                     )
-
-                except (
-                    OSError,
-                    UnicodeError,
-                    SyntaxError,
-                    ValueError,
-                    RecursionError,
-                ) as exc:
-                    errors.append(
-                        f”PYTHON {relative}: {exc}”
-                    )
-
-            elif suffix in {“.html”, “.htm”}:
-                counts[“HTML”] += 1
-
-                try:
-                    body = path.read_text(encoding=“utf-8”)
-
-                except (OSError, UnicodeError) as exc:
-                    errors.append(
-                        f”HTML {relative}: cannot read file: {exc}”
-                    )
-                    continue
-
-                validate_html_references(
-                    root,
-                    path,
-                    body,
-                    warnings,
-                )
+                except Exception as exc:
+                    errors.append(f”PYTHON {relative}: {exc}”)
 
         except OSError as exc:
-            warnings.append(
-                f”READ {path}: {exc}”
-            )
+            warnings.append(f”READ {relative}: {exc}”)
 
-    if scanned >= MAX_INVENTORY_FILES:
-        warnings.append(
-            f”Inventory reached the {MAX_INVENTORY_FILES}-file limit.”
-        )
+    print(json.dumps(counts, indent=2))
 
-    print(
-        “Counts:”,
-        json.dumps(counts, sort_keys=True),
-    )
+    for error in errors:
+        print(f”ERROR {error}”)
 
-    for message in errors:
-        print(
-            “ERROR”,
-            message,
-        )
+    for warning in warnings:
+        print(f”WARN {warning}”)
 
-    for message in warnings:
-        print(
-            “WARN”,
-            message,
-        )
-
-    print(
-        f”{len(errors)} error(s), {len(warnings)} warning(s).”
-    )
+    print(f”{len(errors)} error(s), {len(warnings)} warning(s).”)
 
     return 1 if errors else 0
 
 
-# ==============================================================================
-# STATUS
-# ==============================================================================
+# =============================================================================
+# STATUS AND INVENTORY
+# =============================================================================
 
 def status(root: Path) -> int:
-    “””Print repository and local-agent status without modifying files.”””
+    print(f”MedOrbits Local Agent {VERSION}”)
+    print(f”Repository: {root}”)
 
-    print(
-        f”MedOrbits Local Agent {VERSION}”
-    )
-
-    print(
-        f”Root: {root}”
-    )
-
-    for name in (
+    for relative in (
         “package.json”,
-        “requirements.txt”,
-        “pyproject.toml”,
         “server.js”,
-        “index.html”,
-        “pages”,
-        “assets”,
-        “tools”,
-        “api”,
-        “tests”,
-        “local-agent”,
+        “manifest.json”,
+        “local-agent/agent.py”,
+        “local-agent/workflows/start.yml”,
+        “local-agent/config”,
+        “local-agent/core”,
+        “local-agent/services”,
+        “local-agent/tests”,
     ):
-        if (root / name).exists():
-            print(
-                “FOUND”,
-                name,
-            )
+        path = root / relative
 
-    print(
-        “Mode: safe”
-    )
+        print(
+            f”{‘FOUND’ if path.exists() else ‘MISSING’}  {relative}”
+        )
 
-    print(
-        “No network, installations, deployment, shell tasks, “
-        “or Git mutations.”
-    )
+    print(f”Python: {sys.version.split()[0]}”)
+    print(f”PyYAML: {‘available’ if yaml else ‘not installed’}”)
 
     return 0
 
 
-# ==============================================================================
-# CLI
-# ==============================================================================
+def inventory(root: Path) -> int:
+    result = collect_inventory(root)
+
+    for relative in result[“files”]:
+        print(relative)
+
+    print(f”\n{result[‘file_count’]} file(s) listed.”)
+
+    if result[“limit_reached”]:
+        print(“WARNING: Inventory limit reached.”)
+
+    return 0
+
+
+# =============================================================================
+# COMMAND LINE
+# =============================================================================
 
 def build_parser() -> argparse.ArgumentParser:
-    “””Build the command-line interface.”””
-
     parser = argparse.ArgumentParser(
         prog=“agent.py”,
-        description=(
-            “MedOrbits Local Agent — safe repository utility.”
-        ),
+        description=“MedOrbits Local Agent”,
         allow_abbrev=False,
     )
 
     parser.add_argument(
         “—root”,
         default=“.”,
-        help=“Repository root directory (default: current directory).”,
+        help=“Repository root directory.”,
     )
 
     parser.add_argument(
@@ -1393,93 +1167,36 @@ def build_parser() -> argparse.ArgumentParser:
         version=f”MedOrbits Local Agent {VERSION}”,
     )
 
-    subparsers = parser.add_subparsers(
+    commands = parser.add_subparsers(
         dest=“cmd”,
         required=True,
     )
 
-    subparsers.add_parser(
-        “status”,
-        help=“Show repository status.”,
-    )
+    commands.add_parser(“start”, help=“Load and execute start.yml.”)
+    commands.add_parser(“status”, help=“Show agent and repository status.”)
+    commands.add_parser(“validate”, help=“Validate JSON and Python files.”)
+    commands.add_parser(“inventory”, help=“List repository files.”)
 
-    subparsers.add_parser(
-        “validate”,
-        help=“Validate JSON, Python, and HTML references.”,
-    )
+    plan = commands.add_parser(“plan”, help=“Preview file generation.”)
+    plan.add_argument(“—spec”, required=True)
 
-    subparsers.add_parser(
-        “inventory”,
-        help=“List repository files.”,
-    )
+    create = commands.add_parser(“create”, help=“Generate files.”)
+    create.add_argument(“—spec”, required=True)
+    create.add_argument(“—dry-run”, action=“store_true”)
+    create.add_argument(“—force”, action=“store_true”)
 
-    plan_parser = subparsers.add_parser(
-        “plan”,
-        help=“Preview a generation specification.”,
-    )
-
-    plan_parser.add_argument(
-        “—spec”,
-        required=True,
-        help=“Path to the JSON generation specification.”,
-    )
-
-    create_parser = subparsers.add_parser(
-        “create”,
-        help=“Generate files from a specification.”,
-    )
-
-    create_parser.add_argument(
-        “—spec”,
-        required=True,
-        help=“Path to the JSON generation specification.”,
-    )
-
-    create_parser.add_argument(
-        “—dry-run”,
-        action=“store_true”,
-        help=“Preview only; do not write files.”,
-    )
-
-    create_parser.add_argument(
-        “—force”,
-        action=“store_true”,
-        help=“Back up and replace existing files.”,
-    )
-
-    scaffold_parser = subparsers.add_parser(
+    scaffold = commands.add_parser(
         “scaffold”,
-        help=“Create a scaffold from a specification.”,
+        help=“Generate scaffold files.”,
     )
-
-    scaffold_parser.add_argument(
-        “—spec”,
-        required=True,
-        help=“Path to the JSON generation specification.”,
-    )
-
-    scaffold_parser.add_argument(
-        “—apply”,
-        action=“store_true”,
-        help=“Apply the scaffold. Default is preview only.”,
-    )
-
-    scaffold_parser.add_argument(
-        “—force”,
-        action=“store_true”,
-        help=“Back up and replace existing files.”,
-    )
+    scaffold.add_argument(“—spec”, required=True)
+    scaffold.add_argument(“—apply”, action=“store_true”)
+    scaffold.add_argument(“—force”, action=“store_true”)
 
     return parser
 
 
-# ==============================================================================
-# MAIN
-# ==============================================================================
-
 def main(argv: list[str] | None = None) -> int:
-    “””Application entry point.”””
-
     if sys.version_info < MIN_PYTHON:
         print(
             “ERROR: Python 3.12 or newer is required.”,
@@ -1493,6 +1210,9 @@ def main(argv: list[str] | None = None) -> int:
     try:
         root = safe_root(args.root)
 
+        if args.cmd == “start”:
+            return LocalAgent(root).execute()
+
         if args.cmd == “status”:
             return status(root)
 
@@ -1502,20 +1222,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.cmd == “inventory”:
             return inventory(root)
 
-        specfile = Path(args.spec).expanduser()
-
-        try:
-            specfile = specfile.resolve(strict=True)
-
-        except (OSError, RuntimeError) as exc:
-            raise AgentError(
-                f”Specification file cannot be resolved: {exc}”
-            ) from exc
-
-        ensure_regular_file(
-            specfile,
-            “specification file”,
-        )
+        specfile = Path(args.spec).expanduser().resolve(strict=True)
+        ensure_regular_file(specfile)
 
         if args.cmd == “plan”:
             return generate(
@@ -1541,21 +1249,10 @@ def main(argv: list[str] | None = None) -> int:
                 force=args.force,
             )
 
-        parser.error(
-            f”Unsupported command: {args.cmd}”
-        )
+        parser.error(“Unsupported command.”)
 
-    except (
-        AgentError,
-        OSError,
-        ValueError,
-        RuntimeError,
-    ) as exc:
-        print(
-            f”ERROR: {exc}”,
-            file=sys.stderr,
-        )
-
+    except (AgentError, OSError, ValueError, RuntimeError) as exc:
+        print(f”ERROR: {exc}”, file=sys.stderr)
         return 2
 
     return 2
