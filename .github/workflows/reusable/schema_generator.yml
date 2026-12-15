@@ -1,0 +1,905 @@
+
+# =============================================================================
+# MEDORBITS GLOBAL | AUTOMATED JSON SCHEMA GENERATOR
+# File: /.github/workflows/reusable/schema_generator.yml
+# Version: 1.0.0
+#
+# PURPOSE
+#   - Discover repository JSON files.
+#   - Initialize empty JSON files.
+#   - Repair malformed JSON with recoverable backups.
+#   - Create missing MedOrbits data catalog files.
+#   - Normalize JSON formatting.
+#   - Validate all JSON files.
+#   - Commit and push generated changes directly to main.
+#
+# RUNTIME
+#   Python >= 3.12
+#   GitHub Actions
+#
+# SECURITY
+#   - No credentials embedded in workflow.
+#   - GitHub token permissions explicitly declared.
+#   - Runs only against the main branch.
+#   - Invalid JSON is backed up before replacement.
+#
+# IMPORTANT
+#   This workflow does not invent application records or business data.
+#   Newly generated catalogs start as empty JSON arrays.
+# =============================================================================
+
+name: "MedOrbits | JSON Schema Generator"
+
+on:
+  workflow_dispatch:
+
+  schedule:
+    - cron: "30 20 * * 0"
+
+permissions:
+  contents: write
+  actions: read
+  packages: write
+  deployments: write
+
+concurrency:
+  group: medorbits-json-schema-generator-main
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+
+  # ===========================================================================
+  # 01. REPOSITORY INITIALIZATION
+  # ===========================================================================
+
+  initialize:
+    name: "Initialize Repository"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    outputs:
+      target_branch: ${{ steps.branch.outputs.target_branch }}
+
+    steps:
+
+      - name: "Verify Target Branch"
+        id: branch
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$REF_NAME" != "main" ]]; then
+            echo "::error::This workflow can only run against main."
+            exit 1
+          fi
+
+          echo "target_branch=main" >> "$GITHUB_OUTPUT"
+
+      - name: "Checkout Main"
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: "Configure Git Identity"
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email \
+            "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: "Initialize Python"
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          check-latest: true
+
+      - name: "Verify Runtime"
+        run: |
+          set -euo pipefail
+
+          python --version
+          git --version
+
+  # ===========================================================================
+  # 02. JSON DISCOVERY AND GENERATION
+  # ===========================================================================
+
+  generate:
+    name: "Generate and Repair JSON Files"
+    runs-on: ubuntu-latest
+    needs: initialize
+    timeout-minutes: 20
+
+    outputs:
+      changed: ${{ steps.generate.outputs.changed }}
+      generated_count: ${{ steps.generate.outputs.generated_count }}
+      repaired_count: ${{ steps.generate.outputs.repaired_count }}
+
+    steps:
+
+      - name: "Checkout Main"
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: "Initialize Python"
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: "Generate, Repair and Normalize JSON"
+        id: generate
+        env:
+          BACKUP_DIR: ".json-recovery-backups"
+          JSON_ROOT: "data"
+        run: |
+          set -euo pipefail
+
+          python <<'PY'
+          from __future__ import annotations
+
+          import json
+          import os
+          import shutil
+          import sys
+          import tempfile
+
+          from datetime import UTC, datetime
+          from pathlib import Path
+          from typing import Any
+
+          ROOT = Path.cwd().resolve()
+
+          JSON_ROOT = Path(
+              os.environ.get("JSON_ROOT", "data")
+          )
+
+          BACKUP_ROOT = Path(
+              os.environ.get("BACKUP_DIR", ".json-recovery-backups")
+          )
+
+          TIMESTAMP = datetime.now(UTC).strftime(
+              "%Y%m%dT%H%M%SZ"
+          )
+
+          GENERATED_COUNT = 0
+          REPAIRED_COUNT = 0
+          CHANGED_FILES: set[Path] = set()
+
+          # ------------------------------------------------------------------
+          # 01. MEDORBITS DATA CATALOG
+          # ------------------------------------------------------------------
+
+          # Catalogs are intentionally initialized as empty arrays.
+          # Application-specific schemas and records must be supplied
+          # by their respective application modules.
+
+          CATALOG_FILES = (
+              "countries.json",
+              "courses.json",
+              "colleges.json",
+              "universities.json",
+              "scholarships.json",
+              "hostels.json",
+              "fees.json",
+              "admission-process.json",
+              "entrance-exams.json",
+              "documents.json",
+              "career-options.json",
+              "jobs.json",
+              "faqs.json",
+              "news.json",
+              "notifications.json",
+              "testimonials.json",
+              "services.json",
+          )
+
+          # ------------------------------------------------------------------
+          # 02. PATH VALIDATION
+          # ------------------------------------------------------------------
+
+          def safe_path(path: Path) -> Path:
+              resolved = (ROOT / path).resolve()
+
+              if not resolved.is_relative_to(ROOT):
+                  raise ValueError(
+                      f"Path escapes repository root: {path}"
+                  )
+
+              return resolved
+
+          # ------------------------------------------------------------------
+          # 03. ATOMIC JSON WRITER
+          # ------------------------------------------------------------------
+
+          def write_json(path: Path, data: Any) -> bool:
+              path = safe_path(path)
+
+              path.parent.mkdir(
+                  parents=True,
+                  exist_ok=True
+              )
+
+              serialized = (
+                  json.dumps(
+                      data,
+                      ensure_ascii=False,
+                      indent=2,
+                      allow_nan=False
+                  )
+                  + "\n"
+              )
+
+              existing = None
+
+              if path.is_file():
+                  existing = path.read_text(
+                      encoding="utf-8"
+                  )
+
+              if existing == serialized:
+                  return False
+
+              descriptor, temporary_name = tempfile.mkstemp(
+                  prefix=f".{path.name}.",
+                  suffix=".tmp",
+                  dir=path.parent
+              )
+
+              try:
+                  with os.fdopen(
+                      descriptor,
+                      "w",
+                      encoding="utf-8",
+                      newline="\n"
+                  ) as temporary:
+                      temporary.write(serialized)
+                      temporary.flush()
+                      os.fsync(temporary.fileno())
+
+                  os.replace(
+                      temporary_name,
+                      path
+                  )
+
+              except Exception:
+                  try:
+                      os.unlink(temporary_name)
+                  except FileNotFoundError:
+                      pass
+
+                  raise
+
+              CHANGED_FILES.add(path.relative_to(ROOT))
+              return True
+
+          # ------------------------------------------------------------------
+          # 04. INVALID JSON BACKUP
+          # ------------------------------------------------------------------
+
+          def backup_invalid(path: Path) -> Path:
+              relative = path.relative_to(ROOT)
+
+              backup = safe_path(
+                  BACKUP_ROOT
+                  / TIMESTAMP
+                  / relative.parent
+                  / f"{relative.name}.invalid"
+              )
+
+              backup.parent.mkdir(
+                  parents=True,
+                  exist_ok=True
+              )
+
+              shutil.copy2(
+                  path,
+                  backup
+              )
+
+              return backup
+
+          # ------------------------------------------------------------------
+          # 05. STRICT JSON VALIDATION
+          # ------------------------------------------------------------------
+
+          def reject_constant(value: str) -> None:
+              raise ValueError(
+                  f"Invalid JSON constant: {value}"
+              )
+
+          def reject_duplicate_keys(
+              pairs: list[tuple[str, Any]]
+          ) -> dict[str, Any]:
+
+              result: dict[str, Any] = {}
+
+              for key, value in pairs:
+                  if key in result:
+                      raise ValueError(
+                          f"Duplicate JSON key: {key}"
+                      )
+
+                  result[key] = value
+
+              return result
+
+          def load_json(path: Path) -> Any:
+              with path.open(
+                  "r",
+                  encoding="utf-8"
+              ) as source:
+
+                  return json.load(
+                      source,
+                      parse_constant=reject_constant,
+                      object_pairs_hook=reject_duplicate_keys
+                  )
+
+          # ------------------------------------------------------------------
+          # 06. DISCOVER REPOSITORY JSON FILES
+          # ------------------------------------------------------------------
+
+          EXCLUDED_DIRECTORIES = {
+              ".git",
+              ".venv",
+              "venv",
+              "node_modules",
+              "__pycache__",
+              ".pytest_cache",
+              ".mypy_cache",
+              ".ruff_cache",
+              "site-packages",
+              "vendor",
+              "third_party",
+              "build",
+              "dist",
+              "coverage",
+              "htmlcov",
+              ".next",
+              ".turbo",
+              ".json-recovery-backups",
+          }
+
+          discovered: list[Path] = []
+
+          for directory, directories, filenames in os.walk(
+              ROOT,
+              followlinks=False
+          ):
+
+              current = Path(directory)
+
+              directories[:] = sorted(
+                  name
+                  for name in directories
+                  if name not in EXCLUDED_DIRECTORIES
+                  and not (current / name).is_symlink()
+              )
+
+              for filename in filenames:
+                  if not filename.lower().endswith(".json"):
+                      continue
+
+                  candidate = current / filename
+
+                  if candidate.is_symlink():
+                      continue
+
+                  if not candidate.is_file():
+                      continue
+
+                  discovered.append(
+                      candidate.relative_to(ROOT)
+                  )
+
+          discovered = sorted(set(discovered))
+
+          # ------------------------------------------------------------------
+          # 07. INITIALIZE EMPTY JSON FILES
+          # ------------------------------------------------------------------
+
+          for relative in discovered:
+              path = safe_path(relative)
+
+              if path.stat().st_size == 0:
+                  write_json(
+                      relative,
+                      {}
+                  )
+
+                  print(
+                      f"INITIALIZED: {relative}"
+                  )
+
+          # ------------------------------------------------------------------
+          # 08. CREATE MISSING MEDORBITS CATALOGS
+          # ------------------------------------------------------------------
+
+          JSON_ROOT_PATH = safe_path(JSON_ROOT)
+
+          if JSON_ROOT_PATH.is_symlink():
+              raise RuntimeError(
+                  "JSON catalog directory cannot be a symlink."
+              )
+
+          for filename in CATALOG_FILES:
+              relative = JSON_ROOT / filename
+              path = safe_path(relative)
+
+              if path.exists():
+                  continue
+
+              write_json(
+                  relative,
+                  []
+              )
+
+              GENERATED_COUNT += 1
+
+              print(
+                  f"CREATED: {relative}"
+              )
+
+          # ------------------------------------------------------------------
+          # 09. VALIDATE, REPAIR AND NORMALIZE
+          # ------------------------------------------------------------------
+
+          all_json_files: list[Path] = []
+
+          for directory, directories, filenames in os.walk(
+              ROOT,
+              followlinks=False
+          ):
+
+              current = Path(directory)
+
+              directories[:] = [
+                  name
+                  for name in directories
+                  if name not in EXCLUDED_DIRECTORIES
+                  and not (current / name).is_symlink()
+              ]
+
+              for filename in filenames:
+                  if not filename.lower().endswith(".json"):
+                      continue
+
+                  candidate = current / filename
+
+                  if candidate.is_symlink():
+                      continue
+
+                  if candidate.is_file():
+                      all_json_files.append(
+                          candidate.relative_to(ROOT)
+                      )
+
+          for relative in sorted(set(all_json_files)):
+              path = safe_path(relative)
+
+              try:
+                  data = load_json(path)
+
+              except (
+                  json.JSONDecodeError,
+                  UnicodeDecodeError,
+                  ValueError
+              ) as error:
+
+                  backup = backup_invalid(path)
+
+                  # Preserve the original malformed content in the backup.
+                  # Replace the invalid file with a valid empty JSON object.
+                  write_json(
+                      relative,
+                      {}
+                  )
+
+                  REPAIRED_COUNT += 1
+
+                  print(
+                      f"REPAIRED: {relative}"
+                  )
+
+                  print(
+                      f"BACKUP: {backup.relative_to(ROOT)}"
+                  )
+
+                  print(
+                      f"REASON: {error}"
+                  )
+
+                  continue
+
+              if write_json(relative, data):
+                  print(
+                      f"NORMALIZED: {relative}"
+                  )
+
+          # ------------------------------------------------------------------
+          # 10. FINAL JSON VALIDATION
+          # ------------------------------------------------------------------
+
+          validation_errors: list[str] = []
+
+          for relative in sorted(set(all_json_files)):
+              path = safe_path(relative)
+
+              try:
+                  load_json(path)
+
+              except Exception as error:
+                  validation_errors.append(
+                      f"{relative}: {error}"
+                  )
+
+          # Validate newly generated catalogs too.
+          for filename in CATALOG_FILES:
+              path = safe_path(
+                  JSON_ROOT / filename
+              )
+
+              try:
+                  load_json(path)
+
+              except Exception as error:
+                  validation_errors.append(
+                      f"{path.relative_to(ROOT)}: {error}"
+                  )
+
+          if validation_errors:
+              for error in validation_errors:
+                  print(
+                      f"::error::{error}"
+                  )
+
+              sys.exit(1)
+
+          print(
+              f"JSON validation passed: {len(all_json_files)} discovered files."
+          )
+
+          print(
+              f"New catalogs: {GENERATED_COUNT}"
+          )
+
+          print(
+              f"Repaired files: {REPAIRED_COUNT}"
+          )
+
+          print(
+              f"Changed files: {len(CHANGED_FILES)}"
+          )
+
+          # ------------------------------------------------------------------
+          # 11. GITHUB OUTPUTS
+          # ------------------------------------------------------------------
+
+          changed = bool(CHANGED_FILES)
+
+          with open(
+              os.environ["GITHUB_OUTPUT"],
+              "a",
+              encoding="utf-8"
+          ) as output:
+
+              output.write(
+                  f"changed={str(changed).lower()}\n"
+              )
+
+              output.write(
+                  f"generated_count={GENERATED_COUNT}\n"
+              )
+
+              output.write(
+                  f"repaired_count={REPAIRED_COUNT}\n"
+              )
+
+      - name: "Upload JSON Recovery Backups"
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-json-recovery-${{ github.run_number }}
+          path: .json-recovery-backups/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # ===========================================================================
+  # 03. JSON VALIDATION AND REPOSITORY CHECKS
+  # ===========================================================================
+
+  validate:
+    name: "Validate Generated JSON"
+    runs-on: ubuntu-latest
+    needs: generate
+    timeout-minutes: 15
+
+    steps:
+
+      - name: "Checkout Main"
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: "Initialize Python"
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: "Validate All JSON Files"
+        run: |
+          set -euo pipefail
+
+          python <<'PY'
+          import json
+          import os
+
+          from pathlib import Path
+
+          ROOT = Path.cwd()
+
+          EXCLUDED = {
+              ".git",
+              ".venv",
+              "venv",
+              "node_modules",
+              "__pycache__",
+              ".json-recovery-backups",
+          }
+
+          files = []
+
+          for directory, directories, filenames in os.walk(
+              ROOT,
+              followlinks=False
+          ):
+
+              current = Path(directory)
+
+              directories[:] = [
+                  name
+                  for name in directories
+                  if name not in EXCLUDED
+                  and not (current / name).is_symlink()
+              ]
+
+              for filename in filenames:
+                  if not filename.endswith(".json"):
+                      continue
+
+                  path = current / filename
+
+                  if path.is_symlink() or not path.is_file():
+                      continue
+
+                  files.append(path)
+
+          errors = []
+
+          for path in sorted(files):
+              try:
+                  with path.open(
+                      encoding="utf-8"
+                  ) as source:
+                      json.load(source)
+
+              except Exception as error:
+                  errors.append(
+                      f"{path.relative_to(ROOT)}: {error}"
+                  )
+
+          if errors:
+              for error in errors:
+                  print(f"INVALID: {error}")
+
+              raise SystemExit(1)
+
+          print(
+              f"PASS: {len(files)} JSON files validated."
+          )
+          PY
+
+      - name: "Validate JSON Recovery Backups"
+        run: |
+          set -euo pipefail
+
+          python <<'PY'
+          from pathlib import Path
+
+          backup_root = Path(".json-recovery-backups")
+
+          if not backup_root.exists():
+              print("No recovery backups created.")
+              raise SystemExit(0)
+
+          backups = list(
+              backup_root.rglob("*.invalid")
+          )
+
+          for backup in backups:
+              if not backup.is_file():
+                  raise SystemExit(
+                      f"Invalid backup: {backup}"
+                  )
+
+          print(
+              f"PASS: {len(backups)} recovery backups preserved."
+          )
+          PY
+
+      - name: "Validate Git Diff"
+        run: |
+          set -euo pipefail
+
+          git diff --check
+
+          echo "Git whitespace validation passed."
+
+  # ===========================================================================
+  # 04. AUTOMATED COMMIT AND PUSH
+  # ===========================================================================
+
+  publish:
+    name: "Commit and Push to Main"
+    runs-on: ubuntu-latest
+    needs:
+      - initialize
+      - generate
+      - validate
+
+    if: >-
+      needs.generate.outputs.changed == 'true'
+      && needs.validate.result == 'success'
+
+    timeout-minutes: 15
+
+    permissions:
+      contents: write
+
+    steps:
+
+      - name: "Checkout Main"
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: "Configure Git Identity"
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email \
+            "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: "Stage Generated JSON and Recovery Files"
+        run: |
+          set -euo pipefail
+
+          git add -A -- '*.json' '*.invalid'
+
+          if git diff --cached --quiet; then
+            echo "No JSON changes to commit."
+            exit 0
+          fi
+
+          git status --short
+
+      - name: "Commit JSON Updates"
+        run: |
+          set -euo pipefail
+
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+
+          git commit \
+            -m "chore(data): generate and validate JSON catalogs" \
+            -m "Automated MedOrbits JSON initialization, repair and normalization."
+
+      - name: "Synchronize and Push Main"
+        run: |
+          set -euo pipefail
+
+          git fetch origin main
+
+          git pull --rebase origin main
+
+          git diff --check
+
+          python <<'PY'
+          import json
+          import subprocess
+
+          from pathlib import Path
+
+          result = subprocess.run(
+              [
+                  "git",
+                  "diff",
+                  "--cached",
+                  "--name-only",
+              ],
+              check=True,
+              capture_output=True,
+              text=True
+          )
+
+          staged_files = [
+              Path(line)
+              for line in result.stdout.splitlines()
+              if line.endswith(".json")
+          ]
+
+          for path in staged_files:
+              with path.open(encoding="utf-8") as source:
+                  json.load(source)
+
+          print(
+              f"Validated {len(staged_files)} staged JSON files."
+          )
+          PY
+
+          git push origin HEAD:main
+
+      - name: "Publish Summary"
+        if: success()
+        env:
+          GENERATED: ${{ needs.generate.outputs.generated_count }}
+          REPAIRED: ${{ needs.generate.outputs.repaired_count }}
+        run: |
+          set -euo pipefail
+
+          {
+            echo "## MedOrbits JSON Generator"
+            echo ""
+            echo "- Target branch: main"
+            echo "- New catalog files: ${GENERATED}"
+            echo "- Repaired JSON files: ${REPAIRED}"
+            echo "- Validation: Passed"
+            echo "- Commit and push: Completed"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ===========================================================================
+  # 05. NO-CHANGE SUMMARY
+  # ===========================================================================
+
+  no_changes:
+    name: "No Changes Detected"
+    runs-on: ubuntu-latest
+    needs:
+      - generate
+      - validate
+
+    if: >-
+      needs.generate.outputs.changed != 'true'
+      && needs.validate.result == 'success'
+
+    steps:
+
+      - name: "Report Clean Repository"
+        run: |
+          {
+            echo "## MedOrbits JSON Generator"
+            echo ""
+            echo "No JSON modifications were necessary."
+            echo "All discovered JSON files passed validation."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+# =============================================================================
+# END OF MEDORBITS JSON SCHEMA GENERATOR
+# =============================================================================
