@@ -74,7 +74,8 @@
     "preview:frontend": "vite preview --host 0.0.0.0",
 
     "build": "npm run validate:repository && npm run check:syntax && npm run check:typescript && npm run check:data && npm run build:documents",
-    "build:production": "npm run validate:repository:strict && npm run check:syntax:strict && npm run check:typescript && npm run check:data:strict && npm run check:lockfiles:strict && npm run build:documents",
+    "build:production": "npm run validate:repository:strict && npm run check:syntax:strict && npm run check:typescript && npm run check:data:strict && npm run check:lockfiles:strict && npm run check:migrations:strict && npm run check:security && npm run build:documents",
+    "build:all": "npm run build && npm run build:frontend && npm run build:site",
 
     "build:documents": "node scripts/build-document-index.js",
     "build:site": "node scripts/build-site.mjs",
@@ -104,6 +105,7 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "lint:staged": "lint-staged --config lint-staged.config.js",
+
     "lint:python": "ruff check .",
     "lint:python:fix": "ruff check . --fix",
 
@@ -117,14 +119,17 @@
     "check:typescript": "node .github/scripts/check-typescript.mjs",
 
     "test": "node scripts/run-ci-tests.js",
+    "test:ci": "node scripts/run-ci-tests.js",
     "test:node": "node --test",
     "test:watch": "node --test --watch tests/unit",
     "test:db": "node --test tests/database",
     "test:db:watch": "node --test --watch tests/database",
+
     "test:vitest": "vitest run",
     "test:vitest:ci": "vitest run",
     "test:vitest:watch": "vitest",
     "test:vitest:coverage": "vitest run --coverage",
+    "test:coverage": "npm run test:vitest:coverage",
     "test:vitest:ui": "vitest --ui",
 
     "test:e2e": "playwright test --config=playwright.config.mjs",
@@ -190,8 +195,10 @@
     "validate:repository:json": "node tools/validate-repository.js --json",
     "validate:strict": "npm run validate:repository:strict",
 
-    "validate": "npm run validate:repository && npm run check:syntax && npm run check:typescript && npm run check:data && npm run check:yaml && npm run check:html && npm run check:lockfiles && npm run check:python && npm run check:security:repo && npm run lint && npm run format:check && npm test",
-    "validate:strict:all": "npm run validate:repository:strict && npm run check:syntax:strict && npm run check:data:strict && npm run check:lockfiles:strict && npm run check:python:strict",
+    "validate": "npm run validate:repository && npm run check:syntax && npm run check:typescript && npm run check:data && npm run check:yaml && npm run check:html && npm run check:lockfiles && npm run check:migrations && npm run check:python && npm run check:security && npm run lint && npm run format:check && npm test",
+
+    "validate:strict:all": "npm run validate:repository:strict && npm run check:syntax:strict && npm run check:typescript && npm run check:data:strict && npm run check:yaml && npm run check:html && npm run check:lockfiles:strict && npm run check:migrations:strict && npm run check:python:strict && npm run check:security && npm run lint && npm run format:check && npm test",
+
     "validate:all": "npm run validate",
 
     "security:audit": "npm audit",
@@ -202,7 +209,7 @@
     "seed": "node scripts/seed.js",
     "db:migrate": "node scripts/migrate.js",
 
-    "prepublishOnly": "npm run validate:repository:strict && npm run check:lockfiles:strict && npm test"
+    "prepublishOnly": "npm run validate:strict:all && npm run security:audit:production"
   },
 
   "keywords": [
@@ -250,7 +257,13 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.0",
+    "@types/bcrypt": "^6.0.0",
+    "@types/compression": "^1.8.1",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^4.17.25",
+    "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^22.20.8",
+    "@types/nodemailer": "^6.4.17",
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
     "@vitest/coverage-v8": "5.1.2",
