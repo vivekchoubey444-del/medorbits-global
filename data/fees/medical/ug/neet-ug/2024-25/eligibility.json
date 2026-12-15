@@ -1,0 +1,63 @@
+{
+  "$schema": "../../../../../schemas/neet-ug-eligibility.schema.json",
+  "metadata": {
+    "dataset_id": "MO-NEET-UG-ELIGIBILITY-2024-25",
+    "dataset_name": "NEET UG Eligibility Requirements",
+    "academic_year": "2024-25",
+    "course": "MBBS",
+    "examination": "NEET-UG",
+    "country": "India",
+    "version": "1.0.0",
+    "status": "pending_verification",
+    "verification_status": "unverified",
+    "last_verified": null,
+    "created_at": null,
+    "updated_at": null,
+    "description": "Historical eligibility requirements for NEET UG 2024-25. Verify all requirements against the official information bulletin and applicable counselling rules."
+  },
+  "eligibility": {
+    "nationality": [],
+    "age_criteria": {
+      "minimum_age": null,
+      "minimum_age_unit": "years",
+      "minimum_age_cutoff_date": null,
+      "maximum_age": null,
+      "maximum_age_policy": null,
+      "verification_status": "unverified"
+    },
+    "educational_qualification": {
+      "qualifying_examination": null,
+      "required_subjects": [],
+      "minimum_aggregate_percentage": null,
+      "category_wise_requirements": [],
+      "additional_requirements": [],
+      "verification_status": "unverified"
+    },
+    "neet_requirements": {
+      "neet_qualification_required": true,
+      "qualifying_percentile": [],
+      "qualifying_marks": [],
+      "validity_period": null,
+      "verification_status": "unverified"
+    }
+  },
+  "reservation_categories": [],
+  "state_domicile_requirements": [],
+  "foreign_nationality_requirements": [],
+  "nri_eligibility": [],
+  "institution_specific_requirements": [],
+  "counselling_eligibility": [],
+  "document_requirements": [],
+  "disqualification_conditions": [],
+  "official_sources": [],
+  "change_history": [],
+  "validation": {
+    "official_source_required": true,
+    "age_rules_verified": false,
+    "educational_rules_verified": false,
+    "category_rules_verified": false,
+    "domicile_rules_verified": false,
+    "counselling_rules_verified": false,
+    "publication_approved": false
+  }
+}

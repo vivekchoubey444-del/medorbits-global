@@ -1,0 +1,424 @@
+{
+  "$schema": "../../../../../schemas/neet-ug-admission-seat-matrix.schema.json",
+  "metadata": {
+    "dataset_id": "MO-NEET-UG-ADMISSION-SEAT-MATRIX-2026-27",
+    "title": "NEET UG 2026-27 MBBS Seat Matrix",
+    "description": "Structured MBBS seat availability and allocation dataset for All India Quota, state quota, central institutions, deemed universities, private colleges and other applicable counselling categories.",
+    "academic_year": "2026-27",
+    "examination_year": 2026,
+    "course": "MBBS",
+    "examination": "NEET-UG",
+    "country": "India",
+    "currency": "INR",
+    "status": "pending_verification",
+    "verification_status": "unverified",
+    "last_updated": null,
+    "effective_from": null,
+    "effective_until": null,
+    "publication_approved": false
+  },
+  "seat_matrix_overview": {
+    "total_medical_colleges": null,
+    "total_institutions": null,
+    "total_sanctioned_intake": null,
+    "total_counselling_seats": null,
+    "total_government_seats": null,
+    "total_private_seats": null,
+    "total_deemed_university_seats": null,
+    "total_central_institution_seats": null,
+    "total_aiims_seats": null,
+    "total_jipmer_seats": null,
+    "total_nri_seats": null,
+    "total_management_seats": null,
+    "seat_matrix_publication_status": "not_verified",
+    "official_confirmation_required": true,
+    "notes": [
+      "Sanctioned annual intake and counselling seat availability are different measures.",
+      "Seat availability may change between counselling rounds.",
+      "Quota and category allocations must be taken from official seat matrix documents.",
+      "Do not calculate national totals by adding overlapping quota datasets."
+    ]
+  },
+  "seat_categories": {
+    "quota_categories": [
+      {
+        "code": "AIQ",
+        "name": "All India Quota",
+        "authority": "MCC",
+        "description": "Seats allocated through applicable All India Quota counselling."
+      },
+      {
+        "code": "STATE",
+        "name": "State Quota",
+        "authority": "STATE_AUTHORITY",
+        "description": "Seats allocated through the respective state counselling authority."
+      },
+      {
+        "code": "DEEMED",
+        "name": "Deemed University Quota",
+        "authority": "MCC",
+        "description": "Seats in deemed universities participating in MCC counselling."
+      },
+      {
+        "code": "CENTRAL",
+        "name": "Central University or Institution Quota",
+        "authority": "APPLICABLE_AUTHORITY",
+        "description": "Seats allocated under applicable central institution counselling rules."
+      },
+      {
+        "code": "MANAGEMENT",
+        "name": "Management Quota",
+        "authority": "STATE_AUTHORITY",
+        "description": "Management seats in institutions where such allocation is officially permitted."
+      },
+      {
+        "code": "NRI",
+        "name": "Non-Resident Indian Quota",
+        "authority": "APPLICABLE_AUTHORITY",
+        "description": "NRI seats subject to applicable eligibility and sponsorship rules."
+      },
+      {
+        "code": "INSTITUTIONAL",
+        "name": "Institutional Quota",
+        "authority": "APPLICABLE_AUTHORITY",
+        "description": "Institution-specific seats where officially recognized."
+      },
+      {
+        "code": "OTHER",
+        "name": "Other Special Quota",
+        "authority": "APPLICABLE_AUTHORITY",
+        "description": "Other legally notified or institutionally applicable seat categories."
+      }
+    ],
+    "reservation_categories": [
+      {
+        "code": "UR",
+        "name": "Unreserved"
+      },
+      {
+        "code": "EWS",
+        "name": "Economically Weaker Section"
+      },
+      {
+        "code": "OBC_NCL",
+        "name": "Other Backward Classes - Non Creamy Layer"
+      },
+      {
+        "code": "SC",
+        "name": "Scheduled Caste"
+      },
+      {
+        "code": "ST",
+        "name": "Scheduled Tribe"
+      },
+      {
+        "code": "PwD",
+        "name": "Persons with Benchmark Disabilities"
+      },
+      {
+        "code": "NRI",
+        "name": "Non-Resident Indian"
+      },
+      {
+        "code": "OTHER",
+        "name": "Other Applicable Category"
+      }
+    ],
+    "institution_types": [
+      "government_medical_college",
+      "private_medical_college",
+      "deemed_university",
+      "central_university",
+      "aiims",
+      "jipmer",
+      "esic",
+      "state_university",
+      "other"
+    ],
+    "counselling_rounds": [
+      "ROUND_1",
+      "ROUND_2",
+      "ROUND_3",
+      "STRAY_VACANCY",
+      "SPECIAL_STRAY_VACANCY",
+      "INSTITUTIONAL_ROUND",
+      "OTHER"
+    ]
+  },
+  "seat_matrix": [],
+  "institutions": [],
+  "state_wise_seats": [],
+  "quota_wise_seats": [],
+  "category_wise_seats": [],
+  "round_wise_seats": [],
+  "course_wise_seats": [
+    {
+      "course": "MBBS",
+      "academic_year": "2026-27",
+      "sanctioned_intake": null,
+      "counselling_seats": null,
+      "government_seats": null,
+      "private_seats": null,
+      "deemed_university_seats": null,
+      "central_institution_seats": null,
+      "aiims_seats": null,
+      "jipmer_seats": null,
+      "nri_seats": null,
+      "management_seats": null,
+      "verification_status": "unverified"
+    }
+  ],
+  "seat_record_structure": {
+    "seat_id": null,
+    "institution_id": null,
+    "institution_name": null,
+    "institution_type": null,
+    "college_code": null,
+    "university_name": null,
+    "state": null,
+    "district": null,
+    "course": "MBBS",
+    "academic_year": "2026-27",
+    "quota": null,
+    "category": null,
+    "sub_category": null,
+    "counselling_authority": null,
+    "counselling_round": null,
+    "sanctioned_intake": null,
+    "seat_count": null,
+    "available_seats": null,
+    "filled_seats": null,
+    "vacant_seats": null,
+    "gender_restriction": null,
+    "special_eligibility": [],
+    "source_id": null,
+    "source_document": null,
+    "source_url": null,
+    "last_verified": null,
+    "verification_status": "unverified",
+    "remarks": []
+  },
+  "institution_record_structure": {
+    "institution_id": null,
+    "institution_name": null,
+    "official_name": null,
+    "institution_type": null,
+    "college_code": null,
+    "university_name": null,
+    "state": null,
+    "district": null,
+    "address": null,
+    "official_website": null,
+    "nmc_recognition_status": null,
+    "recognition_reference": null,
+    "course": "MBBS",
+    "academic_year": "2026-27",
+    "sanctioned_annual_intake": null,
+    "counselling_seat_count": null,
+    "participating_in_counselling": null,
+    "available_quotas": [],
+    "seat_matrix_source_id": null,
+    "verification_status": "unverified"
+  },
+  "state_record_structure": {
+    "state_id": null,
+    "state_name": null,
+    "academic_year": "2026-27",
+    "total_institutions": null,
+    "total_sanctioned_intake": null,
+    "total_government_seats": null,
+    "total_private_seats": null,
+    "total_state_quota_seats": null,
+    "total_all_india_quota_seats": null,
+    "total_management_seats": null,
+    "total_nri_seats": null,
+    "counselling_authority": null,
+    "official_portal": null,
+    "source_id": null,
+    "verification_status": "unverified"
+  },
+  "quota_record_structure": {
+    "quota_id": null,
+    "quota": null,
+    "academic_year": "2026-27",
+    "state": null,
+    "institution_id": null,
+    "institution_name": null,
+    "total_seats": null,
+    "category_distribution": [],
+    "counselling_authority": null,
+    "source_id": null,
+    "verification_status": "unverified"
+  },
+  "category_record_structure": {
+    "record_id": null,
+    "institution_id": null,
+    "institution_name": null,
+    "state": null,
+    "academic_year": "2026-27",
+    "quota": null,
+    "category": null,
+    "sub_category": null,
+    "seat_count": null,
+    "reservation_percentage": null,
+    "reservation_rule_reference": null,
+    "source_id": null,
+    "verification_status": "unverified"
+  },
+  "round_record_structure": {
+    "record_id": null,
+    "academic_year": "2026-27",
+    "round": null,
+    "authority": null,
+    "institution_id": null,
+    "institution_name": null,
+    "state": null,
+    "quota": null,
+    "category": null,
+    "opening_seats": null,
+    "allotted_seats": null,
+    "reported_seats": null,
+    "vacant_seats": null,
+    "withdrawn_seats": null,
+    "source_id": null,
+    "verification_status": "unverified"
+  },
+  "seat_counting_rules": {
+    "sanctioned_intake_and_counselling_seats_are_separate": true,
+    "aiq_and_state_quota_must_not_be_double_counted": true,
+    "management_and_nri_seats_must_be_separately_identified": true,
+    "deemed_university_seats_must_be_identified_separately": true,
+    "round_wise_seat_counts_must_be_versioned": true,
+    "vacant_seats_must_not_be_treated_as_sanctioned_intake": true,
+    "seat_withdrawal_and_restoration_must_be_tracked": true,
+    "institution_mergers_or_name_changes_must_be_tracked": true,
+    "duplicate_institution_records_must_be_rejected": true,
+    "category_totals_must_match_official_matrix": true,
+    "quota_totals_must_match_official_matrix": true
+  },
+  "counselling_authorities": [
+    {
+      "authority_id": "MCC",
+      "authority_name": "Medical Counselling Committee",
+      "scope": [
+        "All India Quota",
+        "Deemed Universities",
+        "Applicable Central University Seats",
+        "Applicable Central Institution Seats"
+      ],
+      "official_website": "https://mcc.nic.in/",
+      "seat_matrix_url": "https://mcc.nic.in/ug-medical-counselling/",
+      "verification_status": "pending"
+    },
+    {
+      "authority_id": "STATE_AUTHORITY",
+      "authority_name": "Respective State Counselling Authorities",
+      "scope": [
+        "State Quota",
+        "Applicable Private College Seats",
+        "Management Quota",
+        "NRI Quota",
+        "State-specific Special Quotas"
+      ],
+      "official_website": null,
+      "seat_matrix_url": null,
+      "verification_status": "pending"
+    }
+  ],
+  "official_sources": [
+    {
+      "source_id": "SRC-MCC-SEAT-MATRIX-2026",
+      "authority": "MCC",
+      "source_name": "MCC UG Medical Counselling Seat Matrix",
+      "source_type": "official_seat_matrix",
+      "url": "https://mcc.nic.in/ug-medical-counselling/",
+      "required_for": [
+        "All India Quota seat counts",
+        "Deemed university seats",
+        "Central university seats",
+        "Round-wise seat availability",
+        "Vacancy updates"
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "source_id": "SRC-MCC-NOTIFICATIONS-2026",
+      "authority": "MCC",
+      "source_name": "MCC UG Counselling Notifications",
+      "source_type": "official_notification",
+      "url": "https://mcc.nic.in/news-events-ug-medical/",
+      "required_for": [
+        "Seat matrix revisions",
+        "Round-wise seat changes",
+        "Counselling updates"
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "source_id": "SRC-NMC-COLLEGES-2026",
+      "authority": "NMC",
+      "source_name": "National Medical Commission College and Seat Information",
+      "source_type": "regulatory_institution_data",
+      "url": "https://www.nmc.org.in/",
+      "required_for": [
+        "Recognized medical colleges",
+        "Approved MBBS intake",
+        "Institutional recognition"
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "source_id": "SRC-STATE-SEAT-MATRIX-2026",
+      "authority": "STATE_AUTHORITY",
+      "source_name": "State NEET-UG Counselling Seat Matrix",
+      "source_type": "state_official_seat_matrix",
+      "url": null,
+      "required_for": [
+        "State quota seats",
+        "Private medical college seats",
+        "Management quota seats",
+        "NRI quota seats",
+        "State reservation distribution"
+      ],
+      "verification_status": "pending"
+    }
+  ],
+  "related_datasets": {
+    "eligibility": "data/admissions/medical/ug/neet-ug/2026-27/eligibility.json",
+    "counselling": "data/admissions/medical/ug/neet-ug/2026-27/counselling.json",
+    "cutoffs": "data/admissions/medical/ug/neet-ug/2026-27/cutoffs.json",
+    "important_dates": "data/admissions/medical/ug/neet-ug/2026-27/important-dates.json",
+    "official_notifications": "data/admissions/medical/ug/neet-ug/2026-27/official-notifications.json"
+  },
+  "data_quality": {
+    "official_source_required": true,
+    "institution_data_verified": false,
+    "nmc_recognition_verified": false,
+    "sanctioned_intake_verified": false,
+    "seat_counts_verified": false,
+    "quota_distribution_verified": false,
+    "reservation_distribution_verified": false,
+    "round_wise_data_verified": false,
+    "state_wise_data_verified": false,
+    "duplicate_records_checked": false,
+    "seat_count_reconciliation_completed": false,
+    "last_reviewed": null,
+    "reviewed_by": null,
+    "review_notes": []
+  },
+  "change_history": [],
+  "validation": {
+    "valid_json_required": true,
+    "schema_validation_required": true,
+    "academic_year_consistency_required": true,
+    "institution_id_uniqueness_required": true,
+    "official_source_validation_required": true,
+    "sanctioned_intake_validation_required": true,
+    "quota_distribution_validation_required": true,
+    "category_distribution_validation_required": true,
+    "round_wise_reconciliation_required": true,
+    "overlapping_quota_double_counting_prohibited": true,
+    "unverified_seat_counts_must_not_be_published_as_official": true,
+    "publication_approved": false
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "$schema": "../../../../../schemas/neet-ug-seat-matrix.schema.json",
+  "metadata": {
+    "dataset_id": "MO-NEET-UG-SEAT-MATRIX-2024-25",
+    "dataset_name": "NEET UG Medical College Seat Matrix",
+    "academic_year": "2024-25",
+    "course": "MBBS",
+    "examination": "NEET-UG",
+    "country": "India",
+    "version": "1.0.0",
+    "status": "pending_verification",
+    "verification_status": "unverified",
+    "last_verified": null,
+    "created_at": null,
+    "updated_at": null,
+    "description": "Historical MBBS seat availability and quota distribution for NEET UG 2024-25. Seat counts must be verified against official counselling authority documents."
+  },
+  "seat_matrix": [],
+  "institutions": [],
+  "state_wise_seats": [],
+  "quota_wise_seats": [],
+  "category_wise_seats": [],
+  "round_wise_seats": [],
+  "course_wise_seats": [
+    {
+      "course": "MBBS",
+      "total_seats": null,
+      "verification_status": "unverified"
+    }
+  ],
+  "quota_categories": [
+    "all_india_quota",
+    "state_quota",
+    "management_quota",
+    "nri_quota",
+    "deemed_university",
+    "institutional_quota",
+    "other"
+  ],
+  "reservation_categories": [
+    "UR",
+    "EWS",
+    "OBC",
+    "SC",
+    "ST",
+    "PwD",
+    "other"
+  ],
+  "counselling_authorities": [],
+  "official_sources": [],
+  "change_history": [],
+  "validation": {
+    "official_source_required": true,
+    "institution_data_verified": false,
+    "seat_counts_verified": false,
+    "quota_distribution_verified": false,
+    "reservation_distribution_verified": false,
+    "round_wise_data_verified": false,
+    "publication_approved": false
+  }
+}

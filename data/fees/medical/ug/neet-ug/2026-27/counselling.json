@@ -1,0 +1,44 @@
+{
+  "$schema": "../../../../../schemas/neet-ug-counselling.schema.json",
+  "metadata": {
+    "dataset_id": "MO-NEET-UG-FEES-COUNSELLING-2026-27",
+    "dataset_name": "NEET UG Counselling Fee Records",
+    "academic_year": "2026-27",
+    "course": "MBBS",
+    "examination": "NEET-UG",
+    "country": "India",
+    "currency": "INR",
+    "version": "1.0.0",
+    "status": "pending_verification",
+    "verification_status": "unverified",
+    "last_verified": null,
+    "created_at": null,
+    "updated_at": null,
+    "description": "NEET UG 2026-27 counselling registration fees, security deposits, processing charges and refund policies. Populate only from official counselling notifications."
+  },
+  "counselling_fees": [],
+  "registration_fees": [],
+  "security_deposits": [],
+  "processing_fees": [],
+  "refund_policies": [],
+  "fee_categories": [
+    "all_india_quota",
+    "state_quota",
+    "government_college",
+    "private_college",
+    "deemed_university",
+    "nri_quota",
+    "other"
+  ],
+  "counselling_authorities": [],
+  "official_notifications": [],
+  "sources": [],
+  "change_history": [],
+  "validation": {
+    "official_source_required": true,
+    "amounts_verified": false,
+    "refund_rules_verified": false,
+    "authority_verified": false,
+    "publication_approved": false
+  }
+}

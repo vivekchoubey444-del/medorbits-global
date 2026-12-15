@@ -1,0 +1,202 @@
+{
+  "$schema": "../../../../../schemas/neet-ug-counselling.schema.json",
+  "metadata": {
+    "dataset_id": "MO-NEET-UG-FEES-COUNSELLING-2025-26",
+    "dataset_name": "NEET UG Counselling Fee Records",
+    "description": "Counselling registration fees, security deposits, processing charges and refund policies for NEET UG 2025-26 MBBS admissions.",
+    "academic_year": "2025-26",
+    "examination_year": 2025,
+    "course": "MBBS",
+    "examination": "NEET-UG",
+    "country": "India",
+    "currency": "INR",
+    "status": "pending_verification",
+    "verification_status": "unverified",
+    "last_updated": null,
+    "last_verified": null,
+    "effective_from": null,
+    "effective_until": null
+  },
+  "counselling_fees": [],
+  "registration_fees": [],
+  "security_deposits": [],
+  "processing_fees": [],
+  "refund_policies": [],
+  "counselling_authorities": [
+    {
+      "authority_id": "AUTH-MCC",
+      "authority_name": "Medical Counselling Committee",
+      "authority_type": "national_counselling_authority",
+      "official_website": "https://mcc.nic.in/",
+      "applicable_quotas": [
+        "all_india_quota",
+        "deemed_university",
+        "central_university",
+        "other_mcc_counselling"
+      ],
+      "verification_status": "unverified"
+    },
+    {
+      "authority_id": "AUTH-STATE",
+      "authority_name": "State Counselling Authorities",
+      "authority_type": "state_counselling_authority",
+      "official_website": null,
+      "applicable_quotas": [
+        "state_quota",
+        "management_quota",
+        "nri_quota",
+        "other_state_counselling"
+      ],
+      "verification_status": "unverified"
+    }
+  ],
+  "fee_categories": [
+    {
+      "category_code": "ALL_INDIA_QUOTA",
+      "category_name": "All India Quota",
+      "description": "Applicable counselling fees and deposits for All India Quota seats."
+    },
+    {
+      "category_code": "STATE_QUOTA",
+      "category_name": "State Quota",
+      "description": "Applicable counselling fees and deposits under state counselling."
+    },
+    {
+      "category_code": "GOVERNMENT_COLLEGE",
+      "category_name": "Government Medical College",
+      "description": "Fees applicable to government medical college counselling."
+    },
+    {
+      "category_code": "PRIVATE_COLLEGE",
+      "category_name": "Private Medical College",
+      "description": "Fees applicable to private medical college counselling."
+    },
+    {
+      "category_code": "DEEMED_UNIVERSITY",
+      "category_name": "Deemed University",
+      "description": "Fees applicable to deemed university counselling."
+    },
+    {
+      "category_code": "NRI_QUOTA",
+      "category_name": "NRI Quota",
+      "description": "Fees and deposits applicable to eligible NRI quota candidates."
+    },
+    {
+      "category_code": "MANAGEMENT_QUOTA",
+      "category_name": "Management Quota",
+      "description": "Fees and deposits applicable to management quota counselling."
+    },
+    {
+      "category_code": "OTHER",
+      "category_name": "Other",
+      "description": "Other officially notified counselling fee categories."
+    }
+  ],
+  "candidate_categories": [
+    "UR",
+    "EWS",
+    "OBC",
+    "SC",
+    "ST",
+    "PwD",
+    "NRI",
+    "Other"
+  ],
+  "fee_record_structure": {
+    "fee_id": null,
+    "authority_id": null,
+    "authority_name": null,
+    "counselling_type": null,
+    "academic_year": "2025-26",
+    "course": "MBBS",
+    "quota": null,
+    "candidate_category": null,
+    "registration_fee": null,
+    "security_deposit": null,
+    "processing_fee": null,
+    "total_payable": null,
+    "currency": "INR",
+    "refundable": null,
+    "refund_conditions": [],
+    "payment_modes": [],
+    "payment_deadline": null,
+    "effective_from": null,
+    "effective_until": null,
+    "source_id": null,
+    "source_url": null,
+    "verification_status": "unverified"
+  },
+  "refund_policy_structure": {
+    "policy_id": null,
+    "authority_id": null,
+    "academic_year": "2025-26",
+    "counselling_round": null,
+    "fee_type": null,
+    "refund_eligible": null,
+    "refund_conditions": [],
+    "forfeiture_conditions": [],
+    "refund_deadline": null,
+    "refund_processing_period": null,
+    "deduction_amount": null,
+    "deduction_percentage": null,
+    "source_id": null,
+    "source_url": null,
+    "verification_status": "unverified"
+  },
+  "payment_information": {
+    "accepted_payment_modes": [],
+    "payment_gateway_details": [],
+    "transaction_failure_policy": null,
+    "payment_confirmation_requirements": [],
+    "official_payment_portals": [],
+    "verification_status": "unverified"
+  },
+  "official_sources": [
+    {
+      "source_id": "SRC-MCC-001",
+      "authority_id": "AUTH-MCC",
+      "authority_name": "Medical Counselling Committee",
+      "source_name": "MCC UG Counselling Portal",
+      "source_type": "official_counselling_portal",
+      "url": "https://mcc.nic.in/",
+      "coverage": [
+        "registration_fees",
+        "security_deposits",
+        "processing_fees",
+        "refund_policies",
+        "counselling_notifications"
+      ],
+      "last_checked": null,
+      "verification_status": "unverified"
+    },
+    {
+      "source_id": "SRC-STATE-001",
+      "authority_id": "AUTH-STATE",
+      "authority_name": "State Counselling Authorities",
+      "source_name": "State Medical Counselling Portals",
+      "source_type": "official_state_portals",
+      "url": null,
+      "coverage": [
+        "state_registration_fees",
+        "state_security_deposits",
+        "state_refund_policies"
+      ],
+      "last_checked": null,
+      "verification_status": "unverified"
+    }
+  ],
+  "change_history": [],
+  "validation": {
+    "official_source_required": true,
+    "fee_amounts_verified": false,
+    "registration_fees_verified": false,
+    "security_deposits_verified": false,
+    "processing_fees_verified": false,
+    "refund_rules_verified": false,
+    "payment_information_verified": false,
+    "authority_verified": false,
+    "academic_year_verified": false,
+    "duplicate_fee_records_checked": false,
+    "publication_approved": false
+  }
+}

@@ -1,0 +1,458 @@
+{
+  "$schema": "../../../../../schemas/neet-ug-admission-counselling.schema.json",
+  "metadata": {
+    "dataset_id": "MO-NEET-UG-ADMISSION-COUNSELLING-2025-26",
+    "dataset_name": "NEET UG MBBS Admission Counselling",
+    "description": "Centralized counselling and admission workflow records for NEET UG 2025-26 MBBS admissions across All India Quota and state counselling authorities.",
+    "academic_year": "2025-26",
+    "examination_year": 2025,
+    "course": "MBBS",
+    "examination": "NEET-UG",
+    "country": "India",
+    "status": "pending_verification",
+    "verification_status": "unverified",
+    "last_updated": null,
+    "last_verified": null,
+    "effective_from": null,
+    "effective_until": null
+  },
+  "counselling_overview": {
+    "conducting_authorities": [
+      "Medical Counselling Committee",
+      "State Counselling Authorities"
+    ],
+    "admission_basis": "NEET-UG-2025",
+    "applicable_courses": [
+      "MBBS"
+    ],
+    "applicable_institution_types": [
+      "government",
+      "private",
+      "deemed_university",
+      "central_university",
+      "aiims",
+      "jipmer"
+    ],
+    "registration_required": true,
+    "choice_filling_required": true,
+    "seat_allotment_required": true,
+    "document_verification_required": true,
+    "verification_status": "unverified"
+  },
+  "counselling_authorities": [
+    {
+      "authority_id": "AUTH-MCC",
+      "authority_name": "Medical Counselling Committee",
+      "short_name": "MCC",
+      "authority_type": "national_counselling_authority",
+      "official_website": "https://mcc.nic.in/",
+      "applicable_quotas": [
+        "all_india_quota",
+        "deemed_university",
+        "central_university",
+        "other_mcc_quotas"
+      ],
+      "registration_portal": "https://mcc.nic.in/",
+      "verification_status": "unverified"
+    },
+    {
+      "authority_id": "AUTH-STATE",
+      "authority_name": "State Counselling Authorities",
+      "short_name": "STATE",
+      "authority_type": "state_counselling_authority",
+      "official_website": null,
+      "applicable_quotas": [
+        "state_quota",
+        "management_quota",
+        "nri_quota",
+        "other_state_quotas"
+      ],
+      "registration_portal": null,
+      "verification_status": "unverified"
+    }
+  ],
+  "quota_categories": [
+    {
+      "quota_code": "AIQ",
+      "quota_name": "All India Quota",
+      "authority_id": "AUTH-MCC",
+      "description": "All India Quota counselling seats under the applicable national counselling rules."
+    },
+    {
+      "quota_code": "STATE",
+      "quota_name": "State Quota",
+      "authority_id": "AUTH-STATE",
+      "description": "Seats allocated through the respective state counselling authority."
+    },
+    {
+      "quota_code": "DEEMED",
+      "quota_name": "Deemed University",
+      "authority_id": "AUTH-MCC",
+      "description": "Seats in deemed universities through the applicable MCC counselling process."
+    },
+    {
+      "quota_code": "CENTRAL",
+      "quota_name": "Central University",
+      "authority_id": "AUTH-MCC",
+      "description": "Applicable central university counselling seats."
+    },
+    {
+      "quota_code": "MANAGEMENT",
+      "quota_name": "Management Quota",
+      "authority_id": "AUTH-STATE",
+      "description": "Management quota seats where permitted by applicable rules."
+    },
+    {
+      "quota_code": "NRI",
+      "quota_name": "NRI Quota",
+      "authority_id": null,
+      "description": "NRI quota seats subject to applicable eligibility and counselling rules."
+    },
+    {
+      "quota_code": "OTHER",
+      "quota_name": "Other Quota",
+      "authority_id": null,
+      "description": "Other officially notified counselling quotas."
+    }
+  ],
+  "counselling_rounds": [
+    {
+      "round_id": "ROUND-01",
+      "round_name": "Round 1",
+      "round_sequence": 1,
+      "registration_required": true,
+      "choice_filling_required": true,
+      "choice_locking_required": true,
+      "result_date": null,
+      "reporting_start_date": null,
+      "reporting_end_date": null,
+      "status": "unverified",
+      "official_notification_id": null
+    },
+    {
+      "round_id": "ROUND-02",
+      "round_name": "Round 2",
+      "round_sequence": 2,
+      "registration_required": null,
+      "choice_filling_required": true,
+      "choice_locking_required": true,
+      "result_date": null,
+      "reporting_start_date": null,
+      "reporting_end_date": null,
+      "status": "unverified",
+      "official_notification_id": null
+    },
+    {
+      "round_id": "ROUND-03",
+      "round_name": "Round 3",
+      "round_sequence": 3,
+      "registration_required": null,
+      "choice_filling_required": true,
+      "choice_locking_required": true,
+      "result_date": null,
+      "reporting_start_date": null,
+      "reporting_end_date": null,
+      "status": "unverified",
+      "official_notification_id": null
+    },
+    {
+      "round_id": "ROUND-04",
+      "round_name": "Stray Vacancy Round",
+      "round_sequence": 4,
+      "registration_required": null,
+      "choice_filling_required": true,
+      "choice_locking_required": true,
+      "result_date": null,
+      "reporting_start_date": null,
+      "reporting_end_date": null,
+      "status": "unverified",
+      "official_notification_id": null
+    },
+    {
+      "round_id": "ROUND-05",
+      "round_name": "Special Stray Vacancy Round",
+      "round_sequence": 5,
+      "registration_required": null,
+      "choice_filling_required": null,
+      "choice_locking_required": null,
+      "result_date": null,
+      "reporting_start_date": null,
+      "reporting_end_date": null,
+      "status": "unverified",
+      "official_notification_id": null
+    }
+  ],
+  "registration": {
+    "registration_open": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "registration_portal": null,
+    "registration_fee_dataset": "data/fees/medical/ug/neet-ug/2025-26/counselling.json",
+    "required_candidate_information": [
+      "neet_application_number",
+      "neet_roll_number",
+      "candidate_name",
+      "date_of_birth",
+      "mobile_number",
+      "email_address",
+      "nationality",
+      "category",
+      "domicile"
+    ],
+    "registration_documents": [],
+    "registration_status_values": [
+      "not_started",
+      "in_progress",
+      "submitted",
+      "payment_pending",
+      "payment_completed",
+      "verified",
+      "rejected",
+      "cancelled"
+    ],
+    "verification_status": "unverified"
+  },
+  "choice_filling": {
+    "choice_filling_enabled": null,
+    "choice_filling_start_date": null,
+    "choice_filling_end_date": null,
+    "choice_locking_start_date": null,
+    "choice_locking_end_date": null,
+    "choice_modification_allowed": null,
+    "choice_editing_rules": [],
+    "choice_status_values": [
+      "not_started",
+      "in_progress",
+      "saved",
+      "locked",
+      "submitted",
+      "expired"
+    ],
+    "verification_status": "unverified"
+  },
+  "seat_allotment": {
+    "allotment_authority": null,
+    "allotment_method": "merit_and_candidate_preferences_subject_to_applicable_rules",
+    "seat_matrix_reference": "data/fees/medical/ug/neet-ug/2025-26/seat-matrix.json",
+    "cutoff_reference": "data/fees/medical/ug/neet-ug/2025-26/cutoffs.json",
+    "allotment_results": [],
+    "allotment_status_values": [
+      "not_processed",
+      "allotted",
+      "not_allotted",
+      "upgraded",
+      "retained",
+      "cancelled",
+      "withdrawn"
+    ],
+    "verification_status": "unverified"
+  },
+  "candidate_admission_record_structure": {
+    "application_id": null,
+    "candidate_id": null,
+    "neet_application_number": null,
+    "neet_roll_number": null,
+    "academic_year": "2025-26",
+    "course": "MBBS",
+    "candidate_name": null,
+    "category": null,
+    "sub_category": null,
+    "nationality": null,
+    "domicile_state": null,
+    "neet_score": null,
+    "neet_percentile": null,
+    "all_india_rank": null,
+    "state_rank": null,
+    "counselling_authority": null,
+    "quota": null,
+    "counselling_round": null,
+    "registration_status": "not_started",
+    "choice_filling_status": "not_started",
+    "allotment_status": "not_processed",
+    "allotted_institution_id": null,
+    "allotted_institution_name": null,
+    "allotted_course": null,
+    "allotment_date": null,
+    "reporting_status": "pending",
+    "admission_status": "pending",
+    "verification_status": "unverified"
+  },
+  "reporting_and_admission": {
+    "reporting_required": true,
+    "reporting_mode": null,
+    "reporting_start_date": null,
+    "reporting_end_date": null,
+    "physical_verification_required": null,
+    "online_document_verification_required": null,
+    "fee_payment_required": true,
+    "original_documents_required": null,
+    "admission_confirmation_required": true,
+    "reporting_status_values": [
+      "pending",
+      "reported",
+      "document_verification_pending",
+      "documents_verified",
+      "fee_pending",
+      "admission_confirmed",
+      "not_reported",
+      "rejected"
+    ],
+    "verification_status": "unverified"
+  },
+  "required_documents": [
+    {
+      "document_id": "DOC-001",
+      "document_name": "NEET UG 2025 Admit Card",
+      "mandatory": true,
+      "applicable_to": [
+        "all_candidates"
+      ]
+    },
+    {
+      "document_id": "DOC-002",
+      "document_name": "NEET UG 2025 Scorecard or Rank Letter",
+      "mandatory": true,
+      "applicable_to": [
+        "all_candidates"
+      ]
+    },
+    {
+      "document_id": "DOC-003",
+      "document_name": "Class 10 Certificate or Date of Birth Proof",
+      "mandatory": true,
+      "applicable_to": [
+        "all_candidates"
+      ]
+    },
+    {
+      "document_id": "DOC-004",
+      "document_name": "Class 12 Marksheet and Passing Certificate",
+      "mandatory": true,
+      "applicable_to": [
+        "all_candidates"
+      ]
+    },
+    {
+      "document_id": "DOC-005",
+      "document_name": "Valid Identity Proof",
+      "mandatory": true,
+      "applicable_to": [
+        "all_candidates"
+      ]
+    },
+    {
+      "document_id": "DOC-006",
+      "document_name": "Category Certificate",
+      "mandatory": false,
+      "applicable_to": [
+        "reserved_category_candidates"
+      ]
+    },
+    {
+      "document_id": "DOC-007",
+      "document_name": "Domicile or Residence Certificate",
+      "mandatory": false,
+      "applicable_to": [
+        "state_quota_candidates"
+      ]
+    },
+    {
+      "document_id": "DOC-008",
+      "document_name": "PwD Certificate",
+      "mandatory": false,
+      "applicable_to": [
+        "eligible_pwd_candidates"
+      ]
+    },
+    {
+      "document_id": "DOC-009",
+      "document_name": "Nationality or Passport Proof",
+      "mandatory": false,
+      "applicable_to": [
+        "foreign_nationality_candidates",
+        "nri_candidates"
+      ]
+    }
+  ],
+  "admission_status_values": [
+    "pending",
+    "registered",
+    "eligible",
+    "choice_filled",
+    "allotted",
+    "reported",
+    "documents_verified",
+    "fee_paid",
+    "admitted",
+    "upgraded",
+    "withdrawn",
+    "cancelled",
+    "rejected"
+  ],
+  "official_notifications_reference": "data/fees/medical/ug/neet-ug/2025-26/official-notifications.json",
+  "official_sources": [
+    {
+      "source_id": "SRC-MCC-2025",
+      "authority_id": "AUTH-MCC",
+      "authority_name": "Medical Counselling Committee",
+      "source_name": "MCC UG Counselling Portal",
+      "source_type": "official_counselling_portal",
+      "url": "https://mcc.nic.in/",
+      "coverage": [
+        "registration",
+        "choice_filling",
+        "seat_allotment",
+        "reporting",
+        "admission"
+      ],
+      "last_checked": null,
+      "verification_status": "unverified"
+    },
+    {
+      "source_id": "SRC-NTA-2025",
+      "authority_name": "National Testing Agency",
+      "source_name": "NEET UG Official Website",
+      "source_type": "official_examination_portal",
+      "url": "https://neet.nta.nic.in/",
+      "coverage": [
+        "neet_result",
+        "scorecard",
+        "merit_rank",
+        "eligibility"
+      ],
+      "last_checked": null,
+      "verification_status": "unverified"
+    },
+    {
+      "source_id": "SRC-STATE-2025",
+      "authority_id": "AUTH-STATE",
+      "authority_name": "State Counselling Authorities",
+      "source_name": "State UG Medical Counselling Portals",
+      "source_type": "official_state_portals",
+      "url": null,
+      "coverage": [
+        "state_registration",
+        "state_merit_list",
+        "state_seat_allotment",
+        "state_reporting"
+      ],
+      "last_checked": null,
+      "verification_status": "unverified"
+    }
+  ],
+  "change_history": [],
+  "validation": {
+    "official_source_required": true,
+    "authority_information_verified": false,
+    "counselling_schedule_verified": false,
+    "registration_rules_verified": false,
+    "choice_filling_rules_verified": false,
+    "seat_allotment_rules_verified": false,
+    "reporting_rules_verified": false,
+    "document_requirements_verified": false,
+    "fee_information_verified": false,
+    "notification_references_verified": false,
+    "duplicate_application_records_checked": false,
+    "publication_approved": false
+  }
+}

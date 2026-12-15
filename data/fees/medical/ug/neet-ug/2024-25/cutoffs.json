@@ -1,0 +1,57 @@
+{
+  "$schema": "../../../../../schemas/neet-ug-cutoffs.schema.json",
+  "metadata": {
+    "dataset_id": "MO-NEET-UG-FEES-CUTOFFS-2024-25",
+    "dataset_name": "NEET UG Admission Cutoff Records",
+    "academic_year": "2024-25",
+    "course": "MBBS",
+    "examination": "NEET-UG",
+    "country": "India",
+    "version": "1.0.0",
+    "status": "pending_verification",
+    "verification_status": "unverified",
+    "last_verified": null,
+    "created_at": null,
+    "updated_at": null,
+    "description": "Historical NEET UG 2024-25 qualifying, admission and closing-rank cutoff records. Official records must be verified before publication."
+  },
+  "cutoff_types": [
+    "qualifying_percentile",
+    "qualifying_marks",
+    "opening_rank",
+    "closing_rank",
+    "all_india_rank",
+    "state_rank",
+    "category_cutoff",
+    "college_cutoff",
+    "quota_cutoff"
+  ],
+  "category_definitions": [
+    "UR",
+    "EWS",
+    "OBC",
+    "SC",
+    "ST",
+    "UR-PwD",
+    "EWS-PwD",
+    "OBC-PwD",
+    "SC-PwD",
+    "ST-PwD"
+  ],
+  "cutoff_records": [],
+  "qualifying_cutoffs": [],
+  "college_cutoffs": [],
+  "state_cutoffs": [],
+  "round_wise_cutoffs": [],
+  "quota_wise_cutoffs": [],
+  "special_category_cutoffs": [],
+  "sources": [],
+  "change_history": [],
+  "validation": {
+    "official_source_required": true,
+    "rank_data_verified": false,
+    "marks_verified": false,
+    "category_mapping_verified": false,
+    "publication_approved": false
+  }
+}

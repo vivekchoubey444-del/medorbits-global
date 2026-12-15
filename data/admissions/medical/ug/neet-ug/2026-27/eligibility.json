@@ -1,0 +1,598 @@
+{
+  "$schema": "../../../../../schemas/neet-ug-admission-eligibility.schema.json",
+  "metadata": {
+    "dataset_id": "MO-NEET-UG-ADMISSION-ELIGIBILITY-2026-27",
+    "title": "NEET UG 2026-27 MBBS Admission Eligibility",
+    "description": "Eligibility requirements for admission to undergraduate medical courses through NEET-UG and applicable counselling authorities in India.",
+    "academic_year": "2026-27",
+    "examination_year": 2026,
+    "course": "MBBS",
+    "examination": "NEET-UG",
+    "country": "India",
+    "currency": "INR",
+    "status": "pending_verification",
+    "verification_status": "unverified",
+    "last_updated": null,
+    "effective_from": null,
+    "effective_until": null,
+    "publication_approved": false
+  },
+  "eligibility_overview": {
+    "admission_basis": "NEET-UG",
+    "entrance_examination_required": true,
+    "minimum_eligibility_required": true,
+    "counselling_registration_required": true,
+    "seat_allotment_required": true,
+    "document_verification_required": true,
+    "final_admission_subject_to": [
+      "NEET-UG qualification",
+      "Academic eligibility",
+      "Applicable reservation and domicile rules",
+      "Counselling registration",
+      "Seat allotment",
+      "Original document verification",
+      "Institution admission requirements"
+    ]
+  },
+  "nationality_criteria": {
+    "accepted_categories": [
+      "Indian",
+      "Non-Resident Indian",
+      "Overseas Citizen of India",
+      "Foreign National"
+    ],
+    "category_specific_conditions": [],
+    "verification_status": "unverified",
+    "source_required": true
+  },
+  "age_criteria": {
+    "minimum_age_years": 17,
+    "minimum_age_cutoff_date": null,
+    "maximum_age_years": null,
+    "maximum_age_policy": "subject_to_official_2026_rules",
+    "date_of_birth_cutoff": null,
+    "verification_status": "unverified",
+    "source_authority": "NTA",
+    "notes": [
+      "The candidate must satisfy the age requirements prescribed in the official NEET-UG 2026 information bulletin.",
+      "The applicable date-of-birth cutoff must be verified against the official 2026 bulletin before publication.",
+      "Do not assume an upper age limit without an applicable official notification."
+    ]
+  },
+  "educational_qualification": {
+    "qualifying_examination": "10+2_or_equivalent",
+    "required_subjects": [
+      "Physics",
+      "Chemistry",
+      "Biology_or_Biotechnology",
+      "English"
+    ],
+    "subject_combination_requirements": [],
+    "minimum_aggregate_percentage": null,
+    "category_wise_requirements": [
+      {
+        "category": "UR",
+        "minimum_percentage": null,
+        "verification_status": "unverified"
+      },
+      {
+        "category": "EWS",
+        "minimum_percentage": null,
+        "verification_status": "unverified"
+      },
+      {
+        "category": "OBC",
+        "minimum_percentage": null,
+        "verification_status": "unverified"
+      },
+      {
+        "category": "SC",
+        "minimum_percentage": null,
+        "verification_status": "unverified"
+      },
+      {
+        "category": "ST",
+        "minimum_percentage": null,
+        "verification_status": "unverified"
+      },
+      {
+        "category": "PwD",
+        "minimum_percentage": null,
+        "verification_status": "unverified"
+      }
+    ],
+    "appearing_candidates": {
+      "allowed": null,
+      "conditions": [],
+      "verification_status": "unverified"
+    },
+    "additional_qualifications": [],
+    "equivalent_qualification_rules": [],
+    "verification_status": "unverified"
+  },
+  "neet_qualification": {
+    "neet_qualification_required": true,
+    "examination_year": 2026,
+    "qualifying_percentile": [],
+    "qualifying_marks": [],
+    "category_wise_cutoffs": [
+      {
+        "category": "UR",
+        "qualifying_percentile": null,
+        "minimum_marks": null,
+        "verification_status": "unverified"
+      },
+      {
+        "category": "EWS",
+        "qualifying_percentile": null,
+        "minimum_marks": null,
+        "verification_status": "unverified"
+      },
+      {
+        "category": "OBC",
+        "qualifying_percentile": null,
+        "minimum_marks": null,
+        "verification_status": "unverified"
+      },
+      {
+        "category": "SC",
+        "qualifying_percentile": null,
+        "minimum_marks": null,
+        "verification_status": "unverified"
+      },
+      {
+        "category": "ST",
+        "qualifying_percentile": null,
+        "minimum_marks": null,
+        "verification_status": "unverified"
+      },
+      {
+        "category": "UR-PwD",
+        "qualifying_percentile": null,
+        "minimum_marks": null,
+        "verification_status": "unverified"
+      },
+      {
+        "category": "EWS-PwD",
+        "qualifying_percentile": null,
+        "minimum_marks": null,
+        "verification_status": "unverified"
+      },
+      {
+        "category": "OBC-PwD",
+        "qualifying_percentile": null,
+        "minimum_marks": null,
+        "verification_status": "unverified"
+      },
+      {
+        "category": "SC-PwD",
+        "qualifying_percentile": null,
+        "minimum_marks": null,
+        "verification_status": "unverified"
+      },
+      {
+        "category": "ST-PwD",
+        "qualifying_percentile": null,
+        "minimum_marks": null,
+        "verification_status": "unverified"
+      }
+    ],
+    "scorecard_required": true,
+    "validity_period": null,
+    "validity_conditions": [],
+    "verification_status": "unverified"
+  },
+  "reservation_categories": [
+    {
+      "category": "UR",
+      "full_name": "Unreserved",
+      "reservation_applicable": false,
+      "certificate_required": false
+    },
+    {
+      "category": "EWS",
+      "full_name": "Economically Weaker Section",
+      "reservation_applicable": true,
+      "certificate_required": true,
+      "certificate_validity_rules": null
+    },
+    {
+      "category": "OBC-NCL",
+      "full_name": "Other Backward Classes - Non Creamy Layer",
+      "reservation_applicable": true,
+      "certificate_required": true,
+      "central_or_state_list_rules": "subject_to_counselling_authority"
+    },
+    {
+      "category": "SC",
+      "full_name": "Scheduled Caste",
+      "reservation_applicable": true,
+      "certificate_required": true
+    },
+    {
+      "category": "ST",
+      "full_name": "Scheduled Tribe",
+      "reservation_applicable": true,
+      "certificate_required": true
+    },
+    {
+      "category": "PwD",
+      "full_name": "Persons with Benchmark Disabilities",
+      "reservation_applicable": true,
+      "certificate_required": true,
+      "disability_assessment_rules": "subject_to_official_guidelines"
+    }
+  ],
+  "domicile_requirements": {
+    "applicable_for": [
+      "State quota counselling",
+      "State-specific reserved seats",
+      "State-specific institutional eligibility"
+    ],
+    "all_india_quota_domicile_required": false,
+    "state_quota_domicile_required": true,
+    "domicile_rules_vary_by_state": true,
+    "state_specific_requirements": [],
+    "accepted_domicile_documents": [
+      "Domicile certificate",
+      "Permanent residence certificate",
+      "Other documents prescribed by the competent state authority"
+    ],
+    "residence_period": null,
+    "parental_residence_rules": null,
+    "schooling_requirements": null,
+    "verification_status": "unverified",
+    "notes": [
+      "State quota eligibility must be checked against the relevant state's official counselling information bulletin.",
+      "Domicile, residence, schooling and parental criteria may differ between states.",
+      "Do not apply one state's domicile requirements to another state."
+    ]
+  },
+  "quota_wise_eligibility": [
+    {
+      "quota": "ALL_INDIA_QUOTA",
+      "full_name": "All India Quota",
+      "authority": "Medical Counselling Committee",
+      "eligibility_conditions": [],
+      "domicile_requirement": "subject_to_official_rules",
+      "verification_status": "unverified"
+    },
+    {
+      "quota": "STATE_QUOTA",
+      "full_name": "State Quota",
+      "authority": "Respective State Counselling Authority",
+      "eligibility_conditions": [],
+      "domicile_requirement": "state_specific",
+      "verification_status": "unverified"
+    },
+    {
+      "quota": "DEEMED_UNIVERSITY",
+      "full_name": "Deemed University Quota",
+      "authority": "Medical Counselling Committee",
+      "eligibility_conditions": [],
+      "domicile_requirement": "subject_to_official_rules",
+      "verification_status": "unverified"
+    },
+    {
+      "quota": "CENTRAL_UNIVERSITY",
+      "full_name": "Central University Quota",
+      "authority": "Applicable Counselling Authority",
+      "eligibility_conditions": [],
+      "institution_specific_rules": [],
+      "verification_status": "unverified"
+    },
+    {
+      "quota": "INSTITUTIONAL",
+      "full_name": "Institutional Quota",
+      "authority": "Applicable Counselling Authority",
+      "eligibility_conditions": [],
+      "institution_specific_rules": [],
+      "verification_status": "unverified"
+    },
+    {
+      "quota": "MANAGEMENT",
+      "full_name": "Management Quota",
+      "authority": "Applicable Counselling Authority",
+      "eligibility_conditions": [],
+      "verification_status": "unverified"
+    },
+    {
+      "quota": "NRI",
+      "full_name": "Non-Resident Indian Quota",
+      "authority": "Applicable Counselling Authority",
+      "eligibility_conditions": [],
+      "sponsorship_rules": null,
+      "relationship_proof_required": null,
+      "financial_documents_required": null,
+      "verification_status": "unverified"
+    },
+    {
+      "quota": "OTHER",
+      "full_name": "Other Special Quotas",
+      "authority": "Applicable Counselling Authority",
+      "eligibility_conditions": [],
+      "verification_status": "unverified"
+    }
+  ],
+  "nri_and_foreign_nationality": {
+    "nri_eligibility": {
+      "eligible": null,
+      "definition": null,
+      "sponsorship_conditions": [],
+      "relationship_requirements": [],
+      "document_requirements": [],
+      "verification_status": "unverified"
+    },
+    "oci_eligibility": {
+      "eligible": null,
+      "conditions": [],
+      "verification_status": "unverified"
+    },
+    "foreign_national_eligibility": {
+      "eligible": null,
+      "conditions": [],
+      "equivalence_requirements": [],
+      "verification_status": "unverified"
+    }
+  },
+  "institution_specific_requirements": {
+    "government_medical_colleges": [],
+    "private_medical_colleges": [],
+    "deemed_universities": [],
+    "central_universities": [],
+    "aiims": [],
+    "jipmer": [],
+    "other_institutions": [],
+    "institution_specific_rules_must_be_verified": true
+  },
+  "counselling_eligibility": {
+    "registration_required": true,
+    "neet_qualification_required": true,
+    "separate_registration_by_authority": true,
+    "choice_filling_required": true,
+    "seat_allotment_required": true,
+    "document_verification_required": true,
+    "fee_payment_required": true,
+    "authority_specific_conditions": [],
+    "counselling_round_restrictions": [],
+    "verification_status": "unverified"
+  },
+  "document_requirements": [
+    {
+      "document": "NEET-UG 2026 Admit Card",
+      "mandatory": true,
+      "applicable_to": [
+        "All candidates"
+      ],
+      "verification_status": "unverified"
+    },
+    {
+      "document": "NEET-UG 2026 Scorecard or Rank Letter",
+      "mandatory": true,
+      "applicable_to": [
+        "All candidates"
+      ],
+      "verification_status": "unverified"
+    },
+    {
+      "document": "Class 10 Certificate or Birth Certificate",
+      "mandatory": true,
+      "applicable_to": [
+        "All candidates"
+      ],
+      "verification_status": "unverified"
+    },
+    {
+      "document": "Class 12 Marksheet",
+      "mandatory": true,
+      "applicable_to": [
+        "All candidates"
+      ],
+      "verification_status": "unverified"
+    },
+    {
+      "document": "Class 12 Passing Certificate",
+      "mandatory": true,
+      "applicable_to": [
+        "All candidates"
+      ],
+      "verification_status": "unverified"
+    },
+    {
+      "document": "Valid Government Photo Identity Proof",
+      "mandatory": true,
+      "applicable_to": [
+        "All candidates"
+      ],
+      "verification_status": "unverified"
+    },
+    {
+      "document": "Recent Passport Size Photographs",
+      "mandatory": true,
+      "applicable_to": [
+        "All candidates"
+      ],
+      "verification_status": "unverified"
+    },
+    {
+      "document": "Category Certificate",
+      "mandatory": false,
+      "applicable_to": [
+        "EWS",
+        "OBC-NCL",
+        "SC",
+        "ST"
+      ],
+      "verification_status": "unverified"
+    },
+    {
+      "document": "PwD Certificate",
+      "mandatory": false,
+      "applicable_to": [
+        "PwD candidates"
+      ],
+      "verification_status": "unverified"
+    },
+    {
+      "document": "Domicile or Residence Certificate",
+      "mandatory": false,
+      "applicable_to": [
+        "State quota candidates"
+      ],
+      "verification_status": "unverified"
+    },
+    {
+      "document": "Nationality or Citizenship Proof",
+      "mandatory": false,
+      "applicable_to": [
+        "NRI",
+        "OCI",
+        "Foreign National"
+      ],
+      "verification_status": "unverified"
+    },
+    {
+      "document": "NRI Sponsorship and Relationship Documents",
+      "mandatory": false,
+      "applicable_to": [
+        "NRI quota candidates"
+      ],
+      "verification_status": "unverified"
+    },
+    {
+      "document": "Migration Certificate",
+      "mandatory": false,
+      "applicable_to": [
+        "Candidates where required by the institution"
+      ],
+      "verification_status": "unverified"
+    },
+    {
+      "document": "Medical Fitness Certificate",
+      "mandatory": false,
+      "applicable_to": [
+        "Candidates where required by the institution"
+      ],
+      "verification_status": "unverified"
+    }
+  ],
+  "disqualification_conditions": [
+    {
+      "condition": "Failure to qualify NEET-UG 2026",
+      "applicability": "All candidates",
+      "verification_status": "unverified"
+    },
+    {
+      "condition": "Failure to satisfy prescribed educational eligibility",
+      "applicability": "All candidates",
+      "verification_status": "unverified"
+    },
+    {
+      "condition": "Failure to satisfy applicable age criteria",
+      "applicability": "All candidates",
+      "verification_status": "unverified"
+    },
+    {
+      "condition": "Submission of invalid or fraudulent documents",
+      "applicability": "All candidates",
+      "verification_status": "unverified"
+    },
+    {
+      "condition": "Failure to meet applicable quota or domicile requirements",
+      "applicability": "Quota-specific candidates",
+      "verification_status": "unverified"
+    },
+    {
+      "condition": "Failure to complete mandatory counselling or admission formalities",
+      "applicability": "All candidates",
+      "verification_status": "unverified"
+    }
+  ],
+  "official_sources": [
+    {
+      "authority": "National Testing Agency",
+      "abbreviation": "NTA",
+      "source_type": "NEET-UG Information Bulletin and Official Notices",
+      "url": "https://exams.nta.ac.in/NEET/",
+      "required_for": [
+        "Age criteria",
+        "Educational qualification",
+        "NEET examination eligibility",
+        "Qualifying criteria",
+        "Examination-related notifications"
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "authority": "Medical Counselling Committee",
+      "abbreviation": "MCC",
+      "source_type": "Official Counselling Information and Notifications",
+      "url": "https://mcc.nic.in/",
+      "required_for": [
+        "All India Quota eligibility",
+        "Deemed university counselling",
+        "Central university counselling",
+        "NRI quota rules",
+        "Counselling eligibility"
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "authority": "National Medical Commission",
+      "abbreviation": "NMC",
+      "source_type": "Medical Education Regulations",
+      "url": "https://www.nmc.org.in/",
+      "required_for": [
+        "Medical education regulations",
+        "MBBS admission standards",
+        "Academic eligibility framework"
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "authority": "Respective State Counselling Authorities",
+      "abbreviation": "STATE_AUTHORITY",
+      "source_type": "State NEET-UG Counselling Bulletins",
+      "url": null,
+      "required_for": [
+        "State quota eligibility",
+        "Domicile requirements",
+        "State reservation rules",
+        "State-specific document requirements"
+      ],
+      "verification_status": "pending"
+    }
+  ],
+  "related_datasets": {
+    "counselling": "data/admissions/medical/ug/neet-ug/2026-27/counselling.json",
+    "cutoffs": "data/admissions/medical/ug/neet-ug/2026-27/cutoffs.json",
+    "seat_matrix": "data/admissions/medical/ug/neet-ug/2026-27/seat-matrix.json",
+    "important_dates": "data/fees/medical/ug/neet-ug/2026-27/important-dates.json",
+    "official_notifications": "data/fees/medical/ug/neet-ug/2026-27/official-notifications.json"
+  },
+  "data_quality": {
+    "official_source_required": true,
+    "age_rules_verified": false,
+    "educational_rules_verified": false,
+    "neet_qualification_verified": false,
+    "category_rules_verified": false,
+    "domicile_rules_verified": false,
+    "quota_rules_verified": false,
+    "nri_rules_verified": false,
+    "document_requirements_verified": false,
+    "institution_specific_rules_verified": false,
+    "last_reviewed": null,
+    "reviewed_by": null,
+    "review_notes": []
+  },
+  "change_history": [],
+  "validation": {
+    "valid_json_required": true,
+    "schema_validation_required": true,
+    "official_source_validation_required": true,
+    "academic_year_consistency_required": true,
+    "null_values_allowed_for_unannounced_rules": true,
+    "unverified_data_must_not_be_published_as_official": true,
+    "publication_approved": false
+  }
+}

@@ -1,0 +1,298 @@
+{
+  "$schema": "../../../../../schemas/neet-ug-official-notifications.schema.json",
+  "metadata": {
+    "dataset_id": "MO-NEET-UG-OFFICIAL-NOTIFICATIONS-2026-27",
+    "dataset_name": "NEET UG 2026-27 Official Notifications",
+    "description": "Central registry of official examination, admission, counselling, eligibility, seat matrix, result and regulatory notifications applicable to NEET UG 2026-27.",
+    "academic_year": "2026-27",
+    "examination_year": 2026,
+    "course": "MBBS",
+    "examination": "NEET-UG",
+    "country": "India",
+    "status": "partially_verified",
+    "verification_status": "partially_verified",
+    "last_updated": "2026-12-15",
+    "last_verified": "2026-12-15",
+    "default_language": "en",
+    "date_format": "YYYY-MM-DD",
+    "timezone": "Asia/Kolkata"
+  },
+  "notification_categories": [
+    "information_bulletin",
+    "public_notice",
+    "application",
+    "correction_window",
+    "examination",
+    "admit_card",
+    "answer_key",
+    "result",
+    "eligibility",
+    "reservation",
+    "counselling",
+    "registration",
+    "choice_filling",
+    "seat_matrix",
+    "allotment_result",
+    "reporting",
+    "document_verification",
+    "fee_refund",
+    "advisory",
+    "corrigendum",
+    "revised_schedule",
+    "other"
+  ],
+  "authorities": [
+    {
+      "authority_id": "AUTH-NTA",
+      "authority_name": "National Testing Agency",
+      "short_name": "NTA",
+      "authority_type": "national_examination_authority",
+      "official_website": "https://neet.nta.nic.in/",
+      "applicable_processes": [
+        "application",
+        "examination",
+        "admit_card",
+        "answer_key",
+        "result",
+        "public_notices"
+      ]
+    },
+    {
+      "authority_id": "AUTH-MCC",
+      "authority_name": "Medical Counselling Committee",
+      "short_name": "MCC",
+      "authority_type": "national_counselling_authority",
+      "official_website": "https://mcc.nic.in/",
+      "applicable_processes": [
+        "all_india_quota",
+        "deemed_university",
+        "central_institutions",
+        "counselling",
+        "seat_allotment"
+      ]
+    },
+    {
+      "authority_id": "AUTH-NMC",
+      "authority_name": "National Medical Commission",
+      "short_name": "NMC",
+      "authority_type": "medical_regulatory_authority",
+      "official_website": "https://www.nmc.org.in/",
+      "applicable_processes": [
+        "medical_education",
+        "eligibility",
+        "recognition",
+        "admission_regulations"
+      ]
+    },
+    {
+      "authority_id": "AUTH-STATE",
+      "authority_name": "State Counselling Authorities",
+      "short_name": "State Authorities",
+      "authority_type": "state_counselling_authority",
+      "official_website": null,
+      "applicable_processes": [
+        "state_quota",
+        "state_registration",
+        "state_merit_list",
+        "state_seat_allotment"
+      ]
+    }
+  ],
+  "notifications": [
+    {
+      "notification_id": "MO-NEET-2026-MCC-001",
+      "title": "Notice for Eligibility of Second Stray Round",
+      "authority_id": "AUTH-MCC",
+      "authority_name": "Medical Counselling Committee",
+      "academic_year": "2026-27",
+      "examination_year": 2026,
+      "category": "eligibility",
+      "subcategory": "second_stray_round",
+      "course": [
+        "MBBS"
+      ],
+      "counselling_round": "Second Stray Vacancy Round",
+      "published_date": "2026-12-09",
+      "effective_date": null,
+      "document_url": "https://mcc.nic.in/news-events-ug-medical/",
+      "source_listing_url": "https://mcc.nic.in/news-events-ug-medical/",
+      "summary": "Official MCC notice concerning eligibility for the second stray vacancy round of UG counselling 2026.",
+      "applicability": [
+        "eligible_candidates",
+        "second_stray_round"
+      ],
+      "supersedes_notification_id": null,
+      "superseded_by_notification_id": null,
+      "is_latest": true,
+      "verification_status": "title_and_date_verified",
+      "document_download_verified": false,
+      "last_verified": "2026-12-15"
+    },
+    {
+      "notification_id": "MO-NEET-2026-MCC-002",
+      "title": "NEET-UG Schedule 2026 for MBBS AIQ and State Second Stray Round",
+      "authority_id": "AUTH-MCC",
+      "authority_name": "Medical Counselling Committee",
+      "academic_year": "2026-27",
+      "examination_year": 2026,
+      "category": "revised_schedule",
+      "subcategory": "second_stray_round_schedule",
+      "course": [
+        "MBBS"
+      ],
+      "counselling_round": "Second Stray Vacancy Round",
+      "published_date": "2026-12-08",
+      "effective_date": null,
+      "document_url": "https://mcc.nic.in/eservices-schedule-ug/",
+      "source_listing_url": "https://mcc.nic.in/eservices-schedule-ug/",
+      "summary": "MCC schedule listing for the 2026 MBBS All India Quota and State Second Stray Round.",
+      "applicability": [
+        "all_india_quota",
+        "state_counselling",
+        "second_stray_round"
+      ],
+      "supersedes_notification_id": null,
+      "superseded_by_notification_id": null,
+      "is_latest": true,
+      "verification_status": "title_and_date_verified",
+      "document_download_verified": false,
+      "last_verified": "2026-12-15"
+    }
+  ],
+  "notification_register": {
+    "information_bulletins": [],
+    "public_notices": [],
+    "application_notifications": [],
+    "examination_notifications": [],
+    "admit_card_notifications": [],
+    "answer_key_notifications": [],
+    "result_notifications": [],
+    "eligibility_notifications": [],
+    "reservation_notifications": [],
+    "counselling_notifications": [],
+    "seat_matrix_notifications": [],
+    "allotment_notifications": [],
+    "reporting_notifications": [],
+    "fee_refund_notifications": [],
+    "advisories": [],
+    "corrigenda": [],
+    "revised_schedules": [],
+    "other_notifications": []
+  },
+  "state_notifications": [
+    {
+      "state_code": null,
+      "state_name": null,
+      "counselling_authority": null,
+      "notifications": [],
+      "official_website": null,
+      "verification_status": "unverified"
+    }
+  ],
+  "notification_relationships": [],
+  "document_storage": {
+    "download_documents": false,
+    "store_original_files": false,
+    "allowed_file_types": [
+      "pdf"
+    ],
+    "maximum_file_size_mb": null,
+    "document_hash_algorithm": "SHA-256",
+    "document_hash_required": true,
+    "document_storage_path": "data/fees/medical/ug/neet-ug/2026-27/documents/"
+  },
+  "official_sources": [
+    {
+      "source_id": "SRC-NTA-2026",
+      "authority_id": "AUTH-NTA",
+      "authority_name": "National Testing Agency",
+      "source_name": "NEET UG Official Website",
+      "source_type": "official_notification_portal",
+      "url": "https://neet.nta.nic.in/",
+      "coverage": [
+        "information_bulletin",
+        "application",
+        "examination",
+        "answer_key",
+        "result",
+        "public_notices"
+      ],
+      "last_checked": "2026-12-15",
+      "verification_status": "verified"
+    },
+    {
+      "source_id": "SRC-MCC-2026-NEWS",
+      "authority_id": "AUTH-MCC",
+      "authority_name": "Medical Counselling Committee",
+      "source_name": "MCC UG News and Events",
+      "source_type": "official_notification_portal",
+      "url": "https://mcc.nic.in/news-events-ug-medical/",
+      "coverage": [
+        "eligibility",
+        "counselling",
+        "seat_matrix",
+        "allotment_result",
+        "reporting",
+        "advisories"
+      ],
+      "last_checked": "2026-12-15",
+      "verification_status": "verified"
+    },
+    {
+      "source_id": "SRC-MCC-2026-SCHEDULE",
+      "authority_id": "AUTH-MCC",
+      "authority_name": "Medical Counselling Committee",
+      "source_name": "MCC UG Counselling Schedule",
+      "source_type": "official_schedule_portal",
+      "url": "https://mcc.nic.in/eservices-schedule-ug/",
+      "coverage": [
+        "counselling_schedule",
+        "revised_schedule",
+        "round_dates"
+      ],
+      "last_checked": "2026-12-15",
+      "verification_status": "verified"
+    },
+    {
+      "source_id": "SRC-NMC",
+      "authority_id": "AUTH-NMC",
+      "authority_name": "National Medical Commission",
+      "source_name": "NMC Official Website",
+      "source_type": "regulatory_website",
+      "url": "https://www.nmc.org.in/",
+      "coverage": [
+        "medical_education",
+        "eligibility",
+        "admission_regulations",
+        "institution_recognition"
+      ],
+      "last_checked": null,
+      "verification_status": "unverified"
+    }
+  ],
+  "change_history": [
+    {
+      "change_id": "CHANGE-001",
+      "date": "2026-12-15",
+      "action": "initial_dataset_creation",
+      "description": "Created the NEET UG 2026-27 official notification registry and added identifiable MCC notification listings.",
+      "changed_by": "system",
+      "verification_status": "partially_verified"
+    }
+  ],
+  "validation": {
+    "official_source_required": true,
+    "notification_id_unique": true,
+    "authority_id_required": true,
+    "title_required": true,
+    "published_date_must_use_iso_format": true,
+    "official_url_required": true,
+    "document_hash_required": true,
+    "superseded_notifications_must_be_linked": true,
+    "duplicate_notifications_check_required": true,
+    "source_date_verification_required": true,
+    "document_download_verification_required": true,
+    "notification_content_review_required": true,
+    "publication_approved": false
+  }
+}
