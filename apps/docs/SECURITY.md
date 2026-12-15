@@ -1,0 +1,1209 @@
+# =============================================================================
+# MEDORBITS GLOBAL | APPLICATION SECURITY STANDARD
+# File: apps/docs/SECURITY.md
+# Version: 3.0.0
+# Policy: MO-SEC-001
+# Classification: INTERNAL SECURITY DOCUMENTATION
+# =============================================================================
+
+# MedOrbits Application Security Standard
+
+## 1. Purpose
+
+This document defines the application security requirements, technical
+safeguards, operational controls, and incident response procedures for the
+MedOrbits serverless API platform.
+
+It establishes minimum security requirements for:
+
+- API endpoints and serverless functions.
+- Authentication and authorization.
+- Input validation and output encoding.
+- PostgreSQL database access.
+- Payment processing and webhook verification.
+- Personal and confidential information.
+- File downloads and document access.
+- Secrets and environment configuration.
+- Logging, monitoring, and incident response.
+- Dependency and supply-chain security.
+- Deployment and production operations.
+
+This policy applies to all developers, maintainers, administrators,
+contractors, and systems authorized to access MedOrbits application resources.
+
+## 2. Security principles
+
+MedOrbits follows these security principles:
+
+| Principle | Requirement |
+|—|—|
+| Least privilege | Grant only the minimum permissions required. |
+| Defense in depth | Apply multiple independent security controls. |
+| Secure by default | Reject unsafe or unauthenticated operations. |
+| Zero trust | Verify identity, permissions, and resource access. |
+| Data minimization | Collect and retain only necessary information. |
+| Fail securely | Errors must not disclose secrets or internal details. |
+| Privacy by design | Protect personal information throughout its lifecycle. |
+| Auditability | Record security-relevant events without exposing sensitive data. |
+| Separation of duties | Separate development, approval, and production access. |
+
+## 3. Security scope
+
+The security policy covers the following application components:
+
+```text
+apps/
+├── api/
+│   ├── _lib/
+│   │   ├── http.js
+│   │   ├── db.js
+│   │   ├── auth.js
+│   │   ├── validation.js
+│   │   ├── errors.js
+│   │   └── security.js
+│   ├── health/
+│   ├── contact/
+│   ├── lead/
+│   ├── payment/
+│   └── download/
+├── docs/
+├── tests/
+├── package.json
+├── package-lock.json
+└── manifest.json
+```
+
+The listed shared modules describe the intended security architecture.
+A module must not be considered implemented merely because it appears in
+this document or in `manifest.json`.
+
+Security controls must be verified against the actual deployed source code.
+
+## 4. Threat model
+
+The platform must consider the following threat categories:
+
+| Threat | Potential impact | Required mitigation |
+|—|—|—|
+| Unauthorized API access | Data exposure or modification | Authentication and authorization |
+| SQL injection | Database compromise | Parameterized SQL queries |
+| Cross-site scripting | Session or data compromise | Context-aware output encoding |
+| CSRF | Unauthorized user actions | Appropriate CSRF protections |
+| Credential theft | Account or infrastructure compromise | Secret management and rotation |
+| Brute-force attacks | Account compromise or service disruption | Rate limiting and abuse detection |
+| Payment manipulation | Financial loss | Server-side payment verification |
+| Forged webhooks | Fraudulent payment state changes | Signature verification |
+| IDOR | Unauthorized record access | Resource-level authorization |
+| Malicious uploads | Malware or data compromise | File validation and isolated storage |
+| Dependency compromise | Supply-chain attack | Lockfiles and dependency auditing |
+| Denial of service | Service disruption | Rate limits and resource controls |
+| Information disclosure | Privacy or security breach | Safe errors and data minimization |
+| Privilege escalation | Unauthorized administrative access | Role and permission enforcement |
+
+## 5. Authentication
+
+### 5.1 General requirements
+
+Protected endpoints must authenticate the caller before processing
+sensitive operations.
+
+Authentication must:
+
+- Use a trusted identity provider or a securely implemented authentication
+  mechanism.
+- Verify credentials on the server.
+- Reject expired, invalid, malformed, or revoked credentials.
+- Apply secure session lifecycle management.
+- Avoid exposing authentication tokens in URLs.
+- Avoid storing plaintext passwords.
+- Support credential rotation and revocation.
+- Use HTTPS for all production authentication traffic.
+
+Public endpoints must be explicitly designated as public and must not
+accidentally expose protected resources.
+
+### 5.2 Password security
+
+Where MedOrbits manages passwords directly:
+
+- Never store plaintext passwords.
+- Use a modern password hashing algorithm such as Argon2id.
+- Use unique salts generated by a cryptographically secure random generator.
+- Apply appropriate password length and complexity controls.
+- Implement password reset using short-lived, single-use tokens.
+- Do not reveal whether an account exists during password recovery.
+- Apply rate limits to login and password-reset operations.
+- Never log passwords, password hashes, or reset tokens.
+
+Password hashing parameters must be reviewed and upgraded as hardware and
+security recommendations evolve.
+
+### 5.3 Token security
+
+If bearer tokens or JWTs are used:
+
+- Verify the signature using an explicitly configured algorithm.
+- Reject unexpected signing algorithms.
+- Validate issuer and audience where applicable.
+- Validate expiration and not-before claims.
+- Use short-lived access tokens.
+- Rotate refresh tokens and detect reuse where supported.
+- Revoke sessions when account security requires it.
+- Keep signing keys outside source control.
+- Never trust user-supplied claims without cryptographic verification.
+
+Do not implement JWT verification using custom cryptographic code.
+
+### 5.4 Session security
+
+For cookie-based sessions, production cookies must use:
+
+```text
+Secure
+HttpOnly
+SameSite=Lax or Strict, according to application requirements
+```
+
+Session identifiers must be regenerated after authentication and privilege
+changes.
+
+Session expiration, revocation, and logout behavior must be enforced
+server-side.
+
+## 6. Authorization and access control
+
+Authentication confirms identity. Authorization determines what that
+identity is allowed to do.
+
+Every protected operation must enforce authorization independently.
+
+### 6.1 Role-based access control
+
+The application may use roles such as:
+
+- Public visitor
+- Student
+- Applicant
+- Counselor
+- Staff
+- Administrator
+- Super administrator
+
+These names are illustrative. The actual role model must be defined in the
+application’s authorization implementation.
+
+### 6.2 Authorization requirements
+
+- Deny access by default.
+- Verify permissions on every protected request.
+- Enforce resource ownership and tenant boundaries.
+- Never rely on frontend visibility as an authorization control.
+- Prevent users from changing protected fields through mass assignment.
+- Restrict administrative functions to authorized accounts.
+- Record privileged operations in audit logs.
+- Revalidate permissions before sensitive state changes.
+
+### 6.3 Insecure direct object references
+
+Every endpoint that accepts an identifier must verify that the caller is
+authorized to access the referenced object.
+
+Example:
+
+```js
+const record = await db.query(
+  `
+    SELECT id, owner_id, status
+    FROM applications
+    WHERE id = $1
+    LIMIT 1
+  `,
+  [applicationId]
+);
+
+if (record.rowCount === 0) {
+  return sendNotFound(res);
+}
+
+if (record.rows[0].owner_id !== authenticatedUser.id) {
+  return sendForbidden(res);
+}
+```
+
+This is an illustrative authorization pattern. The actual database schema
+and response helpers must be verified before integration.
+
+## 7. API security
+
+### 7.1 HTTPS
+
+Production APIs must use HTTPS.
+
+- Redirect HTTP to HTTPS at the trusted hosting layer.
+- Enable secure TLS configuration.
+- Avoid mixed-content requests.
+- Do not transmit credentials over unencrypted connections.
+- Keep certificates valid and renew them before expiration.
+
+### 7.2 HTTP methods
+
+Each endpoint must explicitly allow only the methods it requires.
+
+Unsupported methods should return:
+
+```http
+405 Method Not Allowed
+```
+
+Where appropriate, include an `Allow` response header.
+
+### 7.3 Request size limits
+
+Define maximum request sizes for every endpoint.
+
+- Reject oversized JSON bodies.
+- Restrict multipart uploads independently.
+- Avoid unbounded buffering.
+- Apply stricter limits to public endpoints.
+- Set execution timeouts appropriate to the hosting platform.
+
+### 7.4 Content types
+
+Validate the incoming content type before parsing request bodies.
+
+Examples:
+
+```text
+application/json
+application/x-www-form-urlencoded
+multipart/form-data
+```
+
+Accept only formats explicitly required by the endpoint.
+
+### 7.5 CORS
+
+CORS must use an explicit production origin allowlist.
+
+Requirements:
+
+- Do not use wildcard origins with credentialed requests.
+- Validate the request origin against configured trusted origins.
+- Restrict allowed methods.
+- Restrict allowed headers.
+- Handle preflight requests correctly.
+- Do not treat CORS as authentication or authorization.
+
+Example environment variable:
+
+```env
+CORS_ALLOWED_ORIGINS=https://medorbits.in,https://www.medorbits.in
+```
+
+The application must parse and validate this configuration. An environment
+variable alone does not enforce CORS.
+
+### 7.6 Security headers
+
+Where applicable, configure security headers at the application or trusted
+hosting layer.
+
+Recommended headers include:
+
+```http
+X-Content-Type-Options: nosniff
+Referrer-Policy: strict-origin-when-cross-origin
+X-Frame-Options: DENY
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+Content-Security-Policy: default-src ‘self’
+```
+
+Important:
+
+- Deploy HSTS only after HTTPS is correctly configured for all covered
+  subdomains.
+- Use a tested Content Security Policy compatible with the actual website.
+- Do not blindly apply a restrictive CSP to API responses if it breaks
+  required integrations.
+- Prefer CSP `frame-ancestors` over relying solely on `X-Frame-Options`.
+
+## 8. Input validation
+
+All client-controlled data must be treated as untrusted.
+
+Validate:
+
+- Request body fields.
+- Query parameters.
+- Route parameters.
+- Headers used for application decisions.
+- Uploaded file metadata.
+- Webhook payloads.
+- External service responses.
+
+Validation must include:
+
+- Required-field checks.
+- Data type checks.
+- Length restrictions.
+- Numeric range restrictions.
+- Enumeration allowlists.
+- Format validation.
+- Business-rule validation.
+- Rejection of unexpected properties where appropriate.
+
+### 8.1 Input handling
+
+Never rely exclusively on browser-side validation.
+
+Do not use `eval()` or dynamically construct executable code from input.
+
+Avoid unsafe regular expressions that can cause catastrophic backtracking.
+
+Normalize values only when normalization is appropriate for the field.
+Preserve original user-submitted data where legally and operationally
+necessary.
+
+### 8.2 SQL injection protection
+
+Use parameterized queries for all values supplied to SQL statements.
+
+Correct:
+
+```js
+await db.query(
+  “SELECT id, email FROM users WHERE email = $1”,
+  [email]
+);
+```
+
+Incorrect:
+
+```js
+const sql = `SELECT * FROM users WHERE email = ‘${email}’`;
+await db.query(sql);
+```
+
+Dynamic table names, column names, and SQL keywords cannot generally be
+protected by value placeholders. Use strict allowlists for dynamic
+identifiers.
+
+### 8.3 Output encoding
+
+Encode untrusted data according to the output context.
+
+- HTML text must be HTML-escaped.
+- HTML attributes must be attribute-escaped.
+- JavaScript contexts must avoid unsafe interpolation.
+- URLs must be validated and safely encoded.
+- SQL values must use parameterized queries.
+
+Avoid rendering untrusted HTML unless a maintained sanitization library is
+used with a clearly defined allowlist.
+
+## 9. Database security
+
+MedOrbits uses PostgreSQL through the `pg` package in the API package’s
+declared architecture.
+
+### 9.1 Connection security
+
+- Use TLS for remote database connections.
+- Verify certificates according to the database provider’s requirements.
+- Do not disable certificate verification in production.
+- Keep connection strings in secret configuration.
+- Use connection pooling with platform-appropriate limits.
+- Handle connection failures without leaking internal details.
+- Close or release database resources correctly.
+
+### 9.2 Database permissions
+
+The application database account must not use a superuser role.
+
+Use separate database roles where practical:
+
+| Role | Permission |
+|—|—|
+| Application runtime | Required application operations only |
+| Migration operator | Approved schema migrations |
+| Read-only reporting | Approved read-only access |
+| Backup operator | Controlled backup and restoration |
+
+Do not grant unrestricted database privileges to the public-facing API.
+
+### 9.3 Data protection
+
+Protect sensitive records using appropriate access controls and encryption.
+
+Examples include:
+
+- Applicant personal information.
+- Contact information.
+- Identity and education documents.
+- Payment references.
+- Authentication and session records.
+- Administrative records.
+
+Use encryption at rest provided by the infrastructure or storage provider,
+and application-level encryption where the threat model requires it.
+
+Encryption keys must be stored separately from encrypted data.
+
+### 9.4 Database queries
+
+- Use parameterized SQL.
+- Select only required columns.
+- Apply pagination to large result sets.
+- Use transactions for related state changes.
+- Apply appropriate constraints and indexes.
+- Avoid returning internal database identifiers unnecessarily.
+- Do not expose database errors to API clients.
+
+### 9.5 Backups
+
+- Maintain encrypted backups.
+- Restrict backup access.
+- Define retention periods.
+- Test restoration procedures.
+- Record backup and restoration activity.
+- Protect backup credentials independently.
+
+A backup is not considered reliable until restoration has been tested.
+
+## 10. Personal information and privacy
+
+MedOrbits may process personal information relating to students, applicants,
+employees, counselors, and other platform users.
+
+Personal information must be handled lawfully and only for documented
+business purposes.
+
+### 10.1 Data minimization
+
+Collect only information necessary for the relevant service.
+
+Do not collect sensitive information merely because a form has an available
+field for it.
+
+### 10.2 Sensitive information
+
+Access to identity documents, financial information, and other sensitive
+records must be restricted.
+
+- Use private storage.
+- Enforce authorization before access.
+- Avoid public object-storage permissions.
+- Avoid exposing document URLs in public API responses.
+- Use short-lived signed URLs where supported.
+- Record document access where appropriate.
+- Apply retention and deletion rules.
+
+### 10.3 Retention and deletion
+
+Define retention periods for:
+
+- Application records.
+- Uploaded documents.
+- Payment records.
+- Contact and lead records.
+- Authentication records.
+- Security logs.
+
+Deletion must account for legal retention obligations, backups, and
+applicable regulatory requirements.
+
+### 10.4 Regulatory compliance
+
+The organization must assess applicable privacy and information-security
+obligations based on its operations, data subjects, and service providers.
+
+Relevant Indian frameworks may include:
+
+- Digital Personal Data Protection Act, 2023, and applicable rules and
+  commencement notifications.
+- Information Technology Act, 2000, and applicable rules.
+- CERT-In directions and applicable reporting requirements.
+- Contractual obligations imposed by payment, hosting, and storage providers.
+
+This document is an internal technical security standard, not a legal
+compliance certification.
+
+Legal and regulatory requirements must be reviewed by qualified
+professionals before the platform makes compliance claims.
+
+## 11. Payment security
+
+MedOrbits may integrate Razorpay and Stripe.
+
+Payment processing must follow the security requirements of the selected
+provider.
+
+### 11.1 Payment initiation
+
+- Create payment orders on the server.
+- Calculate payable amounts using trusted server-side data.
+- Never trust a client-supplied amount as authoritative.
+- Validate currency and order identifiers.
+- Associate transactions with the correct user or application.
+- Prevent duplicate order processing.
+- Use idempotency mechanisms where supported.
+
+### 11.2 Payment verification
+
+A payment must not be marked successful solely because the browser reports
+success.
+
+The backend must verify payment status using the provider’s documented
+verification process.
+
+### 11.3 Webhook security
+
+For each payment provider:
+
+- Verify webhook signatures.
+- Use the raw request body when required by the provider’s signature
+  verification process.
+- Use the correct webhook secret.
+- Reject invalid signatures.
+- Prevent replay and duplicate processing.
+- Persist event identifiers for idempotency.
+- Validate event type and transaction association.
+- Reconcile payment state with the provider where necessary.
+
+Webhook secrets must be different from API credentials wherever the provider
+supports separate secrets.
+
+### 11.4 Payment data
+
+Do not store card security codes or full payment card details.
+
+Prefer provider-hosted checkout and tokenized payment flows.
+
+Do not log:
+
+- Payment credentials.
+- Card numbers.
+- CVV/CVC values.
+- Provider secrets.
+- Full sensitive payment payloads.
+
+Payment-provider integration does not automatically establish PCI DSS
+compliance. Applicable obligations must be assessed separately.
+
+## 12. File and document security
+
+Document endpoints must assume that filenames, extensions, MIME types, and
+uploaded content can be malicious.
+
+### 12.1 Upload controls
+
+Where uploads are supported:
+
+- Enforce maximum file size.
+- Allowlist permitted extensions.
+- Validate MIME type.
+- Inspect file signatures where practical.
+- Generate server-side storage names.
+- Reject executable and unexpected formats.
+- Scan files for malware where appropriate.
+- Store files outside publicly executable directories.
+- Prevent path traversal.
+- Do not trust user-supplied filenames.
+
+### 12.2 Download controls
+
+Before providing a document:
+
+1. Authenticate the requester where required.
+2. Verify authorization for the specific document.
+3. Verify that the document exists.
+4. Use a controlled storage reference.
+5. Avoid exposing filesystem paths.
+6. Set a safe content type.
+7. Set appropriate content-disposition behavior.
+8. Apply short-lived access links when supported.
+
+Example response headers:
+
+```http
+X-Content-Type-Options: nosniff
+Cache-Control: private, no-store
+Content-Disposition: attachment
+```
+
+Never expose private applicant documents through predictable public URLs.
+
+## 13. Rate limiting and abuse prevention
+
+Public-facing endpoints must have appropriate abuse controls.
+
+Apply rate limits to:
+
+- Login and authentication.
+- Password reset.
+- Contact submissions.
+- Lead submissions.
+- Payment initiation.
+- Document downloads.
+- Search and expensive queries.
+- Administrative operations.
+
+Rate limiting should consider:
+
+- Client IP address.
+- Authenticated user identity.
+- Endpoint sensitivity.
+- Request frequency.
+- Provider or infrastructure limits.
+
+Use trusted proxy configuration carefully. Do not blindly trust
+client-supplied `X-Forwarded-For` headers.
+
+Additional controls may include:
+
+- CAPTCHA or equivalent challenge mechanisms.
+- Request throttling.
+- Bot detection.
+- Duplicate submission detection.
+- Abuse monitoring.
+- Temporary blocking.
+
+Rate limits must be enforced by the backend or trusted infrastructure, not
+only by frontend JavaScript.
+
+## 14. Secrets and environment configuration
+
+### 14.1 Secret management
+
+The following values must never be committed to source control:
+
+```text
+DATABASE_URL
+JWT_SECRET
+SESSION_SECRET
+RAZORPAY_KEY_SECRET
+RAZORPAY_WEBHOOK_SECRET
+STRIPE_SECRET_KEY
+STRIPE_WEBHOOK_SECRET
+API_PRIVATE_KEY
+```
+
+These are illustrative names. Only configure variables required by the
+implemented modules.
+
+### 14.2 Secret storage
+
+Use the hosting provider’s encrypted environment-variable or secret-management
+facility.
+
+Never place secrets in:
+
+- Git repositories.
+- Public frontend bundles.
+- Browser local storage.
+- Query strings.
+- Error messages.
+- Application logs.
+- Screenshots or public documentation.
+
+### 14.3 Secret rotation
+
+Rotate secrets:
+
+- After suspected exposure.
+- When an employee or contractor with access leaves.
+- According to the organization’s rotation policy.
+- When required by a service provider.
+- During incident response.
+
+After rotation, verify that old credentials are revoked and dependent
+services continue to function.
+
+### 14.4 Environment separation
+
+Development, staging, and production must use separate credentials and
+resources wherever practical.
+
+Never use production secrets in local development or automated tests.
+
+## 15. Error handling and logging
+
+### 15.1 Safe error responses
+
+Production API responses must not disclose:
+
+- Stack traces.
+- Database queries.
+- Database credentials.
+- Filesystem paths.
+- Internal hostnames.
+- Secret values.
+- Internal implementation details.
+
+Example:
+
+```json
+{
+  “success”: false,
+  “error”: {
+    “code”: “INTERNAL_SERVER_ERROR”,
+    “message”: “An unexpected error occurred.”
+  }
+}
+```
+
+Use an appropriate HTTP status code and a request or correlation identifier
+where available.
+
+### 15.2 Logging
+
+Record security-relevant events, including:
+
+- Authentication failures.
+- Authorization failures.
+- Privilege changes.
+- Administrative actions.
+- Payment verification failures.
+- Invalid webhook signatures.
+- Rate-limit violations.
+- Suspicious document access.
+- Configuration and security failures.
+
+### 15.3 Sensitive log data
+
+Never log:
+
+- Passwords.
+- Access tokens.
+- Refresh tokens.
+- Session identifiers.
+- API secrets.
+- Payment card data.
+- Full identity-document contents.
+- Unnecessary personal information.
+
+Sanitize untrusted log values to prevent log injection.
+
+### 15.4 Log retention
+
+Define log retention and access policies.
+
+Protect logs against unauthorized modification and deletion. Restrict access
+to personnel with a legitimate operational requirement.
+
+## 16. Dependency and supply-chain security
+
+All application dependencies must be managed through committed lockfiles.
+
+### 16.1 Dependency installation
+
+Use:
+
+```bash
+npm ci
+```
+
+for clean, reproducible CI and deployment installations.
+
+### 16.2 Dependency auditing
+
+Run:
+
+```bash
+npm audit
+npm audit —omit=dev
+```
+
+Review vulnerability severity, exploitability, dependency reachability, and
+available remediation before upgrading.
+
+Do not blindly run:
+
+```bash
+npm audit fix —force
+```
+
+without reviewing breaking changes and compatibility.
+
+### 16.3 Dependency policy
+
+- Keep Node.js and npm versions within the supported runtime policy.
+- Review dependency ownership and maintenance.
+- Remove unused dependencies.
+- Pin and review dependency updates through the lockfile.
+- Use automated dependency alerts where available.
+- Review package lifecycle scripts.
+- Avoid installing packages from untrusted sources.
+
+### 16.4 CI security
+
+CI pipelines should:
+
+- Run syntax checks.
+- Run linting and automated tests.
+- Audit dependencies.
+- Avoid exposing secrets to untrusted pull requests.
+- Use minimal GitHub Actions permissions.
+- Pin third-party actions to reviewed immutable references where practical.
+- Protect production deployment environments.
+- Avoid printing secrets in job output.
+
+## 17. Secure development requirements
+
+All code changes must follow secure development practices.
+
+Before merging a change:
+
+- Review authentication and authorization impacts.
+- Validate all external input.
+- Check for SQL injection risks.
+- Check for unsafe output rendering.
+- Review error handling.
+- Review secrets and environment variables.
+- Review file access and path handling.
+- Review payment and webhook state changes.
+- Add or update security tests.
+- Confirm no sensitive data is exposed in logs or responses.
+
+Security-sensitive changes should receive independent review where
+practical.
+
+## 18. Security testing
+
+The application should maintain automated security tests for critical
+workflows.
+
+Recommended test categories:
+
+```text
+tests/
+├── unit/
+│   ├── authentication.test.js
+│   ├── authorization.test.js
+│   ├── validation.test.js
+│   └── error-handling.test.js
+├── integration/
+│   ├── database-security.test.js
+│   ├── api-access.test.js
+│   └── payment-verification.test.js
+└── security/
+    ├── sql-injection.test.js
+    ├── access-control.test.js
+    ├── rate-limiting.test.js
+    ├── webhook-signature.test.js
+    └── document-access.test.js
+```
+
+These filenames describe recommended test coverage. They must be created and
+implemented before the corresponding tests can be considered operational.
+
+Security tests should verify:
+
+- Unauthenticated access is rejected.
+- Unauthorized resource access is rejected.
+- Invalid input is rejected.
+- SQL injection payloads cannot alter query structure.
+- Invalid webhook signatures are rejected.
+- Duplicate payment events are handled safely.
+- Rate limits operate as configured.
+- Private documents cannot be accessed by unauthorized users.
+- Error responses do not expose internal information.
+
+Only conduct penetration testing against systems for which the organization
+has explicit authorization.
+
+## 19. Vulnerability management
+
+Security vulnerabilities must be prioritized according to severity,
+exploitability, exposure, and business impact.
+
+Suggested remediation targets:
+
+| Severity | Target response |
+|—|—|
+| Critical | Immediate triage and emergency remediation |
+| High | Prioritized remediation, normally within 7 days |
+| Medium | Planned remediation, normally within 30 days |
+| Low | Remediation through the normal maintenance cycle |
+
+These are internal target timelines, not statutory reporting deadlines or
+guarantees.
+
+A vulnerability record should contain:
+
+- Unique reference.
+- Discovery date.
+- Affected component.
+- Severity.
+- Impact assessment.
+- Reproduction details.
+- Mitigation.
+- Remediation owner.
+- Resolution date.
+- Verification evidence.
+
+## 20. Security incident response
+
+MedOrbits must maintain an incident response process.
+
+### 20.1 Incident classification
+
+Examples include:
+
+- Credential exposure.
+- Unauthorized access.
+- Personal data exposure.
+- Payment fraud.
+- Malware or malicious upload.
+- Database compromise.
+- Service disruption.
+- Webhook manipulation.
+- Supply-chain compromise.
+
+### 20.2 Response phases
+
+```text
+DETECTION
+   |
+   v
+TRIAGE AND CLASSIFICATION
+   |
+   v
+CONTAINMENT
+   |
+   v
+INVESTIGATION
+   |
+   v
+ERADICATION
+   |
+   v
+RECOVERY
+   |
+   v
+POST-INCIDENT REVIEW
+```
+
+### 20.3 Immediate actions
+
+Depending on the incident:
+
+1. Record the discovery time and available evidence.
+2. Notify the designated security and operations contacts.
+3. Restrict affected accounts, tokens, or services.
+4. Revoke compromised credentials.
+5. Isolate affected infrastructure where necessary.
+6. Preserve relevant logs and forensic evidence.
+7. Assess the scope of affected records and systems.
+8. Restore services from trusted sources after containment.
+9. Verify security controls before returning to normal operation.
+10. Document corrective and preventive actions.
+
+Do not destroy logs or evidence during an investigation.
+
+### 20.4 Notification obligations
+
+Assess applicable contractual, regulatory, and statutory notification
+requirements immediately.
+
+Where applicable, follow CERT-In directions and relevant personal-data
+breach notification obligations.
+
+Notification deadlines must be determined from the applicable legal
+requirements and incident circumstances, not inferred from this internal
+policy.
+
+## 21. Production deployment security
+
+Before production deployment:
+
+- Verify the production environment configuration.
+- Confirm that secrets are stored securely.
+- Confirm HTTPS and trusted domain configuration.
+- Verify database TLS and least-privilege credentials.
+- Confirm that debug mode is disabled.
+- Confirm that stack traces are not returned to clients.
+- Verify CORS restrictions.
+- Verify security headers.
+- Verify authentication and authorization.
+- Verify payment webhook signatures.
+- Verify rate limits.
+- Verify private document access.
+- Run tests and dependency audits.
+- Confirm backup and recovery procedures.
+- Confirm monitoring and incident contacts.
+
+Never deploy an unreviewed security-sensitive change directly to
+production.
+
+## 22. Security configuration checklist
+
+The following checklist can be used during release reviews.
+
+### Application security
+
+- [ ] Authentication implemented where required.
+- [ ] Authorization enforced on protected resources.
+- [ ] Default-deny access control applied.
+- [ ] Input validation implemented.
+- [ ] SQL queries parameterized.
+- [ ] Output encoding reviewed.
+- [ ] Safe error responses configured.
+- [ ] Request size limits configured.
+- [ ] HTTP methods restricted.
+- [ ] CORS allowlist verified.
+- [ ] Security headers reviewed.
+- [ ] Rate limiting enabled.
+
+### Database security
+
+- [ ] Database credentials stored securely.
+- [ ] TLS enabled for remote connections.
+- [ ] Least-privilege database role configured.
+- [ ] Connection pool limits reviewed.
+- [ ] Parameterized queries verified.
+- [ ] Backups encrypted.
+- [ ] Restoration procedure tested.
+
+### Payment security
+
+- [ ] Server-side payment order creation.
+- [ ] Payment signature verification.
+- [ ] Webhook signature verification.
+- [ ] Duplicate event protection.
+- [ ] Transaction reconciliation.
+- [ ] Sensitive payment data excluded from logs.
+
+### File security
+
+- [ ] File type allowlist configured.
+- [ ] Upload size limits configured.
+- [ ] Server-generated storage names.
+- [ ] Private document storage.
+- [ ] Authorization before download.
+- [ ] Safe content-disposition headers.
+- [ ] Malware scanning assessed.
+
+### CI/CD security
+
+- [ ] Lockfile committed.
+- [ ] `npm ci` succeeds.
+- [ ] Syntax checks pass.
+- [ ] Lint checks pass.
+- [ ] Automated tests pass.
+- [ ] Dependency audit reviewed.
+- [ ] CI permissions restricted.
+- [ ] Production environment protected.
+- [ ] Secrets excluded from logs.
+
+### Operational security
+
+- [ ] Security logging enabled.
+- [ ] Monitoring configured.
+- [ ] Incident contacts documented.
+- [ ] Credential rotation process documented.
+- [ ] Backup restoration tested.
+- [ ] Vulnerability handling process defined.
+- [ ] Recovery procedure reviewed.
+
+## 23. Security ownership
+
+Security responsibilities must be assigned to designated personnel.
+
+| Responsibility | Accountable function |
+|—|—|
+| Security policy ownership | Platform leadership |
+| Application security | Engineering |
+| Infrastructure security | DevOps / Infrastructure |
+| Database security | Database administration |
+| Payment security | Payments engineering |
+| Privacy and legal review | Authorized compliance / legal function |
+| Incident coordination | Designated incident lead |
+| Access approval | Authorized system owner |
+
+Names, contact details, escalation channels, and on-call responsibilities
+must be maintained in an access-controlled operational document.
+
+## 24. Policy maintenance
+
+This document must be reviewed:
+
+- At least annually.
+- After a significant security incident.
+- After a major architecture change.
+- After a material regulatory change.
+- When a critical dependency or integration changes.
+- When a security assessment identifies material gaps.
+
+All material changes must be reviewed and approved by the designated
+security or engineering owner.
+
+## 25. Implementation status and limitations
+
+This document defines the intended security standard. It does not certify
+that every listed control is implemented.
+
+The following must be independently verified against the actual repository
+and production environment:
+
+- Authentication implementation.
+- Role and resource-level authorization.
+- CSRF protections, where applicable.
+- CORS enforcement.
+- Security headers.
+- Rate-limiting implementation.
+- Database TLS and permission configuration.
+- Payment-provider signature verification.
+- Document storage and download authorization.
+- Centralized logging and monitoring.
+- Incident response readiness.
+- Privacy and regulatory compliance.
+
+A documented control must not be represented as operational until its
+implementation has been tested and verified.
+
+## 26. Official security references
+
+Use current official documentation when implementing or reviewing controls.
+
+- OWASP Top 10:
+  https://owasp.org/www-project-top-ten/
+
+- OWASP API Security Top 10:
+  https://owasp.org/API-Security/
+
+- OWASP Application Security Verification Standard:
+  https://owasp.org/www-project-application-security-verification-standard/
+
+- OWASP Cheat Sheet Series:
+  https://cheatsheetseries.owasp.org/
+
+- Node.js Security Best Practices:
+  https://nodejs.org/en/learn/getting-started/security-best-practices
+
+- PostgreSQL Documentation:
+  https://www.postgresql.org/docs/
+
+- GitHub Security:
+  https://docs.github.com/en/code-security
+
+- Razorpay Documentation:
+  https://razorpay.com/docs/
+
+- Stripe Security:
+  https://docs.stripe.com/security
+
+- CERT-In:
+  https://www.cert-in.org.in/
+
+- Ministry of Electronics and Information Technology:
+  https://www.meity.gov.in/
+
+—
+
+**Document:** MO-SEC-001  
+**Version:** 3.0.0  
+**Owner:** MedOrbits Global Engineering  
+**Classification:** Internal Security Documentation  
+**Review cycle:** Annual and upon material security changes  
+**Status:** Security policy baseline

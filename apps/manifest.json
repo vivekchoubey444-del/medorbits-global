@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "manifestVersion": "3.0.0",
+  "name": "medorbits-api-functions",
+  "displayName": "MedOrbits Global API Functions",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Centralized manifest for MedOrbits Global serverless API functions, runtime compatibility, database connectivity, payment processing, secure document delivery, application services, and quality assurance.",
+
+  "project": {
+    "name": "MedOrbits Global",
+    "website": "https://medorbits.in",
+    "repository": "https://github.com/vivekchoubey444-del/medorbits-global",
+    "packageType": "serverless-api",
+    "architecture": "modular",
+    "status": "development"
+  },
+
+  "runtime": {
+    "platform": "node",
+    "node": ">=22.13.0",
+    "npm": ">=10.8.0",
+    "moduleSystem": "esm",
+    "javascript": "ecmascript-modules"
+  },
+
+  "package": {
+    "manager": "npm",
+    "manifest": "package.json",
+    "lockfile": "package-lock.json",
+    "private": true,
+    "license": "UNLICENSED"
+  },
+
+  "directories": {
+    "api": "api",
+    "shared": "api/_lib",
+    "health": "api/health",
+    "contact": "api/contact",
+    "lead": "api/lead",
+    "payment": "api/payment",
+    "download": "api/download",
+    "tests": "tests",
+    "documentation": "docs"
+  },
+
+  "modules": {
+    "health": {
+      "enabled": true,
+      "entry": "api/health/index.js",
+      "purpose": "Application health monitoring"
+    },
+    "contact": {
+      "enabled": true,
+      "entry": "api/contact/index.js",
+      "purpose": "Contact enquiry processing"
+    },
+    "lead": {
+      "enabled": true,
+      "entry": "api/lead/index.js",
+      "purpose": "Student admission enquiry management"
+    },
+    "payment": {
+      "enabled": true,
+      "entry": "api/payment/index.js",
+      "purpose": "Payment processing and verification",
+      "providers": [
+        "razorpay",
+        "stripe"
+      ]
+    },
+    "download": {
+      "enabled": true,
+      "entry": "api/download/index.js",
+      "purpose": "Secure document download management"
+    }
+  },
+
+  "sharedServices": {
+    "http": "api/_lib/http.js",
+    "database": "api/_lib/db.js",
+    "authentication": "api/_lib/auth.js",
+    "validation": "api/_lib/validation.js",
+    "errors": "api/_lib/errors.js",
+    "security": "api/_lib/security.js"
+  },
+
+  "database": {
+    "engine": "postgresql",
+    "driver": "pg",
+    "connectionPooling": true,
+    "parameterizedQueries": true,
+    "transactions": true,
+    "sslSupport": true,
+    "credentialsFromEnvironment": true
+  },
+
+  "integrations": {
+    "payments": {
+      "razorpay": {
+        "enabled": true,
+        "webhooks": true,
+        "signatureVerification": true
+      },
+      "stripe": {
+        "enabled": true,
+        "webhooks": true,
+        "signatureVerification": true
+      }
+    }
+  },
+
+  "security": {
+    "serverSideValidation": true,
+    "authenticationRequiredForPrivateResources": true,
+    "authorizationEnforcement": true,
+    "rateLimiting": true,
+    "secureDocumentStorage": true,
+    "webhookSignatureVerification": true,
+    "paymentIdempotency": true,
+    "parameterizedDatabaseQueries": true,
+    "environmentBasedSecrets": true,
+    "sensitiveDataLogging": false,
+    "stackTraceExposure": false
+  },
+
+  "quality": {
+    "syntaxValidation": true,
+    "eslint": true,
+    "automatedTesting": true,
+    "integrationTesting": true,
+    "securityTesting": true,
+    "dependencyAuditing": true
+  },
+
+  "scripts": {
+    "check": "npm run check:syntax && npm run check:dependencies",
+    "lint": "npm run lint",
+    "test": "npm test",
+    "audit": "npm audit",
+    "validate": "npm run validate"
+  },
+
+  "environment": {
+    "required": [
+      "DATABASE_URL"
+    ],
+    "optional": [
+      "RAZORPAY_KEY_ID",
+      "RAZORPAY_KEY_SECRET",
+      "RAZORPAY_WEBHOOK_SECRET",
+      "STRIPE_SECRET_KEY",
+      "STRIPE_WEBHOOK_SECRET",
+      "APP_BASE_URL",
+      "NODE_ENV"
+    ],
+    "secretPolicy": "Never store credentials in source-controlled manifest files."
+  },
+
+  "deployment": {
+    "target": "serverless-nodejs",
+    "productionReady": false,
+    "healthCheck": "api/health/index.js",
+    "environmentValidation": true,
+    "secureConfigurationRequired": true
+  },
+
+  "documentation": {
+    "readme": "README.md",
+    "api": "docs/API.md",
+    "security": "docs/SECURITY.md",
+    "deployment": "docs/DEPLOYMENT.md"
+  }
+}
