@@ -1,0 +1,219 @@
+
+# =============================================================================
+# MEDORBITS GLOBAL
+# File: .github/workflows/create-pages.yml
+# Version: 1.0.0
+#
+# PURPOSE
+#   - Build the public MedOrbits website.
+#   - Publish approved static pages through GitHub Pages.
+#   - Deploy automatically after changes to website content.
+#   - Support manual deployment.
+#   - Keep internal administration and application data private.
+# =============================================================================
+
+name: MedOrbits | Create and Publish Pages
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "public/**"
+      - "assets/**"
+      - "pages/**"
+      - "education/**"
+      - "career/**"
+      - "index.html"
+      - ".github/workflows/create-pages.yml"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: medorbits-github-pages
+  cancel-in-progress: true
+
+env:
+  NODE_ENV: production
+
+jobs:
+
+  # ===========================================================================
+  # BUILD WEBSITE
+  # ===========================================================================
+
+  build:
+    name: Build and Validate Website
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Validate repository structure
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          for directory in public assets; do
+            if [ ! -d "$directory" ]; then
+              echo "::error::Required directory missing: $directory"
+              exit 1
+            fi
+          done
+
+          test -f public/index.html
+
+      - name: Validate JSON datasets
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          roots = [
+              Path("public"),
+              Path("assets"),
+              Path("pages"),
+              Path("education"),
+              Path("career"),
+          ]
+
+          errors = []
+
+          for root in roots:
+              if not root.exists():
+                  continue
+
+              for file in root.rglob("*.json"):
+                  try:
+                      with file.open(encoding="utf-8") as stream:
+                          json.load(stream)
+                  except Exception as exc:
+                      errors.append(f"{file}: {exc}")
+
+          if errors:
+              for error in errors:
+                  print(error)
+              raise SystemExit("JSON validation failed.")
+
+          print("JSON validation completed.")
+          PY
+
+      - name: Prepare public website
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          rm -rf _site
+          mkdir -p _site
+
+          # Main public website.
+          cp -a public/. _site/
+
+          # Approved public resources.
+          for directory in assets pages education career; do
+            if [ -d "$directory" ]; then
+              mkdir -p "_site/$directory"
+              cp -a "$directory/." "_site/$directory/"
+            fi
+          done
+
+          # Root homepage takes precedence when available.
+          if [ -f index.html ]; then
+            cp index.html _site/index.html
+          fi
+
+          # Exclude internal systems and sensitive repository content.
+          rm -rf \
+            _site/admin \
+            _site/apps \
+            _site/data \
+            _site/.github \
+            _site/node_modules \
+            _site/.git
+
+          # Never publish environment or private key files.
+          find _site -type f \( \
+            -name ".env" -o \
+            -name ".env.*" -o \
+            -name "*.pem" -o \
+            -name "*.key" -o \
+            -name "*.p12" -o \
+            -name "*.pfx" \
+          \) -delete
+
+          # Required website entry points.
+          test -f _site/index.html
+          test -f _site/404.html
+
+          # Reject empty files.
+          if find _site -type f -size 0 | grep -q .; then
+            echo "::error::Empty files detected in publication directory."
+            find _site -type f -size 0
+            exit 1
+          fi
+
+          echo "Website preparation completed."
+          echo "Published files: $(find _site -type f | wc -l)"
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  # ===========================================================================
+  # DEPLOY WEBSITE
+  # ===========================================================================
+
+  deploy:
+    name: Deploy MedOrbits Website
+    needs: build
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Deployment summary
+        shell: bash
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          {
+            echo "## MedOrbits Deployment"
+            echo ""
+            echo "Status: Deployment completed"
+            echo ""
+            echo "Website: ${PAGE_URL}"
+            echo ""
+            echo "Deployment branch: main"
+          } >> "$GITHUB_STEP_SUMMARY"
