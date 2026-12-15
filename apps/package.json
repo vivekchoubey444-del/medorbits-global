@@ -1,8 +1,9 @@
+
 {
   "name": "medorbits-api-functions",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "private": true,
-  "description": "MedOrbits Global serverless API functions, database connectivity, payment processing, secure document delivery, validation, and application services.",
+  "description": "MedOrbits Global serverless API functions for authentication, admissions, enquiries, database connectivity, payment processing, secure document delivery, validation, and application services.",
   "type": "module",
 
   "engines": {
@@ -29,7 +30,9 @@
 
   "dependencies": {
     "pg": "^8.16.3",
-    "stripe": "^18.5.0"
+    "stripe": "^18.5.0",
+    "razorpay": "^2.9.6",
+    "zod": "^4.1.5"
   },
 
   "devDependencies": {

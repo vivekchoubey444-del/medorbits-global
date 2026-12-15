@@ -1,9 +1,10 @@
+
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "manifestVersion": "3.0.0",
+  "manifestVersion": "3.1.0",
   "name": "medorbits-api-functions",
   "displayName": "MedOrbits Global API Functions",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "private": true,
   "description": "MedOrbits Global serverless API functions, database connectivity, payment processing, secure document delivery, validation, and application services.",
   "project": {
@@ -12,14 +13,18 @@
     "repository": "https://github.com/vivekchoubey444-del/medorbits-global",
     "packageType": "serverless-api",
     "architecture": "modular",
-    "status": "development"
+    "status": "development",
+    "owner": "MedOrbits Global",
+    "manifestPurpose": "Architecture and operational configuration reference"
   },
   "runtime": {
     "platform": "node",
     "node": ">=22.13.0",
     "npm": ">=10.8.0",
     "moduleSystem": "esm",
-    "javascript": "ecmascript-modules"
+    "javascript": "ecmascript-modules",
+    "packageManager": "npm",
+    "strictRuntimeCompatibility": true
   },
   "package": {
     "manager": "npm",
@@ -44,46 +49,77 @@
     "payment": "api/payment",
     "download": "api/download",
     "tests": "tests",
+    "unitTests": "tests/unit",
+    "integrationTests": "tests/integration",
+    "securityTests": "tests/security",
     "documentation": "docs"
   },
   "modules": {
     "health": {
       "enabled": true,
       "entry": "api/health/index.js",
-      "purpose": "Application health monitoring"
+      "purpose": "Application health monitoring",
+      "authentication": "platform-dependent"
     },
     "contact": {
       "enabled": true,
       "entry": "api/contact/index.js",
-      "purpose": "Contact enquiry processing"
+      "purpose": "Contact enquiry processing",
+      "validation": true,
+      "rateLimiting": true
     },
     "lead": {
       "enabled": true,
       "entry": "api/lead/index.js",
-      "purpose": "Student admission enquiry management"
+      "purpose": "Student admission enquiry management",
+      "validation": true,
+      "rateLimiting": true
     },
     "payment": {
       "enabled": true,
       "entry": "api/payment/index.js",
-      "purpose": "Payment processing and verification",
+      "purpose": "Payment order creation, processing, and verification",
       "providers": [
         "razorpay",
         "stripe"
-      ]
+      ],
+      "webhookVerification": true,
+      "idempotency": true
     },
     "download": {
       "enabled": true,
       "entry": "api/download/index.js",
-      "purpose": "Secure document download management"
+      "purpose": "Secure document download management",
+      "authenticationRequired": true,
+      "authorizationRequired": true,
+      "signedAccessRequired": true
     }
   },
   "sharedServices": {
-    "http": "api/_lib/http.js",
-    "database": "api/_lib/db.js",
-    "authentication": "api/_lib/auth.js",
-    "validation": "api/_lib/validation.js",
-    "errors": "api/_lib/errors.js",
-    "security": "api/_lib/security.js"
+    "http": {
+      "path": "api/_lib/http.js",
+      "purpose": "HTTP request and response utilities"
+    },
+    "database": {
+      "path": "api/_lib/db.js",
+      "purpose": "PostgreSQL connection and query management"
+    },
+    "authentication": {
+      "path": "api/_lib/auth.js",
+      "purpose": "Authentication and identity verification"
+    },
+    "validation": {
+      "path": "api/_lib/validation.js",
+      "purpose": "Request and data validation"
+    },
+    "errors": {
+      "path": "api/_lib/errors.js",
+      "purpose": "Centralized application error handling"
+    },
+    "security": {
+      "path": "api/_lib/security.js",
+      "purpose": "Shared security policies and controls"
+    }
   },
   "database": {
     "engine": "postgresql",
@@ -92,71 +128,185 @@
     "parameterizedQueries": true,
     "transactions": true,
     "sslSupport": true,
-    "credentialsFromEnvironment": true
+    "credentialsFromEnvironment": true,
+    "connectionTimeout": true,
+    "idleConnectionManagement": true,
+    "poolLifecycleManagement": true,
+    "queryTimeoutPolicy": true,
+    "databaseErrorSanitization": true,
+    "migrationStrategy": "version-controlled",
+    "backupPolicy": "deployment-provider-managed",
+    "multiTenantIsolation": {
+      "required": true,
+      "tenantScopedQueries": true,
+      "authorizationBeforeDataAccess": true,
+      "rowLevelSecurity": "recommended"
+    }
   },
   "integrations": {
     "payments": {
       "razorpay": {
         "enabled": true,
+        "package": "razorpay",
         "webhooks": true,
-        "signatureVerification": true
+        "signatureVerification": true,
+        "rawBodyVerification": true,
+        "idempotency": true,
+        "currency": "INR"
       },
       "stripe": {
         "enabled": true,
+        "package": "stripe",
         "webhooks": true,
-        "signatureVerification": true
+        "signatureVerification": true,
+        "rawBodyVerification": true,
+        "idempotency": true,
+        "currency": "provider-configured"
       }
+    },
+    "validation": {
+      "enabled": true,
+      "package": "zod",
+      "serverSideValidation": true,
+      "environmentValidation": true
+    }
+  },
+
+  "dependencies": {
+    "production": {
+      "pg": "^8.16.3",
+      "stripe": "^18.5.0",
+      "razorpay": "^2.9.6",
+      "zod": "^4.1.5"
+    },
+    "development": {
+      "eslint": "^9.0.0"
+    },
+    "policy": {
+      "lockfileRequired": true,
+      "noUnpinnedDirectDependencies": false,
+      "auditBeforeProductionDeployment": true,
+      "productionDependenciesOnlyInRuntime": true,
+      "unnecessaryDependenciesShouldBeRemoved": true
     }
   },
   "security": {
     "serverSideValidation": true,
     "authenticationRequiredForPrivateResources": true,
     "authorizationEnforcement": true,
+    "roleBasedAccessControl": true,
+    "tenantIsolation": true,
     "rateLimiting": true,
     "secureDocumentStorage": true,
+    "signedDocumentAccess": true,
     "webhookSignatureVerification": true,
+    "rawWebhookBodyVerification": true,
     "paymentIdempotency": true,
     "parameterizedDatabaseQueries": true,
     "environmentBasedSecrets": true,
     "sensitiveDataLogging": false,
-    "stackTraceExposure": false
+    "stackTraceExposure": false,
+    "requestSizeLimits": true,
+    "contentTypeValidation": true,
+    "corsPolicy": true,
+    "securityHeaders": true,
+    "csrfProtection": "required-where-cookie-authentication-is-used",
+    "passwordHashing": "argon2id-or-bcrypt",
+    "sessionSecurity": true,
+    "secretRotation": true,
+    "fileUploadValidation": true,
+    "malwareScanning": "required-where-file-uploads-are-supported",
+    "sqlInjectionProtection": true,
+    "openRedirectProtection": true,
+    "productionErrorSanitization": true
   },
   "quality": {
     "syntaxValidation": true,
     "eslint": true,
     "automatedTesting": true,
+    "unitTesting": true,
     "integrationTesting": true,
     "securityTesting": true,
-    "dependencyAuditing": true
+    "dependencyAuditing": true,
+    "lockfileValidation": true,
+    "runtimeCompatibilityTesting": true,
+    "deploymentValidation": true,
+    "testRunner": "node:test",
+    "lintEngine": "eslint"
   },
   "scripts": {
     "check": "npm run check:syntax && npm run check:dependencies",
-    "lint": "npm run lint",
-    "test": "npm test",
+    "check:syntax": "node --check api/_lib/http.js && node --check api/_lib/db.js && node --check api/health/index.js && node --check api/contact/index.js && node --check api/lead/index.js && node --check api/payment/index.js && node --check api/download/index.js",
+    "check:dependencies": "npm ls --depth=0",
+    "lint": "eslint .",
+    "test": "node --test",
+    "test:unit": "node --test tests/unit",
+    "test:integration": "node --test tests/integration",
+    "test:security": "node --test tests/security",
     "audit": "npm audit",
-    "validate": "npm run validate"
+    "audit:production": "npm audit --omit=dev",
+    "validate": "npm run check && npm run lint && npm test",
+    "clean": "node -e \"console.log('No generated build artifacts configured.')\""
   },
   "environment": {
     "required": [
       "DATABASE_URL"
     ],
     "optional": [
+      "NODE_ENV",
+      "APP_BASE_URL",
       "RAZORPAY_KEY_ID",
       "RAZORPAY_KEY_SECRET",
       "RAZORPAY_WEBHOOK_SECRET",
       "STRIPE_SECRET_KEY",
-      "STRIPE_WEBHOOK_SECRET",
-      "APP_BASE_URL",
-      "NODE_ENV"
+      "STRIPE_WEBHOOK_SECRET"
     ],
-    "secretPolicy": "Never store credentials in source-controlled manifest files."
+    "secretPolicy": "Never store credentials in source-controlled manifest files.",
+    "validationPolicy": "Validate required environment variables during application initialization.",
+    "exposurePolicy": "Never expose server-side credentials to browser clients.",
+    "productionPolicy": "Use deployment-platform secret management."
   },
   "deployment": {
     "target": "serverless-nodejs",
     "productionReady": false,
     "healthCheck": "api/health/index.js",
     "environmentValidation": true,
-    "secureConfigurationRequired": true
+    "secureConfigurationRequired": true,
+    "runtimeNode": ">=22.13.0",
+    "installCommand": "npm ci",
+    "validationCommand": "npm run validate",
+    "productionInstallCommand": "npm ci --omit=dev",
+    "lockfileRequired": true,
+    "deploymentRequirements": [
+      "Configure production environment variables.",
+      "Verify database connectivity and connection pooling.",
+      "Configure payment-provider credentials and webhook endpoints.",
+      "Verify webhook signature validation against raw request bodies.",
+      "Configure secure document storage and access authorization.",
+      "Verify serverless request and execution limits.",
+      "Run automated tests and dependency audits.",
+      "Verify health endpoint behavior after deployment."
+    ]
+  },
+
+  "observability": {
+    "structuredLogging": true,
+    "requestCorrelation": true,
+    "sensitiveDataRedaction": true,
+    "healthMonitoring": true,
+    "errorMonitoring": true,
+    "paymentEventAudit": true,
+    "securityEventAudit": true,
+    "logRetention": "deployment-provider-configured",
+    "neverLog": [
+      "Passwords",
+      "Access tokens",
+      "Session identifiers",
+      "Database credentials",
+      "Payment secrets",
+      "Full payment card details",
+      "Private document contents"
+    ]
   },
   "documentation": {
     "readme": "README.md",
