@@ -1,0 +1,692 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "metadata": {
+    "application": "MedOrbits Global",
+    "dataset": "accreditation-bodies",
+    "version": "1.0.0",
+    "policy_id": "MO-REFERENCE-ACCREDITATION-001",
+    "classification": "Education Reference Data",
+    "status": "active",
+    "country": "India",
+    "country_code": "IN",
+    "language": "en-IN",
+    "timezone": "Asia/Kolkata",
+    "last_updated": null,
+    "maintained_by": "MedOrbits Global Data Governance"
+  },
+  "settings": {
+    "enabled": true,
+    "show_verified_bodies_only": true,
+    "require_official_source": true,
+    "require_current_status_verification": true,
+    "require_scope_validation": true,
+    "require_manual_review": true,
+    "allow_unverified_publication": false,
+    "preserve_historical_recognition": true
+  },
+  "body_categories": [
+    {
+      "id": "institutional_accreditation",
+      "name": "Institutional Accreditation",
+      "description": "Assessment and accreditation of universities and educational institutions."
+    },
+    {
+      "id": "programme_accreditation",
+      "name": "Programme Accreditation",
+      "description": "Assessment of individual academic and professional programmes."
+    },
+    {
+      "id": "healthcare_accreditation",
+      "name": "Healthcare Accreditation",
+      "description": "Quality accreditation of hospitals, healthcare facilities and clinical services."
+    },
+    {
+      "id": "laboratory_accreditation",
+      "name": "Laboratory Accreditation",
+      "description": "Assessment of testing, calibration and medical laboratory competence."
+    },
+    {
+      "id": "statutory_regulator",
+      "name": "Statutory Regulatory Authority",
+      "description": "Statutory bodies responsible for professional education, institutional recognition and regulatory standards."
+    },
+    {
+      "id": "quality_assurance",
+      "name": "Quality Assurance Organization",
+      "description": "Organizations supporting quality standards, assessment and conformity evaluation."
+    }
+  ],
+  "status_definitions": {
+    "verified": "Official identity, scope and current status have been checked.",
+    "pending_verification": "Registered but not yet independently verified.",
+    "under_review": "Current legal status or scope requires additional review.",
+    "inactive": "No longer operating or not currently applicable.",
+    "superseded": "Replaced by a successor authority.",
+    "historical": "Retained for historical reference only."
+  },
+  "accreditation_bodies": [
+    {
+      "id": "NAAC",
+      "name": "National Assessment and Accreditation Council",
+      "short_name": "NAAC",
+      "category": "institutional_accreditation",
+      "organization_type": "Autonomous quality-assurance organization",
+      "parent_or_associated_body": "University Grants Commission",
+      "official_url": "https://www.naac.gov.in/",
+      "country": "India",
+      "scope": [
+        "Universities",
+        "Colleges",
+        "Higher education institutions",
+        "Institutional quality assessment"
+      ],
+      "assessment_areas": [
+        "Curricular aspects",
+        "Teaching and learning",
+        "Research and innovation",
+        "Infrastructure and learning resources",
+        "Student support",
+        "Governance and leadership",
+        "Institutional values and best practices"
+      ],
+      "accreditation_types": [
+        "Institutional accreditation"
+      ],
+      "rating_system": {
+        "type": "As prescribed by the applicable NAAC assessment framework",
+        "current_framework": null
+      },
+      "verification_status": "pending_verification",
+      "last_verified": null,
+      "notes": "Verify the applicable assessment framework and accreditation validity before displaying an institution's grade."
+    },
+    {
+      "id": "NBA",
+      "name": "National Board of Accreditation",
+      "short_name": "NBA",
+      "category": "programme_accreditation",
+      "organization_type": "Programme accreditation organization",
+      "parent_or_associated_body": "All India Council for Technical Education",
+      "official_url": "https://www.nbaind.org/",
+      "country": "India",
+      "scope": [
+        "Engineering programmes",
+        "Technology programmes",
+        "Management programmes",
+        "Pharmacy programmes",
+        "Other eligible professional programmes"
+      ],
+      "assessment_areas": [
+        "Programme educational objectives",
+        "Programme outcomes",
+        "Curriculum",
+        "Faculty",
+        "Teaching and learning",
+        "Infrastructure",
+        "Continuous improvement"
+      ],
+      "accreditation_types": [
+        "Programme accreditation"
+      ],
+      "verification_status": "pending_verification",
+      "last_verified": null,
+      "notes": "NBA accreditation is programme-specific. Do not treat it as accreditation of every programme offered by an institution."
+    },
+    {
+      "id": "NABH",
+      "name": "National Accreditation Board for Hospitals and Healthcare Providers",
+      "short_name": "NABH",
+      "category": "healthcare_accreditation",
+      "organization_type": "Healthcare quality accreditation board",
+      "parent_or_associated_body": "Quality Council of India",
+      "official_url": "https://nabh.co/",
+      "country": "India",
+      "scope": [
+        "Hospitals",
+        "Healthcare providers",
+        "Medical laboratories where applicable",
+        "Clinical facilities",
+        "Healthcare quality and patient safety"
+      ],
+      "assessment_areas": [
+        "Patient safety",
+        "Clinical care",
+        "Patient rights",
+        "Infection control",
+        "Facility management",
+        "Quality improvement"
+      ],
+      "accreditation_types": [
+        "Hospital accreditation",
+        "Healthcare facility accreditation",
+        "Applicable healthcare certification programmes"
+      ],
+      "verification_status": "pending_verification",
+      "last_verified": null,
+      "notes": "NABH accreditation concerns healthcare quality. It does not independently establish medical college recognition or permission to conduct an academic programme."
+    },
+    {
+      "id": "NABL",
+      "name": "National Accreditation Board for Testing and Calibration Laboratories",
+      "short_name": "NABL",
+      "category": "laboratory_accreditation",
+      "organization_type": "Laboratory accreditation board",
+      "parent_or_associated_body": "Quality Council of India",
+      "official_url": "https://nabl-india.org/",
+      "country": "India",
+      "scope": [
+        "Testing laboratories",
+        "Calibration laboratories",
+        "Medical laboratories",
+        "Proficiency testing providers",
+        "Reference material producers"
+      ],
+      "assessment_areas": [
+        "Technical competence",
+        "Quality management systems",
+        "Testing procedures",
+        "Calibration procedures",
+        "Laboratory personnel",
+        "Measurement traceability"
+      ],
+      "accreditation_types": [
+        "Laboratory accreditation",
+        "Conformity assessment"
+      ],
+      "verification_status": "pending_verification",
+      "last_verified": null,
+      "notes": "Verify the laboratory's exact accredited scope and validity. Laboratory accreditation does not establish institutional academic recognition."
+    },
+    {
+      "id": "QCI",
+      "name": "Quality Council of India",
+      "short_name": "QCI",
+      "category": "quality_assurance",
+      "organization_type": "National quality infrastructure organization",
+      "official_url": "https://qcin.org/",
+      "country": "India",
+      "scope": [
+        "Quality assurance",
+        "Accreditation infrastructure",
+        "Conformity assessment",
+        "Standards and quality promotion"
+      ],
+      "associated_boards": [
+        "NABH",
+        "NABL",
+        "Other QCI-associated accreditation boards"
+      ],
+      "verification_status": "pending_verification",
+      "last_verified": null,
+      "notes": "QCI is an umbrella quality organization. Identify the specific accreditation board responsible for each accreditation claim."
+    },
+    {
+      "id": "NABET",
+      "name": "National Accreditation Board for Education and Training",
+      "short_name": "NABET",
+      "category": "quality_assurance",
+      "organization_type": "Education and training quality accreditation board",
+      "parent_or_associated_body": "Quality Council of India",
+      "official_url": "https://qcin.org/",
+      "country": "India",
+      "scope": [
+        "Eligible education and training organizations",
+        "Training and assessment programmes",
+        "Applicable education quality frameworks"
+      ],
+      "accreditation_types": [
+        "Applicable education and training accreditation schemes"
+      ],
+      "verification_status": "under_review",
+      "last_verified": null,
+      "notes": "Confirm the current scheme, operational status and official application route before publishing accreditation claims."
+    }
+  ],
+  "statutory_regulators": [
+    {
+      "id": "UGC",
+      "name": "University Grants Commission",
+      "short_name": "UGC",
+      "category": "statutory_regulator",
+      "official_url": "https://www.ugc.gov.in/",
+      "scope": [
+        "University recognition",
+        "Higher education standards",
+        "University regulations",
+        "Eligible degree-awarding institutions"
+      ],
+      "applicable_domains": [
+        "universities",
+        "higher-education",
+        "degree-recognition"
+      ],
+      "verification_status": "pending_verification",
+      "last_verified": null,
+      "notes": "UGC recognition and statutory status must be distinguished from voluntary institutional accreditation."
+    },
+    {
+      "id": "AICTE",
+      "name": "All India Council for Technical Education",
+      "short_name": "AICTE",
+      "category": "statutory_regulator",
+      "official_url": "https://www.aicte-india.org/",
+      "scope": [
+        "Technical education",
+        "Applicable technical institutions",
+        "Technical programme approvals",
+        "Institutional and programme standards"
+      ],
+      "applicable_domains": [
+        "engineering",
+        "technology",
+        "management",
+        "pharmacy",
+        "technical-education"
+      ],
+      "verification_status": "pending_verification",
+      "last_verified": null,
+      "notes": "Check the applicable statutory framework and approval requirements for each programme and institution."
+    },
+    {
+      "id": "NMC",
+      "name": "National Medical Commission",
+      "short_name": "NMC",
+      "category": "statutory_regulator",
+      "official_url": "https://www.nmc.org.in/",
+      "scope": [
+        "Medical education",
+        "Medical college recognition",
+        "Medical course permissions",
+        "Medical qualification standards",
+        "Medical professional regulation"
+      ],
+      "applicable_domains": [
+        "MBBS",
+        "MD",
+        "MS",
+        "medical-colleges",
+        "medical-education"
+      ],
+      "verification_status": "pending_verification",
+      "last_verified": null,
+      "notes": "Use current official permissions and recognition records for the relevant academic year. Do not substitute NAAC or NABH accreditation for NMC approval."
+    },
+    {
+      "id": "NDC",
+      "name": "National Dental Commission",
+      "short_name": "NDC",
+      "category": "statutory_regulator",
+      "official_url": null,
+      "scope": [
+        "Dental education",
+        "Dental institutions",
+        "Dental qualifications",
+        "Dental professional regulation"
+      ],
+      "applicable_domains": [
+        "BDS",
+        "MDS",
+        "dental-colleges",
+        "dental-education"
+      ],
+      "verification_status": "under_review",
+      "last_verified": null,
+      "notes": "Verify the commission's operational status, applicable commencement notifications and current official portal before relying on this entry."
+    },
+    {
+      "id": "DCI",
+      "name": "Dental Council of India",
+      "short_name": "DCI",
+      "category": "statutory_regulator",
+      "official_url": "https://dciindia.gov.in/",
+      "scope": [
+        "Historical dental education regulation",
+        "Historical dental institutional information",
+        "Historical dental qualification information"
+      ],
+      "applicable_domains": [
+        "historical-dental-records"
+      ],
+      "verification_status": "under_review",
+      "last_verified": null,
+      "notes": "Retained for historical reference. Check the transition to the National Dental Commission and current statutory commencement arrangements before using this as a current regulatory authority."
+    },
+    {
+      "id": "NCISM",
+      "name": "National Commission for Indian System of Medicine",
+      "short_name": "NCISM",
+      "category": "statutory_regulator",
+      "official_url": "https://ncismindia.org/",
+      "scope": [
+        "Ayurveda education",
+        "Unani education",
+        "Siddha education",
+        "Indian System of Medicine institutions",
+        "Professional education standards"
+      ],
+      "applicable_domains": [
+        "BAMS",
+        "BUMS",
+        "BSMS",
+        "AYUSH"
+      ],
+      "verification_status": "pending_verification",
+      "last_verified": null,
+      "notes": "Verify current institutional permissions and applicable course-specific regulations."
+    },
+    {
+      "id": "NCH",
+      "name": "National Commission for Homoeopathy",
+      "short_name": "NCH",
+      "category": "statutory_regulator",
+      "official_url": "https://nch.org.in/",
+      "scope": [
+        "Homoeopathy education",
+        "Homoeopathy institutions",
+        "Homoeopathy qualifications",
+        "Professional education standards"
+      ],
+      "applicable_domains": [
+        "BHMS",
+        "homoeopathy"
+      ],
+      "verification_status": "pending_verification",
+      "last_verified": null,
+      "notes": "Verify current institutional permissions and applicable course-specific regulations."
+    },
+    {
+      "id": "INC",
+      "name": "Indian Nursing Council",
+      "short_name": "INC",
+      "category": "statutory_regulator",
+      "official_url": "https://indiannursingcouncil.org/",
+      "scope": [
+        "Nursing education standards",
+        "Nursing qualifications",
+        "Nursing institutions",
+        "Professional nursing education"
+      ],
+      "applicable_domains": [
+        "BSc Nursing",
+        "GNM",
+        "ANM",
+        "nursing-education"
+      ],
+      "verification_status": "pending_verification",
+      "last_verified": null,
+      "notes": "Check applicable Indian Nursing Council and State Nursing Council requirements."
+    },
+    {
+      "id": "PCI",
+      "name": "Pharmacy Council of India",
+      "short_name": "PCI",
+      "category": "statutory_regulator",
+      "official_url": "https://pci.nic.in/",
+      "scope": [
+        "Pharmacy education",
+        "Pharmacy qualifications",
+        "Pharmacy institution approval",
+        "Pharmacy professional standards"
+      ],
+      "applicable_domains": [
+        "DPharm",
+        "BPharm",
+        "MPharm",
+        "pharmacy-education"
+      ],
+      "verification_status": "pending_verification",
+      "last_verified": null,
+      "notes": "Verify current course approval and applicable institutional permissions."
+    },
+    {
+      "id": "NCAHP",
+      "name": "National Commission for Allied and Healthcare Professions",
+      "short_name": "NCAHP",
+      "category": "statutory_regulator",
+      "official_url": null,
+      "scope": [
+        "Allied and healthcare professions",
+        "Professional education standards",
+        "Applicable professional qualifications",
+        "Allied healthcare education"
+      ],
+      "applicable_domains": [
+        "allied-health",
+        "paramedical",
+        "healthcare-professions"
+      ],
+      "verification_status": "under_review",
+      "last_verified": null,
+      "notes": "Verify current implementation, regulations, professional categories and official portal before making course recognition claims."
+    }
+  ],
+  "course_mapping": {
+    "MBBS": {
+      "primary_regulator": "NMC",
+      "accreditation_bodies": [
+        "NAAC"
+      ],
+      "healthcare_facility_accreditation": [
+        "NABH"
+      ],
+      "notes": "Institutional accreditation and hospital accreditation do not replace medical college recognition or course permission."
+    },
+    "BDS": {
+      "primary_regulator": "NDC",
+      "historical_regulator": "DCI",
+      "accreditation_bodies": [
+        "NAAC"
+      ],
+      "notes": "Confirm the current statutory transition and applicable academic-year permissions."
+    },
+    "BAMS": {
+      "primary_regulator": "NCISM",
+      "accreditation_bodies": [
+        "NAAC"
+      ]
+    },
+    "BHMS": {
+      "primary_regulator": "NCH",
+      "accreditation_bodies": [
+        "NAAC"
+      ]
+    },
+    "BUMS": {
+      "primary_regulator": "NCISM",
+      "accreditation_bodies": [
+        "NAAC"
+      ]
+    },
+    "BSMS": {
+      "primary_regulator": "NCISM",
+      "accreditation_bodies": [
+        "NAAC"
+      ]
+    },
+    "BSc Nursing": {
+      "primary_regulator": "INC",
+      "additional_authorities": [
+        "State Nursing Council"
+      ],
+      "accreditation_bodies": [
+        "NAAC"
+      ]
+    },
+    "GNM": {
+      "primary_regulator": "INC",
+      "additional_authorities": [
+        "State Nursing Council"
+      ]
+    },
+    "BPharm": {
+      "primary_regulator": "PCI",
+      "accreditation_bodies": [
+        "NBA",
+        "NAAC"
+      ]
+    },
+    "BPT": {
+      "primary_regulator": "NCAHP",
+      "accreditation_bodies": [
+        "NAAC"
+      ],
+      "notes": "Verify the current regulatory framework and any applicable state or university requirements."
+    }
+  },
+  "recognition_types": [
+    {
+      "id": "institutional_accreditation",
+      "name": "Institutional Accreditation",
+      "description": "Quality assessment of an educational institution."
+    },
+    {
+      "id": "programme_accreditation",
+      "name": "Programme Accreditation",
+      "description": "Quality assessment of a specific academic programme."
+    },
+    {
+      "id": "statutory_recognition",
+      "name": "Statutory Recognition",
+      "description": "Recognition or legal status under the applicable statutory framework."
+    },
+    {
+      "id": "course_approval",
+      "name": "Course Approval",
+      "description": "Permission or approval to conduct a specific course."
+    },
+    {
+      "id": "university_affiliation",
+      "name": "University Affiliation",
+      "description": "Formal academic affiliation with a university."
+    },
+    {
+      "id": "hospital_accreditation",
+      "name": "Hospital Accreditation",
+      "description": "Healthcare facility quality accreditation."
+    },
+    {
+      "id": "laboratory_accreditation",
+      "name": "Laboratory Accreditation",
+      "description": "Accreditation of a laboratory's defined technical scope."
+    }
+  ],
+  "verification_policy": {
+    "require_official_website": true,
+    "require_current_legal_status": true,
+    "require_current_scope": true,
+    "require_accreditation_validity_dates": true,
+    "require_accreditation_certificate_reference": true,
+    "require_institution_identity_match": true,
+    "require_course_identity_match": true,
+    "verify_academic_year_applicability": true,
+    "recheck_expired_certificates": true,
+    "manual_review_required": true,
+    "verification_frequency_days": 90
+  },
+  "institution_recognition_schema": {
+    "required_fields": [
+      "institution_id",
+      "body_id",
+      "recognition_type",
+      "scope",
+      "status",
+      "source_url",
+      "last_verified"
+    ],
+    "optional_fields": [
+      "course_id",
+      "certificate_number",
+      "accreditation_grade",
+      "valid_from",
+      "valid_until",
+      "academic_year",
+      "approval_reference",
+      "verification_notes"
+    ]
+  },
+  "institution_records": [],
+  "verification_history": [],
+  "data_sources": [
+    {
+      "id": "SRC-NAAC",
+      "name": "NAAC Official Website",
+      "url": "https://www.naac.gov.in/"
+    },
+    {
+      "id": "SRC-NBA",
+      "name": "NBA Official Website",
+      "url": "https://www.nbaind.org/"
+    },
+    {
+      "id": "SRC-NABH",
+      "name": "NABH Official Website",
+      "url": "https://nabh.co/"
+    },
+    {
+      "id": "SRC-NABL",
+      "name": "NABL Official Website",
+      "url": "https://nabl-india.org/"
+    },
+    {
+      "id": "SRC-QCI",
+      "name": "Quality Council of India",
+      "url": "https://qcin.org/"
+    },
+    {
+      "id": "SRC-UGC",
+      "name": "University Grants Commission",
+      "url": "https://www.ugc.gov.in/"
+    },
+    {
+      "id": "SRC-AICTE",
+      "name": "All India Council for Technical Education",
+      "url": "https://www.aicte-india.org/"
+    },
+    {
+      "id": "SRC-NMC",
+      "name": "National Medical Commission",
+      "url": "https://www.nmc.org.in/"
+    },
+    {
+      "id": "SRC-NCISM",
+      "name": "National Commission for Indian System of Medicine",
+      "url": "https://ncismindia.org/"
+    },
+    {
+      "id": "SRC-NCH",
+      "name": "National Commission for Homoeopathy",
+      "url": "https://nch.org.in/"
+    },
+    {
+      "id": "SRC-INC",
+      "name": "Indian Nursing Council",
+      "url": "https://indiannursingcouncil.org/"
+    },
+    {
+      "id": "SRC-PCI",
+      "name": "Pharmacy Council of India",
+      "url": "https://pci.nic.in/"
+    }
+  ],
+  "integrity": {
+    "unique_body_ids": true,
+    "reject_unknown_categories": true,
+    "reject_unknown_statuses": true,
+    "require_official_source": true,
+    "require_valid_recognition_scope": true,
+    "require_accreditation_validity": true,
+    "prevent_unverified_publication": true,
+    "preserve_historical_records": true,
+    "prevent_regulator_accreditor_conflation": true
+  },
+  "statistics": {
+    "total_accreditation_bodies": 6,
+    "total_statutory_regulators": 11,
+    "verified_bodies": 0,
+    "pending_verification": 15,
+    "under_review": 3,
+    "institution_records": 0,
+    "expired_accreditations": 0,
+    "last_verified": null
+  }
+}

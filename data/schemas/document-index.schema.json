@@ -1,696 +1,800 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medorbits.in/schemas/document-index.schema.json",
-  "title": "MedOrbits Document Index Schema",
-  "description": "Structural validation schema for the MedOrbits document indexing and document-management configuration.",
+  "title": "MedOrbits Global Document Index",
+  "description": "Canonical metadata index for uploaded, generated, verified, archived, and managed documents across MedOrbits Global.",
   "type": "object",
+  "additionalProperties": false,
   "required": [
-    "version",
-    "project",
-    "categories",
-    "accessControl",
-    "pipeline",
-    "metadataSchema",
-    "documents"
+    "document_id",
+    "document_type",
+    "file",
+    "owner",
+    "classification",
+    "status",
+    "security",
+    "verification_status",
+    "created_at",
+    "updated_at"
   ],
   "properties": {
-    "$schema": {
-      "type": "string"
+    "document_id": {
+      "$ref": "common.schema.json#/$defs/identifier"
     },
-    "version": {
+    "document_number": {
+      "type": ["string", "null"],
+      "maxLength": 100
+    },
+    "document_type": {
       "type": "string",
-      "minLength": 1
+      "minLength": 2,
+      "maxLength": 100
     },
-    "project": {
-      "type": "object",
+    "document_type_id": {
+      "type": ["string", "null"],
+      "maxLength": 100
+    },
+    "title": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 250
+    },
+    "description": {
+      "type": ["string", "null"],
+      "maxLength": 5000
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "identity",
+        "personal",
+        "academic",
+        "entrance_examination",
+        "domicile",
+        "reservation",
+        "financial",
+        "medical",
+        "admission",
+        "international",
+        "institutional",
+        "legal",
+        "employment",
+        "other"
+      ]
+    },
+    "subcategory": {
+      "type": ["string", "null"],
+      "maxLength": 150
+    },
+    "academic_year": {
+      "$ref": "common.schema.json#/$defs/academicYear"
+    },
+    "related_entity": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": [
+        "entity_type",
+        "entity_id"
+      ],
       "properties": {
-        "name": {
-          "type": "string"
+        "entity_type": {
+          "type": "string",
+          "enum": [
+            "applicant",
+            "student",
+            "college",
+            "university",
+            "admission",
+            "application",
+            "course",
+            "employee",
+            "institution",
+            "payment",
+            "other"
+          ]
         },
-        "version": {
-          "type": "string"
+        "entity_id": {
+          "$ref": "common.schema.json#/$defs/identifier"
         },
-        "description": {
-          "type": "string"
+        "relationship": {
+          "type": ["string", "null"],
+          "maxLength": 150
         }
-      },
-      "additionalProperties": true
+      }
     },
-    "settings": {
-      "$ref": "#/$defs/settings"
-    },
-    "indexing": {
+    "owner": {
       "type": "object",
-      "additionalProperties": true
+      "additionalProperties": false,
+      "required": [
+        "owner_type",
+        "owner_id"
+      ],
+      "properties": {
+        "owner_type": {
+          "type": "string",
+          "enum": [
+            "applicant",
+            "student",
+            "institution",
+            "employee",
+            "administrator",
+            "system",
+            "other"
+          ]
+        },
+        "owner_id": {
+          "$ref": "common.schema.json#/$defs/identifier"
+        },
+        "owner_reference": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        }
+      }
     },
-    "storage": {
-      "$ref": "#/$defs/storage"
+    "file": {
+      "$ref": "#/$defs/fileRecord"
     },
-    "upload": {
-      "$ref": "#/$defs/upload"
+    "classification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sensitivity",
+        "access_level"
+      ],
+      "properties": {
+        "sensitivity": {
+          "type": "string",
+          "enum": [
+            "public",
+            "internal",
+            "confidential",
+            "restricted",
+            "highly_restricted"
+          ]
+        },
+        "access_level": {
+          "type": "string",
+          "enum": [
+            "public",
+            "owner_only",
+            "authorized_users",
+            "authorized_staff",
+            "reviewers",
+            "administrators",
+            "system_only"
+          ]
+        },
+        "contains_personal_data": {
+          "type": "boolean",
+          "default": false
+        },
+        "contains_sensitive_personal_data": {
+          "type": "boolean",
+          "default": false
+        },
+        "contains_financial_data": {
+          "type": "boolean",
+          "default": false
+        },
+        "contains_medical_data": {
+          "type": "boolean",
+          "default": false
+        },
+        "contains_identity_data": {
+          "type": "boolean",
+          "default": false
+        },
+        "data_protection_category": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        }
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "not_uploaded",
+        "uploaded",
+        "pending_scan",
+        "scan_failed",
+        "pending_verification",
+        "under_review",
+        "verified",
+        "rejected",
+        "resubmission_required",
+        "expired",
+        "superseded",
+        "withdrawn",
+        "archived",
+        "quarantined"
+      ]
     },
     "security": {
-      "$ref": "#/$defs/security"
+      "$ref": "#/$defs/securityRecord"
     },
-    "processing": {
-      "type": "object",
-      "additionalProperties": true
+    "verification_status": {
+      "$ref": "common.schema.json#/$defs/verificationStatus"
     },
-    "search": {
-      "type": "object",
-      "additionalProperties": true
+    "verification": {
+      "$ref": "#/$defs/verificationRecord"
     },
-    "categories": {
-      "type": "array",
-      "minItems": 1,
-      "items": {
-        "$ref": "#/$defs/category"
-      }
-    },
-    "accessControl": {
+    "access_control": {
       "$ref": "#/$defs/accessControl"
     },
-    "pipeline": {
+    "retention": {
+      "$ref": "#/$defs/retentionRecord"
+    },
+    "versioning": {
+      "$ref": "#/$defs/versionRecord"
+    },
+    "relationships": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/pipelineStep"
+        "$ref": "#/$defs/documentRelationship"
       }
     },
-    "metadataSchema": {
-      "$ref": "#/$defs/metadataSchema"
-    },
-    "statuses": {
+    "tags": {
       "type": "array",
+      "uniqueItems": true,
       "items": {
         "type": "string",
-        "minLength": 1
-      },
-      "uniqueItems": true
+        "maxLength": 80
+      }
     },
-    "retentionPolicies": {
+    "source": {
+      "$ref": "common.schema.json#/$defs/source"
+    },
+    "provenance": {
+      "$ref": "common.schema.json#/$defs/provenance"
+    },
+    "audit": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/retentionPolicy"
+        "$ref": "common.schema.json#/$defs/auditEvent"
       }
     },
-    "auditEvents": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/auditEvent"
-      }
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/dateTime"
     },
-    "integrations": {
-      "type": "object",
-      "additionalProperties": true
+    "updated_at": {
+      "$ref": "common.schema.json#/$defs/dateTime"
     },
-    "documents": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/document"
-      }
+    "created_by": {
+      "type": ["string", "null"],
+      "maxLength": 150
     },
-    "statistics": {
-      "type": "object",
-      "additionalProperties": {
-        "type": [
-          "integer",
-          "number",
-          "string",
-          "boolean",
-          "null"
-        ]
-      }
+    "updated_by": {
+      "type": ["string", "null"],
+      "maxLength": 150
     },
-    "updatedAt": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "format": "date-time"
+    "last_accessed_at": {
+      "$ref": "common.schema.json#/$defs/dateTimeOrNull"
+    },
+    "last_accessed_by": {
+      "type": ["string", "null"],
+      "maxLength": 150
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 1
+    },
+    "metadata": {
+      "$ref": "common.schema.json#/$defs/metadata"
     }
   },
   "$defs": {
-    "nullableString": {
-      "type": [
-        "string",
-        "null"
-      ]
-    },
-    "settings": {
+    "fileRecord": {
       "type": "object",
-      "properties": {
-        "enabled": {
-          "type": "boolean"
-        },
-        "privateByDefault": {
-          "type": "boolean"
-        },
-        "requireAuthentication": {
-          "type": "boolean"
-        },
-        "requireAuthorization": {
-          "type": "boolean"
-        },
-        "allowPublicAccess": {
-          "type": "boolean"
-        },
-        "generateChecksums": {
-          "type": "boolean"
-        },
-        "indexAutomatically": {
-          "type": "boolean"
-        },
-        "maximumFileSizeMB": {
-          "type": "number",
-          "exclusiveMinimum": 0
-        }
-      },
-      "additionalProperties": true
-    },
-    "storage": {
-      "type": "object",
-      "properties": {
-        "provider": {
-          "type": "string"
-        },
-        "visibility": {
-          "type": "string",
-          "enum": [
-            "private",
-            "restricted",
-            "public"
-          ]
-        },
-        "root": {
-          "type": "string"
-        },
-        "uploadDirectory": {
-          "type": "string"
-        },
-        "temporaryDirectory": {
-          "type": "string"
-        },
-        "quarantineDirectory": {
-          "type": "string"
-        },
-        "encryptionAtRest": {
-          "type": "boolean"
-        },
-        "signedUrls": {
-          "type": "boolean"
-        },
-        "signedUrlExpirySeconds": {
-          "type": "integer",
-          "minimum": 1
-        }
-      },
-      "additionalProperties": true
-    },
-    "upload": {
-      "type": "object",
-      "properties": {
-        "enabled": {
-          "type": "boolean"
-        },
-        "maximumFileSizeMB": {
-          "type": "number",
-          "exclusiveMinimum": 0
-        },
-        "maximumFilesPerRequest": {
-          "type": "integer",
-          "minimum": 1
-        },
-        "allowedExtensions": {
-          "$ref": "#/$defs/stringList"
-        },
-        "allowedMimeTypes": {
-          "$ref": "#/$defs/stringList"
-        },
-        "blockedExtensions": {
-          "$ref": "#/$defs/stringList"
-        },
-        "requireMimeValidation": {
-          "type": "boolean"
-        },
-        "requireExtensionValidation": {
-          "type": "boolean"
-        },
-        "rejectExecutableFiles": {
-          "type": "boolean"
-        }
-      },
-      "additionalProperties": true
-    },
-    "security": {
-      "type": "object",
-      "properties": {
-        "privateByDefault": {
-          "type": "boolean"
-        },
-        "authenticationRequired": {
-          "type": "boolean"
-        },
-        "authorizationRequired": {
-          "type": "boolean"
-        },
-        "malwareScanning": {
-          "type": "boolean"
-        },
-        "quarantineEnabled": {
-          "type": "boolean"
-        },
-        "checksumVerification": {
-          "type": "boolean"
-        },
-        "encryptionAtRest": {
-          "type": "boolean"
-        },
-        "encryptionInTransit": {
-          "type": "boolean"
-        },
-        "preventDirectPublicAccess": {
-          "type": "boolean"
-        },
-        "auditLogging": {
-          "type": "boolean"
-        },
-        "virusScanner": {
-          "type": [
-            "string",
-            "null"
-          ]
-        }
-      },
-      "additionalProperties": true
-    },
-    "category": {
-      "type": "object",
+      "additionalProperties": false,
       "required": [
-        "id",
-        "name"
+        "file_name",
+        "mime_type",
+        "size_bytes",
+        "checksum_sha256"
       ],
       "properties": {
-        "id": {
+        "file_id": {
+          "$ref": "common.schema.json#/$defs/identifier"
+        },
+        "file_name": {
           "type": "string",
           "minLength": 1,
-          "pattern": "^[a-z0-9_-]+$"
+          "maxLength": 255,
+          "pattern": "^[^/\\\\\\u0000-\\u001F]+$"
         },
-        "name": {
+        "original_file_name": {
+          "type": ["string", "null"],
+          "maxLength": 255
+        },
+        "mime_type": {
           "type": "string",
-          "minLength": 2
+          "minLength": 3,
+          "maxLength": 150,
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9!#$&^_.+-]*/[a-zA-Z0-9][a-zA-Z0-9!#$&^_.+-]*$"
         },
-        "description": {
-          "$ref": "#/$defs/nullableString"
+        "extension": {
+          "type": ["string", "null"],
+          "pattern": "^\\.[A-Za-z0-9]{1,15}$"
         },
-        "parent": {
-          "$ref": "#/$defs/nullableString"
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10485760
         },
-        "allowedRoles": {
-          "$ref": "#/$defs/stringList"
+        "checksum_sha256": {
+          "type": "string",
+          "pattern": "^[a-fA-F0-9]{64}$"
         },
-        "allowedExtensions": {
-          "$ref": "#/$defs/stringList"
+        "storage_provider": {
+          "type": "string",
+          "enum": [
+            "local_private",
+            "object_storage",
+            "s3_compatible",
+            "cloud_storage",
+            "other"
+          ]
         },
-        "allowedMimeTypes": {
-          "$ref": "#/$defs/stringList"
+        "storage_reference": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "Opaque internal storage key. Must not expose a public filesystem path."
         },
-        "maximumFileSizeMB": {
-          "type": "number",
-          "exclusiveMinimum": 0
+        "public_url": {
+          "type": ["string", "null"],
+          "format": "uri"
         },
-        "requiresApproval": {
-          "type": "boolean"
+        "uploaded_at": {
+          "$ref": "common.schema.json#/$defs/dateTime"
         },
-        "requiresVerification": {
-          "type": "boolean"
+        "uploaded_by": {
+          "type": ["string", "null"],
+          "maxLength": 150
         },
-        "sensitive": {
-          "type": "boolean"
+        "upload_source": {
+          "type": "string",
+          "enum": [
+            "web_portal",
+            "mobile_app",
+            "admin_panel",
+            "api",
+            "institution_portal",
+            "system_generated",
+            "other"
+          ]
         },
-        "retentionPolicy": {
-          "$ref": "#/$defs/nullableString"
+        "file_signature_verified": {
+          "type": "boolean",
+          "default": false
         },
-        "enabled": {
-          "type": "boolean"
+        "encrypted_at_rest": {
+          "type": "boolean",
+          "default": true
         }
-      },
-      "additionalProperties": true
+      }
+    },
+    "securityRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scan_status"
+      ],
+      "properties": {
+        "scan_status": {
+          "type": "string",
+          "enum": [
+            "not_scanned",
+            "pending_scan",
+            "scan_passed",
+            "scan_failed",
+            "quarantined",
+            "scan_error"
+          ]
+        },
+        "scanner_name": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "scanner_version": {
+          "type": ["string", "null"],
+          "maxLength": 100
+        },
+        "scan_started_at": {
+          "$ref": "common.schema.json#/$defs/dateTimeOrNull"
+        },
+        "scan_completed_at": {
+          "$ref": "common.schema.json#/$defs/dateTimeOrNull"
+        },
+        "threat_detected": {
+          "type": ["boolean", "null"]
+        },
+        "threat_reference": {
+          "type": ["string", "null"],
+          "maxLength": 250
+        },
+        "file_signature_verified": {
+          "type": "boolean",
+          "default": false
+        },
+        "mime_type_validated": {
+          "type": "boolean",
+          "default": false
+        },
+        "encrypted_pdf_detected": {
+          "type": ["boolean", "null"]
+        },
+        "polyglot_file_detected": {
+          "type": ["boolean", "null"]
+        },
+        "security_notes": {
+          "type": ["string", "null"],
+          "maxLength": 2000
+        }
+      }
+    },
+    "verificationRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "verification_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "verification_method": {
+          "type": "string",
+          "enum": [
+            "manual_review",
+            "official_source_check",
+            "institutional_confirmation",
+            "digital_signature",
+            "automated_quality_check",
+            "other"
+          ]
+        },
+        "verified_by": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "verified_at": {
+          "$ref": "common.schema.json#/$defs/dateTimeOrNull"
+        },
+        "authority_reference": {
+          "type": ["string", "null"],
+          "maxLength": 500
+        },
+        "evidence_references": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "rejection_reason": {
+          "type": ["string", "null"],
+          "maxLength": 2000
+        },
+        "review_notes": {
+          "type": ["string", "null"],
+          "maxLength": 5000
+        },
+        "next_review_at": {
+          "$ref": "common.schema.json#/$defs/dateTimeOrNull"
+        }
+      }
     },
     "accessControl": {
       "type": "object",
+      "additionalProperties": false,
       "properties": {
-        "defaultRole": {
-          "type": "string"
+        "owner_access": {
+          "type": "boolean",
+          "default": true
         },
-        "defaultAccess": {
-          "type": "string",
-          "enum": [
-            "private",
-            "restricted",
-            "public"
-          ]
-        },
-        "roles": {
+        "authorized_roles": {
           "type": "array",
+          "uniqueItems": true,
           "items": {
-            "$ref": "#/$defs/accessRole"
+            "type": "string",
+            "enum": [
+              "applicant",
+              "student",
+              "document_reviewer",
+              "admission_officer",
+              "institution_admin",
+              "super_admin",
+              "compliance_officer",
+              "system"
+            ]
           }
         },
-        "permissions": {
-          "type": "object",
-          "additionalProperties": {
-            "$ref": "#/$defs/stringList"
-          }
+        "restricted_access": {
+          "type": "boolean",
+          "default": true
         },
-        "rules": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "additionalProperties": true
-          }
+        "download_allowed": {
+          "type": "boolean",
+          "default": false
+        },
+        "print_allowed": {
+          "type": "boolean",
+          "default": false
+        },
+        "share_allowed": {
+          "type": "boolean",
+          "default": false
+        },
+        "requires_mfa": {
+          "type": "boolean",
+          "default": false
+        },
+        "access_expiry": {
+          "$ref": "common.schema.json#/$defs/dateTimeOrNull"
         }
-      },
-      "additionalProperties": true
+      }
     },
-    "accessRole": {
+    "retentionRecord": {
       "type": "object",
-      "required": [
-        "id"
-      ],
+      "additionalProperties": false,
       "properties": {
-        "id": {
-          "type": "string",
-          "minLength": 1
+        "retention_policy_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
         },
-        "name": {
-          "type": "string"
-        },
-        "description": {
-          "type": "string"
-        },
-        "permissions": {
-          "$ref": "#/$defs/stringList"
-        },
-        "categories": {
-          "$ref": "#/$defs/stringList"
-        },
-        "enabled": {
-          "type": "boolean"
-        }
-      },
-      "additionalProperties": true
-    },
-    "pipelineStep": {
-      "type": "object",
-      "required": [
-        "id"
-      ],
-      "properties": {
-        "id": {
-          "type": "string",
-          "minLength": 1
-        },
-        "name": {
-          "type": "string"
-        },
-        "description": {
-          "type": "string"
-        },
-        "enabled": {
-          "type": "boolean"
-        },
-        "required": {
-          "type": "boolean"
-        },
-        "order": {
-          "type": "integer",
+        "retention_period_days": {
+          "type": ["integer", "null"],
           "minimum": 0
         },
-        "timeoutSeconds": {
+        "retention_start_date": {
+          "$ref": "common.schema.json#/$defs/dateTimeOrNull"
+        },
+        "retention_end_date": {
+          "$ref": "common.schema.json#/$defs/dateTimeOrNull"
+        },
+        "legal_hold": {
+          "type": "boolean",
+          "default": false
+        },
+        "deletion_eligible": {
+          "type": "boolean",
+          "default": false
+        },
+        "deletion_status": {
+          "type": "string",
+          "enum": [
+            "not_eligible",
+            "pending_review",
+            "approved",
+            "scheduled",
+            "deleted",
+            "blocked_by_legal_hold"
+          ],
+          "default": "not_eligible"
+        },
+        "disposal_method": {
+          "type": ["string", "null"],
+          "enum": [
+            "secure_deletion",
+            "cryptographic_erasure",
+            "approved_anonymization",
+            "other",
+            null
+          ]
+        }
+      }
+    },
+    "versionRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version_number",
+        "is_latest"
+      ],
+      "properties": {
+        "version_number": {
           "type": "integer",
           "minimum": 1
         },
-        "failureAction": {
-          "type": "string",
-          "enum": [
-            "reject",
-            "quarantine",
-            "retry",
-            "continue",
-            "manual_review"
-          ]
-        },
-        "settings": {
-          "type": "object",
-          "additionalProperties": true
-        }
-      },
-      "additionalProperties": true
-    },
-    "metadataSchema": {
-      "type": "object",
-      "properties": {
-        "type": {
-          "type": "string"
-        },
-        "required": {
-          "$ref": "#/$defs/stringList"
-        },
-        "properties": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "object",
-            "properties": {
-              "type": {
-                "type": [
-                  "string",
-                  "array"
-                ]
-              },
-              "description": {
-                "type": "string"
-              },
-              "enum": {
-                "type": "array"
-              },
-              "format": {
-                "type": "string"
-              },
-              "minimum": {
-                "type": "number"
-              },
-              "maximum": {
-                "type": "number"
-              },
-              "minLength": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "maxLength": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "items": {
-                "type": "object"
-              },
-              "default": {}
-            },
-            "additionalProperties": true
-          }
-        },
-        "additionalProperties": {
+        "is_latest": {
           "type": "boolean"
+        },
+        "previous_document_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "supersedes_document_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "version_reason": {
+          "type": ["string", "null"],
+          "maxLength": 2000
+        },
+        "created_at": {
+          "$ref": "common.schema.json#/$defs/dateTime"
+        },
+        "created_by": {
+          "type": ["string", "null"],
+          "maxLength": 150
         }
-      },
-      "additionalProperties": true
+      }
     },
-    "retentionPolicy": {
+    "documentRelationship": {
       "type": "object",
+      "additionalProperties": false,
       "required": [
-        "id"
+        "relationship_type",
+        "document_id"
       ],
       "properties": {
-        "id": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
-        },
-        "description": {
-          "type": "string"
-        },
-        "category": {
-          "$ref": "#/$defs/nullableString"
-        },
-        "retentionDays": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "minimum": 0
-        },
-        "actionAfterExpiry": {
+        "relationship_type": {
           "type": "string",
           "enum": [
-            "delete",
-            "archive",
-            "review",
-            "retain"
+            "supports",
+            "replaces",
+            "supersedes",
+            "related_to",
+            "derived_from",
+            "attachment_to",
+            "duplicate_of"
           ]
         },
-        "enabled": {
-          "type": "boolean"
-        },
-        "legalHoldSupported": {
-          "type": "boolean"
-        }
-      },
-      "additionalProperties": true
-    },
-    "auditEvent": {
-      "type": "object",
-      "required": [
-        "id"
-      ],
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
+        "document_id": {
+          "$ref": "common.schema.json#/$defs/identifier"
         },
         "description": {
-          "type": "string"
-        },
-        "category": {
-          "type": "string"
-        },
-        "severity": {
-          "type": "string",
-          "enum": [
-            "info",
-            "low",
-            "medium",
-            "high",
-            "critical"
-          ]
-        },
-        "enabled": {
-          "type": "boolean"
-        },
-        "retentionDays": {
-          "type": "integer",
-          "minimum": 1
+          "type": ["string", "null"],
+          "maxLength": 1000
         }
-      },
-      "additionalProperties": true
-    },
-    "document": {
-      "type": "object",
-      "required": [
-        "id"
-      ],
-      "properties": {
-        "id": {
-          "type": "string",
-          "minLength": 1
-        },
-        "documentId": {
-          "type": "string"
-        },
-        "title": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
-        },
-        "description": {
-          "type": "string"
-        },
-        "category": {
-          "type": "string"
-        },
-        "ownerId": {
-          "type": "string"
-        },
-        "userId": {
-          "type": "string"
-        },
-        "applicationId": {
-          "type": "string"
-        },
-        "fileName": {
-          "type": "string"
-        },
-        "originalFileName": {
-          "type": "string"
-        },
-        "mimeType": {
-          "type": "string"
-        },
-        "extension": {
-          "type": "string"
-        },
-        "sizeBytes": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "checksum": {
-          "type": "string"
-        },
-        "storageKey": {
-          "type": "string"
-        },
-        "storagePath": {
-          "type": "string"
-        },
-        "status": {
-          "type": "string"
-        },
-        "visibility": {
-          "type": "string",
-          "enum": [
-            "private",
-            "restricted",
-            "public"
-          ]
-        },
-        "uploadedAt": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "format": "date-time"
-        },
-        "expiresAt": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "format": "date-time"
-        },
-        "metadata": {
-          "type": "object",
-          "additionalProperties": true
-        }
-      },
-      "additionalProperties": true
-    },
-    "stringList": {
-      "type": "array",
-      "items": {
-        "type": "string",
-        "minLength": 1
-      },
-      "uniqueItems": true
+      }
     }
   },
-  "additionalProperties": true
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "verified"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "verification_status": {
+            "const": "verified"
+          },
+          "security": {
+            "properties": {
+              "scan_status": {
+                "const": "scan_passed"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "quarantined"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "security": {
+            "properties": {
+              "scan_status": {
+                "const": "quarantined"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "classification": {
+            "properties": {
+              "sensitivity": {
+                "const": "highly_restricted"
+              }
+            },
+            "required": [
+              "sensitivity"
+            ]
+          }
+        },
+        "required": [
+          "classification"
+        ]
+      },
+      "then": {
+        "properties": {
+          "access_control": {
+            "required": [
+              "restricted_access",
+              "requires_mfa"
+            ],
+            "properties": {
+              "restricted_access": {
+                "const": true
+              },
+              "requires_mfa": {
+                "const": true
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "x-medorbits-policy": {
+    "policy_id": "MO-DOCUMENT-INDEX-SCHEMA-001",
+    "policy_version": "1.0.0",
+    "academic_year": "2026-2027",
+    "shared_schema": "common.schema.json",
+    "document_types_registry": "/data/reference/document-types.json",
+    "status_registry": "/data/reference/status-codes.json",
+    "verification_registry": "/data/sources/verification-status.json",
+    "provenance_registry": "/data/sources/data-provenance.json",
+    "enforcement": [
+      "Generate document IDs on the trusted server.",
+      "Validate file extensions, MIME types, and actual file signatures independently.",
+      "Perform malware scanning before allowing document access or review.",
+      "Reject path traversal, executable files, malformed files, and prohibited file types.",
+      "Keep uploaded files outside the public web root.",
+      "Use opaque storage references instead of exposing filesystem paths.",
+      "Calculate SHA-256 checksums on the server after upload.",
+      "Do not trust client-provided filenames, MIME types, checksums, or file sizes.",
+      "Apply role-based authorization and ownership checks on every document operation.",
+      "Use encryption at rest and in transit for protected documents.",
+      "Require MFA for highly restricted document access.",
+      "Keep access logs and document lifecycle events append-only.",
+      "Do not mark a document verified solely because its security scan passed.",
+      "Apply configurable retention policies and legal holds before deletion.",
+      "Do not expose Aadhaar, passport, financial, or medical document contents in public APIs.",
+      "Use short-lived signed download URLs when authorized external access is necessary.",
+      "Validate every status transition against the canonical status registry and backend workflow rules."
+    ],
+    "default_upload_policy": {
+      "maximum_file_size_bytes": 10485760,
+      "maximum_file_size_mb": 10,
+      "maximum_files_per_document": 5,
+      "accepted_extensions": [
+        ".pdf",
+        ".jpg",
+        ".jpeg",
+        ".png"
+      ],
+      "accepted_mime_types": [
+        "application/pdf",
+        "image/jpeg",
+        "image/png"
+      ],
+      "reject_encrypted_pdf": true,
+      "reject_executable_files": true,
+      "reject_polyglot_files": true,
+      "malware_scan_required": true,
+      "signature_validation_required": true,
+      "checksum_algorithm": "SHA-256",
+      "public_storage_allowed": false
+    },
+    "important_notes": [
+      "The 10 MiB limit is a configurable MedOrbits internal default, not a universal authority requirement.",
+      "Schema validation does not perform malware scanning or file signature inspection.",
+      "A valid checksum proves file consistency, not document authenticity.",
+      "Document verification must be performed by an authorized reviewer or authoritative verification process.",
+      "Retention periods must be determined by applicable law, institutional obligations, and approved MedOrbits policies."
+    ]
+  }
 }

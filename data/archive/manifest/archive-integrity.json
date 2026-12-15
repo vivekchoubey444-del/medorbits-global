@@ -1,0 +1,356 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "metadata": {
+    "application": "MedOrbits Global",
+    "dataset": "archive-integrity",
+    "version": "1.0.0",
+    "policy_id": "MO-ARCHIVE-INTEGRITY-001",
+    "classification": "Data Integrity and Security",
+    "status": "active",
+    "timezone": "Asia/Kolkata",
+    "maintained_by": "MedOrbits Global Engineering",
+    "last_updated": null
+  },
+  "settings": {
+    "enabled": true,
+    "strict_mode": true,
+    "verify_on_archive_creation": true,
+    "verify_on_archive_read": true,
+    "verify_before_restoration": true,
+    "verify_after_restoration": true,
+    "verify_during_ci": true,
+    "verify_manifest_consistency": true,
+    "verify_provenance_references": true,
+    "verify_source_references": true,
+    "preserve_original_files": true,
+    "allow_unverified_archives": false,
+    "allow_automatic_repair": false,
+    "allow_automatic_deletion": false
+  },
+  "integrity_algorithms": {
+    "primary": {
+      "name": "SHA-256",
+      "standard": "FIPS 180-4",
+      "enabled": true,
+      "output_encoding": "lowercase_hex",
+      "expected_length": 64
+    },
+    "secondary": {
+      "name": "SHA-512",
+      "enabled": false,
+      "output_encoding": "lowercase_hex",
+      "expected_length": 128
+    },
+    "manifest_signature": {
+      "enabled": false,
+      "algorithm": null,
+      "key_reference": null,
+      "notes": "Enable digital signatures only after implementing managed signing keys and signature verification."
+    }
+  },
+  "verification_stages": [
+    {
+      "id": "stage-01",
+      "name": "Archive Discovery",
+      "required": true,
+      "checks": [
+        "archive_file_exists",
+        "archive_path_is_within_archive_root",
+        "archive_file_is_regular_file",
+        "archive_extension_is_allowed"
+      ]
+    },
+    {
+      "id": "stage-02",
+      "name": "File Integrity",
+      "required": true,
+      "checks": [
+        "sha256_digest_matches",
+        "file_size_matches",
+        "file_readable",
+        "file_not_empty_when_required"
+      ]
+    },
+    {
+      "id": "stage-03",
+      "name": "Format Validation",
+      "required": true,
+      "checks": [
+        "json_syntax_valid",
+        "utf8_encoding_valid",
+        "expected_root_structure_present",
+        "required_fields_present",
+        "duplicate_identifiers_checked"
+      ]
+    },
+    {
+      "id": "stage-04",
+      "name": "Manifest Validation",
+      "required": true,
+      "checks": [
+        "archive_id_unique",
+        "archive_metadata_complete",
+        "academic_year_valid",
+        "dataset_category_valid",
+        "archive_status_valid",
+        "original_file_reference_valid"
+      ]
+    },
+    {
+      "id": "stage-05",
+      "name": "Governance Validation",
+      "required": true,
+      "checks": [
+        "source_ids_registered",
+        "provenance_ids_resolvable",
+        "verification_status_valid",
+        "approval_reference_valid_when_required",
+        "audit_event_reference_valid"
+      ]
+    },
+    {
+      "id": "stage-06",
+      "name": "Restoration Readiness",
+      "required": true,
+      "checks": [
+        "archive_not_quarantined",
+        "checksum_verified",
+        "source_revalidation_completed",
+        "academic_year_review_completed",
+        "restoration_authorization_present"
+      ]
+    }
+  ],
+  "file_validation": {
+    "archive_root": "/data/archive",
+    "allowed_extensions": [
+      ".json",
+      ".md",
+      ".csv",
+      ".yaml",
+      ".yml",
+      ".txt"
+    ],
+    "allowed_encodings": [
+      "UTF-8"
+    ],
+    "reject_symbolic_links": true,
+    "reject_path_traversal": true,
+    "reject_absolute_external_paths": true,
+    "reject_duplicate_archive_paths": true,
+    "reject_unregistered_files": true,
+    "reject_missing_files": true,
+    "reject_unexpected_file_type": true,
+    "max_file_size_bytes": 52428800,
+    "require_checksum": true,
+    "require_file_size": true
+  },
+  "checksum_policy": {
+    "algorithm": "SHA-256",
+    "calculate_before_archive_registration": true,
+    "calculate_after_archive_creation": true,
+    "compare_with_manifest": true,
+    "recalculate_before_restoration": true,
+    "recalculate_after_restoration": true,
+    "store_digest_in_archive_index": true,
+    "store_digest_in_integrity_report": true,
+    "reject_malformed_digest": true,
+    "reject_checksum_mismatch": true,
+    "never_replace_expected_digest_automatically": true,
+    "digest_scope": "exact archived file bytes"
+  },
+  "manifest_validation": {
+    "archive_index": "/data/archive/manifest/archive-index.json",
+    "required_archive_fields": [
+      "archive_id",
+      "dataset",
+      "academic_year",
+      "original_file",
+      "archive_file",
+      "archive_status",
+      "archive_reason",
+      "archived_at",
+      "archived_by",
+      "sha256"
+    ],
+    "validate_archive_id_uniqueness": true,
+    "validate_archive_file_uniqueness": true,
+    "validate_dataset_category": true,
+    "validate_academic_year": true,
+    "validate_timestamp_format": true,
+    "validate_checksum_format": true,
+    "validate_file_size": true,
+    "validate_provenance_references": true,
+    "validate_source_references": true
+  },
+  "cross_reference_validation": {
+    "source_registry": "/data/sources/source-registry.json",
+    "data_provenance": "/data/sources/data-provenance.json",
+    "verification_status": "/data/sources/verification-status.json",
+    "update_history": "/data/sources/update-history.json",
+    "required_checks": [
+      "source_identifier_exists",
+      "provenance_identifier_exists",
+      "verification_state_is_valid",
+      "archive_event_is_recorded",
+      "approval_reference_is_valid"
+    ],
+    "allow_missing_historical_sources": true,
+    "require_explanation_for_missing_historical_sources": true
+  },
+  "integrity_statuses": [
+    "pending",
+    "passed",
+    "failed",
+    "warning",
+    "quarantined",
+    "not_applicable"
+  ],
+  "failure_policy": {
+    "checksum_mismatch": {
+      "severity": "critical",
+      "action": "quarantine",
+      "block_restoration": true,
+      "require_manual_review": true
+    },
+    "missing_archive_file": {
+      "severity": "critical",
+      "action": "flag_and_block",
+      "block_restoration": true,
+      "require_manual_review": true
+    },
+    "invalid_json": {
+      "severity": "high",
+      "action": "quarantine",
+      "block_restoration": true,
+      "require_manual_review": true
+    },
+    "manifest_mismatch": {
+      "severity": "high",
+      "action": "flag_and_block",
+      "block_restoration": true,
+      "require_manual_review": true
+    },
+    "missing_provenance": {
+      "severity": "high",
+      "action": "flag_and_block",
+      "block_restoration": true,
+      "require_manual_review": true
+    },
+    "unexpected_archive_file": {
+      "severity": "medium",
+      "action": "flag_for_review",
+      "block_restoration": false,
+      "require_manual_review": true
+    },
+    "missing_optional_metadata": {
+      "severity": "low",
+      "action": "warning",
+      "block_restoration": false,
+      "require_manual_review": false
+    }
+  },
+  "quarantine_policy": {
+    "enabled": true,
+    "directory": "/data/archive/quarantine",
+    "automatic_quarantine_on_checksum_failure": true,
+    "automatic_quarantine_on_parse_failure": true,
+    "preserve_original_file": true,
+    "preserve_original_manifest_entry": true,
+    "require_quarantine_reason": true,
+    "require_integrity_report": true,
+    "require_authorized_release": true,
+    "never_restore_quarantined_file_without_approval": true
+  },
+  "restoration_integrity": {
+    "enabled": true,
+    "require_checksum_validation": true,
+    "require_manifest_validation": true,
+    "require_source_review": true,
+    "require_provenance_review": true,
+    "require_admin_approval": true,
+    "restore_as_new_version": true,
+    "prevent_direct_overwrite": true,
+    "generate_post_restore_checksum": true,
+    "record_restoration_event": true,
+    "preserve_original_archive": true
+  },
+  "execution_schedule": {
+    "on_archive_creation": true,
+    "on_archive_modification": true,
+    "on_restoration_request": true,
+    "on_restoration_completion": true,
+    "on_pull_request": true,
+    "on_production_release": true,
+    "periodic_scan": {
+      "enabled": true,
+      "frequency": "weekly",
+      "timezone": "Asia/Kolkata"
+    }
+  },
+  "reporting": {
+    "enabled": true,
+    "report_directory": "/data/archive/reports",
+    "report_format": "json",
+    "include_file_path": true,
+    "include_archive_id": true,
+    "include_expected_checksum": true,
+    "include_actual_checksum": true,
+    "include_file_size": true,
+    "include_validation_results": true,
+    "include_failure_details": true,
+    "include_execution_timestamp": true,
+    "include_execution_actor": true,
+    "include_commit_sha": true,
+    "include_workflow_run_id": true,
+    "reports": []
+  },
+  "audit": {
+    "enabled": true,
+    "append_only": true,
+    "record_successful_checks": true,
+    "record_failed_checks": true,
+    "record_quarantine_events": true,
+    "record_restoration_checks": true,
+    "record_manifest_changes": true,
+    "record_expected_checksum_changes": true,
+    "history_file": "/data/sources/update-history.json"
+  },
+  "security": {
+    "access_control": "role_based",
+    "prevent_unauthorized_manifest_changes": true,
+    "prevent_unapproved_checksum_replacement": true,
+    "prevent_unverified_restoration": true,
+    "never_store_credentials": true,
+    "never_store_access_tokens": true,
+    "never_store_private_keys": true,
+    "redact_sensitive_metadata": true,
+    "require_secure_backup": true,
+    "require_audit_logging": true
+  },
+  "statistics": {
+    "total_files_scanned": 0,
+    "passed": 0,
+    "failed": 0,
+    "warnings": 0,
+    "quarantined": 0,
+    "missing_files": 0,
+    "checksum_mismatches": 0,
+    "manifest_errors": 0,
+    "provenance_errors": 0,
+    "last_scan_at": null,
+    "last_successful_scan_at": null
+  },
+  "integrity_requirements": {
+    "unique_archive_ids": true,
+    "unique_archive_paths": true,
+    "valid_sha256_digests": true,
+    "valid_archive_timestamps": true,
+    "valid_academic_years": true,
+    "valid_source_references": true,
+    "valid_provenance_references": true,
+    "no_unapproved_archive_mutations": true,
+    "no_silent_checksum_replacement": true,
+    "no_unauthorized_restoration": true
+  }
+}

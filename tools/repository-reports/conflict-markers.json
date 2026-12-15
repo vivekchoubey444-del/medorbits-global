@@ -1,291 +1,200 @@
-
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "report": {
-    "name": "MedOrbits Conflict Markers Report",
-    "version": "1.0.0",
-    "project": "MedOrbits",
-    "generatedAt": null,
-    "generator": "tools/repository-reports",
-    "status": "baseline",
-    "description": "Repository-wide detection and tracking of unresolved Git merge-conflict markers and related conflict remnants."
+  "report_id": "MO-REPOSITORY-CONFLICT-MARKERS-001",
+  "report_version": "1.0.0",
+  "report_name": "MedOrbits Global Conflict Marker Detection Report",
+  "policy_id": "MO-REPOSITORY-CONFLICT-MARKERS-001",
+  "generated_at": null,
+  "last_checked": null,
+  "scan_status": "pending_discovery",
+  "repository": {
+    "name": "MedOrbits Global",
+    "root": ".",
+    "scanner": "repository-scanner",
+    "report_directory": "tools/repository-reports"
   },
   "summary": {
-    "filesScanned": 0,
-    "filesWithConflicts": 0,
-    "totalConflicts": 0,
-    "unresolvedConflicts": 0,
-    "resolvedConflicts": 0,
-    "ignoredConflicts": 0,
+    "files_scanned": 0,
+    "files_with_conflicts": 0,
+    "total_conflict_markers": 0,
+    "merge_conflicts": 0,
+    "diff_conflicts": 0,
+    "combined_diff_conflicts": 0,
+    "unclassified_conflicts": 0,
     "critical": 0,
     "high": 0,
     "medium": 0,
-    "low": 0
+    "low": 0,
+    "info": 0
   },
-  "scanConfiguration": {
-    "repositoryRoot": ".",
-    "recursive": true,
-    "includeHidden": true,
-    "followSymbolicLinks": false,
-    "scanTrackedFiles": true,
-    "scanUntrackedFiles": true,
-    "scanStagedFiles": true,
-    "scanUnstagedFiles": true,
-    "maximumFileSizeMB": 25,
-    "ignoreDirectories": [
+  "marker_definitions": {
+    "merge_conflict": {
+      "start": "<<<<<<<",
+      "separator": "=======",
+      "end": ">>>>>>>"
+    },
+    "diff_conflict": {
+      "start": "|||||||",
+      "separator": "=======",
+      "end": ">>>>>>>"
+    },
+    "combined_diff": {
+      "start": "<<<<<<<",
+      "base": "|||||||",
+      "separator": "=======",
+      "end": ">>>>>>>"
+    }
+  },
+  "supported_file_types": [
+    "javascript",
+    "typescript",
+    "jsx",
+    "tsx",
+    "python",
+    "json",
+    "jsonc",
+    "yaml",
+    "yml",
+    "toml",
+    "html",
+    "css",
+    "scss",
+    "markdown",
+    "xml",
+    "sql",
+    "shell",
+    "powershell",
+    "dockerfile",
+    "text",
+    "other"
+  ],
+  "severity_levels": [
+    "critical",
+    "high",
+    "medium",
+    "low",
+    "info"
+  ],
+  "status_values": [
+    "detected",
+    "confirmed",
+    "resolved",
+    "ignored",
+    "false_positive",
+    "unverified"
+  ],
+  "conflicts": [],
+  "scan_configuration": {
+    "scan_tracked_files": true,
+    "scan_untracked_files": true,
+    "scan_hidden_files": true,
+    "scan_binary_files": false,
+    "scan_generated_files": false,
+    "scan_vendor_files": false,
+    "detect_merge_conflicts": true,
+    "detect_diff_conflicts": true,
+    "detect_combined_diff_conflicts": true,
+    "detect_incomplete_conflict_blocks": true,
+    "validate_conflict_block_order": true,
+    "follow_symbolic_links": false,
+    "exclude_directories": [
       ".git",
       "node_modules",
-      ".venv",
-      "venv",
-      "__pycache__",
-      ".pytest_cache",
-      ".mypy_cache",
-      "coverage",
       "dist",
-      "build"
+      "build",
+      "coverage",
+      ".next",
+      ".cache",
+      "vendor",
+      ".medorbits-backups"
     ],
-    "ignoreFiles": [
-      "package-lock.json",
-      "pnpm-lock.yaml",
-      "yarn.lock",
-      "composer.lock"
+    "exclude_file_patterns": [
+      "*.min.js",
+      "*.min.css",
+      "*.map",
+      "*.lock",
+      "*.png",
+      "*.jpg",
+      "*.jpeg",
+      "*.gif",
+      "*.webp",
+      "*.ico",
+      "*.pdf",
+      "*.zip",
+      "*.gz"
     ],
-    "binaryFileDetection": true,
-    "detectNestedConflicts": true,
-    "detectDiff3Markers": true,
-    "detectCustomMarkers": false,
-    "detectIncompleteConflictBlocks": true
+    "maximum_file_size_bytes": 10485760,
+    "encoding": "utf-8",
+    "case_sensitive": true
   },
-  "markerDefinitions": {
-    "start": {
-      "marker": "<<<<<<<",
-      "description": "Begins a Git merge-conflict section."
-    },
-    "base": {
-      "marker": "|||||||",
-      "description": "Optional common-ancestor section used by diff3 conflict style."
-    },
-    "separator": {
-      "marker": "=======",
-      "description": "Separates conflicting changes."
-    },
-    "end": {
-      "marker": ">>>>>>>",
-      "description": "Ends a Git merge-conflict section."
-    }
+  "detection_rules": {
+    "require_start_marker": true,
+    "require_separator_marker": true,
+    "require_end_marker": true,
+    "detect_nested_conflict_blocks": true,
+    "detect_unclosed_conflict_blocks": true,
+    "detect_orphaned_separator_markers": true,
+    "detect_orphaned_end_markers": true,
+    "preserve_line_numbers": true,
+    "include_context": true,
+    "context_lines_before": 3,
+    "context_lines_after": 3,
+    "avoid_recording_secret_values": true,
+    "do_not_modify_source_files": true
   },
-  "conflictTypes": [
-    "standard",
-    "diff3",
-    "nested",
-    "incomplete",
-    "malformed",
-    "custom"
-  ],
-  "severityLevels": {
-    "critical": {
-      "priority": 1,
-      "description": "Conflict markers in production entry points, authentication, authorization, security, or database migration files."
-    },
-    "high": {
-      "priority": 2,
-      "description": "Conflict markers in active application code, API routes, controllers, services, and deployment configuration."
-    },
-    "medium": {
-      "priority": 3,
-      "description": "Conflict markers in tests, scripts, build configuration, and application documentation."
-    },
-    "low": {
-      "priority": 4,
-      "description": "Conflict markers in archived or explicitly excluded reference material."
-    }
-  },
-  "statusDefinitions": {
-    "open": "Conflict markers have been detected and require review.",
-    "resolved": "The conflict has been manually resolved and verified.",
-    "ignored": "The marker is intentional and has an approved explanation.",
-    "unverified": "The finding has not been reviewed.",
-    "false-positive": "The detected marker is legitimate file content rather than a merge conflict."
-  },
-  "conflicts": [],
-  "conflictSchema": {
-    "required": [
-      "conflictId",
-      "file",
-      "startLine",
-      "type",
+  "conflict_record_schema": {
+    "required_fields": [
+      "conflict_id",
+      "conflict_type",
+      "source_file",
+      "start_line",
+      "end_line",
       "severity",
-      "status"
+      "status",
+      "detected_by"
     ],
-    "properties": {
-      "conflictId": {
-        "type": "string",
-        "description": "Stable unique identifier for the conflict."
-      },
-      "file": {
-        "type": "string",
-        "description": "Repository-relative path of the affected file."
-      },
-      "startLine": {
-        "type": "integer",
-        "minimum": 1
-      },
-      "separatorLine": {
-        "type": [
-          "integer",
-          "null"
-        ]
-      },
-      "baseLine": {
-        "type": [
-          "integer",
-          "null"
-        ]
-      },
-      "endLine": {
-        "type": [
-          "integer",
-          "null"
-        ]
-      },
-      "type": {
-        "type": "string",
-        "enum": [
-          "standard",
-          "diff3",
-          "nested",
-          "incomplete",
-          "malformed",
-          "custom"
-        ]
-      },
-      "severity": {
-        "type": "string",
-        "enum": [
-          "critical",
-          "high",
-          "medium",
-          "low"
-        ]
-      },
-      "status": {
-        "type": "string",
-        "enum": [
-          "open",
-          "resolved",
-          "ignored",
-          "unverified",
-          "false-positive"
-        ]
-      },
-      "startMarker": {
-        "type": "string"
-      },
-      "separatorMarker": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "endMarker": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "oursPreview": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "theirsPreview": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "detectedAt": {
-        "type": [
-          "string",
-          "null"
-        ],
-        "format": "date-time"
-      },
-      "resolvedAt": {
-        "type": [
-          "string",
-          "null"
-        ],
-        "format": "date-time"
-      },
-      "detectedBy": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "resolution": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "notes": {
-        "type": "string"
-      }
+    "fields": {
+      "conflict_id": "Unique identifier, for example CM-0001",
+      "conflict_type": "merge_conflict, diff_conflict, combined_diff, incomplete_block, orphaned_marker, nested_conflict",
+      "source_file": "Repository-relative source file path",
+      "file_type": "Detected file type",
+      "start_line": "One-based starting line number",
+      "end_line": "One-based ending line number, or null if incomplete",
+      "start_marker": "Detected opening marker",
+      "separator_line": "One-based separator line number, if present",
+      "end_marker": "Detected closing marker, if present",
+      "severity": "critical, high, medium, low, or info",
+      "status": "Current finding status",
+      "detected_by": "Scanner identifier",
+      "first_detected": "ISO 8601 timestamp",
+      "last_checked": "ISO 8601 timestamp",
+      "context": "Sanitized surrounding source context",
+      "resolution": "Description of corrective action",
+      "resolved_at": "ISO 8601 timestamp or null",
+      "notes": "Additional scanner observations"
     }
   },
-  "scanner": {
-    "enabled": true,
-    "mode": "read-only",
-    "scanBinaryFiles": false,
-    "scanGitMetadata": false,
-    "scanGeneratedFiles": false,
-    "preserveExistingFindings": true,
-    "deduplicate": true,
-    "stableConflictIds": true,
-    "generateCsv": true,
-    "csvOutput": "tools/repository-reports/conflict-markers.csv",
-    "jsonOutput": "tools/repository-reports/conflict-markers.json",
-    "exitOnCritical": true,
-    "exitOnHigh": false
-  },
-  "repairPolicy": {
-    "automaticRepair": false,
-    "automaticDeletion": false,
-    "automaticOverwrite": false,
-    "automaticBranchSelection": false,
-    "automaticConflictResolution": false,
-    "requireHumanReview": true,
-    "requireGitDiffReview": true,
-    "requirePostRepairScan": true,
-    "preserveBothVersionsUntilReviewed": true,
-    "createBackupBeforeApprovedRepair": true
-  },
-  "gitIntegration": {
-    "detectMergeInProgress": true,
-    "detectRebaseInProgress": true,
-    "detectCherryPickInProgress": true,
-    "detectUnmergedIndexEntries": true,
-    "commands": {
-      "workingTreeStatus": "git status --short",
-      "unmergedFiles": "git diff --name-only --diff-filter=U",
-      "unmergedStagedFiles": "git diff --cached --name-only --diff-filter=U",
-      "conflictMarkerSearch": "git grep -n -E '^(<<<<<<< |[|]{7} |=======|>>>>>>> )' -- ."
-    }
+  "quality_gates": {
+    "fail_on_confirmed_merge_conflicts": true,
+    "fail_on_confirmed_diff_conflicts": true,
+    "fail_on_combined_diff_conflicts": true,
+    "fail_on_incomplete_conflict_blocks": true,
+    "fail_on_nested_conflicts": true,
+    "allow_ignored_findings": true,
+    "require_resolution_notes": true,
+    "require_rescan_after_resolution": true
   },
   "integrity": {
-    "verifiedAgainstRepository": false,
-    "lastScan": null,
-    "scannerVersion": null,
-    "filesScanned": 0,
-    "warnings": [
-      "This is an initial report configuration, not a verified conflict scan.",
-      "An empty conflicts array does not prove the repository is conflict-free.",
-      "Conflict markers may appear intentionally in documentation and test fixtures.",
-      "Git index conflicts and textual conflict markers are separate conditions.",
-      "Never automatically choose one side of a conflict without reviewing both versions."
-    ]
+    "checksum_algorithm": "SHA-256",
+    "checksum": null,
+    "checksum_status": "pending"
+  },
+  "metadata": {
+    "owner": "MedOrbits Global",
+    "maintainer": "Repository Engineering",
+    "classification": "internal",
+    "data_sensitivity": "repository-source-metadata",
+    "retention": "retain-latest-and-historical-scan-reports",
+    "description": "Machine-readable report of unresolved Git merge and diff conflict markers across the repository. Findings are populated only after an actual scan."
   }
 }

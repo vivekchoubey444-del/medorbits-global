@@ -1,624 +1,1130 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medorbits.in/schemas/global-directory.schema.json",
-  "title": "MedOrbits Global Directory",
-  "description": "Validation schema for the MedOrbits global directory containing institutions, courses, jobs, official resources and reference metadata.",
+  "title": "MedOrbits Global Directory Schema",
+  "description": "Canonical schema for the global geographic, educational, institutional, regulatory, and service directory.",
   "type": "object",
+  "additionalProperties": false,
   "required": [
-    "version",
-    "updatedAt",
-    "disclaimer",
-    "colleges",
-    "courses",
-    "jobs"
+    "id",
+    "directory_type",
+    "name",
+    "status",
+    "verification_status",
+    "source",
+    "created_at",
+    "updated_at"
   ],
   "properties": {
-    "$schema": {
-      "type": "string"
+    "id": {
+      "$ref": "common.schema.json#/$defs/identifier"
     },
-    "version": {
-      "type": "string",
-      "minLength": 1
+    "directory_code": {
+      "type": ["string", "null"],
+      "maxLength": 100
     },
-    "projectVersion": {
-      "type": "string"
-    },
-    "updatedAt": {
-      "type": "string",
-      "format": "date"
-    },
-    "dataStatus": {
+    "directory_type": {
       "type": "string",
       "enum": [
-        "verified",
-        "partially_verified",
-        "reference_dataset_verification_required",
-        "unverified",
-        "archived"
+        "country",
+        "region",
+        "state",
+        "province",
+        "territory",
+        "district",
+        "city",
+        "town",
+        "locality",
+        "educational_institution",
+        "medical_college",
+        "dental_college",
+        "ayush_college",
+        "nursing_college",
+        "pharmacy_college",
+        "paramedical_institution",
+        "university",
+        "regulatory_authority",
+        "accreditation_body",
+        "examination_authority",
+        "counselling_authority",
+        "admission_office",
+        "government_department",
+        "education_service",
+        "other"
       ]
     },
-    "disclaimer": {
-      "type": "string",
-      "minLength": 10
+    "name": {
+      "$ref": "common.schema.json#/$defs/name"
     },
-    "locales": {
+    "official_name": {
+      "type": ["string", "null"],
+      "maxLength": 300
+    },
+    "short_name": {
+      "$ref": "common.schema.json#/$defs/nullableString"
+    },
+    "slug": {
+      "$ref": "common.schema.json#/$defs/slug"
+    },
+    "description": {
+      "$ref": "common.schema.json#/$defs/description"
+    },
+    "parent": {
+      "$ref": "#/$defs/directoryReference"
+    },
+    "ancestors": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/directoryReference"
+      }
+    },
+    "children": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/directoryReference"
+      }
+    },
+    "geography": {
+      "$ref": "#/$defs/geography"
+    },
+    "country": {
+      "$ref": "#/$defs/countryReference"
+    },
+    "administrative": {
+      "$ref": "#/$defs/administrativeDetails"
+    },
+    "location": {
+      "$ref": "common.schema.json#/$defs/address"
+    },
+    "coordinates": {
+      "$ref": "common.schema.json#/$defs/geoCoordinates"
+    },
+    "contact": {
+      "$ref": "common.schema.json#/$defs/contact"
+    },
+    "website": {
+      "$ref": "common.schema.json#/$defs/httpsUrl"
+    },
+    "email": {
+      "$ref": "common.schema.json#/$defs/email"
+    },
+    "phone": {
+      "$ref": "common.schema.json#/$defs/phone"
+    },
+    "languages": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/languageReference"
+      }
+    },
+    "time_zone": {
+      "type": ["string", "null"],
+      "maxLength": 100
+    },
+    "currency": {
+      "$ref": "#/$defs/currencyReference"
+    },
+    "education": {
+      "$ref": "#/$defs/educationDirectory"
+    },
+    "institution": {
+      "$ref": "#/$defs/institutionDetails"
+    },
+    "authority": {
+      "$ref": "#/$defs/authorityDetails"
+    },
+    "admission": {
+      "$ref": "#/$defs/admissionDirectory"
+    },
+    "services": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/serviceReference"
+      }
+    },
+    "transport": {
+      "$ref": "#/$defs/transportDetails"
+    },
+    "media": {
+      "$ref": "#/$defs/media"
+    },
+    "external_identifiers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/externalIdentifier"
+      }
+    },
+    "translations": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/translatedContent"
+      }
+    },
+    "source": {
+      "$ref": "common.schema.json#/$defs/source"
+    },
+    "additional_sources": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/source"
+      }
+    },
+    "provenance": {
+      "$ref": "common.schema.json#/$defs/provenance"
+    },
+    "verification": {
+      "$ref": "common.schema.json#/$defs/verification"
+    },
+    "verification_status": {
+      "$ref": "common.schema.json#/$defs/verificationStatus"
+    },
+    "publication_status": {
+      "$ref": "common.schema.json#/$defs/publicationStatus"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "pending",
+        "under_review",
+        "active",
+        "inactive",
+        "verified",
+        "approved",
+        "suspended",
+        "closed",
+        "merged",
+        "renamed",
+        "superseded",
+        "rejected",
+        "archived",
+        "withdrawn"
+      ]
+    },
+    "effective_dates": {
+      "$ref": "#/$defs/effectiveDates"
+    },
+    "tags": {
       "type": "array",
       "uniqueItems": true,
       "items": {
         "type": "string",
-        "pattern": "^[a-z]{2}(-[A-Z]{2})?$"
+        "maxLength": 80
       }
     },
-    "settings": {
-      "$ref": "#/$defs/settings"
+    "featured": {
+      "type": "boolean",
+      "default": false
     },
-    "search": {
-      "type": "object",
-      "additionalProperties": true
+    "display_order": {
+      "type": "integer",
+      "minimum": 0
     },
-    "filters": {
-      "type": "object",
-      "additionalProperties": true
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/dateTime"
     },
-    "dataQuality": {
-      "type": "object",
-      "additionalProperties": true
+    "updated_at": {
+      "$ref": "common.schema.json#/$defs/dateTime"
     },
-    "display": {
-      "type": "object",
-      "additionalProperties": true
+    "created_by": {
+      "type": ["string", "null"],
+      "maxLength": 150
     },
-    "verificationStatuses": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/verificationStatus"
-      }
+    "updated_by": {
+      "type": ["string", "null"],
+      "maxLength": 150
     },
-    "institutionTypes": {
-      "type": "array",
-      "items": {
-        "type": "string",
-        "minLength": 1
-      },
-      "uniqueItems": true
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 1
     },
-    "colleges": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/institution"
-      }
+    "previous_record_id": {
+      "type": ["string", "null"],
+      "maxLength": 150
     },
-    "universities": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/institution"
-      }
+    "change_reason": {
+      "type": ["string", "null"],
+      "maxLength": 2000
     },
-    "courses": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/course"
-      }
-    },
-    "jobs": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/job"
-      }
-    },
-    "scholarships": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/referenceRecord"
-      }
-    },
-    "admissionExaminations": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/referenceRecord"
-      }
-    },
-    "careerPathways": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/referenceRecord"
-      }
-    },
-    "vacancies": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/vacancy"
-      }
-    },
-    "officialResources": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/officialResource"
-      }
-    },
-    "metadataFields": {
-      "type": "object",
-      "additionalProperties": true
-    },
-    "dataIntegrity": {
-      "type": "object",
-      "additionalProperties": true
-    },
-    "statistics": {
-      "type": "object",
-      "additionalProperties": {
-        "type": [
-          "integer",
-          "number",
-          "string",
-          "null"
-        ]
-      }
+    "metadata": {
+      "$ref": "common.schema.json#/$defs/metadata"
     }
   },
   "$defs": {
-    "verificationStatus": {
-      "type": "string",
-      "enum": [
-        "verified",
-        "partially_verified",
-        "unverified",
-        "verification_required",
-        "not_applicable",
-        "archived"
-      ]
-    },
-    "url": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "format": "uri"
-    },
-    "nullableString": {
-      "type": [
-        "string",
-        "null"
-      ]
-    },
-    "keywordList": {
-      "type": "array",
-      "items": {
-        "type": "string",
-        "minLength": 1
-      },
-      "uniqueItems": true
-    },
-    "institution": {
+    "directoryReference": {
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "id",
-        "name"
+        "name",
+        "directory_type"
       ],
       "properties": {
         "id": {
-          "type": "string",
-          "minLength": 1
-        },
-        "slug": {
-          "type": "string",
-          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          "$ref": "common.schema.json#/$defs/identifier"
         },
         "name": {
           "type": "string",
-          "minLength": 2
+          "minLength": 1,
+          "maxLength": 300
         },
-        "country": {
-          "$ref": "#/$defs/nullableString"
-        },
-        "state": {
-          "$ref": "#/$defs/nullableString"
-        },
-        "city": {
-          "$ref": "#/$defs/nullableString"
-        },
-        "location": {
-          "$ref": "#/$defs/nullableString"
-        },
-        "institutionType": {
-          "$ref": "#/$defs/nullableString"
-        },
-        "type": {
-          "$ref": "#/$defs/nullableString"
-        },
-        "specializations": {
-          "$ref": "#/$defs/keywordList"
-        },
-        "courses": {
-          "$ref": "#/$defs/keywordList"
-        },
-        "deliveryMode": {
-          "type": [
-            "string",
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          }
-        },
-        "officialWebsite": {
-          "$ref": "#/$defs/url"
-        },
-        "website": {
-          "$ref": "#/$defs/url"
-        },
-        "admissionUrl": {
-          "$ref": "#/$defs/url"
-        },
-        "accreditationAuthority": {
-          "type": [
-            "string",
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          }
-        },
-        "verificationStatus": {
-          "$ref": "#/$defs/verificationStatus"
-        },
-        "lastVerifiedAt": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "format": "date"
-        },
-        "keywords": {
-          "$ref": "#/$defs/keywordList"
-        },
-        "description": {
-          "$ref": "#/$defs/nullableString"
-        }
-      },
-      "additionalProperties": true
-    },
-    "course": {
-      "type": "object",
-      "required": [
-        "id",
-        "name"
-      ],
-      "properties": {
-        "id": {
+        "directory_type": {
           "type": "string",
-          "minLength": 1
-        },
-        "slug": {
-          "type": "string",
-          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
-        },
-        "name": {
-          "type": "string",
-          "minLength": 2
+          "maxLength": 80
         },
         "code": {
-          "$ref": "#/$defs/nullableString"
+          "type": ["string", "null"],
+          "maxLength": 100
         },
-        "category": {
-          "$ref": "#/$defs/nullableString"
-        },
-        "level": {
-          "$ref": "#/$defs/nullableString"
-        },
-        "duration": {
-          "$ref": "#/$defs/nullableString"
-        },
-        "description": {
-          "$ref": "#/$defs/nullableString"
-        },
-        "eligibility": {
-          "type": [
-            "string",
-            "array",
-            "object",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          },
-          "additionalProperties": true
-        },
-        "entranceExamination": {
-          "type": [
-            "string",
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          }
-        },
-        "regulatoryAuthority": {
-          "type": [
-            "string",
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          }
-        },
-        "officialWebsite": {
-          "$ref": "#/$defs/url"
-        },
-        "keywords": {
-          "$ref": "#/$defs/keywordList"
-        },
-        "verificationStatus": {
-          "$ref": "#/$defs/verificationStatus"
-        },
-        "lastVerifiedAt": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "format": "date"
+        "slug": {
+          "type": ["string", "null"],
+          "maxLength": 200
         }
-      },
-      "additionalProperties": true
+      }
     },
-    "job": {
-      "type": "object",
+    "countryReference": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
       "required": [
         "id",
-        "title"
+        "name"
       ],
       "properties": {
         "id": {
-          "type": "string",
-          "minLength": 1
-        },
-        "slug": {
-          "type": "string"
-        },
-        "title": {
-          "type": "string",
-          "minLength": 2
+          "$ref": "common.schema.json#/$defs/identifier"
         },
         "name": {
-          "type": "string"
-        },
-        "sector": {
-          "$ref": "#/$defs/nullableString"
-        },
-        "category": {
-          "$ref": "#/$defs/nullableString"
-        },
-        "description": {
-          "$ref": "#/$defs/nullableString"
-        },
-        "qualification": {
-          "type": [
-            "string",
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          }
-        },
-        "experience": {
-          "$ref": "#/$defs/nullableString"
-        },
-        "location": {
-          "$ref": "#/$defs/nullableString"
-        },
-        "employmentType": {
-          "$ref": "#/$defs/nullableString"
-        },
-        "vacancyStatus": {
           "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "iso_alpha2": {
+          "type": ["string", "null"],
+          "pattern": "^[A-Z]{2}$"
+        },
+        "iso_alpha3": {
+          "type": ["string", "null"],
+          "pattern": "^[A-Z]{3}$"
+        },
+        "iso_numeric": {
+          "type": ["string", "null"],
+          "pattern": "^[0-9]{3}$"
+        }
+      }
+    },
+    "geography": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "continent": {
+          "type": ["string", "null"],
           "enum": [
-            "open",
-            "closed",
-            "not_listed",
-            "unknown",
-            "archived"
+            "Africa",
+            "Antarctica",
+            "Asia",
+            "Europe",
+            "North America",
+            "South America",
+            "Oceania",
+            null
           ]
         },
-        "applicationUrl": {
-          "$ref": "#/$defs/url"
+        "region": {
+          "type": ["string", "null"],
+          "maxLength": 150
         },
-        "source": {
-          "$ref": "#/$defs/url"
+        "subregion": {
+          "type": ["string", "null"],
+          "maxLength": 150
         },
-        "keywords": {
-          "$ref": "#/$defs/keywordList"
+        "latitude": {
+          "type": ["number", "null"],
+          "minimum": -90,
+          "maximum": 90
         },
-        "verificationStatus": {
-          "$ref": "#/$defs/verificationStatus"
+        "longitude": {
+          "type": ["number", "null"],
+          "minimum": -180,
+          "maximum": 180
         },
-        "lastVerifiedAt": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "format": "date"
+        "area_sq_km": {
+          "type": ["number", "null"],
+          "exclusiveMinimum": 0
+        },
+        "population": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "population_year": {
+          "type": ["integer", "null"],
+          "minimum": 1900,
+          "maximum": 2200
+        },
+        "bordering_directory_ids": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "common.schema.json#/$defs/identifier"
+          }
         }
-      },
-      "additionalProperties": true
+      }
     },
-    "officialResource": {
+    "administrativeDetails": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "administrative_code": {
+          "type": ["string", "null"],
+          "maxLength": 100
+        },
+        "administrative_level": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "maximum": 20
+        },
+        "capital": {
+          "type": ["string", "null"],
+          "maxLength": 200
+        },
+        "capital_directory_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "government_type": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "administrative_authority": {
+          "type": ["string", "null"],
+          "maxLength": 250
+        },
+        "official_portal": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        }
+      }
+    },
+    "languageReference": {
       "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "name"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "native_name": {
+          "type": ["string", "null"],
+          "maxLength": 100
+        },
+        "official": {
+          "type": ["boolean", "null"]
+        },
+        "primary": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "currencyReference": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "name"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "symbol": {
+          "type": ["string", "null"],
+          "maxLength": 10
+        },
+        "minor_unit": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "maximum": 6
+        }
+      }
+    },
+    "educationDirectory": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "education_system": {
+          "type": ["string", "null"],
+          "maxLength": 250
+        },
+        "academic_year_format": {
+          "type": ["string", "null"],
+          "maxLength": 100
+        },
+        "academic_calendar": {
+          "type": ["string", "null"],
+          "enum": [
+            "annual",
+            "semester",
+            "trimester",
+            "quarter",
+            "rolling",
+            "other",
+            null
+          ]
+        },
+        "education_levels": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "early_childhood",
+              "primary",
+              "secondary",
+              "higher_secondary",
+              "vocational",
+              "diploma",
+              "undergraduate",
+              "postgraduate",
+              "doctoral",
+              "professional",
+              "other"
+            ]
+          }
+        },
+        "education_languages": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "education_portal": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        },
+        "recognition_framework": {
+          "type": ["string", "null"],
+          "maxLength": 250
+        },
+        "medical_education_available": {
+          "type": ["boolean", "null"]
+        },
+        "medical_education_regulator_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "uniqueItems": true
+        },
+        "medical_entrance_examinations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/examinationReference"
+          }
+        }
+      }
+    },
+    "institutionDetails": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "institution_type": {
+          "type": ["string", "null"],
+          "enum": [
+            "medical_college",
+            "dental_college",
+            "ayush_college",
+            "nursing_college",
+            "pharmacy_college",
+            "paramedical_college",
+            "university",
+            "deemed_university",
+            "hospital",
+            "training_institute",
+            "other",
+            null
+          ]
+        },
+        "ownership": {
+          "type": ["string", "null"],
+          "enum": [
+            "government",
+            "central_government",
+            "state_government",
+            "private",
+            "deemed",
+            "trust",
+            "society",
+            "minority",
+            "autonomous",
+            "other",
+            null
+          ]
+        },
+        "recognition_status": {
+          "type": ["string", "null"],
+          "enum": [
+            "recognized",
+            "provisional",
+            "pending",
+            "under_review",
+            "not_recognized",
+            "withdrawn",
+            "unknown",
+            null
+          ]
+        },
+        "recognition_authority_ids": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "maxLength": 150
+          }
+        },
+        "affiliated_university_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "courses_offered": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "official_admission_portal": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        }
+      }
+    },
+    "authorityDetails": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "authority_type": {
+          "type": ["string", "null"],
+          "enum": [
+            "regulatory",
+            "accreditation",
+            "examination",
+            "counselling",
+            "government",
+            "licensing",
+            "other",
+            null
+          ]
+        },
+        "jurisdiction": {
+          "type": ["string", "null"],
+          "maxLength": 250
+        },
+        "parent_authority_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "official_portal": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        },
+        "authority_status": {
+          "type": ["string", "null"],
+          "enum": [
+            "active",
+            "inactive",
+            "under_review",
+            "superseded",
+            "unknown",
+            null
+          ]
+        },
+        "responsibilities": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      }
+    },
+    "admissionDirectory": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "admission_system": {
+          "type": ["string", "null"],
+          "maxLength": 200
+        },
+        "admission_portal": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        },
+        "counselling_portal": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        },
+        "admission_authority_ids": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "maxLength": 150
+          }
+        },
+        "entrance_examinations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/examinationReference"
+          }
+        },
+        "admission_modes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "national_counselling",
+              "state_counselling",
+              "institutional_counselling",
+              "centralized_admission",
+              "merit_based",
+              "entrance_examination",
+              "direct_admission",
+              "other"
+            ]
+          }
+        },
+        "academic_year": {
+          "$ref": "common.schema.json#/$defs/academicYear"
+        }
+      }
+    },
+    "examinationReference": {
+      "type": "object",
+      "additionalProperties": false,
       "required": [
         "name"
       ],
       "properties": {
         "id": {
-          "type": "string"
+          "type": ["string", "null"],
+          "maxLength": 150
         },
         "name": {
           "type": "string",
-          "minLength": 2
+          "minLength": 1,
+          "maxLength": 200
         },
-        "authority": {
-          "type": "string"
+        "code": {
+          "type": ["string", "null"],
+          "maxLength": 80
         },
-        "category": {
-          "type": "string"
+        "authority_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
         },
-        "country": {
-          "type": "string"
-        },
-        "website": {
-          "$ref": "#/$defs/url"
-        },
-        "url": {
-          "$ref": "#/$defs/url"
-        },
-        "description": {
-          "type": "string"
-        },
-        "verificationStatus": {
-          "$ref": "#/$defs/verificationStatus"
-        },
-        "lastVerifiedAt": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "format": "date"
+        "official_url": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
         }
-      },
-      "additionalProperties": true
+      }
     },
-    "referenceRecord": {
+    "serviceReference": {
       "type": "object",
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
-        },
-        "title": {
-          "type": "string"
-        },
-        "slug": {
-          "type": "string"
-        },
-        "description": {
-          "type": "string"
-        },
-        "category": {
-          "type": "string"
-        },
-        "source": {
-          "$ref": "#/$defs/url"
-        },
-        "officialWebsite": {
-          "$ref": "#/$defs/url"
-        },
-        "verificationStatus": {
-          "$ref": "#/$defs/verificationStatus"
-        },
-        "lastVerifiedAt": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "format": "date"
-        }
-      },
-      "additionalProperties": true
-    },
-    "vacancy": {
-      "type": "object",
+      "additionalProperties": false,
       "required": [
-        "id",
-        "title"
+        "service_type",
+        "name"
       ],
       "properties": {
         "id": {
-          "type": "string"
+          "type": ["string", "null"],
+          "maxLength": 150
         },
-        "title": {
-          "type": "string"
-        },
-        "employer": {
-          "type": "string"
-        },
-        "location": {
-          "type": "string"
-        },
-        "employmentType": {
-          "type": "string"
-        },
-        "status": {
+        "service_type": {
           "type": "string",
           "enum": [
-            "open",
-            "closed",
-            "not_listed",
-            "unknown",
-            "archived"
+            "admission_guidance",
+            "career_guidance",
+            "recruitment",
+            "student_support",
+            "visa_assistance",
+            "accommodation",
+            "transport",
+            "healthcare",
+            "document_support",
+            "other"
           ]
         },
-        "applicationUrl": {
-          "$ref": "#/$defs/url"
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
         },
-        "source": {
-          "$ref": "#/$defs/url"
+        "provider_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
         },
-        "publishedAt": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "format": "date"
+        "official_url": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
         },
-        "closingAt": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "format": "date"
-        },
-        "verificationStatus": {
-          "$ref": "#/$defs/verificationStatus"
+        "availability_status": {
+          "type": "string",
+          "enum": [
+            "available",
+            "unavailable",
+            "limited",
+            "pending_verification",
+            "unknown"
+          ]
         }
-      },
-      "additionalProperties": true
+      }
     },
-    "settings": {
-      "type": "object",
+    "transportDetails": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
       "properties": {
-        "searchEnabled": {
-          "type": "boolean"
+        "airport_names": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 200
+          }
         },
-        "filterEnabled": {
-          "type": "boolean"
+        "railway_station_names": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 200
+          }
         },
-        "paginationEnabled": {
-          "type": "boolean"
+        "major_bus_stations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 200
+          }
         },
-        "defaultPageSize": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 200
+        "public_transport_available": {
+          "type": ["boolean", "null"]
         },
-        "maximumPageSize": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 500
-        },
-        "requireVerificationForPublication": {
-          "type": "boolean"
-        },
-        "showUnverifiedRecords": {
-          "type": "boolean"
+        "transport_information_url": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
         }
-      },
-      "additionalProperties": true
+      }
+    },
+    "media": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "logo_url": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        },
+        "banner_url": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        },
+        "image_urls": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/httpsUrl"
+          },
+          "uniqueItems": true
+        },
+        "flag_url": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        },
+        "media_alt_text": {
+          "type": ["string", "null"],
+          "maxLength": 500
+        }
+      }
+    },
+    "externalIdentifier": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "system",
+        "value"
+      ],
+      "properties": {
+        "system": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "identifier_type": {
+          "type": ["string", "null"],
+          "maxLength": 100
+        },
+        "source_reference": {
+          "type": ["string", "null"],
+          "maxLength": 250
+        }
+      }
+    },
+    "translatedContent": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": ["string", "null"],
+          "maxLength": 300
+        },
+        "official_name": {
+          "type": ["string", "null"],
+          "maxLength": 300
+        },
+        "short_name": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "description": {
+          "type": ["string", "null"],
+          "maxLength": 5000
+        },
+        "translation_status": {
+          "type": "string",
+          "enum": [
+            "machine_translated",
+            "human_reviewed",
+            "official",
+            "pending_review"
+          ]
+        }
+      }
+    },
+    "effectiveDates": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "valid_from": {
+          "$ref": "common.schema.json#/$defs/dateOrNull"
+        },
+        "valid_until": {
+          "$ref": "common.schema.json#/$defs/dateOrNull"
+        },
+        "last_verified_at": {
+          "$ref": "common.schema.json#/$defs/dateTimeOrNull"
+        },
+        "superseded_at": {
+          "$ref": "common.schema.json#/$defs/dateTimeOrNull"
+        }
+      }
     }
   },
-  "additionalProperties": true
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "publication_status": {
+            "const": "published"
+          }
+        },
+        "required": [
+          "publication_status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "verification_status": {
+            "const": "verified"
+          },
+          "source": {
+            "properties": {
+              "verification_status": {
+                "const": "verified"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "directory_type": {
+            "const": "country"
+          }
+        },
+        "required": [
+          "directory_type"
+        ]
+      },
+      "then": {
+        "required": [
+          "geography"
+        ],
+        "properties": {
+          "country": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "directory_type": {
+            "enum": [
+              "state",
+              "province",
+              "territory",
+              "district",
+              "city",
+              "town",
+              "locality"
+            ]
+          }
+        },
+        "required": [
+          "directory_type"
+        ]
+      },
+      "then": {
+        "required": [
+          "parent",
+          "country"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "directory_type": {
+            "enum": [
+              "educational_institution",
+              "medical_college",
+              "dental_college",
+              "ayush_college",
+              "nursing_college",
+              "pharmacy_college",
+              "paramedical_institution",
+              "university"
+            ]
+          }
+        },
+        "required": [
+          "directory_type"
+        ]
+      },
+      "then": {
+        "required": [
+          "institution",
+          "location"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "directory_type": {
+            "enum": [
+              "regulatory_authority",
+              "accreditation_body",
+              "examination_authority",
+              "counselling_authority",
+              "government_department"
+            ]
+          }
+        },
+        "required": [
+          "directory_type"
+        ]
+      },
+      "then": {
+        "required": [
+          "authority"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "active"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "verification_status": {
+            "enum": [
+              "verified",
+              "approved"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "x-medorbits-policy": {
+    "policy_id": "MO-GLOBAL-DIRECTORY-SCHEMA-001",
+    "policy_version": "1.0.0",
+    "schema_standard": "JSON Schema Draft 2020-12",
+    "shared_schema": "common.schema.json",
+    "related_schemas": [
+      "country.schema.json",
+      "college.schema.json",
+      "admission.schema.json",
+      "fee.schema.json"
+    ],
+    "reference_registries": [
+      "/data/reference/regulatory-authorities.json",
+      "/data/reference/accreditation-bodies.json",
+      "/data/reference/status-codes.json",
+      "/data/sources/source-registry.json",
+      "/data/sources/verification-status.json"
+    ],
+    "data_governance": {
+      "geographic_integrity": "Use authoritative geographic identifiers and maintain valid parent-child relationships.",
+      "country_identification": "Use ISO 3166 country codes and preserve numeric codes as strings.",
+      "language_identification": "Use BCP 47-compatible language tags.",
+      "currency_identification": "Use ISO 4217 currency codes; validate against an authoritative currency registry.",
+      "institution_recognition": "Keep institutional recognition, course approval, accreditation, and affiliation as separate concepts.",
+      "authority_classification": "Distinguish regulatory, accreditation, examination, and counselling authorities.",
+      "admission_information": "Verify admission portals, examinations, and admission authorities for the relevant academic year.",
+      "translations": "Preserve translation provenance and distinguish official translations from machine translations.",
+      "source_integrity": "Every published directory record must retain authoritative source evidence.",
+      "historical_integrity": "Do not overwrite renamed, merged, or superseded geographic and institutional records without preserving their history."
+    },
+    "validation_requirements": [
+      "Validate every record against this schema before persistence.",
+      "Enforce unique directory IDs and slugs at database level.",
+      "Verify parent references and prevent circular geographic hierarchies.",
+      "Verify that country and administrative references resolve to existing directory records.",
+      "Prevent duplicate external identifiers within the same identifier system.",
+      "Validate coordinates and geographic boundaries independently.",
+      "Validate ISO country codes, currency codes, and language tags against maintained reference datasets.",
+      "Validate regulatory authority IDs against the authority registry.",
+      "Verify institutional recognition independently of directory publication status.",
+      "Do not infer an institution's approval from its presence in the directory.",
+      "Do not infer service availability from a provider listing.",
+      "Restrict publication of unverified official portals and contact details.",
+      "Record every material directory update in the append-only update history."
+    ]
+  }
 }

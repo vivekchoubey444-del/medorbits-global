@@ -1,0 +1,476 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "metadata": {
+    "application": "MedOrbits Global",
+    "dataset": "verification-status",
+    "version": "1.0.0",
+    "policy_id": "MO-DATA-VERIFICATION-001",
+    "classification": "Data Quality and Governance",
+    "status": "active",
+    "timezone": "Asia/Kolkata",
+    "timestamp_format": "ISO-8601",
+    "last_updated": null,
+    "maintained_by": "MedOrbits Global Data Governance"
+  },
+  "settings": {
+    "enabled": true,
+    "require_source_verification": true,
+    "require_claim_level_verification": true,
+    "require_academic_year_validation": true,
+    "require_official_source_for_critical_data": true,
+    "require_reviewer_approval": true,
+    "allow_automatic_verification": false,
+    "allow_automatic_publication": false,
+    "allow_unverified_publication": false,
+    "preserve_verification_history": true,
+    "reverify_after_source_changes": true,
+    "reverify_after_data_changes": true,
+    "block_expired_verification": true
+  },
+  "verification_statuses": [
+    {
+      "id": "not_verified",
+      "name": "Not Verified",
+      "description": "No verification activity has been completed.",
+      "publication_allowed": false,
+      "requires_action": true,
+      "terminal": false
+    },
+    {
+      "id": "pending",
+      "name": "Pending Verification",
+      "description": "A record is awaiting verification.",
+      "publication_allowed": false,
+      "requires_action": true,
+      "terminal": false
+    },
+    {
+      "id": "under_review",
+      "name": "Under Review",
+      "description": "A reviewer is examining the source and data.",
+      "publication_allowed": false,
+      "requires_action": true,
+      "terminal": false
+    },
+    {
+      "id": "partially_verified",
+      "name": "Partially Verified",
+      "description": "Some claims are supported, but the complete record is not verified.",
+      "publication_allowed": false,
+      "requires_action": true,
+      "terminal": false
+    },
+    {
+      "id": "verified",
+      "name": "Verified",
+      "description": "All required claims have passed source and data validation.",
+      "publication_allowed": true,
+      "requires_action": false,
+      "terminal": false
+    },
+    {
+      "id": "approved",
+      "name": "Approved",
+      "description": "A verified record has received the required publication approval.",
+      "publication_allowed": true,
+      "requires_action": false,
+      "terminal": false
+    },
+    {
+      "id": "rejected",
+      "name": "Rejected",
+      "description": "The submitted information failed verification.",
+      "publication_allowed": false,
+      "requires_action": true,
+      "terminal": true
+    },
+    {
+      "id": "conflicting",
+      "name": "Conflicting Information",
+      "description": "Authoritative sources contain inconsistent information.",
+      "publication_allowed": false,
+      "requires_action": true,
+      "terminal": false
+    },
+    {
+      "id": "expired",
+      "name": "Verification Expired",
+      "description": "The verification validity period has elapsed.",
+      "publication_allowed": false,
+      "requires_action": true,
+      "terminal": false
+    },
+    {
+      "id": "superseded",
+      "name": "Superseded",
+      "description": "A newer official record replaces this information.",
+      "publication_allowed": false,
+      "requires_action": false,
+      "terminal": true
+    },
+    {
+      "id": "withdrawn",
+      "name": "Withdrawn",
+      "description": "The source or record has been officially withdrawn.",
+      "publication_allowed": false,
+      "requires_action": true,
+      "terminal": true
+    }
+  ],
+  "publication_statuses": [
+    "draft",
+    "pending_approval",
+    "approved",
+    "published",
+    "unpublished",
+    "archived"
+  ],
+  "verification_levels": {
+    "level_1": {
+      "name": "Source Validation",
+      "checks": [
+        "source_registered",
+        "source_url_accessible",
+        "official_identity_confirmed",
+        "source_relevance_confirmed"
+      ]
+    },
+    "level_2": {
+      "name": "Claim Validation",
+      "checks": [
+        "claim_supported_by_source",
+        "document_reference_available",
+        "academic_year_matches",
+        "publication_date_checked"
+      ]
+    },
+    "level_3": {
+      "name": "Data Validation",
+      "checks": [
+        "required_fields_present",
+        "data_types_valid",
+        "date_formats_valid",
+        "duplicate_records_checked",
+        "internal_consistency_checked"
+      ]
+    },
+    "level_4": {
+      "name": "Domain Review",
+      "checks": [
+        "regulatory_accuracy_reviewed",
+        "admission_rule_reviewed",
+        "fee_accuracy_reviewed",
+        "institutional_information_reviewed"
+      ]
+    },
+    "level_5": {
+      "name": "Publication Approval",
+      "checks": [
+        "verification_completed",
+        "reviewer_approval_recorded",
+        "publication_authorization_recorded"
+      ]
+    }
+  },
+  "verification_rules": {
+    "critical_data": {
+      "description": "Admission deadlines, seat matrices, fees, eligibility, recognition and counselling rules.",
+      "required_trust_level": "A",
+      "require_official_document": true,
+      "require_claim_level_evidence": true,
+      "require_manual_review": true,
+      "require_admin_approval": true,
+      "publication_allowed_before_approval": false
+    },
+    "institutional_data": {
+      "description": "College details, university affiliation, courses and institutional facilities.",
+      "required_trust_level": "B",
+      "require_official_document": true,
+      "require_claim_level_evidence": true,
+      "require_manual_review": true,
+      "require_admin_approval": true,
+      "publication_allowed_before_approval": false
+    },
+    "general_educational_data": {
+      "description": "General course descriptions and educational guidance.",
+      "required_trust_level": "B",
+      "require_official_source": true,
+      "require_claim_level_evidence": true,
+      "require_manual_review": true,
+      "require_admin_approval": false,
+      "publication_allowed_before_approval": false
+    },
+    "secondary_information": {
+      "description": "Supporting information from non-primary publications.",
+      "required_trust_level": "C",
+      "require_official_source": false,
+      "require_claim_level_evidence": true,
+      "require_manual_review": true,
+      "require_admin_approval": true,
+      "publication_allowed_before_approval": false
+    }
+  },
+  "domain_policies": [
+    {
+      "domain": "admissions",
+      "target": "/data/admissions/current.json",
+      "critical": true,
+      "required_checks": [
+        "official_notification",
+        "academic_year",
+        "application_dates",
+        "eligibility",
+        "counselling_authority",
+        "source_reference"
+      ],
+      "reverification_trigger": [
+        "official_notification_updated",
+        "counselling_schedule_changed",
+        "admission_deadline_changed"
+      ]
+    },
+    {
+      "domain": "education",
+      "target": "/data/education/current.json",
+      "critical": true,
+      "required_checks": [
+        "course_name",
+        "qualification_level",
+        "course_duration",
+        "eligibility",
+        "regulatory_authority",
+        "recognition_source"
+      ],
+      "reverification_trigger": [
+        "regulation_updated",
+        "course_duration_changed",
+        "eligibility_changed",
+        "recognition_status_changed"
+      ]
+    },
+    {
+      "domain": "fees",
+      "target": "/data/fees/current.json",
+      "critical": true,
+      "required_checks": [
+        "institution_identity",
+        "course_identity",
+        "academic_year",
+        "fee_amount",
+        "payment_frequency",
+        "refund_conditions",
+        "official_fee_document"
+      ],
+      "reverification_trigger": [
+        "fee_notification_updated",
+        "academic_year_changed",
+        "institution_fee_revised"
+      ]
+    },
+    {
+      "domain": "colleges",
+      "target": "/data/colleges.json",
+      "critical": true,
+      "required_checks": [
+        "institution_identity",
+        "official_address",
+        "course_availability",
+        "recognition_status",
+        "official_source"
+      ],
+      "reverification_trigger": [
+        "institution_status_changed",
+        "course_permission_changed",
+        "recognition_updated"
+      ]
+    },
+    {
+      "domain": "universities",
+      "target": "/data/universities.json",
+      "critical": true,
+      "required_checks": [
+        "university_identity",
+        "official_website",
+        "recognition_status",
+        "affiliation_information",
+        "official_source"
+      ],
+      "reverification_trigger": [
+        "recognition_updated",
+        "affiliation_changed",
+        "official_notification_updated"
+      ]
+    },
+    {
+      "domain": "sources",
+      "target": "/data/sources/source-registry.json",
+      "critical": true,
+      "required_checks": [
+        "source_identity",
+        "official_domain",
+        "source_category",
+        "trust_level",
+        "source_accessibility"
+      ],
+      "reverification_trigger": [
+        "source_url_changed",
+        "source_domain_changed",
+        "source_status_changed"
+      ]
+    }
+  ],
+  "verification_validity": {
+    "enabled": true,
+    "expiry_based_on_domain": true,
+    "periods_days": {
+      "admissions": 7,
+      "counselling": 3,
+      "fees": 30,
+      "education": 90,
+      "colleges": 90,
+      "universities": 90,
+      "sources": 90,
+      "scholarships": 7,
+      "general": 180
+    },
+    "critical_event_override": true,
+    "immediate_expiry_on_source_withdrawal": true,
+    "immediate_expiry_on_material_conflict": true,
+    "expired_records_publication_allowed": false
+  },
+  "approval_workflow": {
+    "enabled": true,
+    "automatic_approval": false,
+    "steps": [
+      {
+        "sequence": 1,
+        "role": "data_collector",
+        "action": "submit_for_verification"
+      },
+      {
+        "sequence": 2,
+        "role": "data_reviewer",
+        "action": "verify_source_and_claims"
+      },
+      {
+        "sequence": 3,
+        "role": "domain_reviewer",
+        "action": "validate_domain_accuracy"
+      },
+      {
+        "sequence": 4,
+        "role": "administrator",
+        "action": "approve_critical_publication"
+      },
+      {
+        "sequence": 5,
+        "role": "system",
+        "action": "publish_approved_record"
+      }
+    ],
+    "separation_of_duties": {
+      "enabled": true,
+      "initiator_can_approve_own_critical_change": false
+    }
+  },
+  "conflict_resolution": {
+    "enabled": true,
+    "block_publication_during_conflict": true,
+    "prefer_current_official_notification": true,
+    "preserve_all_source_references": true,
+    "require_manual_resolution": true,
+    "require_resolution_reason": true,
+    "never_silently_overwrite_conflicting_values": true
+  },
+  "record_schema": {
+    "required_fields": [
+      "id",
+      "target_file",
+      "target_record_id",
+      "domain",
+      "verification_status",
+      "publication_status",
+      "source_ids",
+      "claim_references",
+      "last_verified"
+    ],
+    "fields": {
+      "id": "Unique verification record identifier.",
+      "target_file": "Repository-relative data file path.",
+      "target_record_id": "Identifier of the target data record.",
+      "domain": "Data domain being verified.",
+      "verification_status": "Current verification lifecycle state.",
+      "publication_status": "Current publication lifecycle state.",
+      "source_ids": "Registered source identifiers.",
+      "claim_references": "References to supporting provenance records.",
+      "last_verified": "ISO-8601 timestamp of the last successful verification.",
+      "expires_at": "ISO-8601 verification expiry timestamp.",
+      "verified_by": "Reviewer or service identifier.",
+      "approved_by": "Approving administrator identifier.",
+      "approval_reference": "Approval event identifier.",
+      "verification_notes": "Review notes without sensitive personal data."
+    }
+  },
+  "records": [],
+  "verification_queue": [],
+  "expired_records": [],
+  "conflicting_records": [],
+  "rejected_records": [],
+  "verification_history": [],
+  "statistics": {
+    "total_records": 0,
+    "not_verified": 0,
+    "pending": 0,
+    "under_review": 0,
+    "partially_verified": 0,
+    "verified": 0,
+    "approved": 0,
+    "rejected": 0,
+    "conflicting": 0,
+    "expired": 0,
+    "superseded": 0,
+    "withdrawn": 0,
+    "published": 0,
+    "unpublished": 0
+  },
+  "integrations": {
+    "provenance_registry": "/data/sources/data-provenance.json",
+    "source_registry": "/data/sources/source-registry.json",
+    "update_history": "/data/sources/update-history.json",
+    "supported_events": [
+      "source_registered",
+      "source_verified",
+      "source_rejected",
+      "data_updated",
+      "verification_expired",
+      "conflict_detected",
+      "publication_approved",
+      "publication_rejected",
+      "record_superseded"
+    ],
+    "require_audit_event": true
+  },
+  "security": {
+    "access_control": "role_based",
+    "prevent_public_modification": true,
+    "prevent_unauthorized_approval": true,
+    "prevent_unverified_publication": true,
+    "preserve_verification_history": true,
+    "redact_sensitive_information": true,
+    "never_store_credentials": true,
+    "never_store_access_tokens": true,
+    "require_audit_logging": true
+  },
+  "integrity": {
+    "unique_verification_ids": true,
+    "reject_unknown_statuses": true,
+    "reject_unknown_domains": true,
+    "reject_unknown_source_ids": true,
+    "require_provenance_reference": true,
+    "require_verification_timestamp": true,
+    "require_expiry_calculation": true,
+    "require_approval_for_critical_data": true,
+    "prevent_expired_data_publication": true,
+    "preserve_superseded_records": true
+  }
+}

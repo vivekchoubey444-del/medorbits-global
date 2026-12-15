@@ -1,0 +1,459 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "metadata": {
+    "application": "MedOrbits Global",
+    "dataset": "source-registry",
+    "version": "1.0.0",
+    "policy_id": "MO-SOURCE-REGISTRY-001",
+    "classification": "Data Governance",
+    "status": "active",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "maintained_by": "MedOrbits Global Data Governance"
+  },
+  "settings": {
+    "enabled": true,
+    "require_registered_sources": true,
+    "require_official_source_for_regulatory_claims": true,
+    "allow_secondary_sources": true,
+    "allow_user_submitted_sources": true,
+    "automatically_trust_new_sources": false,
+    "automatically_publish_source_data": false,
+    "require_source_review": true,
+    "require_source_url_validation": true,
+    "preserve_source_history": true,
+    "allow_unverified_source_publication": false
+  },
+  "source_categories": [
+    {
+      "id": "government",
+      "name": "Government Authority",
+      "description": "Central and state government departments and official portals."
+    },
+    {
+      "id": "regulatory",
+      "name": "Statutory Regulatory Authority",
+      "description": "Authorities responsible for regulating professional education and institutions."
+    },
+    {
+      "id": "examination",
+      "name": "Examination Authority",
+      "description": "Official examination bodies and examination portals."
+    },
+    {
+      "id": "counselling",
+      "name": "Counselling Authority",
+      "description": "Official national and state admission counselling authorities."
+    },
+    {
+      "id": "university",
+      "name": "University",
+      "description": "Recognised universities and official academic authorities."
+    },
+    {
+      "id": "institution",
+      "name": "Educational Institution",
+      "description": "Official college and institutional websites and publications."
+    },
+    {
+      "id": "scholarship",
+      "name": "Scholarship Authority",
+      "description": "Official scholarship and financial assistance authorities."
+    },
+    {
+      "id": "secondary",
+      "name": "Secondary Reference",
+      "description": "Supporting publications that are not primary official sources."
+    }
+  ],
+  "trust_levels": {
+    "A": {
+      "name": "Primary Official",
+      "description": "Government, statutory regulator, examination or counselling authority.",
+      "publication_eligible": true,
+      "manual_review_required": false
+    },
+    "B": {
+      "name": "Institutional Official",
+      "description": "Official university or educational institution publication.",
+      "publication_eligible": true,
+      "manual_review_required": true
+    },
+    "C": {
+      "name": "Secondary Reference",
+      "description": "Reputable supporting publication.",
+      "publication_eligible": false,
+      "manual_review_required": true
+    },
+    "D": {
+      "name": "Unverified",
+      "description": "Unconfirmed, user-submitted or incomplete source.",
+      "publication_eligible": false,
+      "manual_review_required": true
+    }
+  },
+  "source_statuses": [
+    "active",
+    "pending_review",
+    "under_review",
+    "restricted",
+    "inactive",
+    "suspended",
+    "archived"
+  ],
+  "registered_sources": [
+    {
+      "id": "SRC-GOV-001",
+      "name": "Ministry of Education",
+      "short_name": "MoE",
+      "category": "government",
+      "trust_level": "A",
+      "country": "IN",
+      "official_url": "https://www.education.gov.in/",
+      "domains": [
+        "education",
+        "scholarships"
+      ],
+      "status": "active",
+      "verification_status": "pending",
+      "last_verified": null,
+      "notes": "Central government education policies and official notifications."
+    },
+    {
+      "id": "SRC-NMC-001",
+      "name": "National Medical Commission",
+      "short_name": "NMC",
+      "category": "regulatory",
+      "trust_level": "A",
+      "country": "IN",
+      "official_url": "https://www.nmc.org.in/",
+      "domains": [
+        "medical-education",
+        "medical-colleges",
+        "medical-recognition",
+        "medical-regulations"
+      ],
+      "status": "active",
+      "verification_status": "pending",
+      "last_verified": null,
+      "notes": "Medical education regulations, recognised qualifications and institutional permissions."
+    },
+    {
+      "id": "SRC-NTA-001",
+      "name": "National Testing Agency",
+      "short_name": "NTA",
+      "category": "examination",
+      "trust_level": "A",
+      "country": "IN",
+      "official_url": "https://nta.ac.in/",
+      "domains": [
+        "entrance-examinations",
+        "examination-notifications",
+        "examination-results"
+      ],
+      "status": "active",
+      "verification_status": "pending",
+      "last_verified": null,
+      "notes": "Official examination notifications, information bulletins and results."
+    },
+    {
+      "id": "SRC-NEET-UG-001",
+      "name": "NEET UG Official Portal",
+      "short_name": "NEET UG",
+      "category": "examination",
+      "trust_level": "A",
+      "country": "IN",
+      "official_url": "https://neet.nta.nic.in/",
+      "domains": [
+        "neet-ug",
+        "medical-admissions",
+        "examination-information"
+      ],
+      "status": "active",
+      "verification_status": "pending",
+      "last_verified": null,
+      "notes": "NEET UG examination-specific notifications and information bulletins."
+    },
+    {
+      "id": "SRC-MCC-001",
+      "name": "Medical Counselling Committee",
+      "short_name": "MCC",
+      "category": "counselling",
+      "trust_level": "A",
+      "country": "IN",
+      "official_url": "https://mcc.nic.in/",
+      "domains": [
+        "all-india-counselling",
+        "medical-seat-matrix",
+        "allotment-results",
+        "counselling-fees"
+      ],
+      "status": "active",
+      "verification_status": "pending",
+      "last_verified": null,
+      "notes": "Official national medical counselling notices and allotment information."
+    },
+    {
+      "id": "SRC-WBMCC-001",
+      "name": "West Bengal Medical Counselling Committee",
+      "short_name": "WBMCC",
+      "category": "counselling",
+      "trust_level": "A",
+      "country": "IN",
+      "state": "West Bengal",
+      "official_url": "https://wbmcc.nic.in/",
+      "domains": [
+        "west-bengal-counselling",
+        "state-seat-matrix",
+        "medical-admissions",
+        "counselling-fees",
+        "allotment-results"
+      ],
+      "status": "active",
+      "verification_status": "pending",
+      "last_verified": null,
+      "notes": "West Bengal state counselling notices, seat matrices and admission procedures."
+    },
+    {
+      "id": "SRC-WBUHS-001",
+      "name": "West Bengal University of Health Sciences",
+      "short_name": "WBUHS",
+      "category": "university",
+      "trust_level": "B",
+      "country": "IN",
+      "state": "West Bengal",
+      "official_url": "https://wbuhs.ac.in/",
+      "domains": [
+        "university",
+        "affiliation",
+        "academic-calendar",
+        "examinations"
+      ],
+      "status": "active",
+      "verification_status": "pending",
+      "last_verified": null,
+      "notes": "University affiliation, academic and examination information."
+    },
+    {
+      "id": "SRC-NCISM-001",
+      "name": "National Commission for Indian System of Medicine",
+      "short_name": "NCISM",
+      "category": "regulatory",
+      "trust_level": "A",
+      "country": "IN",
+      "official_url": "https://ncismindia.org/",
+      "domains": [
+        "ayurveda",
+        "unani",
+        "siddha",
+        "ayush-education",
+        "institutional-permissions"
+      ],
+      "status": "active",
+      "verification_status": "pending",
+      "last_verified": null,
+      "notes": "Indian System of Medicine regulations and institutional permissions."
+    },
+    {
+      "id": "SRC-NCH-001",
+      "name": "National Commission for Homoeopathy",
+      "short_name": "NCH",
+      "category": "regulatory",
+      "trust_level": "A",
+      "country": "IN",
+      "official_url": "https://nch.org.in/",
+      "domains": [
+        "homoeopathy",
+        "homoeopathy-education",
+        "institutional-permissions"
+      ],
+      "status": "active",
+      "verification_status": "pending",
+      "last_verified": null,
+      "notes": "Homoeopathy education regulations and institutional permissions."
+    },
+    {
+      "id": "SRC-INC-001",
+      "name": "Indian Nursing Council",
+      "short_name": "INC",
+      "category": "regulatory",
+      "trust_level": "A",
+      "country": "IN",
+      "official_url": "https://indiannursingcouncil.org/",
+      "domains": [
+        "nursing",
+        "nursing-education",
+        "nursing-recognition"
+      ],
+      "status": "active",
+      "verification_status": "pending",
+      "last_verified": null,
+      "notes": "Nursing education regulations and institutional recognition."
+    },
+    {
+      "id": "SRC-PCI-001",
+      "name": "Pharmacy Council of India",
+      "short_name": "PCI",
+      "category": "regulatory",
+      "trust_level": "A",
+      "country": "IN",
+      "official_url": "https://pci.nic.in/",
+      "domains": [
+        "pharmacy",
+        "pharmacy-education",
+        "pharmacy-approvals"
+      ],
+      "status": "active",
+      "verification_status": "pending",
+      "last_verified": null,
+      "notes": "Pharmacy education regulations and approved institutions."
+    },
+    {
+      "id": "SRC-NBEMS-001",
+      "name": "National Board of Examinations in Medical Sciences",
+      "short_name": "NBEMS",
+      "category": "examination",
+      "trust_level": "A",
+      "country": "IN",
+      "official_url": "https://natboard.edu.in/",
+      "domains": [
+        "neet-pg",
+        "medical-postgraduate-examinations",
+        "examination-notifications"
+      ],
+      "status": "active",
+      "verification_status": "pending",
+      "last_verified": null,
+      "notes": "Official postgraduate medical examination information."
+    },
+    {
+      "id": "SRC-DCI-001",
+      "name": "Dental Council of India",
+      "short_name": "DCI",
+      "category": "regulatory",
+      "trust_level": "A",
+      "country": "IN",
+      "official_url": "https://dciindia.gov.in/",
+      "domains": [
+        "dental-education",
+        "dental-colleges",
+        "dental-regulations"
+      ],
+      "status": "pending_review",
+      "verification_status": "pending",
+      "last_verified": null,
+      "notes": "Confirm current regulatory authority and official source routing before relying on this legacy source entry."
+    }
+  ],
+  "source_relationships": {
+    "admissions": [
+      "SRC-NEET-UG-001",
+      "SRC-NTA-001",
+      "SRC-MCC-001",
+      "SRC-WBMCC-001"
+    ],
+    "education": [
+      "SRC-NMC-001",
+      "SRC-NCISM-001",
+      "SRC-NCH-001",
+      "SRC-INC-001",
+      "SRC-PCI-001",
+      "SRC-WBUHS-001"
+    ],
+    "fees": [
+      "SRC-MCC-001",
+      "SRC-WBMCC-001",
+      "SRC-WBUHS-001"
+    ],
+    "examinations": [
+      "SRC-NTA-001",
+      "SRC-NEET-UG-001",
+      "SRC-NBEMS-001"
+    ]
+  },
+  "registration_schema": {
+    "required_fields": [
+      "id",
+      "name",
+      "category",
+      "trust_level",
+      "country",
+      "official_url",
+      "status",
+      "verification_status"
+    ],
+    "optional_fields": [
+      "short_name",
+      "state",
+      "domains",
+      "last_verified",
+      "notes",
+      "contact_url"
+    ]
+  },
+  "verification_policy": {
+    "verify_domain_ownership": true,
+    "verify_https": true,
+    "verify_official_identity": true,
+    "verify_source_relevance": true,
+    "check_redirects": true,
+    "check_source_accessibility": true,
+    "check_document_publication_date": true,
+    "review_changed_source_urls": true,
+    "require_manual_review_for_new_sources": true,
+    "require_manual_review_for_secondary_sources": true,
+    "verification_frequency": {
+      "government": "quarterly",
+      "regulatory": "quarterly",
+      "examination": "monthly_during_admission_cycle",
+      "counselling": "weekly_during_admission_cycle",
+      "university": "quarterly",
+      "institution": "quarterly",
+      "secondary": "monthly"
+    }
+  },
+  "publication_policy": {
+    "require_registered_source": true,
+    "require_source_claim_linkage": true,
+    "require_academic_year_for_admission_data": true,
+    "require_verification_date_for_critical_data": true,
+    "require_admin_approval": true,
+    "block_suspended_sources": true,
+    "block_inactive_sources": true,
+    "block_unverified_sources": true,
+    "allow_secondary_sources_as_supporting_evidence_only": true,
+    "allow_secondary_sources_to_override_official_sources": false
+  },
+  "audit": {
+    "enabled": true,
+    "record_source_creation": true,
+    "record_source_updates": true,
+    "record_status_changes": true,
+    "record_verification_events": true,
+    "record_url_changes": true,
+    "preserve_previous_values": true,
+    "records": [],
+    "change_log": []
+  },
+  "statistics": {
+    "total_sources": 13,
+    "active_sources": 12,
+    "pending_review_sources": 1,
+    "verified_sources": 0,
+    "unverified_sources": 13,
+    "suspended_sources": 0,
+    "archived_sources": 0
+  },
+  "integrity": {
+    "unique_source_ids": true,
+    "reject_duplicate_urls": false,
+    "reject_unknown_categories": true,
+    "reject_unknown_trust_levels": true,
+    "reject_unknown_statuses": true,
+    "require_https_for_official_sources": true,
+    "require_source_history": true,
+    "prevent_automatic_trust_escalation": true,
+    "prevent_automatic_publication": true,
+    "preserve_superseded_source_records": true
+  }
+}

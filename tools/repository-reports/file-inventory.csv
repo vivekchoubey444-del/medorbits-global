@@ -1,4 +1,3 @@
-
 file_id,relative_path,file_name,directory,extension,file_type,size_bytes,size_kb,sha256,encoding,line_count,git_status,tracked,ignored,hidden,executable,empty_file,syntax_status,json_status,reference_status,duplicate_status,security_status,last_modified,last_scanned,detected_by,notes
 FILE-000001,,,,,,,,,,,,,,,,,,,,,,,,,
 FILE-000002,,,,,,,,,,,,,,,,,,,,,,,,,

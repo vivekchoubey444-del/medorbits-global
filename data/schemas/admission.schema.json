@@ -1,0 +1,1035 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/schemas/admission.schema.json",
+  "title": "MedOrbits Global Admission Record",
+  "description": "Validation schema for admission announcements, applications, counselling activities, seat allotments, and admission lifecycle records.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "title",
+    "course",
+    "academic_year",
+    "admission_mode",
+    "state",
+    "status",
+    "verification_status",
+    "source",
+    "created_at",
+    "updated_at"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 100,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+      "description": "Unique immutable admission record identifier."
+    },
+    "application_id": {
+      "type": ["string", "null"],
+      "maxLength": 100
+    },
+    "title": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 250
+    },
+    "slug": {
+      "type": ["string", "null"],
+      "maxLength": 250,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "description": {
+      "type": ["string", "null"],
+      "maxLength": 10000
+    },
+    "summary": {
+      "type": ["string", "null"],
+      "maxLength": 1000
+    },
+    "course": {
+      "type": "string",
+      "enum": [
+        "MBBS",
+        "BDS",
+        "BAMS",
+        "BHMS",
+        "BUMS",
+        "BSMS",
+        "BNYS",
+        "BPT",
+        "BSc Nursing",
+        "GNM",
+        "ANM",
+        "Paramedical",
+        "BPharm",
+        "PharmD",
+        "MD",
+        "MS",
+        "MDS",
+        "Other"
+      ]
+    },
+    "course_id": {
+      "type": ["string", "null"],
+      "maxLength": 100
+    },
+    "course_name": {
+      "type": ["string", "null"],
+      "maxLength": 250
+    },
+    "academic_year": {
+      "type": "string",
+      "pattern": "^20[0-9]{2}-20[0-9]{2}$",
+      "description": "Academic year in YYYY-YYYY format."
+    },
+    "admission_level": {
+      "type": "string",
+      "enum": [
+        "undergraduate",
+        "postgraduate",
+        "diploma",
+        "certificate",
+        "doctoral",
+        "fellowship",
+        "other"
+      ]
+    },
+    "admission_mode": {
+      "type": "string",
+      "enum": [
+        "NEET_UG",
+        "NEET_PG",
+        "NEET_MDS",
+        "state_counselling",
+        "all_india_counselling",
+        "institutional_counselling",
+        "merit_based",
+        "entrance_examination",
+        "direct_admission",
+        "management_quota",
+        "NRI_quota",
+        "other"
+      ]
+    },
+    "admission_authority": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "authority_type"
+      ],
+      "properties": {
+        "authority_id": {
+          "type": ["string", "null"],
+          "maxLength": 100
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 250
+        },
+        "authority_type": {
+          "type": "string",
+          "enum": [
+            "national_counselling",
+            "state_counselling",
+            "examination_authority",
+            "statutory_regulator",
+            "institution",
+            "government_department",
+            "other"
+          ]
+        },
+        "official_website": {
+          "type": ["string", "null"],
+          "format": "uri"
+        },
+        "notification_reference": {
+          "type": ["string", "null"],
+          "maxLength": 250
+        }
+      }
+    },
+    "state": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 100
+    },
+    "state_code": {
+      "type": ["string", "null"],
+      "maxLength": 10
+    },
+    "country": {
+      "type": "string",
+      "const": "India"
+    },
+    "institution": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "institution_id": {
+          "type": ["string", "null"],
+          "maxLength": 100
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 300
+        },
+        "institution_type": {
+          "type": ["string", "null"],
+          "enum": [
+            "government",
+            "private",
+            "deemed_university",
+            "central_university",
+            "state_university",
+            "autonomous",
+            "other",
+            null
+          ]
+        },
+        "city": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "district": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "state": {
+          "type": ["string", "null"],
+          "maxLength": 100
+        },
+        "official_website": {
+          "type": ["string", "null"],
+          "format": "uri"
+        }
+      }
+    },
+    "quota": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": [
+        "category"
+      ],
+      "properties": {
+        "category": {
+          "type": "string",
+          "enum": [
+            "AIQ",
+            "state_quota",
+            "management_quota",
+            "NRI_quota",
+            "institutional_quota",
+            "minority_quota",
+            "EWS",
+            "SC",
+            "ST",
+            "OBC",
+            "OBC_NCL",
+            "PwBD",
+            "open_category",
+            "institutional_nomination",
+            "other"
+          ]
+        },
+        "category_id": {
+          "type": ["string", "null"],
+          "maxLength": 100
+        },
+        "description": {
+          "type": ["string", "null"],
+          "maxLength": 1000
+        },
+        "legal_basis_reference": {
+          "type": ["string", "null"],
+          "maxLength": 500
+        },
+        "applicability_status": {
+          "type": "string",
+          "enum": [
+            "verified",
+            "pending_verification",
+            "under_review",
+            "not_applicable"
+          ],
+          "default": "pending_verification"
+        }
+      }
+    },
+    "eligibility": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "minimum_age": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "maximum_age": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "minimum_qualification": {
+          "type": ["string", "null"],
+          "maxLength": 250
+        },
+        "required_subjects": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "minimum_aggregate_percentage": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "entrance_exam": {
+          "type": ["string", "null"],
+          "maxLength": 100
+        },
+        "minimum_entrance_score": {
+          "type": ["number", "null"]
+        },
+        "domicile_required": {
+          "type": ["boolean", "null"]
+        },
+        "domicile_states": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "additional_requirements": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "eligibility_source_reference": {
+          "type": ["string", "null"],
+          "maxLength": 250
+        },
+        "verification_status": {
+          "type": "string",
+          "enum": [
+            "not_verified",
+            "pending_verification",
+            "under_verification",
+            "partially_verified",
+            "verified",
+            "conflicting",
+            "expired"
+          ],
+          "default": "pending_verification"
+        }
+      }
+    },
+    "dates": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "announcement_date": {
+          "$ref": "#/$defs/dateOrNull"
+        },
+        "registration_start": {
+          "$ref": "#/$defs/dateOrNull"
+        },
+        "registration_end": {
+          "$ref": "#/$defs/dateOrNull"
+        },
+        "application_deadline": {
+          "$ref": "#/$defs/dateOrNull"
+        },
+        "correction_window_start": {
+          "$ref": "#/$defs/dateOrNull"
+        },
+        "correction_window_end": {
+          "$ref": "#/$defs/dateOrNull"
+        },
+        "choice_filling_start": {
+          "$ref": "#/$defs/dateOrNull"
+        },
+        "choice_filling_end": {
+          "$ref": "#/$defs/dateOrNull"
+        },
+        "allotment_date": {
+          "$ref": "#/$defs/dateOrNull"
+        },
+        "reporting_start": {
+          "$ref": "#/$defs/dateOrNull"
+        },
+        "reporting_end": {
+          "$ref": "#/$defs/dateOrNull"
+        },
+        "admission_deadline": {
+          "$ref": "#/$defs/dateOrNull"
+        },
+        "last_updated": {
+          "$ref": "#/$defs/dateTimeOrNull"
+        },
+        "timezone": {
+          "type": "string",
+          "default": "Asia/Kolkata"
+        },
+        "date_status": {
+          "type": "string",
+          "enum": [
+            "officially_announced",
+            "tentative",
+            "pending_verification",
+            "not_announced",
+            "revised",
+            "cancelled"
+          ],
+          "default": "pending_verification"
+        }
+      }
+    },
+    "fees": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "currency": {
+          "type": "string",
+          "const": "INR"
+        },
+        "application_fee": {
+          "$ref": "#/$defs/nonNegativeAmountOrNull"
+        },
+        "registration_fee": {
+          "$ref": "#/$defs/nonNegativeAmountOrNull"
+        },
+        "counselling_fee": {
+          "$ref": "#/$defs/nonNegativeAmountOrNull"
+        },
+        "tuition_fee": {
+          "$ref": "#/$defs/nonNegativeAmountOrNull"
+        },
+        "admission_fee": {
+          "$ref": "#/$defs/nonNegativeAmountOrNull"
+        },
+        "security_deposit": {
+          "$ref": "#/$defs/nonNegativeAmountOrNull"
+        },
+        "hostel_fee": {
+          "$ref": "#/$defs/nonNegativeAmountOrNull"
+        },
+        "mess_fee": {
+          "$ref": "#/$defs/nonNegativeAmountOrNull"
+        },
+        "other_charges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "amount"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 150
+              },
+              "amount": {
+                "type": "number",
+                "minimum": 0
+              },
+              "frequency": {
+                "type": "string",
+                "enum": [
+                  "one_time",
+                  "per_semester",
+                  "per_year",
+                  "per_month",
+                  "per_course",
+                  "per_installment"
+                ]
+              },
+              "refundable": {
+                "type": ["boolean", "null"]
+              }
+            }
+          }
+        },
+        "fee_source_reference": {
+          "type": ["string", "null"],
+          "maxLength": 250
+        },
+        "verification_status": {
+          "type": "string",
+          "enum": [
+            "not_verified",
+            "pending_verification",
+            "under_verification",
+            "verified",
+            "conflicting",
+            "expired"
+          ],
+          "default": "pending_verification"
+        }
+      }
+    },
+    "seat_information": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "total_seats": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "available_seats": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "seat_category": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "seat_matrix_reference": {
+          "type": ["string", "null"],
+          "maxLength": 500
+        },
+        "seat_matrix_status": {
+          "type": "string",
+          "enum": [
+            "not_published",
+            "pending_verification",
+            "under_review",
+            "verified",
+            "superseded"
+          ],
+          "default": "not_published"
+        },
+        "last_verified_at": {
+          "$ref": "#/$defs/dateTimeOrNull"
+        }
+      }
+    },
+    "application": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "application_url": {
+          "type": ["string", "null"],
+          "format": "uri"
+        },
+        "official_notification_url": {
+          "type": ["string", "null"],
+          "format": "uri"
+        },
+        "application_method": {
+          "type": "string",
+          "enum": [
+            "online",
+            "offline",
+            "institutional",
+            "centralized_portal",
+            "other"
+          ]
+        },
+        "instructions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required_documents": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "maxLength": 150
+          }
+        },
+        "application_status": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "submitted",
+            "received",
+            "under_review",
+            "approved",
+            "rejected",
+            "withdrawn",
+            "completed"
+          ]
+        }
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "pending",
+        "admission_announced",
+        "registration_open",
+        "registration_closed",
+        "counselling_started",
+        "choice_filling",
+        "choice_filling_closed",
+        "seat_allotment",
+        "seat_allotted",
+        "no_seat_allotted",
+        "reporting_pending",
+        "reported",
+        "document_verification",
+        "fee_payment_pending",
+        "admission_confirmed",
+        "admission_rejected",
+        "allotment_cancelled",
+        "reporting_expired",
+        "upgraded",
+        "postponed",
+        "cancelled",
+        "under_verification",
+        "under_review",
+        "completed",
+        "expired",
+        "archived"
+      ],
+      "description": "Admission lifecycle status. Values must be registered in the canonical status-code registry."
+    },
+    "verification_status": {
+      "type": "string",
+      "enum": [
+        "not_verified",
+        "pending",
+        "pending_verification",
+        "under_review",
+        "under_verification",
+        "partially_verified",
+        "verified",
+        "approved",
+        "rejected",
+        "conflicting",
+        "expired",
+        "superseded",
+        "withdrawn"
+      ]
+    },
+    "publication_status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "publication_pending",
+        "publication_blocked",
+        "published",
+        "unpublished",
+        "rejected",
+        "archived"
+      ],
+      "default": "draft"
+    },
+    "source": {
+      "$ref": "#/$defs/source"
+    },
+    "additional_sources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/source"
+      }
+    },
+    "provenance": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "provenance_id": {
+          "type": ["string", "null"],
+          "maxLength": 100
+        },
+        "source_record_id": {
+          "type": ["string", "null"],
+          "maxLength": 100
+        },
+        "collection_method": {
+          "type": "string",
+          "enum": [
+            "official_api",
+            "official_website",
+            "official_notification",
+            "manual_review",
+            "institutional_submission",
+            "authorized_import",
+            "other"
+          ]
+        },
+        "collected_at": {
+          "$ref": "#/$defs/dateTimeOrNull"
+        },
+        "collected_by": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "evidence_references": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "content_hash": {
+          "type": ["string", "null"],
+          "pattern": "^[a-fA-F0-9]{64}$"
+        }
+      }
+    },
+    "verification": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "verification_id": {
+          "type": ["string", "null"],
+          "maxLength": 100
+        },
+        "verified_by": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "verified_at": {
+          "$ref": "#/$defs/dateTimeOrNull"
+        },
+        "verification_method": {
+          "type": "string",
+          "enum": [
+            "official_source_check",
+            "official_notification_check",
+            "institutional_confirmation",
+            "authorized_manual_review",
+            "automated_consistency_check",
+            "other"
+          ]
+        },
+        "verification_notes": {
+          "type": ["string", "null"],
+          "maxLength": 5000
+        },
+        "next_review_at": {
+          "$ref": "#/$defs/dateTimeOrNull"
+        },
+        "review_due": {
+          "type": ["boolean", "null"]
+        }
+      }
+    },
+    "publication": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "published_at": {
+          "$ref": "#/$defs/dateTimeOrNull"
+        },
+        "published_by": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "approved_by": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "approval_reference": {
+          "type": ["string", "null"],
+          "maxLength": 250
+        },
+        "visibility": {
+          "type": "string",
+          "enum": [
+            "public",
+            "private",
+            "internal",
+            "unlisted"
+          ],
+          "default": "private"
+        }
+      }
+    },
+    "tags": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "maxLength": 80
+      }
+    },
+    "featured": {
+      "type": "boolean",
+      "default": false
+    },
+    "priority": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "default": 0
+    },
+    "display_order": {
+      "type": ["integer", "null"],
+      "minimum": 0
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "created_by": {
+      "type": ["string", "null"],
+      "maxLength": 150
+    },
+    "updated_by": {
+      "type": ["string", "null"],
+      "maxLength": 150
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 1
+    },
+    "previous_record_id": {
+      "type": ["string", "null"],
+      "maxLength": 100
+    },
+    "change_reason": {
+      "type": ["string", "null"],
+      "maxLength": 2000
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Non-sensitive extension metadata. Do not store credentials, payment secrets, or unnecessary personal information.",
+      "additionalProperties": true
+    }
+  },
+  "$defs": {
+    "dateOrNull": {
+      "type": ["string", "null"],
+      "format": "date"
+    },
+    "dateTimeOrNull": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    },
+    "nonNegativeAmountOrNull": {
+      "type": ["number", "null"],
+      "minimum": 0
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "source_type",
+        "verification_status"
+      ],
+      "properties": {
+        "source_id": {
+          "type": ["string", "null"],
+          "maxLength": 100
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 250
+        },
+        "source_type": {
+          "type": "string",
+          "enum": [
+            "government",
+            "regulatory_authority",
+            "counselling_authority",
+            "examination_authority",
+            "institution",
+            "official_notification",
+            "official_portal",
+            "other"
+          ]
+        },
+        "url": {
+          "type": ["string", "null"],
+          "format": "uri"
+        },
+        "document_reference": {
+          "type": ["string", "null"],
+          "maxLength": 500
+        },
+        "publication_date": {
+          "type": ["string", "null"],
+          "format": "date"
+        },
+        "accessed_at": {
+          "$ref": "#/$defs/dateTimeOrNull"
+        },
+        "verification_status": {
+          "type": "string",
+          "enum": [
+            "not_verified",
+            "pending_verification",
+            "under_verification",
+            "partially_verified",
+            "verified",
+            "conflicting",
+            "expired",
+            "superseded"
+          ]
+        },
+        "trust_level": {
+          "type": ["string", "null"],
+          "enum": [
+            "A",
+            "B",
+            "C",
+            "D",
+            null
+          ]
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "publication_status": {
+            "const": "published"
+          }
+        },
+        "required": [
+          "publication_status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "verification_status": {
+            "const": "verified"
+          },
+          "publication": {
+            "type": "object",
+            "required": [
+              "published_at",
+              "published_by",
+              "approved_by"
+            ],
+            "properties": {
+              "published_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "published_by": {
+                "type": "string",
+                "minLength": 1
+              },
+              "approved_by": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "admission_confirmed"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "institution": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "seat_allotted"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "seat_information": {
+            "type": "object",
+            "required": [
+              "seat_matrix_reference"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "admission_mode": {
+            "enum": [
+              "NEET_UG",
+              "NEET_PG",
+              "NEET_MDS"
+            ]
+          }
+        },
+        "required": [
+          "admission_mode"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eligibility": {
+            "type": "object",
+            "required": [
+              "entrance_exam"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "x-medorbits-policy": {
+    "policy_id": "MO-ADMISSION-SCHEMA-001",
+    "policy_version": "1.0.0",
+    "academic_year": "2026-2027",
+    "status_registry": "/data/reference/status-codes.json",
+    "source_registry": "/data/sources/source-registry.json",
+    "provenance_registry": "/data/sources/data-provenance.json",
+    "verification_registry": "/data/sources/verification-status.json",
+    "admission_dataset": "/data/admissions/current.json",
+    "enforcement": [
+      "Validate every admission record before database insertion or update.",
+      "Verify status codes against the canonical status registry.",
+      "Enforce allowed status transitions in the backend.",
+      "Require authoritative evidence before marking admission information verified.",
+      "Require approval and verification before public publication.",
+      "Do not infer seat availability from historical seat matrices.",
+      "Do not publish unverified dates, fees, eligibility criteria, or quota claims.",
+      "Keep counselling fees separate from institutional tuition and other charges.",
+      "Preserve immutable audit history for every material admission update."
+    ]
+  }
+}

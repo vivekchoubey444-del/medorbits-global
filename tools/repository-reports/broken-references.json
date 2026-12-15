@@ -1,282 +1,253 @@
-
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "report": {
-    "name": "MedOrbits Broken References Report",
-    "version": "1.0.0",
-    "project": "MedOrbits",
-    "generatedAt": null,
-    "generator": "tools/repository-reports",
-    "status": "baseline",
-    "description": "Repository-wide inventory of unresolved file paths, imports, links, assets, API references, and configuration references."
+  "report_id": "MO-REPOSITORY-BROKEN-REFERENCES-001",
+  "report_version": "1.0.0",
+  "report_name": "MedOrbits Global Broken References Report",
+  "policy_id": "MO-REPOSITORY-REFERENCE-INTEGRITY-001",
+  "generated_at": null,
+  "last_checked": null,
+  "scan_status": "pending_discovery",
+  "repository": {
+    "name": "MedOrbits Global",
+    "root": ".",
+    "scanner": "repository-scanner",
+    "report_directory": "tools/repository-reports"
   },
   "summary": {
-    "totalReferences": 0,
-    "brokenReferences": 0,
-    "verifiedReferences": 0,
-    "unverifiedReferences": 0,
-    "ignoredReferences": 0,
+    "total_references": 0,
+    "verified_references": 0,
+    "broken_references": 0,
+    "unverified_references": 8,
+    "resolved_references": 0,
+    "ignored_references": 0,
     "critical": 0,
     "high": 0,
     "medium": 0,
-    "low": 0
+    "low": 0,
+    "info": 0
   },
-  "scanConfiguration": {
-    "repositoryRoot": ".",
-    "recursive": true,
-    "includeHidden": true,
-    "followSymbolicLinks": false,
-    "checkInternalFiles": true,
-    "checkExternalUrls": false,
-    "checkJavaScriptImports": true,
-    "checkPythonImports": true,
-    "checkHtmlLinks": true,
-    "checkCssReferences": true,
-    "checkJsonReferences": true,
-    "checkApiReferences": true,
-    "ignoreDirectories": [
+  "supported_reference_types": [
+    "html-link",
+    "asset-reference",
+    "javascript-import",
+    "css-import",
+    "api-reference",
+    "json-reference",
+    "python-import",
+    "configuration-reference"
+  ],
+  "status_values": [
+    "unverified",
+    "verified",
+    "broken",
+    "resolved",
+    "ignored",
+    "error"
+  ],
+  "severity_levels": [
+    "critical",
+    "high",
+    "medium",
+    "low",
+    "info"
+  ],
+  "references": [
+    {
+      "reference_id": "BR-0001",
+      "reference_type": "html-link",
+      "source_file": null,
+      "source_line": null,
+      "referenced_path": null,
+      "reference_target": null,
+      "target_type": null,
+      "severity": null,
+      "status": "unverified",
+      "http_status": null,
+      "error_code": null,
+      "detected_by": "repository-scanner",
+      "first_detected": null,
+      "last_checked": null,
+      "resolution": null,
+      "notes": null
+    },
+    {
+      "reference_id": "BR-0002",
+      "reference_type": "asset-reference",
+      "source_file": null,
+      "source_line": null,
+      "referenced_path": null,
+      "reference_target": null,
+      "target_type": null,
+      "severity": null,
+      "status": "unverified",
+      "http_status": null,
+      "error_code": null,
+      "detected_by": "repository-scanner",
+      "first_detected": null,
+      "last_checked": null,
+      "resolution": null,
+      "notes": null
+    },
+    {
+      "reference_id": "BR-0003",
+      "reference_type": "javascript-import",
+      "source_file": null,
+      "source_line": null,
+      "referenced_path": null,
+      "reference_target": null,
+      "target_type": null,
+      "severity": null,
+      "status": "unverified",
+      "http_status": null,
+      "error_code": null,
+      "detected_by": "repository-scanner",
+      "first_detected": null,
+      "last_checked": null,
+      "resolution": null,
+      "notes": null
+    },
+    {
+      "reference_id": "BR-0004",
+      "reference_type": "css-import",
+      "source_file": null,
+      "source_line": null,
+      "referenced_path": null,
+      "reference_target": null,
+      "target_type": null,
+      "severity": null,
+      "status": "unverified",
+      "http_status": null,
+      "error_code": null,
+      "detected_by": "repository-scanner",
+      "first_detected": null,
+      "last_checked": null,
+      "resolution": null,
+      "notes": null
+    },
+    {
+      "reference_id": "BR-0005",
+      "reference_type": "api-reference",
+      "source_file": null,
+      "source_line": null,
+      "referenced_path": null,
+      "reference_target": null,
+      "target_type": null,
+      "severity": null,
+      "status": "unverified",
+      "http_status": null,
+      "error_code": null,
+      "detected_by": "repository-scanner",
+      "first_detected": null,
+      "last_checked": null,
+      "resolution": null,
+      "notes": null
+    },
+    {
+      "reference_id": "BR-0006",
+      "reference_type": "json-reference",
+      "source_file": null,
+      "source_line": null,
+      "referenced_path": null,
+      "reference_target": null,
+      "target_type": null,
+      "severity": null,
+      "status": "unverified",
+      "http_status": null,
+      "error_code": null,
+      "detected_by": "repository-scanner",
+      "first_detected": null,
+      "last_checked": null,
+      "resolution": null,
+      "notes": null
+    },
+    {
+      "reference_id": "BR-0007",
+      "reference_type": "python-import",
+      "source_file": null,
+      "source_line": null,
+      "referenced_path": null,
+      "reference_target": null,
+      "target_type": null,
+      "severity": null,
+      "status": "unverified",
+      "http_status": null,
+      "error_code": null,
+      "detected_by": "repository-scanner",
+      "first_detected": null,
+      "last_checked": null,
+      "resolution": null,
+      "notes": null
+    },
+    {
+      "reference_id": "BR-0008",
+      "reference_type": "configuration-reference",
+      "source_file": null,
+      "source_line": null,
+      "referenced_path": null,
+      "reference_target": null,
+      "target_type": null,
+      "severity": null,
+      "status": "unverified",
+      "http_status": null,
+      "error_code": null,
+      "detected_by": "repository-scanner",
+      "first_detected": null,
+      "last_checked": null,
+      "resolution": null,
+      "notes": null
+    }
+  ],
+  "scan_configuration": {
+    "scan_local_references": true,
+    "scan_external_urls": true,
+    "scan_html_links": true,
+    "scan_assets": true,
+    "scan_javascript_imports": true,
+    "scan_css_imports": true,
+    "scan_api_references": true,
+    "scan_json_references": true,
+    "scan_python_imports": true,
+    "scan_configuration_references": true,
+    "follow_symbolic_links": false,
+    "include_hidden_files": true,
+    "exclude_directories": [
       ".git",
       "node_modules",
-      ".venv",
-      "venv",
-      "__pycache__",
-      ".pytest_cache",
-      "coverage",
       "dist",
-      "build"
+      "build",
+      "coverage",
+      ".next",
+      ".cache",
+      "vendor",
+      ".medorbits-backups"
     ],
-    "ignorePatterns": [
-      "*.min.js",
-      "*.map",
-      "*.lock"
-    ],
-    "maximumFileSizeMB": 25
+    "exclude_report_directory": false,
+    "request_timeout_ms": 10000,
+    "maximum_external_requests": 100,
+    "verify_tls_certificates": true
   },
-  "referenceTypes": [
-    "html-link",
-    "html-asset",
-    "css-import",
-    "css-asset",
-    "javascript-import",
-    "javascript-asset",
-    "python-import",
-    "json-reference",
-    "api-reference",
-    "configuration-reference",
-    "markdown-link",
-    "image-reference",
-    "font-reference",
-    "document-reference",
-    "unknown"
-  ],
-  "severityLevels": {
-    "critical": {
-      "description": "Broken references affecting security, authentication, core application startup, or essential data access.",
-      "priority": 1
-    },
-    "high": {
-      "description": "Broken references affecting important application functionality.",
-      "priority": 2
-    },
-    "medium": {
-      "description": "Broken references affecting secondary features or documentation.",
-      "priority": 3
-    },
-    "low": {
-      "description": "Nonessential or cosmetic broken references.",
-      "priority": 4
-    }
-  },
-  "statusDefinitions": {
-    "open": "Reference has been identified but not repaired.",
-    "fixed": "Reference has been repaired and verified.",
-    "ignored": "Reference is intentionally excluded with a documented reason.",
-    "unverified": "Reference has not yet been checked against its target.",
-    "false-positive": "Scanner result has been reviewed and determined not to be a genuine issue."
-  },
-  "references": [],
-  "referenceSchema": {
-    "required": [
-      "referenceId",
-      "referenceType",
-      "sourceFile",
-      "referencedPath",
-      "severity",
-      "status"
-    ],
-    "properties": {
-      "referenceId": {
-        "type": "string",
-        "description": "Unique stable reference identifier."
-      },
-      "referenceType": {
-        "type": "string",
-        "enum": [
-          "html-link",
-          "html-asset",
-          "css-import",
-          "css-asset",
-          "javascript-import",
-          "javascript-asset",
-          "python-import",
-          "json-reference",
-          "api-reference",
-          "configuration-reference",
-          "markdown-link",
-          "image-reference",
-          "font-reference",
-          "document-reference",
-          "unknown"
-        ]
-      },
-      "sourceFile": {
-        "type": "string",
-        "description": "Repository-relative file containing the reference."
-      },
-      "sourceLine": {
-        "type": [
-          "integer",
-          "null"
-        ],
-        "minimum": 1
-      },
-      "referencedPath": {
-        "type": "string"
-      },
-      "resolvedTarget": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "targetType": {
-        "type": [
-          "string",
-          "null"
-        ],
-        "enum": [
-          "file",
-          "directory",
-          "api-endpoint",
-          "external-url",
-          "module",
-          "unknown",
-          null
-        ]
-      },
-      "severity": {
-        "type": "string",
-        "enum": [
-          "critical",
-          "high",
-          "medium",
-          "low"
-        ]
-      },
-      "status": {
-        "type": "string",
-        "enum": [
-          "open",
-          "fixed",
-          "ignored",
-          "unverified",
-          "false-positive"
-        ]
-      },
-      "errorCode": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "httpStatus": {
-        "type": [
-          "integer",
-          "null"
-        ]
-      },
-      "detectedBy": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "firstDetected": {
-        "type": [
-          "string",
-          "null"
-        ],
-        "format": "date-time"
-      },
-      "lastChecked": {
-        "type": [
-          "string",
-          "null"
-        ],
-        "format": "date-time"
-      },
-      "resolvedAt": {
-        "type": [
-          "string",
-          "null"
-        ],
-        "format": "date-time"
-      },
-      "resolution": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "ignoreReason": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "notes": {
-        "type": "string"
-      }
-    }
-  },
-  "scanner": {
-    "enabled": true,
-    "mode": "read-only",
-    "autoRepair": false,
-    "autoDelete": false,
-    "autoRename": false,
-    "autoOverwrite": false,
-    "generateCsv": true,
-    "csvOutput": "tools/repository-reports/broken-references.csv",
-    "jsonOutput": "tools/repository-reports/broken-references.json",
-    "preserveExistingFindings": true,
-    "deduplicate": true,
-    "stableReferenceIds": true,
-    "exitOnCritical": true,
-    "exitOnHigh": false
-  },
-  "resolutionPolicy": {
-    "verifyTargetBeforeRepair": true,
-    "preserveOriginalReference": true,
-    "requireGitDiffReview": true,
-    "requirePostRepairVerification": true,
-    "allowExternalUrlReplacement": false,
-    "allowAutomaticPathCorrection": false,
-    "allowAutomaticFileCreation": false,
-    "allowAutomaticFileDeletion": false
+  "validation_rules": {
+    "require_unique_reference_ids": true,
+    "require_valid_reference_type": true,
+    "require_valid_status": true,
+    "require_relative_source_paths": true,
+    "require_positive_source_line": true,
+    "require_iso8601_timestamps": true,
+    "do_not_mark_unchecked_references_as_broken": true,
+    "do_not_infer_missing_targets": true,
+    "preserve_reference_history": true
   },
   "integrity": {
-    "verifiedAgainstRepository": false,
-    "lastScan": null,
-    "sourceFilesScanned": 0,
-    "referencesScanned": 0,
-    "scannerVersion": null,
-    "warnings": [
-      "This is an initial report template, not a verified scan result.",
-      "An empty references array does not mean the repository has no broken references.",
-      "External URL checks are disabled by default.",
-      "API references must be checked against actual registered routes.",
-      "Dynamic imports and runtime-generated paths may require manual verification."
-    ]
+    "checksum_algorithm": "SHA-256",
+    "checksum": null,
+    "checksum_status": "pending"
+  },
+  "metadata": {
+    "owner": "MedOrbits Global",
+    "maintainer": "Repository Engineering",
+    "classification": "internal",
+    "data_sensitivity": "repository-metadata",
+    "retention": "retain-latest-and-historical-scan-reports",
+    "description": "Machine-readable inventory of repository references and their resolution status. Findings must be populated by an actual repository scan."
   }
 }

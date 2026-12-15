@@ -1,3 +1,4 @@
+
 {
   "$schema": "https://json.schemastore.org/tsconfig",
   "compilerOptions": {
@@ -25,6 +26,8 @@
     "noUncheckedIndexedAccess": true,
     "noPropertyAccessFromIndexSignature": true,
     "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": true,
 
     "forceConsistentCasingInFileNames": true,
     "esModuleInterop": true,
@@ -34,9 +37,11 @@
     "verbatimModuleSyntax": true,
 
     "skipLibCheck": true,
+
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true,
+    "inlineSources": true,
 
     "incremental": true,
     "tsBuildInfoFile": "../dist/tools/.tsbuildinfo",
@@ -45,7 +50,10 @@
       "node"
     ],
 
-    "noEmitOnError": true
+    "noEmitOnError": true,
+    "newLine": "lf",
+    "removeComments": false,
+    "preserveConstEnums": true
   },
 
   "include": [
@@ -60,11 +68,14 @@
     "../build",
     "../vendor",
     "../.git",
+    "../.medorbits-backups",
+    "../reports",
     "./**/*.test.ts",
     "./**/*.spec.ts",
     "./**/*.test.tsx",
     "./**/*.spec.tsx",
     "./**/__tests__/**",
-    "./**/__fixtures__/**"
+    "./**/__fixtures__/**",
+    "./**/__mocks__/**"
   ]
 }

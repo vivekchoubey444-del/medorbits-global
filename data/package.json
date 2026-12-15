@@ -1,12 +1,100 @@
+
 {
   "name": "medorbits-data",
   "version": "3.2.2",
   "private": true,
   "license": "MIT",
+  "description": "MedOrbits Global centralized educational, medical admission, counselling, institutional, financial, reference and historical data registry.",
+  "type": "module",
   "engines": {
     "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
     "npm": ">=10.9.0"
   },
   "packageManager": "npm@10.9.0",
-  "type": "module"
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./manifest": "./manifest.json",
+    "./schemas": "./schemas/manifest.json",
+    "./education": "./education/current.json",
+    "./admissions": "./admissions/current.json",
+    "./fees": "./fees/current.json",
+    "./reference/*": "./reference/*",
+    "./sources/*": "./sources/*"
+  },
+  "files": [
+    "manifest.json",
+    "schemas/",
+    "reference/",
+    "sources/",
+    "education/",
+    "admissions/",
+    "fees/",
+    "archive/",
+    "index.js",
+    "README.md"
+  ],
+  "scripts": {
+    "check:runtime": "node --version && npm --version",
+    "check:json": "node scripts/check-json.js",
+    "check:schemas": "node scripts/validate-schemas.js",
+    "check:manifest": "node scripts/validate-manifest.js",
+    "check:references": "node scripts/validate-references.js",
+    "check:datasets": "node scripts/validate-datasets.js",
+    "check:academic-years": "node scripts/validate-academic-years.js",
+    "check:integrity": "node scripts/validate-integrity.js",
+    "check:format": "prettier --check \"**/*.json\"",
+    "format": "prettier --write \"**/*.json\"",
+    "validate": "npm run check:runtime && npm run check:json && npm run check:schemas && npm run check:manifest && npm run check:references && npm run check:datasets && npm run check:academic-years && npm run check:integrity",
+    "test": "npm run validate",
+    "ci": "npm test && npm run check:format"
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "prettier": "^3.5.3"
+  },
+  "medorbits": {
+    "manifest": "./manifest.json",
+    "schemaRegistry": "./schemas/manifest.json",
+    "academicYear": "2026-2027",
+    "dataFormat": "json",
+    "schemaStandard": "JSON Schema Draft 2020-12",
+    "database": {
+      "canonical": "PostgreSQL",
+      "dataFiles": "JSON",
+      "databaseCredentialsInDataFiles": false
+    },
+    "governance": {
+      "policyId": "MO-DATA-PACKAGE-001",
+      "version": "1.0.0",
+      "requireOfficialSources": true,
+      "requireDataVerification": true,
+      "requireChangeAudit": true,
+      "preserveHistoricalRecords": true,
+      "allowUnverifiedPublication": false,
+      "allowAutomaticProductionPublication": false
+    },
+    "validation": {
+      "strictJson": true,
+      "strictSchemaReferences": true,
+      "validateManifest": true,
+      "validateDatasetDependencies": true,
+      "validateAcademicYear": true,
+      "validateSourceReferences": true,
+      "validateInstitutionReferences": true,
+      "validateStatusCodes": true,
+      "validateChecksums": true,
+      "failOnMissingRequiredFiles": true,
+      "failOnDuplicateDatasetIds": true,
+      "failOnUnresolvedReferences": true
+    },
+    "security": {
+      "allowRemoteSchemaResolution": false,
+      "allowDynamicCodeExecution": false,
+      "allowUntrustedSchemaRegistration": false,
+      "allowPublicPersonalData": false,
+      "requirePrivateDocumentStorage": true
+    }
+  }
 }

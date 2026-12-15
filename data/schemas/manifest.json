@@ -1,0 +1,347 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/data/schemas/manifest.json",
+  "title": "MedOrbits Global Schema Registry Manifest",
+  "description": "Central registry of JSON Schema definitions used by the MedOrbits Global platform.",
+  "manifest_id": "MO-SCHEMA-MANIFEST-001",
+  "manifest_version": "1.0.0",
+  "schema_standard": "JSON Schema Draft 2020-12",
+  "platform": "MedOrbits Global",
+  "academic_year": "2026-2027",
+  "status": "active",
+  "created_at": null,
+  "updated_at": null,
+  "schema_root": "/data/schemas/",
+  "shared_schema": "common.schema.json",
+  "schemas": [
+    {
+      "id": "MO-COMMON-SCHEMA-001",
+      "name": "Common Schema",
+      "file": "common.schema.json",
+      "version": "1.0.0",
+      "category": "core",
+      "description": "Shared definitions, reusable data structures, identifiers, dates, contacts, addresses, money, verification, provenance, API responses, and metadata.",
+      "required": true,
+      "status": "active",
+      "dependencies": [],
+      "used_by": [
+        "admission.schema.json",
+        "college.schema.json",
+        "country.schema.json",
+        "document-index.schema.json",
+        "fee.schema.json",
+        "global-directory.schema.json",
+        "job.schema.json",
+        "scholarship.schema.json",
+        "university.schema.json"
+      ]
+    },
+    {
+      "id": "MO-ADMISSION-SCHEMA-001",
+      "name": "Admission Schema",
+      "file": "admission.schema.json",
+      "version": "1.0.0",
+      "category": "education",
+      "description": "Admission opportunities, courses, academic years, counselling modes, quotas, eligibility, seats, dates, and admission verification.",
+      "required": true,
+      "status": "active",
+      "dependencies": [
+        "common.schema.json"
+      ],
+      "related_schemas": [
+        "college.schema.json",
+        "university.schema.json",
+        "country.schema.json",
+        "fee.schema.json"
+      ]
+    },
+    {
+      "id": "MO-COLLEGE-SCHEMA-001",
+      "name": "College Schema",
+      "file": "college.schema.json",
+      "version": "1.0.0",
+      "category": "education",
+      "description": "Educational institutions, medical colleges, dental colleges, AYUSH institutions, ownership, recognition, accreditation, courses, seats, and infrastructure.",
+      "required": true,
+      "status": "active",
+      "dependencies": [
+        "common.schema.json"
+      ],
+      "related_schemas": [
+        "university.schema.json",
+        "country.schema.json",
+        "admission.schema.json",
+        "fee.schema.json",
+        "global-directory.schema.json"
+      ]
+    },
+    {
+      "id": "MO-COUNTRY-SCHEMA-001",
+      "name": "Country Schema",
+      "file": "country.schema.json",
+      "version": "1.0.0",
+      "category": "geography",
+      "description": "Country identification, ISO codes, administrative structure, languages, currencies, education systems, regulatory authorities, and international education information.",
+      "required": true,
+      "status": "active",
+      "dependencies": [
+        "common.schema.json"
+      ],
+      "related_schemas": [
+        "global-directory.schema.json",
+        "university.schema.json",
+        "college.schema.json",
+        "scholarship.schema.json"
+      ]
+    },
+    {
+      "id": "MO-DOCUMENT-INDEX-SCHEMA-001",
+      "name": "Document Index Schema",
+      "file": "document-index.schema.json",
+      "version": "1.0.0",
+      "category": "documents",
+      "description": "Document metadata, ownership, classification, storage references, malware scanning, verification, access control, retention, and versioning.",
+      "required": true,
+      "status": "active",
+      "dependencies": [
+        "common.schema.json"
+      ],
+      "related_schemas": [
+        "admission.schema.json",
+        "scholarship.schema.json",
+        "job.schema.json"
+      ]
+    },
+    {
+      "id": "MO-FEE-SCHEMA-001",
+      "name": "Fee Schema",
+      "file": "fee.schema.json",
+      "version": "1.0.0",
+      "category": "finance",
+      "description": "Institutional tuition, admission charges, counselling fees, deposits, hostel charges, scholarships, refunds, and payment schedules.",
+      "required": true,
+      "status": "active",
+      "dependencies": [
+        "common.schema.json"
+      ],
+      "related_schemas": [
+        "college.schema.json",
+        "university.schema.json",
+        "admission.schema.json",
+        "scholarship.schema.json"
+      ]
+    },
+    {
+      "id": "MO-GLOBAL-DIRECTORY-SCHEMA-001",
+      "name": "Global Directory Schema",
+      "file": "global-directory.schema.json",
+      "version": "1.0.0",
+      "category": "directory",
+      "description": "Unified directory for countries, administrative regions, cities, institutions, universities, authorities, admission offices, and education services.",
+      "required": true,
+      "status": "active",
+      "dependencies": [
+        "common.schema.json"
+      ],
+      "related_schemas": [
+        "country.schema.json",
+        "college.schema.json",
+        "university.schema.json",
+        "admission.schema.json",
+        "job.schema.json",
+        "scholarship.schema.json"
+      ]
+    },
+    {
+      "id": "MO-JOB-SCHEMA-001",
+      "name": "Job Schema",
+      "file": "job.schema.json",
+      "version": "1.0.0",
+      "category": "careers",
+      "description": "Global employment opportunities, healthcare recruitment, academic positions, internships, employers, salary information, applications, and professional licensing requirements.",
+      "required": true,
+      "status": "active",
+      "dependencies": [
+        "common.schema.json"
+      ],
+      "related_schemas": [
+        "global-directory.schema.json",
+        "college.schema.json",
+        "university.schema.json",
+        "document-index.schema.json"
+      ]
+    },
+    {
+      "id": "MO-SCHOLARSHIP-SCHEMA-001",
+      "name": "Scholarship Schema",
+      "file": "scholarship.schema.json",
+      "version": "1.0.0",
+      "category": "finance",
+      "description": "Government scholarships, institutional awards, international funding, fellowships, tuition waivers, grants, eligibility, and financial assistance.",
+      "required": true,
+      "status": "active",
+      "dependencies": [
+        "common.schema.json"
+      ],
+      "related_schemas": [
+        "country.schema.json",
+        "college.schema.json",
+        "university.schema.json",
+        "admission.schema.json",
+        "fee.schema.json",
+        "document-index.schema.json"
+      ]
+    },
+    {
+      "id": "MO-UNIVERSITY-SCHEMA-001",
+      "name": "University Schema",
+      "file": "university.schema.json",
+      "version": "1.0.0",
+      "category": "education",
+      "description": "Global universities, recognition, accreditation, academic affiliations, faculties, departments, courses, campuses, research, admissions, and international student services.",
+      "required": true,
+      "status": "active",
+      "dependencies": [
+        "common.schema.json"
+      ],
+      "related_schemas": [
+        "country.schema.json",
+        "college.schema.json",
+        "global-directory.schema.json",
+        "admission.schema.json",
+        "fee.schema.json",
+        "scholarship.schema.json"
+      ]
+    }
+  ],
+  "categories": [
+    {
+      "id": "core",
+      "name": "Core",
+      "description": "Shared schema definitions and common data contracts."
+    },
+    {
+      "id": "education",
+      "name": "Education",
+      "description": "Admissions, colleges, universities, and academic institutions."
+    },
+    {
+      "id": "geography",
+      "name": "Geography",
+      "description": "Countries and geographic information."
+    },
+    {
+      "id": "documents",
+      "name": "Documents",
+      "description": "Document metadata, security, and verification."
+    },
+    {
+      "id": "finance",
+      "name": "Finance",
+      "description": "Fees, scholarships, and education funding."
+    },
+    {
+      "id": "directory",
+      "name": "Directory",
+      "description": "Global geographic, institutional, and authority directories."
+    },
+    {
+      "id": "careers",
+      "name": "Careers",
+      "description": "Employment, recruitment, and career opportunities."
+    }
+  ],
+  "validation": {
+    "enabled": true,
+    "standard": "JSON Schema Draft 2020-12",
+    "default_schema_version": "1.0.0",
+    "fail_on_unknown_schema": true,
+    "fail_on_missing_dependency": true,
+    "fail_on_invalid_reference": true,
+    "fail_on_duplicate_schema_id": true,
+    "fail_on_duplicate_file": true,
+    "check_schema_id_uniqueness": true,
+    "check_dependency_cycles": true,
+    "check_relative_references": true,
+    "check_required_files": true,
+    "check_dangling_dependencies": true,
+    "check_related_schema_existence": true,
+    "check_registry_consistency": true
+  },
+  "reference_registries": {
+    "status_codes": "/data/reference/status-codes.json",
+    "document_types": "/data/reference/document-types.json",
+    "qualification_levels": "/data/reference/qualification-levels.json",
+    "regulatory_authorities": "/data/reference/regulatory-authorities.json",
+    "accreditation_bodies": "/data/reference/accreditation-bodies.json",
+    "reservation_categories": "/data/reference/reservation-categories.json",
+    "source_registry": "/data/sources/source-registry.json",
+    "data_provenance": "/data/sources/data-provenance.json",
+    "verification_status": "/data/sources/verification-status.json",
+    "update_history": "/data/sources/update-history.json"
+  },
+  "governance": {
+    "policy_id": "MO-SCHEMA-GOVERNANCE-001",
+    "policy_version": "1.0.0",
+    "schema_ownership": "MedOrbits Global",
+    "change_control": "Version-controlled schema modifications require review and validation.",
+    "backward_compatibility": "Breaking changes require a major schema version increment.",
+    "non_breaking_changes": "Backward-compatible additions may use a minor version increment.",
+    "patch_changes": "Clarifications and compatible corrections may use a patch version increment.",
+    "deprecation": "Deprecated schemas must remain available during the documented migration period.",
+    "immutability": "Published schema versions must be retained for historical record validation.",
+    "validation": "Every registered schema must pass JSON Schema meta-schema validation and dependency resolution.",
+    "data_integrity": "Schema validation does not establish the factual accuracy or legal validity of underlying records."
+  },
+  "versioning": {
+    "format": "MAJOR.MINOR.PATCH",
+    "current_registry_version": "1.0.0",
+    "schema_versions_independent": true,
+    "academic_year_independent": true,
+    "breaking_change_requires_major": true,
+    "compatible_addition_requires_minor": true,
+    "compatible_correction_requires_patch": true
+  },
+  "security": {
+    "allow_remote_schema_references": false,
+    "allow_untrusted_schema_registration": false,
+    "allow_dynamic_schema_execution": false,
+    "allow_external_reference_resolution": false,
+    "require_trusted_schema_sources": true,
+    "require_schema_review": true,
+    "require_dependency_validation": true
+  },
+  "integrity": {
+    "algorithm": "SHA-256",
+    "checksums": {},
+    "signature": {
+      "enabled": false,
+      "status": "pending_key_management",
+      "algorithm": null,
+      "key_id": null
+    },
+    "note": "Checksums and digital signatures must be generated by the release pipeline. Empty checksum values must not be interpreted as verified integrity."
+  },
+  "release": {
+    "release_channel": "stable",
+    "automatic_publication": false,
+    "require_ci_validation": true,
+    "require_pull_request_review": true,
+    "require_release_approval": true,
+    "production_deployment_authorization": "separate_release_policy"
+  },
+  "metadata": {
+    "maintainer": "MedOrbits Global Engineering",
+    "documentation": "https://medorbits.in",
+    "repository_managed": true,
+    "source_controlled": true,
+    "notes": [
+      "This manifest is the authoritative index of registered schemas.",
+      "Schema dependencies represent direct reusable JSON Schema references.",
+      "Related schemas represent integration relationships and are not necessarily direct validation dependencies.",
+      "The manifest does not replace runtime schema validation.",
+      "External reference registries require separate application-level validation.",
+      "Registry entries must be updated whenever schemas are added, renamed, deprecated, or removed."
+    ]
+  }
+}

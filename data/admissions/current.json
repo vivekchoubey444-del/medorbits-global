@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "metadata": {
+    "application": "MedOrbits Global",
+    "dataset": "current-admissions",
+    "version": "1.0.0",
+    "academic_year": "2026-2027",
+    "status": "draft",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "currency": "INR",
+    "language": "en-IN"
+  },
+  "settings": {
+    "show_current_admissions": true,
+    "show_upcoming_admissions": true,
+    "show_closed_admissions": false,
+    "show_unverified_data": false,
+    "require_source_verification": true,
+    "require_last_verified_date": true,
+    "default_sort": "latest_update",
+    "default_order": "desc"
+  },
+  "filters": {
+    "courses": [
+      "MBBS",
+      "BDS",
+      "BAMS",
+      "BHMS",
+      "BUMS",
+      "BSMS",
+      "BNYS",
+      "BPT",
+      "BSc Nursing",
+      "GNM",
+      "ANM",
+      "Paramedical",
+      "Pharmacy",
+      "Other"
+    ],
+    "admission_modes": [
+      "NEET UG",
+      "State Counselling",
+      "All India Counselling",
+      "Institutional",
+      "Merit Based",
+      "Entrance Examination",
+      "Direct Admission"
+    ],
+    "statuses": [
+      "announced",
+      "registration_open",
+      "registration_closed",
+      "counselling_started",
+      "choice_filling",
+      "seat_allotment",
+      "admission_in_progress",
+      "closed",
+      "postponed",
+      "cancelled",
+      "upcoming",
+      "under_verification"
+    ]
+  },
+  "admissions": [],
+  "featured_admissions": [],
+  "announcements": [],
+  "important_dates": [],
+  "counselling_updates": [],
+  "data_sources": [],
+  "statistics": {
+    "total_records": 0,
+    "registration_open": 0,
+    "upcoming": 0,
+    "counselling_started": 0,
+    "closed": 0,
+    "under_verification": 0
+  },
+  "record_schema": {
+    "required_fields": [
+      "id",
+      "title",
+      "course",
+      "academic_year",
+      "admission_mode",
+      "state",
+      "status",
+      "source",
+      "last_verified"
+    ],
+    "fields": {
+      "id": "string",
+      "title": "string",
+      "course": "string",
+      "academic_year": "string",
+      "admission_mode": "string",
+      "state": "string",
+      "institution": "string",
+      "authority": "string",
+      "eligibility": "array",
+      "application_start": "ISO-8601 date or null",
+      "application_end": "ISO-8601 date or null",
+      "counselling_start": "ISO-8601 date or null",
+      "counselling_end": "ISO-8601 date or null",
+      "application_fee": "number or null",
+      "official_url": "string or null",
+      "source": "string",
+      "status": "string",
+      "last_verified": "ISO-8601 date",
+      "featured": "boolean"
+    }
+  },
+  "integrity": {
+    "reject_duplicate_ids": true,
+    "reject_invalid_dates": true,
+    "require_official_source": true,
+    "require_verification_before_publication": true,
+    "preserve_historical_records": true,
+    "allow_null_unconfirmed_values": true
+  }
+}

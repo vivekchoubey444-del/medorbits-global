@@ -1,0 +1,1779 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/schemas/university.schema.json",
+  "title": "MedOrbits Global University Schema",
+  "description": "Canonical validation schema for global universities, higher education institutions, academic affiliations, recognition, accreditation, campuses, courses, research, and admissions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "university_type",
+    "ownership",
+    "country",
+    "location",
+    "status",
+    "verification_status",
+    "source",
+    "created_at",
+    "updated_at"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "common.schema.json#/$defs/identifier"
+    },
+    "university_code": {
+      "type": ["string", "null"],
+      "maxLength": 100
+    },
+    "slug": {
+      "$ref": "common.schema.json#/$defs/slug"
+    },
+    "name": {
+      "$ref": "common.schema.json#/$defs/name"
+    },
+    "official_name": {
+      "type": ["string", "null"],
+      "maxLength": 300
+    },
+    "short_name": {
+      "$ref": "common.schema.json#/$defs/nullableString"
+    },
+    "former_names": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "maxLength": 300
+      }
+    },
+    "description": {
+      "$ref": "common.schema.json#/$defs/description"
+    },
+    "summary": {
+      "$ref": "common.schema.json#/$defs/summary"
+    },
+    "university_type": {
+      "type": "string",
+      "enum": [
+        "central_university",
+        "state_university",
+        "private_university",
+        "deemed_university",
+        "open_university",
+        "technical_university",
+        "medical_university",
+        "research_university",
+        "international_university",
+        "federal_university",
+        "national_university",
+        "autonomous_university",
+        "specialized_university",
+        "other"
+      ]
+    },
+    "ownership": {
+      "type": "string",
+      "enum": [
+        "government",
+        "central_government",
+        "state_government",
+        "private",
+        "public_private",
+        "deemed",
+        "trust",
+        "society",
+        "non_profit",
+        "international",
+        "other"
+      ]
+    },
+    "establishment": {
+      "$ref": "#/$defs/establishment"
+    },
+    "country": {
+      "$ref": "#/$defs/countryReference"
+    },
+    "location": {
+      "$ref": "common.schema.json#/$defs/address"
+    },
+    "geography": {
+      "$ref": "common.schema.json#/$defs/geoCoordinates"
+    },
+    "administrative_region": {
+      "type": ["string", "null"],
+      "maxLength": 200
+    },
+    "contact": {
+      "$ref": "common.schema.json#/$defs/contact"
+    },
+    "website": {
+      "$ref": "common.schema.json#/$defs/httpsUrl"
+    },
+    "admission_website": {
+      "$ref": "common.schema.json#/$defs/nullableUrl"
+    },
+    "international_admission_website": {
+      "$ref": "common.schema.json#/$defs/nullableUrl"
+    },
+    "logo_url": {
+      "$ref": "common.schema.json#/$defs/nullableUrl"
+    },
+    "recognition": {
+      "$ref": "#/$defs/recognition"
+    },
+    "accreditation": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/accreditation"
+      }
+    },
+    "affiliations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/affiliation"
+      }
+    },
+    "regulatory_authorities": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/authorityReference"
+      }
+    },
+    "academic_structure": {
+      "$ref": "#/$defs/academicStructure"
+    },
+    "faculties": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/faculty"
+      }
+    },
+    "departments": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/department"
+      }
+    },
+    "courses": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/course"
+      }
+    },
+    "medical_education": {
+      "$ref": "#/$defs/medicalEducation"
+    },
+    "campuses": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/campus"
+      }
+    },
+    "admission": {
+      "$ref": "#/$defs/admission"
+    },
+    "international_students": {
+      "$ref": "#/$defs/internationalStudents"
+    },
+    "fees": {
+      "$ref": "#/$defs/feeSummary"
+    },
+    "scholarships": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/scholarshipReference"
+      }
+    },
+    "research": {
+      "$ref": "#/$defs/research"
+    },
+    "facilities": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "maxLength": 150
+      }
+    },
+    "hostel": {
+      "$ref": "#/$defs/hostel"
+    },
+    "hospital": {
+      "$ref": "#/$defs/hospital"
+    },
+    "rankings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ranking"
+      }
+    },
+    "statistics": {
+      "$ref": "#/$defs/statistics"
+    },
+    "student_services": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/studentService"
+      }
+    },
+    "career_services": {
+      "$ref": "#/$defs/careerServices"
+    },
+    "languages_of_instruction": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "maxLength": 100
+      }
+    },
+    "academic_calendar": {
+      "type": ["string", "null"],
+      "enum": [
+        "annual",
+        "semester",
+        "trimester",
+        "quarter",
+        "rolling",
+        "other",
+        null
+      ]
+    },
+    "academic_year": {
+      "$ref": "common.schema.json#/$defs/academicYear"
+    },
+    "international_recognition": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/internationalRecognition"
+      }
+    },
+    "social_links": {
+      "$ref": "common.schema.json#/$defs/socialLinks"
+    },
+    "media": {
+      "$ref": "#/$defs/media"
+    },
+    "external_identifiers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/externalIdentifier"
+      }
+    },
+    "translations": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/translatedContent"
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "pending",
+        "under_review",
+        "active",
+        "inactive",
+        "verified",
+        "approved",
+        "suspended",
+        "closed",
+        "merged",
+        "superseded",
+        "rejected",
+        "archived",
+        "withdrawn"
+      ]
+    },
+    "verification_status": {
+      "$ref": "common.schema.json#/$defs/verificationStatus"
+    },
+    "publication_status": {
+      "$ref": "common.schema.json#/$defs/publicationStatus"
+    },
+    "source": {
+      "$ref": "common.schema.json#/$defs/source"
+    },
+    "additional_sources": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/source"
+      }
+    },
+    "provenance": {
+      "$ref": "common.schema.json#/$defs/provenance"
+    },
+    "verification": {
+      "$ref": "common.schema.json#/$defs/verification"
+    },
+    "effective_dates": {
+      "$ref": "#/$defs/effectiveDates"
+    },
+    "featured": {
+      "type": "boolean",
+      "default": false
+    },
+    "display_order": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "tags": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "maxLength": 80
+      }
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/dateTime"
+    },
+    "updated_at": {
+      "$ref": "common.schema.json#/$defs/dateTime"
+    },
+    "created_by": {
+      "type": ["string", "null"],
+      "maxLength": 150
+    },
+    "updated_by": {
+      "type": ["string", "null"],
+      "maxLength": 150
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 1
+    },
+    "previous_record_id": {
+      "type": ["string", "null"],
+      "maxLength": 150
+    },
+    "change_reason": {
+      "type": ["string", "null"],
+      "maxLength": 2000
+    },
+    "metadata": {
+      "$ref": "common.schema.json#/$defs/metadata"
+    }
+  },
+  "$defs": {
+    "countryReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "country_code",
+        "country_name"
+      ],
+      "properties": {
+        "country_code": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        },
+        "country_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "directory_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        }
+      }
+    },
+    "establishment": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "established_year": {
+          "type": ["integer", "null"],
+          "minimum": 1000,
+          "maximum": 2200
+        },
+        "establishment_date": {
+          "$ref": "common.schema.json#/$defs/dateOrNull"
+        },
+        "founding_act": {
+          "type": ["string", "null"],
+          "maxLength": 500
+        },
+        "establishment_authority": {
+          "type": ["string", "null"],
+          "maxLength": 250
+        },
+        "official_gazette_reference": {
+          "type": ["string", "null"],
+          "maxLength": 500
+        },
+        "establishment_source": {
+          "type": ["string", "null"],
+          "maxLength": 500
+        }
+      }
+    },
+    "recognition": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "recognition_status": {
+          "type": "string",
+          "enum": [
+            "recognized",
+            "provisional",
+            "pending",
+            "under_review",
+            "not_recognized",
+            "withdrawn",
+            "unknown"
+          ]
+        },
+        "recognition_authority_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "recognition_authority_name": {
+          "type": ["string", "null"],
+          "maxLength": 250
+        },
+        "recognition_reference": {
+          "type": ["string", "null"],
+          "maxLength": 300
+        },
+        "recognition_date": {
+          "$ref": "common.schema.json#/$defs/dateOrNull"
+        },
+        "valid_until": {
+          "$ref": "common.schema.json#/$defs/dateOrNull"
+        },
+        "official_source_url": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        },
+        "verification_status": {
+          "$ref": "common.schema.json#/$defs/verificationStatus"
+        },
+        "notes": {
+          "type": ["string", "null"],
+          "maxLength": 2000
+        }
+      }
+    },
+    "accreditation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "body_name",
+        "status"
+      ],
+      "properties": {
+        "accreditation_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "body_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "body_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 250
+        },
+        "accreditation_type": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "accredited",
+            "provisional",
+            "applied",
+            "under_review",
+            "not_accredited",
+            "expired",
+            "withdrawn",
+            "unknown"
+          ]
+        },
+        "grade": {
+          "type": ["string", "null"],
+          "maxLength": 50
+        },
+        "score": {
+          "type": ["number", "null"],
+          "minimum": 0
+        },
+        "valid_from": {
+          "$ref": "common.schema.json#/$defs/dateOrNull"
+        },
+        "valid_until": {
+          "$ref": "common.schema.json#/$defs/dateOrNull"
+        },
+        "scope": {
+          "type": ["string", "null"],
+          "maxLength": 500
+        },
+        "official_source_url": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        },
+        "verification_status": {
+          "$ref": "common.schema.json#/$defs/verificationStatus"
+        }
+      }
+    },
+    "affiliation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "institution_name",
+        "relationship_type"
+      ],
+      "properties": {
+        "institution_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "institution_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "relationship_type": {
+          "type": "string",
+          "enum": [
+            "affiliated_college",
+            "constituent_college",
+            "academic_partner",
+            "research_partner",
+            "teaching_hospital",
+            "administrative_affiliation",
+            "other"
+          ]
+        },
+        "valid_from": {
+          "$ref": "common.schema.json#/$defs/dateOrNull"
+        },
+        "valid_until": {
+          "$ref": "common.schema.json#/$defs/dateOrNull"
+        },
+        "official_reference": {
+          "type": ["string", "null"],
+          "maxLength": 500
+        },
+        "verification_status": {
+          "$ref": "common.schema.json#/$defs/verificationStatus"
+        }
+      }
+    },
+    "authorityReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "authority_id",
+        "authority_name",
+        "authority_role"
+      ],
+      "properties": {
+        "authority_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "authority_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 250
+        },
+        "authority_role": {
+          "type": "string",
+          "enum": [
+            "regulatory",
+            "recognition",
+            "accreditation",
+            "examination",
+            "admission",
+            "licensing",
+            "funding",
+            "other"
+          ]
+        },
+        "scope": {
+          "type": ["string", "null"],
+          "maxLength": 500
+        },
+        "verification_status": {
+          "$ref": "common.schema.json#/$defs/verificationStatus"
+        }
+      }
+    },
+    "academicStructure": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "academic_calendar": {
+          "type": ["string", "null"],
+          "enum": [
+            "annual",
+            "semester",
+            "trimester",
+            "quarter",
+            "rolling",
+            "other",
+            null
+          ]
+        },
+        "academic_year_start_month": {
+          "type": ["integer", "null"],
+          "minimum": 1,
+          "maximum": 12
+        },
+        "academic_year_end_month": {
+          "type": ["integer", "null"],
+          "minimum": 1,
+          "maximum": 12
+        },
+        "grading_system": {
+          "type": ["string", "null"],
+          "maxLength": 200
+        },
+        "credit_system": {
+          "type": ["string", "null"],
+          "maxLength": 200
+        },
+        "language_of_instruction": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "academic_regulations_url": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        }
+      }
+    },
+    "faculty": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "faculty_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "description": {
+          "type": ["string", "null"],
+          "maxLength": 1500
+        },
+        "departments": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "courses": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 150
+          }
+        },
+        "campus_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "inactive",
+            "under_review",
+            "closed"
+          ]
+        }
+      }
+    },
+    "department": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "department_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "faculty_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "head_of_department": {
+          "type": ["string", "null"],
+          "maxLength": 200
+        },
+        "email": {
+          "$ref": "common.schema.json#/$defs/nullableEmail"
+        },
+        "website": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "inactive",
+            "under_review",
+            "closed"
+          ]
+        }
+      }
+    },
+    "course": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "course_name",
+        "qualification_level",
+        "status"
+      ],
+      "properties": {
+        "course_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "course_code": {
+          "type": ["string", "null"],
+          "maxLength": 100
+        },
+        "course_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 250
+        },
+        "qualification_level": {
+          "type": "string",
+          "enum": [
+            "certificate",
+            "diploma",
+            "undergraduate",
+            "postgraduate",
+            "doctoral",
+            "postdoctoral",
+            "professional",
+            "fellowship",
+            "other"
+          ]
+        },
+        "discipline": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "duration_months": {
+          "type": ["integer", "null"],
+          "minimum": 1,
+          "maximum": 240
+        },
+        "delivery_mode": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "on_campus",
+              "online",
+              "distance",
+              "hybrid",
+              "clinical",
+              "other"
+            ]
+          }
+        },
+        "entry_requirements": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "entrance_examination_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 150
+          }
+        },
+        "approval_authority_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 150
+          }
+        },
+        "course_recognition_status": {
+          "type": "string",
+          "enum": [
+            "recognized",
+            "approved",
+            "provisional",
+            "pending",
+            "under_review",
+            "not_recognized",
+            "withdrawn",
+            "unknown"
+          ]
+        },
+        "course_approval_reference": {
+          "type": ["string", "null"],
+          "maxLength": 500
+        },
+        "fee_record_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "uniqueItems": true
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "inactive",
+            "upcoming",
+            "suspended",
+            "closed",
+            "under_review"
+          ]
+        },
+        "verification_status": {
+          "$ref": "common.schema.json#/$defs/verificationStatus"
+        },
+        "official_course_url": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        }
+      }
+    },
+    "medicalEducation": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "medical_education_available": {
+          "type": "boolean"
+        },
+        "medical_college_count": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "dental_college_count": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "health_science_programs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 150
+          }
+        },
+        "medical_regulator_ids": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "maxLength": 150
+          }
+        },
+        "teaching_hospitals": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 250
+          }
+        },
+        "clinical_training_available": {
+          "type": ["boolean", "null"]
+        },
+        "clinical_training_details": {
+          "type": ["string", "null"],
+          "maxLength": 2000
+        }
+      }
+    },
+    "campus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "campus_name",
+        "location",
+        "campus_type"
+      ],
+      "properties": {
+        "campus_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "campus_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 250
+        },
+        "campus_type": {
+          "type": "string",
+          "enum": [
+            "main",
+            "regional",
+            "branch",
+            "international",
+            "research",
+            "clinical",
+            "other"
+          ]
+        },
+        "location": {
+          "$ref": "common.schema.json#/$defs/address"
+        },
+        "coordinates": {
+          "$ref": "common.schema.json#/$defs/geoCoordinates"
+        },
+        "contact": {
+          "$ref": "common.schema.json#/$defs/contact"
+        },
+        "website": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        },
+        "facilities": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 150
+          }
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "inactive",
+            "under_construction",
+            "closed",
+            "under_review"
+          ]
+        }
+      }
+    },
+    "admission": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "admission_portal": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        },
+        "international_admission_portal": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        },
+        "admission_office_email": {
+          "$ref": "common.schema.json#/$defs/nullableEmail"
+        },
+        "admission_office_phone": {
+          "$ref": "common.schema.json#/$defs/nullablePhone"
+        },
+        "admission_modes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "national_entrance",
+              "state_entrance",
+              "university_entrance",
+              "merit_based",
+              "international_admission",
+              "direct_application",
+              "other"
+            ]
+          }
+        },
+        "entrance_examinations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/examinationReference"
+          }
+        },
+        "application_period": {
+          "type": ["string", "null"],
+          "maxLength": 200
+        },
+        "academic_year": {
+          "$ref": "common.schema.json#/$defs/academicYear"
+        },
+        "admission_calendar_url": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        },
+        "international_applicant_support": {
+          "type": ["boolean", "null"]
+        }
+      }
+    },
+    "examinationReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "examination_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "code": {
+          "type": ["string", "null"],
+          "maxLength": 80
+        },
+        "conducting_authority": {
+          "type": ["string", "null"],
+          "maxLength": 250
+        },
+        "official_url": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        }
+      }
+    },
+    "internationalStudents": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "international_students_accepted": {
+          "type": "boolean"
+        },
+        "eligible_countries": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          }
+        },
+        "international_office": {
+          "type": ["string", "null"],
+          "maxLength": 200
+        },
+        "international_office_email": {
+          "$ref": "common.schema.json#/$defs/nullableEmail"
+        },
+        "international_office_phone": {
+          "$ref": "common.schema.json#/$defs/nullablePhone"
+        },
+        "visa_support": {
+          "type": ["boolean", "null"]
+        },
+        "accommodation_support": {
+          "type": ["boolean", "null"]
+        },
+        "credential_evaluation_required": {
+          "type": ["boolean", "null"]
+        },
+        "english_proficiency_requirements": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "international_admission_guidelines": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        }
+      }
+    },
+    "feeSummary": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "minimum_annual_fee": {
+          "type": ["number", "null"],
+          "minimum": 0
+        },
+        "maximum_annual_fee": {
+          "type": ["number", "null"],
+          "minimum": 0
+        },
+        "fee_record_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "uniqueItems": true
+        },
+        "fee_information_url": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        },
+        "last_verified_at": {
+          "$ref": "common.schema.json#/$defs/dateTimeOrNull"
+        },
+        "verification_status": {
+          "$ref": "common.schema.json#/$defs/verificationStatus"
+        }
+      }
+    },
+    "scholarshipReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scholarship_id",
+        "title"
+      ],
+      "properties": {
+        "scholarship_id": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 250
+        },
+        "official_url": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        },
+        "verification_status": {
+          "$ref": "common.schema.json#/$defs/verificationStatus"
+        }
+      }
+    },
+    "research": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "research_available": {
+          "type": "boolean"
+        },
+        "research_centres": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 250
+          }
+        },
+        "research_disciplines": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 150
+          }
+        },
+        "doctoral_programs_available": {
+          "type": ["boolean", "null"]
+        },
+        "research_funding_available": {
+          "type": ["boolean", "null"]
+        },
+        "research_partnerships": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "research_portal": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        }
+      }
+    },
+    "hostel": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "accommodation_types": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "men",
+              "women",
+              "co_ed",
+              "international",
+              "family",
+              "other"
+            ]
+          }
+        },
+        "capacity": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "hostel_fee_record_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "uniqueItems": true
+        },
+        "hostel_information_url": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        }
+      }
+    },
+    "hospital": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "teaching_hospital_available": {
+          "type": "boolean"
+        },
+        "hospital_count": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "hospital_references": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "hospital_name"
+            ],
+            "properties": {
+              "hospital_id": {
+                "type": ["string", "null"],
+                "maxLength": 150
+              },
+              "hospital_name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 250
+              },
+              "relationship": {
+                "type": ["string", "null"],
+                "enum": [
+                  "owned",
+                  "attached",
+                  "affiliated",
+                  "partner",
+                  "other",
+                  null
+                ]
+              },
+              "bed_capacity": {
+                "type": ["integer", "null"],
+                "minimum": 0
+              },
+              "verification_status": {
+                "$ref": "common.schema.json#/$defs/verificationStatus"
+              }
+            }
+          }
+        },
+        "clinical_training_available": {
+          "type": ["boolean", "null"]
+        }
+      }
+    },
+    "ranking": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ranking_body",
+        "ranking_year"
+      ],
+      "properties": {
+        "ranking_body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "ranking_category": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "ranking_year": {
+          "type": "integer",
+          "minimum": 1900,
+          "maximum": 2200
+        },
+        "rank": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "score": {
+          "type": ["number", "null"],
+          "minimum": 0
+        },
+        "ranking_source_url": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        },
+        "verification_status": {
+          "$ref": "common.schema.json#/$defs/verificationStatus"
+        }
+      }
+    },
+    "statistics": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "total_students": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "international_students": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "total_faculty": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "total_programs": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "student_faculty_ratio": {
+          "type": ["number", "null"],
+          "exclusiveMinimum": 0
+        },
+        "statistics_year": {
+          "type": ["integer", "null"],
+          "minimum": 1900,
+          "maximum": 2200
+        },
+        "statistics_source_url": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        }
+      }
+    },
+    "studentService": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "service_name"
+      ],
+      "properties": {
+        "service_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "service_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "description": {
+          "type": ["string", "null"],
+          "maxLength": 1000
+        },
+        "service_url": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        },
+        "availability_status": {
+          "type": "string",
+          "enum": [
+            "available",
+            "unavailable",
+            "limited",
+            "pending_verification",
+            "unknown"
+          ]
+        }
+      }
+    },
+    "careerServices": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "career_support_available": {
+          "type": "boolean"
+        },
+        "placement_cell_available": {
+          "type": ["boolean", "null"]
+        },
+        "internship_support_available": {
+          "type": ["boolean", "null"]
+        },
+        "recruitment_partnerships": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 250
+          }
+        },
+        "career_portal": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        },
+        "placement_statistics_url": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        },
+        "last_verified_at": {
+          "$ref": "common.schema.json#/$defs/dateTimeOrNull"
+        },
+        "verification_status": {
+          "$ref": "common.schema.json#/$defs/verificationStatus"
+        }
+      }
+    },
+    "internationalRecognition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "body_name",
+        "recognition_type",
+        "status"
+      ],
+      "properties": {
+        "body_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "body_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 250
+        },
+        "recognition_type": {
+          "type": "string",
+          "enum": [
+            "institutional_recognition",
+            "program_recognition",
+            "professional_recognition",
+            "equivalency",
+            "membership",
+            "other"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "recognized",
+            "approved",
+            "provisional",
+            "pending",
+            "under_review",
+            "not_recognized",
+            "expired",
+            "withdrawn",
+            "unknown"
+          ]
+        },
+        "country_scope": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "program_scope": {
+          "type": ["string", "null"],
+          "maxLength": 300
+        },
+        "reference_number": {
+          "type": ["string", "null"],
+          "maxLength": 200
+        },
+        "valid_from": {
+          "$ref": "common.schema.json#/$defs/dateOrNull"
+        },
+        "valid_until": {
+          "$ref": "common.schema.json#/$defs/dateOrNull"
+        },
+        "official_source_url": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        },
+        "verification_status": {
+          "$ref": "common.schema.json#/$defs/verificationStatus"
+        }
+      }
+    },
+    "externalIdentifier": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "system",
+        "value"
+      ],
+      "properties": {
+        "system": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "identifier_type": {
+          "type": ["string", "null"],
+          "maxLength": 100
+        },
+        "source_reference": {
+          "type": ["string", "null"],
+          "maxLength": 250
+        }
+      }
+    },
+    "translatedContent": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": ["string", "null"],
+          "maxLength": 300
+        },
+        "official_name": {
+          "type": ["string", "null"],
+          "maxLength": 300
+        },
+        "description": {
+          "type": ["string", "null"],
+          "maxLength": 5000
+        },
+        "translation_status": {
+          "type": "string",
+          "enum": [
+            "machine_translated",
+            "human_reviewed",
+            "official",
+            "pending_review"
+          ]
+        }
+      }
+    },
+    "media": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "logo_url": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        },
+        "banner_url": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        },
+        "image_urls": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/httpsUrl"
+          },
+          "uniqueItems": true
+        },
+        "virtual_tour_url": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        },
+        "alt_text": {
+          "type": ["string", "null"],
+          "maxLength": 500
+        }
+      }
+    },
+    "effectiveDates": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "valid_from": {
+          "$ref": "common.schema.json#/$defs/dateOrNull"
+        },
+        "valid_until": {
+          "$ref": "common.schema.json#/$defs/dateOrNull"
+        },
+        "last_verified_at": {
+          "$ref": "common.schema.json#/$defs/dateTimeOrNull"
+        },
+        "superseded_at": {
+          "$ref": "common.schema.json#/$defs/dateTimeOrNull"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "publication_status": {
+            "const": "published"
+          }
+        },
+        "required": [
+          "publication_status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "verification_status": {
+            "const": "verified"
+          },
+          "source": {
+            "properties": {
+              "verification_status": {
+                "const": "verified"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "active"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "verification_status": {
+            "enum": [
+              "verified",
+              "approved"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "university_type": {
+            "enum": [
+              "central_university",
+              "state_university",
+              "private_university",
+              "deemed_university",
+              "technical_university",
+              "medical_university",
+              "national_university"
+            ]
+          }
+        },
+        "required": [
+          "university_type"
+        ]
+      },
+      "then": {
+        "required": [
+          "recognition"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "medical_education": {
+            "type": "object",
+            "properties": {
+              "medical_education_available": {
+                "const": true
+              }
+            },
+            "required": [
+              "medical_education_available"
+            ]
+          }
+        },
+        "required": [
+          "medical_education"
+        ]
+      },
+      "then": {
+        "properties": {
+          "medical_education": {
+            "required": [
+              "medical_regulator_ids"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "x-medorbits-policy": {
+    "policy_id": "MO-UNIVERSITY-SCHEMA-001",
+    "policy_version": "1.0.0",
+    "schema_standard": "JSON Schema Draft 2020-12",
+    "academic_year": "2026-2027",
+    "shared_schema": "common.schema.json",
+    "related_schemas": [
+      "country.schema.json",
+      "college.schema.json",
+      "global-directory.schema.json",
+      "admission.schema.json",
+      "fee.schema.json",
+      "scholarship.schema.json",
+      "document-index.schema.json"
+    ],
+    "reference_registries": [
+      "/data/reference/accreditation-bodies.json",
+      "/data/reference/regulatory-authorities.json",
+      "/data/reference/qualification-levels.json",
+      "/data/reference/status-codes.json",
+      "/data/sources/source-registry.json",
+      "/data/sources/verification-status.json"
+    ],
+    "data_governance": {
+      "recognition": "Verify university establishment and legal recognition through the competent authority in its jurisdiction.",
+      "accreditation": "Keep institutional accreditation separate from statutory recognition, course approval, and professional licensing.",
+      "course_approval": "Verify professional and regulated course approvals independently for each course and academic year.",
+      "medical_education": "Do not infer medical college recognition or permission from university recognition alone.",
+      "affiliation": "Verify affiliated and constituent institution relationships against official university records.",
+      "campuses": "Verify each campus independently and distinguish the main campus from affiliated institutions.",
+      "admission": "Publish admission methods, entrance examinations, and application periods only with authoritative evidence.",
+      "fees": "Use linked academic-year-specific fee records and never invent or estimate official fees.",
+      "rankings": "Retain ranking body, category, year, methodology context, and source.",
+      "international_recognition": "Do not guarantee professional degree equivalency or licensing eligibility in another country.",
+      "statistics": "Every student, faculty, placement, and capacity statistic must have a reporting year and source.",
+      "translations": "Distinguish official translations from machine-generated or editorial translations."
+    },
+    "validation_requirements": [
+      "Validate every university record before persistence.",
+      "Enforce unique university IDs, university codes, and canonical slugs at database level.",
+      "Validate country references against country.schema.json and the global directory.",
+      "Validate authority IDs against regulatory-authorities.json.",
+      "Validate accreditation body IDs against accreditation-bodies.json.",
+      "Verify recognition status and validity dates against official authority evidence.",
+      "Ensure accreditation validity dates are logically consistent.",
+      "Verify affiliations and campus references against institutional records.",
+      "Verify course approvals separately from university recognition.",
+      "Validate fee record IDs against the fee dataset.",
+      "Validate scholarship references against the scholarship dataset.",
+      "Verify rankings against the ranking organization's published results.",
+      "Keep historical names, affiliations, recognition decisions, and status changes auditable.",
+      "Prevent public publication of unverified recognition and accreditation claims.",
+      "Validate status transitions against the canonical status-code registry."
+    ],
+    "backend_business_rules": {
+      "establishment_date": "establishment_date must not precede established_year.",
+      "recognition_validity": "recognition valid_until must not precede recognition_date.",
+      "accreditation_validity": "accreditation valid_until must not precede valid_from.",
+      "ranking_integrity": "Ranking records must identify a ranking body and year.",
+      "course_integrity": "Every course must be validated independently for recognition and approval where applicable.",
+      "campus_integrity": "Every campus must have a valid address and a unique campus identifier.",
+      "medical_education": "Medical regulator references must resolve to valid authority registry records.",
+      "publication": "Public university profiles require verified identity, authoritative recognition evidence where applicable, and approved publication."
+    }
+  }
+}

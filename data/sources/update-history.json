@@ -1,0 +1,351 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "metadata": {
+    "application": "MedOrbits Global",
+    "dataset": "update-history",
+    "version": "1.0.0",
+    "policy_id": "MO-DATA-HISTORY-001",
+    "classification": "Data Governance and Audit",
+    "status": "active",
+    "timezone": "Asia/Kolkata",
+    "timestamp_format": "ISO-8601",
+    "maintained_by": "MedOrbits Global Data Governance",
+    "last_updated": null
+  },
+  "settings": {
+    "enabled": true,
+    "record_all_changes": true,
+    "record_automated_changes": true,
+    "record_manual_changes": true,
+    "record_import_operations": true,
+    "record_source_verification": true,
+    "record_publication_events": true,
+    "preserve_previous_values": true,
+    "allow_history_modification": false,
+    "allow_history_deletion": false,
+    "require_change_reason": true,
+    "require_actor_identity": true,
+    "require_approval_for_critical_changes": true,
+    "require_audit_reference": true
+  },
+  "event_types": [
+    "record_created",
+    "record_updated",
+    "record_deleted",
+    "record_archived",
+    "record_restored",
+    "record_imported",
+    "record_exported",
+    "source_registered",
+    "source_updated",
+    "source_verified",
+    "source_rejected",
+    "source_suspended",
+    "source_reactivated",
+    "fee_updated",
+    "admission_updated",
+    "seat_matrix_updated",
+    "counselling_schedule_updated",
+    "eligibility_updated",
+    "recognition_updated",
+    "publication_approved",
+    "publication_rejected",
+    "publication_unpublished",
+    "data_corrected",
+    "duplicate_detected",
+    "conflict_detected",
+    "validation_failed",
+    "rollback_executed"
+  ],
+  "data_domains": [
+    {
+      "id": "admissions",
+      "name": "Admissions",
+      "paths": [
+        "/data/admissions/current.json"
+      ],
+      "critical": true
+    },
+    {
+      "id": "education",
+      "name": "Education",
+      "paths": [
+        "/data/education/current.json"
+      ],
+      "critical": true
+    },
+    {
+      "id": "fees",
+      "name": "Fees",
+      "paths": [
+        "/data/fees/current.json"
+      ],
+      "critical": true
+    },
+    {
+      "id": "sources",
+      "name": "Source Governance",
+      "paths": [
+        "/data/sources/data-provenance.json",
+        "/data/sources/source-registry.json",
+        "/data/sources/update-history.json"
+      ],
+      "critical": true
+    },
+    {
+      "id": "colleges",
+      "name": "Colleges",
+      "paths": [
+        "/data/colleges.json"
+      ],
+      "critical": true
+    },
+    {
+      "id": "universities",
+      "name": "Universities",
+      "paths": [
+        "/data/universities.json"
+      ],
+      "critical": true
+    },
+    {
+      "id": "scholarships",
+      "name": "Scholarships",
+      "paths": [
+        "/data/scholarships.json"
+      ],
+      "critical": false
+    },
+    {
+      "id": "general",
+      "name": "General Education Data",
+      "paths": [
+        "/data"
+      ],
+      "critical": false
+    }
+  ],
+  "change_classification": {
+    "critical": {
+      "description": "Changes affecting admission eligibility, deadlines, fees, seat availability, recognition or regulatory compliance.",
+      "approval_required": true,
+      "review_required": true
+    },
+    "high": {
+      "description": "Changes affecting institution information, course availability, counselling procedures or scholarship eligibility.",
+      "approval_required": true,
+      "review_required": true
+    },
+    "medium": {
+      "description": "Corrections to descriptions, non-critical metadata or supporting information.",
+      "approval_required": false,
+      "review_required": true
+    },
+    "low": {
+      "description": "Formatting, spelling and presentation metadata changes.",
+      "approval_required": false,
+      "review_required": false
+    }
+  },
+  "actor_types": [
+    "administrator",
+    "data_manager",
+    "data_reviewer",
+    "content_editor",
+    "system",
+    "automation",
+    "api",
+    "import_service"
+  ],
+  "update_statuses": [
+    "initiated",
+    "pending_review",
+    "approved",
+    "rejected",
+    "completed",
+    "failed",
+    "rolled_back",
+    "cancelled"
+  ],
+  "approval_workflow": {
+    "enabled": true,
+    "automatic_approval": false,
+    "critical_change_requires_approval": true,
+    "steps": [
+      {
+        "sequence": 1,
+        "role": "change_initiator",
+        "action": "submit_change",
+        "required": true
+      },
+      {
+        "sequence": 2,
+        "role": "data_reviewer",
+        "action": "verify_change_and_source",
+        "required": true
+      },
+      {
+        "sequence": 3,
+        "role": "administrator",
+        "action": "approve_or_reject",
+        "required_for": [
+          "critical",
+          "high"
+        ]
+      },
+      {
+        "sequence": 4,
+        "role": "system",
+        "action": "apply_approved_change",
+        "required": true
+      },
+      {
+        "sequence": 5,
+        "role": "system",
+        "action": "record_final_audit_event",
+        "required": true
+      }
+    ]
+  },
+  "change_record_schema": {
+    "required_fields": [
+      "id",
+      "event_type",
+      "domain",
+      "target_file",
+      "target_record_id",
+      "classification",
+      "status",
+      "actor",
+      "reason",
+      "timestamp"
+    ],
+    "fields": {
+      "id": "Unique immutable event identifier.",
+      "event_type": "Type of change or data governance event.",
+      "domain": "Affected data domain.",
+      "target_file": "Repository-relative file path.",
+      "target_record_id": "Identifier of the affected data record.",
+      "classification": "Change impact classification.",
+      "status": "Current change workflow status.",
+      "actor": "Actor responsible for initiating the event.",
+      "reason": "Explanation of why the change was made.",
+      "timestamp": "ISO-8601 event timestamp.",
+      "previous_value": "Value before modification.",
+      "new_value": "Value after modification.",
+      "source_id": "Registered source supporting the change.",
+      "provenance_id": "Associated provenance record.",
+      "approval_id": "Approval record reference.",
+      "commit_sha": "Git commit associated with the change.",
+      "workflow_run_id": "CI or automation run identifier.",
+      "correlation_id": "Identifier connecting related events.",
+      "rollback_reference": "Reference to a rollback event."
+    }
+  },
+  "actor_schema": {
+    "required_fields": [
+      "type",
+      "identifier"
+    ],
+    "fields": {
+      "type": "Actor category.",
+      "identifier": "Internal user ID or service identity.",
+      "role": "Permission role at the time of the event.",
+      "service": "Automation or integration name."
+    },
+    "security": {
+      "never_store_passwords": true,
+      "never_store_access_tokens": true,
+      "never_store_session_secrets": true,
+      "avoid_personal_data": true
+    }
+  },
+  "history": [],
+  "pending_updates": [],
+  "approval_records": [],
+  "rejected_updates": [],
+  "rollback_records": [],
+  "conflict_records": [],
+  "integrity_checks": {
+    "enabled": true,
+    "unique_event_ids": true,
+    "require_valid_event_types": true,
+    "require_valid_domains": true,
+    "require_valid_actor_types": true,
+    "require_valid_timestamps": true,
+    "require_change_reason": true,
+    "require_source_for_factual_changes": true,
+    "require_approval_for_critical_changes": true,
+    "preserve_previous_values": true,
+    "prevent_unapproved_publication": true
+  },
+  "rollback_policy": {
+    "enabled": true,
+    "require_authorized_actor": true,
+    "require_rollback_reason": true,
+    "require_original_event_reference": true,
+    "preserve_rolled_back_event": true,
+    "create_new_rollback_event": true,
+    "never_rewrite_original_history": true,
+    "require_review_for_critical_rollback": true
+  },
+  "retention_policy": {
+    "enabled": true,
+    "preserve_critical_events_indefinitely": true,
+    "preserve_approval_history": true,
+    "preserve_rollback_history": true,
+    "allow_automatic_history_deletion": false,
+    "archive_completed_events": true,
+    "archive_format": "json"
+  },
+  "security": {
+    "access_control": "role_based",
+    "read_access": [
+      "administrator",
+      "data_manager",
+      "data_reviewer"
+    ],
+    "write_access": [
+      "administrator",
+      "data_manager",
+      "system",
+      "automation"
+    ],
+    "approval_access": [
+      "administrator"
+    ],
+    "prevent_direct_public_access": true,
+    "prevent_unauthorized_modification": true,
+    "require_audit_logging": true,
+    "protect_sensitive_values": true,
+    "redact_secrets_from_snapshots": true
+  },
+  "integration": {
+    "provenance_registry": "/data/sources/data-provenance.json",
+    "source_registry": "/data/sources/source-registry.json",
+    "supported_integrations": [
+      "github",
+      "github-actions",
+      "administration-dashboard",
+      "data-import-service",
+      "admissions-management",
+      "fee-management"
+    ],
+    "record_git_commit": true,
+    "record_ci_workflow": true,
+    "record_source_reference": true,
+    "record_validation_result": true
+  },
+  "statistics": {
+    "total_events": 0,
+    "pending_updates": 0,
+    "approved_updates": 0,
+    "rejected_updates": 0,
+    "completed_updates": 0,
+    "failed_updates": 0,
+    "rolled_back_updates": 0,
+    "critical_changes": 0,
+    "source_updates": 0,
+    "last_event_at": null
+  }
+}

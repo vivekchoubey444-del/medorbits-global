@@ -1,379 +1,391 @@
 
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "report": {
-    "name": "MedOrbits Dependency Edges Report",
-    "version": "1.0.0",
-    "project": "MedOrbits",
-    "generatedAt": null,
-    "generator": "tools/repository-reports",
-    "status": "baseline",
-    "description": "Machine-readable graph of dependencies and relationships between MedOrbits source files, packages, modules, services, workflows, APIs, and external systems."
-  },
-  "summary": {
-    "totalEdges": 0,
-    "verifiedEdges": 0,
-    "unverifiedEdges": 0,
-    "brokenEdges": 0,
-    "ignoredEdges": 0,
-    "cyclicEdges": 0,
-    "externalDependencies": 0,
-    "internalDependencies": 0,
-    "criticalDependencies": 0,
-    "highRiskDependencies": 0
-  },
-  "graph": {
-    "directed": true,
-    "multigraph": true,
-    "orientation": "source-to-target",
-    "edgeIdentity": "edgeId",
-    "nodeIdentity": "nodeId",
-    "allowSelfLoops": false,
-    "detectCircularDependencies": true,
-    "detectTransitiveDependencies": true,
-    "includeOptionalDependencies": true,
-    "includeDevelopmentDependencies": true
-  },
-  "nodeTypes": [
-    "application",
-    "module",
-    "package",
-    "file",
-    "directory",
-    "service",
-    "api-endpoint",
-    "database",
-    "workflow",
-    "github-action",
-    "configuration",
-    "external-system",
-    "asset",
-    "unknown"
-  ],
-  "relationshipTypes": [
-    "imports",
-    "requires",
-    "exports",
-    "calls",
-    "uses",
-    "references",
-    "loads",
-    "connects-to",
-    "configures",
-    "tests",
-    "builds",
-    "deploys",
-    "generates",
-    "depends-on"
-  ],
-  "dependencyScopes": [
-    "runtime",
-    "development",
-    "build",
-    "test",
-    "security",
-    "ci",
-    "deployment",
-    "optional",
-    "unknown"
-  ],
-  "nodes": [],
-  "edges": [],
-  "edgeSchema": {
-    "required": [
-      "edgeId",
-      "source",
-      "target",
-      "relationship",
-      "scope",
-      "status"
-    ],
-    "properties": {
-      "edgeId": {
-        "type": "string",
-        "description": "Unique and stable dependency edge identifier."
-      },
-      "source": {
-        "type": "string",
-        "description": "Source node ID."
-      },
-      "target": {
-        "type": "string",
-        "description": "Target node ID."
-      },
-      "relationship": {
-        "type": "string",
-        "enum": [
-          "imports",
-          "requires",
-          "exports",
-          "calls",
-          "uses",
-          "references",
-          "loads",
-          "connects-to",
-          "configures",
-          "tests",
-          "builds",
-          "deploys",
-          "generates",
-          "depends-on"
-        ]
-      },
-      "scope": {
-        "type": "string",
-        "enum": [
-          "runtime",
-          "development",
-          "build",
-          "test",
-          "security",
-          "ci",
-          "deployment",
-          "optional",
-          "unknown"
-        ]
-      },
-      "versionConstraint": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "optional": {
-        "type": "boolean"
-      },
-      "cyclic": {
-        "type": "boolean"
-      },
-      "severity": {
-        "type": "string",
-        "enum": [
-          "critical",
-          "high",
-          "medium",
-          "low",
-          "unknown"
-        ]
-      },
-      "status": {
-        "type": "string",
-        "enum": [
-          "verified",
-          "unverified",
-          "broken",
-          "ignored"
-        ]
-      },
-      "sourceFile": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "sourceLine": {
-        "type": [
-          "integer",
-          "null"
-        ],
-        "minimum": 1
-      },
-      "detectedBy": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "firstDetected": {
-        "type": [
-          "string",
-          "null"
-        ],
-        "format": "date-time"
-      },
-      "lastChecked": {
-        "type": [
-          "string",
-          "null"
-        ],
-        "format": "date-time"
-      },
-      "notes": {
-        "type": "string"
-      }
-    }
-  },
-  "nodeSchema": {
-    "required": [
-      "nodeId",
-      "type",
-      "name",
-      "status"
-    ],
-    "properties": {
-      "nodeId": {
-        "type": "string"
-      },
-      "type": {
-        "type": "string",
-        "enum": [
-          "application",
-          "module",
-          "package",
-          "file",
-          "directory",
-          "service",
-          "api-endpoint",
-          "database",
-          "workflow",
-          "github-action",
-          "configuration",
-          "external-system",
-          "asset",
-          "unknown"
-        ]
-      },
-      "name": {
-        "type": "string"
-      },
-      "path": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "version": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "external": {
-        "type": "boolean"
-      },
-      "status": {
-        "type": "string",
-        "enum": [
-          "verified",
-          "unverified",
-          "missing",
-          "ignored"
-        ]
-      },
-      "description": {
-        "type": "string"
-      }
-    }
-  },
-  "analysis": {
-    "circularDependencies": [],
-    "orphanNodes": [],
-    "unresolvedDependencies": [],
-    "highFanInNodes": [],
-    "highFanOutNodes": [],
-    "transitiveDependencies": [],
-    "duplicateDependencies": [],
-    "versionConflicts": []
-  },
-  "riskAssessment": {
-    "enabled": true,
-    "rules": [
-      {
-        "id": "DEP-R001",
-        "name": "Missing internal dependency",
-        "severity": "high",
-        "description": "An internal dependency points to a file or module that does not exist."
-      },
-      {
-        "id": "DEP-R002",
-        "name": "Circular dependency",
-        "severity": "medium",
-        "description": "A group of modules forms a circular dependency."
-      },
-      {
-        "id": "DEP-R003",
-        "name": "Critical module dependency",
-        "severity": "critical",
-        "description": "A missing dependency affects application startup, authentication, authorization, or database access."
-      },
-      {
-        "id": "DEP-R004",
-        "name": "Version conflict",
-        "severity": "high",
-        "description": "Dependency declarations or lockfile resolutions conflict."
-      },
-      {
-        "id": "DEP-R005",
-        "name": "Unresolved external dependency",
-        "severity": "medium",
-        "description": "An external package or service cannot be resolved."
-      },
-      {
-        "id": "DEP-R006",
-        "name": "Unused dependency",
-        "severity": "low",
-        "description": "A declared dependency has no detected usage."
-      },
-      {
-        "id": "DEP-R007",
-        "name": "Unexpected dependency scope",
-        "severity": "medium",
-        "description": "A dependency appears in an inappropriate runtime or development scope."
-      }
-    ]
-  },
-  "generation": {
-    "automatic": false,
-    "sourceOfTruth": [
+  "report_id": "MO-REPOSITORY-DEPENDENCY-EDGES-001",
+  "report_version": "1.0.0",
+  "report_name": "MedOrbits Global Dependency Graph Report",
+  "policy_id": "MO-REPOSITORY-DEPENDENCY-GRAPH-001",
+  "generated_at": null,
+  "last_checked": null,
+  "scan_status": "pending_discovery",
+  "repository": {
+    "name": "MedOrbits Global",
+    "root": ".",
+    "scanner": "dependency-scanner",
+    "report_directory": "tools/repository-reports",
+    "source_of_truth": [
       "package.json",
       "package-lock.json",
-      "requirements.txt",
-      "requirements-dev.txt",
-      "pyproject.toml",
-      "Python import statements",
-      "JavaScript import statements",
-      "GitHub Actions workflows",
-      "Application configuration"
-    ],
-    "includeHiddenFiles": true,
-    "includeNodeModules": false,
-    "includeVirtualEnvironments": false,
-    "includeGeneratedFiles": false,
-    "includeExternalPackages": true,
-    "includeWorkflowDependencies": true,
-    "includeRuntimeReferences": true,
-    "includeDevelopmentReferences": true
-  },
-  "outputs": {
-    "json": "tools/repository-reports/dependency-edges.json",
-    "csv": "tools/repository-reports/dependency-edges.csv",
-    "graph": "tools/repository-reports/dependency-graph.dot",
-    "markdown": "tools/repository-reports/dependency-summary.md"
-  },
-  "integrity": {
-    "verifiedAgainstRepository": false,
-    "lastScan": null,
-    "scannerVersion": null,
-    "sourceFilesScanned": 0,
-    "nodesGenerated": 0,
-    "edgesGenerated": 0,
-    "warnings": [
-      "This is an initial dependency graph configuration, not a verified dependency inventory.",
-      "An empty nodes or edges array does not prove that the repository has no dependencies.",
-      "All node IDs referenced by edges must exist in the nodes array.",
-      "External dependencies must be distinguished from internal repository modules.",
-      "Circular dependency detection must operate on the actual directed graph.",
-      "Dependency relationships should be regenerated from source files and manifests."
+      "npm-shrinkwrap.json",
+      "pnpm-lock.yaml",
+      "yarn.lock",
+      ".github/workflows"
     ]
   },
-  "repairPolicy": {
-    "automaticDependencyRemoval": false,
-    "automaticVersionChanges": false,
-    "automaticImportRewrites": false,
-    "automaticFileDeletion": false,
-    "automaticFileCreation": false,
-    "requireHumanReview": true,
-    "requireGitDiffReview": true,
-    "requirePostRepairValidation": true
+  "summary": {
+    "total_edges": 10,
+    "verified_edges": 0,
+    "unverified_edges": 10,
+    "broken_edges": 0,
+    "resolved_edges": 0,
+    "optional_edges": 0,
+    "cyclic_edges": 0,
+    "runtime_dependencies": 7,
+    "development_dependencies": 0,
+    "peer_dependencies": 0,
+    "optional_dependencies": 0,
+    "ci_dependencies": 3,
+    "security_dependencies": 0,
+    "critical": 0,
+    "high": 4,
+    "medium": 6,
+    "low": 0,
+    "info": 0
+  },
+  "supported_relationships": [
+    "imports",
+    "uses",
+    "references",
+    "extends",
+    "loads",
+    "executes",
+    "generates",
+    "publishes",
+    "connects_to",
+    "depends_on"
+  ],
+  "supported_source_types": [
+    "application",
+    "package",
+    "workflow",
+    "script",
+    "configuration",
+    "schema",
+    "database",
+    "service",
+    "test",
+    "documentation"
+  ],
+  "supported_target_types": [
+    "package",
+    "action",
+    "application",
+    "workflow",
+    "script",
+    "configuration",
+    "schema",
+    "database",
+    "service",
+    "file",
+    "external_resource"
+  ],
+  "dependency_scopes": [
+    "runtime",
+    "development",
+    "peer",
+    "optional",
+    "ci",
+    "security"
+  ],
+  "status_values": [
+    "unverified",
+    "verified",
+    "broken",
+    "resolved",
+    "ignored",
+    "error"
+  ],
+  "severity_levels": [
+    "critical",
+    "high",
+    "medium",
+    "low",
+    "info"
+  ],
+  "edges": [
+    {
+      "edge_id": "DEP-0001",
+      "source_type": "application",
+      "source_path": "server.js",
+      "source_name": "Application Bootstrap",
+      "relationship": "imports",
+      "target_type": "package",
+      "target_path": "package.json",
+      "target_name": "express",
+      "dependency_scope": "runtime",
+      "version_constraint": null,
+      "optional": false,
+      "cyclic": false,
+      "severity": "high",
+      "status": "unverified",
+      "detected_by": "dependency-scanner",
+      "first_detected": null,
+      "last_checked": null,
+      "notes": null
+    },
+    {
+      "edge_id": "DEP-0002",
+      "source_type": "application",
+      "source_path": "server.js",
+      "source_name": "Application Bootstrap",
+      "relationship": "imports",
+      "target_type": "package",
+      "target_path": "package.json",
+      "target_name": "dotenv",
+      "dependency_scope": "runtime",
+      "version_constraint": null,
+      "optional": false,
+      "cyclic": false,
+      "severity": "medium",
+      "status": "unverified",
+      "detected_by": "dependency-scanner",
+      "first_detected": null,
+      "last_checked": null,
+      "notes": null
+    },
+    {
+      "edge_id": "DEP-0003",
+      "source_type": "application",
+      "source_path": "server.js",
+      "source_name": "Application Bootstrap",
+      "relationship": "imports",
+      "target_type": "package",
+      "target_path": "package.json",
+      "target_name": "helmet",
+      "dependency_scope": "runtime",
+      "version_constraint": null,
+      "optional": false,
+      "cyclic": false,
+      "severity": "high",
+      "status": "unverified",
+      "detected_by": "dependency-scanner",
+      "first_detected": null,
+      "last_checked": null,
+      "notes": null
+    },
+    {
+      "edge_id": "DEP-0004",
+      "source_type": "application",
+      "source_path": "server.js",
+      "source_name": "Application Bootstrap",
+      "relationship": "imports",
+      "target_type": "package",
+      "target_path": "package.json",
+      "target_name": "cors",
+      "dependency_scope": "runtime",
+      "version_constraint": null,
+      "optional": false,
+      "cyclic": false,
+      "severity": "medium",
+      "status": "unverified",
+      "detected_by": "dependency-scanner",
+      "first_detected": null,
+      "last_checked": null,
+      "notes": null
+    },
+    {
+      "edge_id": "DEP-0005",
+      "source_type": "application",
+      "source_path": "server.js",
+      "source_name": "Application Bootstrap",
+      "relationship": "imports",
+      "target_type": "package",
+      "target_path": "package.json",
+      "target_name": "compression",
+      "dependency_scope": "runtime",
+      "version_constraint": null,
+      "optional": false,
+      "cyclic": false,
+      "severity": "medium",
+      "status": "unverified",
+      "detected_by": "dependency-scanner",
+      "first_detected": null,
+      "last_checked": null,
+      "notes": null
+    },
+    {
+      "edge_id": "DEP-0006",
+      "source_type": "application",
+      "source_path": "server.js",
+      "source_name": "Application Bootstrap",
+      "relationship": "imports",
+      "target_type": "package",
+      "target_path": "package.json",
+      "target_name": "express-rate-limit",
+      "dependency_scope": "runtime",
+      "version_constraint": null,
+      "optional": false,
+      "cyclic": false,
+      "severity": "high",
+      "status": "unverified",
+      "detected_by": "dependency-scanner",
+      "first_detected": null,
+      "last_checked": null,
+      "notes": null
+    },
+    {
+      "edge_id": "DEP-0007",
+      "source_type": "application",
+      "source_path": "server.js",
+      "source_name": "Application Bootstrap",
+      "relationship": "imports",
+      "target_type": "package",
+      "target_path": "package.json",
+      "target_name": "pg",
+      "dependency_scope": "runtime",
+      "version_constraint": null,
+      "optional": false,
+      "cyclic": false,
+      "severity": "high",
+      "status": "unverified",
+      "detected_by": "dependency-scanner",
+      "first_detected": null,
+      "last_checked": null,
+      "notes": null
+    },
+    {
+      "edge_id": "DEP-0008",
+      "source_type": "workflow",
+      "source_path": ".github/workflows/ci.yml",
+      "source_name": "CI Workflow",
+      "relationship": "uses",
+      "target_type": "action",
+      "target_path": "GitHub Actions",
+      "target_name": "actions/checkout",
+      "dependency_scope": "ci",
+      "version_constraint": null,
+      "optional": false,
+      "cyclic": false,
+      "severity": "medium",
+      "status": "unverified",
+      "detected_by": "dependency-scanner",
+      "first_detected": null,
+      "last_checked": null,
+      "notes": null
+    },
+    {
+      "edge_id": "DEP-0009",
+      "source_type": "workflow",
+      "source_path": ".github/workflows/ci.yml",
+      "source_name": "CI Workflow",
+      "relationship": "uses",
+      "target_type": "action",
+      "target_path": "GitHub Actions",
+      "target_name": "actions/setup-node",
+      "dependency_scope": "ci",
+      "version_constraint": null,
+      "optional": false,
+      "cyclic": false,
+      "severity": "medium",
+      "status": "unverified",
+      "detected_by": "dependency-scanner",
+      "first_detected": null,
+      "last_checked": null,
+      "notes": null
+    },
+    {
+      "edge_id": "DEP-0010",
+      "source_type": "workflow",
+      "source_path": ".github/workflows/codeql.yml",
+      "source_name": "CodeQL Workflow",
+      "relationship": "uses",
+      "target_type": "action",
+      "target_path": "GitHub Actions",
+      "target_name": "github/codeql-action",
+      "dependency_scope": "security",
+      "version_constraint": null,
+      "optional": false,
+      "cyclic": false,
+      "severity": "high",
+      "status": "unverified",
+      "detected_by": "dependency-scanner",
+      "first_detected": null,
+      "last_checked": null,
+      "notes": null
+    }
+  ],
+  "graph_analysis": {
+    "enabled": true,
+    "detect_direct_dependencies": true,
+    "detect_transitive_dependencies": true,
+    "detect_optional_dependencies": true,
+    "detect_peer_dependencies": true,
+    "detect_workspace_dependencies": true,
+    "detect_workflow_actions": true,
+    "detect_internal_file_dependencies": true,
+    "detect_circular_dependencies": true,
+    "detect_orphaned_packages": true,
+    "detect_missing_dependencies": true,
+    "detect_unused_dependencies": true,
+    "detect_version_conflicts": true,
+    "detect_duplicate_dependencies": true,
+    "detect_unpinned_actions": true,
+    "detect_unresolved_imports": true
+  },
+  "scan_configuration": {
+    "scan_application_sources": true,
+    "scan_package_manifests": true,
+    "scan_lockfiles": true,
+    "scan_github_workflows": true,
+    "scan_typescript_configurations": true,
+    "scan_python_requirements": true,
+    "scan_docker_files": true,
+    "scan_database_migrations": true,
+    "scan_internal_references": true,
+    "follow_symbolic_links": false,
+    "include_hidden_files": true,
+    "exclude_directories": [
+      ".git",
+      "node_modules",
+      "dist",
+      "build",
+      "coverage",
+      ".next",
+      ".cache",
+      "vendor",
+      ".medorbits-backups"
+    ],
+    "maximum_file_size_bytes": 10485760,
+    "preserve_source_line_numbers": true,
+    "avoid_recording_secret_values": true
+  },
+  "validation_rules": {
+    "require_unique_edge_ids": true,
+    "require_valid_source_type": true,
+    "require_valid_target_type": true,
+    "require_valid_relationship": true,
+    "require_valid_dependency_scope": true,
+    "require_valid_status": true,
+    "require_repository_relative_paths": true,
+    "require_boolean_optional": true,
+    "require_boolean_cyclic": true,
+    "verify_manifest_declarations": true,
+    "verify_lockfile_resolution": true,
+    "do_not_infer_versions": true,
+    "do_not_mark_unchecked_edges_as_broken": true
+  },
+  "quality_gates": {
+    "fail_on_broken_runtime_dependencies": true,
+    "fail_on_unresolved_imports": true,
+    "fail_on_unresolved_workflow_actions": true,
+    "fail_on_unapproved_circular_dependencies": true,
+    "fail_on_manifest_lockfile_mismatch": true,
+    "fail_on_missing_required_dependencies": true,
+    "require_version_constraints": false,
+    "require_commit_pinned_workflow_actions": false,
+    "require_rescan_after_resolution": true
+  },
+  "integrity": {
+    "checksum_algorithm": "SHA-256",
+    "checksum": null,
+    "checksum_status": "pending"
+  },
+  "metadata": {
+    "owner": "MedOrbits Global",
+    "maintainer": "Repository Engineering",
+    "classification": "internal",
+    "data_sensitivity": "repository-dependency-metadata",
+    "retention": "retain-latest-and-historical-scan-reports",
+    "description": "Machine-readable dependency graph inventory covering application imports, package manifests, GitHub Actions, internal modules, and transitive dependencies. The graph must be regenerated from actual repository files."
   }
 }

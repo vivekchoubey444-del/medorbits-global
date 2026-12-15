@@ -1,4 +1,3 @@
-
 reference_id,reference_type,source_file,source_line,referenced_path,reference_target,target_type,severity,status,http_status,error_code,detected_by,first_detected,last_checked,resolution,notes
 BR-0001,html-link,,,,,,,unverified,,,,repository-scanner,,,,
 BR-0002,asset-reference,,,,,,,unverified,,,,repository-scanner,,,,

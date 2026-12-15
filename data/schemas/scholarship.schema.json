@@ -1,0 +1,1298 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/schemas/scholarship.schema.json",
+  "title": "MedOrbits Global Scholarship Schema",
+  "description": "Canonical validation schema for global scholarships, fellowships, education grants, tuition waivers, financial aid, and student funding opportunities.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "title",
+    "scholarship_type",
+    "funding_type",
+    "academic_year",
+    "eligibility",
+    "funding",
+    "provider",
+    "application",
+    "status",
+    "verification_status",
+    "source",
+    "created_at",
+    "updated_at"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "common.schema.json#/$defs/identifier"
+    },
+    "scholarship_code": {
+      "type": ["string", "null"],
+      "maxLength": 100
+    },
+    "slug": {
+      "$ref": "common.schema.json#/$defs/slug"
+    },
+    "title": {
+      "$ref": "common.schema.json#/$defs/name"
+    },
+    "official_title": {
+      "type": ["string", "null"],
+      "maxLength": 300
+    },
+    "short_title": {
+      "type": ["string", "null"],
+      "maxLength": 150
+    },
+    "description": {
+      "$ref": "common.schema.json#/$defs/description"
+    },
+    "summary": {
+      "$ref": "common.schema.json#/$defs/summary"
+    },
+    "scholarship_type": {
+      "type": "string",
+      "enum": [
+        "government",
+        "university",
+        "institutional",
+        "private",
+        "corporate",
+        "foundation",
+        "international",
+        "research",
+        "fellowship",
+        "education_grant",
+        "tuition_waiver",
+        "financial_aid",
+        "other"
+      ]
+    },
+    "funding_type": {
+      "type": "string",
+      "enum": [
+        "merit_based",
+        "need_based",
+        "merit_cum_means",
+        "category_based",
+        "disability_based",
+        "research_based",
+        "sports_based",
+        "academic_excellence",
+        "subject_specific",
+        "country_specific",
+        "institution_specific",
+        "full_funding",
+        "partial_funding",
+        "other"
+      ]
+    },
+    "funding_level": {
+      "type": ["string", "null"],
+      "enum": [
+        "school",
+        "higher_secondary",
+        "diploma",
+        "undergraduate",
+        "postgraduate",
+        "doctoral",
+        "postdoctoral",
+        "professional",
+        "research",
+        "multiple_levels",
+        "other",
+        null
+      ]
+    },
+    "academic_year": {
+      "$ref": "common.schema.json#/$defs/academicYear"
+    },
+    "eligible_academic_years": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^20[0-9]{2}-20[0-9]{2}$"
+      }
+    },
+    "country_scope": {
+      "type": "string",
+      "enum": [
+        "domestic",
+        "international",
+        "bilateral",
+        "regional",
+        "global",
+        "multiple_countries"
+      ]
+    },
+    "eligible_countries": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/countryReference"
+      }
+    },
+    "excluded_countries": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/countryReference"
+      }
+    },
+    "eligible_nationalities": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "maxLength": 100
+      }
+    },
+    "eligible_residency_statuses": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "maxLength": 100
+      }
+    },
+    "eligible_states": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 150
+      }
+    },
+    "eligible_institutions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/institutionReference"
+      }
+    },
+    "eligible_courses": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/courseEligibility"
+      }
+    },
+    "eligible_disciplines": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "maxLength": 150
+      }
+    },
+    "eligible_qualification_levels": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "secondary",
+          "higher_secondary",
+          "certificate",
+          "diploma",
+          "undergraduate",
+          "postgraduate",
+          "doctoral",
+          "postdoctoral",
+          "professional",
+          "fellowship",
+          "other"
+        ]
+      }
+    },
+    "eligibility": {
+      "$ref": "#/$defs/eligibility"
+    },
+    "funding": {
+      "$ref": "#/$defs/funding"
+    },
+    "provider": {
+      "$ref": "#/$defs/provider"
+    },
+    "application": {
+      "$ref": "#/$defs/application"
+    },
+    "selection_process": {
+      "$ref": "#/$defs/selectionProcess"
+    },
+    "renewal": {
+      "$ref": "#/$defs/renewal"
+    },
+    "obligations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 1500
+      }
+    },
+    "required_documents": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/documentRequirement"
+      }
+    },
+    "terms_and_conditions": {
+      "type": ["string", "null"],
+      "maxLength": 10000
+    },
+    "official_guidelines_url": {
+      "$ref": "common.schema.json#/$defs/nullableUrl"
+    },
+    "application_guidelines_url": {
+      "$ref": "common.schema.json#/$defs/nullableUrl"
+    },
+    "contact": {
+      "$ref": "common.schema.json#/$defs/contact"
+    },
+    "important_dates": {
+      "$ref": "#/$defs/importantDates"
+    },
+    "application_statistics": {
+      "$ref": "#/$defs/applicationStatistics"
+    },
+    "related_scholarships": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "common.schema.json#/$defs/identifier"
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "upcoming",
+        "announced",
+        "registration_open",
+        "registration_closed",
+        "under_review",
+        "selection_in_progress",
+        "results_announced",
+        "award_disbursement",
+        "closed",
+        "postponed",
+        "cancelled",
+        "suspended",
+        "expired",
+        "superseded",
+        "archived"
+      ]
+    },
+    "verification_status": {
+      "$ref": "common.schema.json#/$defs/verificationStatus"
+    },
+    "publication_status": {
+      "$ref": "common.schema.json#/$defs/publicationStatus"
+    },
+    "source": {
+      "$ref": "common.schema.json#/$defs/source"
+    },
+    "additional_sources": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/source"
+      }
+    },
+    "provenance": {
+      "$ref": "common.schema.json#/$defs/provenance"
+    },
+    "verification": {
+      "$ref": "common.schema.json#/$defs/verification"
+    },
+    "media": {
+      "$ref": "#/$defs/media"
+    },
+    "featured": {
+      "type": "boolean",
+      "default": false
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "low",
+        "normal",
+        "high",
+        "urgent"
+      ]
+    },
+    "tags": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "maxLength": 80
+      }
+    },
+    "effective_dates": {
+      "$ref": "#/$defs/effectiveDates"
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/dateTime"
+    },
+    "updated_at": {
+      "$ref": "common.schema.json#/$defs/dateTime"
+    },
+    "created_by": {
+      "type": ["string", "null"],
+      "maxLength": 150
+    },
+    "updated_by": {
+      "type": ["string", "null"],
+      "maxLength": 150
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 1
+    },
+    "previous_record_id": {
+      "type": ["string", "null"],
+      "maxLength": 150
+    },
+    "change_reason": {
+      "type": ["string", "null"],
+      "maxLength": 2000
+    },
+    "metadata": {
+      "$ref": "common.schema.json#/$defs/metadata"
+    }
+  },
+  "$defs": {
+    "countryReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "country_code",
+        "country_name"
+      ],
+      "properties": {
+        "country_code": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        },
+        "country_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "directory_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        }
+      }
+    },
+    "institutionReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "institution_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "country_code": {
+          "type": ["string", "null"],
+          "pattern": "^[A-Z]{2}$"
+        },
+        "institution_type": {
+          "type": ["string", "null"],
+          "maxLength": 100
+        }
+      }
+    },
+    "courseEligibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "course_name"
+      ],
+      "properties": {
+        "course_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "course_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "course_level": {
+          "type": ["string", "null"],
+          "maxLength": 100
+        },
+        "discipline": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "mandatory": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "eligibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "criteria"
+      ],
+      "properties": {
+        "criteria": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/eligibilityCriterion"
+          }
+        },
+        "minimum_age": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "maximum": 120
+        },
+        "maximum_age": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "maximum": 120
+        },
+        "gender_eligibility": {
+          "type": "string",
+          "enum": [
+            "all",
+            "women_only",
+            "men_only",
+            "as_specified_by_provider",
+            "other"
+          ]
+        },
+        "minimum_percentage": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "minimum_gpa": {
+          "type": ["number", "null"],
+          "minimum": 0
+        },
+        "maximum_family_income": {
+          "type": ["number", "null"],
+          "minimum": 0
+        },
+        "family_income_currency": {
+          "type": ["string", "null"],
+          "pattern": "^[A-Z]{3}$"
+        },
+        "income_period": {
+          "type": ["string", "null"],
+          "enum": [
+            "monthly",
+            "annual",
+            "other",
+            null
+          ]
+        },
+        "academic_performance_requirements": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "category_requirements": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 150
+          }
+        },
+        "disability_requirements": {
+          "type": ["string", "null"],
+          "maxLength": 1000
+        },
+        "other_requirements": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "conditions_url": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        }
+      }
+    },
+    "eligibilityCriterion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "criterion",
+        "mandatory"
+      ],
+      "properties": {
+        "criterion_id": {
+          "type": ["string", "null"],
+          "maxLength": 100
+        },
+        "criterion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1500
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "academic",
+            "financial",
+            "nationality",
+            "residency",
+            "age",
+            "gender",
+            "disability",
+            "institution",
+            "course",
+            "research",
+            "employment",
+            "other"
+          ]
+        },
+        "mandatory": {
+          "type": "boolean"
+        },
+        "verification_required": {
+          "type": "boolean",
+          "default": true
+        },
+        "evidence_document_types": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 100
+          }
+        }
+      }
+    },
+    "funding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "award_type",
+        "currency"
+      ],
+      "properties": {
+        "award_type": {
+          "type": "string",
+          "enum": [
+            "full_scholarship",
+            "partial_scholarship",
+            "tuition_waiver",
+            "stipend",
+            "research_grant",
+            "living_allowance",
+            "travel_grant",
+            "education_loan_subsidy",
+            "one_time_grant",
+            "multiple_benefits",
+            "other"
+          ]
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "minimum_amount": {
+          "type": ["number", "null"],
+          "minimum": 0
+        },
+        "maximum_amount": {
+          "type": ["number", "null"],
+          "minimum": 0
+        },
+        "fixed_amount": {
+          "type": ["number", "null"],
+          "minimum": 0
+        },
+        "amount_period": {
+          "type": ["string", "null"],
+          "enum": [
+            "one_time",
+            "monthly",
+            "quarterly",
+            "semester",
+            "annual",
+            "per_academic_year",
+            "full_course",
+            "other",
+            null
+          ]
+        },
+        "tuition_coverage_percentage": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "living_expenses_covered": {
+          "type": ["boolean", "null"]
+        },
+        "accommodation_covered": {
+          "type": ["boolean", "null"]
+        },
+        "travel_covered": {
+          "type": ["boolean", "null"]
+        },
+        "insurance_covered": {
+          "type": ["boolean", "null"]
+        },
+        "books_and_supplies_covered": {
+          "type": ["boolean", "null"]
+        },
+        "other_benefits": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "number_of_awards": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "funding_duration_months": {
+          "type": ["integer", "null"],
+          "minimum": 1,
+          "maximum": 240
+        },
+        "renewable": {
+          "type": ["boolean", "null"]
+        },
+        "funding_conditions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 1500
+          }
+        }
+      }
+    },
+    "provider": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider_name",
+        "provider_type"
+      ],
+      "properties": {
+        "provider_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "provider_name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 300
+        },
+        "official_name": {
+          "type": ["string", "null"],
+          "maxLength": 300
+        },
+        "provider_type": {
+          "type": "string",
+          "enum": [
+            "central_government",
+            "state_government",
+            "foreign_government",
+            "university",
+            "educational_institution",
+            "private_foundation",
+            "corporate",
+            "non_profit",
+            "international_organization",
+            "research_organization",
+            "other"
+          ]
+        },
+        "country_code": {
+          "type": ["string", "null"],
+          "pattern": "^[A-Z]{2}$"
+        },
+        "website": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        },
+        "official_portal": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        },
+        "contact": {
+          "$ref": "common.schema.json#/$defs/contact"
+        },
+        "registration_reference": {
+          "type": ["string", "null"],
+          "maxLength": 250
+        },
+        "verification_status": {
+          "$ref": "common.schema.json#/$defs/verificationStatus"
+        }
+      }
+    },
+    "application": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "application_method"
+      ],
+      "properties": {
+        "application_method": {
+          "type": "string",
+          "enum": [
+            "official_portal",
+            "institutional_portal",
+            "government_portal",
+            "email",
+            "offline",
+            "nomination",
+            "automatic_consideration",
+            "other"
+          ]
+        },
+        "application_url": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        },
+        "application_email": {
+          "$ref": "common.schema.json#/$defs/nullableEmail"
+        },
+        "application_instructions": {
+          "type": ["string", "null"],
+          "maxLength": 5000
+        },
+        "application_fee": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": [
+            "amount",
+            "currency"
+          ],
+          "properties": {
+            "amount": {
+              "type": "number",
+              "minimum": 0
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
+            },
+            "refundable": {
+              "type": ["boolean", "null"]
+            },
+            "official_fee_source": {
+              "type": ["string", "null"],
+              "maxLength": 500
+            }
+          }
+        },
+        "application_start_date": {
+          "$ref": "common.schema.json#/$defs/dateOrNull"
+        },
+        "application_deadline": {
+          "$ref": "common.schema.json#/$defs/dateOrNull"
+        },
+        "application_time_zone": {
+          "type": ["string", "null"],
+          "maxLength": 100
+        },
+        "late_application_allowed": {
+          "type": ["boolean", "null"]
+        },
+        "late_application_deadline": {
+          "$ref": "common.schema.json#/$defs/dateOrNull"
+        },
+        "required_documents": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/documentRequirement"
+          }
+        },
+        "application_tracking_available": {
+          "type": ["boolean", "null"]
+        },
+        "tracking_url": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        },
+        "application_status_url": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        }
+      }
+    },
+    "documentRequirement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "document_name",
+        "mandatory"
+      ],
+      "properties": {
+        "document_type_id": {
+          "type": ["string", "null"],
+          "maxLength": 100
+        },
+        "document_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "description": {
+          "type": ["string", "null"],
+          "maxLength": 1000
+        },
+        "mandatory": {
+          "type": "boolean"
+        },
+        "accepted_formats": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "pdf",
+              "jpg",
+              "jpeg",
+              "png",
+              "webp",
+              "other"
+            ]
+          }
+        },
+        "maximum_file_size_mb": {
+          "type": ["number", "null"],
+          "exclusiveMinimum": 0,
+          "maximum": 100
+        },
+        "official_requirement_reference": {
+          "type": ["string", "null"],
+          "maxLength": 500
+        }
+      }
+    },
+    "selectionProcess": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "selection_method": {
+          "type": "string",
+          "enum": [
+            "academic_merit",
+            "financial_need",
+            "entrance_examination",
+            "interview",
+            "research_proposal",
+            "nomination",
+            "lottery",
+            "combined_assessment",
+            "other"
+          ]
+        },
+        "selection_stages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "stage_name",
+              "sequence"
+            ],
+            "properties": {
+              "stage_name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 150
+              },
+              "sequence": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "description": {
+                "type": ["string", "null"],
+                "maxLength": 1000
+              },
+              "mandatory": {
+                "type": "boolean",
+                "default": true
+              }
+            }
+          }
+        },
+        "interview_required": {
+          "type": ["boolean", "null"]
+        },
+        "examination_required": {
+          "type": ["boolean", "null"]
+        },
+        "selection_criteria_url": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        },
+        "result_announcement_date": {
+          "$ref": "common.schema.json#/$defs/dateOrNull"
+        }
+      }
+    },
+    "renewal": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "renewal_available": {
+          "type": "boolean"
+        },
+        "maximum_renewals": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "minimum_renewal_percentage": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "minimum_gpa": {
+          "type": ["number", "null"],
+          "minimum": 0
+        },
+        "attendance_requirement_percentage": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "renewal_conditions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 1500
+          }
+        },
+        "renewal_deadline": {
+          "$ref": "common.schema.json#/$defs/dateOrNull"
+        }
+      }
+    },
+    "importantDates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "event",
+          "date"
+        ],
+        "properties": {
+          "event": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150
+          },
+          "date": {
+            "$ref": "common.schema.json#/$defs/date"
+          },
+          "time": {
+            "type": ["string", "null"],
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "time_zone": {
+            "type": ["string", "null"],
+            "maxLength": 100
+          },
+          "description": {
+            "type": ["string", "null"],
+            "maxLength": 1000
+          },
+          "official_source_reference": {
+            "type": ["string", "null"],
+            "maxLength": 500
+          }
+        }
+      }
+    },
+    "applicationStatistics": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "total_awards": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "applications_received": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "awards_disbursed": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "statistics_year": {
+          "type": ["integer", "null"],
+          "minimum": 1900,
+          "maximum": 2200
+        },
+        "statistics_source": {
+          "type": ["string", "null"],
+          "maxLength": 500
+        }
+      }
+    },
+    "media": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "provider_logo_url": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        },
+        "scholarship_banner_url": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        },
+        "image_urls": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/httpsUrl"
+          },
+          "uniqueItems": true
+        },
+        "alt_text": {
+          "type": ["string", "null"],
+          "maxLength": 500
+        }
+      }
+    },
+    "effectiveDates": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "valid_from": {
+          "$ref": "common.schema.json#/$defs/dateOrNull"
+        },
+        "valid_until": {
+          "$ref": "common.schema.json#/$defs/dateOrNull"
+        },
+        "last_verified_at": {
+          "$ref": "common.schema.json#/$defs/dateTimeOrNull"
+        },
+        "superseded_at": {
+          "$ref": "common.schema.json#/$defs/dateTimeOrNull"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "publication_status": {
+            "const": "published"
+          }
+        },
+        "required": [
+          "publication_status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "verification_status": {
+            "const": "verified"
+          },
+          "source": {
+            "properties": {
+              "verification_status": {
+                "const": "verified"
+              }
+            }
+          },
+          "provider": {
+            "properties": {
+              "verification_status": {
+                "const": "verified"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "registration_open",
+              "announced"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "application",
+          "important_dates"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "funding_type": {
+            "const": "need_based"
+          }
+        },
+        "required": [
+          "funding_type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eligibility": {
+            "properties": {
+              "maximum_family_income": {
+                "type": "number",
+                "minimum": 0
+              },
+              "family_income_currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              }
+            },
+            "required": [
+              "maximum_family_income",
+              "family_income_currency"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "country_scope": {
+            "enum": [
+              "international",
+              "bilateral",
+              "regional",
+              "multiple_countries"
+            ]
+          }
+        },
+        "required": [
+          "country_scope"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eligible_countries": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "funding": {
+            "properties": {
+              "award_type": {
+                "const": "full_scholarship"
+              }
+            },
+            "required": [
+              "award_type"
+            ]
+          }
+        },
+        "required": [
+          "funding"
+        ]
+      },
+      "then": {
+        "properties": {
+          "funding": {
+            "properties": {
+              "tuition_coverage_percentage": {
+                "const": 100
+              }
+            },
+            "required": [
+              "tuition_coverage_percentage"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "x-medorbits-policy": {
+    "policy_id": "MO-SCHOLARSHIP-SCHEMA-001",
+    "policy_version": "1.0.0",
+    "schema_standard": "JSON Schema Draft 2020-12",
+    "academic_year": "2026-2027",
+    "shared_schema": "common.schema.json",
+    "related_schemas": [
+      "country.schema.json",
+      "college.schema.json",
+      "admission.schema.json",
+      "fee.schema.json",
+      "document-index.schema.json",
+      "global-directory.schema.json"
+    ],
+    "reference_registries": [
+      "/data/reference/status-codes.json",
+      "/data/reference/document-types.json",
+      "/data/reference/qualification-levels.json",
+      "/data/reference/reservation-categories.json",
+      "/data/reference/regulatory-authorities.json",
+      "/data/sources/source-registry.json",
+      "/data/sources/verification-status.json"
+    ],
+    "data_governance": {
+      "official_information": "Use the official scholarship provider or government portal as the primary source.",
+      "eligibility": "Preserve exact provider eligibility conditions and distinguish mandatory criteria from preferences.",
+      "financial_information": "Do not invent award amounts, income limits, tuition coverage, or disbursement schedules.",
+      "academic_year": "Maintain independent scholarship records for each academic year and application cycle.",
+      "international_eligibility": "Verify nationality, residency, destination country, and visa requirements independently.",
+      "provider_authenticity": "Verify the scholarship provider and the authority to offer the award.",
+      "application_fees": "Clearly identify any application fee and its official source; flag suspicious payment requests for review.",
+      "nomination": "Do not represent a recommendation, consultancy arrangement, or donation as an official scholarship nomination.",
+      "document_security": "Store applicant documents privately and restrict access to authorized reviewers.",
+      "award_confirmation": "An application or selection notification must not be represented as a disbursed scholarship.",
+      "renewal": "Verify renewal criteria and funding continuation separately for each award cycle.",
+      "publication": "Only verified scholarship information may be publicly presented as official."
+    },
+    "validation_requirements": [
+      "Validate every scholarship record before persistence.",
+      "Enforce unique scholarship IDs and scholarship codes at database level.",
+      "Verify provider identity and official scholarship authorization.",
+      "Verify eligible country references against the global directory.",
+      "Verify eligible institutions against the institutional directory.",
+      "Verify course and qualification references against canonical education datasets.",
+      "Ensure minimum age does not exceed maximum age.",
+      "Ensure minimum funding does not exceed maximum funding.",
+      "Ensure scholarship application dates are logically consistent.",
+      "Ensure income thresholds have an explicitly identified currency and period.",
+      "Do not assume a full scholarship covers living, travel, insurance, or accommodation expenses.",
+      "Do not assume that a scholarship is renewable unless the provider confirms it.",
+      "Keep application, selection, award confirmation, and disbursement as distinct workflow stages.",
+      "Validate document requirements against the document-type registry.",
+      "Record verification evidence, source URLs, and verification timestamps.",
+      "Preserve historical records when scholarship terms or eligibility change.",
+      "Validate status transitions against the canonical status registry."
+    ],
+    "backend_business_rules": {
+      "age_range": "minimum_age must not exceed maximum_age.",
+      "funding_range": "minimum_amount must not exceed maximum_amount when both are supplied.",
+      "application_dates": "application_start_date must not be later than application_deadline.",
+      "late_application": "late_application_deadline is valid only when late_application_allowed is true.",
+      "award_statistics": "awards_disbursed must not exceed total_awards unless the provider defines a different reporting basis.",
+      "renewal": "Renewal requirements must be evaluated independently from initial eligibility.",
+      "currency": "Validate currency codes against the ISO 4217 reference registry.",
+      "publication": "Published records require verified provider identity, authoritative evidence, and approved publication."
+    }
+  }
+}

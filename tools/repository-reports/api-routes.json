@@ -1,130 +1,102 @@
-
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "report": {
-    "name": "MedOrbits API Route Inventory",
-    "version": "1.0.0",
-    "project": "MedOrbits",
-    "generatedAt": null,
-    "generator": "tools/repository-reports",
-    "description": "Machine-readable inventory of API endpoints, HTTP methods, authentication requirements, permissions, controllers, and middleware.",
-    "status": "baseline",
-    "environment": "all"
+  "reportId": "MO-REPOSITORY-API-ROUTES-001",
+  "reportVersion": "1.0.0",
+  "reportType": "api-route-inventory",
+  "policy": "MO-API-ROUTE-INVENTORY-001",
+  "platform": "MedOrbits Global",
+  "status": "pending_discovery",
+  "generatedAt": null,
+  "repository": {
+    "name": "medorbits",
+    "root": ".",
+    "sourceDirectories": [
+      "api",
+      "app/api",
+      "server",
+      "routes",
+      "src/api",
+      "src/routes",
+      "backend/routes",
+      "backend/src/routes"
+    ],
+    "frameworks": [
+      "express",
+      "fastify",
+      "nestjs",
+      "nextjs",
+      "hono",
+      "native-node-http"
+    ],
+    "discoveryPolicy": "MO-API-ROUTE-DISCOVERY-001"
+  },
+  "discovery": {
+    "completed": false,
+    "scannerVersion": null,
+    "scanStartedAt": null,
+    "scanCompletedAt": null,
+    "scanDurationMs": null,
+    "filesScanned": 0,
+    "routeFilesDiscovered": 0,
+    "routesDiscovered": 0,
+    "dynamicRoutes": 0,
+    "unresolvedRoutes": 0,
+    "excludedDirectories": [
+      ".git",
+      "node_modules",
+      "dist",
+      "build",
+      "coverage",
+      ".next",
+      ".nuxt",
+      ".turbo",
+      "vendor",
+      "repository-reports"
+    ],
+    "errors": [],
+    "warnings": []
   },
   "summary": {
     "totalRoutes": 0,
-    "verifiedRoutes": 0,
-    "unverifiedRoutes": 0,
-    "deprecatedRoutes": 0,
-    "publicRoutes": 0,
+    "uniqueRoutes": 0,
+    "duplicateRoutes": 0,
     "authenticatedRoutes": 0,
-    "adminRoutes": 0
-  },
-  "basePaths": {
-    "api": "/api",
-    "health": "/health"
-  },
-  "authentication": {
-    "strategy": "project-defined",
-    "defaultRequired": true,
-    "supportedMethods": [
-      "session",
-      "bearer-token",
-      "api-key"
-    ],
-    "authorizationHeader": "Authorization",
-    "bearerPrefix": "Bearer",
-    "notes": "Confirm supported authentication mechanisms against the actual MedOrbits authentication middleware."
+    "publicRoutes": 0,
+    "adminRoutes": 0,
+    "webhookRoutes": 0,
+    "deprecatedRoutes": 0,
+    "unresolvedAuthentication": 0,
+    "methods": {
+      "GET": 0,
+      "POST": 0,
+      "PUT": 0,
+      "PATCH": 0,
+      "DELETE": 0,
+      "OPTIONS": 0,
+      "HEAD": 0,
+      "ALL": 0,
+      "OTHER": 0
+    },
+    "byFramework": {},
+    "byVersion": {},
+    "byModule": {}
   },
   "routes": [],
-  "routeGroups": [
-    {
-      "name": "authentication",
-      "basePath": "/api/auth",
-      "routerFile": "routes/auth.routes.js",
-      "controllerDirectory": "controllers/auth",
-      "description": "Registration, login, logout, session management, and password recovery."
-    },
-    {
-      "name": "users",
-      "basePath": "/api/users",
-      "routerFile": "routes/user.routes.js",
-      "controllerDirectory": "controllers/users",
-      "description": "User profiles, account information, and user management."
-    },
-    {
-      "name": "properties",
-      "basePath": "/api/properties",
-      "routerFile": "routes/property.routes.js",
-      "controllerDirectory": "controllers/properties",
-      "description": "Property-related routes, if enabled in this application."
-    },
-    {
-      "name": "search",
-      "basePath": "/api/search",
-      "routerFile": "routes/search.routes.js",
-      "controllerDirectory": "controllers/search",
-      "description": "Search and discovery endpoints."
-    },
-    {
-      "name": "applications",
-      "basePath": "/api/applications",
-      "routerFile": "routes/application.routes.js",
-      "controllerDirectory": "controllers/applications",
-      "description": "Education, admission, recruitment, and application workflows."
-    },
-    {
-      "name": "documents",
-      "basePath": "/api/documents",
-      "routerFile": "routes/document.routes.js",
-      "controllerDirectory": "controllers/documents",
-      "description": "Document uploads, verification, access, and retrieval."
-    },
-    {
-      "name": "courses",
-      "basePath": "/api/courses",
-      "routerFile": null,
-      "controllerDirectory": null,
-      "description": "Course catalogue and course information. Register only when implemented."
-    },
-    {
-      "name": "colleges",
-      "basePath": "/api/colleges",
-      "routerFile": null,
-      "controllerDirectory": null,
-      "description": "College information and admission listings. Register only when implemented."
-    },
-    {
-      "name": "careers",
-      "basePath": "/api/careers",
-      "routerFile": null,
-      "controllerDirectory": null,
-      "description": "Career guidance, jobs, recruitment, and placement services. Register only when implemented."
-    },
-    {
-      "name": "admin",
-      "basePath": "/api/admin",
-      "routerFile": null,
-      "controllerDirectory": null,
-      "description": "Restricted administrative operations. Register only when implemented."
-    }
-  ],
-  "routeSchema": {
-    "required": [
-      "id",
-      "group",
+  "routeDefinition": {
+    "requiredFields": [
+      "routeId",
       "method",
       "path",
+      "framework",
+      "sourceFile",
       "authentication",
+      "authorization",
       "status"
     ],
-    "properties": {
-      "id": {
+    "fields": {
+      "routeId": {
         "type": "string",
-        "description": "Unique stable route identifier."
-      },
-      "group": {
-        "type": "string"
+        "description": "Stable unique route identifier."
       },
       "method": {
         "type": "string",
@@ -135,152 +107,282 @@
           "PATCH",
           "DELETE",
           "OPTIONS",
-          "HEAD"
+          "HEAD",
+          "ALL",
+          "OTHER"
         ]
       },
       "path": {
         "type": "string",
-        "description": "Route path relative to its API group."
+        "description": "Normalized route path, preserving dynamic parameters."
       },
-      "fullPath": {
+      "framework": {
+        "type": "string",
+        "description": "Framework or routing implementation."
+      },
+      "sourceFile": {
+        "type": "string",
+        "description": "Repository-relative route declaration file."
+      },
+      "sourceLine": {
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "module": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "version": {
         "type": [
           "string",
           "null"
         ]
       },
       "authentication": {
+        "type": "object",
+        "required": [
+          "required",
+          "mechanism",
+          "status"
+        ],
+        "properties": {
+          "required": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "mechanism": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "middleware": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "missing",
+              "unresolved",
+              "not_applicable",
+              "not_scanned"
+            ]
+          }
+        }
+      },
+      "authorization": {
+        "type": "object",
+        "required": [
+          "required",
+          "status"
+        ],
+        "properties": {
+          "required": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "missing",
+              "unresolved",
+              "not_applicable",
+              "not_scanned"
+            ]
+          }
+        }
+      },
+      "request": {
+        "type": "object",
+        "properties": {
+          "contentTypes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "parameters": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "validationMiddleware": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "bodySchema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "contentTypes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "documentedStatusCodes": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "responseSchema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "rateLimiting": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "policy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "missing",
+              "unresolved",
+              "not_applicable",
+              "not_scanned"
+            ]
+          }
+        }
+      },
+      "sensitivity": {
         "type": "string",
         "enum": [
           "public",
-          "authenticated",
-          "admin",
-          "service",
+          "internal",
+          "confidential",
+          "restricted",
           "unknown"
         ]
-      },
-      "permissions": {
-        "type": "array",
-        "items": {
-          "type": "string"
-        }
-      },
-      "middleware": {
-        "type": "array",
-        "items": {
-          "type": "string"
-        }
-      },
-      "controller": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "handler": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "rateLimit": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "requestContentType": {
-        "type": "array",
-        "items": {
-          "type": "string"
-        }
-      },
-      "responseContentType": {
-        "type": "array",
-        "items": {
-          "type": "string"
-        }
       },
       "status": {
         "type": "string",
         "enum": [
-          "verified",
-          "unverified",
+          "active",
           "deprecated",
-          "disabled"
+          "disabled",
+          "unresolved",
+          "not_verified"
         ]
       },
-      "notes": {
-        "type": "string"
+      "tags": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
       }
     }
   },
-  "securityChecks": [
-    {
-      "id": "AUTH-001",
-      "name": "Authentication enforcement",
-      "description": "Verify protected routes require authentication.",
-      "severity": "critical"
+  "securityAudit": {
+    "completed": false,
+    "policy": "MO-API-SECURITY-AUDIT-001",
+    "checks": {
+      "authenticationCoverage": "not_scanned",
+      "authorizationCoverage": "not_scanned",
+      "rateLimitingCoverage": "not_scanned",
+      "requestValidation": "not_scanned",
+      "inputSanitization": "not_scanned",
+      "corsConfiguration": "not_scanned",
+      "csrfProtection": "not_scanned",
+      "securityHeaders": "not_scanned",
+      "sensitiveDataExposure": "not_scanned",
+      "webhookSignatureVerification": "not_scanned",
+      "errorResponseDisclosure": "not_scanned",
+      "httpMethodRestrictions": "not_scanned"
     },
-    {
-      "id": "AUTH-002",
-      "name": "Authorization enforcement",
-      "description": "Verify administrative and role-specific permissions.",
-      "severity": "critical"
-    },
-    {
-      "id": "AUTH-003",
-      "name": "Rate limiting",
-      "description": "Verify sensitive endpoints have appropriate rate limits.",
-      "severity": "high"
-    },
-    {
-      "id": "AUTH-004",
-      "name": "Input validation",
-      "description": "Verify request parameters, body, and query values are validated.",
-      "severity": "high"
-    },
-    {
-      "id": "AUTH-005",
-      "name": "Document access control",
-      "description": "Verify uploaded documents cannot be accessed by unauthorized users.",
-      "severity": "critical"
-    },
-    {
-      "id": "AUTH-006",
-      "name": "Sensitive response filtering",
-      "description": "Verify passwords, tokens, secrets, and private document data are never exposed.",
-      "severity": "critical"
-    },
-    {
-      "id": "AUTH-007",
-      "name": "HTTP method restrictions",
-      "description": "Verify each endpoint permits only intended HTTP methods.",
-      "severity": "medium"
-    },
-    {
-      "id": "AUTH-008",
-      "name": "Error handling",
-      "description": "Verify errors do not disclose internal stack traces or infrastructure details.",
-      "severity": "high"
-    }
-  ],
-  "generation": {
-    "automatic": false,
-    "sourceOfTruth": "Registered Express routers and route definitions",
-    "includeUnregisteredGroups": false,
-    "includeDisabledRoutes": true,
-    "includeMiddleware": true,
-    "includeControllerReferences": true,
-    "overwriteExisting": false
+    "findings": [],
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "informational": 0
+  },
+  "duplicateDetection": {
+    "completed": false,
+    "comparisonKeys": [
+      "method",
+      "normalizedPath"
+    ],
+    "duplicates": []
+  },
+  "documentation": {
+    "openapiSpecification": null,
+    "swaggerSpecification": null,
+    "postmanCollection": null,
+    "apiReference": null,
+    "documentationCoverage": "not_scanned"
   },
   "integrity": {
-    "verifiedAgainstSource": false,
-    "verificationTimestamp": null,
-    "sourceFiles": [],
-    "warnings": [
-      "This is an initial inventory template, not a verified list of live endpoints.",
-      "Do not treat placeholder route groups as registered API endpoints.",
-      "Populate route entries from actual router registrations before publishing API documentation."
-    ]
+    "hashAlgorithm": "SHA-256",
+    "sourceFilesHashed": false,
+    "reportHash": null,
+    "generatedBy": "MedOrbits Repository Analysis",
+    "secretValuesIncluded": false,
+    "personalDataIncluded": false
+  },
+  "retention": {
+    "classification": "internal",
+    "containsSecrets": false,
+    "containsPersonalData": false,
+    "recommendedRetentionDays": 90
+  },
+  "qualityGates": {
+    "failOnDuplicateRoutes": true,
+    "failOnUnresolvedRoutes": false,
+    "failOnMissingAuthentication": true,
+    "failOnMissingAuthorization": false,
+    "failOnCriticalSecurityFindings": true,
+    "requireRouteDocumentation": false
   }
 }

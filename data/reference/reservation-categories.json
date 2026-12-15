@@ -1,0 +1,810 @@
+  {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "metadata": {
+    "application": "MedOrbits Global",
+    "dataset": "reservation-categories",
+    "version": "1.0.0",
+    "policy_id": "MO-REFERENCE-RESERVATION-CATEGORIES-001",
+    "classification": "Reservation Reference Data",
+    "status": "active",
+    "country": "India",
+    "country_code": "IN",
+    "academic_year": "2026-2027",
+    "maintained_by": "MedOrbits Global Data Governance",
+    "last_updated": null
+  },
+  "settings": {
+    "enabled": true,
+    "require_official_source": true,
+    "require_current_rule_verification": true,
+    "require_category_certificate_validation": true,
+    "require_jurisdiction_validation": true,
+    "require_academic_year_validation": true,
+    "allow_unverified_publication": false,
+    "allow_historical_categories": true,
+    "separate_vertical_and_horizontal_reservations": true,
+    "separate_central_and_state_classifications": true,
+    "prevent_double_counting": true
+  },
+  "reservation_types": [
+    {
+      "id": "vertical",
+      "name": "Vertical Reservation",
+      "description": "Reservation categories that operate within the applicable social reservation framework."
+    },
+    {
+      "id": "horizontal",
+      "name": "Horizontal Reservation",
+      "description": "Reservation provisions applied across applicable vertical categories according to the governing rules."
+    },
+    {
+      "id": "economic",
+      "name": "Economic Reservation",
+      "description": "Reservation classification based on applicable economic eligibility provisions."
+    },
+    {
+      "id": "special",
+      "name": "Special Reservation",
+      "description": "Special provisions established by the applicable admission authority or legal framework."
+    }
+  ],
+  "jurisdictions": [
+    {
+      "id": "central",
+      "name": "Central Government",
+      "description": "Central reservation framework and applicable central admission processes."
+    },
+    {
+      "id": "state",
+      "name": "State Government",
+      "description": "Reservation framework prescribed by the relevant state or union territory."
+    },
+    {
+      "id": "institutional",
+      "name": "Institutional",
+      "description": "Institution-specific provisions only where legally authorized."
+    }
+  ],
+  "reservation_categories": [
+    {
+      "id": "scheduled-caste",
+      "code": "SC",
+      "name": "Scheduled Caste",
+      "type": "vertical",
+      "jurisdiction": [
+        "central",
+        "state"
+      ],
+      "description": "Reservation classification for candidates belonging to communities recognized as Scheduled Castes under the applicable constitutional and legal framework.",
+      "applicable_courses": [
+        "MBBS",
+        "BDS",
+        "AYUSH",
+        "Nursing",
+        "Allied Health",
+        "Other eligible courses"
+      ],
+      "eligibility": {
+        "requires_category_certificate": true,
+        "requires_non_creamy_layer_certificate": false,
+        "requires_domicile_validation": true,
+        "requirements": [
+          "Community must be recognized in the applicable jurisdiction.",
+          "Certificate must be issued by a competent authority.",
+          "Candidate must satisfy the applicable counselling rules."
+        ]
+      },
+      "verification": {
+        "status": "pending_verification",
+        "source_ids": [
+          "SRC-CONSTITUTION-001",
+          "SRC-DOPT-001"
+        ],
+        "last_verified": null
+      },
+      "status": "active"
+    },
+    {
+      "id": "scheduled-tribe",
+      "code": "ST",
+      "name": "Scheduled Tribe",
+      "type": "vertical",
+      "jurisdiction": [
+        "central",
+        "state"
+      ],
+      "description": "Reservation classification for candidates belonging to communities recognized as Scheduled Tribes under the applicable constitutional and legal framework.",
+      "applicable_courses": [
+        "MBBS",
+        "BDS",
+        "AYUSH",
+        "Nursing",
+        "Allied Health",
+        "Other eligible courses"
+      ],
+      "eligibility": {
+        "requires_category_certificate": true,
+        "requires_non_creamy_layer_certificate": false,
+        "requires_domicile_validation": true,
+        "requirements": [
+          "Community must be recognized in the applicable jurisdiction.",
+          "Certificate must be issued by a competent authority.",
+          "Candidate must satisfy the applicable counselling rules."
+        ]
+      },
+      "verification": {
+        "status": "pending_verification",
+        "source_ids": [
+          "SRC-CONSTITUTION-001",
+          "SRC-DOPT-001"
+        ],
+        "last_verified": null
+      },
+      "status": "active"
+    },
+    {
+      "id": "other-backward-classes-central",
+      "code": "OBC-NCL",
+      "name": "Other Backward Classes - Non-Creamy Layer",
+      "type": "vertical",
+      "jurisdiction": [
+        "central"
+      ],
+      "description": "Central OBC reservation classification for eligible non-creamy-layer candidates belonging to communities recognized in the applicable Central List.",
+      "applicable_courses": [
+        "MBBS",
+        "BDS",
+        "AYUSH",
+        "Nursing",
+        "Allied Health",
+        "Other eligible courses"
+      ],
+      "eligibility": {
+        "requires_category_certificate": true,
+        "requires_non_creamy_layer_certificate": true,
+        "requires_domicile_validation": false,
+        "requirements": [
+          "Community must appear in the applicable Central List.",
+          "Candidate must satisfy the applicable non-creamy-layer criteria.",
+          "Certificate must comply with the prescribed central format and validity requirements."
+        ]
+      },
+      "verification": {
+        "status": "pending_verification",
+        "source_ids": [
+          "SRC-NCBC-001",
+          "SRC-DOPT-001"
+        ],
+        "last_verified": null
+      },
+      "status": "active"
+    },
+    {
+      "id": "other-backward-classes-state",
+      "code": "OBC-STATE",
+      "name": "State Other Backward Classes",
+      "type": "vertical",
+      "jurisdiction": [
+        "state"
+      ],
+      "description": "State-specific backward-class reservation classification under the applicable state list and admission rules.",
+      "applicable_courses": [
+        "MBBS",
+        "BDS",
+        "AYUSH",
+        "Nursing",
+        "Allied Health",
+        "Other eligible courses"
+      ],
+      "eligibility": {
+        "requires_category_certificate": true,
+        "requires_non_creamy_layer_certificate": "As prescribed by the state.",
+        "requires_domicile_validation": true,
+        "requirements": [
+          "Community must be recognized under the applicable state list.",
+          "State-specific certificate format must be followed.",
+          "Central OBC eligibility must not be inferred from State OBC recognition."
+        ]
+      },
+      "verification": {
+        "status": "pending_verification",
+        "source_ids": [],
+        "last_verified": null
+      },
+      "status": "active"
+    },
+    {
+      "id": "economically-weaker-section",
+      "code": "EWS",
+      "name": "Economically Weaker Section",
+      "type": "economic",
+      "jurisdiction": [
+        "central",
+        "state"
+      ],
+      "description": "Reservation classification under applicable EWS provisions for eligible candidates who do not fall within excluded reservation categories under the governing framework.",
+      "applicable_courses": [
+        "MBBS",
+        "BDS",
+        "AYUSH",
+        "Nursing",
+        "Allied Health",
+        "Other eligible courses"
+      ],
+      "eligibility": {
+        "requires_category_certificate": true,
+        "requires_income_certificate": true,
+        "requires_domicile_validation": "As prescribed by the applicable authority.",
+        "requirements": [
+          "Meet the applicable EWS income and asset criteria.",
+          "Meet the relevant exclusion criteria.",
+          "Submit a valid certificate in the prescribed format.",
+          "Meet the applicable central or state admission requirements."
+        ]
+      },
+      "verification": {
+        "status": "pending_verification",
+        "source_ids": [
+          "SRC-CONSTITUTION-001",
+          "SRC-DOPT-001"
+        ],
+        "last_verified": null
+      },
+      "status": "active"
+    },
+    {
+      "id": "persons-with-benchmark-disabilities",
+      "code": "PwBD",
+      "name": "Persons with Benchmark Disabilities",
+      "type": "horizontal",
+      "jurisdiction": [
+        "central",
+        "state"
+      ],
+      "description": "Horizontal reservation for eligible persons with benchmark disabilities under applicable disability and admission legislation.",
+      "applicable_courses": [
+        "MBBS",
+        "BDS",
+        "AYUSH",
+        "Nursing",
+        "Allied Health",
+        "Other eligible courses"
+      ],
+      "eligibility": {
+        "requires_category_certificate": false,
+        "requires_disability_certificate": true,
+        "requires_designated_medical_assessment": "Where applicable.",
+        "requirements": [
+          "Meet the applicable statutory benchmark disability definition.",
+          "Submit the prescribed disability certificate.",
+          "Satisfy course-specific functional eligibility requirements.",
+          "Complete designated medical assessment where required."
+        ]
+      },
+      "verification": {
+        "status": "pending_verification",
+        "source_ids": [
+          "SRC-RPWD-001",
+          "SRC-MCC-001"
+        ],
+        "last_verified": null
+      },
+      "status": "active"
+    },
+    {
+      "id": "ex-servicemen",
+      "code": "EXSM",
+      "name": "Ex-Servicemen",
+      "type": "horizontal",
+      "jurisdiction": [
+        "state",
+        "institutional"
+      ],
+      "description": "Reservation or preference for eligible ex-servicemen or their specified dependants where provided under the applicable admission policy.",
+      "applicable_courses": [
+        "As authorized by the relevant admission authority"
+      ],
+      "eligibility": {
+        "requires_category_certificate": true,
+        "requires_service_certificate": true,
+        "requires_domicile_validation": "As prescribed by the applicable rules.",
+        "requirements": [
+          "Verify the applicable ex-servicemen definition.",
+          "Verify whether the benefit applies to the candidate or eligible dependant.",
+          "Follow the applicable priority and certificate rules."
+        ]
+      },
+      "verification": {
+        "status": "pending_verification",
+        "source_ids": [],
+        "last_verified": null
+      },
+      "status": "under_review"
+    },
+    {
+      "id": "freedom-fighter-dependant",
+      "code": "FF",
+      "name": "Freedom Fighter Dependant",
+      "type": "special",
+      "jurisdiction": [
+        "state"
+      ],
+      "description": "Special admission provision for eligible dependants where expressly authorized under the applicable state or institutional policy.",
+      "applicable_courses": [
+        "As authorized by the relevant admission authority"
+      ],
+      "eligibility": {
+        "requires_category_certificate": true,
+        "requires_relationship_proof": true,
+        "requires_domicile_validation": "As prescribed by applicable rules.",
+        "requirements": [
+          "Verify the applicable definition of eligible dependant.",
+          "Submit the prescribed supporting documentation.",
+          "Confirm the category exists in the current seat matrix or admission rules."
+        ]
+      },
+      "verification": {
+        "status": "pending_verification",
+        "source_ids": [],
+        "last_verified": null
+      },
+      "status": "under_review"
+    },
+    {
+      "id": "defence-personnel-dependant",
+      "code": "DEF",
+      "name": "Defence Personnel or Eligible Dependant",
+      "type": "special",
+      "jurisdiction": [
+        "central",
+        "state",
+        "institutional"
+      ],
+      "description": "Special provision for eligible defence personnel or dependants only where explicitly established by the applicable admission policy.",
+      "applicable_courses": [
+        "As authorized by the relevant admission authority"
+      ],
+      "eligibility": {
+        "requires_category_certificate": true,
+        "requires_service_certificate": true,
+        "requirements": [
+          "Verify the applicable service category.",
+          "Verify eligibility of the candidate or dependant.",
+          "Follow the prescribed priority and documentation rules."
+        ]
+      },
+      "verification": {
+        "status": "pending_verification",
+        "source_ids": [],
+        "last_verified": null
+      },
+      "status": "under_review"
+    },
+    {
+      "id": "women-reservation",
+      "code": "WOMEN",
+      "name": "Women Reservation or Horizontal Preference",
+      "type": "horizontal",
+      "jurisdiction": [
+        "state",
+        "institutional"
+      ],
+      "description": "Women-specific reservation or preference where authorized by the applicable admission rules.",
+      "applicable_courses": [
+        "As authorized by the relevant admission authority"
+      ],
+      "eligibility": {
+        "requires_category_certificate": false,
+        "requirements": [
+          "Confirm whether the applicable policy provides reservation, preference or a separate seat allocation.",
+          "Apply the prescribed roster and category adjustment rules."
+        ]
+      },
+      "verification": {
+        "status": "pending_verification",
+        "source_ids": [],
+        "last_verified": null
+      },
+      "status": "under_review"
+    },
+    {
+      "id": "orphan-category",
+      "code": "ORPHAN",
+      "name": "Orphan Category",
+      "type": "special",
+      "jurisdiction": [
+        "state",
+        "institutional"
+      ],
+      "description": "Special reservation provision where explicitly established under the applicable state or institutional admission framework.",
+      "applicable_courses": [
+        "As authorized by the relevant admission authority"
+      ],
+      "eligibility": {
+        "requires_category_certificate": true,
+        "requires_supporting_documentation": true,
+        "requirements": [
+          "Verify the applicable legal definition.",
+          "Submit documentation from the competent authority.",
+          "Confirm current availability under the applicable admission rules."
+        ]
+      },
+      "verification": {
+        "status": "pending_verification",
+        "source_ids": [],
+        "last_verified": null
+      },
+      "status": "under_review"
+    }
+  ],
+  "state_specific_reservations": [
+    {
+      "id": "west-bengal-sc",
+      "state": "West Bengal",
+      "state_code": "WB",
+      "parent_category": "scheduled-caste",
+      "name": "West Bengal Scheduled Caste Reservation",
+      "jurisdiction": "state",
+      "authority": "Relevant West Bengal Government Department and Counselling Authority",
+      "eligibility": {
+        "requires_state_category_validation": true,
+        "requires_domicile_validation": "As prescribed by the current counselling bulletin.",
+        "requirements": [
+          "Verify the candidate's community against applicable state recognition rules.",
+          "Verify certificate format and issuing authority.",
+          "Verify current state counselling eligibility."
+        ]
+      },
+      "verification_status": "pending_verification",
+      "last_verified": null,
+      "status": "active"
+    },
+    {
+      "id": "west-bengal-st",
+      "state": "West Bengal",
+      "state_code": "WB",
+      "parent_category": "scheduled-tribe",
+      "name": "West Bengal Scheduled Tribe Reservation",
+      "jurisdiction": "state",
+      "authority": "Relevant West Bengal Government Department and Counselling Authority",
+      "eligibility": {
+        "requires_state_category_validation": true,
+        "requires_domicile_validation": "As prescribed by the current counselling bulletin.",
+        "requirements": [
+          "Verify the candidate's community against applicable state recognition rules.",
+          "Verify certificate format and issuing authority.",
+          "Verify current state counselling eligibility."
+        ]
+      },
+      "verification_status": "pending_verification",
+      "last_verified": null,
+      "status": "active"
+    },
+    {
+      "id": "west-bengal-obc",
+      "state": "West Bengal",
+      "state_code": "WB",
+      "parent_category": "other-backward-classes-state",
+      "name": "West Bengal Backward Classes Reservation",
+      "jurisdiction": "state",
+      "authority": "Relevant West Bengal Government Department and Counselling Authority",
+      "eligibility": {
+        "requires_state_category_validation": true,
+        "requires_non_creamy_layer_validation": "As applicable under current rules.",
+        "requires_domicile_validation": "As prescribed by the current counselling bulletin.",
+        "requirements": [
+          "Verify the current state list and applicable court or government directions.",
+          "Verify the candidate's subcategory and certificate validity.",
+          "Do not infer central OBC-NCL eligibility from state classification."
+        ]
+      },
+      "verification_status": "pending_verification",
+      "last_verified": null,
+      "status": "under_review"
+    },
+    {
+      "id": "west-bengal-ews",
+      "state": "West Bengal",
+      "state_code": "WB",
+      "parent_category": "economically-weaker-section",
+      "name": "West Bengal EWS Reservation",
+      "jurisdiction": "state",
+      "authority": "Relevant West Bengal Government Department and Counselling Authority",
+      "eligibility": {
+        "requires_income_certificate": true,
+        "requires_state_format_validation": true,
+        "requirements": [
+          "Verify current state EWS rules.",
+          "Verify the applicable certificate format and validity.",
+          "Verify the current counselling seat matrix."
+        ]
+      },
+      "verification_status": "pending_verification",
+      "last_verified": null,
+      "status": "active"
+    },
+    {
+      "id": "assam-sc",
+      "state": "Assam",
+      "state_code": "AS",
+      "parent_category": "scheduled-caste",
+      "name": "Assam Scheduled Caste Reservation",
+      "jurisdiction": "state",
+      "authority": "Relevant Assam Government Department and Counselling Authority",
+      "eligibility": {
+        "requires_state_category_validation": true,
+        "requires_domicile_validation": "As prescribed by current Assam admission rules.",
+        "requirements": [
+          "Verify community recognition under the applicable state framework.",
+          "Verify the certificate and issuing authority.",
+          "Verify the current admission rules."
+        ]
+      },
+      "verification_status": "pending_verification",
+      "last_verified": null,
+      "status": "active"
+    },
+    {
+      "id": "assam-st",
+      "state": "Assam",
+      "state_code": "AS",
+      "parent_category": "scheduled-tribe",
+      "name": "Assam Scheduled Tribe Reservation",
+      "jurisdiction": "state",
+      "authority": "Relevant Assam Government Department and Counselling Authority",
+      "eligibility": {
+        "requires_state_category_validation": true,
+        "requires_domicile_validation": "As prescribed by current Assam admission rules.",
+        "requirements": [
+          "Verify the applicable Scheduled Tribe classification.",
+          "Verify the certificate and issuing authority.",
+          "Verify current admission rules."
+        ]
+      },
+      "verification_status": "pending_verification",
+      "last_verified": null,
+      "status": "active"
+    },
+    {
+      "id": "assam-obc",
+      "state": "Assam",
+      "state_code": "AS",
+      "parent_category": "other-backward-classes-state",
+      "name": "Assam OBC or MOBC Reservation",
+      "jurisdiction": "state",
+      "authority": "Relevant Assam Government Department and Counselling Authority",
+      "eligibility": {
+        "requires_state_category_validation": true,
+        "requires_non_creamy_layer_validation": "As prescribed by current rules.",
+        "requires_domicile_validation": "As prescribed by current admission rules.",
+        "requirements": [
+          "Verify the applicable OBC or MOBC classification.",
+          "Verify the current state list and certificate requirements.",
+          "Verify non-creamy-layer eligibility where applicable."
+        ]
+      },
+      "verification": {
+        "status": "pending_verification",
+        "source_ids": [],
+        "last_verified": null
+      },
+      "status": "active"
+    },
+    {
+      "id": "assam-moran-matak",
+      "state": "Assam",
+      "state_code": "AS",
+      "parent_category": null,
+      "name": "Moran and Matak Reservation Provisions",
+      "jurisdiction": "state",
+      "description": "Community-specific provisions must be represented only where supported by a current, applicable legal or government admission notification.",
+      "eligibility": {
+        "requires_category_certificate": true,
+        "requires_current_government_notification": true,
+        "requirements": [
+          "Do not automatically classify a community-specific provision as SC, ST or OBC.",
+          "Verify the exact statutory or policy basis.",
+          "Verify the current course, institution and seat applicability."
+        ]
+      },
+      "verification": {
+        "status": "pending_verification",
+        "source_ids": [],
+        "last_verified": null
+      },
+      "status": "under_review"
+    }
+  ],
+  "certificate_requirements": [
+    {
+      "id": "sc-certificate",
+      "category_id": "scheduled-caste",
+      "document_type_id": "caste-certificate-sc",
+      "required": true,
+      "validation": [
+        "Issuing authority",
+        "Community recognition",
+        "Applicable jurisdiction",
+        "Certificate authenticity"
+      ]
+    },
+    {
+      "id": "st-certificate",
+      "category_id": "scheduled-tribe",
+      "document_type_id": "caste-certificate-st",
+      "required": true,
+      "validation": [
+        "Issuing authority",
+        "Community recognition",
+        "Applicable jurisdiction",
+        "Certificate authenticity"
+      ]
+    },
+    {
+      "id": "obc-certificate",
+      "category_id": "other-backward-classes-central",
+      "document_type_id": "obc-certificate",
+      "required": true,
+      "validation": [
+        "Central List recognition",
+        "Non-creamy-layer eligibility",
+        "Certificate format",
+        "Validity period"
+      ]
+    },
+    {
+      "id": "ews-certificate",
+      "category_id": "economically-weaker-section",
+      "document_type_id": "ews-certificate",
+      "required": true,
+      "validation": [
+        "Income criteria",
+        "Asset criteria where applicable",
+        "Certificate format",
+        "Financial year and validity"
+      ]
+    },
+    {
+      "id": "pwd-certificate",
+      "category_id": "persons-with-benchmark-disabilities",
+      "document_type_id": "pwd-certificate",
+      "required": true,
+      "validation": [
+        "Disability certification",
+        "Applicable benchmark criteria",
+        "Designated assessment where required",
+        "Course-specific eligibility"
+      ]
+    }
+  ],
+  "reservation_application_rules": {
+    "vertical_reservation": {
+      "enabled": true,
+      "allow_multiple_vertical_categories": false,
+      "rule": "A candidate must be assigned the applicable vertical category according to the current admission rules. Do not infer eligibility for multiple mutually exclusive categories."
+    },
+    "horizontal_reservation": {
+      "enabled": true,
+      "apply_across_vertical_categories": true,
+      "rule": "Apply horizontal reservation using the roster and adjustment method prescribed by the competent authority."
+    },
+    "economic_reservation": {
+      "enabled": true,
+      "validate_exclusion_criteria": true,
+      "rule": "EWS eligibility must be determined independently under the applicable central or state framework."
+    },
+    "state_reservation": {
+      "enabled": true,
+      "require_state_specific_rules": true,
+      "require_domicile_validation": true,
+      "rule": "Central and state category recognition must not be treated as interchangeable."
+    },
+    "seat_allocation": {
+      "require_official_seat_matrix": true,
+      "require_roster_validation": true,
+      "require_counselling_authority_confirmation": true,
+      "prohibit_manual_seat_guarantees": true
+    }
+  },
+  "verification_policy": {
+    "require_official_legal_basis": true,
+    "require_current_category_list": true,
+    "require_certificate_format_validation": true,
+    "require_jurisdiction_validation": true,
+    "require_current_counselling_bulletin": true,
+    "require_seat_matrix_confirmation": true,
+    "require_manual_review_for_special_categories": true,
+    "prevent_unverified_eligibility_publication": true,
+    "verification_frequency_days": 30,
+    "review_categories": [
+      "under_review",
+      "transitional",
+      "special",
+      "state_specific"
+    ]
+  },
+  "data_sources": [
+    {
+      "id": "SRC-CONSTITUTION-001",
+      "name": "Constitution of India",
+      "url": "https://legislative.gov.in/constitution-of-india/",
+      "scope": [
+        "Constitutional reservation provisions"
+      ],
+      "verification_status": "pending_verification"
+    },
+    {
+      "id": "SRC-DOPT-001",
+      "name": "Department of Personnel and Training",
+      "url": "https://dopt.gov.in/",
+      "scope": [
+        "Central reservation policy",
+        "Central government certificate guidance"
+      ],
+      "verification_status": "pending_verification"
+    },
+    {
+      "id": "SRC-NCBC-001",
+      "name": "National Commission for Backward Classes",
+      "url": "https://www.ncbc.nic.in/",
+      "scope": [
+        "Central OBC list and related information"
+      ],
+      "verification_status": "pending_verification"
+    },
+    {
+      "id": "SRC-RPWD-001",
+      "name": "Department of Empowerment of Persons with Disabilities",
+      "url": "https://depwd.gov.in/",
+      "scope": [
+        "Disability rights",
+        "Benchmark disability provisions"
+      ],
+      "verification_status": "pending_verification"
+    },
+    {
+      "id": "SRC-MCC-001",
+      "name": "Medical Counselling Committee",
+      "url": "https://mcc.nic.in/",
+      "scope": [
+        "National medical counselling",
+        "Applicable reservation and seat matrix"
+      ],
+      "verification_status": "pending_verification"
+    },
+    {
+      "id": "SRC-WBMCC-001",
+      "name": "West Bengal Medical Counselling Committee",
+      "url": "https://wbmcc.nic.in/",
+      "scope": [
+        "West Bengal medical counselling",
+        "State reservation and seat matrix"
+      ],
+      "verification_status": "pending_verification"
+    }
+  ],
+  "statistics": {
+    "total_reservation_categories": 11,
+    "vertical_categories": 4,
+    "horizontal_categories": 2,
+    "economic_categories": 1,
+    "special_categories": 4,
+    "state_specific_records": 8,
+    "verified_categories": 0,
+    "pending_verification": 11,
+    "last_verified": null
+  },
+  "integrity": {
+    "unique_category_ids": true,
+    "unique_category_codes": true,
+    "valid_reservation_types": true,
+    "valid_jurisdictions": true,
+    "valid_document_type_references": true,
+    "valid_source_references": true,
+    "require_official_source_for_publication": true,
+    "require_current_rule_verification": true,
+    "prevent_central_state_category_confusion": true,
+    "prevent_vertical_horizontal_double_counting": true,
+    "prevent_unverified_reservation_claims": true
+  }
+}

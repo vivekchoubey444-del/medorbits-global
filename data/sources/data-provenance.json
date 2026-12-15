@@ -1,0 +1,448 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "metadata": {
+    "application": "MedOrbits Global",
+    "dataset": "data-provenance",
+    "version": "1.0.0",
+    "policy_id": "MO-DATA-PROVENANCE-001",
+    "classification": "Data Governance",
+    "status": "active",
+    "created_at": null,
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "maintained_by": "MedOrbits Global Data Governance"
+  },
+  "governance": {
+    "source_verification_required": true,
+    "official_source_preferred": true,
+    "secondary_source_allowed": true,
+    "unverified_data_publication": false,
+    "automated_source_overwrite": false,
+    "historical_data_preservation": true,
+    "audit_trail_required": true,
+    "admin_approval_required": true,
+    "conflicting_source_review_required": true,
+    "personal_data_storage_allowed": false
+  },
+  "source_types": [
+    "government",
+    "regulatory_authority",
+    "counselling_authority",
+    "university",
+    "institution",
+    "examination_authority",
+    "official_notification",
+    "official_document",
+    "secondary_reference",
+    "internal_verified"
+  ],
+  "trust_levels": {
+    "A": {
+      "name": "Primary Official Source",
+      "description": "Official government, statutory regulator, counselling authority or examination authority.",
+      "publication_eligible": true,
+      "requires_manual_review": false
+    },
+    "B": {
+      "name": "Institutional Official Source",
+      "description": "Official university, college or institutional publication.",
+      "publication_eligible": true,
+      "requires_manual_review": true
+    },
+    "C": {
+      "name": "Secondary Reference",
+      "description": "Reputable secondary publication used for supporting information.",
+      "publication_eligible": false,
+      "requires_manual_review": true
+    },
+    "D": {
+      "name": "Unverified Source",
+      "description": "Unconfirmed, user-submitted or incomplete information.",
+      "publication_eligible": false,
+      "requires_manual_review": true
+    }
+  },
+  "verification_statuses": [
+    "pending",
+    "verified",
+    "partially_verified",
+    "rejected",
+    "expired",
+    "conflicting",
+    "under_review",
+    "superseded"
+  ],
+  "publication_statuses": [
+    "draft",
+    "pending_approval",
+    "approved",
+    "published",
+    "unpublished",
+    "archived"
+  ],
+  "data_domains": [
+    {
+      "id": "admissions",
+      "name": "Admissions",
+      "description": "Admission notices, application schedules, eligibility and admission procedures.",
+      "associated_files": [
+        "/data/admissions/current.json"
+      ],
+      "verification_frequency": "on_update"
+    },
+    {
+      "id": "education",
+      "name": "Education",
+      "description": "Courses, qualifications, durations, eligibility and regulatory recognition.",
+      "associated_files": [
+        "/data/education/current.json"
+      ],
+      "verification_frequency": "quarterly"
+    },
+    {
+      "id": "fees",
+      "name": "Fees",
+      "description": "Tuition, hostel, counselling, examination and other institutional charges.",
+      "associated_files": [
+        "/data/fees/current.json"
+      ],
+      "verification_frequency": "on_update"
+    },
+    {
+      "id": "colleges",
+      "name": "Colleges",
+      "description": "College identity, location, courses, ownership and institutional information.",
+      "associated_files": [
+        "/data/colleges.json"
+      ],
+      "verification_frequency": "quarterly"
+    },
+    {
+      "id": "universities",
+      "name": "Universities",
+      "description": "University identity, affiliation, recognition and academic information.",
+      "associated_files": [
+        "/data/universities.json"
+      ],
+      "verification_frequency": "quarterly"
+    },
+    {
+      "id": "counselling",
+      "name": "Counselling",
+      "description": "Counselling schedules, seat matrices, registration, allotment and admission rules.",
+      "associated_files": [],
+      "verification_frequency": "on_update"
+    },
+    {
+      "id": "scholarships",
+      "name": "Scholarships",
+      "description": "Scholarship eligibility, benefits, deadlines and application procedures.",
+      "associated_files": [
+        "/data/scholarships.json"
+      ],
+      "verification_frequency": "on_update"
+    }
+  ],
+  "registered_sources": [
+    {
+      "id": "SRC-NMC-001",
+      "name": "National Medical Commission",
+      "short_name": "NMC",
+      "source_type": "regulatory_authority",
+      "trust_level": "A",
+      "official_url": "https://www.nmc.org.in/",
+      "domains": [
+        "education",
+        "colleges"
+      ],
+      "verification_status": "pending",
+      "publication_status": "draft",
+      "last_verified": null,
+      "next_review": null,
+      "notes": "Use official regulations, notices and recognised institution information."
+    },
+    {
+      "id": "SRC-NTA-001",
+      "name": "National Testing Agency",
+      "short_name": "NTA",
+      "source_type": "examination_authority",
+      "trust_level": "A",
+      "official_url": "https://nta.ac.in/",
+      "domains": [
+        "admissions"
+      ],
+      "verification_status": "pending",
+      "publication_status": "draft",
+      "last_verified": null,
+      "next_review": null,
+      "notes": "Verify examination notifications, information bulletins and results from official releases."
+    },
+    {
+      "id": "SRC-NEET-001",
+      "name": "NEET UG Official Portal",
+      "short_name": "NEET UG",
+      "source_type": "examination_authority",
+      "trust_level": "A",
+      "official_url": "https://neet.nta.nic.in/",
+      "domains": [
+        "admissions",
+        "education"
+      ],
+      "verification_status": "pending",
+      "publication_status": "draft",
+      "last_verified": null,
+      "next_review": null,
+      "notes": "Use the relevant examination year's official information bulletin and notices."
+    },
+    {
+      "id": "SRC-MCC-001",
+      "name": "Medical Counselling Committee",
+      "short_name": "MCC",
+      "source_type": "counselling_authority",
+      "trust_level": "A",
+      "official_url": "https://mcc.nic.in/",
+      "domains": [
+        "admissions",
+        "counselling",
+        "fees"
+      ],
+      "verification_status": "pending",
+      "publication_status": "draft",
+      "last_verified": null,
+      "next_review": null,
+      "notes": "Verify counselling schedules, seat matrices, fee notices and allotment results against the applicable year."
+    },
+    {
+      "id": "SRC-WBMCC-001",
+      "name": "West Bengal Medical Counselling Committee",
+      "short_name": "WBMCC",
+      "source_type": "counselling_authority",
+      "trust_level": "A",
+      "official_url": "https://wbmcc.nic.in/",
+      "domains": [
+        "admissions",
+        "counselling",
+        "fees",
+        "colleges"
+      ],
+      "verification_status": "pending",
+      "publication_status": "draft",
+      "last_verified": null,
+      "next_review": null,
+      "notes": "Use official West Bengal counselling notices, seat matrices, information bulletins and allotment documents."
+    },
+    {
+      "id": "SRC-WBUHS-001",
+      "name": "West Bengal University of Health Sciences",
+      "short_name": "WBUHS",
+      "source_type": "university",
+      "trust_level": "B",
+      "official_url": "https://wbuhs.ac.in/",
+      "domains": [
+        "education",
+        "colleges"
+      ],
+      "verification_status": "pending",
+      "publication_status": "draft",
+      "last_verified": null,
+      "next_review": null,
+      "notes": "Verify university affiliation, academic notices and examination information."
+    },
+    {
+      "id": "SRC-NCISM-001",
+      "name": "National Commission for Indian System of Medicine",
+      "short_name": "NCISM",
+      "source_type": "regulatory_authority",
+      "trust_level": "A",
+      "official_url": "https://ncismindia.org/",
+      "domains": [
+        "education",
+        "colleges"
+      ],
+      "verification_status": "pending",
+      "publication_status": "draft",
+      "last_verified": null,
+      "next_review": null,
+      "notes": "Verify applicable Indian System of Medicine regulations and institutional permissions."
+    },
+    {
+      "id": "SRC-NCH-001",
+      "name": "National Commission for Homoeopathy",
+      "short_name": "NCH",
+      "source_type": "regulatory_authority",
+      "trust_level": "A",
+      "official_url": "https://nch.org.in/",
+      "domains": [
+        "education",
+        "colleges"
+      ],
+      "verification_status": "pending",
+      "publication_status": "draft",
+      "last_verified": null,
+      "next_review": null,
+      "notes": "Verify applicable homoeopathy education regulations and institutional permissions."
+    },
+    {
+      "id": "SRC-INC-001",
+      "name": "Indian Nursing Council",
+      "short_name": "INC",
+      "source_type": "regulatory_authority",
+      "trust_level": "A",
+      "official_url": "https://indiannursingcouncil.org/",
+      "domains": [
+        "education",
+        "colleges"
+      ],
+      "verification_status": "pending",
+      "publication_status": "draft",
+      "last_verified": null,
+      "next_review": null,
+      "notes": "Verify applicable nursing education regulations and institutional recognition."
+    },
+    {
+      "id": "SRC-PCI-001",
+      "name": "Pharmacy Council of India",
+      "short_name": "PCI",
+      "source_type": "regulatory_authority",
+      "trust_level": "A",
+      "official_url": "https://pci.nic.in/",
+      "domains": [
+        "education",
+        "colleges"
+      ],
+      "verification_status": "pending",
+      "publication_status": "draft",
+      "last_verified": null,
+      "next_review": null,
+      "notes": "Verify pharmacy education regulations and approved institutions."
+    },
+    {
+      "id": "SRC-NBEMS-001",
+      "name": "National Board of Examinations in Medical Sciences",
+      "short_name": "NBEMS",
+      "source_type": "examination_authority",
+      "trust_level": "A",
+      "official_url": "https://natboard.edu.in/",
+      "domains": [
+        "admissions",
+        "education"
+      ],
+      "verification_status": "pending",
+      "publication_status": "draft",
+      "last_verified": null,
+      "next_review": null,
+      "notes": "Verify postgraduate examination notifications, information bulletins and official results."
+    }
+  ],
+  "provenance_records": [],
+  "verification_history": [],
+  "conflict_register": [],
+  "change_log": [],
+  "approval_workflow": {
+    "steps": [
+      {
+        "sequence": 1,
+        "role": "data_collector",
+        "action": "submit_source_and_evidence"
+      },
+      {
+        "sequence": 2,
+        "role": "data_reviewer",
+        "action": "verify_source_and_claims"
+      },
+      {
+        "sequence": 3,
+        "role": "domain_reviewer",
+        "action": "review_domain_accuracy"
+      },
+      {
+        "sequence": 4,
+        "role": "administrator",
+        "action": "approve_publication"
+      }
+    ],
+    "publication_requirements": [
+      "valid_source_id",
+      "accessible_source_reference",
+      "verified_claims",
+      "applicable_academic_year",
+      "verification_timestamp",
+      "reviewer_identity",
+      "approval_status"
+    ],
+    "automatic_approval": false
+  },
+  "record_schema": {
+    "required_fields": [
+      "id",
+      "source_id",
+      "domain",
+      "target_file",
+      "target_record_id",
+      "claim",
+      "source_reference",
+      "verification_status",
+      "trust_level",
+      "collected_at",
+      "last_verified",
+      "publication_status"
+    ],
+    "field_definitions": {
+      "id": "Unique provenance record identifier.",
+      "source_id": "Reference to a registered source.",
+      "domain": "Data domain associated with the claim.",
+      "target_file": "Repository-relative file path.",
+      "target_record_id": "Identifier of the affected data record.",
+      "claim": "Specific factual claim supported by the source.",
+      "source_reference": "Exact official document URL or source reference.",
+      "source_document_title": "Title of the supporting document.",
+      "document_date": "Publication date of the supporting document.",
+      "academic_year": "Applicable academic year.",
+      "page_reference": "Page, section or table reference where applicable.",
+      "verification_status": "Current verification state.",
+      "trust_level": "Source reliability classification.",
+      "collected_at": "ISO-8601 timestamp.",
+      "last_verified": "ISO-8601 timestamp.",
+      "verified_by": "Reviewer identifier.",
+      "publication_status": "Publication approval state."
+    }
+  },
+  "retention": {
+    "preserve_superseded_records": true,
+    "preserve_verification_history": true,
+    "preserve_source_documents_references": true,
+    "delete_audit_history": false,
+    "archive_after_academic_year": true
+  },
+  "security": {
+    "allow_public_access_to_internal_audit": false,
+    "expose_reviewer_personal_details": false,
+    "store_credentials": false,
+    "store_access_tokens": false,
+    "store_sensitive_personal_data": false,
+    "require_role_based_access": true,
+    "require_audit_logging": true
+  },
+  "integrity": {
+    "unique_source_ids": true,
+    "unique_provenance_ids": true,
+    "reject_unknown_source_ids": true,
+    "reject_invalid_domain_ids": true,
+    "require_valid_target_paths": true,
+    "require_source_reference": true,
+    "require_verification_timestamp_for_verified_records": true,
+    "require_approval_before_publication": true,
+    "prevent_unverified_publication": true,
+    "preserve_original_source_claims": true
+  },
+  "statistics": {
+    "registered_sources": 11,
+    "verified_sources": 0,
+    "pending_sources": 11,
+    "provenance_records": 0,
+    "verified_records": 0,
+    "pending_records": 0,
+    "conflicting_records": 0,
+    "published_records": 0
+  }
+}

@@ -1,0 +1,1186 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/schemas/job.schema.json",
+  "title": "MedOrbits Global Job Schema",
+  "description": "Canonical validation schema for global employment opportunities, healthcare recruitment, academic jobs, internships, and career opportunities.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "title",
+    "job_type",
+    "employment_type",
+    "workplace",
+    "employer",
+    "location",
+    "status",
+    "verification_status",
+    "source",
+    "created_at",
+    "updated_at"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "common.schema.json#/$defs/identifier"
+    },
+    "job_code": {
+      "type": ["string", "null"],
+      "maxLength": 100
+    },
+    "slug": {
+      "$ref": "common.schema.json#/$defs/slug"
+    },
+    "title": {
+      "$ref": "common.schema.json#/$defs/name"
+    },
+    "short_title": {
+      "type": ["string", "null"],
+      "maxLength": 150
+    },
+    "description": {
+      "$ref": "common.schema.json#/$defs/description"
+    },
+    "summary": {
+      "$ref": "common.schema.json#/$defs/summary"
+    },
+    "job_type": {
+      "type": "string",
+      "enum": [
+        "medical",
+        "dental",
+        "ayush",
+        "nursing",
+        "pharmacy",
+        "paramedical",
+        "allied_health",
+        "healthcare_management",
+        "medical_research",
+        "medical_education",
+        "academic",
+        "administrative",
+        "technical",
+        "non_medical",
+        "other"
+      ]
+    },
+    "job_category": {
+      "type": ["string", "null"],
+      "maxLength": 150
+    },
+    "specialization": {
+      "type": ["string", "null"],
+      "maxLength": 200
+    },
+    "employment_type": {
+      "type": "string",
+      "enum": [
+        "full_time",
+        "part_time",
+        "contract",
+        "temporary",
+        "permanent",
+        "internship",
+        "apprenticeship",
+        "fellowship",
+        "consultant",
+        "freelance",
+        "locum",
+        "volunteer",
+        "other"
+      ]
+    },
+    "workplace": {
+      "type": "string",
+      "enum": [
+        "on_site",
+        "remote",
+        "hybrid",
+        "field_based",
+        "multiple_locations",
+        "flexible"
+      ]
+    },
+    "experience": {
+      "$ref": "#/$defs/experience"
+    },
+    "education_requirements": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/educationRequirement"
+      }
+    },
+    "license_requirements": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/licenseRequirement"
+      }
+    },
+    "skills": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      }
+    },
+    "responsibilities": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 1500
+      }
+    },
+    "requirements": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 1500
+      }
+    },
+    "preferred_qualifications": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 1000
+      }
+    },
+    "benefits": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 500
+      }
+    },
+    "employer": {
+      "$ref": "#/$defs/employer"
+    },
+    "recruiter": {
+      "$ref": "#/$defs/recruiter"
+    },
+    "location": {
+      "$ref": "#/$defs/jobLocation"
+    },
+    "additional_locations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/jobLocation"
+      }
+    },
+    "salary": {
+      "$ref": "#/$defs/salary"
+    },
+    "working_hours": {
+      "$ref": "#/$defs/workingHours"
+    },
+    "vacancies": {
+      "type": ["integer", "null"],
+      "minimum": 1
+    },
+    "application": {
+      "$ref": "#/$defs/application"
+    },
+    "application_deadline": {
+      "$ref": "common.schema.json#/$defs/dateOrNull"
+    },
+    "joining_date": {
+      "$ref": "common.schema.json#/$defs/dateOrNull"
+    },
+    "published_at": {
+      "$ref": "common.schema.json#/$defs/dateTimeOrNull"
+    },
+    "expires_at": {
+      "$ref": "common.schema.json#/$defs/dateTimeOrNull"
+    },
+    "remote_work": {
+      "$ref": "#/$defs/remoteWork"
+    },
+    "visa_sponsorship": {
+      "$ref": "#/$defs/visaSponsorship"
+    },
+    "relocation_support": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "support_type": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "travel",
+              "accommodation",
+              "moving_expenses",
+              "documentation",
+              "settling_in",
+              "other"
+            ]
+          }
+        },
+        "details": {
+          "type": ["string", "null"],
+          "maxLength": 1500
+        }
+      }
+    },
+    "career_level": {
+      "type": ["string", "null"],
+      "enum": [
+        "entry_level",
+        "junior",
+        "mid_level",
+        "senior",
+        "manager",
+        "director",
+        "executive",
+        "academic",
+        "specialist",
+        "other",
+        null
+      ]
+    },
+    "department": {
+      "type": ["string", "null"],
+      "maxLength": 150
+    },
+    "reporting_to": {
+      "type": ["string", "null"],
+      "maxLength": 150
+    },
+    "recruitment_process": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/recruitmentStage"
+      }
+    },
+    "equal_opportunity": {
+      "$ref": "#/$defs/equalOpportunity"
+    },
+    "job_visibility": {
+      "type": "string",
+      "enum": [
+        "public",
+        "private",
+        "unlisted",
+        "restricted"
+      ]
+    },
+    "featured": {
+      "type": "boolean",
+      "default": false
+    },
+    "urgent": {
+      "type": "boolean",
+      "default": false
+    },
+    "application_count": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 0
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "pending_review",
+        "published",
+        "open",
+        "paused",
+        "closing_soon",
+        "closed",
+        "filled",
+        "expired",
+        "cancelled",
+        "rejected",
+        "archived"
+      ]
+    },
+    "verification_status": {
+      "$ref": "common.schema.json#/$defs/verificationStatus"
+    },
+    "publication_status": {
+      "$ref": "common.schema.json#/$defs/publicationStatus"
+    },
+    "source": {
+      "$ref": "common.schema.json#/$defs/source"
+    },
+    "additional_sources": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/source"
+      }
+    },
+    "provenance": {
+      "$ref": "common.schema.json#/$defs/provenance"
+    },
+    "verification": {
+      "$ref": "common.schema.json#/$defs/verification"
+    },
+    "tags": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "maxLength": 80
+      }
+    },
+    "external_identifiers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/externalIdentifier"
+      }
+    },
+    "media": {
+      "$ref": "#/$defs/media"
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/dateTime"
+    },
+    "updated_at": {
+      "$ref": "common.schema.json#/$defs/dateTime"
+    },
+    "created_by": {
+      "type": ["string", "null"],
+      "maxLength": 150
+    },
+    "updated_by": {
+      "type": ["string", "null"],
+      "maxLength": 150
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 1
+    },
+    "previous_record_id": {
+      "type": ["string", "null"],
+      "maxLength": 150
+    },
+    "change_reason": {
+      "type": ["string", "null"],
+      "maxLength": 2000
+    },
+    "metadata": {
+      "$ref": "common.schema.json#/$defs/metadata"
+    }
+  },
+  "$defs": {
+    "experience": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "minimum_years": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 60
+        },
+        "maximum_years": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 60
+        },
+        "experience_level": {
+          "type": ["string", "null"],
+          "enum": [
+            "fresher",
+            "0-1_year",
+            "1-3_years",
+            "3-5_years",
+            "5-10_years",
+            "10_plus_years",
+            "not_specified",
+            null
+          ]
+        },
+        "relevant_experience_required": {
+          "type": ["boolean", "null"]
+        },
+        "experience_description": {
+          "type": ["string", "null"],
+          "maxLength": 1000
+        }
+      }
+    },
+    "educationRequirement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "qualification_level"
+      ],
+      "properties": {
+        "qualification_level": {
+          "type": "string",
+          "enum": [
+            "secondary",
+            "higher_secondary",
+            "certificate",
+            "diploma",
+            "undergraduate",
+            "postgraduate",
+            "doctoral",
+            "professional",
+            "fellowship",
+            "other"
+          ]
+        },
+        "qualification_name": {
+          "type": ["string", "null"],
+          "maxLength": 200
+        },
+        "discipline": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "minimum_percentage": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "mandatory": {
+          "type": "boolean",
+          "default": true
+        },
+        "equivalency_accepted": {
+          "type": ["boolean", "null"]
+        },
+        "notes": {
+          "type": ["string", "null"],
+          "maxLength": 1000
+        }
+      }
+    },
+    "licenseRequirement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "license_name"
+      ],
+      "properties": {
+        "license_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "issuing_authority": {
+          "type": ["string", "null"],
+          "maxLength": 200
+        },
+        "jurisdiction": {
+          "type": ["string", "null"],
+          "maxLength": 200
+        },
+        "mandatory": {
+          "type": "boolean",
+          "default": true
+        },
+        "registration_status_required": {
+          "type": ["string", "null"],
+          "enum": [
+            "active",
+            "provisional",
+            "eligible",
+            "other",
+            null
+          ]
+        },
+        "verification_required": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "employer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "employer_type"
+      ],
+      "properties": {
+        "employer_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "name": {
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "legal_name": {
+          "type": ["string", "null"],
+          "maxLength": 300
+        },
+        "employer_type": {
+          "type": "string",
+          "enum": [
+            "hospital",
+            "medical_college",
+            "dental_college",
+            "university",
+            "clinic",
+            "diagnostic_centre",
+            "pharmaceutical_company",
+            "healthcare_company",
+            "government_department",
+            "research_institute",
+            "recruitment_agency",
+            "non_profit",
+            "private_company",
+            "other"
+          ]
+        },
+        "industry": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "website": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        },
+        "logo_url": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        },
+        "registration_number": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "country_code": {
+          "type": ["string", "null"],
+          "pattern": "^[A-Z]{2}$"
+        },
+        "directory_reference": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "verification_status": {
+          "$ref": "common.schema.json#/$defs/verificationStatus"
+        },
+        "contact": {
+          "$ref": "common.schema.json#/$defs/contact"
+        }
+      }
+    },
+    "recruiter": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "recruiter_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "name": {
+          "type": ["string", "null"],
+          "maxLength": 200
+        },
+        "organization": {
+          "type": ["string", "null"],
+          "maxLength": 200
+        },
+        "email": {
+          "$ref": "common.schema.json#/$defs/nullableEmail"
+        },
+        "phone": {
+          "$ref": "common.schema.json#/$defs/nullablePhone"
+        },
+        "verified": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "jobLocation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "country"
+      ],
+      "properties": {
+        "country": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 150
+        },
+        "country_code": {
+          "type": ["string", "null"],
+          "pattern": "^[A-Z]{2}$"
+        },
+        "state": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "state_code": {
+          "type": ["string", "null"],
+          "maxLength": 100
+        },
+        "city": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "district": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "locality": {
+          "type": ["string", "null"],
+          "maxLength": 200
+        },
+        "postal_code": {
+          "type": ["string", "null"],
+          "maxLength": 30
+        },
+        "address": {
+          "type": ["string", "null"],
+          "maxLength": 500
+        },
+        "directory_reference": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "coordinates": {
+          "$ref": "common.schema.json#/$defs/geoCoordinates"
+        },
+        "location_type": {
+          "type": "string",
+          "enum": [
+            "head_office",
+            "branch",
+            "worksite",
+            "hospital",
+            "campus",
+            "remote",
+            "other"
+          ]
+        }
+      }
+    },
+    "salary": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": [
+        "salary_type",
+        "currency"
+      ],
+      "properties": {
+        "salary_type": {
+          "type": "string",
+          "enum": [
+            "fixed",
+            "range",
+            "hourly",
+            "daily",
+            "weekly",
+            "monthly",
+            "annual",
+            "per_shift",
+            "per_consultation",
+            "commission",
+            "unpaid",
+            "negotiable",
+            "not_disclosed"
+          ]
+        },
+        "minimum": {
+          "type": ["number", "null"],
+          "minimum": 0
+        },
+        "maximum": {
+          "type": ["number", "null"],
+          "minimum": 0
+        },
+        "amount": {
+          "type": ["number", "null"],
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "period": {
+          "type": ["string", "null"],
+          "enum": [
+            "hour",
+            "day",
+            "week",
+            "month",
+            "year",
+            "shift",
+            "consultation",
+            "project",
+            "other",
+            null
+          ]
+        },
+        "gross_or_net": {
+          "type": ["string", "null"],
+          "enum": [
+            "gross",
+            "net",
+            "not_specified",
+            null
+          ]
+        },
+        "additional_compensation": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "salary_disclosure": {
+          "type": "string",
+          "enum": [
+            "disclosed",
+            "partially_disclosed",
+            "confidential",
+            "not_disclosed"
+          ]
+        }
+      }
+    },
+    "workingHours": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "hours_per_week": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 168
+        },
+        "days_per_week": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 7
+        },
+        "shift_type": {
+          "type": ["string", "null"],
+          "enum": [
+            "day",
+            "night",
+            "rotational",
+            "flexible",
+            "on_call",
+            "mixed",
+            "other",
+            null
+          ]
+        },
+        "schedule_description": {
+          "type": ["string", "null"],
+          "maxLength": 1000
+        },
+        "overtime_required": {
+          "type": ["boolean", "null"]
+        },
+        "weekend_work": {
+          "type": ["boolean", "null"]
+        }
+      }
+    },
+    "application": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "application_method": {
+          "type": "string",
+          "enum": [
+            "internal_portal",
+            "employer_website",
+            "email",
+            "external_job_portal",
+            "recruiter",
+            "walk_in",
+            "other"
+          ]
+        },
+        "application_url": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        },
+        "application_email": {
+          "$ref": "common.schema.json#/$defs/nullableEmail"
+        },
+        "application_instructions": {
+          "type": ["string", "null"],
+          "maxLength": 3000
+        },
+        "required_documents": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "application_fee": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": [
+            "amount",
+            "currency"
+          ],
+          "properties": {
+            "amount": {
+              "type": "number",
+              "minimum": 0
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
+            },
+            "refundable": {
+              "type": ["boolean", "null"]
+            },
+            "official_fee_source": {
+              "type": ["string", "null"],
+              "maxLength": 500
+            }
+          }
+        },
+        "external_application_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "allow_internal_applications": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "remoteWork": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "eligible_countries": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          }
+        },
+        "time_zone_requirements": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "equipment_provided": {
+          "type": ["boolean", "null"]
+        },
+        "remote_work_conditions": {
+          "type": ["string", "null"],
+          "maxLength": 1500
+        }
+      }
+    },
+    "visaSponsorship": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "eligible_countries": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          }
+        },
+        "visa_types": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 150
+          }
+        },
+        "conditions": {
+          "type": ["string", "null"],
+          "maxLength": 1500
+        },
+        "verified_by_employer": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "recruitmentStage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stage_name",
+        "sequence"
+      ],
+      "properties": {
+        "stage_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "description": {
+          "type": ["string", "null"],
+          "maxLength": 1000
+        },
+        "mandatory": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "equalOpportunity": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "statement": {
+          "type": ["string", "null"],
+          "maxLength": 2000
+        },
+        "accommodation_available": {
+          "type": ["boolean", "null"]
+        },
+        "policy_url": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        }
+      }
+    },
+    "externalIdentifier": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "system",
+        "value"
+      ],
+      "properties": {
+        "system": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "source_reference": {
+          "type": ["string", "null"],
+          "maxLength": 250
+        }
+      }
+    },
+    "media": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "employer_logo_url": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        },
+        "job_banner_url": {
+          "$ref": "common.schema.json#/$defs/nullableUrl"
+        },
+        "image_urls": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/httpsUrl"
+          },
+          "uniqueItems": true
+        },
+        "alt_text": {
+          "type": ["string", "null"],
+          "maxLength": 500
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "publication_status": {
+            "const": "published"
+          }
+        },
+        "required": [
+          "publication_status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "verification_status": {
+            "const": "verified"
+          },
+          "source": {
+            "properties": {
+              "verification_status": {
+                "const": "verified"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "published",
+              "open",
+              "closing_soon"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "application",
+          "employer",
+          "application_deadline"
+        ],
+        "properties": {
+          "verification_status": {
+            "const": "verified"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "employment_type": {
+            "const": "internship"
+          }
+        },
+        "required": [
+          "employment_type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "career_level": {
+            "enum": [
+              "entry_level",
+              "junior",
+              "other",
+              null
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "salary": {
+            "type": "object",
+            "properties": {
+              "salary_type": {
+                "const": "range"
+              }
+            },
+            "required": [
+              "salary_type"
+            ]
+          }
+        },
+        "required": [
+          "salary"
+        ]
+      },
+      "then": {
+        "properties": {
+          "salary": {
+            "required": [
+              "minimum",
+              "maximum"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "salary": {
+            "type": "object",
+            "properties": {
+              "salary_type": {
+                "const": "fixed"
+              }
+            },
+            "required": [
+              "salary_type"
+            ]
+          }
+        },
+        "required": [
+          "salary"
+        ]
+      },
+      "then": {
+        "properties": {
+          "salary": {
+            "required": [
+              "amount"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "x-medorbits-policy": {
+    "policy_id": "MO-JOB-SCHEMA-001",
+    "policy_version": "1.0.0",
+    "schema_standard": "JSON Schema Draft 2020-12",
+    "academic_year": "2026-2027",
+    "shared_schema": "common.schema.json",
+    "related_schemas": [
+      "college.schema.json",
+      "global-directory.schema.json",
+      "document-index.schema.json"
+    ],
+    "reference_registries": [
+      "/data/reference/status-codes.json",
+      "/data/reference/qualification-levels.json",
+      "/data/reference/regulatory-authorities.json",
+      "/data/sources/source-registry.json",
+      "/data/sources/verification-status.json"
+    ],
+    "data_governance": {
+      "employer_verification": "Verify employer identity and recruitment authorization before publishing vacancies.",
+      "job_authenticity": "Preserve the original vacancy source and evidence of authorization.",
+      "salary_integrity": "Do not invent, estimate, or misrepresent salary information.",
+      "professional_licensing": "Verify applicable professional registration and licensing requirements in the relevant jurisdiction.",
+      "international_recruitment": "Do not guarantee employment, visa approval, or immigration eligibility.",
+      "application_security": "Use secure application handling and restricted document storage.",
+      "equal_opportunity": "Apply relevant local employment and anti-discrimination laws.",
+      "privacy": "Do not expose applicant personal information or confidential recruitment records.",
+      "recruitment_fees": "Clearly disclose any legitimate application fee and its authoritative source; never represent an unofficial payment as an employer requirement.",
+      "publication": "Only verified and authorized vacancies may be publicly listed."
+    },
+    "validation_requirements": [
+      "Validate all job records before persistence.",
+      "Enforce unique job IDs and job codes at database level.",
+      "Verify employer references against the employer directory.",
+      "Validate country and administrative location references against the global directory.",
+      "Validate salary ranges and currencies using backend business rules.",
+      "Ensure minimum salary does not exceed maximum salary.",
+      "Ensure application deadlines and expiry dates are logically consistent.",
+      "Verify professional registration requirements for regulated occupations.",
+      "Verify visa sponsorship claims with the employer.",
+      "Keep application documents in private storage.",
+      "Prevent unauthorized access to applicant records.",
+      "Record job publication, modification, closure, and cancellation events.",
+      "Automatically expire vacancies only through a controlled backend process.",
+      "Validate job status transitions against the canonical status registry."
+    ]
+  }
+}

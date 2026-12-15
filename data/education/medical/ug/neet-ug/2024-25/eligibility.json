@@ -1,0 +1,640 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "dataset_id": "MO-NEET-UG-2024-25-ELIGIBILITY",
+  "dataset_name": "NEET UG 2024-25 Eligibility Criteria",
+  "policy_id": "MO-NEET-UG-ELIGIBILITY-001",
+  "version": "1.0.0",
+  "academic_year": "2024-2025",
+  "examination": {
+    "name": "National Eligibility cum Entrance Test Undergraduate",
+    "short_name": "NEET UG",
+    "examination_year": 2024,
+    "conducting_authority": {
+      "name": "National Testing Agency",
+      "short_name": "NTA",
+      "authority_id": "authority-nta",
+      "website": "https://exams.nta.ac.in/NEET/"
+    },
+    "examination_date": "2024-05-05",
+    "result_date": "2024-06-04",
+    "examination_mode": "offline_pen_and_paper",
+    "result_status": "historical"
+  },
+  "overview": {
+    "title": "NEET UG 2024 Eligibility Criteria",
+    "description": "Historical eligibility requirements for candidates seeking admission to undergraduate medical, dental, AYUSH and other applicable programmes through NEET UG 2024.",
+    "data_classification": "historical",
+    "publication_status": "draft",
+    "verification_status": "pending",
+    "public_display": false
+  },
+  "eligibility_types": [
+    "examination_eligibility",
+    "educational_eligibility",
+    "age_eligibility",
+    "nationality_eligibility",
+    "category_eligibility",
+    "counselling_eligibility",
+    "institution_specific_eligibility"
+  ],
+  "age_eligibility": {
+    "minimum_age": 17,
+    "minimum_age_unit": "years",
+    "age_calculation_date": "2024-12-31",
+    "date_of_birth_requirement": {
+      "condition": "Candidate must attain 17 years of age on or before the specified cutoff date.",
+      "latest_eligible_date_of_birth": "2007-12-31",
+      "earliest_eligible_date_of_birth": null
+    },
+    "maximum_age": null,
+    "maximum_age_restriction": false,
+    "notes": [
+      "The minimum age requirement applies to the relevant admission year.",
+      "No upper age limit was prescribed for NEET UG 2024.",
+      "Institutional and regulatory admission conditions must still be satisfied."
+    ],
+    "verification_status": "pending"
+  },
+  "educational_eligibility": {
+    "qualifying_examination": "Class 12 or equivalent",
+    "required_subjects": [
+      {
+        "subject": "Physics",
+        "mandatory": true
+      },
+      {
+        "subject": "Chemistry",
+        "mandatory": true
+      },
+      {
+        "subject": "Biology_or_Biotechnology",
+        "mandatory": true,
+        "accepted_subjects": [
+          "Biology",
+          "Biotechnology"
+        ]
+      },
+      {
+        "subject": "English",
+        "mandatory": true
+      }
+    ],
+    "subject_combination": {
+      "required": true,
+      "description": "Candidates must satisfy the prescribed qualifying examination subject requirements, including Physics, Chemistry, Biology or Biotechnology and English.",
+      "verification_status": "pending"
+    },
+    "minimum_aggregate_marks": {
+      "calculation_basis": "Physics plus Chemistry plus Biology or Biotechnology",
+      "categories": [
+        {
+          "category_id": "UR",
+          "category_name": "Unreserved",
+          "minimum_percentage": 50
+        },
+        {
+          "category_id": "EWS",
+          "category_name": "Economically Weaker Section",
+          "minimum_percentage": 50
+        },
+        {
+          "category_id": "OBC_NCL",
+          "category_name": "Other Backward Classes - Non Creamy Layer",
+          "minimum_percentage": 40
+        },
+        {
+          "category_id": "SC",
+          "category_name": "Scheduled Caste",
+          "minimum_percentage": 40
+        },
+        {
+          "category_id": "ST",
+          "category_name": "Scheduled Tribe",
+          "minimum_percentage": 40
+        },
+        {
+          "category_id": "UR_PwBD",
+          "category_name": "Unreserved - Persons with Benchmark Disabilities",
+          "minimum_percentage": 45
+        },
+        {
+          "category_id": "EWS_PwBD",
+          "category_name": "Economically Weaker Section - Persons with Benchmark Disabilities",
+          "minimum_percentage": 45
+        },
+        {
+          "category_id": "OBC_NCL_PwBD",
+          "category_name": "Other Backward Classes - Non Creamy Layer - Persons with Benchmark Disabilities",
+          "minimum_percentage": 40
+        },
+        {
+          "category_id": "SC_PwBD",
+          "category_name": "Scheduled Caste - Persons with Benchmark Disabilities",
+          "minimum_percentage": 40
+        },
+        {
+          "category_id": "ST_PwBD",
+          "category_name": "Scheduled Tribe - Persons with Benchmark Disabilities",
+          "minimum_percentage": 40
+        }
+      ],
+      "verification_status": "pending"
+    },
+    "appearing_candidates": {
+      "allowed_to_appear": true,
+      "condition": "Candidates appearing in the qualifying examination in 2024 could apply, subject to passing the qualifying examination and satisfying all admission requirements before admission.",
+      "admission_condition": "Qualifying examination requirements must be fulfilled by the applicable admission deadline.",
+      "verification_status": "pending"
+    },
+    "additional_subjects": {
+      "biology_or_biotechnology_as_additional_subject": {
+        "accepted_subject_to_regulations": true,
+        "condition": "Candidates who studied the required subjects as additional subjects must satisfy the applicable NMC regulations and documentary requirements.",
+        "verification_status": "pending"
+      }
+    }
+  },
+  "qualifying_examinations": [
+    {
+      "code": "01",
+      "name": "Class 12 examination appearing in the same year",
+      "description": "Candidates appearing in the qualifying examination in 2024, subject to fulfilling the admission requirements.",
+      "verification_status": "pending"
+    },
+    {
+      "code": "02",
+      "name": "Higher Secondary Certificate or equivalent",
+      "description": "Recognized Class 12 or equivalent examination with the required subjects.",
+      "verification_status": "pending"
+    },
+    {
+      "code": "03",
+      "name": "Intermediate or Pre-degree examination",
+      "description": "Recognized intermediate or pre-degree examination with the prescribed subjects.",
+      "verification_status": "pending"
+    },
+    {
+      "code": "04",
+      "name": "Pre-professional or Pre-medical examination",
+      "description": "Recognized qualifying examination satisfying the prescribed subject requirements.",
+      "verification_status": "pending"
+    },
+    {
+      "code": "05",
+      "name": "First year of a three-year degree course",
+      "description": "Qualifying examination subject to the prescribed previous examination and subject requirements.",
+      "verification_status": "pending"
+    },
+    {
+      "code": "06",
+      "name": "BSc examination",
+      "description": "Recognized BSc qualification subject to prescribed subject and academic requirements.",
+      "verification_status": "pending"
+    },
+    {
+      "code": "07",
+      "name": "Other equivalent examination",
+      "description": "Any other recognized qualifying examination determined to be equivalent under applicable regulations.",
+      "verification_status": "pending"
+    }
+  ],
+  "neet_qualification": {
+    "mandatory": true,
+    "minimum_percentile": [
+      {
+        "category_id": "UR",
+        "category_name": "Unreserved",
+        "minimum_percentile": 50
+      },
+      {
+        "category_id": "EWS",
+        "category_name": "Economically Weaker Section",
+        "minimum_percentile": 50
+      },
+      {
+        "category_id": "OBC_NCL",
+        "category_name": "Other Backward Classes - Non Creamy Layer",
+        "minimum_percentile": 40
+      },
+      {
+        "category_id": "SC",
+        "category_name": "Scheduled Caste",
+        "minimum_percentile": 40
+      },
+      {
+        "category_id": "ST",
+        "category_name": "Scheduled Tribe",
+        "minimum_percentile": 40
+      },
+      {
+        "category_id": "UR_PwBD",
+        "category_name": "Unreserved - Persons with Benchmark Disabilities",
+        "minimum_percentile": 45
+      },
+      {
+        "category_id": "EWS_PwBD",
+        "category_name": "Economically Weaker Section - Persons with Benchmark Disabilities",
+        "minimum_percentile": 45
+      },
+      {
+        "category_id": "OBC_NCL_PwBD",
+        "category_name": "Other Backward Classes - Non Creamy Layer - Persons with Benchmark Disabilities",
+        "minimum_percentile": 40
+      },
+      {
+        "category_id": "SC_PwBD",
+        "category_name": "Scheduled Caste - Persons with Benchmark Disabilities",
+        "minimum_percentile": 40
+      },
+      {
+        "category_id": "ST_PwBD",
+        "category_name": "Scheduled Tribe - Persons with Benchmark Disabilities",
+        "minimum_percentile": 40
+      }
+    ],
+    "qualification_note": "Percentile is the examination qualifying threshold. It is not a guaranteed admission cutoff or a college closing rank.",
+    "result_document_required": true,
+    "verification_status": "pending"
+  },
+  "nationality_eligibility": {
+    "accepted_categories": [
+      {
+        "nationality_id": "INDIAN",
+        "name": "Indian Nationals",
+        "eligible": true
+      },
+      {
+        "nationality_id": "NRI",
+        "name": "Non-Resident Indians",
+        "eligible": true
+      },
+      {
+        "nationality_id": "OCI",
+        "name": "Overseas Citizens of India",
+        "eligible": true,
+        "additional_conditions": "Admission and seat eligibility are subject to the applicable rules and judicial or regulatory directions."
+      },
+      {
+        "nationality_id": "FOREIGN_NATIONAL",
+        "name": "Foreign Nationals",
+        "eligible": true,
+        "additional_conditions": "Admission is subject to the applicable regulatory and institutional requirements."
+      }
+    ],
+    "verification_status": "pending"
+  },
+  "course_eligibility": [
+    {
+      "course_id": "MBBS",
+      "course_name": "Bachelor of Medicine and Bachelor of Surgery",
+      "neet_required": true,
+      "regulatory_authority": "National Medical Commission",
+      "authority_id": "authority-nmc",
+      "verification_status": "pending"
+    },
+    {
+      "course_id": "BDS",
+      "course_name": "Bachelor of Dental Surgery",
+      "neet_required": true,
+      "regulatory_authority": "Dental Council of India",
+      "authority_id": "authority-dci",
+      "verification_status": "pending"
+    },
+    {
+      "course_id": "BAMS",
+      "course_name": "Bachelor of Ayurvedic Medicine and Surgery",
+      "neet_required": true,
+      "regulatory_authority": "National Commission for Indian System of Medicine",
+      "authority_id": "authority-ncism",
+      "verification_status": "pending"
+    },
+    {
+      "course_id": "BHMS",
+      "course_name": "Bachelor of Homoeopathic Medicine and Surgery",
+      "neet_required": true,
+      "regulatory_authority": "National Commission for Homoeopathy",
+      "authority_id": "authority-nch",
+      "verification_status": "pending"
+    },
+    {
+      "course_id": "BUMS",
+      "course_name": "Bachelor of Unani Medicine and Surgery",
+      "neet_required": true,
+      "regulatory_authority": "National Commission for Indian System of Medicine",
+      "authority_id": "authority-ncism",
+      "verification_status": "pending"
+    },
+    {
+      "course_id": "BSMS",
+      "course_name": "Bachelor of Siddha Medicine and Surgery",
+      "neet_required": true,
+      "regulatory_authority": "National Commission for Indian System of Medicine",
+      "authority_id": "authority-ncism",
+      "verification_status": "pending"
+    },
+    {
+      "course_id": "BNYS",
+      "course_name": "Bachelor of Naturopathy and Yogic Sciences",
+      "neet_required": "subject_to_applicable_admission_rules",
+      "regulatory_authority": null,
+      "verification_status": "pending"
+    }
+  ],
+  "counselling_eligibility": {
+    "neet_qualification_required": true,
+    "separate_registration_required": true,
+    "counselling_authorities": [
+      {
+        "authority_id": "authority-mcc",
+        "name": "Medical Counselling Committee",
+        "scope": "Applicable All India counselling categories",
+        "website": "https://mcc.nic.in/",
+        "registration_required": true
+      },
+      {
+        "authority_id": "authority-state-counselling",
+        "name": "State Counselling Authorities",
+        "scope": "State quota and applicable state-level categories",
+        "website": null,
+        "registration_required": true
+      }
+    ],
+    "state_quota": {
+      "domicile_required": "as_per_state_rules",
+      "state_reservation_rules_apply": true,
+      "additional_documents_may_be_required": true,
+      "verification_status": "pending"
+    },
+    "all_india_quota": {
+      "domicile_requirement": "subject_to_applicable_counselling_rules",
+      "reservation_rules_apply": true,
+      "verification_status": "pending"
+    },
+    "institution_specific_rules": {
+      "applicable": true,
+      "description": "Deemed universities, central institutions, minority institutions and other participating institutions may have additional eligibility and document requirements under their applicable rules.",
+      "verification_status": "pending"
+    }
+  },
+  "reservation_eligibility": {
+    "categories": [
+      {
+        "category_id": "UR",
+        "name": "Unreserved",
+        "category_type": "vertical"
+      },
+      {
+        "category_id": "EWS",
+        "name": "Economically Weaker Section",
+        "category_type": "vertical"
+      },
+      {
+        "category_id": "OBC_NCL",
+        "name": "Other Backward Classes - Non Creamy Layer",
+        "category_type": "vertical"
+      },
+      {
+        "category_id": "SC",
+        "name": "Scheduled Caste",
+        "category_type": "vertical"
+      },
+      {
+        "category_id": "ST",
+        "name": "Scheduled Tribe",
+        "category_type": "vertical"
+      },
+      {
+        "category_id": "PwBD",
+        "name": "Persons with Benchmark Disabilities",
+        "category_type": "horizontal"
+      }
+    ],
+    "certificate_requirements": {
+      "category_certificate": "Required where applicable under the counselling authority's rules.",
+      "central_or_state_list": "Category eligibility must be checked against the relevant central or state list.",
+      "disability_certificate": "Must satisfy applicable disability certification and assessment requirements.",
+      "verification_status": "pending"
+    }
+  },
+  "required_documents": [
+    {
+      "document_id": "neet_admit_card",
+      "name": "NEET UG 2024 Admit Card",
+      "required_for": [
+        "counselling",
+        "admission"
+      ],
+      "mandatory": true
+    },
+    {
+      "document_id": "neet_scorecard",
+      "name": "NEET UG 2024 Scorecard",
+      "required_for": [
+        "counselling",
+        "admission"
+      ],
+      "mandatory": true
+    },
+    {
+      "document_id": "class_10_certificate",
+      "name": "Class 10 Certificate or Date of Birth Proof",
+      "required_for": [
+        "age_verification"
+      ],
+      "mandatory": true
+    },
+    {
+      "document_id": "class_12_marksheet",
+      "name": "Class 12 Marksheet",
+      "required_for": [
+        "academic_eligibility"
+      ],
+      "mandatory": true
+    },
+    {
+      "document_id": "class_12_certificate",
+      "name": "Class 12 Passing Certificate",
+      "required_for": [
+        "academic_eligibility",
+        "admission"
+      ],
+      "mandatory": true
+    },
+    {
+      "document_id": "identity_proof",
+      "name": "Valid Government Identity Proof",
+      "required_for": [
+        "identity_verification"
+      ],
+      "mandatory": true
+    },
+    {
+      "document_id": "category_certificate",
+      "name": "Applicable Category Certificate",
+      "required_for": [
+        "reservation_claim"
+      ],
+      "mandatory": false
+    },
+    {
+      "document_id": "ews_certificate",
+      "name": "EWS Certificate",
+      "required_for": [
+        "ews_reservation_claim"
+      ],
+      "mandatory": false
+    },
+    {
+      "document_id": "pwd_certificate",
+      "name": "Disability Certificate",
+      "required_for": [
+        "pwd_reservation_claim"
+      ],
+      "mandatory": false
+    },
+    {
+      "document_id": "domicile_certificate",
+      "name": "State Domicile Certificate",
+      "required_for": [
+        "applicable_state_quota"
+      ],
+      "mandatory": false
+    },
+    {
+      "document_id": "nationality_proof",
+      "name": "Nationality or OCI/NRI Supporting Documents",
+      "required_for": [
+        "nationality_verification"
+      ],
+      "mandatory": false
+    }
+  ],
+  "disqualification_conditions": [
+    {
+      "condition_id": "neet_not_qualified",
+      "description": "Candidate does not meet the applicable NEET UG qualifying percentile.",
+      "effect": "not_eligible_for_admission"
+    },
+    {
+      "condition_id": "minimum_age_not_met",
+      "description": "Candidate does not satisfy the minimum age requirement by the applicable cutoff date.",
+      "effect": "not_eligible_for_admission"
+    },
+    {
+      "condition_id": "academic_requirements_not_met",
+      "description": "Candidate fails to satisfy the required qualifying examination or subject criteria.",
+      "effect": "not_eligible_for_admission"
+    },
+    {
+      "condition_id": "invalid_documentation",
+      "description": "Candidate submits invalid, forged or unacceptable eligibility documents.",
+      "effect": "subject_to_authority_decision"
+    },
+    {
+      "condition_id": "counselling_non_compliance",
+      "description": "Candidate fails to satisfy mandatory counselling or admission requirements.",
+      "effect": "subject_to_counselling_rules"
+    }
+  ],
+  "official_sources": [
+    {
+      "source_id": "source-nta-information-bulletin-2024",
+      "name": "NEET UG 2024 Information Bulletin",
+      "publisher": "National Testing Agency",
+      "url": "https://exams.nta.ac.in/NEET/",
+      "source_type": "official_examination_document",
+      "data_scope": [
+        "age",
+        "educational_qualification",
+        "nationality",
+        "qualifying_examination",
+        "eligibility"
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "source_id": "source-nta-2024-result",
+      "name": "NEET UG 2024 Result and Qualification Statistics",
+      "publisher": "National Testing Agency",
+      "url": "https://www.nta.ac.in/Download/Notice/Notice_20240604195244.pdf",
+      "source_type": "official_result_notice",
+      "data_scope": [
+        "qualifying_percentile",
+        "category_wise_qualification"
+      ],
+      "verification_status": "verified"
+    },
+    {
+      "source_id": "source-nmc",
+      "name": "National Medical Commission",
+      "publisher": "National Medical Commission",
+      "url": "https://www.nmc.org.in/",
+      "source_type": "regulatory_authority",
+      "data_scope": [
+        "medical_education_eligibility",
+        "MBBS_admission_regulations"
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "source_id": "source-mcc",
+      "name": "Medical Counselling Committee",
+      "publisher": "Directorate General of Health Services",
+      "url": "https://mcc.nic.in/",
+      "source_type": "counselling_authority",
+      "data_scope": [
+        "all_india_counselling",
+        "reservation",
+        "institutional_admission"
+      ],
+      "verification_status": "pending"
+    }
+  ],
+  "publication": {
+    "status": "draft",
+    "verification_status": "pending",
+    "public_display": false,
+    "approved_by": null,
+    "approved_at": null,
+    "published_at": null
+  },
+  "data_quality": {
+    "require_official_source": true,
+    "require_academic_year": true,
+    "require_category_specific_rules": true,
+    "require_regulatory_review": true,
+    "require_counselling_authority_review": true,
+    "allow_unverified_publication": false,
+    "allow_inferred_eligibility": false,
+    "preserve_historical_rules": true,
+    "separate_exam_and_admission_eligibility": true
+  },
+  "provenance": {
+    "created_by": "medorbits-data-team",
+    "reviewed_by": null,
+    "approved_by": null,
+    "collection_method": "official_document_research",
+    "last_verified_at": null,
+    "last_updated_at": null,
+    "change_history": []
+  },
+  "metadata": {
+    "platform": "MedOrbits Global",
+    "dataset_version": "1.0.0",
+    "schema_version": "1.0.0",
+    "language": "en",
+    "tags": [
+      "NEET UG 2024",
+      "2024-2025",
+      "Eligibility",
+      "Age Criteria",
+      "Educational Qualification",
+      "Minimum Marks",
+      "NEET Qualification",
+      "MBBS Admission",
+      "BDS Admission",
+      "AYUSH Admission",
+      "Counselling Eligibility"
+    ]
+  }
+}

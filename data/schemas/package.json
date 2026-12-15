@@ -1,0 +1,94 @@
+{
+  "name": "@medorbits/schemas",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MedOrbits Global centralized JSON Schema registry for admissions, colleges, countries, documents, fees, global directories, jobs, scholarships, and universities.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0",
+    "npm": ">=10.9.0"
+  },
+  "packageManager": "npm@10.9.0",
+  "schema": {
+    "standard": "JSON Schema Draft 2020-12",
+    "registry": "./manifest.json",
+    "shared": "./common.schema.json",
+    "academicYear": "2026-2027",
+    "schemaVersion": "1.0.0"
+  },
+  "exports": {
+    "./manifest": "./manifest.json",
+    "./common": "./common.schema.json",
+    "./admission": "./admission.schema.json",
+    "./college": "./college.schema.json",
+    "./country": "./country.schema.json",
+    "./document-index": "./document-index.schema.json",
+    "./fee": "./fee.schema.json",
+    "./global-directory": "./global-directory.schema.json",
+    "./job": "./job.schema.json",
+    "./scholarship": "./scholarship.schema.json",
+    "./university": "./university.schema.json"
+  },
+  "files": [
+    "*.json",
+    "!package-lock.json"
+  ],
+  "scripts": {
+    "validate": "node scripts/validate-schemas.js",
+    "validate:manifest": "node scripts/validate-manifest.js",
+    "validate:references": "node scripts/validate-references.js",
+    "validate:registry": "npm run validate:manifest && npm run validate:references",
+    "check:json": "node scripts/check-json.js",
+    "check:format": "prettier --check \"*.json\"",
+    "format": "prettier --write \"*.json\"",
+    "test": "npm run check:json && npm run validate && npm run validate:registry",
+    "ci": "npm test && npm run check:format"
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "prettier": "^3.5.3"
+  },
+  "medorbits": {
+    "policy": {
+      "id": "MO-SCHEMA-PACKAGE-001",
+      "version": "1.0.0",
+      "owner": "MedOrbits Global",
+      "classification": "internal",
+      "changeControl": "Pull request review and CI validation required"
+    },
+    "registry": {
+      "manifest": "manifest.json",
+      "schemaDirectory": ".",
+      "referenceDirectory": "../reference",
+      "sourceDirectory": "../sources",
+      "draft": "2020-12",
+      "strictReferenceResolution": true
+    },
+    "validation": {
+      "failOnInvalidJson": true,
+      "failOnInvalidSchema": true,
+      "failOnMissingReference": true,
+      "failOnDuplicateSchemaId": true,
+      "failOnDuplicateSchemaFile": true,
+      "failOnMissingDependency": true,
+      "failOnCircularDependency": true,
+      "failOnUnknownManifestEntry": true,
+      "failOnUnregisteredSchema": true
+    },
+    "security": {
+      "remoteSchemaResolution": false,
+      "untrustedSchemaRegistration": false,
+      "dynamicSchemaExecution": false,
+      "externalReferenceResolution": false,
+      "requireCodeReview": true
+    },
+    "compatibility": {
+      "breakingChanges": "major",
+      "compatibleAdditions": "minor",
+      "compatibleCorrections": "patch",
+      "preserveHistoricalSchemas": true
+    }
+  }
+}

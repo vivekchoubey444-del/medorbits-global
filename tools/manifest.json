@@ -1,21 +1,209 @@
+
 {
-  "manifestVersion": "1.0.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "manifestVersion": "2.0.0",
+  "manifestId": "MO-TOOLS-MANIFEST-001",
+  "policy": "MO-TOOLS-MANIFEST-POLICY-001",
   "package": {
-    "name": "tools",
+    "name": "@medorbits/tools",
     "version": "3.2.1",
     "private": true,
-    "description": "MedOrbits package: tools",
+    "description": "MedOrbits Global engineering tools, environment management, repository automation, validation, security auditing, and developer utilities.",
+    "license": "UNLICENSED",
+    "type": "module",
     "engines": {
-      "node": ">=22.13.0",
-      "npm": ">=10.8.0"
-    }
+      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+      "npm": ">=10.9.0"
+    },
+    "packageManager": "npm@10.9.0"
   },
-  "name": "tools",
+  "name": "@medorbits/tools",
   "version": "3.2.1",
   "private": true,
-  "description": "MedOrbits package: tools",
+  "description": "MedOrbits Global engineering tools, environment management, repository automation, validation, security auditing, and developer utilities.",
+  "license": "UNLICENSED",
+  "type": "module",
   "engines": {
-    "node": ">=22.13.0",
-    "npm": ">=10.8.0"
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "packageManager": "npm@10.9.0",
+  "architecture": {
+    "packageRoot": "/tools",
+    "repositoryRoot": "/",
+    "moduleSystem": "ESM",
+    "language": [
+      "JavaScript",
+      "TypeScript"
+    ],
+    "typescriptConfiguration": "./tsconfig.json",
+    "runtimePolicy": "MO-RUNTIME-POLICY-001",
+    "securityPolicy": "MO-TOOLS-SECURITY-001"
+  },
+  "directories": {
+    "environment": "./environment",
+    "scripts": "./scripts",
+    "validators": "./validators",
+    "generators": "./generators",
+    "reporters": "./reporters",
+    "integrations": "./integrations",
+    "types": "./types",
+    "tests": "./tests",
+    "fixtures": "./fixtures"
+  },
+  "toolRegistry": {
+    "environment": {
+      "directory": "./environment",
+      "documentation": "./environment/README.md",
+      "status": "registered",
+      "policy": "MO-ENVIRONMENT-TOOLKIT-001",
+      "tools": [
+        {
+          "id": "environment-backup",
+          "file": "./environment/environment-backup.js",
+          "policy": "MO-ENVIRONMENT-BACKUP-001",
+          "purpose": "Encrypted environment configuration backups."
+        },
+        {
+          "id": "environment-discovery",
+          "file": "./environment/environment-discovery.js",
+          "policy": "MO-ENVIRONMENT-DISCOVERY-001",
+          "purpose": "Environment file and variable discovery."
+        },
+        {
+          "id": "environment-reader",
+          "file": "./environment/environment-reader.js",
+          "purpose": "Environment configuration reading and normalization."
+        },
+        {
+          "id": "environment-repair",
+          "file": "./environment/environment-repair.js",
+          "purpose": "Controlled environment configuration repair."
+        },
+        {
+          "id": "environment-reporter",
+          "file": "./environment/environment-reporter.js",
+          "purpose": "Environment audit reporting."
+        },
+        {
+          "id": "environment-schema-sync",
+          "file": "./environment/environment-schema-sync.js",
+          "policy": "MO-ENVIRONMENT-SCHEMA-SYNC-001",
+          "purpose": "Environment schema and template synchronization."
+        },
+        {
+          "id": "environment-security",
+          "file": "./environment/environment-security.js",
+          "policy": "MO-ENVIRONMENT-SECURITY-001",
+          "purpose": "Environment configuration security auditing."
+        },
+        {
+          "id": "environment-validator",
+          "file": "./environment/environment-validator.js",
+          "policy": "MO-ENVIRONMENT-VALIDATOR-001",
+          "purpose": "Environment schema validation."
+        }
+      ]
+    }
+  },
+  "typescript": {
+    "configuration": "./tsconfig.json",
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "declaration": true,
+    "sourceMap": true,
+    "incremental": true,
+    "outputDirectory": "../dist/tools"
+  },
+  "configuration": {
+    "environmentSchema": "../config/environment.schema.json",
+    "environmentTemplate": "../.env.example",
+    "environmentProfileVariable": "NODE_ENV",
+    "database": {
+      "engine": "PostgreSQL",
+      "connectionVariable": "DATABASE_URL"
+    }
+  },
+  "security": {
+    "secretHandling": {
+      "logSecretValues": false,
+      "includeSecretValuesInReports": false,
+      "commitPlaintextEnvironmentFiles": false,
+      "requireProtectedBackupStorage": true
+    },
+    "filesystem": {
+      "rejectUnexpectedSymlinks": true,
+      "preventPathTraversal": true,
+      "preferAtomicWrites": true,
+      "restrictSensitiveFilePermissions": true
+    },
+    "backup": {
+      "algorithm": "AES-256-GCM",
+      "keyDerivation": "scrypt",
+      "authenticationRequired": true
+    },
+    "reporting": {
+      "sanitizeSensitiveValues": true,
+      "allowPlaintextSecrets": false
+    }
+  },
+  "reporting": {
+    "root": "../reports/tools",
+    "environment": "../reports/environment",
+    "formats": [
+      "json",
+      "markdown"
+    ],
+    "sensitiveDataPolicy": "MO-TOOLS-REPORT-SECURITY-001"
+  },
+  "backup": {
+    "root": "../.medorbits-backups",
+    "environment": "../.medorbits-backups/environment",
+    "encryptionRequired": true,
+    "plaintextBackupAllowed": false
+  },
+  "validation": {
+    "requiredChecks": [
+      "runtime-compatibility",
+      "typescript-compilation",
+      "environment-schema-validation",
+      "environment-template-synchronization",
+      "environment-security-audit",
+      "secret-redaction",
+      "filesystem-safety",
+      "manifest-integrity"
+    ],
+    "typescriptCommand": "npx tsc --project tools/tsconfig.json --noEmit",
+    "environmentCommands": [
+      "node tools/environment/environment-discovery.js --strict",
+      "node tools/environment/environment-validator.js --strict",
+      "node tools/environment/environment-security.js --strict",
+      "node tools/environment/environment-schema-sync.js --check"
+    ],
+    "failOnCompilationError": true,
+    "failOnCriticalSecurityFinding": true
+  },
+  "governance": {
+    "owner": "MedOrbits Global",
+    "maintainer": "MedOrbits Engineering",
+    "changeControl": "review-required",
+    "versioning": "semantic-versioning",
+    "productionChangesRequireReview": true,
+    "secretChangesRequireAuthorization": true
+  },
+  "lifecycle": {
+    "status": "active-development",
+    "createdVersion": "3.2.1",
+    "compatibility": "medorbits-root-package",
+    "releaseChannel": "internal"
+  },
+  "integrity": {
+    "manifestFormat": "JSON",
+    "encoding": "UTF-8",
+    "lineEndings": "LF",
+    "duplicatePackageMetadata": true,
+    "metadataConsistencyRequired": true
   }
 }

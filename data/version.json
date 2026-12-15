@@ -1,0 +1,200 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "metadata": {
+    "application": "MedOrbits Global",
+    "dataset": "version-registry",
+    "version": "1.0.0",
+    "policy_id": "MO-DATA-VERSION-001",
+    "classification": "Configuration and Release Governance",
+    "status": "active",
+    "created_at": null,
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "maintained_by": "MedOrbits Global Engineering"
+  },
+  "application": {
+    "name": "MedOrbits Global",
+    "version": "3.2.2",
+    "release_channel": "development",
+    "environment": "development",
+    "build_number": null,
+    "build_id": null,
+    "commit_sha": null,
+    "release_tag": null,
+    "release_date": null
+  },
+  "runtime": {
+    "node": {
+      "minimum": "22.19.0",
+      "supported": [
+        "22.x",
+        "24.x",
+        "26.x"
+      ]
+    },
+    "npm": {
+      "minimum": "10.9.0",
+      "package_manager": "npm",
+      "package_manager_version": "10.9.0"
+    },
+    "python": {
+      "minimum": "3.12",
+      "supported": [
+        "3.12",
+        "3.13"
+      ]
+    },
+    "database": {
+      "primary": "PostgreSQL",
+      "minimum": null,
+      "schema_version": "1.0.0"
+    }
+  },
+  "academic": {
+    "current_academic_year": "2026-2027",
+    "supported_academic_years": [
+      "2024-2025",
+      "2025-2026",
+      "2026-2027"
+    ],
+    "default_admission_cycle": "2026-2027",
+    "timezone": "Asia/Kolkata"
+  },
+  "data_schema": {
+    "version": "1.0.0",
+    "schema_standard": "JSON Schema",
+    "schema_draft": "2020-12",
+    "compatibility_policy": "backward_compatible_minor_updates",
+    "strict_validation": true,
+    "allow_unknown_fields": false,
+    "require_schema_reference": true
+  },
+  "datasets": {
+    "admissions": {
+      "path": "/data/admissions/current.json",
+      "version": "1.0.0",
+      "academic_year": "2026-2027",
+      "status": "active",
+      "schema_version": "1.0.0"
+    },
+    "education": {
+      "path": "/data/education/current.json",
+      "version": "1.0.0",
+      "academic_year": "2026-2027",
+      "status": "active",
+      "schema_version": "1.0.0"
+    },
+    "fees": {
+      "path": "/data/fees/current.json",
+      "version": "1.0.0",
+      "academic_year": "2026-2027",
+      "status": "active",
+      "schema_version": "1.0.0"
+    },
+    "data_provenance": {
+      "path": "/data/sources/data-provenance.json",
+      "version": "1.0.0",
+      "status": "active"
+    },
+    "source_registry": {
+      "path": "/data/sources/source-registry.json",
+      "version": "1.0.0",
+      "status": "active"
+    },
+    "update_history": {
+      "path": "/data/sources/update-history.json",
+      "version": "1.0.0",
+      "status": "active"
+    },
+    "verification_status": {
+      "path": "/data/sources/verification-status.json",
+      "version": "1.0.0",
+      "status": "active"
+    },
+    "archive_index": {
+      "path": "/data/archive/manifest/archive-index.json",
+      "version": "1.0.0",
+      "status": "active"
+    },
+    "archive_integrity": {
+      "path": "/data/archive/manifest/archive-integrity.json",
+      "version": "1.0.0",
+      "status": "active"
+    }
+  },
+  "versioning_policy": {
+    "standard": "Semantic Versioning 2.0.0",
+    "format": "MAJOR.MINOR.PATCH",
+    "major": "Breaking changes or incompatible data schema changes.",
+    "minor": "Backward-compatible functionality or dataset additions.",
+    "patch": "Backward-compatible fixes and metadata corrections.",
+    "pre_release_identifiers": [
+      "alpha",
+      "beta",
+      "rc"
+    ],
+    "build_metadata_supported": true,
+    "version_must_be_immutable_after_release": true
+  },
+  "compatibility": {
+    "minimum_supported_data_schema": "1.0.0",
+    "maximum_supported_data_schema": "1.x",
+    "backward_compatibility_required": true,
+    "breaking_changes_require_major_version": true,
+    "migration_required_for_breaking_changes": true,
+    "deprecated_fields_must_be_documented": true
+  },
+  "release_policy": {
+    "require_ci_validation": true,
+    "require_schema_validation": true,
+    "require_dependency_validation": true,
+    "require_security_validation": true,
+    "require_archive_integrity_check": true,
+    "require_release_approval": true,
+    "automatic_production_release": false,
+    "preserve_previous_releases": true,
+    "require_rollback_plan": true
+  },
+  "environment_compatibility": {
+    "development": {
+      "allow_pre_release": true,
+      "allow_unverified_data": false
+    },
+    "staging": {
+      "allow_pre_release": true,
+      "allow_unverified_data": false
+    },
+    "production": {
+      "allow_pre_release": false,
+      "allow_unverified_data": false
+    }
+  },
+  "migration": {
+    "enabled": true,
+    "migration_directory": "/database/migrations",
+    "require_backup_before_migration": true,
+    "require_migration_history": true,
+    "allow_automatic_destructive_migrations": false,
+    "rollback_supported": true,
+    "migration_history_table": "schema_migrations"
+  },
+  "security": {
+    "require_signed_release": true,
+    "require_commit_reference": true,
+    "protect_version_metadata": true,
+    "prevent_unapproved_version_changes": true,
+    "never_store_credentials": true,
+    "never_store_access_tokens": true,
+    "require_audit_logging": true
+  },
+  "release_history": [],
+  "deprecated_versions": [],
+  "statistics": {
+    "total_datasets": 9,
+    "active_datasets": 9,
+    "deprecated_datasets": 0,
+    "archived_datasets": 0,
+    "last_release": null,
+    "last_validation": null
+  }
+}

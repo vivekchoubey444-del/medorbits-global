@@ -1,11 +1,70 @@
 {
-  "name": "tools",
+  "name": "@medorbits/tools",
   "version": "3.2.1",
   "private": true,
-  "description": "MedOrbits package: tools",
+  "description": "MedOrbits Global engineering tools, environment management, repository automation, validation, security auditing, and developer utilities.",
+  "license": "UNLICENSED",
+  "type": "module",
   "engines": {
-    "node": ">=22.13.0",
-    "npm": ">=10.8.0"
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
   },
-  "type": "module"
+  "packageManager": "npm@10.9.0",
+  "main": "./index.js",
+  "types": "../dist/tools/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "../dist/tools/index.d.ts",
+      "import": "../dist/tools/index.js"
+    },
+    "./manifest": "./manifest.json",
+    "./environment": "./environment/README.md",
+    "./environment/*": "./environment/*"
+  },
+  "files": [
+    "manifest.json",
+    "tsconfig.json",
+    "README.md",
+    "environment/",
+    "scripts/",
+    "validators/",
+    "generators/",
+    "reporters/",
+    "integrations/",
+    "types/"
+  ],
+  "scripts": {
+    "check:runtime": "node --version && npm --version",
+    "check:typescript": "tsc --project tsconfig.json --noEmit",
+    "build:typescript": "tsc --project tsconfig.json",
+    "check:environment:discovery": "node environment/environment-discovery.js --strict",
+    "check:environment:validation": "node environment/environment-validator.js --strict",
+    "check:environment:security": "node environment/environment-security.js --strict",
+    "check:environment:schema": "node environment/environment-schema-sync.js --check",
+    "check:environment": "npm run check:environment:discovery && npm run check:environment:validation && npm run check:environment:security && npm run check:environment:schema",
+    "check:manifest": "node --input-type=module -e \"import fs from 'node:fs'; const p=JSON.parse(fs.readFileSync('./manifest.json','utf8')); if(p.name !== '@medorbits/tools' || p.version !== '3.2.1') process.exit(1); console.log('Tools manifest metadata verified.');\"",
+    "check:json": "node --input-type=module -e \"import fs from 'node:fs'; for (const f of ['package.json','manifest.json']) JSON.parse(fs.readFileSync(f,'utf8')); console.log('Tools package JSON files are valid.');\"",
+    "validate": "npm run check:runtime && npm run check:json && npm run check:manifest && npm run check:typescript",
+    "ci": "npm run validate"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "typescript": "^5.9.3"
+  },
+  "medorbits": {
+    "packageId": "MO-TOOLS-PACKAGE-001",
+    "manifest": "./manifest.json",
+    "policy": "MO-TOOLS-MANIFEST-POLICY-001",
+    "runtimePolicy": "MO-RUNTIME-POLICY-001",
+    "database": "PostgreSQL",
+    "environmentSchema": "../config/environment.schema.json",
+    "reportDirectory": "../reports/tools",
+    "backupDirectory": "../.medorbits-backups",
+    "security": {
+      "secretLogging": false,
+      "secretReporting": false,
+      "plaintextEnvironmentBackups": false,
+      "productionChangesRequireReview": true
+    }
+  }
 }

@@ -1,0 +1,405 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "dataset_id": "MO-NEET-UG-2024-25-CUTOFFS",
+  "dataset_name": "NEET UG 2024-25 Cutoff Database",
+  "policy_id": "MO-NEET-UG-CUTOFFS-001",
+  "version": "1.0.0",
+  "academic_year": "2024-2025",
+  "examination": {
+    "name": "National Eligibility cum Entrance Test Undergraduate",
+    "short_name": "NEET UG",
+    "examination_year": 2024,
+    "conducting_authority": {
+      "name": "National Testing Agency",
+      "short_name": "NTA",
+      "authority_id": "authority-nta",
+      "verification_status": "pending"
+    },
+    "result_reference": {
+      "name": "NEET UG 2024 Result",
+      "official_website": "https://exams.nta.ac.in/NEET/",
+      "verification_status": "pending"
+    }
+  },
+  "overview": {
+    "title": "NEET UG 2024-25 Cutoff and Closing Rank Database",
+    "description": "Historical examination qualifying cutoffs and counselling admission cutoffs for NEET UG 2024.",
+    "data_classification": "historical",
+    "publication_status": "draft",
+    "verification_status": "pending",
+    "public_display": false
+  },
+  "cutoff_definitions": {
+    "qualifying_cutoff": {
+      "description": "Minimum percentile and corresponding score range required to qualify NEET UG.",
+      "authority": "NTA",
+      "applicable_to": "examination_qualification"
+    },
+    "admission_cutoff": {
+      "description": "Rank or score of the last candidate allotted a seat under a particular counselling process, institution, course, quota, category, and round.",
+      "authority": "respective_counselling_authority",
+      "applicable_to": "seat_allotment"
+    },
+    "opening_rank": {
+      "description": "Best rank among candidates allotted seats in a defined counselling dataset."
+    },
+    "closing_rank": {
+      "description": "Last rank among candidates allotted seats in a defined counselling dataset."
+    },
+    "score_cutoff": {
+      "description": "NEET marks associated with an allotment record. Must not be inferred from rank without an authoritative candidate-level source."
+    }
+  },
+  "qualifying_cutoffs": {
+    "authority": "NTA",
+    "examination_year": 2024,
+    "categories": [
+      {
+        "category_id": "UR",
+        "category_name": "Unreserved",
+        "minimum_percentile": 50,
+        "minimum_score": null,
+        "maximum_score": null,
+        "verification_status": "pending"
+      },
+      {
+        "category_id": "EWS",
+        "category_name": "Economically Weaker Section",
+        "minimum_percentile": 50,
+        "minimum_score": null,
+        "maximum_score": null,
+        "verification_status": "pending"
+      },
+      {
+        "category_id": "OBC_NCL",
+        "category_name": "Other Backward Classes - Non Creamy Layer",
+        "minimum_percentile": 40,
+        "minimum_score": null,
+        "maximum_score": null,
+        "verification_status": "pending"
+      },
+      {
+        "category_id": "SC",
+        "category_name": "Scheduled Caste",
+        "minimum_percentile": 40,
+        "minimum_score": null,
+        "maximum_score": null,
+        "verification_status": "pending"
+      },
+      {
+        "category_id": "ST",
+        "category_name": "Scheduled Tribe",
+        "minimum_percentile": 40,
+        "minimum_score": null,
+        "maximum_score": null,
+        "verification_status": "pending"
+      },
+      {
+        "category_id": "UR_PwBD",
+        "category_name": "Unreserved - Persons with Benchmark Disabilities",
+        "minimum_percentile": 45,
+        "minimum_score": null,
+        "maximum_score": null,
+        "verification_status": "pending"
+      },
+      {
+        "category_id": "EWS_PwBD",
+        "category_name": "Economically Weaker Section - Persons with Benchmark Disabilities",
+        "minimum_percentile": 45,
+        "minimum_score": null,
+        "maximum_score": null,
+        "verification_status": "pending"
+      },
+      {
+        "category_id": "OBC_NCL_PwBD",
+        "category_name": "Other Backward Classes - Non Creamy Layer - Persons with Benchmark Disabilities",
+        "minimum_percentile": 40,
+        "minimum_score": null,
+        "maximum_score": null,
+        "verification_status": "pending"
+      },
+      {
+        "category_id": "SC_PwBD",
+        "category_name": "Scheduled Caste - Persons with Benchmark Disabilities",
+        "minimum_percentile": 40,
+        "minimum_score": null,
+        "maximum_score": null,
+        "verification_status": "pending"
+      },
+      {
+        "category_id": "ST_PwBD",
+        "category_name": "Scheduled Tribe - Persons with Benchmark Disabilities",
+        "minimum_percentile": 40,
+        "minimum_score": null,
+        "maximum_score": null,
+        "verification_status": "pending"
+      }
+    ],
+    "note": "Percentile thresholds are recorded separately from the corresponding marks. Exact 2024 score ranges must be checked against the final official NTA result notice, particularly following any result revision.",
+    "source_id": "source-nta"
+  },
+  "counselling_cutoffs": {
+    "description": "Institution-level and counselling-level admission cutoff records.",
+    "counselling_authorities": [
+      {
+        "authority_id": "authority-mcc",
+        "name": "Medical Counselling Committee",
+        "scope": "All India counselling",
+        "official_website": "https://mcc.nic.in/",
+        "verification_status": "pending"
+      },
+      {
+        "authority_id": "authority-state-counselling",
+        "name": "State Counselling Authorities",
+        "scope": "State-level counselling",
+        "official_website": null,
+        "verification_status": "pending"
+      }
+    ],
+    "courses": [
+      "MBBS",
+      "BDS",
+      "BAMS",
+      "BHMS",
+      "BUMS",
+      "BSMS",
+      "BNYS"
+    ],
+    "institution_types": [
+      "government",
+      "private",
+      "deemed_university",
+      "central_university",
+      "state_university",
+      "minority_institution"
+    ],
+    "quota_types": [
+      "AIQ",
+      "STATE_QUOTA",
+      "MANAGEMENT_QUOTA",
+      "NRI_QUOTA",
+      "DEEMED_UNIVERSITY",
+      "CENTRAL_UNIVERSITY",
+      "MINORITY_QUOTA",
+      "INSTITUTIONAL_QUOTA",
+      "OTHER"
+    ],
+    "rounds": [
+      "ROUND_1",
+      "ROUND_2",
+      "ROUND_3",
+      "ROUND_4",
+      "STRAY_VACANCY",
+      "SPECIAL_STRAY_VACANCY"
+    ],
+    "records": [],
+    "record_fields": {
+      "cutoff_id": "Unique cutoff record identifier",
+      "academic_year": "2024-2025",
+      "state_code": "State or UT identifier",
+      "college_id": "Reference to the institution registry",
+      "college_name": "Official institution name",
+      "university_id": "Optional university registry reference",
+      "course": "Course identifier",
+      "counselling_authority": "Authority conducting the allotment",
+      "quota": "Applicable seat quota",
+      "category": "Applicable reservation category",
+      "round": "Counselling round",
+      "opening_rank": "First allotted rank, when available",
+      "closing_rank": "Last allotted rank",
+      "closing_score": "NEET score, only when directly sourced",
+      "seat_type": "Applicable seat type",
+      "allotment_date": "Official allotment date",
+      "source_id": "Source registry reference",
+      "source_url": "Official source document URL",
+      "verification_status": "Verification state"
+    }
+  },
+  "state_wise_cutoffs": {
+    "description": "State-level counselling cutoff records. State-specific reservation, domicile, and quota rules must be preserved.",
+    "states": [],
+    "supported_state_fields": [
+      "state_code",
+      "state_name",
+      "counselling_authority",
+      "academic_year",
+      "course",
+      "institution",
+      "quota",
+      "category",
+      "round",
+      "opening_rank",
+      "closing_rank",
+      "closing_score",
+      "source_url",
+      "verification_status"
+    ]
+  },
+  "all_india_quota_cutoffs": {
+    "authority": "Medical Counselling Committee",
+    "quota": "AIQ",
+    "courses": [
+      "MBBS",
+      "BDS"
+    ],
+    "rounds": [],
+    "records": [],
+    "source_url": "https://mcc.nic.in/",
+    "verification_status": "pending"
+  },
+  "institution_type_cutoffs": [
+    {
+      "institution_type": "government",
+      "description": "Government medical and dental institutions.",
+      "records": []
+    },
+    {
+      "institution_type": "private",
+      "description": "Private medical and dental institutions.",
+      "records": []
+    },
+    {
+      "institution_type": "deemed_university",
+      "description": "Eligible deemed universities participating in MCC counselling.",
+      "records": []
+    },
+    {
+      "institution_type": "central_university",
+      "description": "Eligible central university institutions.",
+      "records": []
+    },
+    {
+      "institution_type": "minority_institution",
+      "description": "Institutions with applicable minority seat categories, subject to their counselling rules.",
+      "records": []
+    }
+  ],
+  "rank_analysis": {
+    "enabled": false,
+    "statistics": {
+      "minimum_closing_rank": null,
+      "maximum_closing_rank": null,
+      "median_closing_rank": null,
+      "average_closing_rank": null
+    },
+    "grouping_dimensions": [
+      "academic_year",
+      "state",
+      "course",
+      "institution",
+      "institution_type",
+      "quota",
+      "category",
+      "round"
+    ],
+    "rules": [
+      "Calculate statistics only from verified allotment records.",
+      "Never combine different counselling rounds without explicit grouping.",
+      "Never combine different quotas or reservation categories.",
+      "Do not compare state ranks and All India Ranks as equivalent values.",
+      "Do not infer closing scores from closing ranks.",
+      "Exclude withdrawn, cancelled, and invalid allotments from final cutoff calculations."
+    ]
+  },
+  "prediction_policy": {
+    "enabled": false,
+    "description": "Historical cutoffs may support a separately labelled prediction engine but must never be represented as guaranteed admission thresholds.",
+    "requirements": [
+      "Use multiple verified historical years.",
+      "Keep rank, score, category, quota, and course dimensions separate.",
+      "Display uncertainty and data coverage.",
+      "Clearly distinguish historical closing rank from predicted admission chances.",
+      "Do not generate predictions from empty or incomplete datasets."
+    ]
+  },
+  "data_sources": [
+    {
+      "source_id": "source-nta",
+      "name": "National Testing Agency",
+      "source_type": "government",
+      "url": "https://nta.ac.in/",
+      "data_scope": [
+        "qualifying_percentile",
+        "qualifying_score",
+        "examination_result"
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "source_id": "source-mcc",
+      "name": "Medical Counselling Committee",
+      "source_type": "government",
+      "url": "https://mcc.nic.in/",
+      "data_scope": [
+        "AIQ_seat_matrix",
+        "opening_rank",
+        "closing_rank",
+        "allotment_results",
+        "round_wise_cutoffs"
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "source_id": "source-state-authorities",
+      "name": "State Counselling Authorities",
+      "source_type": "government",
+      "url": null,
+      "data_scope": [
+        "state_quota_cutoffs",
+        "private_college_cutoffs",
+        "state_allotment_results"
+      ],
+      "verification_status": "pending"
+    }
+  ],
+  "verification_policy": {
+    "require_official_source": true,
+    "require_source_url": true,
+    "require_academic_year": true,
+    "require_course": true,
+    "require_quota": true,
+    "require_category": true,
+    "require_round": true,
+    "require_institution_reference": true,
+    "require_rank_type": true,
+    "require_independent_review": true,
+    "allow_unverified_publication": false,
+    "allow_estimated_cutoffs": false,
+    "allow_inferred_scores": false,
+    "allow_cross_category_comparison": false
+  },
+  "publication": {
+    "status": "draft",
+    "verification_status": "pending",
+    "public_display": false,
+    "approved_by": null,
+    "approved_at": null,
+    "published_at": null
+  },
+  "provenance": {
+    "created_by": "medorbits-data-team",
+    "reviewed_by": null,
+    "approved_by": null,
+    "collection_method": "official_historical_data_collection",
+    "last_verified_at": null,
+    "last_updated_at": null,
+    "change_history": []
+  },
+  "metadata": {
+    "platform": "MedOrbits Global",
+    "dataset_version": "1.0.0",
+    "schema_version": "1.0.0",
+    "language": "en",
+    "tags": [
+      "NEET UG 2024",
+      "2024-2025",
+      "MBBS Cutoff",
+      "BDS Cutoff",
+      "AIQ Cutoff",
+      "State Quota Cutoff",
+      "Opening Rank",
+      "Closing Rank",
+      "Medical Admission"
+    ]
+  }
+}

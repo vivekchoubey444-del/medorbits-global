@@ -1,0 +1,1004 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "metadata": {
+    "application": "MedOrbits Global",
+    "dataset": "regulatory-authorities",
+    "version": "1.0.0",
+    "policy_id": "MO-REFERENCE-REGULATORY-AUTHORITIES-001",
+    "classification": "Regulatory Reference Data",
+    "status": "active",
+    "country": "India",
+    "country_code": "IN",
+    "academic_year": "2026-2027",
+    "maintained_by": "MedOrbits Global Data Governance",
+    "last_updated": null
+  },
+  "settings": {
+    "enabled": true,
+    "require_official_source": true,
+    "require_authority_status_verification": true,
+    "require_legal_basis_verification": true,
+    "require_academic_year_validation": true,
+    "allow_unverified_publication": false,
+    "allow_historical_authorities": true,
+    "distinguish_regulation_from_accreditation": true,
+    "distinguish_regulation_from_counselling": true,
+    "require_manual_review_for_transitional_authorities": true
+  },
+  "authority_types": [
+    {
+      "id": "statutory_regulator",
+      "name": "Statutory Regulator",
+      "description": "Authority established or empowered under applicable legislation to regulate a sector or profession."
+    },
+    {
+      "id": "professional_council",
+      "name": "Professional Council",
+      "description": "Authority responsible for professional education, standards, registration or related functions under its governing framework."
+    },
+    {
+      "id": "education_regulator",
+      "name": "Education Regulator",
+      "description": "Authority responsible for higher education standards, institutional recognition or educational regulation."
+    },
+    {
+      "id": "examination_authority",
+      "name": "Examination Authority",
+      "description": "Organization responsible for conducting or administering specified entrance or qualifying examinations."
+    },
+    {
+      "id": "counselling_authority",
+      "name": "Counselling Authority",
+      "description": "Authority or designated body responsible for counselling, seat allocation or admission processes."
+    },
+    {
+      "id": "accreditation_body",
+      "name": "Accreditation Body",
+      "description": "Organization that assesses institutions, programmes or services against defined accreditation standards."
+    },
+    {
+      "id": "quality_assurance_body",
+      "name": "Quality Assurance Body",
+      "description": "Organization supporting quality assessment, certification or institutional quality systems."
+    },
+    {
+      "id": "government_department",
+      "name": "Government Department",
+      "description": "Government ministry or department responsible for policy, administration or oversight."
+    }
+  ],
+  "authority_statuses": [
+    "active",
+    "active_limited_scope",
+    "under_review",
+    "transitional",
+    "superseded",
+    "historical",
+    "inactive",
+    "pending_verification"
+  ],
+  "verification_statuses": [
+    "not_verified",
+    "pending_verification",
+    "under_review",
+    "partially_verified",
+    "verified",
+    "rejected",
+    "expired",
+    "conflicting"
+  ],
+  "authorities": [
+    {
+      "id": "authority-ugc",
+      "code": "UGC",
+      "name": "University Grants Commission",
+      "type": "education_regulator",
+      "jurisdiction": "India",
+      "official_url": "https://www.ugc.gov.in/",
+      "legal_basis": [
+        "University Grants Commission Act, 1956"
+      ],
+      "responsibilities": [
+        "Coordination and determination of standards in university education",
+        "Recognition and regulatory functions under applicable legislation",
+        "Higher education quality and standards",
+        "Applicable qualification and academic framework guidance"
+      ],
+      "applicable_domains": [
+        "higher-education",
+        "universities",
+        "qualifications",
+        "academic-standards"
+      ],
+      "authority_status": "active",
+      "verification_status": "pending_verification",
+      "last_verified": null
+    },
+    {
+      "id": "authority-aicte",
+      "code": "AICTE",
+      "name": "All India Council for Technical Education",
+      "type": "education_regulator",
+      "jurisdiction": "India",
+      "official_url": "https://www.aicte-india.org/",
+      "legal_basis": [
+        "All India Council for Technical Education Act, 1987"
+      ],
+      "responsibilities": [
+        "Technical education planning and coordination",
+        "Applicable technical education standards",
+        "Approval and regulatory functions within its statutory scope"
+      ],
+      "applicable_domains": [
+        "technical-education",
+        "engineering",
+        "management",
+        "technical-institutions"
+      ],
+      "authority_status": "active",
+      "verification_status": "pending_verification",
+      "last_verified": null
+    },
+    {
+      "id": "authority-nmc",
+      "code": "NMC",
+      "name": "National Medical Commission",
+      "type": "statutory_regulator",
+      "jurisdiction": "India",
+      "official_url": "https://www.nmc.org.in/",
+      "legal_basis": [
+        "National Medical Commission Act, 2019"
+      ],
+      "responsibilities": [
+        "Regulation of medical education",
+        "Medical education standards",
+        "Medical institution and course regulatory functions",
+        "Medical professional registration framework",
+        "Applicable undergraduate and postgraduate medical education requirements"
+      ],
+      "applicable_domains": [
+        "medical-education",
+        "mbbs",
+        "md",
+        "ms",
+        "medical-colleges",
+        "medical-registration"
+      ],
+      "applicable_courses": [
+        "MBBS",
+        "MD",
+        "MS",
+        "Other qualifications within its statutory scope"
+      ],
+      "authority_status": "active",
+      "verification_status": "pending_verification",
+      "last_verified": null
+    },
+    {
+      "id": "authority-dci",
+      "code": "DCI",
+      "name": "Dental Council of India",
+      "type": "professional_council",
+      "jurisdiction": "India",
+      "official_url": "https://dciindia.gov.in/",
+      "legal_basis": [
+        "Dentists Act, 1948"
+      ],
+      "responsibilities": [
+        "Historical dental education regulatory functions",
+        "Dental education standards under the applicable legal framework",
+        "Historical professional registration and related functions"
+      ],
+      "applicable_domains": [
+        "dental-education",
+        "bds",
+        "mds",
+        "dental-institutions"
+      ],
+      "applicable_courses": [
+        "BDS",
+        "MDS"
+      ],
+      "authority_status": "under_review",
+      "verification_status": "pending_verification",
+      "transition_note": "Review the current statutory transition and commencement of the National Dental Commission framework before assigning current regulatory functions to this authority.",
+      "last_verified": null
+    },
+    {
+      "id": "authority-ndc",
+      "code": "NDC",
+      "name": "National Dental Commission",
+      "type": "statutory_regulator",
+      "jurisdiction": "India",
+      "official_url": null,
+      "legal_basis": [
+        "National Dental Commission Act, 2023"
+      ],
+      "responsibilities": [
+        "Dental education regulation under the applicable commenced legal framework",
+        "Dental institution and course standards",
+        "Dental professional regulatory functions"
+      ],
+      "applicable_domains": [
+        "dental-education",
+        "bds",
+        "mds",
+        "dental-institutions",
+        "dental-registration"
+      ],
+      "applicable_courses": [
+        "BDS",
+        "MDS"
+      ],
+      "authority_status": "under_review",
+      "verification_status": "pending_verification",
+      "transition_note": "Confirm the Act's commencement, constitution of the Commission and transfer of functions before treating NDC as the operational regulator for a specific admission cycle.",
+      "last_verified": null
+    },
+    {
+      "id": "authority-ncism",
+      "code": "NCISM",
+      "name": "National Commission for Indian System of Medicine",
+      "type": "statutory_regulator",
+      "jurisdiction": "India",
+      "official_url": "https://ncismindia.org/",
+      "legal_basis": [
+        "National Commission for Indian System of Medicine Act, 2020"
+      ],
+      "responsibilities": [
+        "Regulation of Indian System of Medicine education",
+        "Applicable institutional and course standards",
+        "Professional registration and regulatory functions",
+        "Education quality and competency standards"
+      ],
+      "applicable_domains": [
+        "ayush-education",
+        "ayurveda",
+        "unani",
+        "siddha"
+      ],
+      "applicable_courses": [
+        "BAMS",
+        "BUMS",
+        "BSMS",
+        "Other qualifications within its statutory scope"
+      ],
+      "authority_status": "active",
+      "verification_status": "pending_verification",
+      "last_verified": null
+    },
+    {
+      "id": "authority-nch",
+      "code": "NCH",
+      "name": "National Commission for Homoeopathy",
+      "type": "statutory_regulator",
+      "jurisdiction": "India",
+      "official_url": "https://nch.org.in/",
+      "legal_basis": [
+        "National Commission for Homoeopathy Act, 2020"
+      ],
+      "responsibilities": [
+        "Regulation of homoeopathy education",
+        "Homoeopathy institutional and course standards",
+        "Professional registration and regulatory functions"
+      ],
+      "applicable_domains": [
+        "homoeopathy-education",
+        "bhms",
+        "homoeopathy-institutions"
+      ],
+      "applicable_courses": [
+        "BHMS",
+        "Other qualifications within its statutory scope"
+      ],
+      "authority_status": "active",
+      "verification_status": "pending_verification",
+      "last_verified": null
+    },
+    {
+      "id": "authority-inc",
+      "code": "INC",
+      "name": "Indian Nursing Council",
+      "type": "professional_council",
+      "jurisdiction": "India",
+      "official_url": "https://indiannursingcouncil.org/",
+      "legal_basis": [
+        "Indian Nursing Council Act, 1947"
+      ],
+      "responsibilities": [
+        "Nursing education standards within its statutory scope",
+        "Recognition and inspection functions under applicable rules",
+        "Coordination of nursing education standards",
+        "Applicable nursing qualification and training requirements"
+      ],
+      "applicable_domains": [
+        "nursing-education",
+        "bsc-nursing",
+        "gnm",
+        "anm"
+      ],
+      "applicable_courses": [
+        "BSc Nursing",
+        "GNM",
+        "ANM",
+        "Other nursing programmes within its statutory scope"
+      ],
+      "authority_status": "active",
+      "verification_status": "pending_verification",
+      "last_verified": null
+    },
+    {
+      "id": "authority-pci",
+      "code": "PCI",
+      "name": "Pharmacy Council of India",
+      "type": "professional_council",
+      "jurisdiction": "India",
+      "official_url": "https://www.pci.nic.in/",
+      "legal_basis": [
+        "Pharmacy Act, 1948"
+      ],
+      "responsibilities": [
+        "Regulation of pharmacy education within its statutory scope",
+        "Approval of pharmacy qualifications and institutions under applicable provisions",
+        "Pharmacy education standards",
+        "Professional registration framework"
+      ],
+      "applicable_domains": [
+        "pharmacy-education",
+        "bpharm",
+        "pharmd",
+        "pharmacy-institutions"
+      ],
+      "applicable_courses": [
+        "DPharm",
+        "BPharm",
+        "PharmD",
+        "Other qualifications within its statutory scope"
+      ],
+      "authority_status": "active",
+      "verification_status": "pending_verification",
+      "last_verified": null
+    },
+    {
+      "id": "authority-ncahp",
+      "code": "NCAHP",
+      "name": "National Commission for Allied and Healthcare Professions",
+      "type": "statutory_regulator",
+      "jurisdiction": "India",
+      "official_url": null,
+      "legal_basis": [
+        "National Commission for Allied and Healthcare Professions Act, 2021"
+      ],
+      "responsibilities": [
+        "Allied and healthcare profession standards under the applicable statutory framework",
+        "Professional and educational standards",
+        "Recognition and regulatory functions within its statutory scope",
+        "Applicable professional registry framework"
+      ],
+      "applicable_domains": [
+        "allied-health",
+        "physiotherapy",
+        "medical-laboratory-technology",
+        "radiology",
+        "other-allied-health-professions"
+      ],
+      "applicable_courses": [
+        "BPT",
+        "Other allied and healthcare qualifications within its statutory scope"
+      ],
+      "authority_status": "under_review",
+      "verification_status": "pending_verification",
+      "transition_note": "Verify current implementation, operational arrangements, recognized professional categories and applicable institutional requirements before publishing course-specific regulatory claims.",
+      "last_verified": null
+    },
+    {
+      "id": "authority-ncv et",
+      "code": "NCVET",
+      "name": "National Council for Vocational Education and Training",
+      "type": "education_regulator",
+      "jurisdiction": "India",
+      "official_url": "https://ncvet.gov.in/",
+      "legal_basis": [
+        "Government of India administrative framework for vocational education and training"
+      ],
+      "responsibilities": [
+        "Vocational education and training quality assurance",
+        "Recognition and regulation of awarding bodies within its framework",
+        "National Skills Qualifications Framework implementation support",
+        "Vocational qualification standards"
+      ],
+      "applicable_domains": [
+        "vocational-education",
+        "skill-qualifications",
+        "training-providers"
+      ],
+      "applicable_courses": [
+        "Recognized vocational and skill qualifications"
+      ],
+      "authority_status": "active",
+      "verification_status": "pending_verification",
+      "last_verified": null
+    },
+    {
+      "id": "authority-nabh",
+      "code": "NABH",
+      "name": "National Accreditation Board for Hospitals and Healthcare Providers",
+      "type": "accreditation_body",
+      "jurisdiction": "India",
+      "official_url": "https://nabh.co/",
+      "parent_organization": "Quality Council of India",
+      "responsibilities": [
+        "Healthcare facility accreditation",
+        "Hospital quality and patient safety assessment",
+        "Healthcare service quality standards"
+      ],
+      "applicable_domains": [
+        "hospital-accreditation",
+        "healthcare-quality",
+        "patient-safety"
+      ],
+      "authority_status": "active",
+      "verification_status": "pending_verification",
+      "scope_limitation": "Healthcare facility accreditation does not independently establish recognition of a medical college, approval of an academic programme or eligibility to award a medical qualification.",
+      "last_verified": null
+    },
+    {
+      "id": "authority-nabl",
+      "code": "NABL",
+      "name": "National Accreditation Board for Testing and Calibration Laboratories",
+      "type": "accreditation_body",
+      "jurisdiction": "India",
+      "official_url": "https://nabl-india.org/",
+      "parent_organization": "Quality Council of India",
+      "responsibilities": [
+        "Testing laboratory accreditation",
+        "Calibration laboratory accreditation",
+        "Medical laboratory quality and competence assessment within its scope"
+      ],
+      "applicable_domains": [
+        "laboratory-accreditation",
+        "medical-laboratories",
+        "testing-and-calibration"
+      ],
+      "authority_status": "active",
+      "verification_status": "pending_verification",
+      "scope_limitation": "Laboratory accreditation does not independently confer institutional or academic programme recognition.",
+      "last_verified": null
+    },
+    {
+      "id": "authority-naac",
+      "code": "NAAC",
+      "name": "National Assessment and Accreditation Council",
+      "type": "accreditation_body",
+      "jurisdiction": "India",
+      "official_url": "https://www.naac.gov.in/",
+      "parent_organization": "University Grants Commission",
+      "responsibilities": [
+        "Assessment and accreditation of eligible higher education institutions",
+        "Institutional quality evaluation",
+        "Quality assurance and improvement frameworks"
+      ],
+      "applicable_domains": [
+        "higher-education",
+        "institutional-accreditation",
+        "quality-assurance"
+      ],
+      "authority_status": "active",
+      "verification_status": "pending_verification",
+      "scope_limitation": "Institutional accreditation does not replace statutory course approval or professional regulator recognition.",
+      "last_verified": null
+    },
+    {
+      "id": "authority-nba",
+      "code": "NBA",
+      "name": "National Board of Accreditation",
+      "type": "accreditation_body",
+      "jurisdiction": "India",
+      "official_url": "https://www.nbaind.org/",
+      "parent_organization": "All India Council for Technical Education",
+      "responsibilities": [
+        "Programme-level accreditation",
+        "Outcome-based education assessment",
+        "Quality evaluation of eligible technical and professional programmes"
+      ],
+      "applicable_domains": [
+        "programme-accreditation",
+        "technical-education",
+        "engineering",
+        "management"
+      ],
+      "authority_status": "active",
+      "verification_status": "pending_verification",
+      "scope_limitation": "Programme accreditation is not a substitute for statutory recognition or institutional approval.",
+      "last_verified": null
+    },
+    {
+      "id": "authority-qci",
+      "code": "QCI",
+      "name": "Quality Council of India",
+      "type": "quality_assurance_body",
+      "jurisdiction": "India",
+      "official_url": "https://qcin.org/",
+      "responsibilities": [
+        "Promotion of quality infrastructure",
+        "Coordination of accreditation and certification systems",
+        "Support for quality assurance frameworks"
+      ],
+      "applicable_domains": [
+        "quality-assurance",
+        "accreditation",
+        "certification"
+      ],
+      "authority_status": "active",
+      "verification_status": "pending_verification",
+      "scope_limitation": "QCI's umbrella quality infrastructure role should not be interpreted as direct statutory approval of every institution or academic course.",
+      "last_verified": null
+    },
+    {
+      "id": "authority-nmc-exam-nbems",
+      "code": "NBEMS",
+      "name": "National Board of Examinations in Medical Sciences",
+      "type": "examination_authority",
+      "jurisdiction": "India",
+      "official_url": "https://natboard.edu.in/",
+      "responsibilities": [
+        "Conduct of specified medical entrance and qualifying examinations",
+        "Postgraduate medical examination administration",
+        "Examination notices, results and candidate services"
+      ],
+      "applicable_domains": [
+        "neet-pg",
+        "neet-mds",
+        "medical-examinations",
+        "medical-qualifications"
+      ],
+      "applicable_examinations": [
+        "NEET PG",
+        "NEET MDS",
+        "Other examinations assigned to NBEMS"
+      ],
+      "authority_status": "active",
+      "verification_status": "pending_verification",
+      "scope_limitation": "Examination administration does not independently confer authority to approve medical colleges or determine all admission policies.",
+      "last_verified": null
+    },
+    {
+      "id": "authority-nta",
+      "code": "NTA",
+      "name": "National Testing Agency",
+      "type": "examination_authority",
+      "jurisdiction": "India",
+      "official_url": "https://nta.ac.in/",
+      "responsibilities": [
+        "Conduct of assigned national entrance examinations",
+        "Examination registration and administration",
+        "Candidate result and examination services"
+      ],
+      "applicable_domains": [
+        "neet-ug",
+        "entrance-examinations",
+        "national-examinations"
+      ],
+      "applicable_examinations": [
+        "NEET UG",
+        "Other examinations assigned to NTA"
+      ],
+      "authority_status": "active",
+      "verification_status": "pending_verification",
+      "scope_limitation": "NTA administers examinations assigned to it; professional recognition and admission regulation remain with the competent authorities.",
+      "last_verified": null
+    },
+    {
+      "id": "authority-mcc",
+      "code": "MCC",
+      "name": "Medical Counselling Committee",
+      "type": "counselling_authority",
+      "jurisdiction": "India",
+      "official_url": "https://mcc.nic.in/",
+      "responsibilities": [
+        "Conduct of designated medical and dental counselling processes",
+        "Publication of counselling schedules and notices",
+        "Seat matrix publication",
+        "Choice filling and seat allotment under its assigned scope"
+      ],
+      "applicable_domains": [
+        "all-india-counselling",
+        "mbbs-admissions",
+        "bds-admissions",
+        "medical-seat-allocation"
+      ],
+      "authority_status": "active",
+      "verification_status": "pending_verification",
+      "scope_limitation": "MCC is a counselling authority and must not be represented as the statutory regulator of medical education.",
+      "last_verified": null
+    },
+    {
+      "id": "authority-wbmcc",
+      "code": "WBMCC",
+      "name": "West Bengal Medical Counselling Committee",
+      "type": "counselling_authority",
+      "jurisdiction": "West Bengal, India",
+      "official_url": "https://wbmcc.nic.in/",
+      "responsibilities": [
+        "Administration of designated West Bengal medical and dental counselling processes",
+        "Publication of state counselling notices",
+        "Publication of applicable seat matrices",
+        "State counselling and seat allotment within its assigned scope"
+      ],
+      "applicable_domains": [
+        "west-bengal-counselling",
+        "state-quota",
+        "mbbs-admissions",
+        "bds-admissions"
+      ],
+      "authority_status": "active",
+      "verification_status": "pending_verification",
+      "scope_limitation": "Specific counselling categories, seat availability and eligibility must be confirmed from the current official bulletin and seat matrix.",
+      "last_verified": null
+    },
+    {
+      "id": "authority-ministry-health",
+      "code": "MOHFW",
+      "name": "Ministry of Health and Family Welfare",
+      "type": "government_department",
+      "jurisdiction": "India",
+      "official_url": "https://mohfw.gov.in/",
+      "responsibilities": [
+        "National health policy and administration",
+        "Oversight of health-sector programmes",
+        "Government health-sector policy and regulatory administration"
+      ],
+      "applicable_domains": [
+        "health-policy",
+        "medical-education",
+        "public-health"
+      ],
+      "authority_status": "active",
+      "verification_status": "pending_verification",
+      "last_verified": null
+    },
+    {
+      "id": "authority-ministry-education",
+      "code": "MOE",
+      "name": "Ministry of Education",
+      "type": "government_department",
+      "jurisdiction": "India",
+      "official_url": "https://www.education.gov.in/",
+      "responsibilities": [
+        "National education policy",
+        "Higher education policy and administration",
+        "Education framework coordination"
+      ],
+      "applicable_domains": [
+        "education-policy",
+        "higher-education",
+        "education-frameworks"
+      ],
+      "authority_status": "active",
+      "verification_status": "pending_verification",
+      "last_verified": null
+    }
+  ],
+  "authority_relationships": [
+    {
+      "id": "rel-nmc-mbbs",
+      "authority_id": "authority-nmc",
+      "domain": "medical-education",
+      "relationship": "statutory-regulation",
+      "applicable_courses": [
+        "MBBS",
+        "MD",
+        "MS"
+      ]
+    },
+    {
+      "id": "rel-dental",
+      "authority_id": "authority-ndc",
+      "historical_authority_id": "authority-dci",
+      "domain": "dental-education",
+      "relationship": "statutory-transition-under-review",
+      "applicable_courses": [
+        "BDS",
+        "MDS"
+      ]
+    },
+    {
+      "id": "rel-ncism",
+      "authority_id": "authority-ncism",
+      "domain": "indian-system-of-medicine",
+      "relationship": "statutory-regulation",
+      "applicable_courses": [
+        "BAMS",
+        "BUMS",
+        "BSMS"
+      ]
+    },
+    {
+      "id": "rel-nch",
+      "authority_id": "authority-nch",
+      "domain": "homoeopathy",
+      "relationship": "statutory-regulation",
+      "applicable_courses": [
+        "BHMS"
+      ]
+    },
+    {
+      "id": "rel-inc",
+      "authority_id": "authority-inc",
+      "domain": "nursing",
+      "relationship": "professional-education-regulation",
+      "applicable_courses": [
+        "BSc Nursing",
+        "GNM",
+        "ANM"
+      ]
+    },
+    {
+      "id": "rel-pci",
+      "authority_id": "authority-pci",
+      "domain": "pharmacy",
+      "relationship": "professional-education-regulation",
+      "applicable_courses": [
+        "DPharm",
+        "BPharm",
+        "PharmD"
+      ]
+    },
+    {
+      "id": "rel-ncahp",
+      "authority_id": "authority-ncahp",
+      "domain": "allied-health",
+      "relationship": "statutory-framework-under-review",
+      "applicable_courses": [
+        "BPT",
+        "Other applicable allied-health qualifications"
+      ]
+    },
+    {
+      "id": "rel-nta-neet",
+      "authority_id": "authority-nta",
+      "domain": "neet-ug",
+      "relationship": "examination-administration",
+      "applicable_examinations": [
+        "NEET UG"
+      ]
+    },
+    {
+      "id": "rel-nbems-neet-pg",
+      "authority_id": "authority-nmc-exam-nbems",
+      "domain": "medical-postgraduate-examinations",
+      "relationship": "examination-administration",
+      "applicable_examinations": [
+        "NEET PG",
+        "NEET MDS"
+      ]
+    },
+    {
+      "id": "rel-mcc",
+      "authority_id": "authority-mcc",
+      "domain": "national-counselling",
+      "relationship": "counselling-and-seat-allocation"
+    },
+    {
+      "id": "rel-wbmcc",
+      "authority_id": "authority-wbmcc",
+      "domain": "west-bengal-counselling",
+      "relationship": "state-counselling-and-seat-allocation"
+    }
+  ],
+  "regulatory_classification_rules": {
+    "statutory_regulator": {
+      "can_regulate_professional_education": true,
+      "requires_legal_basis": true
+    },
+    "examination_authority": {
+      "can_conduct_assigned_examinations": true,
+      "does_not_automatically_grant_course_recognition": true
+    },
+    "counselling_authority": {
+      "can_administer_assigned_counselling": true,
+      "does_not_automatically_grant_institutional_recognition": true
+    },
+    "accreditation_body": {
+      "can_assess_within_accreditation_scope": true,
+      "does_not_replace_statutory_approval": true
+    },
+    "government_department": {
+      "powers_depend_on_applicable_law_and_delegation": true
+    }
+  },
+  "verification_policy": {
+    "require_official_website": true,
+    "require_current_legal_basis": true,
+    "verify_act_commencement": true,
+    "verify_operational_status": true,
+    "verify_jurisdiction": true,
+    "verify_course_scope": true,
+    "verify_institutional_scope": true,
+    "verify_authority_transitions": true,
+    "verify_academic_year_applicability": true,
+    "manual_review_required_for": [
+      "under_review",
+      "transitional",
+      "superseded",
+      "historical"
+    ],
+    "verification_frequency_days": 90,
+    "block_unverified_regulatory_claims": true
+  },
+  "publication_policy": {
+    "allow_verified_authority_profiles": true,
+    "allow_pending_authority_profiles": false,
+    "allow_historical_authority_profiles": true,
+    "require_transition_disclaimer": true,
+    "require_scope_limitation": true,
+    "require_source_citation": true,
+    "prohibit_false_recognition_claims": true,
+    "prohibit_false_accreditation_claims": true,
+    "prohibit_false_counselling_claims": true
+  },
+  "data_sources": [
+    {
+      "id": "SRC-UGC-001",
+      "name": "University Grants Commission",
+      "url": "https://www.ugc.gov.in/",
+      "scope": [
+        "Higher education regulation"
+      ],
+      "verification_status": "pending_verification"
+    },
+    {
+      "id": "SRC-NMC-001",
+      "name": "National Medical Commission",
+      "url": "https://www.nmc.org.in/",
+      "scope": [
+        "Medical education regulation"
+      ],
+      "verification_status": "pending_verification"
+    },
+    {
+      "id": "SRC-DCI-001",
+      "name": "Dental Council of India",
+      "url": "https://dciindia.gov.in/",
+      "scope": [
+        "Historical dental regulatory framework"
+      ],
+      "verification_status": "pending_verification"
+    },
+    {
+      "id": "SRC-NCISM-001",
+      "name": "National Commission for Indian System of Medicine",
+      "url": "https://ncismindia.org/",
+      "scope": [
+        "Indian System of Medicine"
+      ],
+      "verification_status": "pending_verification"
+    },
+    {
+      "id": "SRC-NCH-001",
+      "name": "National Commission for Homoeopathy",
+      "url": "https://nch.org.in/",
+      "scope": [
+        "Homoeopathy"
+      ],
+      "verification_status": "pending_verification"
+    },
+    {
+      "id": "SRC-INC-001",
+      "name": "Indian Nursing Council",
+      "url": "https://indiannursingcouncil.org/",
+      "scope": [
+        "Nursing education"
+      ],
+      "verification_status": "pending_verification"
+    },
+    {
+      "id": "SRC-PCI-001",
+      "name": "Pharmacy Council of India",
+      "url": "https://www.pci.nic.in/",
+      "scope": [
+        "Pharmacy education"
+      ],
+      "verification_status": "pending_verification"
+    },
+    {
+      "id": "SRC-NCAHP-001",
+      "name": "National Commission for Allied and Healthcare Professions",
+      "url": null,
+      "scope": [
+        "Allied and healthcare professions"
+      ],
+      "verification_status": "pending_verification"
+    },
+    {
+      "id": "SRC-NTA-001",
+      "name": "National Testing Agency",
+      "url": "https://nta.ac.in/",
+      "scope": [
+        "Entrance examinations"
+      ],
+      "verification_status": "pending_verification"
+    },
+    {
+      "id": "SRC-NBEMS-001",
+      "name": "National Board of Examinations in Medical Sciences",
+      "url": "https://natboard.edu.in/",
+      "scope": [
+        "Medical entrance examinations"
+      ],
+      "verification_status": "pending_verification"
+    },
+    {
+      "id": "SRC-MCC-001",
+      "name": "Medical Counselling Committee",
+      "url": "https://mcc.nic.in/",
+      "scope": [
+        "National counselling"
+      ],
+      "verification_status": "pending_verification"
+    },
+    {
+      "id": "SRC-WBMCC-001",
+      "name": "West Bengal Medical Counselling Committee",
+      "url": "https://wbmcc.nic.in/",
+      "scope": [
+        "West Bengal counselling"
+      ],
+      "verification_status": "pending_verification"
+    },
+    {
+      "id": "SRC-NAAC-001",
+      "name": "National Assessment and Accreditation Council",
+      "url": "https://www.naac.gov.in/",
+      "scope": [
+        "Institutional accreditation"
+      ],
+      "verification_status": "pending_verification"
+    },
+    {
+      "id": "SRC-NBA-001",
+      "name": "National Board of Accreditation",
+      "url": "https://www.nbaind.org/",
+      "scope": [
+        "Programme accreditation"
+      ],
+      "verification_status": "pending_verification"
+    },
+    {
+      "id": "SRC-QCI-001",
+      "name": "Quality Council of India",
+      "url": "https://qcin.org/",
+      "scope": [
+        "Quality infrastructure"
+      ],
+      "verification_status": "pending_verification"
+    }
+  ],
+  "statistics": {
+    "total_authorities": 21,
+    "statutory_regulators": 6,
+    "professional_councils": 3,
+    "education_regulators": 3,
+    "examination_authorities": 2,
+    "counselling_authorities": 2,
+    "accreditation_bodies": 4,
+    "quality_assurance_bodies": 1,
+    "government_departments": 2,
+    "verified_authorities": 0,
+    "pending_verification": 21,
+    "last_verified": null
+  },
+  "integrity": {
+    "unique_authority_ids": true,
+    "unique_authority_codes": true,
+    "all_relationship_authorities_must_exist": true,
+    "all_source_references_must_exist": true,
+    "require_legal_basis_for_statutory_regulators": true,
+    "require_scope_for_every_authority": true,
+    "require_transition_review_for_superseded_authorities": true,
+    "prevent_unverified_regulatory_claims": true,
+    "prevent_accreditation_regulation_confusion": true,
+    "prevent_examination_regulation_confusion": true,
+    "prevent_counselling_regulation_confusion": true
+  }
+}

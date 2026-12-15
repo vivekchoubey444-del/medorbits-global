@@ -1,0 +1,539 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "metadata": {
+    "application": "MedOrbits Global",
+    "dataset": "admission-categories",
+    "version": "1.0.0",
+    "policy_id": "MO-REFERENCE-ADMISSION-CATEGORIES-001",
+    "classification": "Admission Reference Data",
+    "status": "active",
+    "country": "India",
+    "country_code": "IN",
+    "academic_year": "2026-2027",
+    "timezone": "Asia/Kolkata",
+    "last_updated": null,
+    "maintained_by": "MedOrbits Global Data Governance"
+  },
+  "settings": {
+    "enabled": true,
+    "show_verified_categories_only": true,
+    "require_official_source": true,
+    "require_counselling_authority_verification": true,
+    "require_academic_year_validation": true,
+    "allow_unverified_publication": false,
+    "preserve_historical_categories": true,
+    "allow_category_aliases": true
+  },
+  "category_types": [
+    {
+      "id": "national",
+      "name": "National Admission Category",
+      "description": "Admission categories administered through national-level admission or counselling processes."
+    },
+    {
+      "id": "state",
+      "name": "State Admission Category",
+      "description": "Admission categories governed by state-specific eligibility and counselling rules."
+    },
+    {
+      "id": "institutional",
+      "name": "Institutional Admission Category",
+      "description": "Categories defined by the applicable institution and its approved admission framework."
+    },
+    {
+      "id": "reservation",
+      "name": "Reservation Category",
+      "description": "Reservation classifications established by applicable laws and admission rules."
+    },
+    {
+      "id": "special",
+      "name": "Special Admission Category",
+      "description": "Categories with additional eligibility or documentation requirements."
+    }
+  ],
+  "admission_categories": [
+    {
+      "id": "all-india-quota",
+      "code": "AIQ",
+      "name": "All India Quota",
+      "type": "national",
+      "description": "Seats filled through the applicable All India counselling process.",
+      "applicable_courses": [
+        "MBBS",
+        "BDS"
+      ],
+      "counselling_authority": "Medical Counselling Committee",
+      "eligibility": {
+        "neet_required": true,
+        "domicile_required": false,
+        "additional_conditions": [
+          "Meet the applicable NEET UG eligibility requirements.",
+          "Follow the current counselling information bulletin."
+        ]
+      },
+      "verification_status": "pending_verification",
+      "source_ids": [
+        "SRC-MCC-001"
+      ],
+      "last_verified": null,
+      "status": "active"
+    },
+    {
+      "id": "state-quota",
+      "code": "SQ",
+      "name": "State Quota",
+      "type": "state",
+      "description": "Seats filled under the applicable state counselling and domicile rules.",
+      "applicable_courses": [
+        "MBBS",
+        "BDS",
+        "AYUSH"
+      ],
+      "counselling_authority": "Relevant State Counselling Authority",
+      "eligibility": {
+        "neet_required": true,
+        "domicile_required": "As prescribed by the applicable state rules.",
+        "additional_conditions": [
+          "Meet state-specific eligibility requirements.",
+          "Submit the prescribed domicile or residence documentation where required."
+        ]
+      },
+      "verification_status": "pending_verification",
+      "source_ids": [],
+      "last_verified": null,
+      "status": "active"
+    },
+    {
+      "id": "management-quota",
+      "code": "MQ",
+      "name": "Management Quota",
+      "type": "institutional",
+      "description": "Seats designated as management quota under the applicable statutory, state and institutional admission framework.",
+      "applicable_courses": [
+        "MBBS",
+        "BDS",
+        "AYUSH",
+        "Nursing",
+        "Allied Health"
+      ],
+      "counselling_authority": "Relevant State or Authorized Counselling Authority",
+      "eligibility": {
+        "neet_required": "Depends on the course and applicable regulations.",
+        "domicile_required": "Depends on the applicable state and institutional rules.",
+        "additional_conditions": [
+          "Verify whether the category is legally available for the institution and course.",
+          "Meet the applicable entrance examination and eligibility requirements.",
+          "Follow the official counselling or admission process."
+        ]
+      },
+      "verification_status": "pending_verification",
+      "source_ids": [],
+      "last_verified": null,
+      "status": "active"
+    },
+    {
+      "id": "nri-quota",
+      "code": "NRI",
+      "name": "Non-Resident Indian Quota",
+      "type": "special",
+      "description": "Seats designated for eligible NRI candidates or other eligible persons under the applicable admission rules.",
+      "applicable_courses": [
+        "MBBS",
+        "BDS",
+        "AYUSH"
+      ],
+      "counselling_authority": "Relevant Authorized Counselling Authority",
+      "eligibility": {
+        "neet_required": true,
+        "domicile_required": "As prescribed by applicable rules.",
+        "additional_conditions": [
+          "Meet the applicable NRI eligibility definition.",
+          "Submit required sponsorship or relationship documents where applicable.",
+          "Provide valid passport, visa or overseas residence documentation where required.",
+          "Meet the applicable entrance examination and academic eligibility requirements."
+        ]
+      },
+      "verification_status": "pending_verification",
+      "source_ids": [],
+      "last_verified": null,
+      "status": "active"
+    },
+    {
+      "id": "institutional-quota",
+      "code": "IQ",
+      "name": "Institutional Quota",
+      "type": "institutional",
+      "description": "Seats specifically designated under a legally applicable institutional admission framework.",
+      "applicable_courses": [],
+      "counselling_authority": "Relevant Authorized Counselling Authority",
+      "eligibility": {
+        "neet_required": "Course and regulatory dependent.",
+        "domicile_required": "As prescribed by applicable rules.",
+        "additional_conditions": [
+          "Confirm the institution's authority to offer the category.",
+          "Verify the approved seat matrix and admission procedure.",
+          "Meet all statutory eligibility requirements."
+        ]
+      },
+      "verification_status": "pending_verification",
+      "source_ids": [],
+      "last_verified": null,
+      "status": "active"
+    },
+    {
+      "id": "minority-quota",
+      "code": "MIN",
+      "name": "Minority Quota",
+      "type": "special",
+      "description": "Admission category available to eligible candidates under applicable minority institution and regulatory provisions.",
+      "applicable_courses": [
+        "MBBS",
+        "BDS",
+        "Other eligible professional courses"
+      ],
+      "counselling_authority": "Relevant Authorized Counselling Authority",
+      "eligibility": {
+        "neet_required": "As prescribed for the relevant course.",
+        "domicile_required": "As prescribed by applicable rules.",
+        "additional_conditions": [
+          "Verify the institution's recognized minority status.",
+          "Verify the applicable minority eligibility and documentation requirements.",
+          "Follow the prescribed counselling process."
+        ]
+      },
+      "verification_status": "pending_verification",
+      "source_ids": [],
+      "last_verified": null,
+      "status": "active"
+    },
+    {
+      "id": "ews",
+      "code": "EWS",
+      "name": "Economically Weaker Section",
+      "type": "reservation",
+      "description": "Reservation category for eligible candidates under the applicable central or state rules.",
+      "applicable_courses": [
+        "MBBS",
+        "BDS",
+        "AYUSH",
+        "Other applicable courses"
+      ],
+      "counselling_authority": "Relevant Counselling Authority",
+      "eligibility": {
+        "neet_required": "As prescribed for the relevant course.",
+        "domicile_required": "As prescribed by applicable rules.",
+        "additional_conditions": [
+          "Meet the applicable EWS eligibility requirements.",
+          "Submit a valid EWS certificate in the prescribed format and validity period."
+        ]
+      },
+      "verification_status": "pending_verification",
+      "source_ids": [],
+      "last_verified": null,
+      "status": "active"
+    },
+    {
+      "id": "scheduled-caste",
+      "code": "SC",
+      "name": "Scheduled Caste",
+      "type": "reservation",
+      "description": "Reservation category for candidates recognized under applicable Scheduled Caste provisions.",
+      "applicable_courses": [
+        "MBBS",
+        "BDS",
+        "AYUSH",
+        "Other applicable courses"
+      ],
+      "counselling_authority": "Relevant Counselling Authority",
+      "eligibility": {
+        "neet_required": "As prescribed for the relevant course.",
+        "domicile_required": "As prescribed by applicable rules.",
+        "additional_conditions": [
+          "Submit a valid caste certificate issued by the competent authority.",
+          "Meet the applicable category-specific eligibility requirements."
+        ]
+      },
+      "verification_status": "pending_verification",
+      "source_ids": [],
+      "last_verified": null,
+      "status": "active"
+    },
+    {
+      "id": "scheduled-tribe",
+      "code": "ST",
+      "name": "Scheduled Tribe",
+      "type": "reservation",
+      "description": "Reservation category for candidates recognized under applicable Scheduled Tribe provisions.",
+      "applicable_courses": [
+        "MBBS",
+        "BDS",
+        "AYUSH",
+        "Other applicable courses"
+      ],
+      "counselling_authority": "Relevant Counselling Authority",
+      "eligibility": {
+        "neet_required": "As prescribed for the relevant course.",
+        "domicile_required": "As prescribed by applicable rules.",
+        "additional_conditions": [
+          "Submit a valid tribe certificate issued by the competent authority.",
+          "Meet the applicable category-specific eligibility requirements."
+        ]
+      },
+      "verification_status": "pending_verification",
+      "source_ids": [],
+      "last_verified": null,
+      "status": "active"
+    },
+    {
+      "id": "other-backward-class",
+      "code": "OBC",
+      "name": "Other Backward Classes",
+      "type": "reservation",
+      "description": "Reservation classification governed by the applicable central or state list and counselling rules.",
+      "applicable_courses": [
+        "MBBS",
+        "BDS",
+        "AYUSH",
+        "Other applicable courses"
+      ],
+      "counselling_authority": "Relevant Counselling Authority",
+      "eligibility": {
+        "neet_required": "As prescribed for the relevant course.",
+        "domicile_required": "As prescribed by applicable rules.",
+        "additional_conditions": [
+          "Verify whether the applicable list is Central OBC or State OBC.",
+          "Submit the required caste and non-creamy-layer documentation where applicable."
+        ]
+      },
+      "verification_status": "pending_verification",
+      "source_ids": [],
+      "last_verified": null,
+      "status": "active"
+    },
+    {
+      "id": "persons-with-disabilities",
+      "code": "PwD",
+      "name": "Persons with Disabilities",
+      "type": "reservation",
+      "description": "Applicable disability-related reservation and eligibility provisions under the relevant admission rules.",
+      "applicable_courses": [
+        "MBBS",
+        "BDS",
+        "AYUSH",
+        "Other applicable courses"
+      ],
+      "counselling_authority": "Relevant Counselling Authority",
+      "eligibility": {
+        "neet_required": "As prescribed for the relevant course.",
+        "domicile_required": "As prescribed by applicable rules.",
+        "additional_conditions": [
+          "Submit the prescribed disability certificate.",
+          "Meet applicable disability assessment and course-specific eligibility requirements.",
+          "Follow the designated medical assessment process where required."
+        ]
+      },
+      "verification_status": "pending_verification",
+      "source_ids": [],
+      "last_verified": null,
+      "status": "active"
+    },
+    {
+      "id": "open-category",
+      "code": "OPEN",
+      "name": "Open or Unreserved Category",
+      "type": "reservation",
+      "description": "Open competition category available to candidates meeting the applicable admission criteria.",
+      "applicable_courses": [
+        "MBBS",
+        "BDS",
+        "AYUSH",
+        "Other applicable courses"
+      ],
+      "counselling_authority": "Relevant Counselling Authority",
+      "eligibility": {
+        "neet_required": "As prescribed for the relevant course.",
+        "domicile_required": "As prescribed by applicable rules.",
+        "additional_conditions": [
+          "Meet the general eligibility requirements.",
+          "Follow the applicable merit and counselling rules."
+        ]
+      },
+      "verification_status": "pending_verification",
+      "source_ids": [],
+      "last_verified": null,
+      "status": "active"
+    },
+    {
+      "id": "institutional-nomination",
+      "code": "NOM",
+      "name": "Institutional Nomination",
+      "type": "special",
+      "description": "Nomination-based admission category only where explicitly authorized by the applicable law, competent authority and approved seat matrix.",
+      "applicable_courses": [
+        "As explicitly authorized by the relevant authority"
+      ],
+      "counselling_authority": "Competent Government or Authorized Admission Authority",
+      "eligibility": {
+        "neet_required": "Must follow the applicable statutory and course-specific requirements.",
+        "domicile_required": "As prescribed by the applicable nomination policy.",
+        "additional_conditions": [
+          "Require the official nomination policy or government order.",
+          "Verify the competent nominating authority.",
+          "Verify the approved seat and course category.",
+          "Do not treat a private recommendation, donation or informal undertaking as an official nomination."
+        ]
+      },
+      "verification_status": "pending_verification",
+      "source_ids": [],
+      "last_verified": null,
+      "status": "under_review"
+    }
+  ],
+  "state_specific_categories": [
+    {
+      "id": "west-bengal-state-quota",
+      "state": "West Bengal",
+      "state_code": "WB",
+      "name": "West Bengal State Quota",
+      "parent_category": "state-quota",
+      "counselling_authority": "West Bengal Medical Counselling Committee",
+      "official_url": "https://wbmcc.nic.in/",
+      "eligibility": {
+        "domicile_required": "As prescribed in the current West Bengal counselling bulletin.",
+        "residence_period": "Must be verified against the applicable academic-year rules.",
+        "documents": [
+          "Prescribed domicile certificate or proforma",
+          "Class 10 or equivalent certificate where required",
+          "Class 12 or equivalent certificate where required",
+          "Category certificate where applicable",
+          "NEET UG scorecard"
+        ]
+      },
+      "verification_status": "pending_verification",
+      "last_verified": null,
+      "status": "active"
+    },
+    {
+      "id": "assam-state-quota",
+      "state": "Assam",
+      "state_code": "AS",
+      "name": "Assam State Quota",
+      "parent_category": "state-quota",
+      "counselling_authority": "Relevant Assam State Medical Counselling Authority",
+      "official_url": null,
+      "eligibility": {
+        "domicile_required": "As prescribed in the current Assam counselling bulletin.",
+        "residence_period": "As prescribed by applicable state rules.",
+        "documents": [
+          "Prescribed domicile documentation",
+          "Educational certificates",
+          "Category certificate where applicable",
+          "NEET UG scorecard"
+        ]
+      },
+      "verification_status": "pending_verification",
+      "last_verified": null,
+      "status": "active"
+    }
+  ],
+  "eligibility_rules": {
+    "neet_based_admissions": {
+      "description": "NEET qualification and admission requirements must be determined from the applicable examination-year and counselling regulations.",
+      "require_qualified_score": true,
+      "require_applicable_percentile": true,
+      "require_age_eligibility": true,
+      "require_subject_eligibility": true,
+      "require_current_bulletin": true
+    },
+    "reservation": {
+      "description": "Reservation eligibility depends on the applicable central or state admission framework.",
+      "require_valid_certificate": true,
+      "require_competent_issuing_authority": true,
+      "require_category_list_validation": true,
+      "require_non_creamy_layer_validation_when_applicable": true
+    },
+    "institutional_categories": {
+      "require_legal_authorization": true,
+      "require_approved_seat_matrix": true,
+      "require_official_admission_process": true,
+      "prohibit_unauthorized_direct_admission": true
+    }
+  },
+  "category_aliases": {
+    "AIQ": "all-india-quota",
+    "All India": "all-india-quota",
+    "State Quota": "state-quota",
+    "Management": "management-quota",
+    "NRI": "nri-quota",
+    "EWS": "ews",
+    "SC": "scheduled-caste",
+    "ST": "scheduled-tribe",
+    "OBC": "other-backward-class",
+    "PwD": "persons-with-disabilities",
+    "UR": "open-category",
+    "General": "open-category"
+  },
+  "verification_policy": {
+    "require_official_source": true,
+    "require_current_academic_year": true,
+    "require_authority_confirmation": true,
+    "require_seat_matrix_confirmation": true,
+    "require_category_specific_eligibility_review": true,
+    "require_manual_review_for_special_categories": true,
+    "prevent_unverified_category_publication": true,
+    "verification_frequency_days": 30
+  },
+  "data_sources": [
+    {
+      "id": "SRC-MCC-001",
+      "name": "Medical Counselling Committee",
+      "url": "https://mcc.nic.in/",
+      "scope": [
+        "All India counselling",
+        "Seat matrix",
+        "Counselling rules"
+      ]
+    },
+    {
+      "id": "SRC-WBMCC-001",
+      "name": "West Bengal Medical Counselling Committee",
+      "url": "https://wbmcc.nic.in/",
+      "scope": [
+        "West Bengal counselling",
+        "State quota",
+        "Admission notices"
+      ]
+    },
+    {
+      "id": "SRC-NEET-UG-001",
+      "name": "NEET UG Official Portal",
+      "url": "https://neet.nta.nic.in/",
+      "scope": [
+        "NEET UG eligibility",
+        "Examination information",
+        "Official notices"
+      ]
+    }
+  ],
+  "statistics": {
+    "total_categories": 13,
+    "national_categories": 1,
+    "state_categories": 1,
+    "institutional_categories": 2,
+    "reservation_categories": 6,
+    "special_categories": 3,
+    "verified_categories": 0,
+    "pending_verification": 13,
+    "last_verified": null
+  },
+  "integrity": {
+    "unique_category_ids": true,
+    "reject_unknown_category_types": true,
+    "reject_unknown_parent_categories": true,
+    "require_official_source_for_publication": true,
+    "require_academic_year_validation": true,
+    "require_legal_authorization_for_institutional_categories": true,
+    "prevent_unverified_category_publication": true,
+    "preserve_historical_category_definitions": true
+  }
+}

@@ -1,337 +1,235 @@
-
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "report": {
-    "name": "MedOrbits Duplicate Findings Report",
-    "version": "1.0.0",
-    "project": "MedOrbits",
-    "generatedAt": null,
-    "generator": "tools/repository-reports",
-    "status": "baseline",
-    "description": "Repository-wide inventory of duplicate files, code blocks, declarations, dependencies, configuration entries, data records, and assets."
+  "report_id": "MO-REPOSITORY-DUPLICATE-FINDINGS-001",
+  "report_version": "1.0.0",
+  "report_name": "MedOrbits Global Duplicate Findings Report",
+  "policy_id": "MO-REPOSITORY-DUPLICATE-DETECTION-001",
+  "generated_at": null,
+  "last_checked": null,
+  "scan_status": "pending_discovery",
+  "repository": {
+    "name": "MedOrbits Global",
+    "root": ".",
+    "scanner": "duplicate-scanner",
+    "report_directory": "tools/repository-reports"
   },
   "summary": {
-    "filesScanned": 0,
-    "totalFindings": 0,
-    "duplicateFiles": 0,
-    "duplicateCodeBlocks": 0,
-    "duplicateDependencies": 0,
-    "duplicateConfigurations": 0,
-    "duplicateJsonRecords": 0,
-    "duplicateAssets": 0,
-    "duplicateDeclarations": 0,
-    "verifiedFindings": 0,
-    "unverifiedFindings": 0,
-    "ignoredFindings": 0,
+    "files_scanned": 0,
+    "total_findings": 0,
+    "duplicate_groups": 0,
+    "duplicate_files": 0,
+    "duplicate_code_blocks": 0,
+    "duplicate_functions": 0,
+    "duplicate_classes": 0,
+    "duplicate_dependencies": 0,
+    "duplicate_configurations": 0,
+    "duplicate_routes": 0,
+    "duplicate_data_records": 0,
+    "exact_duplicates": 0,
+    "near_duplicates": 0,
+    "potential_duplicates": 0,
+    "resolved_findings": 0,
+    "ignored_findings": 0,
     "critical": 0,
     "high": 0,
     "medium": 0,
-    "low": 0
+    "low": 0,
+    "info": 0
   },
-  "scanConfiguration": {
-    "repositoryRoot": ".",
-    "recursive": true,
-    "includeHidden": true,
-    "followSymbolicLinks": false,
-    "caseSensitive": true,
-    "normalizeLineEndings": true,
-    "ignoreWhitespaceForCodeComparison": false,
-    "detectExactDuplicates": true,
-    "detectNearDuplicates": true,
-    "detectSemanticDuplicates": false,
-    "detectDuplicateFileNames": true,
-    "detectDuplicateFileContents": true,
-    "detectDuplicateCodeBlocks": true,
-    "detectDuplicateDependencies": true,
-    "detectDuplicateConfigurations": true,
-    "detectDuplicateJsonRecords": true,
-    "detectDuplicateAssets": true,
-    "detectDuplicateDeclarations": true,
-    "minimumDuplicateLines": 8,
-    "minimumSimilarityPercent": 90,
-    "maximumFileSizeMB": 25,
-    "ignoreDirectories": [
-      ".git",
-      "node_modules",
-      ".venv",
-      "venv",
-      "__pycache__",
-      ".pytest_cache",
-      ".mypy_cache",
-      "coverage",
-      "dist",
-      "build"
-    ],
-    "ignorePatterns": [
-      "*.min.js",
-      "*.map",
-      "*.lock",
-      "*.log"
-    ],
-    "hashAlgorithm": "sha256"
-  },
-  "duplicateTypes": [
-    "exact-file",
-    "similar-file",
+  "duplicate_types": [
+    "duplicate-file",
     "duplicate-code-block",
     "duplicate-function",
     "duplicate-class",
-    "duplicate-declaration",
     "duplicate-dependency",
     "duplicate-configuration",
-    "duplicate-json-record",
-    "duplicate-asset",
     "duplicate-route",
-    "duplicate-api-endpoint",
+    "duplicate-data-record",
+    "duplicate-schema",
     "duplicate-documentation",
-    "duplicate-unknown"
+    "duplicate-asset",
+    "duplicate-export"
   ],
-  "severityLevels": {
-    "critical": {
-      "priority": 1,
-      "description": "Duplicates that may cause security vulnerabilities, conflicting authentication logic, or critical runtime failures."
-    },
-    "high": {
-      "priority": 2,
-      "description": "Duplicates that may cause inconsistent business logic, conflicting routes, or configuration errors."
-    },
-    "medium": {
-      "priority": 3,
-      "description": "Repeated modules, functions, dependencies, or data structures that increase maintenance complexity."
-    },
-    "low": {
-      "priority": 4,
-      "description": "Harmless repetition, documentation duplication, or intentionally repeated assets."
-    }
-  },
-  "statusDefinitions": {
-    "open": "Duplicate finding requires investigation.",
-    "confirmed": "The duplicated content has been manually verified.",
-    "resolved": "The duplicate has been consolidated or otherwise addressed.",
-    "ignored": "Duplication is intentional and has a documented justification.",
-    "false-positive": "The finding is not a genuine duplicate.",
-    "unverified": "The finding has not yet been reviewed."
-  },
+  "similarity_types": [
+    "exact",
+    "normalized",
+    "structural",
+    "semantic",
+    "potential"
+  ],
+  "severity_levels": [
+    "critical",
+    "high",
+    "medium",
+    "low",
+    "info"
+  ],
+  "status_values": [
+    "detected",
+    "confirmed",
+    "resolved",
+    "ignored",
+    "false_positive",
+    "unverified"
+  ],
   "findings": [],
-  "findingSchema": {
-    "required": [
-      "findingId",
-      "duplicateType",
+  "finding_schema": {
+    "required_fields": [
+      "finding_id",
+      "duplicate_type",
+      "similarity_type",
       "severity",
       "status",
-      "instances"
+      "detected_by",
+      "occurrences"
     ],
-    "properties": {
-      "findingId": {
-        "type": "string",
-        "description": "Unique and stable duplicate finding identifier."
-      },
-      "duplicateType": {
-        "type": "string",
-        "enum": [
-          "exact-file",
-          "similar-file",
-          "duplicate-code-block",
-          "duplicate-function",
-          "duplicate-class",
-          "duplicate-declaration",
-          "duplicate-dependency",
-          "duplicate-configuration",
-          "duplicate-json-record",
-          "duplicate-asset",
-          "duplicate-route",
-          "duplicate-api-endpoint",
-          "duplicate-documentation",
-          "duplicate-unknown"
-        ]
-      },
-      "severity": {
-        "type": "string",
-        "enum": [
-          "critical",
-          "high",
-          "medium",
-          "low"
-        ]
-      },
-      "status": {
-        "type": "string",
-        "enum": [
-          "open",
-          "confirmed",
-          "resolved",
-          "ignored",
-          "false-positive",
-          "unverified"
-        ]
-      },
-      "instances": {
-        "type": "array",
-        "minItems": 2,
-        "items": {
-          "type": "object",
-          "required": [
-            "file",
-            "type"
-          ],
-          "properties": {
-            "file": {
-              "type": "string"
-            },
-            "lineStart": {
-              "type": [
-                "integer",
-                "null"
-              ],
-              "minimum": 1
-            },
-            "lineEnd": {
-              "type": [
-                "integer",
-                "null"
-              ],
-              "minimum": 1
-            },
-            "type": {
-              "type": "string"
-            },
-            "contentHash": {
-              "type": [
-                "string",
-                "null"
-              ]
-            },
-            "preview": {
-              "type": [
-                "string",
-                "null"
-              ]
-            }
-          },
-          "additionalProperties": false
-        }
-      },
-      "similarityPercent": {
-        "type": [
-          "number",
-          "null"
-        ],
-        "minimum": 0,
-        "maximum": 100
-      },
-      "hashAlgorithm": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "detectedBy": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "firstDetected": {
-        "type": [
-          "string",
-          "null"
-        ],
-        "format": "date-time"
-      },
-      "lastChecked": {
-        "type": [
-          "string",
-          "null"
-        ],
-        "format": "date-time"
-      },
-      "resolvedAt": {
-        "type": [
-          "string",
-          "null"
-        ],
-        "format": "date-time"
-      },
-      "resolution": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "ignoreReason": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "notes": {
-        "type": "string"
-      }
+    "fields": {
+      "finding_id": "Unique finding identifier, for example DUP-0001",
+      "duplicate_type": "Classification of the duplicated repository resource",
+      "similarity_type": "Exact, normalized, structural, semantic, or potential",
+      "severity": "Critical, high, medium, low, or info",
+      "status": "Current finding status",
+      "similarity_score": "Numeric similarity score between 0 and 1, or null",
+      "fingerprint": "SHA-256 fingerprint of normalized content, when applicable",
+      "canonical_occurrence": "Occurrence selected as the preferred canonical resource",
+      "occurrences": "All detected locations belonging to the duplicate group",
+      "detected_by": "Scanner identifier",
+      "first_detected": "ISO 8601 timestamp",
+      "last_checked": "ISO 8601 timestamp",
+      "recommended_action": "Suggested remediation",
+      "resolution": "Description of corrective action",
+      "resolved_at": "ISO 8601 timestamp or null",
+      "notes": "Additional scanner observations"
     },
-    "additionalProperties": false
+    "occurrence_fields": [
+      "source_file",
+      "source_name",
+      "start_line",
+      "end_line",
+      "resource_type",
+      "content_hash",
+      "is_canonical",
+      "notes"
+    ]
+  },
+  "scan_configuration": {
+    "detect_exact_duplicate_files": true,
+    "detect_normalized_duplicate_files": true,
+    "detect_duplicate_code_blocks": true,
+    "detect_duplicate_functions": true,
+    "detect_duplicate_classes": true,
+    "detect_duplicate_dependencies": true,
+    "detect_duplicate_configurations": true,
+    "detect_duplicate_routes": true,
+    "detect_duplicate_data_records": true,
+    "detect_duplicate_schemas": true,
+    "detect_duplicate_documentation": true,
+    "detect_duplicate_assets": true,
+    "detect_duplicate_exports": true,
+    "compare_file_contents": true,
+    "compare_ast_structures": true,
+    "compare_json_records": true,
+    "compare_package_manifests": true,
+    "compare_api_route_definitions": true,
+    "detect_case_only_filename_duplicates": true,
+    "detect_filename_collisions": true,
+    "detect_duplicate_ids": true,
+    "detect_duplicate_registry_entries": true,
+    "follow_symbolic_links": false,
+    "include_hidden_files": true,
+    "exclude_directories": [
+      ".git",
+      "node_modules",
+      "dist",
+      "build",
+      "coverage",
+      ".next",
+      ".cache",
+      "vendor",
+      ".medorbits-backups"
+    ],
+    "exclude_file_patterns": [
+      "*.min.js",
+      "*.min.css",
+      "*.map",
+      "*.lock",
+      "*.png",
+      "*.jpg",
+      "*.jpeg",
+      "*.gif",
+      "*.webp",
+      "*.ico",
+      "*.pdf",
+      "*.zip",
+      "*.gz"
+    ],
+    "maximum_file_size_bytes": 10485760,
+    "minimum_code_block_lines": 5,
+    "minimum_similarity_threshold": 0.85,
+    "exact_match_threshold": 1.0,
+    "preserve_source_line_numbers": true,
+    "avoid_recording_secret_values": true
+  },
+  "normalization": {
+    "normalize_line_endings": true,
+    "normalize_unicode": true,
+    "ignore_trailing_whitespace": true,
+    "ignore_repeated_blank_lines": true,
+    "ignore_comments_for_code_comparison": false,
+    "ignore_string_literals": false,
+    "ignore_variable_names": false,
+    "case_sensitive_identifiers": true,
+    "preserve_file_extensions": true
   },
   "analysis": {
-    "duplicateGroups": [],
-    "duplicateFileNames": [],
-    "duplicateHashes": [],
-    "similarCodeGroups": [],
-    "duplicateFunctions": [],
-    "duplicateClasses": [],
-    "duplicateRoutes": [],
-    "duplicateDependencies": [],
-    "duplicateJsonKeys": [],
-    "duplicateRecords": [],
-    "conflictingConfigurations": [],
-    "unusedDuplicates": []
+    "detect_redundant_implementations": true,
+    "detect_repeated_business_logic": true,
+    "detect_redundant_dependencies": true,
+    "detect_conflicting_configuration_values": true,
+    "detect_duplicate_database_migrations": true,
+    "detect_duplicate_environment_variables": true,
+    "detect_duplicate_schema_definitions": true,
+    "detect_duplicate_translation_keys": true,
+    "detect_duplicate_navigation_entries": true,
+    "detect_duplicate_test_cases": true,
+    "detect_duplicate_workflow_steps": true
   },
-  "scanner": {
-    "enabled": true,
-    "mode": "read-only",
-    "preserveExistingFindings": true,
-    "stableFindingIds": true,
-    "deduplicateFindings": true,
-    "includeBinaryFiles": false,
-    "includeGeneratedFiles": false,
-    "includeLockfiles": false,
-    "includeNodeModules": false,
-    "includeVirtualEnvironments": false,
-    "generateCsv": true,
-    "csvOutput": "tools/repository-reports/duplicate-findings.csv",
-    "jsonOutput": "tools/repository-reports/duplicate-findings.json",
-    "exitOnCritical": true,
-    "exitOnHigh": false
+  "validation_rules": {
+    "require_unique_finding_ids": true,
+    "require_valid_duplicate_type": true,
+    "require_valid_similarity_type": true,
+    "require_valid_severity": true,
+    "require_valid_status": true,
+    "require_repository_relative_paths": true,
+    "require_valid_line_ranges": true,
+    "require_occurrences_for_each_finding": true,
+    "require_one_canonical_occurrence_when_confirmed": true,
+    "do_not_auto_delete_duplicates": true,
+    "do_not_merge_without_review": true,
+    "do_not_mark_unverified_findings_as_confirmed": true,
+    "preserve_finding_history": true
   },
-  "repairPolicy": {
-    "automaticRepair": false,
-    "automaticDeletion": false,
-    "automaticOverwrite": false,
-    "automaticFileMerging": false,
-    "automaticDependencyRemoval": false,
-    "automaticRouteRemoval": false,
-    "requireHumanReview": true,
-    "requireGitDiffReview": true,
-    "requireBackupBeforeApprovedRepair": true,
-    "requirePostRepairValidation": true,
-    "preserveOriginalContentUntilVerified": true
-  },
-  "outputs": {
-    "json": "tools/repository-reports/duplicate-findings.json",
-    "csv": "tools/repository-reports/duplicate-findings.csv",
-    "markdown": "tools/repository-reports/duplicate-summary.md"
+  "quality_gates": {
+    "fail_on_confirmed_critical_duplicates": true,
+    "fail_on_confirmed_high_duplicates": false,
+    "fail_on_duplicate_package_manifests": true,
+    "fail_on_duplicate_schema_ids": true,
+    "fail_on_duplicate_route_definitions": true,
+    "fail_on_duplicate_migration_ids": true,
+    "require_manual_review_for_semantic_duplicates": true,
+    "require_rescan_after_resolution": true
   },
   "integrity": {
-    "verifiedAgainstRepository": false,
-    "lastScan": null,
-    "scannerVersion": null,
-    "filesScanned": 0,
-    "findingsGenerated": 0,
-    "warnings": [
-      "This is an initial report template, not a verified duplicate scan.",
-      "An empty findings array does not prove the repository contains no duplicates.",
-      "Identical file names do not necessarily indicate duplicate content.",
-      "Similar code may implement intentionally different business rules.",
-      "Generated files, translations, and localized content require special handling.",
-      "Never automatically remove a duplicate without checking imports, routes, references, and runtime usage."
-    ]
+    "checksum_algorithm": "SHA-256",
+    "checksum": null,
+    "checksum_status": "pending"
+  },
+  "metadata": {
+    "owner": "MedOrbits Global",
+    "maintainer": "Repository Engineering",
+    "classification": "internal",
+    "data_sensitivity": "repository-source-metadata",
+    "retention": "retain-latest-and-historical-scan-reports",
+    "description": "Machine-readable inventory of duplicate and potentially redundant repository resources. Findings must be populated through actual content, structural, and dependency analysis."
   }
 }

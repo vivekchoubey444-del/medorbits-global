@@ -1,0 +1,719 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "metadata": {
+    "application": "MedOrbits Global",
+    "dataset": "current-education",
+    "version": "1.0.0",
+    "academic_year": "2026-2027",
+    "status": "active",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "currency": "INR",
+    "default_language": "en-IN"
+  },
+  "settings": {
+    "enabled": true,
+    "show_active_courses": true,
+    "show_upcoming_courses": true,
+    "show_discontinued_courses": false,
+    "require_source_verification": true,
+    "require_recognition_verification": true,
+    "allow_unverified_publication": false,
+    "default_sort": "course_name",
+    "default_order": "asc"
+  },
+  "education_levels": [
+    {
+      "id": "undergraduate",
+      "name": "Undergraduate",
+      "description": "Bachelor's degree and undergraduate professional programmes."
+    },
+    {
+      "id": "postgraduate",
+      "name": "Postgraduate",
+      "description": "Master's degree and postgraduate professional programmes."
+    },
+    {
+      "id": "diploma",
+      "name": "Diploma",
+      "description": "Diploma and advanced diploma programmes."
+    },
+    {
+      "id": "certificate",
+      "name": "Certificate",
+      "description": "Short-term and professional certificate programmes."
+    },
+    {
+      "id": "doctoral",
+      "name": "Doctoral",
+      "description": "Research-based doctoral programmes."
+    },
+    {
+      "id": "fellowship",
+      "name": "Fellowship",
+      "description": "Specialised clinical and professional fellowship programmes."
+    }
+  ],
+  "disciplines": [
+    {
+      "id": "medical",
+      "name": "Medical Sciences",
+      "description": "Medicine, clinical sciences and medical education."
+    },
+    {
+      "id": "dental",
+      "name": "Dental Sciences",
+      "description": "Dental education and oral healthcare."
+    },
+    {
+      "id": "ayush",
+      "name": "AYUSH",
+      "description": "Ayurveda, homoeopathy, Unani, Siddha and naturopathy."
+    },
+    {
+      "id": "nursing",
+      "name": "Nursing",
+      "description": "Professional nursing and patient care."
+    },
+    {
+      "id": "allied-health",
+      "name": "Allied Health Sciences",
+      "description": "Diagnostic, therapeutic and rehabilitation disciplines."
+    },
+    {
+      "id": "pharmacy",
+      "name": "Pharmacy",
+      "description": "Pharmaceutical sciences and medication management."
+    },
+    {
+      "id": "life-sciences",
+      "name": "Life Sciences",
+      "description": "Biological, biomedical and laboratory sciences."
+    },
+    {
+      "id": "management",
+      "name": "Healthcare Management",
+      "description": "Healthcare administration, management and public health."
+    }
+  ],
+  "courses": [
+    {
+      "id": "mbbs",
+      "name": "Bachelor of Medicine and Bachelor of Surgery",
+      "short_name": "MBBS",
+      "discipline": "medical",
+      "education_level": "undergraduate",
+      "degree_type": "professional",
+      "duration": {
+        "academic_years": 4.5,
+        "internship_years": 1,
+        "total_years": 5.5
+      },
+      "entrance_exams": [
+        "NEET UG"
+      ],
+      "eligibility": {
+        "minimum_qualification": "10+2 or equivalent",
+        "required_subjects": [
+          "Physics",
+          "Chemistry",
+          "Biology or Biotechnology",
+          "English"
+        ],
+        "subject_percentage": "As prescribed by applicable regulatory and counselling rules",
+        "age_requirement": "As prescribed by applicable NEET UG regulations"
+      },
+      "recognition_authority": "National Medical Commission",
+      "career_paths": [
+        "Medical Practitioner",
+        "Junior Resident",
+        "Medical Officer",
+        "Postgraduate Medical Specialisation"
+      ],
+      "status": "active",
+      "source": null,
+      "last_verified": null
+    },
+    {
+      "id": "bds",
+      "name": "Bachelor of Dental Surgery",
+      "short_name": "BDS",
+      "discipline": "dental",
+      "education_level": "undergraduate",
+      "degree_type": "professional",
+      "duration": {
+        "academic_years": 4,
+        "internship_years": 1,
+        "total_years": 5
+      },
+      "entrance_exams": [
+        "NEET UG"
+      ],
+      "eligibility": {
+        "minimum_qualification": "10+2 or equivalent",
+        "required_subjects": [
+          "Physics",
+          "Chemistry",
+          "Biology or Biotechnology",
+          "English"
+        ],
+        "subject_percentage": "As prescribed by applicable regulations",
+        "age_requirement": "As prescribed by applicable NEET UG regulations"
+      },
+      "recognition_authority": "National Dental Commission / applicable statutory authority",
+      "career_paths": [
+        "Dental Surgeon",
+        "Clinical Dentist",
+        "Dental Researcher",
+        "Postgraduate Dental Specialisation"
+      ],
+      "status": "active",
+      "source": null,
+      "last_verified": null
+    },
+    {
+      "id": "bams",
+      "name": "Bachelor of Ayurvedic Medicine and Surgery",
+      "short_name": "BAMS",
+      "discipline": "ayush",
+      "education_level": "undergraduate",
+      "degree_type": "professional",
+      "duration": {
+        "academic_years": 4.5,
+        "internship_years": 1,
+        "total_years": 5.5
+      },
+      "entrance_exams": [
+        "NEET UG"
+      ],
+      "eligibility": {
+        "minimum_qualification": "10+2 or equivalent",
+        "required_subjects": [
+          "Physics",
+          "Chemistry",
+          "Biology"
+        ],
+        "subject_percentage": "As prescribed by applicable regulations",
+        "age_requirement": "As prescribed by applicable regulations"
+      },
+      "recognition_authority": "National Commission for Indian System of Medicine",
+      "career_paths": [
+        "Ayurvedic Physician",
+        "Clinical Practitioner",
+        "Ayurveda Researcher",
+        "Postgraduate AYUSH Specialisation"
+      ],
+      "status": "active",
+      "source": null,
+      "last_verified": null
+    },
+    {
+      "id": "bhms",
+      "name": "Bachelor of Homoeopathic Medicine and Surgery",
+      "short_name": "BHMS",
+      "discipline": "ayush",
+      "education_level": "undergraduate",
+      "degree_type": "professional",
+      "duration": {
+        "academic_years": 4.5,
+        "internship_years": 1,
+        "total_years": 5.5
+      },
+      "entrance_exams": [
+        "NEET UG"
+      ],
+      "eligibility": {
+        "minimum_qualification": "10+2 or equivalent",
+        "required_subjects": [
+          "Physics",
+          "Chemistry",
+          "Biology"
+        ],
+        "subject_percentage": "As prescribed by applicable regulations",
+        "age_requirement": "As prescribed by applicable regulations"
+      },
+      "recognition_authority": "National Commission for Homoeopathy",
+      "career_paths": [
+        "Homoeopathic Practitioner",
+        "Clinical Practitioner",
+        "Homoeopathy Researcher",
+        "Postgraduate Specialisation"
+      ],
+      "status": "active",
+      "source": null,
+      "last_verified": null
+    },
+    {
+      "id": "bums",
+      "name": "Bachelor of Unani Medicine and Surgery",
+      "short_name": "BUMS",
+      "discipline": "ayush",
+      "education_level": "undergraduate",
+      "degree_type": "professional",
+      "duration": {
+        "academic_years": null,
+        "internship_years": null,
+        "total_years": null
+      },
+      "entrance_exams": [
+        "NEET UG"
+      ],
+      "eligibility": {
+        "minimum_qualification": "10+2 or equivalent",
+        "required_subjects": [
+          "Physics",
+          "Chemistry",
+          "Biology"
+        ],
+        "subject_percentage": "As prescribed by applicable regulations",
+        "age_requirement": "As prescribed by applicable regulations"
+      },
+      "recognition_authority": "National Commission for Indian System of Medicine",
+      "career_paths": [
+        "Unani Physician",
+        "Clinical Practitioner",
+        "Unani Researcher"
+      ],
+      "status": "active",
+      "source": null,
+      "last_verified": null
+    },
+    {
+      "id": "bsms",
+      "name": "Bachelor of Siddha Medicine and Surgery",
+      "short_name": "BSMS",
+      "discipline": "ayush",
+      "education_level": "undergraduate",
+      "degree_type": "professional",
+      "duration": {
+        "academic_years": null,
+        "internship_years": null,
+        "total_years": null
+      },
+      "entrance_exams": [
+        "NEET UG"
+      ],
+      "eligibility": {
+        "minimum_qualification": "10+2 or equivalent",
+        "required_subjects": [
+          "Physics",
+          "Chemistry",
+          "Biology"
+        ],
+        "subject_percentage": "As prescribed by applicable regulations",
+        "age_requirement": "As prescribed by applicable regulations"
+      },
+      "recognition_authority": "National Commission for Indian System of Medicine",
+      "career_paths": [
+        "Siddha Physician",
+        "Clinical Practitioner",
+        "Siddha Researcher"
+      ],
+      "status": "active",
+      "source": null,
+      "last_verified": null
+    },
+    {
+      "id": "bnys",
+      "name": "Bachelor of Naturopathy and Yogic Sciences",
+      "short_name": "BNYS",
+      "discipline": "ayush",
+      "education_level": "undergraduate",
+      "degree_type": "professional",
+      "duration": {
+        "academic_years": null,
+        "internship_years": null,
+        "total_years": null
+      },
+      "entrance_exams": [],
+      "eligibility": {
+        "minimum_qualification": "10+2 or equivalent",
+        "required_subjects": [
+          "Physics",
+          "Chemistry",
+          "Biology"
+        ],
+        "subject_percentage": "As prescribed by the institution and applicable regulations",
+        "age_requirement": "As prescribed by the institution and applicable regulations"
+      },
+      "recognition_authority": null,
+      "career_paths": [
+        "Naturopathy Practitioner",
+        "Yoga Professional",
+        "Wellness Consultant"
+      ],
+      "status": "under_verification",
+      "source": null,
+      "last_verified": null
+    },
+    {
+      "id": "bsc-nursing",
+      "name": "Bachelor of Science in Nursing",
+      "short_name": "BSc Nursing",
+      "discipline": "nursing",
+      "education_level": "undergraduate",
+      "degree_type": "professional",
+      "duration": {
+        "academic_years": 4,
+        "internship_years": null,
+        "total_years": 4
+      },
+      "entrance_exams": [],
+      "eligibility": {
+        "minimum_qualification": "10+2 or equivalent",
+        "required_subjects": [
+          "Physics",
+          "Chemistry",
+          "Biology",
+          "English"
+        ],
+        "subject_percentage": "As prescribed by applicable nursing admission regulations",
+        "age_requirement": "As prescribed by applicable regulations"
+      },
+      "recognition_authority": "Indian Nursing Council and applicable State Nursing Council",
+      "career_paths": [
+        "Staff Nurse",
+        "Nursing Officer",
+        "Clinical Nurse",
+        "Nursing Educator",
+        "Nursing Administrator"
+      ],
+      "status": "active",
+      "source": null,
+      "last_verified": null
+    },
+    {
+      "id": "gnm",
+      "name": "General Nursing and Midwifery",
+      "short_name": "GNM",
+      "discipline": "nursing",
+      "education_level": "diploma",
+      "degree_type": "diploma",
+      "duration": {
+        "academic_years": null,
+        "internship_years": null,
+        "total_years": null
+      },
+      "entrance_exams": [],
+      "eligibility": {
+        "minimum_qualification": "As prescribed by the Indian Nursing Council and relevant admission authority",
+        "required_subjects": [],
+        "subject_percentage": "As prescribed by applicable regulations",
+        "age_requirement": "As prescribed by applicable regulations"
+      },
+      "recognition_authority": "Indian Nursing Council and applicable State Nursing Council",
+      "career_paths": [
+        "General Nurse",
+        "Clinical Nurse",
+        "Community Health Nurse"
+      ],
+      "status": "active",
+      "source": null,
+      "last_verified": null
+    },
+    {
+      "id": "bpt",
+      "name": "Bachelor of Physiotherapy",
+      "short_name": "BPT",
+      "discipline": "allied-health",
+      "education_level": "undergraduate",
+      "degree_type": "professional",
+      "duration": {
+        "academic_years": null,
+        "internship_years": null,
+        "total_years": null
+      },
+      "entrance_exams": [],
+      "eligibility": {
+        "minimum_qualification": "10+2 or equivalent",
+        "required_subjects": [
+          "Physics",
+          "Chemistry",
+          "Biology"
+        ],
+        "subject_percentage": "As prescribed by applicable regulations",
+        "age_requirement": "As prescribed by applicable regulations"
+      },
+      "recognition_authority": null,
+      "career_paths": [
+        "Physiotherapist",
+        "Rehabilitation Specialist",
+        "Sports Physiotherapist",
+        "Clinical Researcher"
+      ],
+      "status": "under_verification",
+      "source": null,
+      "last_verified": null
+    },
+    {
+      "id": "bpharm",
+      "name": "Bachelor of Pharmacy",
+      "short_name": "BPharm",
+      "discipline": "pharmacy",
+      "education_level": "undergraduate",
+      "degree_type": "professional",
+      "duration": {
+        "academic_years": 4,
+        "internship_years": null,
+        "total_years": 4
+      },
+      "entrance_exams": [],
+      "eligibility": {
+        "minimum_qualification": "10+2 or equivalent",
+        "required_subjects": [
+          "Physics",
+          "Chemistry",
+          "Biology or Mathematics"
+        ],
+        "subject_percentage": "As prescribed by applicable regulations",
+        "age_requirement": "As prescribed by applicable regulations"
+      },
+      "recognition_authority": "Pharmacy Council of India",
+      "career_paths": [
+        "Registered Pharmacist",
+        "Pharmaceutical Industry Professional",
+        "Drug Safety Associate",
+        "Clinical Research Associate"
+      ],
+      "status": "active",
+      "source": null,
+      "last_verified": null
+    },
+    {
+      "id": "md",
+      "name": "Doctor of Medicine",
+      "short_name": "MD",
+      "discipline": "medical",
+      "education_level": "postgraduate",
+      "degree_type": "professional",
+      "duration": {
+        "academic_years": 3,
+        "internship_years": null,
+        "total_years": 3
+      },
+      "entrance_exams": [
+        "NEET PG"
+      ],
+      "eligibility": {
+        "minimum_qualification": "Recognised MBBS degree",
+        "required_subjects": [],
+        "subject_percentage": "As prescribed by applicable regulations",
+        "age_requirement": "As prescribed by applicable regulations"
+      },
+      "recognition_authority": "National Medical Commission",
+      "career_paths": [
+        "Specialist Physician",
+        "Medical Consultant",
+        "Medical Faculty",
+        "Clinical Researcher"
+      ],
+      "status": "active",
+      "source": null,
+      "last_verified": null
+    },
+    {
+      "id": "ms",
+      "name": "Master of Surgery",
+      "short_name": "MS",
+      "discipline": "medical",
+      "education_level": "postgraduate",
+      "degree_type": "professional",
+      "duration": {
+        "academic_years": 3,
+        "internship_years": null,
+        "total_years": 3
+      },
+      "entrance_exams": [
+        "NEET PG"
+      ],
+      "eligibility": {
+        "minimum_qualification": "Recognised MBBS degree",
+        "required_subjects": [],
+        "subject_percentage": "As prescribed by applicable regulations",
+        "age_requirement": "As prescribed by applicable regulations"
+      },
+      "recognition_authority": "National Medical Commission",
+      "career_paths": [
+        "Surgeon",
+        "Specialist Consultant",
+        "Medical Faculty",
+        "Clinical Researcher"
+      ],
+      "status": "active",
+      "source": null,
+      "last_verified": null
+    },
+    {
+      "id": "mph",
+      "name": "Master of Public Health",
+      "short_name": "MPH",
+      "discipline": "management",
+      "education_level": "postgraduate",
+      "degree_type": "academic",
+      "duration": {
+        "academic_years": null,
+        "internship_years": null,
+        "total_years": null
+      },
+      "entrance_exams": [],
+      "eligibility": {
+        "minimum_qualification": "Relevant bachelor's degree",
+        "required_subjects": [],
+        "subject_percentage": "As prescribed by the institution",
+        "age_requirement": "As prescribed by the institution"
+      },
+      "recognition_authority": null,
+      "career_paths": [
+        "Public Health Specialist",
+        "Epidemiology Associate",
+        "Health Programme Manager",
+        "Public Health Researcher"
+      ],
+      "status": "active",
+      "source": null,
+      "last_verified": null
+    }
+  ],
+  "entrance_examinations": [
+    {
+      "id": "neet-ug",
+      "name": "National Eligibility cum Entrance Test Undergraduate",
+      "short_name": "NEET UG",
+      "conducting_authority": "National Testing Agency",
+      "applicable_courses": [
+        "mbbs",
+        "bds",
+        "bams",
+        "bhms",
+        "bums",
+        "bsms"
+      ],
+      "official_url": "https://neet.nta.nic.in/",
+      "status": "active"
+    },
+    {
+      "id": "neet-pg",
+      "name": "National Eligibility cum Entrance Test Postgraduate",
+      "short_name": "NEET PG",
+      "conducting_authority": "National Board of Examinations in Medical Sciences",
+      "applicable_courses": [
+        "md",
+        "ms"
+      ],
+      "official_url": "https://natboard.edu.in/",
+      "status": "active"
+    }
+  ],
+  "career_categories": [
+    {
+      "id": "clinical",
+      "name": "Clinical Careers",
+      "description": "Patient-facing medical and healthcare professions."
+    },
+    {
+      "id": "research",
+      "name": "Research and Development",
+      "description": "Academic, laboratory and clinical research careers."
+    },
+    {
+      "id": "healthcare-management",
+      "name": "Healthcare Management",
+      "description": "Hospital operations, administration and healthcare leadership."
+    },
+    {
+      "id": "public-health",
+      "name": "Public Health",
+      "description": "Population health, epidemiology and health programmes."
+    },
+    {
+      "id": "education",
+      "name": "Education and Training",
+      "description": "Teaching, academic leadership and professional training."
+    }
+  ],
+  "data_sources": [
+    {
+      "id": "nmc",
+      "name": "National Medical Commission",
+      "url": "https://www.nmc.org.in/",
+      "scope": [
+        "Medical education",
+        "Medical qualifications",
+        "Medical institutions"
+      ]
+    },
+    {
+      "id": "dci",
+      "name": "Dental Council of India",
+      "url": "https://dciindia.gov.in/",
+      "scope": [
+        "Dental education",
+        "Dental qualifications"
+      ]
+    },
+    {
+      "id": "ncism",
+      "name": "National Commission for Indian System of Medicine",
+      "url": "https://ncismindia.org/",
+      "scope": [
+        "Ayurveda",
+        "Unani",
+        "Siddha"
+      ]
+    },
+    {
+      "id": "nch",
+      "name": "National Commission for Homoeopathy",
+      "url": "https://nch.org.in/",
+      "scope": [
+        "Homoeopathy education",
+        "Homoeopathy qualifications"
+      ]
+    },
+    {
+      "id": "inc",
+      "name": "Indian Nursing Council",
+      "url": "https://indiannursingcouncil.org/",
+      "scope": [
+        "Nursing education",
+        "Nursing qualifications"
+      ]
+    },
+    {
+      "id": "pci",
+      "name": "Pharmacy Council of India",
+      "url": "https://pci.nic.in/",
+      "scope": [
+        "Pharmacy education",
+        "Pharmacy qualifications"
+      ]
+    },
+    {
+      "id": "nta",
+      "name": "National Testing Agency",
+      "url": "https://nta.ac.in/",
+      "scope": [
+        "Entrance examinations"
+      ]
+    },
+    {
+      "id": "nbems",
+      "name": "National Board of Examinations in Medical Sciences",
+      "url": "https://natboard.edu.in/",
+      "scope": [
+        "Medical postgraduate entrance examinations"
+      ]
+    }
+  ],
+  "integrity": {
+    "unique_course_ids": true,
+    "require_course_name": true,
+    "require_valid_discipline": true,
+    "require_valid_education_level": true,
+    "require_official_source_for_regulatory_claims": true,
+    "require_verification_before_publication": true,
+    "allow_null_duration": true,
+    "allow_null_eligibility_details": true,
+    "preserve_historical_versions": true
+  }
+}

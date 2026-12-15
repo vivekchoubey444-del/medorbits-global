@@ -1,0 +1,898 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/schemas/common.schema.json",
+  "title": "MedOrbits Global Common Schema Definitions",
+  "description": "Reusable JSON Schema definitions and validation contracts shared across MedOrbits Global datasets and APIs.",
+  "type": "object",
+  "version": "1.0.0",
+  "policy": {
+    "policy_id": "MO-COMMON-SCHEMA-001",
+    "policy_version": "1.0.0",
+    "owner": "MedOrbits Global",
+    "academic_year": "2026-2027",
+    "status": "draft",
+    "schema_draft": "2020-12",
+    "created_at": null,
+    "updated_at": null,
+    "approval_required": true,
+    "approved_by": null,
+    "approved_at": null
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 150,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+      "description": "Stable machine-readable identifier."
+    },
+    "slug": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "code": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 100,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "Canonical lowercase machine-readable code."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 250
+    },
+    "shortName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 10000
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "nonEmptyString": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 5000,
+      "pattern": ".*\\S.*"
+    },
+    "nullableString": {
+      "type": ["string", "null"],
+      "maxLength": 5000
+    },
+    "email": {
+      "type": "string",
+      "format": "email",
+      "maxLength": 254
+    },
+    "nullableEmail": {
+      "type": ["string", "null"],
+      "format": "email",
+      "maxLength": 254
+    },
+    "phone": {
+      "type": "string",
+      "pattern": "^\\+[1-9][0-9]{7,14}$",
+      "description": "International phone number in E.164 format."
+    },
+    "indianPhone": {
+      "type": "string",
+      "pattern": "^[6-9][0-9]{9}$",
+      "description": "Indian mobile number without country prefix."
+    },
+    "nullablePhone": {
+      "type": ["string", "null"],
+      "pattern": "^\\+[1-9][0-9]{7,14}$"
+    },
+    "url": {
+      "type": "string",
+      "format": "uri"
+    },
+    "nullableUrl": {
+      "type": ["string", "null"],
+      "format": "uri"
+    },
+    "httpsUrl": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://"
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "description": "ISO 8601 calendar date."
+    },
+    "dateOrNull": {
+      "type": ["string", "null"],
+      "format": "date"
+    },
+    "dateTime": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 timestamp with timezone information."
+    },
+    "dateTimeOrNull": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+      "description": "24-hour time in HH:mm format."
+    },
+    "year": {
+      "type": "integer",
+      "minimum": 1900,
+      "maximum": 2200
+    },
+    "academicYear": {
+      "type": "string",
+      "pattern": "^20[0-9]{2}-20[0-9]{2}$",
+      "description": "Academic year in YYYY-YYYY format."
+    },
+    "percentage": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "nonNegativeInteger": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "positiveInteger": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "nonNegativeNumber": {
+      "type": "number",
+      "minimum": 0
+    },
+    "positiveNumber": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "currencyCode": {
+      "type": "string",
+      "enum": [
+        "INR",
+        "USD",
+        "EUR",
+        "GBP",
+        "AED",
+        "CAD",
+        "AUD",
+        "SGD",
+        "JPY"
+      ]
+    },
+    "money": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "amount",
+        "currency"
+      ],
+      "properties": {
+        "amount": {
+          "$ref": "#/$defs/nonNegativeNumber"
+        },
+        "currency": {
+          "$ref": "#/$defs/currencyCode"
+        },
+        "frequency": {
+          "type": ["string", "null"],
+          "enum": [
+            "one_time",
+            "per_semester",
+            "per_year",
+            "per_month",
+            "per_course",
+            "per_installment",
+            "not_applicable",
+            null
+          ]
+        },
+        "display_amount": {
+          "type": ["string", "null"],
+          "maxLength": 100
+        },
+        "verified": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "address": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "address_line_1": {
+          "type": ["string", "null"],
+          "maxLength": 250
+        },
+        "address_line_2": {
+          "type": ["string", "null"],
+          "maxLength": 250
+        },
+        "landmark": {
+          "type": ["string", "null"],
+          "maxLength": 200
+        },
+        "locality": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "city": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "district": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "state": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "state_code": {
+          "type": ["string", "null"],
+          "maxLength": 10
+        },
+        "postal_code": {
+          "type": ["string", "null"],
+          "maxLength": 20
+        },
+        "country": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "country_code": {
+          "type": ["string", "null"],
+          "pattern": "^[A-Z]{2}$"
+        },
+        "latitude": {
+          "type": ["number", "null"],
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitude": {
+          "type": ["number", "null"],
+          "minimum": -180,
+          "maximum": 180
+        }
+      }
+    },
+    "contact": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "email": {
+          "$ref": "#/$defs/nullableEmail"
+        },
+        "phone": {
+          "$ref": "#/$defs/nullablePhone"
+        },
+        "alternate_phone": {
+          "$ref": "#/$defs/nullablePhone"
+        },
+        "website": {
+          "$ref": "#/$defs/nullableUrl"
+        },
+        "contact_person": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "designation": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "office_hours": {
+          "type": ["string", "null"],
+          "maxLength": 250
+        }
+      }
+    },
+    "statusReference": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 100,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "Status code registered in /data/reference/status-codes.json."
+    },
+    "verificationStatus": {
+      "type": "string",
+      "enum": [
+        "not_verified",
+        "pending",
+        "pending_verification",
+        "under_review",
+        "under_verification",
+        "partially_verified",
+        "verified",
+        "approved",
+        "rejected",
+        "conflicting",
+        "expired",
+        "superseded",
+        "withdrawn"
+      ]
+    },
+    "publicationStatus": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "publication_pending",
+        "publication_blocked",
+        "published",
+        "unpublished",
+        "rejected",
+        "archived"
+      ]
+    },
+    "recordStatus": {
+      "$ref": "#/$defs/statusReference"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "source_type",
+        "verification_status"
+      ],
+      "properties": {
+        "source_id": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "source_type": {
+          "type": "string",
+          "enum": [
+            "government",
+            "regulatory_authority",
+            "counselling_authority",
+            "examination_authority",
+            "institution",
+            "official_notification",
+            "official_portal",
+            "accreditation_body",
+            "university",
+            "research_publication",
+            "secondary_source",
+            "other"
+          ]
+        },
+        "url": {
+          "$ref": "#/$defs/nullableUrl"
+        },
+        "document_reference": {
+          "type": ["string", "null"],
+          "maxLength": 500
+        },
+        "publication_date": {
+          "$ref": "#/$defs/dateOrNull"
+        },
+        "accessed_at": {
+          "$ref": "#/$defs/dateTimeOrNull"
+        },
+        "verification_status": {
+          "$ref": "#/$defs/verificationStatus"
+        },
+        "trust_level": {
+          "type": ["string", "null"],
+          "enum": [
+            "A",
+            "B",
+            "C",
+            "D",
+            null
+          ]
+        },
+        "notes": {
+          "type": ["string", "null"],
+          "maxLength": 2000
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "provenance_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "source_record_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "collection_method": {
+          "type": "string",
+          "enum": [
+            "official_api",
+            "official_website",
+            "official_notification",
+            "manual_review",
+            "institutional_submission",
+            "authorized_import",
+            "partner_integration",
+            "other"
+          ]
+        },
+        "collected_at": {
+          "$ref": "#/$defs/dateTimeOrNull"
+        },
+        "collected_by": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "evidence_references": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "uniqueItems": true
+        },
+        "content_hash": {
+          "type": ["string", "null"],
+          "pattern": "^[a-fA-F0-9]{64}$"
+        },
+        "repository_commit": {
+          "type": ["string", "null"],
+          "pattern": "^[a-fA-F0-9]{7,64}$"
+        },
+        "workflow_run_id": {
+          "type": ["string", "null"],
+          "maxLength": 100
+        }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "verification_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "status": {
+          "$ref": "#/$defs/verificationStatus"
+        },
+        "verification_method": {
+          "type": "string",
+          "enum": [
+            "official_source_check",
+            "official_notification_check",
+            "institutional_confirmation",
+            "authorized_manual_review",
+            "automated_consistency_check",
+            "digital_signature_check",
+            "other"
+          ]
+        },
+        "verified_by": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "verified_at": {
+          "$ref": "#/$defs/dateTimeOrNull"
+        },
+        "next_review_at": {
+          "$ref": "#/$defs/dateTimeOrNull"
+        },
+        "review_notes": {
+          "type": ["string", "null"],
+          "maxLength": 5000
+        },
+        "evidence_references": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        }
+      }
+    },
+    "auditActor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actor_type"
+      ],
+      "properties": {
+        "actor_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "actor_type": {
+          "type": "string",
+          "enum": [
+            "system",
+            "admin",
+            "reviewer",
+            "staff",
+            "applicant",
+            "institution",
+            "integration",
+            "other"
+          ]
+        },
+        "role": {
+          "type": ["string", "null"],
+          "maxLength": 100
+        },
+        "service_name": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        }
+      }
+    },
+    "auditEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event_id",
+        "event_type",
+        "occurred_at",
+        "actor"
+      ],
+      "properties": {
+        "event_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "event_type": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "entity_type": {
+          "type": ["string", "null"],
+          "maxLength": 100
+        },
+        "entity_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "occurred_at": {
+          "$ref": "#/$defs/dateTime"
+        },
+        "actor": {
+          "$ref": "#/$defs/auditActor"
+        },
+        "reason": {
+          "type": ["string", "null"],
+          "maxLength": 2000
+        },
+        "correlation_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "request_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    },
+    "paginationRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "page": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20
+        },
+        "sort_by": {
+          "type": ["string", "null"],
+          "maxLength": 100
+        },
+        "sort_order": {
+          "type": "string",
+          "enum": [
+            "asc",
+            "desc"
+          ],
+          "default": "desc"
+        },
+        "cursor": {
+          "type": ["string", "null"],
+          "maxLength": 1000
+        }
+      }
+    },
+    "paginationResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "page",
+        "limit",
+        "total_items",
+        "total_pages",
+        "has_next",
+        "has_previous"
+      ],
+      "properties": {
+        "page": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "total_items": {
+          "$ref": "#/$defs/nonNegativeInteger"
+        },
+        "total_pages": {
+          "$ref": "#/$defs/nonNegativeInteger"
+        },
+        "has_next": {
+          "type": "boolean"
+        },
+        "has_previous": {
+          "type": "boolean"
+        },
+        "next_cursor": {
+          "type": ["string", "null"],
+          "maxLength": 1000
+        },
+        "previous_cursor": {
+          "type": ["string", "null"],
+          "maxLength": 1000
+        }
+      }
+    },
+    "apiError": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "maxLength": 100
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "details": {
+          "type": ["array", "object", "null"]
+        },
+        "field": {
+          "type": ["string", "null"],
+          "maxLength": 200
+        },
+        "retryable": {
+          "type": "boolean",
+          "default": false
+        },
+        "correlation_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        }
+      }
+    },
+    "apiResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "success",
+        "timestamp"
+      ],
+      "properties": {
+        "success": {
+          "type": "boolean"
+        },
+        "message": {
+          "type": ["string", "null"],
+          "maxLength": 2000
+        },
+        "data": {},
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/apiError"
+          }
+        },
+        "meta": {
+          "type": ["object", "null"],
+          "additionalProperties": true
+        },
+        "timestamp": {
+          "$ref": "#/$defs/dateTime"
+        },
+        "request_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "correlation_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        }
+      }
+    },
+    "fileMetadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file_name",
+        "mime_type",
+        "size_bytes"
+      ],
+      "properties": {
+        "file_id": {
+          "type": ["string", "null"],
+          "maxLength": 150
+        },
+        "file_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "mime_type": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "extension": {
+          "type": ["string", "null"],
+          "maxLength": 20
+        },
+        "checksum_sha256": {
+          "type": ["string", "null"],
+          "pattern": "^[a-fA-F0-9]{64}$"
+        },
+        "storage_reference": {
+          "type": ["string", "null"],
+          "maxLength": 1000
+        },
+        "uploaded_at": {
+          "$ref": "#/$defs/dateTimeOrNull"
+        },
+        "scan_status": {
+          "type": "string",
+          "enum": [
+            "pending_scan",
+            "scan_passed",
+            "scan_failed",
+            "quarantined",
+            "not_scanned"
+          ],
+          "default": "pending_scan"
+        }
+      }
+    },
+    "localizedText": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^[a-z]{2}(?:-[A-Z]{2})?$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 10000
+      }
+    },
+    "geoCoordinates": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "latitude",
+        "longitude"
+      ],
+      "properties": {
+        "latitude": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitude": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        }
+      }
+    },
+    "socialLinks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "platform",
+          "url"
+        ],
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "facebook",
+              "instagram",
+              "linkedin",
+              "youtube",
+              "x",
+              "telegram",
+              "whatsapp",
+              "other"
+            ]
+          },
+          "url": {
+            "$ref": "#/$defs/url"
+          }
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Extension metadata. Do not place credentials, secrets, or unnecessary sensitive personal information here.",
+      "additionalProperties": true
+    }
+  },
+  "x-medorbits-policy": {
+    "policy_id": "MO-COMMON-SCHEMA-001",
+    "schema_version": "1.0.0",
+    "canonical_status_registry": "/data/reference/status-codes.json",
+    "canonical_source_registry": "/data/sources/source-registry.json",
+    "canonical_provenance_registry": "/data/sources/data-provenance.json",
+    "canonical_verification_registry": "/data/sources/verification-status.json",
+    "rules": [
+      "All referenced schemas must use this canonical schema identifier.",
+      "Use stable machine-readable identifiers instead of display labels.",
+      "All timestamps must include timezone information.",
+      "All monetary amounts must include an explicit currency.",
+      "All source-dependent claims must preserve source references.",
+      "Verification status and publication approval are separate controls.",
+      "Status transitions must be enforced by backend business logic.",
+      "Never store passwords, access tokens, payment secrets, or private keys in metadata.",
+      "File metadata does not establish file authenticity or document validity.",
+      "Use strict validation for public records and controlled extensions for internal metadata."
+    ],
+    "validation_requirements": {
+      "json_schema_draft": "2020-12",
+      "format_assertion": true,
+      "reject_unknown_properties": "default_for_domain_records",
+      "validate_external_references": true,
+      "validate_status_registry": true,
+      "validate_source_registry": true,
+      "validate_transition_rules": true,
+      "validate_timestamp_timezone": true,
+      "validate_money_currency": true
+    }
+  }
+}
