@@ -1,87 +1,65 @@
 # =============================================================================
 # MEDORBITS - AUTOMATIC NPM LOCKFILE REPAIR
 # File: .github/workflows/repair-package-lock.yml
-# Version: 3.0.0
+# Version: 4.0.0
 #
 # PURPOSE
-#   - Discover independent npm projects and workspace roots.
-#   - Generate, repair and validate package-lock.json files.
-#   - Commit and push package-lock.json files only.
-#   - Preserve multilingual Unicode, emoji, ZWJ and ZWNJ.
-#   - Keep builds, tests, deployments and publishing out of scope.
+#   - Run the repository lockfile generator.
+#   - Generate and repair npm package-lock.json files.
+#   - Commit package-lock.json files only.
+#   - Push updates to the triggering branch.
 #
 # RUNTIME
 #   Node.js : 22.19.0
 #   npm     : 10.9.0
-#   Python  : 3.12.x
+#   Python  : 3.12
 #
-# SECURITY
-#   - Minimal contents:write permission.
-#   - No npm lifecycle scripts.
-#   - No npm audit or funding operations.
-#   - No unrelated files in automated commits.
-#   - No force push or branch-protection bypass.
-#   - Push only to the triggering branch.
+# SCOPE
+#   - No repository-wide Python source scanning.
+#   - No separate Unicode-normalizer execution.
+#   - No builds, tests, deployments or publishing.
 # =============================================================================
 
 name: MedOrbits | Automatic npm Lockfile Repair
-
-# -----------------------------------------------------------------------------
-# 01. TRIGGERS
-# -----------------------------------------------------------------------------
 
 on:
   push:
     paths:
       - '**/package.json'
       - '.github/scripts/generate-lockfiles.py'
-      - '.github/scripts/normalize-unicode.py'
       - '.github/workflows/repair-package-lock.yml'
 
   workflow_dispatch:
     inputs:
       strict:
-        description: 'Treat lockfile-generation warnings as errors'
+        description: 'Enable strict lockfile generation'
         required: false
         default: false
         type: boolean
 
-# -----------------------------------------------------------------------------
-# 02. PERMISSIONS
-# -----------------------------------------------------------------------------
-
 permissions:
   contents: write
-
-# -----------------------------------------------------------------------------
-# 03. CONCURRENCY
-# -----------------------------------------------------------------------------
 
 concurrency:
   group: medorbits-lockfile-repair-${{ github.ref }}
   cancel-in-progress: false
 
-# -----------------------------------------------------------------------------
-# 04. JOB
-# -----------------------------------------------------------------------------
-
 jobs:
   repair-lockfiles:
-    name: Discover - Generate - Validate - Commit
+    name: Generate and Commit Lockfiles
 
     if: startsWith(github.ref, 'refs/heads/')
 
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
 
     permissions:
       contents: write
 
     env:
       GENERATOR: .github/scripts/generate-lockfiles.py
-      UNICODE_NORMALIZER: .github/scripts/normalize-unicode.py
-      TARGET_REF: ${{ github.ref }}
       STRICT_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.strict || false }}
+
       NPM_CONFIG_IGNORE_SCRIPTS: 'true'
       NPM_CONFIG_AUDIT: 'false'
       NPM_CONFIG_FUND: 'false'
@@ -120,279 +98,43 @@ jobs:
           python-version: '3.12'
 
       # -----------------------------------------------------------------------
-      # 04. TOOLCHAIN VALIDATION
+      # 04. TOOLCHAIN
       # -----------------------------------------------------------------------
 
-      - name: Verify and pin toolchain
-        id: toolchain
+      - name: Configure npm
         shell: bash
         run: |
           set -Eeuo pipefail
 
-          npm install --global --no-audit --no-fund npm@10.9.0
+          npm install --global npm@10.9.0 --no-audit --no-fund
 
-          NODE_VERSION="$(node --version)"
-          NPM_VERSION="$(npm --version)"
-          PYTHON_VERSION="$(python --version 2>&1)"
+          node --version
+          npm --version
+          python --version
 
-          node -e '
-            const expected = "22.19.0";
-            if (process.versions.node !== expected) {
-              console.error(
-                `Expected Node.js ${expected}; received ${process.versions.node}`
-              );
-              process.exit(1);
-            }
-          '
-
-          if [[ "$NPM_VERSION" != "10.9.0" ]]; then
-            echo "::error::Expected npm 10.9.0; received $NPM_VERSION"
-            exit 1
-          fi
+          [[ "$(node --version)" == "v22.19.0" ]]
+          [[ "$(npm --version)" == "10.9.0" ]]
 
           python -c '
           import sys
           if sys.version_info[:2] != (3, 12):
-              raise SystemExit(
-                  f"Expected Python 3.12.x; received {sys.version}"
-              )
+              raise SystemExit("Python 3.12 is required.")
           '
 
-          {
-            echo "node=$NODE_VERSION"
-            echo "npm=$NPM_VERSION"
-            echo "python=$PYTHON_VERSION"
-          } >> "$GITHUB_OUTPUT"
-
-          echo "Node.js: $NODE_VERSION"
-          echo "npm: $NPM_VERSION"
-          echo "Python: $PYTHON_VERSION"
-
       # -----------------------------------------------------------------------
-      # 05. SOURCE, UTF-8, UNICODE AND SYNTAX VALIDATION
+      # 05. GENERATE LOCKFILES
       # -----------------------------------------------------------------------
 
-      - name: Validate generator and Unicode compatibility
-        id: generator-check
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-
-          for FILE in "$GENERATOR" "$UNICODE_NORMALIZER"; do
-            if [[ ! -f "$FILE" || -L "$FILE" ]]; then
-              echo "::error::Missing or unsafe source file: $FILE"
-              exit 1
-            fi
-          done
-
-          python - "$GENERATOR" "$UNICODE_NORMALIZER" <<'PY'
-          from __future__ import annotations
-
-          import ast
-          import pathlib
-          import sys
-          import unicodedata
-
-          FILES = [pathlib.Path(item) for item in sys.argv[1:]]
-
-          ALLOWED_CONTROLS = {"\t", "\n", "\r"}
-          PRESERVED_FORMAT_CHARACTERS = {"\u200c", "\u200d"}
-
-          def inspect_source(path: pathlib.Path) -> str:
-              raw = path.read_bytes()
-
-              if b"\x00" in raw:
-                  raise SystemExit(f"Null byte detected: {path}")
-
-              try:
-                  source = raw.decode("utf-8-sig", errors="strict")
-              except UnicodeDecodeError as exc:
-                  raise SystemExit(f"Invalid UTF-8 in {path}: {exc}")
-
-              ast.parse(source, filename=str(path))
-
-              occurrences = {}
-              forbidden = []
-
-              for line_number, line in enumerate(source.splitlines(), 1):
-                  for column, char in enumerate(line, 1):
-                      category = unicodedata.category(char)
-                      codepoint = ord(char)
-
-                      if codepoint > 127:
-                          key = (
-                              char,
-                              unicodedata.name(char, "UNKNOWN"),
-                              category,
-                          )
-                          occurrences.setdefault(key, []).append(
-                              (line_number, column)
-                          )
-
-                      if char == "\ufffd":
-                          forbidden.append(
-                              (line_number, column, codepoint, "replacement")
-                          )
-                      elif (
-                          category in {"Cc", "Cs"}
-                          and char not in ALLOWED_CONTROLS
-                      ):
-                          forbidden.append(
-                              (line_number, column, codepoint, "control")
-                          )
-                      elif (
-                          category == "Cf"
-                          and char not in PRESERVED_FORMAT_CHARACTERS
-                      ):
-                          forbidden.append(
-                              (line_number, column, codepoint, "format")
-                          )
-
-              count = sum(len(items) for items in occurrences.values())
-
-              print(f"\nSOURCE: {path}")
-              print(f"Unicode occurrences: {count}")
-              print(f"Unique characters: {len(occurrences)}")
-
-              for (char, name, category), locations in sorted(
-                  occurrences.items(),
-                  key=lambda item: ord(item[0][0]),
-              ):
-                  position_text = ", ".join(
-                      f"{line}:{column}"
-                      for line, column in locations[:8]
-                  )
-
-                  print(
-                      f"U+{ord(char):04X} {name} "
-                      f"[{category}] {char!r} - {position_text}"
-                  )
-
-                  if len(locations) > 8:
-                      print(f"Additional occurrences: {len(locations) - 8}")
-
-              if forbidden:
-                  for line, column, codepoint, reason in forbidden:
-                      print(
-                          f"ERROR: U+{codepoint:04X} "
-                          f"at {line}:{column} ({reason})"
-                      )
-                  raise SystemExit(f"Unicode validation failed: {path}")
-
-              print("UTF-8: PASS")
-              print("Python AST: PASS")
-              print("Unicode policy: PASS")
-
-              return source
-
-          sources = {
-              path: inspect_source(path)
-              for path in FILES
-          }
-
-          generator = sources[FILES[0]]
-          normalizer = sources[FILES[1]]
-
-          generator_features = (
-              "--strict",
-              "--no-report",
-              "--dry-run",
-              "--repair-only",
-              "--project",
-              "--no-repair",
-              "--no-create-missing",
-              "--report-dir",
-              "--backup-dir",
-              "--no-github-annotations",
-              "--no-workflow-inspection",
-          )
-
-          normalizer_features = (
-              "--root",
-              "--dry-run",
-              "--strict",
-              "normalize_text",
-              "remaining_issues",
-              "PRESERVED_FORMAT_CHARACTERS",
-          )
-
-          missing = [
-              item for item in generator_features
-              if item not in generator
-          ]
-
-          if missing:
-              raise SystemExit(
-                  "Generator features missing: " + ", ".join(missing)
-              )
-
-          missing = [
-              item for item in normalizer_features
-              if item not in normalizer
-          ]
-
-          if missing:
-              raise SystemExit(
-                  "Normalizer features missing: " + ", ".join(missing)
-              )
-
-          for codepoint in ("\u200c", "\u200d"):
-              escaped = f"\\u{ord(codepoint):04x}"
-              if codepoint not in normalizer and escaped not in normalizer:
-                  raise SystemExit(
-                      f"Normalizer does not preserve U+{ord(codepoint):04X}"
-                  )
-
-          print("\nSource validation completed successfully.")
-          PY
-
-          # Validate the actual CLI interfaces, not only source markers.
-          GENERATOR_HELP="$(python "$GENERATOR" --help)"
-          NORMALIZER_HELP="$(python "$UNICODE_NORMALIZER" --help)"
-
-          for OPTION in \
-            --strict \
-            --no-report \
-            --dry-run \
-            --repair-only \
-            --project \
-            --no-repair \
-            --no-create-missing \
-            --report-dir \
-            --backup-dir \
-            --no-github-annotations \
-            --no-workflow-inspection
-          do
-            if [[ "$GENERATOR_HELP" != *"$OPTION"* ]]; then
-              echo "::error::Generator CLI option missing: $OPTION"
-              exit 1
-            fi
-          done
-
-          for OPTION in --root --dry-run --strict; do
-            if [[ "$NORMALIZER_HELP" != *"$OPTION"* ]]; then
-              echo "::error::Normalizer CLI option missing: $OPTION"
-              exit 1
-            fi
-          done
-
-          {
-            echo "unicode_validation=passed"
-            echo "syntax_validation=passed"
-            echo "cli_validation=passed"
-          } >> "$GITHUB_OUTPUT"
-
-      # -----------------------------------------------------------------------
-      # 06. LOCKFILE GENERATION
-      # -----------------------------------------------------------------------
-
-      - name: Generate and validate repository lockfiles
+      - name: Run automatic lockfile generator
         id: generate
         shell: bash
         run: |
           set -Eeuo pipefail
 
-          LOG_FILE="$RUNNER_TEMP/lockfile-generator.log"
+          if [[ ! -f "$GENERATOR" || -L "$GENERATOR" ]]; then
+            echo "::error::Lockfile generator is missing or unsafe."
+            exit 1
+          fi
 
           ARGS=(--no-report)
 
@@ -400,23 +142,25 @@ jobs:
             ARGS+=(--strict)
           fi
 
-          python "$GENERATOR" "${ARGS[@]}" 2>&1 | tee "$LOG_FILE"
+          echo "Running MedOrbits lockfile generator..."
+
+          python "$GENERATOR" "${ARGS[@]}" \
+            2>&1 | tee "$RUNNER_TEMP/lockfile-generator.log"
 
           echo "completed=true" >> "$GITHUB_OUTPUT"
 
       # -----------------------------------------------------------------------
-      # 07. STAGE LOCKFILES ONLY
+      # 06. STAGE LOCKFILES ONLY
       # -----------------------------------------------------------------------
 
-      - name: Stage package-lock files exclusively
+      - name: Stage package-lock.json files
         id: stage
         shell: bash
         run: |
           set -Eeuo pipefail
 
-          # A fresh checkout must not contain pre-staged unrelated changes.
           if ! git diff --cached --quiet; then
-            echo "::error::Git index is not clean. Refusing to commit."
+            echo "::error::Unexpected staged changes."
             exit 1
           fi
 
@@ -434,69 +178,48 @@ jobs:
           raw = pathlib.Path(sys.argv[1]).read_bytes()
           paths = [item for item in raw.split(b"\0") if item]
 
-          invalid = []
-
           for item in paths:
-              try:
-                  path = item.decode("utf-8", errors="strict")
-              except UnicodeDecodeError:
-                  invalid.append(repr(item))
-                  continue
+              path = item.decode("utf-8", errors="strict")
 
-              if path != "package-lock.json" and not path.endswith(
-                  "/package-lock.json"
+              if (
+                  path != "package-lock.json"
+                  and not path.endswith("/package-lock.json")
               ):
-                  invalid.append(path)
+                  raise SystemExit(
+                      f"Unexpected staged file: {path}"
+                  )
 
-          if invalid:
-              raise SystemExit(
-                  "Unexpected staged paths: " + ", ".join(invalid)
-              )
-
-          print(f"Validated staged lockfiles: {len(paths)}")
+          print(f"Validated lockfiles: {len(paths)}")
           PY
 
-          python - "$RUNNER_TEMP/staged-lockfiles.bin" \
-            "$RUNNER_TEMP/staged-lockfiles.txt" <<'PY'
-          import pathlib
+          COUNT="$(
+            git diff --cached --name-only -z |
+            python -c '
           import sys
-
-          paths = [
-              item.decode("utf-8", errors="strict")
-              for item in pathlib.Path(sys.argv[1]).read_bytes().split(b"\0")
+          print(sum(
+              1 for item in sys.stdin.buffer.read().split(b"\0")
               if item
-          ]
+          ))
+          '
+          )"
 
-          pathlib.Path(sys.argv[2]).write_text(
-              "".join(path + "\n" for path in paths),
-              encoding="utf-8",
-          )
-
-          print("\n".join(paths))
-          PY
-
-          COUNT="$(git diff --cached --name-only -z | python -c '
-          import sys
-          print(sum(1 for item in sys.stdin.buffer.read().split(b"\0") if item))
-          ')"
+          echo "count=$COUNT" >> "$GITHUB_OUTPUT"
 
           if [[ "$COUNT" == "0" ]]; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "count=0" >> "$GITHUB_OUTPUT"
-            echo "No lockfile changes detected."
+            echo "No lockfile changes."
             exit 0
           fi
 
           echo "changed=true" >> "$GITHUB_OUTPUT"
-          echo "count=$COUNT" >> "$GITHUB_OUTPUT"
 
-          echo "Lockfiles staged: $COUNT"
+          git diff --cached --name-only
 
       # -----------------------------------------------------------------------
-      # 08. GIT IDENTITY
+      # 07. COMMIT
       # -----------------------------------------------------------------------
 
-      - name: Configure Git automation identity
+      - name: Commit lockfile updates
         if: steps.stage.outputs.changed == 'true'
         shell: bash
         run: |
@@ -506,25 +229,14 @@ jobs:
           git config user.email \
             "41898282+github-actions[bot]@users.noreply.github.com"
 
-      # -----------------------------------------------------------------------
-      # 09. COMMIT
-      # -----------------------------------------------------------------------
-
-      - name: Commit lockfile updates
-        if: steps.stage.outputs.changed == 'true'
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-
           git commit \
-            -m "chore(deps): regenerate npm package lockfiles" \
-            -m "Automated repository-wide lockfile synchronization."
+            -m "chore(deps): repair npm lockfiles"
 
       # -----------------------------------------------------------------------
-      # 10. REMOTE BRANCH SYNCHRONIZATION
+      # 08. SYNCHRONIZE BRANCH
       # -----------------------------------------------------------------------
 
-      - name: Synchronize with triggering branch
+      - name: Synchronize triggering branch
         if: steps.stage.outputs.changed == 'true'
         shell: bash
         env:
@@ -533,7 +245,7 @@ jobs:
           set -Eeuo pipefail
 
           if [[ "$BRANCH_REF" != refs/heads/* ]]; then
-            echo "::error::Invalid target branch reference."
+            echo "::error::Invalid branch reference."
             exit 1
           fi
 
@@ -547,29 +259,7 @@ jobs:
           git rebase "refs/remotes/origin/$BRANCH"
 
       # -----------------------------------------------------------------------
-      # 11. POST-REBASE VALIDATION
-      # -----------------------------------------------------------------------
-
-      - name: Verify lockfiles after synchronization
-        if: steps.stage.outputs.changed == 'true'
-        id: post-verify
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-
-          LOG_FILE="$RUNNER_TEMP/lockfile-post-rebase.log"
-          ARGS=(--dry-run --no-report)
-
-          if [[ "$STRICT_MODE" == "true" ]]; then
-            ARGS+=(--strict)
-          fi
-
-          python "$GENERATOR" "${ARGS[@]}" 2>&1 | tee "$LOG_FILE"
-
-          echo "completed=true" >> "$GITHUB_OUTPUT"
-
-      # -----------------------------------------------------------------------
-      # 12. PUSH
+      # 09. PUSH
       # -----------------------------------------------------------------------
 
       - name: Push lockfile updates
@@ -580,102 +270,57 @@ jobs:
         run: |
           set -Eeuo pipefail
 
-          if [[ "$BRANCH_REF" != refs/heads/* ]]; then
-            echo "::error::Push restricted to the triggering branch."
-            exit 1
-          fi
-
-          BRANCH="${BRANCH_REF#refs/heads/}"
-
-          git push origin "HEAD:refs/heads/$BRANCH"
+          git push origin "HEAD:$BRANCH_REF"
 
       # -----------------------------------------------------------------------
-      # 13. WORKFLOW SUMMARY
+      # 10. SUMMARY
       # -----------------------------------------------------------------------
 
-      - name: Publish compact workflow report
+      - name: Publish workflow summary
         if: always()
         shell: bash
         env:
           JOB_RESULT: ${{ job.status }}
-          LOCKFILES_CHANGED: ${{ steps.stage.outputs.count || '0' }}
-          NODE_VERSION: ${{ steps.toolchain.outputs.node || 'Not available' }}
-          NPM_VERSION: ${{ steps.toolchain.outputs.npm || 'Not available' }}
-          PYTHON_VERSION: ${{ steps.toolchain.outputs.python || 'Not available' }}
-          GENERATION_RESULT: ${{ steps.generate.outputs.completed || 'Not completed' }}
-          UNICODE_RESULT: ${{ steps.generator-check.outputs.unicode_validation || 'Not completed' }}
-          SYNTAX_RESULT: ${{ steps.generator-check.outputs.syntax_validation || 'Not completed' }}
-          CLI_RESULT: ${{ steps.generator-check.outputs.cli_validation || 'Not completed' }}
-          VERIFY_RESULT: ${{ steps.post-verify.outputs.completed || 'Not required' }}
-          STRICT_MODE: ${{ env.STRICT_MODE }}
+          CHANGED: ${{ steps.stage.outputs.count || '0' }}
+          GENERATED: ${{ steps.generate.outputs.completed || 'Not completed' }}
+          STRICT: ${{ env.STRICT_MODE }}
         run: |
           set -Eeuo pipefail
 
           {
             echo "# MedOrbits - Lockfile Repair"
             echo
-            echo "| Check | Result |"
+            echo "| Item | Result |"
             echo "|:--|:--|"
             echo "| Workflow | \`$JOB_RESULT\` |"
-            echo "| Generation | \`$GENERATION_RESULT\` |"
-            echo "| Unicode | \`$UNICODE_RESULT\` |"
-            echo "| Python syntax | \`$SYNTAX_RESULT\` |"
-            echo "| CLI validation | \`$CLI_RESULT\` |"
-            echo "| Post-rebase validation | \`$VERIFY_RESULT\` |"
-            echo "| Strict mode | \`$STRICT_MODE\` |"
-            echo "| Changed lockfiles | **$LOCKFILES_CHANGED** |"
-            echo "| Node.js | \`$NODE_VERSION\` |"
-            echo "| npm | \`$NPM_VERSION\` |"
-            echo "| Python | \`$PYTHON_VERSION\` |"
-            echo "| Trigger | \`$GITHUB_EVENT_NAME\` |"
-            echo "| Branch | \`$GITHUB_REF_NAME\` |"
+            echo "| Generator | \`$GENERATED\` |"
+            echo "| Strict mode | \`$STRICT\` |"
+            echo "| Changed lockfiles | **$CHANGED** |"
+            echo "| Node.js | \`$(node --version 2>/dev/null || echo unavailable)\` |"
+            echo "| npm | \`$(npm --version 2>/dev/null || echo unavailable)\` |"
+            echo "| Python | \`$(python --version 2>&1 || echo unavailable)\` |"
             echo
-
-            if [[ -s "$RUNNER_TEMP/staged-lockfiles.txt" ]]; then
-              echo "<details>"
-              echo "<summary>Staged lockfiles - $LOCKFILES_CHANGED</summary>"
-              echo
-              sed 's/^/- `/' "$RUNNER_TEMP/staged-lockfiles.txt" |
-                sed 's/$/`/'
-              echo
-              echo "</details>"
-              echo
-            fi
-
-            for ENTRY in \
-              "Generator output:$RUNNER_TEMP/lockfile-generator.log:80" \
-              "Post-rebase verification:$RUNNER_TEMP/lockfile-post-rebase.log:60"
-            do
-              TITLE="${ENTRY%%:*}"
-              REST="${ENTRY#*:}"
-              FILE="${REST%:*}"
-              LIMIT="${REST##*:}"
-
-              if [[ -f "$FILE" ]]; then
-                echo "<details>"
-                echo "<summary>$TITLE</summary>"
-                echo
-                echo '```text'
-                tail -n "$LIMIT" "$FILE"
-                echo '```'
-                echo
-                echo "</details>"
-                echo
-              fi
-            done
-
-            echo "## Unicode policy"
+            echo "## Scope"
             echo
-            echo "- UTF-8 source validation."
-            echo "- Non-ASCII character recognition and reporting."
-            echo "- Multilingual text and emoji preservation."
-            echo "- Explicit ZWJ and ZWNJ preservation."
-            echo "- Unsupported controls and formatting characters rejected."
-            echo "- Python AST and CLI validation."
+            echo "- Runs the lockfile generator."
+            echo "- Stages package-lock.json files only."
+            echo "- No separate Python source scanning."
+            echo "- No build, test, deployment or publishing."
             echo
-            echo "_Scope: package-lock.json only. No build, test, deploy or publish jobs._"
           } >> "$GITHUB_STEP_SUMMARY"
 
+          if [[ -f "$RUNNER_TEMP/lockfile-generator.log" ]]; then
+            {
+              echo "<details>"
+              echo "<summary>Generator output</summary>"
+              echo
+              echo '```text'
+              tail -n 60 "$RUNNER_TEMP/lockfile-generator.log"
+              echo '```'
+              echo "</details>"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
 # =============================================================================
-# END OF MEDORBITS AUTOMATIC NPM LOCKFILE REPAIR
+# END
 # =============================================================================
