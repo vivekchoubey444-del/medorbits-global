@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "metadata": {
+    "name": "MedOrbits Global CodeQL Security Baseline",
+    "version": "1.0.0",
+    "classification": "internal",
+    "status": "active",
+    "created_at": null,
+    "updated_at": null,
+    "maintainer": "MedOrbits Global",
+    "description": "Repository security finding baseline and exception governance."
+  },
+  "policy": {
+    "baseline_mode": "monitor",
+    "fail_on_new_findings": true,
+    "allow_automatic_suppression": false,
+    "require_justification": true,
+    "require_owner": true,
+    "require_review_date": true,
+    "allow_expired_exceptions": false
+  },
+  "analysis": {
+    "tool": "CodeQL",
+    "languages": [],
+    "queries": [],
+    "severity_levels": [
+      "critical",
+      "high",
+      "medium",
+      "low",
+      "note"
+    ],
+    "last_analysis": null,
+    "last_commit": null
+  },
+  "summary": {
+    "total_findings": 0,
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "note": 0,
+    "accepted_exceptions": 0,
+    "remediated": 0
+  },
+  "findings": [],
+  "exceptions": [],
+  "history": [],
+  "validation": {
+    "require_unique_finding_ids": true,
+    "require_valid_severity": true,
+    "require_explicit_status": true,
+    "require_exception_expiry": true,
+    "reject_unknown_fields": false
+  }
+}

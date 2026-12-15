@@ -1,0 +1,97 @@
+
+# =============================================================================
+# MEDORBITS GLOBAL | CODEQL SECURITY SEVERITY POLICY
+# File: /.github/codeql/policies/security-severity.yml
+# Version: 1.0.0
+#
+# Policy: MO-CODEQL-SEVERITY-001
+#
+# PURPOSE
+#   Centralized vulnerability severity classification, risk thresholds,
+#   CI enforcement, and security exception requirements.
+# =============================================================================
+
+policy:
+  id: MO-CODEQL-SEVERITY-001
+  name: MedOrbits CodeQL Security Severity Policy
+  version: 1.0.0
+  enabled: true
+
+severity_levels:
+  critical:
+    minimum_security_score: 9.0
+    action: block
+    require_immediate_remediation: true
+
+  high:
+    minimum_security_score: 7.0
+    action: block
+    require_immediate_remediation: true
+
+  medium:
+    minimum_security_score: 4.0
+    action: review
+    require_remediation_tracking: true
+
+  low:
+    minimum_security_score: 0.1
+    action: monitor
+    require_remediation_tracking: false
+
+  informational:
+    minimum_security_score: 0.0
+    action: report
+    require_remediation_tracking: false
+
+thresholds:
+  maximum_critical_findings: 0
+  maximum_high_findings: 0
+  maximum_unreviewed_medium_findings: 0
+
+enforcement:
+  enabled: true
+  fail_on_critical: true
+  fail_on_high: true
+  fail_on_query_compilation_error: true
+  fail_on_missing_sarif: true
+  fail_on_unreviewed_medium: true
+
+  pull_requests:
+    enabled: true
+    block_on_new_critical: true
+    block_on_new_high: true
+    block_on_new_medium: false
+
+  main_branch:
+    enabled: true
+    require_security_scan: true
+    block_on_critical: true
+    block_on_high: true
+
+query_requirements:
+  require_unique_query_ids: true
+  require_severity_metadata: true
+  require_security_severity_metadata: true
+  require_query_compilation: true
+  require_positive_tests: true
+  require_negative_tests: true
+
+exceptions:
+  enabled: true
+  require_approval: true
+  require_justification: true
+  require_expiration_date: true
+  maximum_validity_days: 30
+  require_security_owner_approval: true
+
+reporting:
+  format: sarif-latest
+  include_severity: true
+  include_security_score: true
+  retain_artifacts: true
+  publish_to_github_code_scanning: true
+
+ownership:
+  team: MedOrbits Global Security Engineering
+  policy_owner: Security Engineering
+  review_frequency: quarterly

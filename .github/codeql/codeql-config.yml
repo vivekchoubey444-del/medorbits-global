@@ -1,91 +1,72 @@
+
 # =============================================================================
-# MEDORBITS -- CENTRAL CODEQL ANALYSIS CONFIGURATION
-# File: .github/codeql/codeql-config.yml
+# MEDORBITS GLOBAL | CODEQL ANALYSIS CONFIGURATION
+# File: /.github/codeql/codeql-config.yml
 # Version: 1.0.0
 #
-# Purpose:
-#   Centralized security analysis configuration for JavaScript,
-#   TypeScript, and Python components.
+# Policy: MO-CODEQL-CONFIG-001
 #
-# Coverage:
-#   - Standard CodeQL security queries
-#   - Extended security and quality queries
-#   - Custom JavaScript security queries
-#   - Custom Python security queries
-#   - Application and API security
-#   - Authentication and authorization
-#   - Input validation and data-flow analysis
+# PURPOSE
+#   Centralized CodeQL analysis configuration for MedOrbits Global.
 #
-# Integration:
-#   github/codeql-action/init@v4
+# LANGUAGES
+#   - JavaScript / TypeScript
+#   - Python
 # =============================================================================
 
-name: MedOrbits Central Security Analysis
+name: "MedOrbits Global Security Analysis"
 
-# =============================================================================
-# QUERY CONFIGURATION
-# =============================================================================
-
-# Preserve the standard CodeQL query suite and add extended analysis.
-disable-default-queries: false
-
+# Use GitHub-maintained security queries plus custom query packs.
 queries:
-  # Extended standard security analysis.
   - uses: security-extended
+  - uses: ./.github/codeql/packs/javascript
+  - uses: ./.github/codeql/queries/customs/python
 
-  # Custom MedOrbits JavaScript security query suite.
-  - name: MedOrbits JavaScript Security Queries
-    uses: ./.github/codeql/packs/javascript/suites/security.qls
-
-  # Custom MedOrbits Python security query suite.
-  - name: MedOrbits Python Security Queries
-    uses: ./.github/codeql/packs/python/suites/security.qls
-
-# =============================================================================
-# SOURCE PATHS
-# =============================================================================
-
-# Analyze the repository source by default.
-# Do not restrict paths unless the repository structure is finalized.
-
+# Exclude generated and third-party files from analysis.
 paths-ignore:
-  # Dependency directories.
-  - '**/node_modules/**'
-  - '**/vendor/**'
+  - "**/node_modules/**"
+  - "**/vendor/**"
+  - "**/.venv/**"
+  - "**/venv/**"
+  - "**/site-packages/**"
+  - "**/dist/**"
+  - "**/build/**"
+  - "**/coverage/**"
+  - "**/.next/**"
+  - "**/.nuxt/**"
+  - "**/.output/**"
+  - "**/__pycache__/**"
+  - "**/.pytest_cache/**"
+  - "**/.mypy_cache/**"
+  - "**/.ruff_cache/**"
+  - "**/htmlcov/**"
+  - "**/playwright-report/**"
+  - "**/test-results/**"
+  - "**/*.min.js"
+  - "**/*.min.css"
+  - "**/*.map"
+  - "**/*.pyc"
+  - "**/*.pyo"
 
-  # Generated application output.
-  - '**/dist/**'
-  - '**/build/**'
-  - '**/.next/**'
-  - '**/out/**'
-
-  # Test and coverage artifacts.
-  - '**/coverage/**'
-  - '**/.pytest_cache/**'
-  - '**/__pycache__/**'
-  - '**/.mypy_cache/**'
-  - '**/.ruff_cache/**'
-
-  # Python virtual environments.
-  - '**/.venv/**'
-  - '**/venv/**'
-  - '**/env/**'
-
-  # Temporary and generated files.
-  - '**/tmp/**'
-  - '**/temp/**'
-  - '**/*.min.js'
-  - '**/*.bundle.js'
-  - '**/*.generated.js'
-  - '**/*.generated.ts'
-
-# =============================================================================
-# QUERY FILTERS
-# =============================================================================
-
-# No severity filters are applied.
-# Security findings of all severities remain eligible for reporting.
-
-# =============================================================================
-# END OF CONFIGURATION
-# =============================================================================
+# Keep security-sensitive source code included.
+paths:
+  - "src/**"
+  - "app/**"
+  - "api/**"
+  - "server/**"
+  - "config/**"
+  - "controllers/**"
+  - "routes/**"
+  - "services/**"
+  - "middleware/**"
+  - "database/**"
+  - "migrations/**"
+  - "scripts/**"
+  - "**/*.js"
+  - "**/*.jsx"
+  - "**/*.mjs"
+  - "**/*.cjs"
+  - "**/*.ts"
+  - "**/*.tsx"
+  - "**/*.py"
+  - "**/*.pyi"

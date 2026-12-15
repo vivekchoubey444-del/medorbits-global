@@ -1,0 +1,75 @@
+
+# =============================================================================
+# MEDORBITS GLOBAL | CODEQL LANGUAGE SECURITY POLICY
+# File: /.github/codeql/policies/languages.yml
+# Version: 1.0.0
+#
+# Policy: MO-CODEQL-LANG-001
+#
+# PURPOSE
+#   Centralized language configuration for repository-wide CodeQL analysis.
+# =============================================================================
+
+policy:
+  id: MO-CODEQL-LANG-001
+  name: MedOrbits CodeQL Language Policy
+  version: 1.0.0
+  enabled: true
+
+languages:
+  javascript:
+    enabled: true
+    display_name: JavaScript
+    extractor: javascript-typescript
+    query_pack: .github/codeql/packs/javascript
+    custom_queries: .github/codeql/queries/customs/javascript/queries
+    extensions:
+      - .js
+      - .jsx
+      - .mjs
+      - .cjs
+
+  typescript:
+    enabled: true
+    display_name: TypeScript
+    extractor: javascript-typescript
+    query_pack: .github/codeql/packs/javascript
+    custom_queries: .github/codeql/queries/customs/javascript/queries
+    extensions:
+      - .ts
+      - .tsx
+      - .mts
+      - .cts
+
+  python:
+    enabled: true
+    display_name: Python
+    extractor: python
+    query_pack: .github/codeql/queries/customs/python
+    extensions:
+      - .py
+      - .pyi
+
+execution:
+  build_mode: none
+  compile_custom_queries: true
+  upload_sarif: true
+  fail_on_query_compilation_error: true
+
+validation:
+  require_query_metadata: true
+  require_unique_query_ids: true
+  require_positive_tests: true
+  require_negative_tests: true
+  require_dependency_lockfiles: true
+
+security:
+  minimum_severity: warning
+  block_on:
+    - error
+  allow_suppressions: false
+
+reporting:
+  format: sarif-latest
+  retain_artifacts: true
+  include_source_locations: true

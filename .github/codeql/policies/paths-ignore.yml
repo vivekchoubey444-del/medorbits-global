@@ -1,0 +1,82 @@
+
+# =============================================================================
+# MEDORBITS GLOBAL | CODEQL PATH EXCLUSION POLICY
+# File: /.github/codeql/policies/paths-ignore.yml
+# Version: 1.0.0
+#
+# Policy: MO-CODEQL-PATH-001
+#
+# PURPOSE
+#   Exclude generated, vendor, temporary, and non-production files
+#   from custom CodeQL analysis.
+#
+# SECURITY
+#   Application source code, authentication, payment, database,
+#   API, and security configuration files must remain analyzable.
+# =============================================================================
+
+policy:
+  id: MO-CODEQL-PATH-001
+  name: MedOrbits CodeQL Path Exclusion Policy
+  version: 1.0.0
+  enabled: true
+
+paths-ignore:
+  # Dependencies and vendored packages
+  - "**/node_modules/**"
+  - "**/vendor/**"
+  - "**/.venv/**"
+  - "**/venv/**"
+  - "**/site-packages/**"
+
+  # Generated build output
+  - "**/dist/**"
+  - "**/build/**"
+  - "**/coverage/**"
+  - "**/.next/**"
+  - "**/.nuxt/**"
+  - "**/.output/**"
+  - "**/out/**"
+
+  # Cache and temporary directories
+  - "**/.cache/**"
+  - "**/.pytest_cache/**"
+  - "**/.mypy_cache/**"
+  - "**/__pycache__/**"
+  - "**/.ruff_cache/**"
+  - "**/tmp/**"
+  - "**/temp/**"
+
+  # Generated and minified assets
+  - "**/*.min.js"
+  - "**/*.min.css"
+  - "**/*.map"
+  - "**/*.generated.js"
+  - "**/*.generated.ts"
+  - "**/*.pyc"
+  - "**/*.pyo"
+
+  # Documentation-only assets
+  - "**/docs/assets/**"
+  - "**/documentation/assets/**"
+
+  # Test output and reports
+  - "**/test-results/**"
+  - "**/playwright-report/**"
+  - "**/htmlcov/**"
+
+# Never exclude these security-critical areas:
+#
+# - src/**
+# - app/**
+# - api/**
+# - server/**
+# - config/**
+# - controllers/**
+# - routes/**
+# - services/**
+# - middleware/**
+# - database/**
+# - migrations/**
+# - .github/workflows/**
+# - .github/codeql/**

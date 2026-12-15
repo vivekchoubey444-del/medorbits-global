@@ -1,0 +1,45 @@
+
+# =============================================================================
+# MEDORBITS GLOBAL | CODEQL CUSTOM ACTIONS QUERY PACK
+# File: /.github/codeql/queries/customs/actions/qlpack.yml
+# Version: 1.0.0
+# Platform: GitHub Actions
+# Language: GitHub Actions (CodeQL)
+# =============================================================================
+
+name: medorbits/custom-actions-security
+version: 1.0.0
+description: >
+  MedOrbits custom CodeQL security queries for GitHub Actions workflows,
+  including workflow permissions, untrusted inputs, expression injection,
+  credential exposure, and insecure automation patterns.
+
+# -----------------------------------------------------------------------------
+# 01. PACK METADATA
+# -----------------------------------------------------------------------------
+
+library: false
+extensionTargets: {}
+defaultSuiteFile: security-extended.qls
+
+# -----------------------------------------------------------------------------
+# 02. DEPENDENCIES
+# -----------------------------------------------------------------------------
+
+dependencies:
+  codeql/actions-all: "*"
+
+# -----------------------------------------------------------------------------
+# 03. QUERY RESOURCES
+# -----------------------------------------------------------------------------
+
+extractor: actions
+
+# -----------------------------------------------------------------------------
+# 04. PACK CONFIGURATION
+# -----------------------------------------------------------------------------
+
+groups:
+  - security
+  - medorbits
+  - github-actions

@@ -1,46 +1,37 @@
+
 # =============================================================================
-# MEDORBITS -- JAVASCRIPT CODEQL SECURITY QUERY PACK
-# File: .github/codeql/packs/javascript/qlpack.yml
+# MEDORBITS GLOBAL | JAVASCRIPT CODEQL PACK
+# File: /.github/codeql/packs/javascript/qlpack.yml
 # Version: 1.0.0
 #
-# Purpose:
-#   Define reusable custom CodeQL security queries for the MedOrbits
-#   JavaScript and TypeScript application.
+# Policy: MO-CODEQL-JAVASCRIPT-001
 #
-# Runtime:
-#   CodeQL CLI
-#   JavaScript / TypeScript extractor
+# PURPOSE
+#   Centralized JavaScript and TypeScript CodeQL query pack.
+#
+# SECURITY COVERAGE
+#   - Command injection
+#   - Hardcoded secrets
+#   - Insecure deserialization
+#   - Path traversal
+#   - Prototype pollution
+#   - Unsafe dynamic code execution
+#   - Open redirect vulnerabilities
+#   - Regular expression denial of service
+#   - Cross-site scripting
+#
+# RUNTIME
+#   CodeQL JavaScript extractor
 # =============================================================================
 
-name: medorbits/javascript-security-queries
-
+name: medorbits/javascript-security
 version: 1.0.0
-
 description: >
-  Custom CodeQL security query pack for MedOrbits.
-  Provides security analysis for JavaScript and TypeScript
-  application code, APIs, authentication, authorization,
-  input validation, and data handling.
-
-extractor: javascript
+  MedOrbits Global JavaScript and TypeScript security analysis pack
+  containing custom application security queries and vulnerability
+  detection rules.
 
 library: false
 
 dependencies:
-  codeql/javascript-all: "*"
-
-# =============================================================================
-# QUERY METADATA
-# =============================================================================
-
-defaultSuiteFile: suites/security.qls
-
-# =============================================================================
-# PACK CONFIGURATION
-# =============================================================================
-
-warnOnImplicitThis: true
-
-# =============================================================================
-# END OF CONFIGURATION
-# =============================================================================
+  codeql/javascript-all: "^2.6.0"

@@ -1,0 +1,31 @@
+
+# =============================================================================
+# MEDORBITS GLOBAL | PYTHON CODEQL SECURITY QUERY PACK
+# File: /.github/codeql/queries/customs/python/qlpack.yml
+# Version: 1.0.0
+#
+# Policy: MO-CODEQL-PYTHON-001
+#
+# PURPOSE
+#   Centralized CodeQL query pack for Python security analysis.
+#
+# QUERY COVERAGE
+#   - Command injection
+#   - SQL injection
+#   - Dynamic code execution
+#   - Unsafe deserialization
+#   - TLS security misconfiguration
+#   - Weak cryptographic algorithms
+# =============================================================================
+
+name: medorbits/python-security
+version: 1.0.0
+description: >
+  MedOrbits Global custom Python security query pack for identifying
+  injection vulnerabilities, insecure deserialization, weak cryptography,
+  and application security misconfigurations.
+
+library: false
+
+dependencies:
+  codeql/python-all: "^7.0.0"

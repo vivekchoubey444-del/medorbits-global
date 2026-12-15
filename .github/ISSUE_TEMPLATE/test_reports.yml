@@ -1,0 +1,244 @@
+
+# =============================================================================
+# MEDORBITS GLOBAL | TEST REPORT ISSUE TEMPLATE
+# File: /.github/ISSUE_TEMPLATE/test_reports.yml
+# Version: 1.0.0
+#
+# Policy: MO-TEST-REPORT-001
+#
+# PURPOSE
+#   Standardized reporting for automated tests, integration tests,
+#   regression tests, API tests, and production QA.
+# =============================================================================
+
+name: "Test Execution Report"
+description: "Report automated test results, failures, regressions, and QA findings."
+title: "[TEST REPORT]: "
+labels:
+  - testing
+  - quality-assurance
+assignees: []
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## MedOrbits Global -- Test Execution Report
+
+        Submit reproducible test evidence.
+        Never include passwords, access tokens, or confidential production data.
+
+  - type: dropdown
+    id: test_type
+    attributes:
+      label: Test Category
+      options:
+        - Unit Testing
+        - Integration Testing
+        - End-to-End Testing
+        - API Testing
+        - Database Testing
+        - Regression Testing
+        - Security Testing
+        - Performance Testing
+        - Accessibility Testing
+        - Compatibility Testing
+        - Smoke Testing
+        - User Acceptance Testing
+        - Production Verification
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: execution_status
+    attributes:
+      label: Execution Status
+      options:
+        - Passed
+        - Failed
+        - Partially Passed
+        - Blocked
+        - Cancelled
+        - Pending
+    validations:
+      required: true
+
+  - type: input
+    id: test_suite
+    attributes:
+      label: Test Suite
+      placeholder: "e.g. MedOrbits API Integration Suite"
+    validations:
+      required: true
+
+  - type: input
+    id: repository
+    attributes:
+      label: Repository
+      placeholder: "owner/repository"
+    validations:
+      required: true
+
+  - type: input
+    id: branch
+    attributes:
+      label: Branch
+      placeholder: "main"
+
+  - type: input
+    id: commit_sha
+    attributes:
+      label: Commit SHA
+      placeholder: "Commit associated with this test run"
+
+  - type: input
+    id: workflow_run
+    attributes:
+      label: CI Workflow Run URL
+      placeholder: "GitHub Actions execution URL"
+
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Test Environment
+      options:
+        - Local
+        - Development
+        - Testing
+        - Staging
+        - Production
+        - GitHub Actions CI
+    validations:
+      required: true
+
+  - type: input
+    id: framework
+    attributes:
+      label: Testing Framework and Version
+      placeholder: "e.g. Vitest, Jest, Pytest, Playwright"
+
+  - type: textarea
+    id: execution_summary
+    attributes:
+      label: Execution Summary
+      description: Explain what was tested and the overall outcome.
+      placeholder: Describe the test execution.
+    validations:
+      required: true
+
+  - type: textarea
+    id: test_metrics
+    attributes:
+      label: Test Metrics
+      description: Provide actual execution statistics.
+      placeholder: |
+        Total tests:
+        Passed:
+        Failed:
+        Skipped:
+        Flaky:
+        Execution duration:
+        Code coverage:
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: passed_tests
+    attributes:
+      label: Successful Test Cases
+      description: List important passing test cases.
+      placeholder: |
+        - Authentication validation
+        - API response validation
+        - Database connectivity
+      render: markdown
+
+  - type: textarea
+    id: failed_tests
+    attributes:
+      label: Failed Test Cases
+      description: Include test names, expected results, and actual results.
+      placeholder: |
+        Test:
+        Expected:
+        Actual:
+        Error message:
+      render: text
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction Steps
+      description: Explain how to reproduce the failure.
+      placeholder: Provide numbered reproduction steps.
+      render: markdown
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Test Logs and Diagnostics
+      description: Include relevant sanitized logs.
+      placeholder: Paste relevant output without secrets.
+      render: text
+
+  - type: textarea
+    id: artifacts
+    attributes:
+      label: Test Artifacts
+      description: Provide links to reports, screenshots, coverage, or test artifacts.
+      placeholder: |
+        JUnit report:
+        Coverage report:
+        Playwright report:
+        Workflow artifact:
+
+  - type: dropdown
+    id: regression
+    attributes:
+      label: Regression Assessment
+      options:
+        - No regression detected
+        - Regression detected
+        - Possible regression
+        - Not assessed
+    validations:
+      required: true
+
+  - type: dropdown
+    id: release_readiness
+    attributes:
+      label: Release Readiness
+      options:
+        - Ready
+        - Ready with documented limitations
+        - Not ready
+        - Pending further testing
+    validations:
+      required: true
+
+  - type: textarea
+    id: remediation
+    attributes:
+      label: Required Fixes and Follow-up
+      description: Document corrective actions and responsible owners.
+      placeholder: Describe required fixes and priorities.
+
+  - type: checkboxes
+    id: compliance
+    attributes:
+      label: Submission Compliance
+      options:
+        - label: Test results reflect actual execution.
+          required: true
+        - label: Logs and evidence contain no exposed credentials.
+          required: true
+        - label: Failed tests include sufficient diagnostic information.
+          required: true
+
+  - type: textarea
+    id: additional_notes
+    attributes:
+      label: Additional Notes
+      placeholder: Optional context or observations.

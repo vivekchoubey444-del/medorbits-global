@@ -1,24 +1,107 @@
+
 {
-  "manifestVersion": "1.0.0",
-  "package": {
-    "name": "medorbits-.husky",
-    "version": "3.2.2",
-    "private": true,
-    "license": "MIT",
-    "engines": {
-      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
-      "npm": ">=10.9.0"
-    },
-    "packageManager": "npm",
-    "packageManagerVersion": "10.9.0"
-  },
-  "name": "medorbits-.husky",
-  "version": "3.2.2",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "name": "@medorbits/husky-governance",
+  "version": "1.0.0",
   "private": true,
-  "license": "MIT",
-  "engines": {
-    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
-    "npm": ">=10.9.0"
+  "description": "MedOrbits Global Git hooks and commit validation governance.",
+  "policy": {
+    "id": "MO-HUSKY-001",
+    "classification": "Developer Workflow Security",
+    "status": "active"
   },
-  "packageManager": "npm@10.9.0"
+  "runtime": {
+    "node": ">=22.13.0",
+    "npm": ">=10.8.0",
+    "husky": ">=9.0.0"
+  },
+  "configuration": {
+    "managed_by": "Husky",
+    "directory": ".husky",
+    "fail_fast": true,
+    "allow_bypass": false,
+    "validate_staged_files": true,
+    "validate_commit_messages": true
+  },
+  "hooks": {
+    "pre-commit": {
+      "enabled": true,
+      "description": "Validate staged changes before committing.",
+      "commands": [
+        "npm run lint --if-present",
+        "npm run typecheck --if-present",
+        "npm run test:staged --if-present"
+      ],
+      "failure_action": "block"
+    },
+    "commit-msg": {
+      "enabled": true,
+      "description": "Validate commit message conventions.",
+      "commands": [
+        "npx --no-install commitlint --edit \"$1\""
+      ],
+      "failure_action": "block"
+    },
+    "pre-push": {
+      "enabled": true,
+      "description": "Run essential checks before pushing.",
+      "commands": [
+        "npm run typecheck --if-present",
+        "npm run test --if-present"
+      ],
+      "failure_action": "block"
+    },
+    "post-merge": {
+      "enabled": true,
+      "description": "Verify dependencies after branch integration.",
+      "commands": [
+        "npm install --package-lock-only --ignore-scripts"
+      ],
+      "failure_action": "warn"
+    }
+  },
+  "commit_conventions": {
+    "format": "conventional-commits",
+    "allowed_types": [
+      "feat",
+      "fix",
+      "docs",
+      "style",
+      "refactor",
+      "perf",
+      "test",
+      "build",
+      "ci",
+      "chore",
+      "revert",
+      "security"
+    ],
+    "require_scope": false,
+    "require_subject": true,
+    "maximum_header_length": 100
+  },
+  "security": {
+    "block_secrets_in_commits": true,
+    "block_private_keys": true,
+    "block_environment_files": true,
+    "allow_env_examples": true,
+    "require_lockfile_consistency": true,
+    "protect_production_configuration": true
+  },
+  "execution_policy": {
+    "skip_ci_hooks": false,
+    "allow_empty_commits": false,
+    "require_successful_exit_codes": true,
+    "log_failures": true
+  },
+  "exemptions": {
+    "enabled": false,
+    "require_approval": true,
+    "require_reason": true
+  },
+  "maintenance": {
+    "review_frequency": "quarterly",
+    "owner": "MedOrbits Global Engineering",
+    "policy_version": "1.0.0"
+  }
 }
