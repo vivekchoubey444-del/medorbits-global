@@ -239,7 +239,7 @@
     "jsonwebtoken": "^9.0.3",
     "razorpay": "^2.9.8",
     "validator": "^13.15.35",
-    "helmet": "^7.2.0",
+    "helmet": "^9.0.0",
     "cors": "^2.8.6",
     "compression": "^1.8.2",
     "nodemailer": "^10.6.7",
