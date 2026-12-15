@@ -1,0 +1,164 @@
+
+# =============================================================================
+# MedOrbits Local Agent -- Temporary Directory Exclusions
+# File: .medorbits-local-agent/temp/.gitignore
+# Policy: MO-LOCAL-TEMP-001
+#
+# PURPOSE
+#   - Exclude all temporary runtime files from version control.
+#   - Preserve directory structure using .gitkeep placeholders.
+#   - Prevent accidental commits of sensitive or intermediate data.
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Default policy: exclude everything
+# -----------------------------------------------------------------------------
+*
+!.gitignore
+
+# Preserve approved temporary directory structure
+!uploads/
+!downloads/
+!processing/
+!exports/
+!imports/
+!staging/
+!locks/
+!quarantine/
+
+# -----------------------------------------------------------------------------
+# Preserve directory placeholders only
+# -----------------------------------------------------------------------------
+uploads/*
+!uploads/.gitkeep
+
+downloads/*
+!downloads/.gitkeep
+
+processing/*
+!processing/.gitkeep
+
+exports/*
+!exports/.gitkeep
+
+imports/*
+!imports/.gitkeep
+
+staging/*
+!staging/.gitkeep
+
+locks/*
+!locks/.gitkeep
+
+quarantine/*
+!quarantine/.gitkeep
+
+# -----------------------------------------------------------------------------
+# Temporary files
+# -----------------------------------------------------------------------------
+*.tmp
+*.temp
+*.temporary
+*.part
+*.partial
+*.pending
+*.incomplete
+*.swp
+*.swo
+*~
+
+# -----------------------------------------------------------------------------
+# Temporary archives and extracted data
+# -----------------------------------------------------------------------------
+*.zip
+*.tar
+*.gz
+*.tgz
+*.bz2
+*.xz
+*.7z
+*.rar
+*.dump
+*.snapshot
+*.archive
+
+# -----------------------------------------------------------------------------
+# Intermediate processing artifacts
+# -----------------------------------------------------------------------------
+*.stage
+*.staging
+*.intermediate
+*.work
+*.working
+*.processed
+*.converted
+*.normalized
+*.transformed
+
+# -----------------------------------------------------------------------------
+# Uploads and downloads
+# -----------------------------------------------------------------------------
+uploads/**
+downloads/**
+
+# -----------------------------------------------------------------------------
+# Locks and process state
+# -----------------------------------------------------------------------------
+*.lock
+*.lck
+*.pid
+*.sock
+locks/**
+
+# -----------------------------------------------------------------------------
+# Sensitive files -- never commit
+# -----------------------------------------------------------------------------
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.secret
+*.secrets
+credentials.*
+secrets.*
+*.token
+
+# -----------------------------------------------------------------------------
+# Generated logs and diagnostics
+# -----------------------------------------------------------------------------
+*.log
+*.log.*
+*.trace
+*.debug
+*.dump
+*.stack
+
+# -----------------------------------------------------------------------------
+# Operating system and editor files
+# -----------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+
+# -----------------------------------------------------------------------------
+# Explicitly preserve only approved placeholders
+# -----------------------------------------------------------------------------
+!uploads/.gitkeep
+!downloads/.gitkeep
+!processing/.gitkeep
+!exports/.gitkeep
+!imports/.gitkeep
+!staging/.gitkeep
+!locks/.gitkeep
+!quarantine/.gitkeep
+
+# End of policy
+
+
+!/README.md
+

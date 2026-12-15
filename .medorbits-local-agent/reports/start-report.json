@@ -1,0 +1,66 @@
+{
+  "schema_version": "1.0.0",
+  "report_type": "local_agent_startup",
+  "generated_at": "2026-12-15T00:00:00.000Z",
+  "agent": {
+    "name": "medorbits-local-agent",
+    "version": "1.0.0",
+    "instance_id": null
+  },
+  "session": {
+    "id": null,
+    "started_at": null
+  },
+  "runtime": {
+    "environment": "development",
+    "platform": null,
+    "architecture": null,
+    "node_version": null,
+    "process_id": null,
+    "working_directory": null
+  },
+  "startup_result": {
+    "status": "pending",
+    "started_at": null,
+    "completed_at": null,
+    "duration_ms": null,
+    "exit_code": null
+  },
+  "checks": {
+    "configuration": {
+      "status": "pending",
+      "message": null
+    },
+    "filesystem": {
+      "status": "pending",
+      "message": null
+    },
+    "dependencies": {
+      "status": "pending",
+      "message": null
+    },
+    "network": {
+      "status": "pending",
+      "message": null
+    },
+    "services": {
+      "status": "pending",
+      "message": null
+    }
+  },
+  "services": [],
+  "warnings": [],
+  "errors": [],
+  "summary": {
+    "checks_total": 5,
+    "checks_passed": 0,
+    "checks_failed": 0,
+    "checks_skipped": 0,
+    "warnings_count": 0,
+    "errors_count": 0
+  },
+  "artifacts": {
+    "startup_log": ".medorbits-local-agent/logs/start.log.jsonl"
+  },
+  "metadata": {}
+}

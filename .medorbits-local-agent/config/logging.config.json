@@ -1,0 +1,271 @@
+{
+  "$schema": "./logging.config.schema.json",
+  "schema_version": "1.0.0",
+  "config_version": "1.0.0",
+  "application": {
+    "name": "medorbits-local-agent",
+    "component": "logging-engine",
+    "environment": "development"
+  },
+  "logging": {
+    "enabled": true,
+    "format": "jsonl",
+    "encoding": "utf-8",
+    "timezone": "UTC",
+    "timestamp_format": "iso8601",
+    "timestamp_precision": "milliseconds",
+    "minimum_level": "INFO",
+    "include_hostname": false,
+    "include_process_id": true,
+    "include_instance_id": true,
+    "include_session_id": true,
+    "include_correlation_id": true,
+    "include_stack_trace": true,
+    "pretty_print": false
+  },
+  "levels": {
+    "TRACE": 5,
+    "DEBUG": 10,
+    "INFO": 20,
+    "WARN": 30,
+    "ERROR": 40,
+    "FATAL": 50
+  },
+  "outputs": {
+    "console": {
+      "enabled": true,
+      "format": "json",
+      "minimum_level": "INFO",
+      "colorize": false,
+      "write_to_stdout": true,
+      "write_errors_to_stderr": true
+    },
+    "files": {
+      "enabled": true,
+      "directory": ".medorbits-local-agent/logs",
+      "create_directory": true,
+      "restrict_permissions": true,
+      "streams": {
+        "startup": {
+          "enabled": true,
+          "filename": "start.log.jsonl",
+          "minimum_level": "INFO",
+          "events": [
+            "agent.startup",
+            "agent.initialization",
+            "agent.shutdown"
+          ]
+        },
+        "error": {
+          "enabled": true,
+          "filename": "error.log.jsonl",
+          "minimum_level": "ERROR",
+          "events": [
+            "agent.error",
+            "agent.exception",
+            "agent.operation_failed"
+          ]
+        },
+        "activity": {
+          "enabled": true,
+          "filename": "activity.log.jsonl",
+          "minimum_level": "INFO",
+          "events": [
+            "agent.activity",
+            "agent.task",
+            "agent.operation",
+            "agent.lifecycle"
+          ]
+        },
+        "audit": {
+          "enabled": true,
+          "filename": "audit.log.jsonl",
+          "minimum_level": "INFO",
+          "events": [
+            "security.audit",
+            "security.authentication",
+            "security.authorization",
+            "security.configuration_change",
+            "security.access"
+          ]
+        }
+      }
+    }
+  },
+  "record": {
+    "required_fields": [
+      "timestamp",
+      "level",
+      "event",
+      "agent"
+    ],
+    "optional_fields": [
+      "session",
+      "process",
+      "actor",
+      "resource",
+      "context",
+      "error",
+      "metadata"
+    ],
+    "include_empty_fields": false,
+    "max_record_size_bytes": 65536,
+    "max_message_length": 8192,
+    "allow_multiline_messages": false,
+    "validate_json_before_write": true
+  },
+  "redaction": {
+    "enabled": true,
+    "replacement": "[REDACTED]",
+    "case_insensitive": true,
+    "recursive": true,
+    "redact_keys": [
+      "password",
+      "passwd",
+      "secret",
+      "api_key",
+      "apikey",
+      "access_token",
+      "refresh_token",
+      "authorization",
+      "cookie",
+      "set-cookie",
+      "private_key",
+      "client_secret",
+      "database_url",
+      "connection_string"
+    ],
+    "redact_headers": [
+      "authorization",
+      "proxy-authorization",
+      "cookie",
+      "set-cookie",
+      "x-api-key"
+    ],
+    "redact_patterns": [
+      "Bearer credentials",
+      "private key material",
+      "credential assignments",
+      "database connection credentials"
+    ],
+    "exclude_environment_values": true,
+    "exclude_request_bodies": true,
+    "exclude_response_bodies": true,
+    "exclude_sensitive_query_parameters": true,
+    "redact_stack_trace_paths": false
+  },
+  "rotation": {
+    "enabled": true,
+    "strategy": "size_and_time",
+    "max_file_size_bytes": 10485760,
+    "max_age_days": 1,
+    "max_files_per_stream": 10,
+    "compress_rotated_files": true,
+    "compression_format": "gzip",
+    "rotation_check_interval_ms": 60000,
+    "preserve_active_file": true,
+    "naming": {
+      "timestamp_format": "YYYY-MM-DDTHHmmssZ",
+      "sequence_enabled": true
+    }
+  },
+  "retention": {
+    "enabled": true,
+    "cleanup_interval_ms": 86400000,
+    "streams": {
+      "startup": {
+        "retention_days": 14
+      },
+      "error": {
+        "retention_days": 30
+      },
+      "activity": {
+        "retention_days": 14
+      },
+      "audit": {
+        "retention_days": 90,
+        "require_authorized_cleanup": true
+      }
+    },
+    "max_total_directory_size_bytes": 1073741824,
+    "delete_expired_files": true
+  },
+  "audit": {
+    "enabled": true,
+    "append_only_policy": true,
+    "record_authentication": true,
+    "record_authorization": true,
+    "record_file_access": true,
+    "record_configuration_changes": true,
+    "record_privileged_operations": true,
+    "record_failed_access": true,
+    "require_actor_context": true,
+    "require_event_timestamp": true,
+    "allow_sensitive_payloads": false,
+    "integrity": {
+      "enabled": false,
+      "method": null,
+      "external_immutable_storage": false
+    }
+  },
+  "performance": {
+    "buffering": {
+      "enabled": true,
+      "max_buffer_records": 100,
+      "flush_interval_ms": 1000,
+      "flush_on_error": true,
+      "flush_on_shutdown": true
+    },
+    "backpressure": {
+      "enabled": true,
+      "max_pending_records": 1000,
+      "overflow_policy": "drop_low_priority",
+      "preserve_error_records": true
+    },
+    "concurrency": {
+      "single_writer_per_file": true,
+      "file_locking": true,
+      "atomic_record_writes": true
+    }
+  },
+  "failure_handling": {
+    "enabled": true,
+    "fallback_to_console": true,
+    "retry_file_write": true,
+    "max_write_retries": 3,
+    "retry_delay_ms": 500,
+    "avoid_recursive_logging": true,
+    "report_disk_full": true,
+    "report_permission_errors": true
+  },
+  "monitoring": {
+    "enabled": true,
+    "track_written_records": true,
+    "track_dropped_records": true,
+    "track_write_failures": true,
+    "track_rotation_events": true,
+    "track_disk_usage": true,
+    "health_check_interval_ms": 60000
+  },
+  "security": {
+    "restrict_log_directory": true,
+    "restrict_file_permissions": true,
+    "follow_symbolic_links": false,
+    "allow_external_log_paths": false,
+    "allow_remote_log_targets": false,
+    "allow_plaintext_secrets": false,
+    "validate_file_paths": true
+  },
+  "shutdown": {
+    "flush_all_streams": true,
+    "close_file_handles": true,
+    "wait_for_pending_writes": true,
+    "timeout_ms": 15000
+  },
+  "metadata": {
+    "owner": "MedOrbits Global",
+    "maintained_by": "MedOrbits Engineering",
+    "classification": "internal",
+    "last_reviewed": "2026-12-15"
+  }
+}

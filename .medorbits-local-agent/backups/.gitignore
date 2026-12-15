@@ -1,0 +1,111 @@
+# =============================================================================
+# MEDORBITS GLOBAL | LOCAL AGENT BACKUP EXCLUSIONS
+# File: .medorbits-local-agent/backups/.gitignore
+# Policy: MO-LOCAL-BACKUP-SECURITY-001
+# Version: 1.0.0
+#
+# Purpose:
+#   Prevent backup archives, snapshots, state, manifests, credentials,
+#   temporary artifacts and recovery data from entering Git.
+#
+# Only approved documentation and directory placeholders should be tracked.
+# =============================================================================
+
+# Backup archives
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+*.7z
+*.rar
+*.bak
+*.backup
+*.snapshot
+*.archive
+
+# Timestamped snapshots
+snapshots/*
+!snapshots/.gitkeep
+
+# Configuration recovery copies
+configuration/*
+!configuration/.gitkeep
+
+# Persistent state backups
+state/*
+!state/.gitkeep
+
+# Report snapshots
+reports/*
+!reports/.gitkeep
+
+# Backup manifests and generated inventory
+manifest/*
+!manifest/.gitkeep
+
+# Backup metadata, checksums and verification results
+metadata/*
+!metadata/.gitkeep
+
+# Quarantined or suspicious artifacts
+quarantine/*
+!quarantine/.gitkeep
+
+# Temporary backup files
+*.tmp
+*.temp
+*.partial
+*.incomplete
+*.staging
+*.lock
+
+# Checksums and signatures
+*.sha256
+*.sha512
+*.checksum
+*.sig
+*.signature
+
+# Encryption keys and sensitive credentials
+*.key
+*.pem
+*.p12
+*.pfx
+*.keystore
+*.jks
+*.secret
+*.secrets
+*.credentials
+*.env
+.env
+.env.*
+
+# Database dumps and exports
+*.sql
+*.sql.gz
+*.dump
+*.db
+*.sqlite
+*.sqlite3
+
+# Runtime and diagnostic data
+*.log
+*.log.jsonl
+*.log.*
+*.core
+*.stackdump
+
+# OS and editor artifacts
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+
+# Preserve approved backup documentation
+!README.md
+!.gitignore
+
+# Never allow broad force-inclusion of backup contents.
+# Do not add blanket negation rules for archives or generated files.

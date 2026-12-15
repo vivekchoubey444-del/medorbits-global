@@ -1,0 +1,205 @@
+
+# =============================================================================
+# MedOrbits Local Agent -- State Directory Exclusions
+# File: .medorbits-local-agent/state/.gitignore
+# Policy: MO-LOCAL-STATE-001
+#
+# PURPOSE
+#   - Exclude generated runtime state from version control.
+#   - Prevent accidental commits of session and execution data.
+#   - Preserve the approved directory structure.
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Default policy: exclude all runtime state
+# -----------------------------------------------------------------------------
+*
+!.gitignore
+!README.md
+!state.config.json
+
+# Preserve approved directories
+!agent/
+!sessions/
+!checkpoints/
+!tasks/
+!workflows/
+!integrations/
+!synchronization/
+!recovery/
+!quarantine/
+
+# -----------------------------------------------------------------------------
+# Preserve directory placeholders only
+# -----------------------------------------------------------------------------
+agent/*
+!agent/.gitkeep
+
+sessions/*
+!sessions/.gitkeep
+
+checkpoints/*
+!checkpoints/.gitkeep
+
+tasks/*
+!tasks/.gitkeep
+
+workflows/*
+!workflows/.gitkeep
+
+integrations/*
+!integrations/.gitkeep
+
+synchronization/*
+!synchronization/.gitkeep
+
+recovery/*
+!recovery/.gitkeep
+
+quarantine/*
+!quarantine/.gitkeep
+
+# -----------------------------------------------------------------------------
+# Runtime state and serialized records
+# -----------------------------------------------------------------------------
+*.state
+*.state.json
+*.state.jsonl
+*.state.db
+*.state.sqlite
+*.jsonl
+*.ndjson
+*.snapshot
+*.checkpoint
+*.checkpoint.json
+*.checkpoint.gz
+*.session
+*.session.json
+*.task-state
+*.workflow-state
+*.sync-state
+*.cursor
+*.offset
+*.sequence
+
+# -----------------------------------------------------------------------------
+# Session and agent runtime data
+# -----------------------------------------------------------------------------
+sessions/**
+agent/**
+
+# -----------------------------------------------------------------------------
+# Checkpoints, task and workflow execution data
+# -----------------------------------------------------------------------------
+checkpoints/**
+tasks/**
+workflows/**
+
+# -----------------------------------------------------------------------------
+# Integration and synchronization state
+# -----------------------------------------------------------------------------
+integrations/**
+synchronization/**
+
+# -----------------------------------------------------------------------------
+# Recovery and quarantine data
+# -----------------------------------------------------------------------------
+recovery/**
+quarantine/**
+
+# -----------------------------------------------------------------------------
+# Temporary writes, locks and process coordination
+# -----------------------------------------------------------------------------
+*.tmp
+*.temp
+*.partial
+*.pending
+*.staging
+*.lock
+*.lck
+*.pid
+*.sock
+*.bak
+*.backup
+*.old
+*.corrupt
+*.recovered
+
+# -----------------------------------------------------------------------------
+# Database files and journals
+# -----------------------------------------------------------------------------
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.sqlite-wal
+*.sqlite-shm
+*.journal
+
+# -----------------------------------------------------------------------------
+# Sensitive information -- never commit
+# -----------------------------------------------------------------------------
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.secret
+*.secrets
+*.token
+*.credential
+*.credentials
+credentials.*
+secrets.*
+tokens.*
+
+# -----------------------------------------------------------------------------
+# Logs and diagnostic artifacts
+# -----------------------------------------------------------------------------
+*.log
+*.log.*
+*.trace
+*.debug
+*.stack
+*.dump
+
+# -----------------------------------------------------------------------------
+# Checksums and generated integrity metadata
+# -----------------------------------------------------------------------------
+*.sha256
+*.sha512
+*.checksum
+*.checksums
+*.integrity.json
+
+# -----------------------------------------------------------------------------
+# Operating system and editor artifacts
+# -----------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+
+# -----------------------------------------------------------------------------
+# Preserve only approved documentation and placeholders
+# -----------------------------------------------------------------------------
+!README.md
+!state.config.json
+!agent/.gitkeep
+!sessions/.gitkeep
+!checkpoints/.gitkeep
+!tasks/.gitkeep
+!workflows/.gitkeep
+!integrations/.gitkeep
+!synchronization/.gitkeep
+!recovery/.gitkeep
+!quarantine/.gitkeep
+
+# End of policy

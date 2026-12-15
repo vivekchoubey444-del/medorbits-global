@@ -1,0 +1,340 @@
+{
+  "$schema": "./agent.config.schema.json",
+  "schema_version": "1.0.0",
+  "config_version": "1.0.0",
+  "application": {
+    "name": "medorbits-local-agent",
+    "display_name": "MedOrbits Local Agent",
+    "version": "1.0.0",
+    "description": "Local automation, diagnostics, monitoring and operational support agent for MedOrbits Global.",
+    "environment": "development",
+    "mode": "local",
+    "instance_id": null
+  },
+  "runtime": {
+    "enabled": true,
+    "node_minimum_version": "22.13.0",
+    "strict_version_check": true,
+    "timezone": "UTC",
+    "locale": "en-IN",
+    "graceful_shutdown": true,
+    "shutdown_timeout_ms": 30000,
+    "startup_timeout_ms": 60000,
+    "uncaught_exception_policy": "log_and_shutdown",
+    "unhandled_rejection_policy": "log_and_shutdown",
+    "process_restart": {
+      "enabled": false,
+      "max_restarts": 3,
+      "restart_window_ms": 300000,
+      "restart_delay_ms": 5000
+    }
+  },
+  "paths": {
+    "root": ".medorbits-local-agent",
+    "config": ".medorbits-local-agent/config",
+    "logs": ".medorbits-local-agent/logs",
+    "reports": ".medorbits-local-agent/reports",
+    "cache": ".medorbits-local-agent/cache",
+    "state": ".medorbits-local-agent/state",
+    "backups": ".medorbits-local-agent/backups",
+    "temp": ".medorbits-local-agent/temp"
+  },
+  "logging": {
+    "enabled": true,
+    "format": "jsonl",
+    "encoding": "utf-8",
+    "timestamp_timezone": "UTC",
+    "minimum_level": "INFO",
+    "console": {
+      "enabled": true,
+      "minimum_level": "INFO",
+      "colorize": false
+    },
+    "files": {
+      "startup": {
+        "enabled": true,
+        "filename": "start.log.jsonl",
+        "level": "INFO"
+      },
+      "errors": {
+        "enabled": true,
+        "filename": "error.log.jsonl",
+        "level": "ERROR"
+      },
+      "activity": {
+        "enabled": true,
+        "filename": "activity.log.jsonl",
+        "level": "INFO"
+      },
+      "audit": {
+        "enabled": true,
+        "filename": "audit.log.jsonl",
+        "level": "INFO"
+      }
+    },
+    "rotation": {
+      "enabled": true,
+      "max_file_size_bytes": 10485760,
+      "max_files": 10,
+      "compress_rotated_files": true
+    },
+    "retention": {
+      "startup_days": 14,
+      "error_days": 30,
+      "activity_days": 14,
+      "audit_days": 90
+    },
+    "redaction": {
+      "enabled": true,
+      "redact_keys": [
+        "password",
+        "passwd",
+        "secret",
+        "api_key",
+        "apikey",
+        "access_token",
+        "refresh_token",
+        "authorization",
+        "cookie",
+        "private_key",
+        "client_secret"
+      ],
+      "redact_patterns": [
+        "Bearer tokens",
+        "private key material",
+        "credential strings"
+      ],
+      "replacement": "[REDACTED]"
+    }
+  },
+  "reports": {
+    "enabled": true,
+    "format": "json",
+    "encoding": "utf-8",
+    "output_directory": ".medorbits-local-agent/reports",
+    "atomic_write": true,
+    "validate_before_write": true,
+    "generate_on_startup": true,
+    "generate_on_shutdown": true,
+    "report_types": {
+      "startup": true,
+      "activity": true,
+      "audit": true,
+      "diagnostics": true,
+      "errors": true,
+      "health": true
+    },
+    "history": {
+      "enabled": true,
+      "directory": ".medorbits-local-agent/reports/history",
+      "max_versions_per_report": 30
+    },
+    "redaction": {
+      "enabled": true,
+      "include_stack_traces": false,
+      "include_sensitive_metadata": false
+    }
+  },
+  "security": {
+    "enabled": true,
+    "strict_permissions": true,
+    "validate_configuration": true,
+    "reject_unknown_configuration": true,
+    "secret_management": {
+      "source": "environment",
+      "allow_plaintext_secrets": false,
+      "allow_secrets_in_logs": false,
+      "allow_secrets_in_reports": false
+    },
+    "filesystem": {
+      "restrict_to_agent_root": true,
+      "reject_path_traversal": true,
+      "reject_symbolic_link_escape": true,
+      "restrict_sensitive_file_access": true
+    },
+    "network": {
+      "allow_insecure_http": false,
+      "verify_tls_certificates": true,
+      "allow_private_network_access": false,
+      "allow_arbitrary_outbound_hosts": false
+    },
+    "audit": {
+      "enabled": true,
+      "log_authentication": true,
+      "log_authorization": true,
+      "log_configuration_changes": true,
+      "log_file_access": true,
+      "require_event_timestamp": true
+    }
+  },
+  "health": {
+    "enabled": true,
+    "check_interval_ms": 60000,
+    "startup_check": true,
+    "shutdown_check": false,
+    "checks": {
+      "runtime": true,
+      "memory": true,
+      "cpu": true,
+      "filesystem": true,
+      "logging": true,
+      "configuration": true,
+      "dependencies": true,
+      "network": true,
+      "services": true
+    },
+    "thresholds": {
+      "memory_warning_percent": 80,
+      "memory_critical_percent": 95,
+      "disk_warning_percent": 80,
+      "disk_critical_percent": 95,
+      "cpu_warning_percent": 80,
+      "cpu_critical_percent": 95,
+      "event_loop_warning_ms": 100,
+      "event_loop_critical_ms": 500
+    }
+  },
+  "diagnostics": {
+    "enabled": true,
+    "collect_runtime_information": true,
+    "collect_system_information": true,
+    "collect_dependency_information": true,
+    "collect_filesystem_information": true,
+    "collect_network_information": true,
+    "collect_process_metrics": true,
+    "include_environment_values": false,
+    "include_secret_values": false,
+    "report_filename": "diagnostics-report.json"
+  },
+  "activity": {
+    "enabled": true,
+    "track_agent_lifecycle": true,
+    "track_task_execution": true,
+    "track_file_operations": true,
+    "track_service_operations": true,
+    "track_execution_duration": true,
+    "include_request_bodies": false,
+    "include_response_bodies": false
+  },
+  "error_handling": {
+    "enabled": true,
+    "capture_stack_traces": true,
+    "redact_error_messages": true,
+    "track_retry_attempts": true,
+    "max_retry_attempts": 3,
+    "initial_retry_delay_ms": 1000,
+    "maximum_retry_delay_ms": 10000,
+    "retry_backoff_multiplier": 2,
+    "retry_only_transient_errors": true,
+    "report_filename": "error-report.json"
+  },
+  "tasks": {
+    "enabled": true,
+    "max_concurrent_tasks": 3,
+    "default_timeout_ms": 300000,
+    "allow_background_tasks": false,
+    "persist_task_state": true,
+    "stop_on_shutdown": true
+  },
+  "cache": {
+    "enabled": true,
+    "directory": ".medorbits-local-agent/cache",
+    "max_size_bytes": 104857600,
+    "default_ttl_seconds": 3600,
+    "cleanup_interval_ms": 3600000
+  },
+  "state": {
+    "enabled": true,
+    "directory": ".medorbits-local-agent/state",
+    "persist_session": true,
+    "atomic_write": true,
+    "backup_before_update": true
+  },
+  "backup": {
+    "enabled": false,
+    "directory": ".medorbits-local-agent/backups",
+    "schedule": null,
+    "max_backup_versions": 5,
+    "compress": true,
+    "include_logs": false,
+    "include_reports": false,
+    "include_cache": false,
+    "include_secrets": false
+  },
+  "network": {
+    "enabled": false,
+    "connect_timeout_ms": 10000,
+    "request_timeout_ms": 30000,
+    "max_retries": 2,
+    "verify_tls": true,
+    "allowed_hosts": [],
+    "proxy": {
+      "enabled": false,
+      "url_env": "HTTPS_PROXY"
+    }
+  },
+  "integrations": {
+    "github": {
+      "enabled": false,
+      "authentication": {
+        "method": "environment",
+        "token_env": "GITHUB_TOKEN"
+      },
+      "allow_repository_writes": false,
+      "allow_direct_push_to_main": false,
+      "require_explicit_authorization": true
+    },
+    "medorbits_api": {
+      "enabled": false,
+      "base_url_env": "MEDORBITS_API_BASE_URL",
+      "api_key_env": "MEDORBITS_API_KEY",
+      "require_tls": true
+    }
+  },
+  "automation": {
+    "enabled": false,
+    "require_explicit_authorization": true,
+    "allow_file_creation": false,
+    "allow_file_modification": false,
+    "allow_file_deletion": false,
+    "allow_git_commit": false,
+    "allow_git_push": false,
+    "allow_deployment": false
+  },
+  "shutdown": {
+    "enabled": true,
+    "flush_logs": true,
+    "flush_reports": true,
+    "persist_state": true,
+    "close_connections": true,
+    "wait_for_active_tasks": true,
+    "timeout_ms": 30000
+  },
+  "observability": {
+    "metrics": {
+      "enabled": true,
+      "exporter": "none",
+      "interval_ms": 60000
+    },
+    "tracing": {
+      "enabled": false,
+      "sampling_rate": 0.1
+    },
+    "alerts": {
+      "enabled": false,
+      "destination": null
+    }
+  },
+  "feature_flags": {
+    "experimental_features": false,
+    "remote_control": false,
+    "self_update": false,
+    "automatic_deployment": false
+  },
+  "metadata": {
+    "owner": "MedOrbits Global",
+    "maintained_by": "MedOrbits Engineering",
+    "classification": "internal",
+    "last_reviewed": "2026-12-15"
+  }
+}

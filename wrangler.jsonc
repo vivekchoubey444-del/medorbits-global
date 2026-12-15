@@ -1,253 +1,198 @@
-/**
- * ============================================================================
- * MEDORBITS GLOBAL
- * File: /worker-configuration.d.ts
- * Version: 3.0.8
- * Configuration Source: /wrangler.jsonc
- * Platform: Cloudflare Workers
- * Module System: ESM
- *
- * PURPOSE
- *   Centralized, type-safe Cloudflare Worker environment declarations.
- *
- * ENVIRONMENTS
- *   - development
- *   - staging
- *   - production
- *
- * BINDINGS
- *   - Static Assets
- *   - Application Variables
- *
- * SECURITY
- *   - No hardcoded secrets
- *   - No database credentials
- *   - No payment credentials
- *   - No private signing keys
- *
- * REGENERATION
- *   npx wrangler types worker-configuration.d.ts
- *
- * IMPORTANT
- *   Keep this declaration synchronized with wrangler.jsonc.
- *   Wrangler-generated declarations take precedence over this maintained file.
- * ============================================================================
- */
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
 
-/// <reference types="@cloudflare/workers-types" />
+  // ==========================================================================
+  // MEDORBITS GLOBAL | CLOUDFLARE WORKER CONFIGURATION
+  // File: /wrangler.jsonc
+  // Version: 3.1.0
+  // Platform: Cloudflare Workers
+  // Module System: ESM
+  // ==========================================================================
 
-/**
- * ============================================================================
- * 01. APPLICATION ENVIRONMENT TYPES
- * ============================================================================
- */
+  "name": "medorbits",
+  "main": "cloudflare/worker.js",
 
-type MedOrbitsAppEnvironment =
-  | "development"
-  | "staging"
-  | "production";
+  "compatibility_date": "2026-12-15",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
 
-type MedOrbitsLogLevel =
-  | "debug"
-  | "info"
-  | "warn"
-  | "error";
+  // --------------------------------------------------------------------------
+  // 01. DEPLOYMENT SETTINGS
+  // --------------------------------------------------------------------------
 
-type MedOrbitsBooleanString =
-  | "true"
-  | "false";
+  "workers_dev": false,
+  "preview_urls": false,
+  "keep_vars": false,
+  "upload_source_maps": true,
 
-type MedOrbitsModuleSystem =
-  | "esm";
+  // --------------------------------------------------------------------------
+  // 02. BUILD CONFIGURATION
+  // --------------------------------------------------------------------------
 
-type MedOrbitsPlatform =
-  | "cloudflare-workers";
+  "build": {
+    "watch_dir": [
+      "cloudflare",
+      "public"
+    ]
+  },
 
-/**
- * ============================================================================
- * 02. APPLICATION ENVIRONMENT BINDINGS
- * ============================================================================
- *
- * All Wrangler vars are represented as strings at runtime.
- * Boolean-like settings therefore use "true" | "false".
- */
+  // --------------------------------------------------------------------------
+  // 03. STATIC ASSETS
+  // --------------------------------------------------------------------------
 
-interface MedOrbitsApplicationBindings {
-  /**
-   * Application identity.
-   *
-   * Wrangler:
-   *   vars.APP_NAME
-   */
-  APP_NAME: string;
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash",
+    "run_worker_first": [
+      "/api/*",
+      "/auth/*",
+      "/webhooks/*"
+    ]
+  },
 
-  /**
-   * Application release version.
-   *
-   * Wrangler:
-   *   vars.APP_VERSION
-   */
-  APP_VERSION: string;
+  // --------------------------------------------------------------------------
+  // 04. PRODUCTION ROUTES
+  // --------------------------------------------------------------------------
 
-  /**
-   * Runtime environment.
-   *
-   * Wrangler:
-   *   vars.APP_ENV
-   */
-  APP_ENV: MedOrbitsAppEnvironment;
+  "routes": [
+    {
+      "pattern": "medorbits.in/*",
+      "zone_name": "medorbits.in"
+    },
+    {
+      "pattern": "www.medorbits.in/*",
+      "zone_name": "medorbits.in"
+    }
+  ],
 
-  /**
-   * Hosting platform.
-   *
-   * Wrangler:
-   *   vars.APP_PLATFORM
-   */
-  APP_PLATFORM: MedOrbitsPlatform;
+  // --------------------------------------------------------------------------
+  // 05. APPLICATION VARIABLES
+  // --------------------------------------------------------------------------
+  // Wrangler vars are public configuration values, not secrets.
+  // Keep sensitive credentials in Cloudflare Worker secrets.
 
-  /**
-   * Application module system.
-   *
-   * Wrangler:
-   *   vars.APP_MODULE_SYSTEM
-   */
-  APP_MODULE_SYSTEM: MedOrbitsModuleSystem;
+  "vars": {
+    "APP_NAME": "MedOrbits Global",
+    "APP_VERSION": "3.0.8",
+    "APP_ENV": "production",
+    "APP_PLATFORM": "cloudflare-workers",
+    "APP_MODULE_SYSTEM": "esm",
+    "APP_LOG_LEVEL": "info",
+    "APP_TIMEZONE": "Asia/Kolkata",
+    "APP_PUBLIC_URL": "https://medorbits.in",
+    "APP_API_PREFIX": "/api",
+    "APP_MAINTENANCE_MODE": "false",
+    "APP_REGISTRATION_ENABLED": "true",
+    "APP_PWA_ENABLED": "true"
+  },
 
-  /**
-   * Application logging level.
-   *
-   * Wrangler:
-   *   vars.APP_LOG_LEVEL
-   */
-  APP_LOG_LEVEL: MedOrbitsLogLevel;
+  // --------------------------------------------------------------------------
+  // 06. OBSERVABILITY
+  // --------------------------------------------------------------------------
 
-  /**
-   * Application timezone.
-   *
-   * Wrangler:
-   *   vars.APP_TIMEZONE
-   */
-  APP_TIMEZONE: string;
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    }
+  },
 
-  /**
-   * Public application URL.
-   *
-   * Wrangler:
-   *   vars.APP_PUBLIC_URL
-   */
-  APP_PUBLIC_URL: string;
+  "logpush": false,
 
-  /**
-   * API route prefix.
-   *
-   * Wrangler:
-   *   vars.APP_API_PREFIX
-   */
-  APP_API_PREFIX: string;
+  // --------------------------------------------------------------------------
+  // 07. DEVELOPMENT ENVIRONMENT
+  // --------------------------------------------------------------------------
 
-  /**
-   * Application maintenance mode.
-   *
-   * Wrangler:
-   *   vars.APP_MAINTENANCE_MODE
-   */
-  APP_MAINTENANCE_MODE: MedOrbitsBooleanString;
+  "env": {
+    "development": {
+      "name": "medorbits-development",
+      "workers_dev": true,
+      "preview_urls": true,
 
-  /**
-   * User registration availability.
-   *
-   * Wrangler:
-   *   vars.APP_REGISTRATION_ENABLED
-   */
-  APP_REGISTRATION_ENABLED: MedOrbitsBooleanString;
+      "vars": {
+        "APP_NAME": "MedOrbits Global",
+        "APP_VERSION": "3.0.8",
+        "APP_ENV": "development",
+        "APP_PLATFORM": "cloudflare-workers",
+        "APP_MODULE_SYSTEM": "esm",
+        "APP_LOG_LEVEL": "debug",
+        "APP_TIMEZONE": "Asia/Kolkata",
+        "APP_PUBLIC_URL": "http://localhost:5173",
+        "APP_API_PREFIX": "/api",
+        "APP_MAINTENANCE_MODE": "false",
+        "APP_REGISTRATION_ENABLED": "true",
+        "APP_PWA_ENABLED": "true"
+      }
+    },
 
-  /**
-   * Progressive Web App availability.
-   *
-   * Wrangler:
-   *   vars.APP_PWA_ENABLED
-   */
-  APP_PWA_ENABLED: MedOrbitsBooleanString;
+    // ------------------------------------------------------------------------
+    // 08. STAGING ENVIRONMENT
+    // ------------------------------------------------------------------------
+
+    "staging": {
+      "name": "medorbits-staging",
+      "workers_dev": true,
+      "preview_urls": true,
+
+      "vars": {
+        "APP_NAME": "MedOrbits Global",
+        "APP_VERSION": "3.0.8",
+        "APP_ENV": "staging",
+        "APP_PLATFORM": "cloudflare-workers",
+        "APP_MODULE_SYSTEM": "esm",
+        "APP_LOG_LEVEL": "info",
+        "APP_TIMEZONE": "Asia/Kolkata",
+        "APP_PUBLIC_URL": "https://staging.medorbits.in",
+        "APP_API_PREFIX": "/api",
+        "APP_MAINTENANCE_MODE": "false",
+        "APP_REGISTRATION_ENABLED": "true",
+        "APP_PWA_ENABLED": "true"
+      }
+    },
+
+    // ------------------------------------------------------------------------
+    // 09. PRODUCTION ENVIRONMENT
+    // ------------------------------------------------------------------------
+
+    "production": {
+      "name": "medorbits-production",
+      "workers_dev": false,
+      "preview_urls": false,
+
+      "routes": [
+        {
+          "pattern": "medorbits.in/*",
+          "zone_name": "medorbits.in"
+        },
+        {
+          "pattern": "www.medorbits.in/*",
+          "zone_name": "medorbits.in"
+        }
+      ],
+
+      "vars": {
+        "APP_NAME": "MedOrbits Global",
+        "APP_VERSION": "3.0.8",
+        "APP_ENV": "production",
+        "APP_PLATFORM": "cloudflare-workers",
+        "APP_MODULE_SYSTEM": "esm",
+        "APP_LOG_LEVEL": "warn",
+        "APP_TIMEZONE": "Asia/Kolkata",
+        "APP_PUBLIC_URL": "https://medorbits.in",
+        "APP_API_PREFIX": "/api",
+        "APP_MAINTENANCE_MODE": "false",
+        "APP_REGISTRATION_ENABLED": "true",
+        "APP_PWA_ENABLED": "true"
+      }
+    }
+  }
 }
-
-/**
- * ============================================================================
- * 03. CLOUDFLARE RESOURCE BINDINGS
- * ============================================================================
- */
-
-interface MedOrbitsCloudflareBindings {
-  /**
-   * Cloudflare Static Assets binding.
-   *
-   * Wrangler:
-   *   assets.binding = "ASSETS"
-   */
-  ASSETS: Fetcher;
-}
-
-/**
- * ============================================================================
- * 04. COMPLETE WORKER ENVIRONMENT
- * ============================================================================
- */
-
-interface MedOrbitsWorkerEnv
-  extends MedOrbitsApplicationBindings,
-    MedOrbitsCloudflareBindings {}
-
-/**
- * ============================================================================
- * 05. GLOBAL ENVIRONMENT DECLARATION
- * ============================================================================
- *
- * Supports:
- *
- *   export default {
- *     fetch(request: Request, env: Env, ctx: ExecutionContext) {
- *       return env.ASSETS.fetch(request);
- *     }
- *   };
- */
-
-declare global {
-  interface Env extends MedOrbitsWorkerEnv {}
-}
-
-/**
- * ============================================================================
- * 06. CLOUDFLARE NAMESPACE COMPATIBILITY
- * ============================================================================
- *
- * Supports code referencing Cloudflare.Env.
- */
-
-declare namespace Cloudflare {
-  interface Env extends MedOrbitsWorkerEnv {}
-}
-
-/**
- * ============================================================================
- * 07. WORKER HANDLER TYPE
- * ============================================================================
- *
- * Reusable type for the MedOrbits Worker fetch handler.
- */
-
-type MedOrbitsWorkerHandler = (
-  request: Request,
-  env: Env,
-  context: ExecutionContext
-) => Response | Promise<Response>;
-
-/**
- * ============================================================================
- * 08. WORKER MODULE EXPORTS
- * ============================================================================
- *
- * This declaration file contributes global types and does not export
- * runtime JavaScript.
- * ============================================================================
- */
-
-export {};

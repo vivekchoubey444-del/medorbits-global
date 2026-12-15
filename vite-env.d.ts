@@ -1,141 +1,92 @@
+
 /**
  * ============================================================================
  * MEDORBITS GLOBAL
  * File: /vite-env.d.ts
- * Version: 3.2.2
- * Module: TypeScript Declaration
+ * Version: 3.3.0
+ * Module: TypeScript Ambient Declarations
  *
  * PURPOSE
- *   Define strongly typed Vite client environment variables.
+ *   Provide strongly typed Vite client environment variables and build constants.
  *
  * RUNTIME
- *   Browser
+ *   Browser | Vite
  *
  * CONFIGURATION
  *   vite.config.ts
  *   tsconfig.app.json
  *
  * SECURITY
- *   Only VITE_-prefixed variables are exposed to browser code.
- *   Never declare private credentials or server-side secrets here.
+ *   Only public VITE_-prefixed variables belong here.
+ *   Never expose private credentials, API secrets, or server-side variables.
  * ============================================================================
  */
 
 /// <reference types="vite/client" />
 
-/**
- * ============================================================================
+/* ============================================================================
  * 01. VITE ENVIRONMENT VARIABLES
- * ============================================================================
- */
+ * ========================================================================== */
 
 interface ImportMetaEnv {
-  /**
-   * Current Vite execution mode.
-   */
+  /** Vite execution mode and runtime flags. */
   readonly MODE: string;
-
-  /**
-   * Development mode indicator.
-   */
   readonly DEV: boolean;
-
-  /**
-   * Production mode indicator.
-   */
   readonly PROD: boolean;
-
-  /**
-   * Server-side rendering indicator.
-   */
   readonly SSR: boolean;
 
-  /**
-   * MedOrbits application version.
-   */
-  readonly VITE_APP_VERSION?: string;
-
-  /**
-   * Public API base URL.
-   *
-   * Example:
-   *   https://api.medorbits.in
-   */
-  readonly VITE_API_BASE_URL?: string;
-
-  /**
-   * Public application URL.
-   */
-  readonly VITE_APP_URL?: string;
-
-  /**
-   * Public application name.
-   */
+  /** Application metadata. */
   readonly VITE_APP_NAME?: string;
-
-  /**
-   * Public application environment.
-   */
+  readonly VITE_APP_VERSION?: string;
+  readonly VITE_APP_URL?: string;
   readonly VITE_APP_ENV?: "development" | "staging" | "production";
 
-  /**
-   * Public logging configuration.
-   */
+  /** Public API configuration. */
+  readonly VITE_API_BASE_URL?: string;
+
+  /** Client-side logging configuration. */
   readonly VITE_LOG_LEVEL?: "debug" | "info" | "warn" | "error";
 
-  /**
-   * Public feature availability flags.
-   *
-   * Environment values are strings.
-   */
+  /** Public feature flags: environment values remain strings. */
   readonly VITE_PWA_ENABLED?: "true" | "false";
-
   readonly VITE_ANALYTICS_ENABLED?: "true" | "false";
-
   readonly VITE_MAINTENANCE_MODE?: "true" | "false";
-
   readonly VITE_REGISTRATION_ENABLED?: "true" | "false";
 
-  /**
-   * Optional public analytics identifier.
-   *
-   * Never use this field for a private analytics API secret.
-   */
+  /** Public analytics identifier only; never a private API secret. */
   readonly VITE_ANALYTICS_ID?: string;
 }
 
-/**
- * ============================================================================
+/* ============================================================================
  * 02. IMPORT META DECLARATION
- * ============================================================================
- */
-
-interface ImportMeta {
-  readonly env: ImportMetaEnv;
-}
+ * ========================================================================== */
 
 /**
- * ============================================================================
- * 03. OPTIONAL GLOBAL BUILD CONSTANTS
- * ============================================================================
- *
- * These declarations correspond to the constants defined in vite.config.ts.
+ * ImportMeta and ImportMeta.env are supplied by vite/client.
+ * ImportMetaEnv above augments the existing Vite environment interface.
  */
 
+/* ============================================================================
+ * 03. GLOBAL BUILD CONSTANTS
+ * ========================================================================== */
+
+/** Application name injected by vite.config.ts. */
 declare const __MEDORBITS_APP_NAME__: string;
 
+/** Application version injected by vite.config.ts. */
 declare const __MEDORBITS_VERSION__: string;
 
+/** Build mode injected by vite.config.ts. */
 declare const __MEDORBITS_BUILD_MODE__: string;
 
-/**
- * ============================================================================
+/* ============================================================================
  * 04. MODULE EXPORT
- * ============================================================================
+ * ========================================================================== */
+
+/**
+ * Global ambient declaration file.
+ * Intentionally has no imports or exports.
  *
- * Intentionally omitted.
- *
- * This is a global ambient declaration file.
- * Do not add export {} unless the declarations are moved inside declare global.
- * ============================================================================
+ * Keep this file in the TypeScript project's included declaration paths.
+ * Define the corresponding build constants in vite.config.ts.
  */

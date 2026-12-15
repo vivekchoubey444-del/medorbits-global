@@ -1,22 +1,63 @@
-  # ============================================================
-# MEDORBITS | RUFF CONFIGURATION
+# ============================================================================
+# MEDORBITS GLOBAL | ADVANCED RUFF CONFIGURATION
 # File: /ruff.toml
-# Version: 4.2.1
+# Version: 4.3.0
 # Python: >= 3.12
-# ============================================================
+#
+# PURPOSE
+#   Centralized Python linting, import sorting, code quality, security,
+#   modernization, and formatting policy for the MedOrbits repository.
+#
+# SCOPE
+#   - Application source
+#   - GitHub automation scripts
+#   - Repository scripts and tools
+#   - Automated tests
+#
+# POLICY
+#   - Consistent Python 3.12+ syntax
+#   - Explicit and maintainable imports
+#   - Security-oriented static analysis
+#   - Minimal rule suppression
+#   - Deterministic formatting
+# ============================================================================
+
+# ============================================================================
+# 01. RUNTIME AND SOURCE CONFIGURATION
+# ============================================================================
 
 target-version = "py312"
-src = ["src/python", ".github/scripts", "scripts", "tools", "tests"]
 
-include = ["*.py", "*.pyi"]
+src = [
+    "src/python",
+    ".github/scripts",
+    "scripts",
+    "tools",
+    "tests",
+]
+
+include = [
+    "*.py",
+    "*.pyi",
+]
+
 respect-gitignore = true
 force-exclude = true
 
+# ============================================================================
+# 02. GLOBAL FORMATTING AND OUTPUT
+# ============================================================================
+
 line-length = 100
 indent-width = 4
+
 output-format = "concise"
 show-fixes = true
 show-source = true
+
+# ============================================================================
+# 03. EXCLUDED DIRECTORIES
+# ============================================================================
 
 extend-exclude = [
     "**/.git/**",
@@ -42,44 +83,215 @@ extend-exclude = [
     "**/migrations/versions/**",
     "**/test-results/**",
     "**/playwright-report/**",
+    "**/.next/**",
+    "**/.turbo/**",
+    "**/.cache/**",
+    "**/artifacts/**",
+    "**/tmp/**",
+    "**/temp/**",
 ]
+
+# ============================================================================
+# 04. LINT RULES
+# ============================================================================
 
 [lint]
+
 select = [
-    "E", "F", "W", "I", "UP", "B", "A", "C4",
-    "DTZ", "EM", "EXE", "ISC", "ICN", "G", "PIE",
-    "PT", "RET", "SIM", "T20", "ARG", "PTH", "ERA",
-    "PGH", "RUF", "S", "PERF", "FURB", "LOG",
+    # Pycodestyle: errors and warnings
+    "E",
+    "W",
+
+    # Pyflakes
+    "F",
+
+    # Import sorting
+    "I",
+
+    # Python modernization
+    "UP",
+
+    # Bugbear
+    "B",
+
+    # Built-in shadowing
+    "A",
+
+    # Comprehension optimization
+    "C4",
+
+    # Datetime timezone awareness
+    "DTZ",
+
+    # Error message conventions
+    "EM",
+
+    # Executable permissions
+    "EXE",
+
+    # Implicit string concatenation
+    "ISC",
+
+    # Import conventions
+    "ICN",
+
+    # Logging format
+    "G",
+    "LOG",
+
+    # Pycodestyle improvements
+    "PIE",
+
+    # Pytest conventions
+    "PT",
+
+    # Return statement consistency
+    "RET",
+
+    # Code simplification
+    "SIM",
+
+    # Print statement detection
+    "T20",
+
+    # Unused function arguments
+    "ARG",
+
+    # Pathlib modernization
+    "PTH",
+
+    # Unnecessary exception aliases
+    "ERA",
+
+    # Pyflakes-related improvements
+    "PGH",
+
+    # Ruff-specific rules
+    "RUF",
+
+    # Security checks
+    "S",
+
+    # Performance checks
+    "PERF",
+
+    # Refurb modernization
+    "FURB",
+
+    # Async correctness
+    "ASYNC",
+
+    # Naming conventions
+    "N",
+
+    # Type annotation quality
+    "ANN",
+
+    # Complexity checks
+    "C90",
+
+    # Pylint convention checks
+    "PLC",
+
+    # Pylint error checks
+    "PLE",
+
+    # Pylint refactor checks
+    "PLR",
+
+    # Pylint warning checks
+    "PLW",
 ]
-ignore = ["E501"]
+
+# E501 is delegated to the formatter and review process.
+ignore = [
+    "E501",
+]
+
 preview = false
 
-[lint.per-file-ignores]
-"tests/**/*.py" = ["ARG", "S101"]
-"**/test_*.py" = ["ARG", "S101"]
-"**/*_test.py" = ["ARG", "S101"]
-"**/*.test.py" = ["ARG", "S101"]
-"**/*.spec.py" = ["ARG", "S101"]
+# ============================================================================
+# 05. PER-FILE LINT EXCEPTIONS
+# ============================================================================
 
-".github/scripts/**/*.py" = ["T201"]
-"scripts/**/*.py" = ["T201"]
-"tools/**/*.py" = ["T201"]
+[lint.per-file-ignores]
+
+# Test files: assertions and fixture parameters are intentional.
+"tests/**/*.py" = [
+    "ARG",
+    "S101",
+]
+
+"**/test_*.py" = [
+    "ARG",
+    "S101",
+]
+
+"**/*_test.py" = [
+    "ARG",
+    "S101",
+]
+
+"**/*.test.py" = [
+    "ARG",
+    "S101",
+]
+
+"**/*.spec.py" = [
+    "ARG",
+    "S101",
+]
+
+# Repository automation may intentionally print command output.
+".github/scripts/**/*.py" = [
+    "T201",
+]
+
+"scripts/**/*.py" = [
+    "T201",
+]
+
+"tools/**/*.py" = [
+    "T201",
+]
+
+# Package initialization files may intentionally re-export symbols.
+"**/__init__.py" = [
+    "F401",
+]
+
+# ============================================================================
+# 06. IMPORT SORTING
+# ============================================================================
 
 [lint.isort]
-known-first-party = ["medorbits", "scripts", "tools"]
+
+known-first-party = [
+    "medorbits",
+    "scripts",
+    "tools",
+]
+
 force-single-line = false
 combine-as-imports = true
 force-sort-within-sections = true
 split-on-trailing-comma = true
 
+# ============================================================================
+# 07. CODE FORMATTER
+# ============================================================================
+
 [format]
+
 quote-style = "double"
 indent-style = "space"
 line-ending = "lf"
+
 skip-magic-trailing-comma = false
+
 docstring-code-format = true
 docstring-code-line-length = 88
 
-# ============================================================
-# END OF MEDORBITS RUFF CONFIGURATION
-# ============================================================
+# ============================================================================
+# 08. END OF MEDORBITS RUFF CONFIGURATION
+# ============================================================================

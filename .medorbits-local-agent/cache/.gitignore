@@ -1,0 +1,157 @@
+# =============================================================================
+# MedOrbits Local Agent — Cache Exclusions
+# File: .medorbits-local-agent/cache/.gitignore
+# Policy: Cache data is disposable, regenerable, and excluded from version control.
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Runtime cache entries and indexes
+# -----------------------------------------------------------------------------
+*
+!.gitignore
+!README.md
+!cache.config.json
+!index/
+!application/
+!api/
+!dependencies/
+!temporary/
+!locks/
+!quarantine/
+
+# Keep directory placeholders only; never track generated contents.
+index/*
+!index/.gitkeep
+
+application/*
+!application/.gitkeep
+
+api/*
+!api/.gitkeep
+
+dependencies/*
+!dependencies/.gitkeep
+
+temporary/*
+!temporary/.gitkeep
+
+locks/*
+!locks/.gitkeep
+
+quarantine/*
+!quarantine/.gitkeep
+
+# -----------------------------------------------------------------------------
+# Cache payloads, serialized values, and indexes
+# -----------------------------------------------------------------------------
+*.cache
+*.cache.*
+*.cache.json
+*.cache.jsonl
+*.cache.gz
+*.cache.br
+*.cache.zst
+*.data
+*.blob
+*.bin
+*.pack
+*.idx
+*.index
+*.manifest
+*.snapshot
+*.dump
+*.tmp
+*.temp
+*.partial
+*.part
+*.old
+*.bak
+*.backup
+*.corrupt
+
+# -----------------------------------------------------------------------------
+# Temporary files and atomic-write staging files
+# -----------------------------------------------------------------------------
+.tmp/
+.tmp-*/
+temp/
+tmp/
+staging/
+staging-*/
+*.tmp-*
+*.part-*
+*.pending
+*.swp
+*.swo
+*.lock.tmp
+
+# -----------------------------------------------------------------------------
+# Lock files and process coordination state
+# -----------------------------------------------------------------------------
+*.lock
+*.lck
+*.pid
+*.sock
+locks/**
+
+# -----------------------------------------------------------------------------
+# Integrity metadata and generated diagnostics
+# -----------------------------------------------------------------------------
+*.sha256
+*.sha512
+*.checksum
+*.checksums
+*.integrity.json
+*.cache-report.json
+*.cache-metrics.json
+*.cache-debug.log
+*.cache-trace.log
+
+# -----------------------------------------------------------------------------
+# Compression and encrypted cache artifacts
+# -----------------------------------------------------------------------------
+*.gz
+*.br
+*.zst
+*.enc
+*.encrypted
+
+# -----------------------------------------------------------------------------
+# Secrets and local environment material — never commit
+# -----------------------------------------------------------------------------
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.secret
+*.secrets
+credentials.*
+secrets.*
+
+# -----------------------------------------------------------------------------
+# Operating system and editor artifacts
+# -----------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+
+# -----------------------------------------------------------------------------
+# Explicitly preserve only intentional documentation/configuration files
+# -----------------------------------------------------------------------------
+!README.md
+!cache.config.json
+!index/.gitkeep
+!application/.gitkeep
+!api/.gitkeep
+!dependencies/.gitkeep
+!temporary/.gitkeep
+!locks/.gitkeep
+!quarantine/.gitkeep

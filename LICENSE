@@ -1,96 +1,195 @@
-BSD 3-CLAUSE LICENSE
+===============================================================================
+                         MEDORBITS GLOBAL
+                    PROPRIETARY SOFTWARE LICENSE
+===============================================================================
 
-Copyright (c) 2026, MedOrbits
+Copyright (c) 2026 [LEGAL COPYRIGHT HOLDER].
 All rights reserved.
 
+Project: MedOrbits Global
+License: Proprietary -- All Rights Reserved
+License Version: 1.0
+Effective Date: 15 December 2026
 
-REDISTRIBUTION AND USE
+IMPORTANT NOTICE
+----------------
 
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions
-are met:
+This repository and its contents are proprietary. No permission is granted to
+use, copy, modify, merge, publish, distribute, sublicense, sell, or create
+derivative works from the Software except as expressly permitted in a separate
+written agreement signed by the copyright holder.
 
-1. Redistributions of source code must retain the above copyright
-   notice, this list of conditions, and the following disclaimer.
+1. DEFINITIONS
+--------------
 
-2. Redistributions in binary form must reproduce the above copyright
-   notice, this list of conditions, and the following disclaimer in
-   the documentation and/or other materials provided with the
-   distribution.
+"Software" means this repository and all source code, object code, scripts,
+workflows, configuration files, documentation, designs, interfaces, assets,
+data structures, and other materials distributed with or as part of the
+MedOrbits Global project.
 
-3. Neither the name of MedOrbits nor the names of its contributors
-   may be used to endorse or promote products derived from this
-   software without specific prior written permission.
+"Copyright Holder" means the person or legal entity identified in the copyright
+notice above, or its lawful successor or assignee.
 
+"Authorized User" means a person who has received express written permission
+from the Copyright Holder to access or use the Software, subject to the terms
+of that permission.
 
-DISCLAIMER OF WARRANTY AND LIABILITY
+2. OWNERSHIP
+------------
 
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
-"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
-LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
-FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+The Software is licensed, not sold.
 
-IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
-FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
-CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT
-OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
-OR BUSINESS INTERRUPTION), HOWEVER CAUSED AND ON ANY THEORY OF
-LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-(INCLUDING NEGLIGENCE OR OTHERWISE), ARISING IN ANY WAY OUT OF
-THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
-SUCH DAMAGE.
+All rights, title, and interest in and to the Software, including all
+intellectual property rights, remain with the Copyright Holder and its
+licensors. No ownership interest is transferred to any recipient by access to,
+receipt of, or use of the Software.
 
+Any rights not expressly granted in writing are reserved.
 
-THIRD-PARTY COMPONENTS AND MATERIALS
+3. RESTRICTIONS
+---------------
 
-This license applies only to materials owned by MedOrbits or
-otherwise legally authorized for distribution by MedOrbits under
-these terms.
+Unless the Copyright Holder has given prior written authorization, you may not:
 
-Third-party software, libraries, frameworks, fonts, images, icons,
-datasets, documentation, and other externally sourced materials
-remain subject to their respective copyright notices, licenses,
-permissions, and terms of use.
+  a. Copy, reproduce, publish, distribute, or publicly display the Software;
 
-All applicable third-party license texts, copyright notices,
-attribution requirements, and legally required notices must be
-preserved and included in distributions.
+  b. Modify, adapt, translate, or create derivative works based on the Software;
 
-Nothing in this license grants ownership of, or additional rights
-to, third-party materials beyond the permissions granted under
-their respective licenses.
+  c. Sell, rent, lease, sublicense, assign, or commercially exploit the Software;
 
+  d. Make the Software available to any third party, including through a
+     hosted service, public repository, mirror, or download location;
 
-LICENSE SCOPE
+  e. Reverse engineer, decompile, or disassemble the Software, except to the
+     limited extent that applicable law expressly prohibits this restriction;
 
-The permissions granted by this license apply only to project
-materials that MedOrbits owns or is legally authorized to distribute
-under the BSD 3-Clause License.
+  f. Remove, obscure, or alter copyright notices, proprietary notices, or
+     attribution statements;
 
-The inclusion of third-party materials in this repository does
-not automatically make those materials subject to this license.
+  g. Use the Software to develop or support a competing product or service
+     through unauthorized access to or use of the Software; or
 
-Where a separate license, copyright notice, agreement, or other
-applicable legal instrument governs a component, that instrument
-continues to govern the relevant material.
+  h. Circumvent technical access controls or use the Software in a manner
+     that violates applicable law.
 
-No provision of this license shall be interpreted as overriding
-the applicable licensing conditions of third-party materials.
+4. LIMITED AUTHORIZED USE
+-------------------------
 
+If you have received written authorization, you may use the Software only:
 
-PROJECT IDENTITY
+  a. For the purpose stated in the written authorization;
 
-MEDORBITS
+  b. Within the scope, duration, and environment specified in that
+     authorization; and
 
-Education | Admissions | Careers | Recruitment
+  c. In compliance with all applicable security, confidentiality, and
+     operational requirements.
 
-STUDY | WORK | GROW
+Access to a repository, organization, deployment environment, or development
+workspace does not by itself grant a license to copy, modify, redistribute,
+or commercially exploit the Software.
 
+5. THIRD-PARTY MATERIALS
+------------------------
 
-COPYRIGHT
+The Software may include or depend on third-party software, libraries,
+frameworks, fonts, datasets, or other materials.
 
-Copyright (c) 2026, MedOrbits
-All rights reserved.
+Those materials remain subject to their own applicable licenses and notices.
+This License does not replace, expand, or restrict rights granted directly
+under a third-party license. Third-party notices and license obligations must
+be preserved and followed.
 
+6. CONFIDENTIALITY AND SECURITY
+-------------------------------
 
-END OF LICENSE
+Non-public source code, credentials, deployment details, security information,
+business information, and internal documentation must be protected against
+unauthorized access and disclosure.
+
+Nothing in this License authorizes access to credentials, production systems,
+personal information, or confidential information. Any such access requires
+separate authorization and must comply with applicable privacy and security
+requirements.
+
+7. DISCLAIMER OF WARRANTIES
+---------------------------
+
+TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE SOFTWARE IS PROVIDED
+"AS IS" AND "AS AVAILABLE", WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+WHETHER EXPRESS, IMPLIED, STATUTORY, OR OTHERWISE.
+
+THE COPYRIGHT HOLDER DISCLAIMS ALL IMPLIED WARRANTIES, INCLUDING, WITHOUT
+LIMITATION, WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE,
+TITLE, AND NON-INFRINGEMENT.
+
+THE COPYRIGHT HOLDER DOES NOT WARRANT THAT THE SOFTWARE WILL BE ERROR-FREE,
+UNINTERRUPTED, SECURE, COMPATIBLE WITH EVERY ENVIRONMENT, OR SUITABLE FOR ANY
+PARTICULAR PURPOSE.
+
+8. LIMITATION OF LIABILITY
+--------------------------
+
+TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE COPYRIGHT HOLDER SHALL
+NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, EXEMPLARY,
+OR PUNITIVE DAMAGES, OR FOR LOSS OF PROFITS, REVENUE, DATA, GOODWILL, BUSINESS
+OPPORTUNITY, OR BUSINESS INTERRUPTION, ARISING OUT OF OR RELATING TO THE
+SOFTWARE OR THIS LICENSE.
+
+WHERE LIABILITY CANNOT LAWFULLY BE EXCLUDED, IT SHALL BE LIMITED TO THE
+MINIMUM EXTENT PERMITTED BY APPLICABLE LAW.
+
+9. TERMINATION
+--------------
+
+Any permission granted under this License or a separate authorization may be
+terminated if its conditions are breached, subject to applicable law and any
+mandatory notice or cure requirements.
+
+Upon termination, the recipient must stop the unauthorized use and
+distribution of the Software and, where legally permitted and reasonably
+requested, return or securely delete copies under their control.
+
+Sections concerning ownership, restrictions, third-party rights, disclaimers,
+liability, and other provisions that by their nature should survive will
+continue to apply.
+
+10. NO TRADEMARK LICENSE
+------------------------
+
+This License does not grant permission to use the MedOrbits name, logo,
+trademarks, service marks, branding, or other identifying materials except
+where separately authorized in writing.
+
+11. GOVERNING LAW
+-----------------
+
+This License shall be interpreted under the laws applicable in the
+jurisdiction agreed in a separate written agreement between the parties.
+Nothing in this section excludes mandatory consumer or other protections
+that cannot lawfully be excluded.
+
+12. ENTIRE AGREEMENT AND SEVERABILITY
+-------------------------------------
+
+This License describes the default terms governing unauthorized and
+unlicensed use of the Software. A separate written agreement signed by the
+Copyright Holder may grant additional or different rights and will control
+to the extent of any express conflict.
+
+If any provision is held unenforceable, it shall be modified to the minimum
+extent necessary to make it enforceable, and the remaining provisions shall
+continue in effect.
+
+13. PERMISSIONS AND CONTACT
+---------------------------
+
+For commercial licensing, partnership, redistribution, source-code access,
+or other permissions, obtain written authorization from the Copyright Holder.
+
+Do not assume that silence, public visibility, repository access, or receipt
+of a copy constitutes permission.
+
+===============================================================================
+                    END OF PROPRIETARY LICENSE
+===============================================================================

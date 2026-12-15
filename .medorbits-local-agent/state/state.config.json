@@ -1,0 +1,283 @@
+{
+  "$schema": "./state.config.schema.json",
+  "schema_version": "1.0.0",
+  "config_version": "1.0.0",
+  "application": {
+    "name": "medorbits-local-agent",
+    "component": "state",
+    "environment": "development"
+  },
+  "state": {
+    "enabled": true,
+    "mode": "local",
+    "root": ".medorbits-local-agent/state",
+    "fail_safe": true,
+    "allow_recovery": true,
+    "allow_automatic_migration": true,
+    "allow_automatic_quarantine": true,
+    "never_store_secrets": true,
+    "directories": {
+      "agent": "agent",
+      "sessions": "sessions",
+      "checkpoints": "checkpoints",
+      "tasks": "tasks",
+      "workflows": "workflows",
+      "integrations": "integrations",
+      "synchronization": "synchronization",
+      "recovery": "recovery",
+      "quarantine": "quarantine"
+    },
+    "storage": {
+      "format": "json",
+      "encoding": "utf-8",
+      "file_extension": ".state.json",
+      "create_directories": true,
+      "atomic_writes": true,
+      "fsync_file_on_write": true,
+      "fsync_directory_on_rename": true,
+      "reject_symlinks": true,
+      "resolve_paths_within_root": true,
+      "restrict_file_permissions": true,
+      "file_mode": "0600",
+      "directory_mode": "0700"
+    },
+    "record": {
+      "require_schema_version": true,
+      "require_record_id": true,
+      "require_record_type": true,
+      "require_created_at": true,
+      "require_updated_at": true,
+      "require_revision": true,
+      "timestamp_format": "ISO-8601",
+      "timestamp_timezone": "UTC",
+      "initial_revision": 1,
+      "increment_revision_on_update": true,
+      "max_record_size_bytes": 5242880,
+      "max_payload_depth": 24,
+      "reject_unknown_record_types": true
+    },
+    "integrity": {
+      "enabled": true,
+      "algorithm": "sha256",
+      "verify_on_read": true,
+      "calculate_on_write": true,
+      "canonicalization": "deterministic-json",
+      "quarantine_on_mismatch": true,
+      "delete_corrupt_records_automatically": false,
+      "note": "An unkeyed checksum detects accidental corruption but does not authenticate records against an attacker who can modify both data and checksum."
+    },
+    "locking": {
+      "enabled": true,
+      "strategy": "exclusive-file",
+      "scope": "record",
+      "acquire_timeout_ms": 5000,
+      "retry_interval_ms": 100,
+      "stale_lock_after_ms": 30000,
+      "verify_owner_before_stale_recovery": true,
+      "release_on_shutdown": true
+    },
+    "concurrency": {
+      "max_parallel_reads": 32,
+      "max_parallel_writes": 8,
+      "single_writer_per_record": true,
+      "reject_stale_revision_updates": true,
+      "atomic_rename_required": true
+    },
+    "categories": {
+      "agent": {
+        "enabled": true,
+        "directory": "agent",
+        "max_record_size_bytes": 1048576,
+        "retention_days": 90
+      },
+      "sessions": {
+        "enabled": true,
+        "directory": "sessions",
+        "max_record_size_bytes": 1048576,
+        "retention_days": 7,
+        "expire_closed_sessions": true
+      },
+      "checkpoints": {
+        "enabled": true,
+        "directory": "checkpoints",
+        "max_record_size_bytes": 5242880,
+        "retention_days": 14,
+        "preserve_active_task_checkpoints": true
+      },
+      "tasks": {
+        "enabled": true,
+        "directory": "tasks",
+        "max_record_size_bytes": 2097152,
+        "retention_days": 30,
+        "preserve_active_tasks": true
+      },
+      "workflows": {
+        "enabled": true,
+        "directory": "workflows",
+        "max_record_size_bytes": 2097152,
+        "retention_days": 30,
+        "preserve_active_workflows": true
+      },
+      "integrations": {
+        "enabled": true,
+        "directory": "integrations",
+        "max_record_size_bytes": 1048576,
+        "retention_days": 90,
+        "store_credentials": false
+      },
+      "synchronization": {
+        "enabled": true,
+        "directory": "synchronization",
+        "max_record_size_bytes": 1048576,
+        "retention_days": 90,
+        "require_validated_cursor": true
+      },
+      "recovery": {
+        "enabled": true,
+        "directory": "recovery",
+        "max_record_size_bytes": 5242880,
+        "retention_days": 30,
+        "require_explicit_restore": true
+      },
+      "quarantine": {
+        "enabled": true,
+        "directory": "quarantine",
+        "max_record_size_bytes": 5242880,
+        "retention_days": 7,
+        "automatic_restore": false,
+        "automatic_purge": false,
+        "restrict_access": true
+      }
+    },
+    "retention": {
+      "enabled": true,
+      "use_category_policies": true,
+      "cleanup_interval_seconds": 3600,
+      "cleanup_on_startup": false,
+      "preserve_active_records": true,
+      "preserve_records_under_investigation": true,
+      "delete_only_after_expiry": true,
+      "max_deletions_per_cycle": 500,
+      "dry_run": false
+    },
+    "migration": {
+      "enabled": true,
+      "automatic": true,
+      "require_known_source_version": true,
+      "require_supported_target_version": true,
+      "create_pre_migration_backup": true,
+      "preserve_original_on_failure": true,
+      "max_steps_per_migration": 20,
+      "reject_downgrade": true
+    },
+    "recovery": {
+      "enabled": true,
+      "scan_on_startup": true,
+      "rebuild_derived_indexes": true,
+      "recover_interrupted_atomic_writes": true,
+      "quarantine_invalid_records": true,
+      "require_validation_before_restore": true,
+      "require_explicit_restore_approval": true,
+      "max_recovery_attempts": 2,
+      "never_promote_quarantined_state_automatically": true
+    },
+    "privacy": {
+      "store_passwords": false,
+      "store_api_keys": false,
+      "store_access_tokens": false,
+      "store_refresh_tokens": false,
+      "store_session_cookies": false,
+      "store_private_keys": false,
+      "store_payment_data": false,
+      "store_health_data": false,
+      "store_private_document_contents": false,
+      "redact_sensitive_fields": true,
+      "sensitive_field_patterns": [
+        "password",
+        "passwd",
+        "secret",
+        "token",
+        "authorization",
+        "cookie",
+        "private_key",
+        "api_key",
+        "access_key",
+        "refresh_token",
+        "session_secret",
+        "card_number",
+        "cvv"
+      ],
+      "allow_secret_references_only": true
+    },
+    "security": {
+      "prevent_path_traversal": true,
+      "reject_symlinks": true,
+      "restrict_permissions": true,
+      "encrypt_at_rest": false,
+      "encryption_key_source": "environment",
+      "require_secure_random_record_ids": true,
+      "never_execute_state_content": true,
+      "validate_before_deserialization": true
+    },
+    "observability": {
+      "metrics_enabled": true,
+      "log_reads": false,
+      "log_writes": true,
+      "log_deletes": true,
+      "log_migrations": true,
+      "log_recovery_actions": true,
+      "log_validation_failures": true,
+      "include_record_payloads_in_logs": false,
+      "metrics": [
+        "records_read",
+        "records_written",
+        "records_deleted",
+        "validation_failures",
+        "integrity_failures",
+        "lock_timeouts",
+        "migration_successes",
+        "migration_failures",
+        "recovery_successes",
+        "recovery_failures",
+        "quarantined_records",
+        "storage_bytes"
+      ]
+    },
+    "failure_handling": {
+      "on_read_error": "fail_safe",
+      "on_validation_error": "quarantine",
+      "on_integrity_error": "quarantine",
+      "on_write_error": "preserve_previous",
+      "on_lock_timeout": "fail_operation",
+      "on_unsupported_schema": "reject",
+      "on_migration_failure": "preserve_original",
+      "cache_failure_must_not_corrupt_state": true
+    },
+    "shutdown": {
+      "wait_for_active_operations": true,
+      "flush_pending_writes": true,
+      "release_locks": true,
+      "timeout_ms": 10000
+    },
+    "feature_flags": {
+      "distributed_state": false,
+      "background_compaction": false,
+      "encryption": false,
+      "automatic_quarantine_purge": false,
+      "automatic_quarantine_restore": false
+    }
+  },
+  "metadata": {
+    "owner": "MedOrbits Global",
+    "classification": "internal",
+    "description": "Local runtime state storage, validation, retention, migration, integrity, and recovery policies.",
+    "notes": [
+      "State files are operational metadata, not authoritative business records.",
+      "Never persist credentials, tokens, cookies, payment data, health data, or private document contents.",
+      "Retention periods are policy defaults and must be reviewed against operational requirements.",
+      "A SHA-256 checksum is not an authenticity guarantee when an attacker can modify both the record and checksum.",
+      "Configuration does not implement controls; the local-agent runtime must enforce and test each enabled policy.",
+      "Validate this file against the matching JSON Schema before enabling state persistence."
+    ]
+  }
+}
