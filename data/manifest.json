@@ -1,4 +1,3 @@
-
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "manifestId": "MO-DATA-MANIFEST-001",
@@ -6,7 +5,7 @@
   "manifestType": "data_registry",
   "name": "medorbits-data",
   "version": "3.2.2",
-  "description": "Central registry manifest for MedOrbits Global educational, medical admission, counselling, institutional, financial, reference and historical datasets.",
+  "description": "MedOrbits Global centralized educational, medical admission, counselling, institutional, financial, reference and historical data registry.",
   "package": {
     "name": "medorbits-data",
     "version": "3.2.2",
@@ -17,7 +16,8 @@
       "npm": ">=10.9.0"
     },
     "packageManager": "npm",
-    "packageManagerVersion": "10.9.0"
+    "packageManagerVersion": "10.9.0",
+    "description": "MedOrbits Global centralized educational, medical admission, counselling, institutional, financial, reference and historical data registry."
   },
   "platform": {
     "name": "MedOrbits Global",
@@ -443,5 +443,12 @@
       "Planned datasets must be created and validated before they are treated as available.",
       "All changes must be traceable through version control and data update history."
     ]
-  }
+  },
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "packageManager": "npm@10.9.0"
 }

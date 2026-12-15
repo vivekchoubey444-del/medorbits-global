@@ -3,7 +3,7 @@
   "manifest_id": "MO-NEET-UG-MANIFEST-001",
   "manifest_name": "MedOrbits NEET UG Dataset Registry",
   "policy_id": "MO-NEET-UG-MANIFEST-POLICY-001",
-  "version": "1.0.0",
+  "version": "3.2.2",
   "platform": "MedOrbits Global",
   "dataset_type": "examination_admission_registry",
   "examination": {
@@ -339,5 +339,25 @@
       "The manifest is an index and governance document, not a substitute for individual dataset schemas.",
       "Checksum values must be generated from actual files and must never be invented."
     ]
-  }
+  },
+  "package": {
+    "name": "medorbits-data-education-medical-ug-neet-ug",
+    "version": "3.2.2",
+    "private": true,
+    "license": "MIT",
+    "engines": {
+      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+      "npm": ">=10.9.0"
+    },
+    "packageManager": "npm",
+    "packageManagerVersion": "10.9.0"
+  },
+  "name": "medorbits-data-education-medical-ug-neet-ug",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "packageManager": "npm@10.9.0"
 }
