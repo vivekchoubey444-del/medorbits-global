@@ -14,7 +14,7 @@
     "license": "MIT",
     "private": true
   },
-  "description": "POSIX-compatible shell command-line utilities, administration tools, development launchers, environment management, filesystem utilities, diagnostics, maintenance, security validation, and automated testing for MedOrbits.",
+  "description": "MedOrbits POSIX shell command-line utilities, administrative tools, development launchers, filesystem utilities, environment management, and automated shell tests.",
   "package": {
     "manifestFile": "manifest.json",
     "packageFile": "package.json",
@@ -24,7 +24,21 @@
     "moduleType": "posix-shell",
     "runtimeDependencies": [],
     "developmentDependencies": [],
-    "externalShellDependencies": []
+    "externalShellDependencies": [],
+    "name": "@medorbits/shell",
+    "version": "3.0.8",
+    "private": true,
+    "license": "MIT",
+    "description": "MedOrbits POSIX shell command-line utilities, administrative tools, development launchers, filesystem utilities, environment management, and automated shell tests.",
+    "engines": {
+      "node": ">=22.13.0",
+      "npm": ">=10.8.0"
+    },
+    "repository": {
+      "type": "git",
+      "url": "https://github.com/vivekchoubey366-dot/MedOrbits-global.git",
+      "directory": "shell"
+    }
   },
   "runtime": {
     "shell": {
@@ -412,5 +426,17 @@
     "versionSource": "package.json",
     "manifestVersionSource": "manifest.json",
     "breakingChangesRequireVersionUpdate": true
-  }
+  },
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.13.0",
+    "npm": ">=10.8.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vivekchoubey366-dot/MedOrbits-global.git",
+    "directory": "shell"
+  },
+  "packageManager": "npm@10.9.0"
 }

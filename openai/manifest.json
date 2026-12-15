@@ -1,0 +1,23 @@
+{
+  "manifestVersion": "1.0.0",
+  "package": {
+    "name": "@medorbits/openai-integration",
+    "version": "1.0.0",
+    "private": true,
+    "license": "UNLICENSED",
+    "description": "Secure server-side OpenAI integration modules for MedOrbits.",
+    "engines": {
+      "node": ">=22.0.0",
+      "npm": ">=10.8.0"
+    }
+  },
+  "name": "@medorbits/openai-integration",
+  "version": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "Secure server-side OpenAI integration modules for MedOrbits.",
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.8.0"
+  }
+}

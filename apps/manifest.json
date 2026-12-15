@@ -5,8 +5,7 @@
   "displayName": "MedOrbits Global API Functions",
   "version": "3.0.0",
   "private": true,
-  "description": "Centralized manifest for MedOrbits Global serverless API functions, runtime compatibility, database connectivity, payment processing, secure document delivery, application services, and quality assurance.",
-
+  "description": "MedOrbits Global serverless API functions, database connectivity, payment processing, secure document delivery, validation, and application services.",
   "project": {
     "name": "MedOrbits Global",
     "website": "https://medorbits.in",
@@ -15,7 +14,6 @@
     "architecture": "modular",
     "status": "development"
   },
-
   "runtime": {
     "platform": "node",
     "node": ">=22.13.0",
@@ -23,15 +21,20 @@
     "moduleSystem": "esm",
     "javascript": "ecmascript-modules"
   },
-
   "package": {
     "manager": "npm",
     "manifest": "package.json",
     "lockfile": "package-lock.json",
     "private": true,
-    "license": "UNLICENSED"
+    "license": "UNLICENSED",
+    "name": "medorbits-api-functions",
+    "version": "3.0.0",
+    "description": "MedOrbits Global serverless API functions, database connectivity, payment processing, secure document delivery, validation, and application services.",
+    "engines": {
+      "node": ">=22.13.0",
+      "npm": ">=10.8.0"
+    }
   },
-
   "directories": {
     "api": "api",
     "shared": "api/_lib",
@@ -43,7 +46,6 @@
     "tests": "tests",
     "documentation": "docs"
   },
-
   "modules": {
     "health": {
       "enabled": true,
@@ -75,7 +77,6 @@
       "purpose": "Secure document download management"
     }
   },
-
   "sharedServices": {
     "http": "api/_lib/http.js",
     "database": "api/_lib/db.js",
@@ -84,7 +85,6 @@
     "errors": "api/_lib/errors.js",
     "security": "api/_lib/security.js"
   },
-
   "database": {
     "engine": "postgresql",
     "driver": "pg",
@@ -94,7 +94,6 @@
     "sslSupport": true,
     "credentialsFromEnvironment": true
   },
-
   "integrations": {
     "payments": {
       "razorpay": {
@@ -109,7 +108,6 @@
       }
     }
   },
-
   "security": {
     "serverSideValidation": true,
     "authenticationRequiredForPrivateResources": true,
@@ -123,7 +121,6 @@
     "sensitiveDataLogging": false,
     "stackTraceExposure": false
   },
-
   "quality": {
     "syntaxValidation": true,
     "eslint": true,
@@ -132,7 +129,6 @@
     "securityTesting": true,
     "dependencyAuditing": true
   },
-
   "scripts": {
     "check": "npm run check:syntax && npm run check:dependencies",
     "lint": "npm run lint",
@@ -140,7 +136,6 @@
     "audit": "npm audit",
     "validate": "npm run validate"
   },
-
   "environment": {
     "required": [
       "DATABASE_URL"
@@ -156,7 +151,6 @@
     ],
     "secretPolicy": "Never store credentials in source-controlled manifest files."
   },
-
   "deployment": {
     "target": "serverless-nodejs",
     "productionReady": false,
@@ -164,11 +158,15 @@
     "environmentValidation": true,
     "secureConfigurationRequired": true
   },
-
   "documentation": {
     "readme": "README.md",
     "api": "docs/API.md",
     "security": "docs/SECURITY.md",
     "deployment": "docs/DEPLOYMENT.md"
+  },
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22.13.0",
+    "npm": ">=10.8.0"
   }
 }
