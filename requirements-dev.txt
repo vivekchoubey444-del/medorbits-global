@@ -127,7 +127,7 @@ types-beautifulsoup4>=4.12.0,<5.0.0
 # 11. REPOSITORY QUALITY AND AUTOMATION
 # -----------------------------------------------------------------------------
 
-pre-commit>=4.0.0,<5.0.0
+pre-commit>=4.7.0,<5.0.0
 codespell>=2.3.0,<3.0.0
 
 # Reproducible dependency compilation.
