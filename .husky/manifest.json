@@ -1,10 +1,9 @@
-
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "name": "@medorbits/husky-governance",
-  "version": "1.0.0",
+  "name": "@medorbits/husky",
+  "version": "3.2.2",
   "private": true,
-  "description": "MedOrbits Global Git hooks and commit validation governance.",
+  "description": "MedOrbits Global Git hooks package and developer workflow governance.",
   "policy": {
     "id": "MO-HUSKY-001",
     "classification": "Developer Workflow Security",
@@ -103,5 +102,24 @@
     "review_frequency": "quarterly",
     "owner": "MedOrbits Global Engineering",
     "policy_version": "1.0.0"
-  }
+  },
+  "package": {
+    "name": "@medorbits/husky",
+    "version": "3.2.2",
+    "private": true,
+    "license": "UNLICENSED",
+    "description": "MedOrbits Global Git hooks package and developer workflow governance.",
+    "engines": {
+      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+      "npm": ">=10.9.0"
+    },
+    "packageManager": "npm",
+    "packageManagerVersion": "10.9.0"
+  },
+  "license": "UNLICENSED",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "packageManager": "npm@10.9.0"
 }
