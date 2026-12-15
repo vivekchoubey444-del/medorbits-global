@@ -140,7 +140,7 @@ jobs:
     steps:
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Resolve performance configuration
         id: config
@@ -296,17 +296,17 @@ jobs:
     steps:
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Configure Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
         continue-on-error: true
 
       - name: Configure Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
@@ -493,7 +493,7 @@ jobs:
 
       - name: Upload build performance report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-build-performance
           path: performance-build-report.json
@@ -502,7 +502,7 @@ jobs:
 
       - name: Upload production build output
         if: success()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-production-build
           path: |
@@ -530,16 +530,16 @@ jobs:
     steps:
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Configure Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
 
       - name: Install Chrome
         id: chrome
-        uses: browser-actions/setup-chrome@v1
+        uses: browser-actions/setup-chrome@v2
 
       - name: Install Lighthouse
         run: |
@@ -660,7 +660,7 @@ jobs:
 
       - name: Upload Lighthouse reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-lighthouse-reports
           path: performance-reports/lighthouse/
@@ -684,7 +684,7 @@ jobs:
     steps:
 
       - name: Configure Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -946,7 +946,7 @@ jobs:
 
       - name: Upload API performance report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-api-performance
           path: performance-reports/api/
@@ -973,7 +973,7 @@ jobs:
     steps:
 
       - name: Download available performance reports
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: medorbits-*
           path: performance-artifacts/
@@ -1124,7 +1124,7 @@ jobs:
           PY
 
       - name: Upload consolidated performance report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-performance-report
           path: medorbits-performance-report.json

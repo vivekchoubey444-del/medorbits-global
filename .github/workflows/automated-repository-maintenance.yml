@@ -157,10 +157,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Configure Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
@@ -240,7 +240,7 @@ jobs:
           PY
 
       - name: Upload structure report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-repository-structure
           path: ${{ env.REPORT_DIRECTORY }}/
@@ -263,10 +263,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Configure Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -302,7 +302,7 @@ jobs:
 
       - name: Upload dependency reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-dependency-maintenance
           path: ${{ env.REPORT_DIRECTORY }}/
@@ -323,7 +323,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Inspect documentation
         shell: bash
@@ -365,7 +365,7 @@ jobs:
 
       - name: Upload documentation report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-documentation-maintenance
           path: ${{ env.REPORT_DIRECTORY }}/
@@ -386,7 +386,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Detect temporary files
         shell: bash
@@ -424,7 +424,7 @@ jobs:
 
       - name: Upload cleanup report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-cleanup-assessment
           path: ${{ env.REPORT_DIRECTORY }}/
@@ -447,7 +447,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Detect environment files
         shell: bash
@@ -483,7 +483,7 @@ jobs:
 
       - name: Upload security maintenance report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-security-maintenance
           path: ${{ env.REPORT_DIRECTORY }}/
@@ -506,10 +506,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Configure Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
 
@@ -528,7 +528,7 @@ jobs:
 
       - name: Upload formatting report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-formatting-report
           path: ${{ env.REPORT_DIRECTORY }}/
@@ -590,7 +590,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload final maintenance report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-final-maintenance-report
           path: ${{ env.REPORT_DIRECTORY }}/

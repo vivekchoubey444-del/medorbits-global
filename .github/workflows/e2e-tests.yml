@@ -112,7 +112,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Configure E2E execution
         id: config
@@ -209,11 +209,11 @@ jobs:
 
       - name: Checkout repository
         if: needs.initialize.outputs.browser == 'all' || needs.initialize.outputs.browser == matrix.browser
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Node.js
         if: needs.initialize.outputs.browser == 'all' || needs.initialize.outputs.browser == matrix.browser
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -370,7 +370,7 @@ jobs:
 
       - name: Upload screenshots, videos and traces
         if: always() && (needs.initialize.outputs.browser == 'all' || needs.initialize.outputs.browser == matrix.browser)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-e2e-${{ matrix.browser }}-evidence
           path: |
@@ -381,7 +381,7 @@ jobs:
 
       - name: Upload server logs
         if: always() && (needs.initialize.outputs.browser == 'all' || needs.initialize.outputs.browser == matrix.browser)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-e2e-${{ matrix.browser }}-server-logs
           path: /tmp/medorbits-e2e-server.log
@@ -405,10 +405,10 @@ jobs:
     steps:
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -452,7 +452,7 @@ jobs:
 
       - name: Upload mobile test evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-e2e-mobile-evidence
           path: |
@@ -474,7 +474,7 @@ jobs:
     steps:
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Check application API availability
         env:
@@ -510,7 +510,7 @@ jobs:
 
       - name: Upload API health response
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-e2e-api-health
           path: /tmp/medorbits-health-response.json
@@ -536,7 +536,7 @@ jobs:
     steps:
 
       - name: Download E2E artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: medorbits-e2e-*
           path: collected-results
@@ -602,7 +602,7 @@ jobs:
 
       - name: Upload final E2E report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-e2e-final-report
           path: final-report/
