@@ -1,0 +1,560 @@
+# =============================================================================
+# MEDORBITS GLOBAL | REUSABLE PROJECT BUILD PIPELINE
+# File: .github/workflows/reusable/build.yml
+# Policy: MO-BUILD-001
+# Version: 1.0.0
+#
+# PURPOSE
+#   - Provide a reusable build workflow for MedOrbits applications and packages.
+#   - Validate project configuration and runtime requirements.
+#   - Run dependency installation, lint, tests, validation and build as
+#     independent jobs so one failed check does not suppress the others.
+#   - Upload build output when available.
+#   - Publish a consolidated result and fail the final gate on required errors.
+#
+# SECURITY
+#   - Workflow-level write-all is retained as requested.
+#   - Checkout credentials are not persisted.
+#   - Commands are passed through environment variables rather than inserted
+#     directly into shell source.
+#   - Only trusted callers should supply executable commands.
+# =============================================================================
+
+name: "Reusable | Build Project"
+
+on:
+  workflow_call:
+    inputs:
+      project-name:
+        description: "Human-readable project name."
+        required: false
+        type: string
+        default: "MedOrbits Project"
+
+      working-directory:
+        description: "Project directory relative to repository root."
+        required: false
+        type: string
+        default: "."
+
+      node-version:
+        description: "Node.js version. Empty disables Node.js setup."
+        required: false
+        type: string
+        default: "22"
+
+      python-version:
+        description: "Python version. Empty disables Python setup."
+        required: false
+        type: string
+        default: ""
+
+      install-command:
+        description: "Dependency installation command. Empty skips installation."
+        required: false
+        type: string
+        default: "npm ci"
+
+      validation-command:
+        description: "General validation command. Empty skips validation."
+        required: false
+        type: string
+        default: "npm run validate --if-present"
+
+      lint-command:
+        description: "Lint command. Empty skips lint."
+        required: false
+        type: string
+        default: "npm run lint --if-present"
+
+      test-command:
+        description: "Test command. Empty skips tests."
+        required: false
+        type: string
+        default: "npm test --if-present"
+
+      build-command:
+        description: "Build command. Empty skips build."
+        required: false
+        type: string
+        default: "npm run build --if-present"
+
+      build-output:
+        description: "Build output path relative to working-directory. Empty disables artifact upload."
+        required: false
+        type: string
+        default: "dist"
+
+      artifact-name:
+        description: "Uploaded build artifact name."
+        required: false
+        type: string
+        default: "project-build"
+
+      artifact-retention-days:
+        description: "Artifact retention in days."
+        required: false
+        type: number
+        default: 7
+
+      fail-on-missing-build-output:
+        description: "Fail the build job if build-output is configured but no files are produced."
+        required: false
+        type: boolean
+        default: false
+
+    outputs:
+      build-result:
+        description: "Result of the build job."
+        value: ${{ jobs.build.outputs.build-result }}
+      artifact-name:
+        description: "Configured build artifact name."
+        value: ${{ jobs.configuration.outputs.artifact-name }}
+      project-name:
+        description: "Resolved project name."
+        value: ${{ jobs.configuration.outputs.project-name }}
+
+  workflow_dispatch:
+    inputs:
+      project-name:
+        description: "Human-readable project name."
+        required: true
+        type: string
+        default: "MedOrbits Project"
+      working-directory:
+        description: "Project directory relative to repository root."
+        required: true
+        type: string
+        default: "."
+      node-version:
+        description: "Node.js version; leave blank to disable."
+        required: false
+        type: string
+        default: "22"
+      python-version:
+        description: "Python version; leave blank to disable."
+        required: false
+        type: string
+        default: ""
+      build-output:
+        description: "Build output path relative to working-directory."
+        required: false
+        type: string
+        default: "dist"
+
+permissions: write-all
+
+concurrency:
+  group: reusable-build-${{ github.repository }}-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  configuration:
+    name: "Validate build configuration"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      project-name: ${{ steps.resolve.outputs.project-name }}
+      project-directory: ${{ steps.resolve.outputs.project-directory }}
+      node-version: ${{ steps.resolve.outputs.node-version }}
+      python-version: ${{ steps.resolve.outputs.python-version }}
+      has-node: ${{ steps.resolve.outputs.has-node }}
+      has-python: ${{ steps.resolve.outputs.has-python }}
+      install-command: ${{ steps.resolve.outputs.install-command }}
+      validation-command: ${{ steps.resolve.outputs.validation-command }}
+      lint-command: ${{ steps.resolve.outputs.lint-command }}
+      test-command: ${{ steps.resolve.outputs.test-command }}
+      build-command: ${{ steps.resolve.outputs.build-command }}
+      build-output: ${{ steps.resolve.outputs.build-output }}
+      artifact-name: ${{ steps.resolve.outputs.artifact-name }}
+      fail-on-missing-output: ${{ steps.resolve.outputs.fail-on-missing-output }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Resolve and validate inputs
+        id: resolve
+        env:
+          PROJECT_NAME: ${{ inputs.project-name || github.event.inputs.project-name || 'MedOrbits Project' }}
+          WORKING_DIRECTORY: ${{ inputs.working-directory || github.event.inputs.working-directory || '.' }}
+          NODE_VERSION: ${{ inputs.node-version || github.event.inputs.node-version || '22' }}
+          PYTHON_VERSION: ${{ inputs.python-version || github.event.inputs.python-version || '' }}
+          INSTALL_COMMAND: ${{ inputs.install-command || 'npm ci' }}
+          VALIDATION_COMMAND: ${{ inputs.validation-command || 'npm run validate --if-present' }}
+          LINT_COMMAND: ${{ inputs.lint-command || 'npm run lint --if-present' }}
+          TEST_COMMAND: ${{ inputs.test-command || 'npm test --if-present' }}
+          BUILD_COMMAND: ${{ inputs.build-command || 'npm run build --if-present' }}
+          BUILD_OUTPUT: ${{ inputs.build-output || github.event.inputs.build-output || 'dist' }}
+          ARTIFACT_NAME: ${{ inputs.artifact-name || 'project-build' }}
+          FAIL_ON_MISSING_OUTPUT: ${{ inputs.fail-on-missing-build-output || false }}
+        run: |
+          set -Eeuo pipefail
+
+          project_dir="$WORKING_DIRECTORY"
+          [[ -n "$project_dir" ]] || project_dir="."
+
+          if [[ "$project_dir" == /* || "$project_dir" == *".."* ]]; then
+            echo "::error::working-directory must be a repository-relative path without '..'."
+            exit 1
+          fi
+
+          if [[ ! -d "$project_dir" ]]; then
+            echo "::error::Project directory does not exist: $project_dir"
+            exit 1
+          fi
+
+          if [[ ! "$ARTIFACT_NAME" =~ ^[A-Za-z0-9._-]+$ ]]; then
+            echo "::error::artifact-name may contain only letters, numbers, dots, underscores and hyphens."
+            exit 1
+          fi
+
+          if [[ -n "$BUILD_OUTPUT" && ( "$BUILD_OUTPUT" == /* || "$BUILD_OUTPUT" == *".."* ) ]]; then
+            echo "::error::build-output must be a relative path without '..'."
+            exit 1
+          fi
+
+          node_enabled=false
+          python_enabled=false
+          [[ -n "$NODE_VERSION" ]] && node_enabled=true
+          [[ -n "$PYTHON_VERSION" ]] && python_enabled=true
+
+          {
+            echo "project-name=$PROJECT_NAME"
+            echo "project-directory=$project_dir"
+            echo "node-version=$NODE_VERSION"
+            echo "python-version=$PYTHON_VERSION"
+            echo "has-node=$node_enabled"
+            echo "has-python=$python_enabled"
+            echo "install-command<<INSTALL_EOF"
+            printf '%s\n' "$INSTALL_COMMAND"
+            echo "INSTALL_EOF"
+            echo "validation-command<<VALIDATION_EOF"
+            printf '%s\n' "$VALIDATION_COMMAND"
+            echo "VALIDATION_EOF"
+            echo "lint-command<<LINT_EOF"
+            printf '%s\n' "$LINT_COMMAND"
+            echo "LINT_EOF"
+            echo "test-command<<TEST_EOF"
+            printf '%s\n' "$TEST_COMMAND"
+            echo "TEST_EOF"
+            echo "build-command<<BUILD_EOF"
+            printf '%s\n' "$BUILD_COMMAND"
+            echo "BUILD_EOF"
+            echo "build-output=$BUILD_OUTPUT"
+            echo "artifact-name=$ARTIFACT_NAME"
+            echo "fail-on-missing-output=$FAIL_ON_MISSING_OUTPUT"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Resolved project: $PROJECT_NAME"
+          echo "Project directory: $project_dir"
+
+  dependency-install:
+    name: "Dependency installation"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: configuration
+    if: always() && needs.configuration.result == 'success'
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ needs.configuration.outputs.project-directory }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        if: needs.configuration.outputs.has-node == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ needs.configuration.outputs.node-version }}
+
+      - name: Set up Python
+        if: needs.configuration.outputs.has-python == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ needs.configuration.outputs.python-version }}
+
+      - name: Install project dependencies
+        if: needs.configuration.outputs.install-command != ''
+        env:
+          INSTALL_COMMAND: ${{ needs.configuration.outputs.install-command }}
+        run: |
+          set -Eeuo pipefail
+          bash -euo pipefail -c "$INSTALL_COMMAND"
+
+      - name: Record toolchain
+        run: |
+          if command -v node >/dev/null 2>&1; then
+            echo "Node.js: $(node --version)"
+            echo "npm: $(npm --version)"
+          fi
+          if command -v python >/dev/null 2>&1; then
+            echo "Python: $(python --version)"
+          fi
+
+  validation:
+    name: "Project validation"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: configuration
+    if: always() && needs.configuration.result == 'success'
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ needs.configuration.outputs.project-directory }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        if: needs.configuration.outputs.has-node == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ needs.configuration.outputs.node-version }}
+
+      - name: Set up Python
+        if: needs.configuration.outputs.has-python == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ needs.configuration.outputs.python-version }}
+
+      - name: Install dependencies for validation
+        if: needs.configuration.outputs.install-command != ''
+        env:
+          INSTALL_COMMAND: ${{ needs.configuration.outputs.install-command }}
+        run: bash -euo pipefail -c "$INSTALL_COMMAND"
+
+      - name: Run general validation
+        if: needs.configuration.outputs.validation-command != ''
+        env:
+          VALIDATION_COMMAND: ${{ needs.configuration.outputs.validation-command }}
+        run: bash -euo pipefail -c "$VALIDATION_COMMAND"
+
+  lint:
+    name: "Lint and static analysis"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: configuration
+    if: always() && needs.configuration.result == 'success'
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ needs.configuration.outputs.project-directory }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        if: needs.configuration.outputs.has-node == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ needs.configuration.outputs.node-version }}
+
+      - name: Set up Python
+        if: needs.configuration.outputs.has-python == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ needs.configuration.outputs.python-version }}
+
+      - name: Install dependencies for lint
+        if: needs.configuration.outputs.install-command != ''
+        env:
+          INSTALL_COMMAND: ${{ needs.configuration.outputs.install-command }}
+        run: bash -euo pipefail -c "$INSTALL_COMMAND"
+
+      - name: Run lint
+        if: needs.configuration.outputs.lint-command != ''
+        env:
+          LINT_COMMAND: ${{ needs.configuration.outputs.lint-command }}
+        run: bash -euo pipefail -c "$LINT_COMMAND"
+
+  tests:
+    name: "Automated tests"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: configuration
+    if: always() && needs.configuration.result == 'success'
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ needs.configuration.outputs.project-directory }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        if: needs.configuration.outputs.has-node == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ needs.configuration.outputs.node-version }}
+
+      - name: Set up Python
+        if: needs.configuration.outputs.has-python == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ needs.configuration.outputs.python-version }}
+
+      - name: Install dependencies for tests
+        if: needs.configuration.outputs.install-command != ''
+        env:
+          INSTALL_COMMAND: ${{ needs.configuration.outputs.install-command }}
+        run: bash -euo pipefail -c "$INSTALL_COMMAND"
+
+      - name: Run tests
+        if: needs.configuration.outputs.test-command != ''
+        env:
+          TEST_COMMAND: ${{ needs.configuration.outputs.test-command }}
+        run: bash -euo pipefail -c "$TEST_COMMAND"
+
+  build:
+    name: "Build and upload artifact"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: configuration
+    if: always() && needs.configuration.result == 'success'
+    outputs:
+      build-result: ${{ steps.outcome.outputs.build-result }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ needs.configuration.outputs.project-directory }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        if: needs.configuration.outputs.has-node == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ needs.configuration.outputs.node-version }}
+
+      - name: Set up Python
+        if: needs.configuration.outputs.has-python == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ needs.configuration.outputs.python-version }}
+
+      - name: Install dependencies for build
+        if: needs.configuration.outputs.install-command != ''
+        env:
+          INSTALL_COMMAND: ${{ needs.configuration.outputs.install-command }}
+        run: bash -euo pipefail -c "$INSTALL_COMMAND"
+
+      - name: Execute build
+        id: execute-build
+        if: needs.configuration.outputs.build-command != ''
+        env:
+          BUILD_COMMAND: ${{ needs.configuration.outputs.build-command }}
+        run: bash -euo pipefail -c "$BUILD_COMMAND"
+
+      - name: Check build output
+        if: needs.configuration.outputs.build-output != ''
+        env:
+          BUILD_OUTPUT: ${{ needs.configuration.outputs.build-output }}
+          FAIL_ON_MISSING_OUTPUT: ${{ needs.configuration.outputs.fail-on-missing-output }}
+        run: |
+          set -Eeuo pipefail
+          if [[ -d "$BUILD_OUTPUT" ]] && find "$BUILD_OUTPUT" -type f -print -quit | grep -q .; then
+            echo "Build output found: $BUILD_OUTPUT"
+            find "$BUILD_OUTPUT" -type f | wc -l | xargs -I{} echo "File count: {}"
+          elif [[ "$FAIL_ON_MISSING_OUTPUT" == "true" ]]; then
+            echo "::error::Configured build output is missing or empty: $BUILD_OUTPUT"
+            exit 1
+          else
+            echo "::warning::Build output is missing or empty: $BUILD_OUTPUT"
+          fi
+
+      - name: Upload build artifact
+        if: always() && needs.configuration.outputs.build-output != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ needs.configuration.outputs.artifact-name }}
+          path: ${{ needs.configuration.outputs.project-directory }}/${{ needs.configuration.outputs.build-output }}
+          if-no-files-found: warn
+          retention-days: ${{ inputs.artifact-retention-days || 7 }}
+          compression-level: 6
+
+      - name: Record build outcome
+        id: outcome
+        if: always()
+        env:
+        run: |
+          # The build step has no explicit id; infer the job state from the
+          # preceding build-output step and artifact upload step outcomes.
+          if [[ "${{ job.status }}" == "success" ]]; then
+            echo "build-result=success" >> "$GITHUB_OUTPUT"
+          else
+            echo "build-result=failure" >> "$GITHUB_OUTPUT"
+          fi
+
+  final-gate:
+    name: "Build pipeline result gate"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs:
+      - configuration
+      - dependency-install
+      - validation
+      - lint
+      - tests
+      - build
+    if: always()
+    steps:
+      - name: Publish consolidated report
+        env:
+          CONFIGURATION_RESULT: ${{ needs.configuration.result }}
+          INSTALL_RESULT: ${{ needs.dependency-install.result }}
+          VALIDATION_RESULT: ${{ needs.validation.result }}
+          LINT_RESULT: ${{ needs.lint.result }}
+          TEST_RESULT: ${{ needs.tests.result }}
+          BUILD_RESULT: ${{ needs.build.result }}
+        run: |
+          {
+            echo "## MedOrbits reusable build report"
+            echo
+            echo "| Stage | Result |"
+            echo "|---|---|"
+            echo "| Configuration | $CONFIGURATION_RESULT |"
+            echo "| Dependency installation | $INSTALL_RESULT |"
+            echo "| Validation | $VALIDATION_RESULT |"
+            echo "| Lint / static analysis | $LINT_RESULT |"
+            echo "| Automated tests | $TEST_RESULT |"
+            echo "| Build / artifact | $BUILD_RESULT |"
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          failed=0
+          for result in \
+            "$CONFIGURATION_RESULT" \
+            "$INSTALL_RESULT" \
+            "$VALIDATION_RESULT" \
+            "$LINT_RESULT" \
+            "$TEST_RESULT" \
+            "$BUILD_RESULT"; do
+            if [[ "$result" != "success" ]]; then
+              failed=1
+            fi
+          done
+
+          if (( failed == 1 )); then
+            echo "::error::One or more required build stages failed. Review the stage report above."
+            exit 1
+          fi
+
+          echo "All required build stages completed successfully."

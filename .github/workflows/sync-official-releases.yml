@@ -1,0 +1,709 @@
+# =============================================================================
+# MEDORBITS GLOBAL | AUTOMATED OFFICIAL RELEASE SYNCHRONIZATION ENGINE
+# File: .github/workflows/sync-official-releases.yml
+# Version: 3.1.0
+#
+# Policy: MO-RELEASE-SYNC-001
+#
+# PURPOSE
+#   - Publish MedOrbits GitHub releases from repository tags.
+#   - Synchronize published releases from configured upstream repositories.
+#   - Support scheduled and manual release synchronization.
+#   - Validate release tags and repository configuration.
+#   - Detect existing releases and avoid duplicate publishing.
+#   - Retry transient upstream API failures.
+#   - Continue processing other repositories after individual failures.
+#   - Generate consolidated execution reports.
+#   - Enforce a final release synchronization gate.
+#
+# EXTERNAL CONFIGURATION
+#   Repository variable: OFFICIAL_RELEASE_REPOSITORIES
+#   Format: owner/repository, one per line or comma-separated.
+#
+# MIRROR POLICY
+#   - Mirrors release metadata and release notes only.
+#   - Does not download or republish upstream binary assets.
+#   - Uses namespaced MedOrbits tags.
+#   - Retains links to official upstream releases.
+#
+# =============================================================================
+
+name: "MedOrbits | Official Release Synchronization"
+
+run-name: >-
+  Official Release Sync | ${{ github.event_name }} |
+  ${{ github.ref_name }}
+
+on:
+  push:
+    tags:
+      - "v*"
+      - "release-*"
+
+  release:
+    types:
+      - published
+
+  workflow_dispatch:
+    inputs:
+      sync_mode:
+        description: "Select release synchronization operation"
+        required: true
+        type: choice
+        default: both
+        options:
+          - both
+          - own
+          - external
+
+      tag:
+        description: "Optional MedOrbits release tag. Leave empty for latest tag."
+        required: false
+        type: string
+
+  schedule:
+    - cron: "37 3 * * *"
+
+permissions: write-all
+
+concurrency:
+  group: >-
+    medorbits-official-release-sync-${{ github.ref ||
+    github.event.release.tag_name || github.run_id }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  RELEASE_SYNC_POLICY: "MO-RELEASE-SYNC-001"
+  RELEASE_SYNC_VERSION: "3.1.0"
+  API_RETRY_LIMIT: "3"
+
+# =============================================================================
+# JOB 1 | RELEASE CONFIGURATION AND WORKFLOW VALIDATION
+# =============================================================================
+
+jobs:
+
+  validate-release-configuration:
+    name: "Release Configuration Validation"
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 10
+    permissions:
+      contents: read
+
+    steps:
+      - name: "Checkout Repository"
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: "Validate Workflow YAML"
+        id: yaml_validation
+        continue-on-error: true
+        run: |
+          ruby -e '
+            require "yaml"
+            path = ".github/workflows/sync-official-releases.yml"
+            document = YAML.load_file(path)
+            abort "Workflow must be a YAML mapping" unless document.is_a?(Hash)
+            abort "Workflow name is missing" unless document["name"]
+            abort "Jobs are missing" unless document["jobs"].is_a?(Hash)
+            puts "Workflow YAML parsed successfully."
+          '
+
+      - name: "Validate Release Project Metadata"
+        id: metadata_validation
+        if: always()
+        continue-on-error: true
+        run: |
+          python3 <<'PY'
+          import json
+          import os
+          import sys
+
+          failures = []
+
+          for path in ("apps/package.json", "apps/manifest.json"):
+              if not os.path.isfile(path):
+                  print(f"NOTICE: Optional metadata file not found: {path}")
+                  continue
+
+              try:
+                  with open(path, encoding="utf-8") as file:
+                      data = json.load(file)
+                  if not isinstance(data, dict):
+                      failures.append(f"{path} must contain a JSON object.")
+                  else:
+                      print(f"PASS: {path}")
+              except (OSError, json.JSONDecodeError) as error:
+                  failures.append(f"{path}: {error}")
+
+          if failures:
+              for failure in failures:
+                  print(f"::error::{failure}")
+              sys.exit(1)
+
+          print("Release metadata validation completed.")
+          PY
+
+      - name: "Validate External Repository Configuration"
+        id: upstream_configuration
+        if: always()
+        continue-on-error: true
+        env:
+          UPSTREAM_REPOSITORIES: ${{ vars.OFFICIAL_RELEASE_REPOSITORIES }}
+        run: |
+          python3 <<'PY'
+          import os
+          import re
+          import sys
+
+          raw = os.environ.get("UPSTREAM_REPOSITORIES", "")
+          repositories = [
+              item.strip()
+              for item in re.split(r"[,;\n]+", raw)
+              if item.strip()
+          ]
+
+          pattern = re.compile(
+              r"^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?/"
+              r"[A-Za-z0-9_.-]+$"
+          )
+
+          invalid = [
+              repository
+              for repository in repositories
+              if not pattern.fullmatch(repository)
+          ]
+
+          if invalid:
+              for _ in invalid:
+                  print("::error::Invalid upstream repository identifier.")
+              sys.exit(1)
+
+          print(f"Configured upstream repositories: {len(repositories)}")
+          if not repositories:
+              print("NOTICE: No upstream repositories configured.")
+          PY
+
+      - name: "Publish Configuration Validation Report"
+        if: always()
+        env:
+          YAML_RESULT: ${{ steps.yaml_validation.outcome }}
+          METADATA_RESULT: ${{ steps.metadata_validation.outcome }}
+          UPSTREAM_RESULT: ${{ steps.upstream_configuration.outcome }}
+        run: |
+          {
+            echo "## Release Configuration Validation"
+            echo ""
+            echo "| Validation | Result |"
+            echo "|---|---|"
+            echo "| Workflow YAML | ${YAML_RESULT:-unknown} |"
+            echo "| Project metadata | ${METADATA_RESULT:-unknown} |"
+            echo "| Upstream configuration | ${UPSTREAM_RESULT:-unknown} |"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+# =============================================================================
+# JOB 2 | MEDORBITS OFFICIAL RELEASE PUBLISHING
+# =============================================================================
+
+  publish-medorbits-release:
+    name: "Publish MedOrbits Official Release"
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    if: >-
+      github.event_name != 'workflow_dispatch' ||
+      inputs.sync_mode == 'own' ||
+      inputs.sync_mode == 'both'
+    timeout-minutes: 20
+    permissions:
+      contents: write
+
+    steps:
+      - name: "Checkout Complete Git History"
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: "Resolve Release Tag"
+        id: resolve_tag
+        continue-on-error: true
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_TAG: ${{ github.event.release.tag_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          git fetch --force --tags
+
+          TAG=""
+          if [[ -n "$INPUT_TAG" ]]; then
+            TAG="$INPUT_TAG"
+          elif [[ "$EVENT_NAME" == "release" && -n "$EVENT_TAG" ]]; then
+            TAG="$EVENT_TAG"
+          elif [[ "$EVENT_NAME" == "push" ]]; then
+            TAG="$REF_NAME"
+          else
+            TAG="$(git describe --tags --abbrev=0 2>/dev/null || true)"
+          fi
+
+          if [[ -z "$TAG" ]]; then
+            echo "::error::No release tag is available."
+            exit 1
+          fi
+
+          if ! git check-ref-format "refs/tags/$TAG"; then
+            echo "::error::Invalid release tag."
+            exit 1
+          fi
+
+          if ! git rev-parse --verify "refs/tags/$TAG^{commit}" >/dev/null 2>&1; then
+            echo "::error::Release tag does not resolve to a commit."
+            exit 1
+          fi
+
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Resolved release tag: $TAG"
+
+      - name: "Validate Release Commit"
+        id: validate_commit
+        if: always()
+        continue-on-error: true
+        env:
+          TAG: ${{ steps.resolve_tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          test -n "$TAG"
+          git show --no-patch --format=fuller "$TAG"
+          echo "Release commit validation completed."
+
+      - name: "Publish or Verify MedOrbits Release"
+        id: publish
+        if: always() && steps.resolve_tag.outcome == 'success'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.resolve_tag.outputs.tag }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          if gh release view "$TAG" --repo "$REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists: $TAG"
+            echo "result=already_exists" >> "$GITHUB_OUTPUT"
+          else
+            gh release create "$TAG" \
+              --repo "$REPOSITORY" \
+              --verify-tag \
+              --generate-notes \
+              --title "MedOrbits Global $TAG"
+            echo "result=published" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: "Generate MedOrbits Release Report"
+        if: always()
+        env:
+          TAG_RESULT: ${{ steps.resolve_tag.outcome }}
+          COMMIT_RESULT: ${{ steps.validate_commit.outcome }}
+          PUBLISH_RESULT: ${{ steps.publish.outcome }}
+          PUBLISH_ACTION: ${{ steps.publish.outputs.result }}
+        run: |
+          {
+            echo "## MedOrbits Release Publishing"
+            echo ""
+            echo "| Operation | Result |"
+            echo "|---|---|"
+            echo "| Tag resolution | ${TAG_RESULT:-unknown} |"
+            echo "| Commit validation | ${COMMIT_RESULT:-unknown} |"
+            echo "| Release publishing | ${PUBLISH_RESULT:-unknown} |"
+            echo "| Publishing action | ${PUBLISH_ACTION:-not completed} |"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+# =============================================================================
+# JOB 3 | EXTERNAL OFFICIAL RELEASE SYNCHRONIZATION
+# =============================================================================
+
+  synchronize-upstream-releases:
+    name: "Synchronize External Official Releases"
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    if: >-
+      github.event_name != 'workflow_dispatch' ||
+      inputs.sync_mode == 'external' ||
+      inputs.sync_mode == 'both'
+    timeout-minutes: 45
+    permissions:
+      contents: write
+
+    steps:
+      - name: "Checkout Repository"
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: "Configure GitHub CLI"
+        id: github_cli
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh --version
+          gh auth status
+
+      - name: "Synchronize Configured Upstream Releases"
+        id: synchronize
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DESTINATION_REPOSITORY: ${{ github.repository }}
+          UPSTREAM_REPOSITORIES: ${{ vars.OFFICIAL_RELEASE_REPOSITORIES }}
+          MAX_RETRIES: "3"
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          python3 <<'PY'
+          import json
+          import os
+          import re
+          import subprocess
+          import sys
+          import tempfile
+          import time
+          import urllib.error
+          import urllib.request
+
+          token = os.environ["GH_TOKEN"]
+          destination = os.environ["DESTINATION_REPOSITORY"]
+          raw_repositories = os.environ.get(
+              "UPSTREAM_RELEASE_REPOSITORIES",
+              os.environ.get("UPSTREAM_REPOSITORIES", "")
+          )
+          max_retries = int(os.environ.get("MAX_RETRIES", "3"))
+          target_sha = os.environ.get("GITHUB_SHA", "")
+
+          repositories = [
+              item.strip()
+              for item in re.split(r"[,;\n]+", raw_repositories)
+              if item.strip()
+          ]
+
+          repository_pattern = re.compile(
+              r"^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?/"
+              r"[A-Za-z0-9_.-]+$"
+          )
+
+          if not repositories:
+              print("No upstream repositories configured; external sync skipped.")
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as report:
+                  report.write(
+                      "## External Release Synchronization\n\n"
+                      "No upstream repositories configured.\n\n"
+                  )
+              sys.exit(0)
+
+          def api_request(repository):
+              url = f"https://api.github.com/repos/{repository}/releases/latest"
+              request = urllib.request.Request(
+                  url,
+                  headers={
+                      "Authorization": f"Bearer {token}",
+                      "Accept": "application/vnd.github+json",
+                      "X-GitHub-Api-Version": "2022-11-28",
+                      "User-Agent": "MedOrbits-Release-Sync",
+                  },
+              )
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  return json.loads(response.read().decode("utf-8"))
+
+          def safe_component(value):
+              value = re.sub(r"[^A-Za-z0-9._-]+", "-", value)
+              return value.strip(".-")[:80] or "release"
+
+          def release_exists(tag):
+              result = subprocess.run(
+                  ["gh", "release", "view", tag, "--repo", destination],
+                  stdout=subprocess.DEVNULL,
+                  stderr=subprocess.DEVNULL,
+                  check=False,
+              )
+              return result.returncode == 0
+
+          def publish_mirror(tag, title, notes):
+              with tempfile.NamedTemporaryFile(
+                  mode="w", encoding="utf-8", suffix=".md", delete=False
+              ) as file:
+                  file.write(notes)
+                  notes_path = file.name
+
+              try:
+                  subprocess.run(
+                      [
+                          "gh", "release", "create", tag,
+                          "--repo", destination,
+                          "--target", target_sha,
+                          "--title", title[:200],
+                          "--notes-file", notes_path,
+                      ],
+                      check=True,
+                      timeout=180,
+                  )
+              finally:
+                  try:
+                      os.unlink(notes_path)
+                  except OSError:
+                      pass
+
+          outcomes = []
+          failures = 0
+
+          for repository in repositories:
+              if not repository_pattern.fullmatch(repository):
+                  print("::error::Invalid upstream repository identifier.")
+                  outcomes.append((repository, "invalid configuration"))
+                  failures += 1
+                  continue
+
+              print(f"Processing upstream repository: {repository}")
+              release = None
+
+              for attempt in range(1, max_retries + 1):
+                  try:
+                      release = api_request(repository)
+                      break
+                  except urllib.error.HTTPError as error:
+                      if error.code == 404:
+                          print(f"No published latest release for {repository}.")
+                          break
+                      if error.code in (401, 403):
+                          print(
+                              f"::error::Upstream API access denied for "
+                              f"{repository} (HTTP {error.code})."
+                          )
+                          break
+                      print(
+                          f"API attempt {attempt} failed for {repository} "
+                          f"(HTTP {error.code})."
+                      )
+                  except Exception as error:
+                      print(
+                          f"API attempt {attempt} failed for {repository}: "
+                          f"{type(error).__name__}"
+                      )
+
+                  if attempt < max_retries:
+                      time.sleep(2 ** attempt)
+
+              if release is None:
+                  outcomes.append((repository, "not synchronized"))
+                  failures += 1
+                  continue
+
+              if release.get("draft") or release.get("prerelease"):
+                  outcomes.append((repository, "skipped non-final release"))
+                  continue
+
+              source_tag = release.get("tag_name")
+              if not source_tag:
+                  outcomes.append((repository, "invalid release metadata"))
+                  failures += 1
+                  continue
+
+              owner, name = repository.split("/", 1)
+              mirror_tag = (
+                  "upstream-"
+                  f"{safe_component(owner)}-"
+                  f"{safe_component(name)}-"
+                  f"{safe_component(source_tag)}"
+              )
+
+              if release_exists(mirror_tag):
+                  outcomes.append((repository, "already synchronized"))
+                  continue
+
+              source_url = release.get("html_url", "")
+              source_name = release.get("name") or source_tag
+              source_body = (release.get("body") or
+                             "No upstream release notes were provided.")[:40000]
+
+              notes = (
+                  "# Upstream release mirror\n\n"
+                  f"**Source repository:** `{repository}`\n\n"
+                  f"**Source tag:** `{source_tag}`\n\n"
+                  f"**Official source release:** {source_url}\n\n"
+                  f"**Published at:** {release.get('published_at', 'Not provided')}\n\n"
+                  "---\n\n"
+                  "# Original release notes\n\n"
+                  f"{source_body}\n\n"
+                  "---\n\n"
+                  "This release is a metadata mirror created by MedOrbits Global. "
+                  "It is not the upstream release binary or source tag."
+              )
+
+              try:
+                  publish_mirror(
+                      mirror_tag,
+                      f"{repository} | {source_name}",
+                      notes,
+                  )
+                  outcomes.append((repository, "published"))
+              except Exception as error:
+                  print(
+                      f"::error::Failed to mirror {repository}: "
+                      f"{type(error).__name__}"
+                  )
+                  outcomes.append((repository, "publishing failed"))
+                  failures += 1
+
+          summary = [
+              "## External Official Release Synchronization",
+              "",
+              "| Upstream repository | Result |",
+              "|---|---|",
+          ]
+
+          for repository, outcome in outcomes:
+              summary.append(
+                  f"| `{repository.replace('|', '-')}` | "
+                  f"{outcome.replace('|', '-')} |"
+              )
+
+          summary.extend([
+              "",
+              f"Repositories processed: {len(outcomes)}",
+              f"Failures: {failures}",
+              "",
+              "Only published, non-draft, non-prerelease releases are mirrored.",
+              "Upstream binary assets are not copied.",
+              "",
+          ])
+
+          with open(
+              os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8"
+          ) as report:
+              report.write("\n".join(summary))
+
+          if failures:
+              print(f"::error::{failures} upstream synchronization operation(s) failed.")
+              sys.exit(1)
+
+          print("External release synchronization completed.")
+          PY
+
+      - name: "Record External Synchronization Result"
+        if: always()
+        env:
+          CLI_RESULT: ${{ steps.github_cli.outcome }}
+          SYNC_RESULT: ${{ steps.synchronize.outcome }}
+        run: |
+          {
+            echo "## External Synchronization Job"
+            echo ""
+            echo "| Operation | Result |"
+            echo "|---|---|"
+            echo "| GitHub CLI | ${CLI_RESULT:-unknown} |"
+            echo "| Upstream synchronization | ${SYNC_RESULT:-unknown} |"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+# =============================================================================
+# JOB 4 | RELEASE SYNCHRONIZATION FINAL GATE
+# =============================================================================
+
+  release-sync-gate:
+    name: "Final Release Synchronization Gate"
+    runs-on: ubuntu-latest
+    needs:
+      - validate-release-configuration
+      - publish-medorbits-release
+      - synchronize-upstream-releases
+    if: always()
+    timeout-minutes: 5
+    permissions:
+      contents: read
+
+    steps:
+      - name: "Evaluate Release Synchronization Results"
+        id: gate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          SYNC_MODE: ${{ inputs.sync_mode }}
+          VALIDATION_RESULT: ${{ needs.validate-release-configuration.result }}
+          OWN_RELEASE_RESULT: ${{ needs.publish-medorbits-release.result }}
+          EXTERNAL_RESULT: ${{ needs.synchronize-upstream-releases.result }}
+        run: |
+          set -u
+          failed=0
+
+          {
+            echo "# MedOrbits Official Release Synchronization"
+            echo ""
+            echo "| Job | Result |"
+            echo "|---|---|"
+            echo "| Configuration validation | ${VALIDATION_RESULT} |"
+            echo "| MedOrbits release publishing | ${OWN_RELEASE_RESULT} |"
+            echo "| External release synchronization | ${EXTERNAL_RESULT} |"
+            echo ""
+            echo "Execution mode: ${SYNC_MODE:-automatic}"
+            echo "Event: ${EVENT_NAME}"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$VALIDATION_RESULT" != "success" ]]; then
+            echo "::error::Release configuration validation failed."
+            failed=1
+          fi
+
+          if [[ "$OWN_RELEASE_RESULT" != "success" &&
+                "$OWN_RELEASE_RESULT" != "skipped" ]]; then
+            echo "::error::MedOrbits release publishing failed."
+            failed=1
+          fi
+
+          if [[ "$EXTERNAL_RESULT" != "success" &&
+                "$EXTERNAL_RESULT" != "skipped" ]]; then
+            echo "::error::External release synchronization failed."
+            failed=1
+          fi
+
+          if [[ "$failed" -ne 0 ]]; then
+            {
+              echo "## Final Result: FAILED"
+              echo ""
+              echo "One or more release synchronization operations failed."
+              echo "Inspect individual job reports for details."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+          {
+            echo "## Final Result: PASSED"
+            echo ""
+            echo "All applicable release synchronization operations completed."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "::notice::MedOrbits release synchronization completed."
+
+      - name: "Publish Final Gate Status"
+        if: always()
+        env:
+          GATE_RESULT: ${{ steps.gate.outcome }}
+        run: |
+          if [[ "$GATE_RESULT" == "success" ]]; then
+            echo "::notice::Release synchronization gate passed."
+          else
+            echo "::error::Release synchronization gate failed."
+          fi
+
+# =============================================================================
+# END OF WORKFLOW
+# =============================================================================

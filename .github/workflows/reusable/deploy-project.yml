@@ -1,0 +1,509 @@
+# =============================================================================
+# MEDORBITS GLOBAL | REUSABLE PROJECT DEPLOYMENT
+# File: .github/workflows/reusable/deploy-project.yml
+# Policy: MO-DEPLOY-001
+# Version: 1.0.0
+#
+# PURPOSE
+#   - Provide a reusable, parameterized deployment pipeline.
+#   - Validate the requested project directory and deployment configuration.
+#   - Run optional quality checks and build steps.
+#   - Preserve build output as a workflow artifact.
+#   - Execute the caller-supplied deployment command in a protected job.
+#   - Optionally verify the deployed application through an HTTP health check.
+#   - Publish a consolidated result even when independent validation fails.
+#
+# SECURITY
+#   - Workflow-level write-all is retained as requested.
+#   - Environment protection rules and repository/org policy still apply.
+#   - Deployment credentials must be passed by the caller as secrets.
+#   - Never place credentials in workflow inputs or command-line literals.
+#   - The deployment command is executable shell supplied by the calling
+#     workflow; only trusted repository maintainers should be able to change it.
+# =============================================================================
+
+name: "Reusable | Deploy Project"
+
+on:
+  workflow_call:
+    inputs:
+      project-name:
+        description: "Human-readable project name used in logs and deployment metadata."
+        required: false
+        type: string
+        default: "MedOrbits Project"
+
+      working-directory:
+        description: "Project directory relative to the repository root."
+        required: false
+        type: string
+        default: "."
+
+      node-version:
+        description: "Node.js version used for Node-based projects. Empty disables Node setup."
+        required: false
+        type: string
+        default: "22"
+
+      python-version:
+        description: "Python version used for Python-based projects. Empty disables Python setup."
+        required: false
+        type: string
+        default: ""
+
+      install-command:
+        description: "Dependency installation command. Leave empty to skip."
+        required: false
+        type: string
+        default: "npm ci"
+
+      validation-command:
+        description: "Optional validation/test command. Leave empty to skip."
+        required: false
+        type: string
+        default: "npm run validate --if-present"
+
+      build-command:
+        description: "Build command. Leave empty to skip."
+        required: false
+        type: string
+        default: "npm run build --if-present"
+
+      build-output:
+        description: "Build output path relative to working-directory. Leave empty to skip artifact upload."
+        required: false
+        type: string
+        default: "dist"
+
+      deployment-command:
+        description: "Trusted shell command that deploys the project. Required for deployment."
+        required: true
+        type: string
+
+      health-check-url:
+        description: "Optional HTTPS/HTTP endpoint to check after deployment."
+        required: false
+        type: string
+        default: ""
+
+      health-check-attempts:
+        description: "Maximum health-check attempts."
+        required: false
+        type: number
+        default: 12
+
+      health-check-delay:
+        description: "Seconds between health-check attempts."
+        required: false
+        type: number
+        default: 10
+
+      environment-name:
+        description: "GitHub Environment used for deployment approvals and secrets."
+        required: false
+        type: string
+        default: "production"
+
+      artifact-name:
+        description: "Name of the build artifact."
+        required: false
+        type: string
+        default: "project-build"
+
+      artifact-retention-days:
+        description: "Build artifact retention period."
+        required: false
+        type: number
+        default: 7
+
+      allow-deploy-after-validation-failure:
+        description: "If true, deployment may proceed despite validation/build failure. Not recommended."
+        required: false
+        type: boolean
+        default: false
+
+    secrets:
+      DEPLOY_TOKEN:
+        description: "Optional deployment-provider token."
+        required: false
+      DEPLOY_API_KEY:
+        description: "Optional deployment-provider API key."
+        required: false
+
+    outputs:
+      deployment-result:
+        description: "Final deployment job result."
+        value: ${{ jobs.deploy.outputs.deployment-result }}
+      deployment-url:
+        description: "Health-check URL supplied by the caller, if any."
+        value: ${{ jobs.deploy.outputs.deployment-url }}
+
+  workflow_dispatch:
+    inputs:
+      project-name:
+        description: "Human-readable project name."
+        required: true
+        type: string
+        default: "MedOrbits Project"
+      working-directory:
+        description: "Project directory relative to repository root."
+        required: true
+        type: string
+        default: "."
+      deployment-command:
+        description: "Trusted deployment command. Configure provider credentials as repository/environment secrets."
+        required: true
+        type: string
+      health-check-url:
+        description: "Optional post-deployment health-check URL."
+        required: false
+        type: string
+        default: ""
+      environment-name:
+        description: "GitHub Environment."
+        required: true
+        type: environment
+        default: "production"
+
+permissions: write-all
+
+concurrency:
+  group: reusable-deploy-${{ github.repository }}-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  configuration:
+    name: "Validate deployment configuration"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    outputs:
+      project-directory: ${{ steps.config.outputs.project-directory }}
+      project-name: ${{ steps.config.outputs.project-name }}
+      artifact-path: ${{ steps.config.outputs.artifact-path }}
+      has-node: ${{ steps.config.outputs.has-node }}
+      has-python: ${{ steps.config.outputs.has-python }}
+      install-command: ${{ steps.config.outputs.install-command }}
+      validation-command: ${{ steps.config.outputs.validation-command }}
+      build-command: ${{ steps.config.outputs.build-command }}
+      deployment-command: ${{ steps.config.outputs.deployment-command }}
+      health-check-url: ${{ steps.config.outputs.health-check-url }}
+      environment-name: ${{ steps.config.outputs.environment-name }}
+      artifact-name: ${{ steps.config.outputs.artifact-name }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Resolve inputs and validate project directory
+        id: config
+        env:
+          INPUT_PROJECT_NAME: ${{ inputs.project-name || github.event.inputs.project-name || 'MedOrbits Project' }}
+          INPUT_WORKING_DIRECTORY: ${{ inputs.working-directory || github.event.inputs.working-directory || '.' }}
+          INPUT_NODE_VERSION: ${{ inputs.node-version || '22' }}
+          INPUT_PYTHON_VERSION: ${{ inputs.python-version || '' }}
+          INPUT_INSTALL_COMMAND: ${{ inputs.install-command || 'npm ci' }}
+          INPUT_VALIDATION_COMMAND: ${{ inputs.validation-command || 'npm run validate --if-present' }}
+          INPUT_BUILD_COMMAND: ${{ inputs.build-command || 'npm run build --if-present' }}
+          INPUT_BUILD_OUTPUT: ${{ inputs.build-output || 'dist' }}
+          INPUT_DEPLOYMENT_COMMAND: ${{ inputs.deployment-command || github.event.inputs.deployment-command || '' }}
+          INPUT_HEALTH_CHECK_URL: ${{ inputs.health-check-url || github.event.inputs.health-check-url || '' }}
+          INPUT_ENVIRONMENT_NAME: ${{ inputs.environment-name || github.event.inputs.environment-name || 'production' }}
+          INPUT_ARTIFACT_NAME: ${{ inputs.artifact-name || 'project-build' }}
+        run: |
+          set -Eeuo pipefail
+
+          project_dir="${INPUT_WORKING_DIRECTORY}"
+          if [[ -z "$project_dir" || "$project_dir" == "." ]]; then
+            project_dir="."
+          fi
+
+          if [[ "$project_dir" == /* || "$project_dir" == *".."* ]]; then
+            echo "::error::working-directory must be a repository-relative path without '..'."
+            exit 1
+          fi
+
+          if [[ ! -d "$project_dir" ]]; then
+            echo "::error::Project directory does not exist: $project_dir"
+            exit 1
+          fi
+
+          if [[ -z "$INPUT_DEPLOYMENT_COMMAND" ]]; then
+            echo "::error::deployment-command is required."
+            exit 1
+          fi
+
+          if [[ -n "$INPUT_HEALTH_CHECK_URL" && ! "$INPUT_HEALTH_CHECK_URL" =~ ^https?:// ]]; then
+            echo "::error::health-check-url must use http:// or https://."
+            exit 1
+          fi
+
+          if [[ ! "$INPUT_ARTIFACT_NAME" =~ ^[A-Za-z0-9._-]+$ ]]; then
+            echo "::error::artifact-name contains unsupported characters."
+            exit 1
+          fi
+
+          node_enabled="false"
+          python_enabled="false"
+          [[ -n "$INPUT_NODE_VERSION" ]] && node_enabled="true"
+          [[ -n "$INPUT_PYTHON_VERSION" ]] && python_enabled="true"
+
+          artifact_path=""
+          if [[ -n "$INPUT_BUILD_OUTPUT" ]]; then
+            artifact_path="$project_dir/$INPUT_BUILD_OUTPUT"
+            artifact_path="${artifact_path#./}"
+          fi
+
+          {
+            echo "project-directory=$project_dir"
+            echo "project-name=$INPUT_PROJECT_NAME"
+            echo "artifact-path=$artifact_path"
+            echo "has-node=$node_enabled"
+            echo "has-python=$python_enabled"
+            echo "install-command=$INPUT_INSTALL_COMMAND"
+            echo "validation-command=$INPUT_VALIDATION_COMMAND"
+            echo "build-command=$INPUT_BUILD_COMMAND"
+            echo "deployment-command<<DEPLOY_COMMAND_EOF"
+            printf '%s\n' "$INPUT_DEPLOYMENT_COMMAND"
+            echo "DEPLOY_COMMAND_EOF"
+            echo "health-check-url=$INPUT_HEALTH_CHECK_URL"
+            echo "environment-name=$INPUT_ENVIRONMENT_NAME"
+            echo "artifact-name=$INPUT_ARTIFACT_NAME"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Project: $INPUT_PROJECT_NAME"
+          echo "Directory: $project_dir"
+          echo "Node setup: $node_enabled"
+          echo "Python setup: $python_enabled"
+          echo "Build artifact path: ${artifact_path:-disabled}"
+
+  build:
+    name: "Install, validate and build"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: configuration
+    if: always() && needs.configuration.result == 'success'
+    continue-on-error: true
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ needs.configuration.outputs.project-directory }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        if: needs.configuration.outputs.has-node == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node-version || '22' }}
+          cache: npm
+          cache-dependency-path: ${{ needs.configuration.outputs.project-directory }}/package-lock.json
+
+      - name: Set up Python
+        if: needs.configuration.outputs.has-python == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python-version }}
+
+      - name: Verify toolchain
+        run: |
+          set -Eeuo pipefail
+          if command -v node >/dev/null 2>&1; then
+            node --version
+            npm --version
+          fi
+          if command -v python >/dev/null 2>&1; then
+            python --version
+          fi
+
+      - name: Install dependencies
+        if: needs.configuration.outputs.install-command != ''
+        env:
+          INSTALL_COMMAND: ${{ needs.configuration.outputs.install-command }}
+        run: |
+          set -Eeuo pipefail
+          bash -euo pipefail -c "$INSTALL_COMMAND"
+
+      - name: Run validation
+        if: needs.configuration.outputs.validation-command != ''
+        env:
+          VALIDATION_COMMAND: ${{ needs.configuration.outputs.validation-command }}
+        run: |
+          set -Eeuo pipefail
+          bash -euo pipefail -c "$VALIDATION_COMMAND"
+
+      - name: Build project
+        if: needs.configuration.outputs.build-command != ''
+        env:
+          BUILD_COMMAND: ${{ needs.configuration.outputs.build-command }}
+        run: |
+          set -Eeuo pipefail
+          bash -euo pipefail -c "$BUILD_COMMAND"
+
+      - name: Upload build artifact
+        if: always() && needs.configuration.outputs.artifact-path != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ needs.configuration.outputs.artifact-name }}
+          path: ${{ needs.configuration.outputs.artifact-path }}
+          if-no-files-found: warn
+          retention-days: ${{ inputs.artifact-retention-days || 7 }}
+          compression-level: 6
+
+  deploy:
+    name: "Deploy project"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs:
+      - configuration
+      - build
+    if: >-
+      always() &&
+      needs.configuration.result == 'success' &&
+      (
+        needs.build.result == 'success' ||
+        inputs.allow-deploy-after-validation-failure == true
+      )
+    environment:
+      name: ${{ inputs.environment-name || github.event.inputs.environment-name || 'production' }}
+      url: ${{ needs.configuration.outputs.health-check-url }}
+    outputs:
+      deployment-result: ${{ steps.result.outputs.deployment-result }}
+      deployment-url: ${{ needs.configuration.outputs.health-check-url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Download build artifact when present
+        if: needs.configuration.outputs.artifact-path != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.configuration.outputs.artifact-name }}
+          path: .deployment-artifact
+        continue-on-error: true
+
+      - name: Execute deployment command
+        id: deployment
+        env:
+          DEPLOYMENT_COMMAND: ${{ needs.configuration.outputs.deployment-command }}
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+          DEPLOY_API_KEY: ${{ secrets.DEPLOY_API_KEY }}
+          PROJECT_NAME: ${{ needs.configuration.outputs.project-name }}
+          PROJECT_DIRECTORY: ${{ needs.configuration.outputs.project-directory }}
+          ARTIFACT_DIRECTORY: .deployment-artifact
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -Eeuo pipefail
+          echo "Starting deployment: $PROJECT_NAME"
+          echo "Commit: $GITHUB_SHA"
+          echo "Ref: $GITHUB_REF_NAME"
+          echo "Artifact directory: $ARTIFACT_DIRECTORY"
+
+          # The deployment command is supplied by a trusted caller workflow.
+          # Credentials are exposed only as environment variables.
+          bash -euo pipefail -c "$DEPLOYMENT_COMMAND"
+
+      - name: Verify deployment health
+        if: always() && needs.configuration.outputs.health-check-url != ''
+        env:
+          HEALTH_URL: ${{ needs.configuration.outputs.health-check-url }}
+          MAX_ATTEMPTS: ${{ inputs.health-check-attempts || 12 }}
+          DELAY_SECONDS: ${{ inputs.health-check-delay || 10 }}
+        run: |
+          set -Eeuo pipefail
+
+          if ! [[ "$MAX_ATTEMPTS" =~ ^[0-9]+$ ]] || (( MAX_ATTEMPTS < 1 || MAX_ATTEMPTS > 60 )); then
+            echo "::error::health-check-attempts must be between 1 and 60."
+            exit 1
+          fi
+
+          if ! [[ "$DELAY_SECONDS" =~ ^[0-9]+$ ]] || (( DELAY_SECONDS < 1 || DELAY_SECONDS > 120 )); then
+            echo "::error::health-check-delay must be between 1 and 120 seconds."
+            exit 1
+          fi
+
+          for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
+            status="$(curl --silent --show-error --output /dev/null \
+              --write-out '%{http_code}' --max-time 20 "$HEALTH_URL" || true)"
+
+            if [[ "$status" =~ ^2[0-9][0-9]$ ]]; then
+              echo "Health check passed (HTTP $status) on attempt $attempt."
+              exit 0
+            fi
+
+            echo "Health check attempt $attempt/$MAX_ATTEMPTS returned: ${status:-no response}"
+            if (( attempt < MAX_ATTEMPTS )); then
+              sleep "$DELAY_SECONDS"
+            fi
+          done
+
+          echo "::error::Deployment health check failed after $MAX_ATTEMPTS attempts."
+          exit 1
+
+      - name: Record deployment result
+        id: result
+        if: always()
+        env:
+          DEPLOYMENT_OUTCOME: ${{ steps.deployment.outcome }}
+        run: |
+          if [[ "$DEPLOYMENT_OUTCOME" == "success" ]]; then
+            echo "deployment-result=success" >> "$GITHUB_OUTPUT"
+          else
+            echo "deployment-result=failure" >> "$GITHUB_OUTPUT"
+          fi
+
+  final-gate:
+    name: "Deployment result gate"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs:
+      - configuration
+      - build
+      - deploy
+    if: always()
+    steps:
+      - name: Summarize pipeline results
+        env:
+          CONFIGURATION_RESULT: ${{ needs.configuration.result }}
+          BUILD_RESULT: ${{ needs.build.result }}
+          DEPLOY_RESULT: ${{ needs.deploy.result }}
+          ALLOW_DEPLOY_AFTER_FAILURE: ${{ inputs.allow-deploy-after-validation-failure }}
+        run: |
+          {
+            echo "## Reusable deployment summary"
+            echo
+            echo "| Stage | Result |"
+            echo "|---|---|"
+            echo "| Configuration | $CONFIGURATION_RESULT |"
+            echo "| Build and validation | $BUILD_RESULT |"
+            echo "| Deployment | $DEPLOY_RESULT |"
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$CONFIGURATION_RESULT" != "success" ]]; then
+            echo "::error::Deployment configuration failed."
+            exit 1
+          fi
+
+          if [[ "$BUILD_RESULT" != "success" && "$ALLOW_DEPLOY_AFTER_FAILURE" != "true" ]]; then
+            echo "::error::Build/validation did not succeed; deployment is blocked."
+            exit 1
+          fi
+
+          if [[ "$DEPLOY_RESULT" != "success" ]]; then
+            echo "::error::Deployment did not succeed."
+            exit 1
+          fi
+
+          echo "All required deployment stages completed successfully."

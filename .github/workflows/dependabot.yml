@@ -1,0 +1,146 @@
+# =============================================================================
+# MEDORBITS GLOBAL | ADVANCED DEPENDABOT CONFIGURATION
+# File: .github/dependabot.yml
+# Version: 3.1.0
+#
+# Policy: MO-DEPENDENCY-AUTOMATION-001
+#
+# PURPOSE
+#   - Keep npm dependencies current in the repository root and apps package.
+#   - Update GitHub Actions references.
+#   - Monitor direct and transitive dependency updates.
+#   - Group compatible updates to reduce pull-request noise.
+#   - Create dependency update pull requests automatically.
+#   - Apply consistent labels and commit-message conventions.
+#
+# IMPORTANT
+#   Dependabot configuration is required at .github/dependabot.yml.
+#   It is not a GitHub Actions workflow and cannot be placed under
+#   .github/workflows/.
+#
+#   Dependabot creates pull requests. Merging, approving, and deploying
+#   those pull requests remain subject to repository rules and permissions.
+# =============================================================================
+
+version: 2
+
+updates:
+  # ---------------------------------------------------------------------------
+  # ROOT NODE.JS PACKAGE
+  # ---------------------------------------------------------------------------
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "04:15"
+      timezone: "Asia/Kolkata"
+    open-pull-requests-limit: 20
+    target-branch: "main"
+    versioning-strategy: "increase"
+    allow:
+      - dependency-type: "all"
+    groups:
+      npm-root-production:
+        dependency-type: "production"
+        patterns:
+          - "*"
+      npm-root-development:
+        dependency-type: "development"
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+      - "automated"
+      - "npm"
+    commit-message:
+      prefix: "chore(deps)"
+      include: "scope"
+
+  # ---------------------------------------------------------------------------
+  # MEDORBITS API PACKAGE
+  # ---------------------------------------------------------------------------
+  - package-ecosystem: "npm"
+    directory: "/apps"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "04:35"
+      timezone: "Asia/Kolkata"
+    open-pull-requests-limit: 20
+    target-branch: "main"
+    versioning-strategy: "increase"
+    allow:
+      - dependency-type: "all"
+    groups:
+      api-production-dependencies:
+        dependency-type: "production"
+        patterns:
+          - "*"
+      api-development-dependencies:
+        dependency-type: "development"
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+      - "automated"
+      - "api"
+      - "npm"
+    commit-message:
+      prefix: "chore(api-deps)"
+      include: "scope"
+
+  # ---------------------------------------------------------------------------
+  # GITHUB ACTIONS
+  # ---------------------------------------------------------------------------
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "05:00"
+      timezone: "Asia/Kolkata"
+    open-pull-requests-limit: 20
+    target-branch: "main"
+    allow:
+      - dependency-type: "all"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+      - "automated"
+      - "github-actions"
+      - "ci-cd"
+    commit-message:
+      prefix: "ci(deps)"
+      include: "scope"
+
+  # ---------------------------------------------------------------------------
+  # PYTHON DEPENDENCIES
+  # Enable this entry when the repository adds a committed Python
+  # requirements.txt, pyproject.toml, or supported Python dependency file.
+  # ---------------------------------------------------------------------------
+  # - package-ecosystem: "pip"
+  #   directory: "/"
+  #   schedule:
+  #     interval: "weekly"
+  #     day: "monday"
+  #     time: "05:20"
+  #     timezone: "Asia/Kolkata"
+  #   open-pull-requests-limit: 15
+  #   target-branch: "main"
+  #   allow:
+  #     - dependency-type: "all"
+  #   groups:
+  #     python-dependencies:
+  #       patterns:
+  #         - "*"
+  #   labels:
+  #     - "dependencies"
+  #     - "automated"
+  #     - "python"
+  #   commit-message:
+  #     prefix: "chore(python-deps)"
+  #     include: "scope"

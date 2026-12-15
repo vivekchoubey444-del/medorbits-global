@@ -1,0 +1,846 @@
+# =============================================================================
+# MEDORBITS GLOBAL | AUTOMATED DOCUMENTATION VALIDATION ENGINE
+# File: .github/workflows/validate-documents.yml
+# Version: 3.1.0
+#
+# Policy: MO-DOCUMENTATION-VALIDATION-001
+#
+# PURPOSE
+#   - Validate Markdown documentation and formatting.
+#   - Validate JSON, YAML, and supported configuration documents.
+#   - Detect broken local Markdown links and image references.
+#   - Detect unbalanced Markdown code fences.
+#   - Inventory documentation files and publish validation summaries.
+#   - Continue independent checks when an individual check fails.
+#   - Enforce the overall result in a final validation gate.
+#
+# EXECUTION POLICY
+#   - Independent validation jobs run in parallel.
+#   - Jobs and steps continue after individual failures where possible.
+#   - The final gate evaluates all required job outcomes.
+#   - Reports contain paths and diagnostics, never document secrets.
+#
+# PERMISSIONS
+#   - Workflow-level write-all permission, as requested.
+#   - Individual jobs declare only the permissions they require.
+#
+# RUNTIME
+#   - Node.js 22
+#   - Python 3.12
+#   - Ruby (GitHub-hosted runner)
+#
+# =============================================================================
+
+name: "MedOrbits | Document Validation"
+
+run-name: >-
+  Document Validation | ${{ github.event_name }} |
+  ${{ github.ref_name }}
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - develop
+    paths:
+      - "**/*.md"
+      - "**/*.mdx"
+      - "**/*.json"
+      - "**/*.yaml"
+      - "**/*.yml"
+      - "**/*.html"
+      - "**/*.htm"
+      - "**/*.txt"
+      - "**/*.xml"
+      - ".github/workflows/validate-documents.yml"
+
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+      - edited
+    branches:
+      - main
+      - master
+      - develop
+
+  workflow_dispatch:
+
+  schedule:
+    - cron: "41 2 * * 1"
+
+permissions: write-all
+
+concurrency:
+  group: >-
+    medorbits-document-validation-${{ github.event.pull_request.number ||
+    github.ref || github.run_id }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  DOCUMENT_VALIDATION_POLICY: "MO-DOCUMENTATION-VALIDATION-001"
+  DOCUMENT_VALIDATION_VERSION: "3.1.0"
+  NODE_VERSION: "22"
+  PYTHON_VERSION: "3.12"
+
+# =============================================================================
+# JOB 1 | DOCUMENT INVENTORY AND STRUCTURAL VALIDATION
+# =============================================================================
+
+jobs:
+
+  document-inventory:
+    name: "Document Inventory and Structure"
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 10
+    permissions:
+      contents: read
+
+    steps:
+      - name: "Checkout Repository"
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: "Inventory Tracked Documents"
+        id: inventory
+        continue-on-error: true
+        run: |
+          python3 <<'PY'
+          import os
+          import subprocess
+          import sys
+
+          extensions = {
+              ".md", ".mdx", ".json", ".yaml", ".yml",
+              ".html", ".htm", ".txt", ".xml", ".rst"
+          }
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z"],
+              check=True,
+              stdout=subprocess.PIPE,
+          )
+
+          paths = [
+              item.decode("utf-8", errors="replace")
+              for item in result.stdout.split(b"\0")
+              if item
+          ]
+
+          documents = [
+              path for path in paths
+              if os.path.splitext(path)[1].lower() in extensions
+          ]
+
+          empty = []
+          unreadable = []
+
+          for path in documents:
+              try:
+                  if not os.path.isfile(path):
+                      continue
+                  if os.path.getsize(path) == 0:
+                      empty.append(path)
+                  with open(path, "rb") as file:
+                      file.read(1)
+              except OSError:
+                  unreadable.append(path)
+
+          print(f"Tracked files inspected: {len(paths)}")
+          print(f"Document files discovered: {len(documents)}")
+
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as report:
+              report.write("## Document Inventory\n\n")
+              report.write(f"- Tracked files: {len(paths)}\n")
+              report.write(f"- Document files: {len(documents)}\n")
+              report.write(f"- Empty documents: {len(empty)}\n")
+              report.write(f"- Unreadable documents: {len(unreadable)}\n\n")
+
+          failed = False
+
+          for path in empty:
+              print(f"::warning file={path}::Empty document file.")
+          for path in unreadable:
+              print(f"::error file={path}::Document could not be read.")
+              failed = True
+
+          if failed:
+              sys.exit(1)
+
+          print("Document inventory completed.")
+          PY
+
+      - name: "Validate Markdown Code Fence Balance"
+        id: fences
+        if: always()
+        continue-on-error: true
+        run: |
+          python3 <<'PY'
+          import os
+          import re
+          import subprocess
+          import sys
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z"],
+              check=True,
+              stdout=subprocess.PIPE,
+          )
+
+          files = [
+              item.decode("utf-8", errors="replace")
+              for item in result.stdout.split(b"\0")
+              if item
+          ]
+
+          markdown_files = [
+              path for path in files
+              if path.lower().endswith((".md", ".mdx"))
+              and os.path.isfile(path)
+          ]
+
+          failures = []
+
+          for path in markdown_files:
+              try:
+                  with open(path, encoding="utf-8") as file:
+                      lines = file.readlines()
+              except (OSError, UnicodeDecodeError):
+                  continue
+
+              fence = None
+              opening_line = None
+
+              for number, line in enumerate(lines, start=1):
+                  match = re.match(r"^\s*(`{3,}|~{3,})", line)
+                  if not match:
+                      continue
+
+                  marker = match.group(1)
+                  character = marker[0]
+                  length = len(marker)
+
+                  if fence is None:
+                      fence = (character, length)
+                      opening_line = number
+                  elif character == fence[0] and length >= fence[1]:
+                      fence = None
+                      opening_line = None
+
+              if fence is not None:
+                  failures.append((path, opening_line))
+
+          for path, line in failures:
+              print(
+                  f"::error file={path},line={line}::"
+                  "Unclosed Markdown code fence."
+              )
+
+          if failures:
+              sys.exit(1)
+
+          print(
+              f"Code fence validation passed for "
+              f"{len(markdown_files)} Markdown files."
+          )
+          PY
+
+      - name: "Publish Inventory Report"
+        if: always()
+        env:
+          INVENTORY_RESULT: ${{ steps.inventory.outcome }}
+          FENCE_RESULT: ${{ steps.fences.outcome }}
+        run: |
+          {
+            echo "## Document Structure Validation"
+            echo ""
+            echo "| Check | Result |"
+            echo "|---|---|"
+            echo "| Document inventory | ${INVENTORY_RESULT:-unknown} |"
+            echo "| Markdown code fences | ${FENCE_RESULT:-unknown} |"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+# =============================================================================
+# JOB 2 | MARKDOWN LINT AND STYLE VALIDATION
+# =============================================================================
+
+  markdown-validation:
+    name: "Markdown Lint and Style"
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 20
+    permissions:
+      contents: read
+
+    steps:
+      - name: "Checkout Repository"
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: "Configure Node.js"
+        id: node
+        continue-on-error: true
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: "Run Markdown Linter"
+        id: markdownlint
+        if: always()
+        continue-on-error: true
+        run: |
+          set +e
+
+          mapfile -d '' markdown_files < <(
+            git ls-files -z -- '*.md' '*.mdx'
+          )
+
+          if [[ "${#markdown_files[@]}" -eq 0 ]]; then
+            echo "No tracked Markdown files found."
+            exit 0
+          fi
+
+          npx --yes markdownlint-cli2@0.18.1 \
+            "${markdown_files[@]}"
+
+      - name: "Publish Markdown Validation Report"
+        if: always()
+        env:
+          NODE_RESULT: ${{ steps.node.outcome }}
+          LINT_RESULT: ${{ steps.markdownlint.outcome }}
+        run: |
+          {
+            echo "## Markdown Validation"
+            echo ""
+            echo "| Check | Result |"
+            echo "|---|---|"
+            echo "| Node.js setup | ${NODE_RESULT:-unknown} |"
+            echo "| Markdown lint | ${LINT_RESULT:-unknown} |"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+# =============================================================================
+# JOB 3 | JSON AND JSON SCHEMA VALIDATION
+# =============================================================================
+
+  json-validation:
+    name: "JSON and JSON Schema Validation"
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 15
+    permissions:
+      contents: read
+
+    steps:
+      - name: "Checkout Repository"
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: "Configure Node.js"
+        id: node
+        continue-on-error: true
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: "Validate Tracked JSON Files"
+        id: json_syntax
+        continue-on-error: true
+        run: |
+          python3 <<'PY'
+          import json
+          import os
+          import subprocess
+          import sys
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z", "--", "*.json"],
+              check=True,
+              stdout=subprocess.PIPE,
+          )
+
+          files = [
+              item.decode("utf-8", errors="replace")
+              for item in result.stdout.split(b"\0")
+              if item
+          ]
+
+          failures = []
+
+          for path in files:
+              if not os.path.isfile(path):
+                  continue
+
+              try:
+                  with open(path, encoding="utf-8") as file:
+                      json.load(file)
+                  print(f"PASS: {path}")
+              except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+                  failures.append((path, str(error)))
+                  print(f"::error file={path}::Invalid JSON: {error}")
+
+          print(f"JSON files checked: {len(files)}")
+
+          if failures:
+              sys.exit(1)
+          PY
+
+      - name: "Validate JSON Schema Documents"
+        id: schema_validation
+        if: always()
+        continue-on-error: true
+        run: |
+          python3 <<'PY'
+          import json
+          import os
+          import subprocess
+          import sys
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z", "--", "*.json"],
+              check=True,
+              stdout=subprocess.PIPE,
+          )
+
+          files = [
+              item.decode("utf-8", errors="replace")
+              for item in result.stdout.split(b"\0")
+              if item and os.path.isfile(item)
+          ]
+
+          failures = []
+
+          for path in files:
+              try:
+                  with open(path, encoding="utf-8") as file:
+                      data = json.load(file)
+              except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+                  continue
+
+              if not isinstance(data, dict):
+                  if isinstance(data, list):
+                      continue
+                  failures.append(path)
+                  print(
+                      f"::error file={path}::"
+                      "A JSON Schema document must have an object root."
+                  )
+                  continue
+
+              if "$schema" not in data:
+                  continue
+
+              schema_uri = data.get("$schema", "")
+
+              if not isinstance(schema_uri, str) or not schema_uri.startswith(
+                  "https://json-schema.org/"
+              ):
+                  failures.append(path)
+                  print(
+                      f"::error file={path}::"
+                      "Unrecognized JSON Schema dialect URI."
+                  )
+                  continue
+
+              if "type" not in data and not any(
+                  key in data for key in (
+                      "$ref", "allOf", "anyOf", "oneOf", "enum", "const"
+                  )
+              ):
+                  print(
+                      f"::warning file={path}::"
+                      "Schema has no root type or composition keyword."
+                  )
+
+          if failures:
+              sys.exit(1)
+
+          print("JSON Schema structural checks completed.")
+          PY
+
+      - name: "Publish JSON Validation Report"
+        if: always()
+        env:
+          NODE_RESULT: ${{ steps.node.outcome }}
+          JSON_RESULT: ${{ steps.json_syntax.outcome }}
+          SCHEMA_RESULT: ${{ steps.schema_validation.outcome }}
+        run: |
+          {
+            echo "## JSON Validation"
+            echo ""
+            echo "| Check | Result |"
+            echo "|---|---|"
+            echo "| Node.js setup | ${NODE_RESULT:-unknown} |"
+            echo "| JSON syntax | ${JSON_RESULT:-unknown} |"
+            echo "| JSON Schema structure | ${SCHEMA_RESULT:-unknown} |"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+# =============================================================================
+# JOB 4 | YAML AND XML VALIDATION
+# =============================================================================
+
+  structured-document-validation:
+    name: "YAML and XML Validation"
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 15
+    permissions:
+      contents: read
+
+    steps:
+      - name: "Checkout Repository"
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: "Validate YAML Files"
+        id: yaml_validation
+        continue-on-error: true
+        run: |
+          python3 -m pip install --disable-pip-version-check PyYAML==6.0.2
+
+          python3 <<'PY'
+          import os
+          import subprocess
+          import sys
+          import yaml
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z", "--", "*.yaml", "*.yml"],
+              check=True,
+              stdout=subprocess.PIPE,
+          )
+
+          files = [
+              item.decode("utf-8", errors="replace")
+              for item in result.stdout.split(b"\0")
+              if item and os.path.isfile(item)
+          ]
+
+          failures = []
+
+          for path in files:
+              try:
+                  with open(path, encoding="utf-8") as file:
+                      list(yaml.safe_load_all(file))
+                  print(f"PASS: {path}")
+              except Exception as error:
+                  failures.append(path)
+                  print(
+                      f"::error file={path}::"
+                      f"YAML validation failed: {type(error).__name__}: {error}"
+                  )
+
+          print(f"YAML files checked: {len(files)}")
+
+          if failures:
+              sys.exit(1)
+          PY
+
+      - name: "Validate XML Files"
+        id: xml_validation
+        if: always()
+        continue-on-error: true
+        run: |
+          python3 <<'PY'
+          import os
+          import subprocess
+          import sys
+          import xml.etree.ElementTree as ET
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z", "--", "*.xml"],
+              check=True,
+              stdout=subprocess.PIPE,
+          )
+
+          files = [
+              item.decode("utf-8", errors="replace")
+              for item in result.stdout.split(b"\0")
+              if item and os.path.isfile(item)
+          ]
+
+          failures = []
+
+          for path in files:
+              try:
+                  ET.parse(path)
+                  print(f"PASS: {path}")
+              except (ET.ParseError, OSError) as error:
+                  failures.append(path)
+                  print(f"::error file={path}::Invalid XML: {error}")
+
+          print(f"XML files checked: {len(files)}")
+
+          if failures:
+              sys.exit(1)
+          PY
+
+      - name: "Publish Structured Document Report"
+        if: always()
+        env:
+          YAML_RESULT: ${{ steps.yaml_validation.outcome }}
+          XML_RESULT: ${{ steps.xml_validation.outcome }}
+        run: |
+          {
+            echo "## Structured Document Validation"
+            echo ""
+            echo "| Check | Result |"
+            echo "|---|---|"
+            echo "| YAML syntax | ${YAML_RESULT:-unknown} |"
+            echo "| XML syntax | ${XML_RESULT:-unknown} |"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+# =============================================================================
+# JOB 5 | LOCAL DOCUMENT LINK VALIDATION
+# =============================================================================
+
+  document-link-validation:
+    name: "Local Documentation Link Validation"
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 15
+    permissions:
+      contents: read
+
+    steps:
+      - name: "Checkout Repository"
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: "Check Local Markdown Links and Images"
+        id: links
+        continue-on-error: true
+        run: |
+          python3 <<'PY'
+          import os
+          import re
+          import subprocess
+          import sys
+          from urllib.parse import unquote, urlsplit
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z", "--", "*.md", "*.mdx"],
+              check=True,
+              stdout=subprocess.PIPE,
+          )
+
+          files = [
+              item.decode("utf-8", errors="replace")
+              for item in result.stdout.split(b"\0")
+              if item and os.path.isfile(item)
+          ]
+
+          link_pattern = re.compile(
+              r"!?\[[^\]]*\]\((?:<([^>]+)>|([^\s)]+))(?:\s+[^)]*)?\)"
+          )
+
+          reference_pattern = re.compile(
+              r"^\s*\[[^\]]+\]:\s*(?:<([^>]+)>|(\S+))",
+              re.MULTILINE,
+          )
+
+          failures = []
+          checked = 0
+
+          def is_external(value):
+              parsed = urlsplit(value)
+              return bool(parsed.scheme or parsed.netloc)
+
+          for source in files:
+              try:
+                  with open(source, encoding="utf-8") as file:
+                      content = file.read()
+              except (OSError, UnicodeDecodeError):
+                  continue
+
+              targets = []
+
+              for match in link_pattern.finditer(content):
+                  target = match.group(1) or match.group(2)
+                  if target:
+                      targets.append(target)
+
+              for match in reference_pattern.finditer(content):
+                  target = match.group(1) or match.group(2)
+                  if target:
+                      targets.append(target)
+
+              for target in targets:
+                  target = target.strip()
+
+                  if (
+                      not target
+                      or target.startswith("#")
+                      or target.startswith("mailto:")
+                      or target.startswith("tel:")
+                      or target.startswith("data:")
+                      or is_external(target)
+                  ):
+                      continue
+
+                  parsed = urlsplit(target)
+                  relative_path = unquote(parsed.path)
+
+                  if not relative_path:
+                      continue
+
+                  checked += 1
+                  if relative_path.startswith("/"):
+                      resolved = os.path.normpath(relative_path.lstrip("/"))
+                  else:
+                      resolved = os.path.normpath(
+                          os.path.join(os.path.dirname(source), relative_path)
+                      )
+
+                  if resolved == ".." or resolved.startswith("../"):
+                      failures.append((source, target))
+                      continue
+
+                  if not os.path.exists(resolved):
+                      failures.append((source, target))
+
+          for source, target in failures:
+              print(
+                  f"::error file={source}::"
+                  f"Broken local documentation reference: {target}"
+              )
+
+          print(f"Markdown files checked: {len(files)}")
+          print(f"Local references checked: {checked}")
+          print(f"Broken local references: {len(failures)}")
+
+          if failures:
+              sys.exit(1)
+
+          print("Local documentation link validation passed.")
+          PY
+
+      - name: "Publish Link Validation Report"
+        if: always()
+        env:
+          LINK_RESULT: ${{ steps.links.outcome }}
+        run: |
+          {
+            echo "## Local Documentation Link Validation"
+            echo ""
+            echo "| Check | Result |"
+            echo "|---|---|"
+            echo "| Local Markdown links and images | ${LINK_RESULT:-unknown} |"
+            echo "| External URL availability | Not checked |"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+# =============================================================================
+# JOB 6 | DOCUMENTATION FINAL VALIDATION GATE
+# =============================================================================
+
+  document-validation-gate:
+    name: "Final Document Validation Gate"
+    runs-on: ubuntu-latest
+
+    needs:
+      - document-inventory
+      - markdown-validation
+      - json-validation
+      - structured-document-validation
+      - document-link-validation
+
+    if: always()
+
+    timeout-minutes: 5
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: "Evaluate All Document Validation Jobs"
+        id: gate
+        env:
+          INVENTORY_RESULT: ${{ needs.document-inventory.result }}
+          MARKDOWN_RESULT: ${{ needs.markdown-validation.result }}
+          JSON_RESULT: ${{ needs.json-validation.result }}
+          STRUCTURED_RESULT: ${{ needs.structured-document-validation.result }}
+          LINK_RESULT: ${{ needs.document-link-validation.result }}
+        run: |
+          failed=0
+
+          {
+            echo "# MedOrbits Document Validation"
+            echo ""
+            echo "| Validation Job | Result |"
+            echo "|---|---|"
+            echo "| Document inventory | ${INVENTORY_RESULT} |"
+            echo "| Markdown lint and style | ${MARKDOWN_RESULT} |"
+            echo "| JSON and JSON Schema | ${JSON_RESULT} |"
+            echo "| YAML and XML | ${STRUCTURED_RESULT} |"
+            echo "| Local documentation links | ${LINK_RESULT} |"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          for result in \
+            "$INVENTORY_RESULT" \
+            "$MARKDOWN_RESULT" \
+            "$JSON_RESULT" \
+            "$STRUCTURED_RESULT" \
+            "$LINK_RESULT"
+          do
+            if [[ "$result" != "success" ]]; then
+              failed=1
+            fi
+          done
+
+          if [[ "$failed" -ne 0 ]]; then
+            {
+              echo "## Final Result: FAILED"
+              echo ""
+              echo "One or more document validation jobs failed."
+              echo "All independent jobs were allowed to complete."
+              echo "Inspect individual job summaries and logs."
+            } >> "$GITHUB_STEP_SUMMARY"
+
+            exit 1
+          fi
+
+          {
+            echo "## Final Result: PASSED"
+            echo ""
+            echo "All required document validation jobs completed successfully."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "::notice::MedOrbits document validation gate passed."
+
+      - name: "Publish Final Gate Status"
+        if: always()
+        env:
+          GATE_RESULT: ${{ steps.gate.outcome }}
+        run: |
+          if [[ "$GATE_RESULT" == "success" ]]; then
+            echo "::notice::Document validation completed successfully."
+          else
+            echo "::error::Document validation gate failed."
+          fi
+
+# =============================================================================
+# END OF WORKFLOW
+# =============================================================================

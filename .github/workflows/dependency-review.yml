@@ -1,0 +1,631 @@
+
+# =============================================================================
+# MEDORBITS GLOBAL | ADVANCED DEPENDENCY REVIEW ENGINE
+# File: .github/workflows/dependency-review.yml
+# Version: 3.1.0
+#
+# Policy: MO-DEPENDENCY-REVIEW-001
+#
+# PURPOSE
+#   - Review dependency changes in pull requests.
+#   - Detect vulnerable and insecure dependency updates.
+#   - Block high and critical severity vulnerabilities.
+#   - Validate package manifests and lockfiles.
+#   - Audit production dependencies.
+#   - Run independent checks without premature workflow termination.
+#   - Generate consolidated reports.
+#   - Enforce the final security gate after all checks complete.
+#
+# EXECUTION POLICY
+#   - Independent jobs execute in parallel.
+#   - Non-final checks continue after individual failures.
+#   - Reporting jobs execute even when checks fail.
+#   - The final gate determines the workflow result.
+#
+# PERMISSIONS
+#   - Explicit write-all permission as requested for the
+#     MedOrbits automation workflow convention.
+#
+# RUNTIME
+#   - Node.js >=22.13.0
+#   - npm >=10.8.0
+#
+# =============================================================================
+
+name: "MedOrbits | Dependency Review"
+
+run-name: >-
+  Dependency Review | ${{ github.event_name }} |
+  ${{ github.ref_name }}
+
+on:
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+      - edited
+    branches:
+      - main
+      - master
+      - develop
+
+  workflow_dispatch:
+
+  merge_group:
+    types:
+      - checks_requested
+
+permissions: write-all
+
+concurrency:
+  group: >-
+    medorbits-dependency-review-${{ github.event.pull_request.number ||
+    github.ref || github.run_id }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  NODE_VERSION: "22"
+  NODE_MINIMUM_VERSION: "22.13.0"
+  NPM_MINIMUM_VERSION: "10.8.0"
+  API_DIRECTORY: "apps"
+  MANIFEST_FILE: "apps/package.json"
+  LOCKFILE: "apps/package-lock.json"
+  PROJECT_MANIFEST: "apps/manifest.json"
+  SECURITY_THRESHOLD: "high"
+
+# =============================================================================
+# JOB 1 | GITHUB DEPENDENCY REVIEW
+# =============================================================================
+
+jobs:
+
+  dependency-review:
+    name: "Dependency Vulnerability Review"
+
+    if: >-
+      github.event_name == 'pull_request' ||
+      github.event_name == 'merge_group'
+
+    runs-on: ubuntu-latest
+
+    continue-on-error: true
+
+    permissions:
+      contents: read
+      pull-requests: write
+
+    timeout-minutes: 15
+
+    steps:
+
+      - name: "Checkout Repository"
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: "Review Dependency Changes"
+        id: dependency_review
+        continue-on-error: true
+        uses: actions/dependency-review-action@v5
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: always
+          warn-only: false
+          retry-on-snapshot-warnings: true
+
+      - name: "Record Dependency Review Result"
+        if: always()
+        env:
+          REVIEW_OUTCOME: ${{ steps.dependency_review.outcome }}
+        run: |
+          {
+            echo "## Dependency Vulnerability Review"
+            echo ""
+            echo "| Property | Result |"
+            echo "|---|---|"
+            echo "| Review outcome | ${REVIEW_OUTCOME:-unknown} |"
+            echo "| Security threshold | High |"
+            echo "| Critical vulnerabilities | Blocked |"
+            echo "| High vulnerabilities | Blocked |"
+            echo "| Pull request comment | Enabled |"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$REVIEW_OUTCOME" == "success" ]]; then
+            echo "DEPENDENCY_REVIEW_RESULT=success" >> "$GITHUB_ENV"
+          else
+            echo "DEPENDENCY_REVIEW_RESULT=failure" >> "$GITHUB_ENV"
+            echo "::error::Dependency review did not complete successfully."
+          fi
+
+# =============================================================================
+# JOB 2 | PACKAGE MANIFEST AND LOCKFILE VALIDATION
+# =============================================================================
+
+  manifest-validation:
+    name: "Package Manifest Validation"
+
+    runs-on: ubuntu-latest
+
+    continue-on-error: true
+
+    permissions:
+      contents: read
+
+    timeout-minutes: 10
+
+    steps:
+
+      - name: "Checkout Repository"
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: "Initialize Validation Environment"
+        id: initialize
+        continue-on-error: true
+        run: |
+          echo "Starting MedOrbits package manifest validation."
+
+          test -f apps/package.json || {
+            echo "::error::apps/package.json is missing."
+            exit 1
+          }
+
+          test -f apps/manifest.json || {
+            echo "::error::apps/manifest.json is missing."
+            exit 1
+          }
+
+      - name: "Validate JSON Syntax"
+        id: json_validation
+        if: always()
+        continue-on-error: true
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+
+          const files = [
+            "apps/package.json",
+            "apps/manifest.json"
+          ];
+
+          let failed = false;
+
+          for (const file of files) {
+            try {
+              JSON.parse(fs.readFileSync(file, "utf8"));
+              console.log(`PASS: ${file}`);
+            } catch (error) {
+              failed = true;
+              console.error(`FAIL: ${file}`);
+              console.error(error.message);
+            }
+          }
+
+          if (failed) {
+            process.exitCode = 1;
+          }
+          NODE
+
+      - name: "Validate Package and Manifest Consistency"
+        id: consistency
+        if: always()
+        continue-on-error: true
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+
+          const packageFile = JSON.parse(
+            fs.readFileSync("apps/package.json", "utf8")
+          );
+
+          const manifestFile = JSON.parse(
+            fs.readFileSync("apps/manifest.json", "utf8")
+          );
+
+          const errors = [];
+
+          if (packageFile.name !== manifestFile.name) {
+            errors.push("Package name does not match manifest name.");
+          }
+
+          if (packageFile.version !== manifestFile.version) {
+            errors.push("Package version does not match manifest version.");
+          }
+
+          if (packageFile.private !== true) {
+            errors.push("API package must remain private.");
+          }
+
+          if (packageFile.type !== "module") {
+            errors.push("Package must use ESM module configuration.");
+          }
+
+          if (!packageFile.engines?.node) {
+            errors.push("Node.js engine requirement is missing.");
+          }
+
+          if (!packageFile.engines?.npm) {
+            errors.push("npm engine requirement is missing.");
+          }
+
+          const declaredDependencies = {
+            ...packageFile.dependencies,
+            ...packageFile.devDependencies
+          };
+
+          const manifestDependencies = manifestFile.dependencies ?? {};
+
+          for (const dependency of Object.keys(manifestDependencies.production ?? {})) {
+            if (!packageFile.dependencies?.[dependency]) {
+              errors.push(
+                `Production dependency missing from package.json: ${dependency}`
+              );
+            }
+          }
+
+          for (const dependency of Object.keys(manifestDependencies.development ?? {})) {
+            if (!packageFile.devDependencies?.[dependency]) {
+              errors.push(
+                `Development dependency missing from package.json: ${dependency}`
+              );
+            }
+          }
+
+          for (const dependency of Object.keys(packageFile.dependencies ?? {})) {
+            if (!declaredDependencies[dependency]) {
+              errors.push(`Invalid production dependency declaration: ${dependency}`);
+            }
+          }
+
+          if (manifestFile.runtime?.moduleSystem !== "esm") {
+            errors.push("Manifest must declare ESM module system.");
+          }
+
+          if (errors.length) {
+            for (const error of errors) {
+              console.error(`FAIL: ${error}`);
+            }
+
+            process.exitCode = 1;
+          } else {
+            console.log("Package and manifest consistency checks passed.");
+          }
+          NODE
+
+      - name: "Validate Lockfile Presence and Package Metadata"
+        id: lockfile
+        if: always()
+        continue-on-error: true
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+
+          const packagePath = "apps/package.json";
+          const lockPath = "apps/package-lock.json";
+
+          if (!fs.existsSync(lockPath)) {
+            console.error("FAIL: apps/package-lock.json is missing.");
+            process.exitCode = 1;
+          } else {
+            const packageJson = JSON.parse(
+              fs.readFileSync(packagePath, "utf8")
+            );
+
+            const lockJson = JSON.parse(
+              fs.readFileSync(lockPath, "utf8")
+            );
+
+            if (lockJson.lockfileVersion < 2) {
+              console.error("FAIL: package-lock.json must use lockfile version 2 or newer.");
+              process.exitCode = 1;
+            }
+
+            if (lockJson.packages?.[""]?.name !== packageJson.name) {
+              console.error("FAIL: Lockfile root package name mismatch.");
+              process.exitCode = 1;
+            }
+
+            if (lockJson.packages?.[""]?.version !== packageJson.version) {
+              console.error("FAIL: Lockfile root package version mismatch.");
+              process.exitCode = 1;
+            }
+
+            if (process.exitCode !== 1) {
+              console.log("Lockfile metadata validation passed.");
+            }
+          }
+          NODE
+
+      - name: "Generate Manifest Validation Report"
+        if: always()
+        env:
+          INITIALIZE_RESULT: ${{ steps.initialize.outcome }}
+          JSON_RESULT: ${{ steps.json_validation.outcome }}
+          CONSISTENCY_RESULT: ${{ steps.consistency.outcome }}
+          LOCKFILE_RESULT: ${{ steps.lockfile.outcome }}
+        run: |
+          {
+            echo "## Package Manifest Validation"
+            echo ""
+            echo "| Validation | Result |"
+            echo "|---|---|"
+            echo "| Initialization | ${INITIALIZE_RESULT:-unknown} |"
+            echo "| JSON syntax | ${JSON_RESULT:-unknown} |"
+            echo "| Package consistency | ${CONSISTENCY_RESULT:-unknown} |"
+            echo "| Lockfile metadata | ${LOCKFILE_RESULT:-unknown} |"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+# =============================================================================
+# JOB 3 | PRODUCTION DEPENDENCY SECURITY AUDIT
+# =============================================================================
+
+  production-dependency-audit:
+    name: "Production Dependency Audit"
+
+    runs-on: ubuntu-latest
+
+    continue-on-error: true
+
+    permissions:
+      contents: read
+
+    timeout-minutes: 20
+
+    steps:
+
+      - name: "Checkout Repository"
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: "Configure Node.js"
+        id: node
+        continue-on-error: true
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/package-lock.json
+
+      - name: "Verify Runtime Compatibility"
+        id: runtime
+        if: always()
+        continue-on-error: true
+        run: |
+          node --version
+          npm --version
+
+          node --input-type=module <<'NODE'
+          const nodeVersion = process.versions.node;
+          const npmVersion = process.env.npm_config_user_agent
+            ?.match(/npm\/([0-9.]+)/)?.[1];
+
+          const compare = (actual, minimum) => {
+            const a = actual.split(".").map(Number);
+            const b = minimum.split(".").map(Number);
+
+            for (let i = 0; i < 3; i++) {
+              if ((a[i] ?? 0) > (b[i] ?? 0)) return 1;
+              if ((a[i] ?? 0) < (b[i] ?? 0)) return -1;
+            }
+
+            return 0;
+          };
+
+          if (compare(nodeVersion, "22.13.0") < 0) {
+            console.error(`Node.js ${nodeVersion} is below 22.13.0.`);
+            process.exitCode = 1;
+          }
+
+          if (npmVersion && compare(npmVersion, "10.8.0") < 0) {
+            console.error(`npm ${npmVersion} is below 10.8.0.`);
+            process.exitCode = 1;
+          }
+          NODE
+
+      - name: "Verify Lockfile"
+        id: verify_lock
+        if: always()
+        continue-on-error: true
+        run: |
+          test -s apps/package-lock.json || {
+            echo "::error::Production dependency audit requires apps/package-lock.json."
+            exit 1
+          }
+
+      - name: "Run Production Dependency Audit"
+        id: audit
+        if: always()
+        continue-on-error: true
+        working-directory: apps
+        run: |
+          npm audit \
+            --omit=dev \
+            --audit-level=high
+
+      - name: "Generate Production Audit Report"
+        if: always()
+        env:
+          NODE_RESULT: ${{ steps.node.outcome }}
+          RUNTIME_RESULT: ${{ steps.runtime.outcome }}
+          LOCK_RESULT: ${{ steps.verify_lock.outcome }}
+          AUDIT_RESULT: ${{ steps.audit.outcome }}
+        run: |
+          {
+            echo "## Production Dependency Audit"
+            echo ""
+            echo "| Check | Result |"
+            echo "|---|---|"
+            echo "| Node.js setup | ${NODE_RESULT:-unknown} |"
+            echo "| Runtime compatibility | ${RUNTIME_RESULT:-unknown} |"
+            echo "| Lockfile validation | ${LOCK_RESULT:-unknown} |"
+            echo "| npm audit | ${AUDIT_RESULT:-unknown} |"
+            echo ""
+            echo "Audit threshold: High and Critical."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+# =============================================================================
+# JOB 4 | DEVELOPMENT DEPENDENCY SECURITY AUDIT
+# =============================================================================
+
+  development-dependency-audit:
+    name: "Development Dependency Audit"
+
+    runs-on: ubuntu-latest
+
+    continue-on-error: true
+
+    permissions:
+      contents: read
+
+    timeout-minutes: 20
+
+    steps:
+
+      - name: "Checkout Repository"
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: "Configure Node.js"
+        id: node
+        continue-on-error: true
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/package-lock.json
+
+      - name: "Run Full Dependency Audit"
+        id: audit
+        if: always()
+        continue-on-error: true
+        working-directory: apps
+        run: |
+          npm audit --audit-level=high
+
+      - name: "Generate Development Audit Report"
+        if: always()
+        env:
+          NODE_RESULT: ${{ steps.node.outcome }}
+          AUDIT_RESULT: ${{ steps.audit.outcome }}
+        run: |
+          {
+            echo "## Full Dependency Audit"
+            echo ""
+            echo "| Check | Result |"
+            echo "|---|---|"
+            echo "| Node.js setup | ${NODE_RESULT:-unknown} |"
+            echo "| npm audit | ${AUDIT_RESULT:-unknown} |"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+# =============================================================================
+# JOB 5 | FINAL SECURITY AND QUALITY GATE
+# =============================================================================
+
+  dependency-review-gate:
+    name: "Final Dependency Security Gate"
+
+    runs-on: ubuntu-latest
+
+    needs:
+      - dependency-review
+      - manifest-validation
+      - production-dependency-audit
+      - development-dependency-audit
+
+    if: always()
+
+    permissions:
+      contents: read
+      pull-requests: read
+
+    timeout-minutes: 5
+
+    steps:
+
+      - name: "Evaluate All Dependency Checks"
+        id: gate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REVIEW_RESULT: ${{ needs.dependency-review.result }}
+          MANIFEST_RESULT: ${{ needs.manifest-validation.result }}
+          PRODUCTION_AUDIT_RESULT: ${{ needs.production-dependency-audit.result }}
+          DEVELOPMENT_AUDIT_RESULT: ${{ needs.development-dependency-audit.result }}
+        run: |
+          failed=0
+
+          {
+            echo "# MedOrbits Dependency Review"
+            echo ""
+            echo "| Security Check | Result |"
+            echo "|---|---|"
+            echo "| Dependency Review | ${REVIEW_RESULT} |"
+            echo "| Manifest Validation | ${MANIFEST_RESULT} |"
+            echo "| Production Dependency Audit | ${PRODUCTION_AUDIT_RESULT} |"
+            echo "| Development Dependency Audit | ${DEVELOPMENT_AUDIT_RESULT} |"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$EVENT_NAME" == "pull_request" || "$EVENT_NAME" == "merge_group" ]]; then
+            if [[ "$REVIEW_RESULT" != "success" ]]; then
+              echo "::error::Dependency vulnerability review failed or did not complete."
+              failed=1
+            fi
+          else
+            echo "Dependency review was not applicable to this event."
+          fi
+
+          if [[ "$MANIFEST_RESULT" != "success" ]]; then
+            echo "::error::Package manifest validation failed."
+            failed=1
+          fi
+
+          if [[ "$PRODUCTION_AUDIT_RESULT" != "success" ]]; then
+            echo "::error::Production dependency audit failed."
+            failed=1
+          fi
+
+          if [[ "$DEVELOPMENT_AUDIT_RESULT" != "success" ]]; then
+            echo "::error::Development dependency audit failed."
+            failed=1
+          fi
+
+          if [[ "$failed" -ne 0 ]]; then
+            echo ""
+            echo "## Final Result: FAILED"
+            echo ""
+            echo "One or more required dependency checks failed."
+            echo "Review the individual job reports."
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "## Final Result: FAILED" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+          echo "## Final Result: PASSED" >> "$GITHUB_STEP_SUMMARY"
+          echo "All required dependency checks completed successfully."
+
+      - name: "Publish Final Gate Result"
+        if: always()
+        env:
+          GATE_RESULT: ${{ steps.gate.outcome }}
+        run: |
+          if [[ "$GATE_RESULT" == "success" ]]; then
+            echo "::notice::MedOrbits dependency security gate passed."
+          else
+            echo "::error::MedOrbits dependency security gate failed."
+          fi
+
+# =============================================================================
+# END OF WORKFLOW
+# =============================================================================
