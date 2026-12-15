@@ -1,0 +1,729 @@
+# =============================================================================
+# MEDORBITS GLOBAL | REUSABLE PYTHON QUALITY ENGINE
+# File: .github/workflows/reusable/python-quality.yml
+# Version: 1.0.0
+#
+# PURPOSE
+#   Reusable Python quality, compatibility, testing and security validation.
+#
+# FEATURES
+#   - Python version matrix
+#   - Dependency installation from supported requirement files
+#   - Python syntax and AST validation
+#   - Ruff linting
+#   - Black formatting validation
+#   - isort import validation
+#   - MyPy type checking
+#   - Pytest execution and coverage
+#   - Bandit security analysis
+#   - pip-audit dependency vulnerability scanning
+#   - Consolidated quality report
+#
+# SECURITY
+#   - Read-only repository permissions
+#   - No automatic dependency upgrades
+#   - No automatic commits
+#   - No deployment operations
+#
+# =============================================================================
+
+name: Reusable | Python Quality
+
+on:
+  workflow_call:
+    inputs:
+      python_versions:
+        description: "JSON array of Python versions"
+        required: false
+        type: string
+        default: '["3.12"]'
+
+      working_directory:
+        description: "Python project directory"
+        required: false
+        type: string
+        default: "."
+
+      requirements_file:
+        description: "Primary dependency requirements file"
+        required: false
+        type: string
+        default: "requirements.txt"
+
+      install_command:
+        description: "Optional custom dependency installation command"
+        required: false
+        type: string
+        default: ""
+
+      lint_command:
+        description: "Optional custom lint command"
+        required: false
+        type: string
+        default: ""
+
+      format_command:
+        description: "Optional custom formatting validation command"
+        required: false
+        type: string
+        default: ""
+
+      import_command:
+        description: "Optional custom import-order validation command"
+        required: false
+        type: string
+        default: ""
+
+      typecheck_command:
+        description: "Optional custom type-check command"
+        required: false
+        type: string
+        default: ""
+
+      test_command:
+        description: "Optional custom test command"
+        required: false
+        type: string
+        default: ""
+
+      coverage_command:
+        description: "Optional custom coverage command"
+        required: false
+        type: string
+        default: ""
+
+      security_command:
+        description: "Optional custom security scan command"
+        required: false
+        type: string
+        default: ""
+
+      audit_command:
+        description: "Optional custom dependency audit command"
+        required: false
+        type: string
+        default: ""
+
+      run_lint:
+        description: "Run Ruff lint validation"
+        required: false
+        type: boolean
+        default: true
+
+      run_format:
+        description: "Run Black formatting validation"
+        required: false
+        type: boolean
+        default: true
+
+      run_import_check:
+        description: "Run isort import validation"
+        required: false
+        type: boolean
+        default: true
+
+      run_typecheck:
+        description: "Run MyPy type validation"
+        required: false
+        type: boolean
+        default: true
+
+      run_tests:
+        description: "Run pytest"
+        required: false
+        type: boolean
+        default: true
+
+      run_coverage:
+        description: "Generate test coverage"
+        required: false
+        type: boolean
+        default: true
+
+      run_security:
+        description: "Run Bandit security analysis"
+        required: false
+        type: boolean
+        default: true
+
+      run_audit:
+        description: "Run pip-audit dependency audit"
+        required: false
+        type: boolean
+        default: true
+
+      fail_on_missing_config:
+        description: "Fail when an enabled check is not configured"
+        required: false
+        type: boolean
+        default: false
+
+      artifact_retention_days:
+        description: "Report artifact retention in days"
+        required: false
+        type: number
+        default: 14
+
+    outputs:
+      result:
+        description: "Overall Python quality result"
+        value: ${{ jobs.quality-report.outputs.result }}
+
+      report:
+        description: "Python quality report artifact name"
+        value: ${{ jobs.quality-report.outputs.report }}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: python-quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+
+  # ---------------------------------------------------------------------------
+  # INITIALIZE
+  # ---------------------------------------------------------------------------
+
+  initialize:
+    name: Initialize Python Quality
+    runs-on: ubuntu-latest
+
+    outputs:
+      working_directory: ${{ steps.config.outputs.working_directory }}
+      python_versions: ${{ steps.config.outputs.python_versions }}
+      requirements_file: ${{ steps.config.outputs.requirements_file }}
+      has_requirements: ${{ steps.config.outputs.has_requirements }}
+      has_python: ${{ steps.config.outputs.has_python }}
+      has_tests: ${{ steps.config.outputs.has_tests }}
+      has_pyproject: ${{ steps.config.outputs.has_pyproject }}
+      has_mypy_config: ${{ steps.config.outputs.has_mypy_config }}
+      has_ruff_config: ${{ steps.config.outputs.has_ruff_config }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Python project configuration
+        id: config
+        shell: bash
+        env:
+          WORKING_DIRECTORY: ${{ inputs.working_directory }}
+          PYTHON_VERSIONS: ${{ inputs.python_versions }}
+          REQUIREMENTS_FILE: ${{ inputs.requirements_file }}
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          import json
+          import os
+          import re
+          from pathlib import Path
+
+          root = Path(os.environ["WORKING_DIRECTORY"]).resolve()
+
+          if not root.is_dir():
+              raise SystemExit("Python working directory does not exist.")
+
+          versions = json.loads(os.environ["PYTHON_VERSIONS"])
+
+          if (
+              not isinstance(versions, list)
+              or not versions
+              or not all(
+                  isinstance(v, str)
+                  and re.fullmatch(r"\d+\.\d+", v)
+                  for v in versions
+              )
+          ):
+              raise SystemExit(
+                  'python_versions must be a non-empty JSON array, '
+                  'for example ["3.12"].'
+              )
+
+          if len(set(versions)) != len(versions):
+              raise SystemExit("Duplicate Python versions are not allowed.")
+
+          requirements_value = os.environ["REQUIREMENTS_FILE"]
+          requirements_path = Path(requirements_value)
+
+          if requirements_path.is_absolute() or ".." in requirements_path.parts:
+              raise SystemExit("requirements_file must be a safe relative path.")
+
+          requirements = root / requirements_path
+
+          python_files = list(root.rglob("*.py")) + list(root.rglob("*.pyi"))
+
+          excluded = {
+              ".git",
+              ".venv",
+              "venv",
+              "node_modules",
+              "__pycache__",
+              ".tox",
+              ".mypy_cache",
+              ".pytest_cache",
+          }
+
+          python_files = [
+              file for file in python_files
+              if not any(part in excluded for part in file.parts)
+          ]
+
+          tests = [
+              file for file in python_files
+              if (
+                  "test" in file.name.lower()
+                  or "tests" in file.parts
+              )
+          ]
+
+          has_pyproject = (root / "pyproject.toml").is_file()
+
+          has_mypy_config = (
+              (root / "mypy.ini").is_file()
+              or (root / ".mypy.ini").is_file()
+              or has_pyproject
+          )
+
+          has_ruff_config = (
+              (root / "ruff.toml").is_file()
+              or (root / ".ruff.toml").is_file()
+              or has_pyproject
+          )
+
+          output = os.environ["GITHUB_OUTPUT"]
+
+          with open(output, "a", encoding="utf-8") as stream:
+              stream.write(f"working_directory={root}\n")
+              stream.write(f"python_versions={json.dumps(versions)}\n")
+              stream.write(f"requirements_file={requirements_path.as_posix()}\n")
+              stream.write(
+                  f"has_requirements={'true' if requirements.is_file() else 'false'}\n"
+              )
+              stream.write(f"has_python={'true' if bool(python_files) else 'false'}\n")
+              stream.write(f"has_tests={'true' if bool(tests) else 'false'}\n")
+              stream.write(f"has_pyproject={'true' if has_pyproject else 'false'}\n")
+              stream.write(
+                  f"has_mypy_config={'true' if has_mypy_config else 'false'}\n"
+              )
+              stream.write(
+                  f"has_ruff_config={'true' if has_ruff_config else 'false'}\n"
+              )
+
+          print(f"Python project: {root}")
+          print(f"Python versions: {versions}")
+          print(f"Python files discovered: {len(python_files)}")
+          print(f"Test files discovered: {len(tests)}")
+          print(f"Requirements file: {requirements_path}")
+          PY
+
+  # ---------------------------------------------------------------------------
+  # PYTHON QUALITY MATRIX
+  # ---------------------------------------------------------------------------
+
+  python-quality:
+    name: Python ${{ matrix.python }} Quality
+    runs-on: ubuntu-latest
+    needs: initialize
+
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ${{ fromJSON(needs.initialize.outputs.python_versions) }}
+
+    defaults:
+      run:
+        working-directory: ${{ needs.initialize.outputs.working_directory }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: |
+            ${{ needs.initialize.outputs.working_directory }}/requirements.txt
+            ${{ needs.initialize.outputs.working_directory }}/requirements-dev.txt
+            ${{ needs.initialize.outputs.working_directory }}/pyproject.toml
+            ${{ needs.initialize.outputs.working_directory }}/setup.cfg
+
+      - name: Upgrade pip tooling
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+
+      - name: Install project dependencies
+        shell: bash
+        env:
+          INSTALL_COMMAND: ${{ inputs.install_command }}
+          REQUIREMENTS_FILE: ${{ needs.initialize.outputs.requirements_file }}
+          HAS_REQUIREMENTS: ${{ needs.initialize.outputs.has_requirements }}
+        run: |
+          set -euo pipefail
+
+          if [[ -n "$INSTALL_COMMAND" ]]; then
+            bash -euo pipefail -c "$INSTALL_COMMAND"
+          elif [[ "$HAS_REQUIREMENTS" == "true" ]]; then
+            python -m pip install -r "$REQUIREMENTS_FILE"
+          elif [[ -f pyproject.toml ]]; then
+            python -m pip install .
+          elif [[ -f setup.py ]]; then
+            python -m pip install .
+          else
+            echo "No project dependency manifest found."
+          fi
+
+      - name: Install quality tools
+        run: |
+          python -m pip install \
+            ruff \
+            black \
+            isort \
+            mypy \
+            pytest \
+            pytest-cov \
+            bandit \
+            pip-audit
+
+      - name: Validate Python syntax and AST
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          import ast
+          import sys
+          from pathlib import Path
+
+          excluded = {
+              ".git",
+              ".venv",
+              "venv",
+              "node_modules",
+              "__pycache__",
+              ".tox",
+              ".mypy_cache",
+              ".pytest_cache",
+          }
+
+          files = [
+              path
+              for path in Path(".").rglob("*.py")
+              if not any(part in excluded for part in path.parts)
+          ]
+
+          errors = []
+
+          for file in files:
+              try:
+                  source = file.read_text(encoding="utf-8-sig")
+                  ast.parse(source, filename=str(file))
+              except (SyntaxError, UnicodeError, OSError) as exc:
+                  errors.append(f"{file}: {exc}")
+
+          print(f"Validated {len(files)} Python files.")
+
+          if errors:
+              print("\n".join(errors))
+              sys.exit(1)
+          PY
+
+      - name: Ruff lint validation
+        if: inputs.run_lint
+        shell: bash
+        env:
+          CUSTOM_COMMAND: ${{ inputs.lint_command }}
+          FAIL_MISSING: ${{ inputs.fail_on_missing_config }}
+        run: |
+          set -euo pipefail
+
+          if [[ -n "$CUSTOM_COMMAND" ]]; then
+            bash -euo pipefail -c "$CUSTOM_COMMAND"
+          elif [[ -f pyproject.toml || -f ruff.toml || -f .ruff.toml ]]; then
+            ruff check .
+          else
+            ruff check .
+          fi
+
+      - name: Black formatting validation
+        if: inputs.run_format
+        shell: bash
+        env:
+          CUSTOM_COMMAND: ${{ inputs.format_command }}
+        run: |
+          set -euo pipefail
+
+          if [[ -n "$CUSTOM_COMMAND" ]]; then
+            bash -euo pipefail -c "$CUSTOM_COMMAND"
+          else
+            black --check --diff .
+          fi
+
+      - name: isort import validation
+        if: inputs.run_import_check
+        shell: bash
+        env:
+          CUSTOM_COMMAND: ${{ inputs.import_command }}
+        run: |
+          set -euo pipefail
+
+          if [[ -n "$CUSTOM_COMMAND" ]]; then
+            bash -euo pipefail -c "$CUSTOM_COMMAND"
+          else
+            isort --check-only --diff .
+          fi
+
+      - name: MyPy type validation
+        if: inputs.run_typecheck
+        shell: bash
+        env:
+          CUSTOM_COMMAND: ${{ inputs.typecheck_command }}
+        run: |
+          set -euo pipefail
+
+          if [[ -n "$CUSTOM_COMMAND" ]]; then
+            bash -euo pipefail -c "$CUSTOM_COMMAND"
+          elif [[ -f mypy.ini || -f .mypy.ini || -f pyproject.toml ]]; then
+            mypy .
+          else
+            echo "No explicit MyPy configuration found; skipping type checking."
+          fi
+
+      - name: Run pytest
+        if: inputs.run_tests && !inputs.run_coverage
+        shell: bash
+        env:
+          CUSTOM_COMMAND: ${{ inputs.test_command }}
+        run: |
+          set -euo pipefail
+
+          if [[ -n "$CUSTOM_COMMAND" ]]; then
+            bash -euo pipefail -c "$CUSTOM_COMMAND"
+          else
+            pytest -q
+          fi
+
+      - name: Run pytest with coverage
+        if: inputs.run_tests && inputs.run_coverage
+        shell: bash
+        env:
+          CUSTOM_COMMAND: ${{ inputs.coverage_command }}
+          TEST_COMMAND: ${{ inputs.test_command }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p quality-reports
+
+          if [[ -n "$CUSTOM_COMMAND" ]]; then
+            bash -euo pipefail -c "$CUSTOM_COMMAND"
+          elif [[ -n "$TEST_COMMAND" ]]; then
+            bash -euo pipefail -c "$TEST_COMMAND"
+          else
+            pytest \
+              --cov \
+              --cov-report=term-missing \
+              --cov-report=xml:quality-reports/coverage.xml \
+              --junitxml=quality-reports/junit.xml \
+              -q
+          fi
+
+      - name: Bandit security analysis
+        if: inputs.run_security
+        shell: bash
+        env:
+          CUSTOM_COMMAND: ${{ inputs.security_command }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p quality-reports
+
+          if [[ -n "$CUSTOM_COMMAND" ]]; then
+            bash -euo pipefail -c "$CUSTOM_COMMAND"
+          else
+            bandit \
+              -r . \
+              -x ./.git,./.venv,./venv,./node_modules,./.tox \
+              -f json \
+              -o quality-reports/bandit-report.json
+          fi
+
+      - name: pip-audit dependency vulnerability scan
+        if: inputs.run_audit
+        shell: bash
+        env:
+          CUSTOM_COMMAND: ${{ inputs.audit_command }}
+          REQUIREMENTS_FILE: ${{ needs.initialize.outputs.requirements_file }}
+          HAS_REQUIREMENTS: ${{ needs.initialize.outputs.has_requirements }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p quality-reports
+
+          if [[ -n "$CUSTOM_COMMAND" ]]; then
+            bash -euo pipefail -c "$CUSTOM_COMMAND"
+          elif [[ "$HAS_REQUIREMENTS" == "true" ]]; then
+            pip-audit \
+              -r "$REQUIREMENTS_FILE" \
+              --format json \
+              --output quality-reports/pip-audit-report.json
+          elif [[ -f pyproject.toml ]]; then
+            pip-audit \
+              --local \
+              --format json \
+              --output quality-reports/pip-audit-report.json
+          else
+            echo "No supported dependency manifest found; audit skipped."
+          fi
+
+      - name: Upload Python quality artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-quality-${{ matrix.python }}
+          path: |
+            ${{ needs.initialize.outputs.working_directory }}/quality-reports/
+            ${{ needs.initialize.outputs.working_directory }}/.coverage
+            ${{ needs.initialize.outputs.working_directory }}/coverage.xml
+          if-no-files-found: ignore
+          retention-days: ${{ inputs.artifact_retention_days }}
+
+  # ---------------------------------------------------------------------------
+  # CONSOLIDATED QUALITY REPORT
+  # ---------------------------------------------------------------------------
+
+  quality-report:
+    name: Consolidated Python Quality Report
+    runs-on: ubuntu-latest
+    needs:
+      - initialize
+      - python-quality
+    if: always()
+
+    outputs:
+      result: ${{ steps.report.outputs.result }}
+      report: ${{ steps.report.outputs.report }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate consolidated report
+        id: report
+        shell: bash
+        env:
+          INITIALIZE_RESULT: ${{ needs.initialize.result }}
+          PYTHON_QUALITY_RESULT: ${{ needs.python-quality.result }}
+          LINT_ENABLED: ${{ inputs.run_lint }}
+          FORMAT_ENABLED: ${{ inputs.run_format }}
+          IMPORT_ENABLED: ${{ inputs.run_import_check }}
+          TYPECHECK_ENABLED: ${{ inputs.run_typecheck }}
+          TESTS_ENABLED: ${{ inputs.run_tests }}
+          COVERAGE_ENABLED: ${{ inputs.run_coverage }}
+          SECURITY_ENABLED: ${{ inputs.run_security }}
+          AUDIT_ENABLED: ${{ inputs.run_audit }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p quality-reports
+
+          python - <<'PY'
+          import json
+          import os
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          jobs = {
+              "initialize": os.environ["INITIALIZE_RESULT"],
+              "python_quality": os.environ["PYTHON_QUALITY_RESULT"],
+          }
+
+          enabled = {
+              "lint": os.environ["LINT_ENABLED"] == "true",
+              "format": os.environ["FORMAT_ENABLED"] == "true",
+              "import_check": os.environ["IMPORT_ENABLED"] == "true",
+              "typecheck": os.environ["TYPECHECK_ENABLED"] == "true",
+              "tests": os.environ["TESTS_ENABLED"] == "true",
+              "coverage": os.environ["COVERAGE_ENABLED"] == "true",
+              "security": os.environ["SECURITY_ENABLED"] == "true",
+              "dependency_audit": os.environ["AUDIT_ENABLED"] == "true",
+          }
+
+          failures = [
+              name
+              for name, result in jobs.items()
+              if result in ("failure", "cancelled")
+          ]
+
+          status = (
+              "success"
+              if all(result == "success" for result in jobs.values())
+              else "failure"
+          )
+
+          report = {
+              "project": "MedOrbits",
+              "workflow": "Reusable Python Quality",
+              "generated_at": datetime.now(timezone.utc).isoformat(),
+              "status": status,
+              "jobs": jobs,
+              "enabled_checks": enabled,
+              "failed_jobs": failures,
+          }
+
+          Path("quality-reports/python-quality-report.json").write_text(
+              json.dumps(report, indent=2),
+              encoding="utf-8",
+          )
+
+          lines = [
+              "# MedOrbits Python Quality Report",
+              "",
+              f"**Status:** {status.upper()}",
+              "",
+              f"**Generated:** {report['generated_at']}",
+              "",
+              "## Job Results",
+              "",
+              "| Job | Result |",
+              "|---|---|",
+          ]
+
+          for name, result in jobs.items():
+              lines.append(f"| {name} | {result} |")
+
+          lines.extend(["", "## Enabled Checks", ""])
+
+          for name, value in enabled.items():
+              lines.append(f"- {'Enabled' if value else 'Disabled'}: {name}")
+
+          if failures:
+              lines.extend(["", "## Failed Jobs", ""])
+              lines.extend(f"- {name}" for name in failures)
+
+          Path("quality-reports/python-quality-report.md").write_text(
+              "\n".join(lines) + "\n",
+              encoding="utf-8",
+          )
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
+              stream.write(f"result={status}\n")
+              stream.write("report=python-quality-report\n")
+
+          print("\n".join(lines))
+
+          if status != "success":
+              raise SystemExit("Python quality validation failed.")
+          PY
+
+      - name: Upload consolidated Python report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-quality-report
+          path: quality-reports/
+          if-no-files-found: error
+          retention-days: ${{ inputs.artifact_retention_days }}

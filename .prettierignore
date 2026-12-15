@@ -1,44 +1,48 @@
-# ==============================================================================
-# MEDORBITS GLOBAL -- PRETTIER IGNORE RULES
-# File: /.prettierignore
-# Version: 4.3.1
+# =============================================================================
+# MEDORBITS -- PRETTIER IGNORE POLICY
+# File: .prettierignore
+# Version: 1.0.0
 #
-# Runtime: Node.js >= 22.13.0
-# Formatter: Prettier 3.x
+# Purpose:
+#   Exclude generated, external, sensitive, binary, and machine-managed
+#   files from Prettier formatting.
 #
-# PURPOSE:
-#   - Exclude generated files and build artifacts.
-#   - Protect local credentials and private runtime data.
-#   - Avoid formatting dependencies and third-party code.
-#   - Preserve binary assets and external resources.
-#   - Keep maintained source and configuration files formatable.
-#   - Preserve dependency lockfiles and project manifests.
-#
-# IMPORTANT:
-#   - This file controls Prettier only.
-#   - It does not replace .gitignore or secret scanning.
-#   - Ignored files are not automatically excluded from Git.
-# ==============================================================================
+# Policy:
+#   - Preserve package-manager lockfiles.
+#   - Preserve generated build artifacts.
+#   - Never format secrets or environment files.
+#   - Keep source code and maintained configuration files format-checked.
+# =============================================================================
 
 
-# ==============================================================================
-# 01. DEPENDENCIES AND THIRD-PARTY CODE
-# ==============================================================================
+# -----------------------------------------------------------------------------
+# 1. VERSION CONTROL
+# -----------------------------------------------------------------------------
+
+.git/
+.gitignore
+.gitattributes
+
+
+# -----------------------------------------------------------------------------
+# 2. DEPENDENCIES
+# -----------------------------------------------------------------------------
 
 node_modules/
 vendor/
-third_party/
-third-party/
 bower_components/
 jspm_packages/
 
 .pnp/
-.pnp.js
+.pnp.*
+.yarn/cache/
+.yarn/unplugged/
+.yarn/install-state.gz
 
 
-# ==============================================================================
-# 02. BUILD OUTPUT AND FRAMEWORK CACHES
-# ==============================================================================
+# -----------------------------------------------------------------------------
+# 3. BUILD OUTPUTS
+# -----------------------------------------------------------------------------
 
 dist/
 build/
@@ -49,184 +53,116 @@ debug/
 
 .next/
 .nuxt/
+.output/
 .svelte-kit/
 .angular/
-.output/
-.vite/
 .parcel-cache/
 .turbo/
-.cache/
-.storybook-cache/
+.vercel/
+.netlify/
+
+
+# -----------------------------------------------------------------------------
+# 4. COVERAGE AND TEST OUTPUTS
+# -----------------------------------------------------------------------------
+
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
 storybook-static/
-.nx/
-.grunt/
-.gulp/
+allure-results/
+allure-report/
+
+*.lcov
+coverage.xml
+junit.xml
 
 
-# ==============================================================================
-# 03. PYTHON ENVIRONMENTS AND GENERATED FILES
-# ==============================================================================
+# -----------------------------------------------------------------------------
+# 5. PYTHON GENERATED FILES
+# -----------------------------------------------------------------------------
+
+__pycache__/
+*.py[cod]
+*$py.class
 
 .venv/
 venv/
 env/
 ENV/
 
-__pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
 .tox/
 .nox/
-
-*.pyc
-*.pyo
-*.pyd
-*.egg-info/
+.pytype/
 
 htmlcov/
-coverage/
-.coverage
-.coverage.*
-
-coverage.xml
-.python-version.tmp
+site-packages/
 
 
-# ==============================================================================
-# 04. TEST OUTPUT AND GENERATED REPORTS
-# ==============================================================================
+# -----------------------------------------------------------------------------
+# 6. ENVIRONMENT AND SECRET FILES
+# -----------------------------------------------------------------------------
 
-test-results/
-artifacts/
-test-artifacts/
-
-playwright-report/
-playwright/.cache/
-
-cypress/videos/
-cypress/screenshots/
-
-reports/generated/
-coverage-report/
-
-allure-results/
-allure-report/
-blob-report/
-
-junit.xml
-test-report.xml
-
-*.lcov
-lcov-report/
-
-
-# ==============================================================================
-# 05. ENVIRONMENT FILES AND SECRETS
-# ==============================================================================
-
-# Actual environment files.
 .env
 .env.*
-**/.env
-**/.env.*
-
-# Explicitly permitted environment templates.
 !.env.example
 !.env.sample
 !.env.template
-!.env.test.example
-!.env.development.example
-!.env.production.example
-
-!**/.env.example
-!**/.env.sample
-!**/.env.template
-!**/.env.test.example
-!**/.env.development.example
-!**/.env.production.example
-
-# Secret and credential directories.
-secrets/
-private-secrets/
-.local-secrets/
-.deployment-secrets/
-.deploy-credentials/
-
-# Credential and certificate files.
-*.secret
-*.secrets
-*.credentials
 
 *.pem
 *.key
 *.p12
 *.pfx
-*.p8
-*.jks
-*.keystore
-
 *.crt
 *.cer
 *.der
 
-id_rsa
-id_dsa
-id_ecdsa
-id_ed25519
+secrets/
+private/
+credentials/
 
 
-# ==============================================================================
-# 06. USER DOCUMENTS AND PRIVATE UPLOADS
-# ==============================================================================
+# -----------------------------------------------------------------------------
+# 7. PACKAGE MANAGER LOCKFILES
+# -----------------------------------------------------------------------------
 
-uploads/
-user-uploads/
-private-uploads/
-user-documents/
-private-documents/
-confidential/
+package-lock.json
+npm-shrinkwrap.json
+yarn.lock
+pnpm-lock.yaml
+bun.lock
+bun.lockb
 
-storage/private/
-storage/uploads/
-storage/tmp/
-storage/test-uploads/
-storage/test-tmp/
-storage/test-backups/
-
-documents/private/
-documents/uploads/
+poetry.lock
+uv.lock
+Pipfile.lock
+pdm.lock
 
 
-# ==============================================================================
-# 07. DATABASE RUNTIME DATA AND BACKUPS
-# ==============================================================================
+# -----------------------------------------------------------------------------
+# 8. DATABASE AND GENERATED MIGRATION ARTIFACTS
+# -----------------------------------------------------------------------------
 
 *.sqlite
 *.sqlite3
 *.db
-
 *.dump
-*.backup
 *.bak
+*.backup
 
-database/backups/
-database/runtime/
-database/data/
-
-db/backups/
-backups/
-
-# Compressed database backups.
-*.sql.gz
-*.sql.zip
-*.dump.gz
-*.backup.gz
+# Generated database clients and artifacts.
+generated/
+prisma/generated/
+drizzle/generated/
 
 
-# ==============================================================================
-# 08. LOGS AND TEMPORARY FILES
-# ==============================================================================
+# -----------------------------------------------------------------------------
+# 9. LOGS AND TEMPORARY FILES
+# -----------------------------------------------------------------------------
 
 logs/
 log/
@@ -234,127 +170,52 @@ tmp/
 temp/
 
 *.log
-*.pid
 *.tmp
 *.temp
-
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-
-debug.log
-error.log
+*.swp
+*.swo
+*.orig
+*.rej
+*.pid
 
 
-# ==============================================================================
-# 09. GENERATED AND MINIFIED ASSETS
-# ==============================================================================
-
-generated/
-runtime/
-
-public/generated/
-assets/generated/
-
-*.min.js
-*.min.cjs
-*.min.mjs
-*.min.jsx
-*.min.css
-
-*.generated.js
-*.generated.cjs
-*.generated.mjs
-*.generated.jsx
-*.generated.ts
-*.generated.tsx
-*.generated.css
-*.generated.json
-*.generated.yaml
-*.generated.yml
-
-*.compiled.js
-*.compiled.cjs
-*.compiled.mjs
-
-*.bundle.js
-*.bundle.cjs
-*.bundle.mjs
-*.bundle.css
-
-*.chunk.js
-*.chunk.cjs
-*.chunk.mjs
-
-# Generated source maps.
-*.map
-
-
-# ==============================================================================
+# -----------------------------------------------------------------------------
 # 10. BINARY AND MEDIA FILES
-# ==============================================================================
+# -----------------------------------------------------------------------------
 
-# Images.
 *.png
 *.jpg
 *.jpeg
 *.gif
 *.webp
-*.avif
-*.bmp
 *.ico
-*.icns
+*.bmp
 *.tiff
-*.tif
-*.heic
-*.heif
+*.avif
 
-# Fonts.
+*.mp3
+*.mp4
+*.wav
+*.ogg
+*.flac
+*.mov
+*.avi
+*.mkv
+*.webm
+
+*.pdf
+*.zip
+*.tar
+*.gz
+*.7z
+*.rar
+
 *.woff
 *.woff2
 *.ttf
 *.otf
 *.eot
 
-# Audio.
-*.mp3
-*.wav
-*.ogg
-*.m4a
-*.flac
-*.aac
-
-# Video.
-*.mp4
-*.mov
-*.avi
-*.webm
-*.mkv
-*.mpeg
-*.mpg
-
-# Documents.
-*.pdf
-*.doc
-*.docx
-*.xls
-*.xlsx
-*.ppt
-*.pptx
-
-# Archives.
-*.zip
-*.rar
-*.7z
-*.tar
-*.gz
-*.tgz
-*.bz2
-*.xz
-*.zst
-
-# Executables and compiled binaries.
 *.exe
 *.dll
 *.so
@@ -362,175 +223,42 @@ assets/generated/
 *.bin
 *.class
 *.jar
-*.war
 *.wasm
-*.o
-*.a
-*.lib
-*.node
 
 
-# ==============================================================================
-# 11. IDE AND OPERATING SYSTEM FILES
-# ==============================================================================
+# -----------------------------------------------------------------------------
+# 11. DOCUMENTATION AND GENERATED SITE OUTPUT
+# -----------------------------------------------------------------------------
+
+docs/_build/
+docs/site/
+public/generated/
+static/generated/
+
+# -----------------------------------------------------------------------------
+# 12. EDITOR AND OPERATING SYSTEM FILES
+# -----------------------------------------------------------------------------
 
 .idea/
-
-*.swp
-*.swo
-*.swn
-
-*~
-*.orig
-*.rej
-
+.vscode/
 .DS_Store
 Thumbs.db
-Desktop.ini
+desktop.ini
 
+# -----------------------------------------------------------------------------
+# 13. GENERATED CODE
+# -----------------------------------------------------------------------------
 
-# ==============================================================================
-# 12. VERSION CONTROL METADATA
-# ==============================================================================
+*.generated.js
+*.generated.jsx
+*.generated.ts
+*.generated.tsx
+*.generated.py
+*.min.js
+*.min.css
+*.bundle.js
+*.bundle.css
 
-.git/
-.hg/
-.svn/
-
-
-# ==============================================================================
-# 13. CONTAINER AND DEPLOYMENT RUNTIME OUTPUT
-# ==============================================================================
-
-.docker-cache/
-.render-cache/
-
-.vercel/output/
-.netlify/cache/
-
-.terraform/
-*.tfstate
-*.tfstate.*
-
-
-# ==============================================================================
-# 14. GENERATED DOCUMENTATION AND STATIC SITES
-# ==============================================================================
-
-docs/generated/
-documentation/generated/
-
-site/
-_api/
-typedoc/
-
-
-# ==============================================================================
-# 15. GENERATED DATA AND CONFIGURATION OUTPUT
-# ==============================================================================
-
-data/generated/
-config/generated/
-
-*.min.json
-
-*.generated.xml
-*.generated.csv
-*.generated.toml
-
-
-# ==============================================================================
-# 16. MAINTAINED DEPENDENCY LOCKFILES
-# ==============================================================================
-
-# Keep dependency lockfiles formatable and reviewable.
-#
-# Do not ignore:
-#   package-lock.json
-#   npm-shrinkwrap.json
-#   yarn.lock
-#   pnpm-lock.yaml
-#   Pipfile.lock
-#   poetry.lock
-#   uv.lock
-
-
-# ==============================================================================
-# 17. MAINTAINED CONFIGURATION PRESERVATION
-# ==============================================================================
-
-# Keep manually maintained configuration files eligible
-# for Prettier formatting.
-#
-# Examples:
-#
-# .prettierrc
-# .prettierrc.json
-# .prettierrc.yaml
-# prettier.config.js
-# prettier.config.mjs
-# prettier.config.cjs
-# eslint.config.js
-# eslint.config.mjs
-# eslint.config.cjs
-# .editorconfig
-# .pre-commit-config.yaml
-# .markdownlint.json
-# .yamllint.yml
-# package.json
-# tsconfig.json
-# manifest.json
-# openapi.yaml
-# compose.yaml
-# Dockerfile
-# render.yaml
-# vercel.json
-# netlify.toml
-#
-# Never globally ignore:
-#   *.json
-#   *.yaml
-#   *.yml
-#   *.js
-#   *.ts
-#   *.css
-#   *.html
-
-
-# ==============================================================================
-# 18. SOURCE CODE PRESERVATION POLICY
-# ==============================================================================
-
-# First-party application source must remain eligible
-# for formatting.
-#
-# Do not globally ignore:
-#
-# src/
-# app/
-# api/
-# config/
-# controllers/
-# models/
-# services/
-# routes/
-# middleware/
-# tests/
-# tools/
-# scripts/
-# migrations/
-# database/migrations/
-# public/
-# assets/
-# components/
-# pages/
-# mobile/
-# .github/
-#
-# Generated subdirectories may be excluded explicitly
-# when their generated status is confirmed.
-
-
-# ==============================================================================
-# 19. END OF MEDORBITS PRETTIER IGNORE RULES
-# ==============================================================================
+# -----------------------------------------------------------------------------
+# END OF MEDORBITS PRETTIER IGNORE POLICY
+# -----------------------------------------------------------------------------

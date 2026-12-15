@@ -2,905 +2,700 @@
 
 /**
  * =============================================================================
- * MEDORBITS -- SAFE TEST TITLE QUOTE MIGRATION
- * File: /fix-titles.js
- * Version: 4.0.0
+ * MEDORBITS -- HTML TITLE AUDIT AND REPAIR ENGINE
+ * File: fix-titles.js
+ * Version: 1.0.0
+ *
+ * Purpose:
+ *   Audit and normalize HTML document titles throughout MedOrbits.
+ *
+ * Features:
+ *   - Discover HTML files recursively.
+ *   - Detect missing and duplicate title elements.
+ *   - Normalize title whitespace and formatting.
+ *   - Preserve existing meaningful titles.
+ *   - Generate safe fallback titles from filenames.
+ *   - Enforce configurable title length limits.
+ *   - Support dry-run and backup modes.
+ *   - Produce machine-readable JSON reports.
  *
  * Runtime:
- *   Node.js >= 22.13.0
- *   ES Modules
+ *   Node.js >= 22
  *
- * PURPOSE:
- *   Convert eligible single-quoted test titles to double-quoted titles.
- *
- * SUPPORTED:
- *   it('loads homepage', () => {});
- *   test('validates input', function () {});
- *   describe('API routes', () => {});
- *
- * COMMANDS:
+ * Usage:
  *   node fix-titles.js
  *   node fix-titles.js --check
- *   node fix-titles.js --write
- *   node fix-titles.js --write --root ./tests
- *   node fix-titles.js --verbose
- *
- * SAFETY:
- *   - Dry-run by default.
- *   - Explicit --write required.
- *   - No dependency installation.
- *   - No network operations.
- *   - No symbolic-link traversal.
- *   - No overwrite of existing backups.
- *   - Same-directory temporary files.
- *   - Original content and file identity checked before replacement.
- *   - Original permission bits preserved.
- *   - No automatic line-ending normalization.
- *
- * LIMITATION:
- *   This is a conservative lexical migration, not a full AST codemod.
+ *   node fix-titles.js --fix
+ *   node fix-titles.js --dry-run
+ *   node fix-titles.js --directory ./public
+ *   node fix-titles.js --max-length 60
  * =============================================================================
  */
 
-import fs from 'node:fs';
+import fs from 'node:fs/promises';
 import path from 'node:path';
-import crypto from 'node:crypto';
+import process from 'node:process';
 import { fileURLToPath } from 'node:url';
-
-// =============================================================================
-// 01. CONSTANTS
-// =============================================================================
+import { parseArgs } from 'node:util';
 
 const SCRIPT_DIRECTORY = path.dirname(fileURLToPath(import.meta.url));
 
-const SKIP_DIRS = new Set([
-  '.git',
-  '.hg',
-  '.svn',
-  'node_modules',
-  'coverage',
-  'dist',
-  'build',
-  'vendor',
-  '.next',
-  '.nuxt',
-  '.output',
-  '.cache',
-  'tmp',
-  'temp',
-  '.generator-backups',
-  'repository-reports',
-]);
-
-const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/i;
-
-const options = {
-  root: process.cwd(),
-  write: false,
+const DEFAULTS = Object.freeze({
+  directory: SCRIPT_DIRECTORY,
+  minLength: 10,
+  maxLength: 60,
+  backup: false,
+  dryRun: false,
   check: false,
-  verbose: false,
-  help: false,
-};
+  report: '.reports/title-audit.json',
+  extensions: ['.html', '.htm'],
+  excludedDirectories: [
+    '.git',
+    'node_modules',
+    'vendor',
+    'dist',
+    'build',
+    'coverage',
+    '.next',
+    '.nuxt',
+    '.output',
+    '.venv',
+    'venv',
+    '__pycache__',
+    '.reports'
+  ]
+});
 
-const stats = {
-  scanned: 0,
-  matched: 0,
-  changedFiles: 0,
-  changedTitles: 0,
-  skippedTitles: 0,
-  skippedFiles: 0,
-  backupsCreated: 0,
-  errors: 0,
-};
+const EXIT_CODES = Object.freeze({
+  SUCCESS: 0,
+  ISSUES_FOUND: 1,
+  EXECUTION_ERROR: 2
+});
 
-// =============================================================================
-// 02. LOGGING
-// =============================================================================
+const TITLE_PATTERN = /<title\b[^>]*>([\s\S]*?)<\/title\s*>/gi;
 
-function log(message) {
-  console.log(`[fix-titles] ${message}`);
+const HTML_ENTITY_MAP = Object.freeze({
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' '
+});
+
+/**
+ * Print a message to the terminal.
+ */
+function log(level, message) {
+  const prefix = {
+    INFO: '[INFO]',
+    WARN: '[WARN]',
+    ERROR: '[ERROR]',
+    SUCCESS: '[SUCCESS]'
+  }[level] ?? '[LOG]';
+
+  process.stdout.write(`${prefix} ${message}\n`);
 }
 
-function warn(message) {
-  console.warn(`[fix-titles] WARNING: ${message}`);
+/**
+ * Parse CLI arguments.
+ */
+function getOptions() {
+  const { values } = parseArgs({
+    options: {
+      directory: {
+        type: 'string',
+        short: 'd'
+      },
+      'min-length': {
+        type: 'string'
+      },
+      'max-length': {
+        type: 'string'
+      },
+      backup: {
+        type: 'boolean',
+        default: false
+      },
+      'dry-run': {
+        type: 'boolean',
+        default: false
+      },
+      check: {
+        type: 'boolean',
+        default: false
+      },
+      fix: {
+        type: 'boolean',
+        default: false
+      },
+      report: {
+        type: 'string'
+      },
+      help: {
+        type: 'boolean',
+        short: 'h'
+      }
+    },
+    strict: true,
+    allowPositionals: false
+  });
+
+  if (values.help) {
+    printHelp();
+    process.exit(EXIT_CODES.SUCCESS);
+  }
+
+  const minLength = Number(values['min-length'] ?? DEFAULTS.minLength);
+  const maxLength = Number(values['max-length'] ?? DEFAULTS.maxLength);
+
+  if (
+    !Number.isInteger(minLength) ||
+    !Number.isInteger(maxLength) ||
+    minLength < 1 ||
+    maxLength < minLength
+  ) {
+    throw new Error('Invalid title length configuration.');
+  }
+
+  const directory = path.resolve(values.directory ?? DEFAULTS.directory);
+
+  return {
+    directory,
+    minLength,
+    maxLength,
+    backup: values.backup ?? DEFAULTS.backup,
+    dryRun: values['dry-run'] ?? DEFAULTS.dryRun,
+    check: values.check ?? DEFAULTS.check,
+    fix: values.fix ?? false,
+    report: path.resolve(
+      directory,
+      values.report ?? DEFAULTS.report
+    )
+  };
 }
 
-function reportError(message) {
-  console.error(`[fix-titles] ERROR: ${message}`);
-  stats.errors++;
-}
-
-// =============================================================================
-// 03. CLI
-// =============================================================================
-
-function showHelp() {
-  console.log(`
-MedOrbits Safe Test Title Quote Migration
+/**
+ * Display usage instructions.
+ */
+function printHelp() {
+  process.stdout.write(`
+MedOrbits HTML Title Audit and Repair Engine
 
 Usage:
   node fix-titles.js [options]
 
 Options:
-  --root PATH   Root directory to scan.
-  --write       Apply changes. Default is dry-run.
-  --check       Exit nonzero if eligible titles remain.
-  --verbose     Show additional scanning information.
-  --help, -h    Show help.
+  -d, --directory <path>  Directory to scan
+      --min-length <n>    Minimum recommended title length
+      --max-length <n>    Maximum recommended title length
+      --check             Audit without modifying files
+      --fix               Apply safe title corrections
+      --dry-run           Show proposed changes without writing
+      --backup            Create backups before modifications
+      --report <path>     JSON report destination
+  -h, --help              Display this help
 
 Examples:
-  node fix-titles.js
   node fix-titles.js --check
-  node fix-titles.js --write
-  node fix-titles.js --write --root ./tests
+  node fix-titles.js --fix
+  node fix-titles.js --fix --backup
+  node fix-titles.js --dry-run
+  node fix-titles.js --directory ./public --check
 
-Safety:
-  - No source modifications without --write.
-  - Existing backups are never overwritten.
-  - Symbolic links are skipped.
-  - Dependency and generated directories are skipped.
-  - Mixed and unsupported line endings are rejected.
 `);
 }
 
-function parseArgs(argv) {
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i];
+/**
+ * Ensure that the target directory exists.
+ */
+async function validateDirectory(directory) {
+  const stats = await fs.stat(directory);
 
-    switch (arg) {
-      case '--root': {
-        const value = argv[++i];
-
-        if (!value || value.startsWith('--')) {
-          throw new Error('--root requires a directory path.');
-        }
-
-        options.root = path.resolve(value);
-        break;
-      }
-
-      case '--write':
-        options.write = true;
-        break;
-
-      case '--check':
-        options.check = true;
-        break;
-
-      case '--verbose':
-        options.verbose = true;
-        break;
-
-      case '--help':
-      case '-h':
-        options.help = true;
-        break;
-
-      default:
-        throw new Error(`Unknown argument: ${arg}`);
-    }
-  }
-
-  if (options.write && options.check) {
-    throw new Error('--write and --check cannot be combined.');
+  if (!stats.isDirectory()) {
+    throw new Error(`Not a directory: ${directory}`);
   }
 }
 
-// =============================================================================
-// 04. PATH VALIDATION
-// =============================================================================
-
-function isInsideRoot(root, candidate) {
+/**
+ * Check whether a path is inside the scan root.
+ */
+function isInsideDirectory(root, candidate) {
   const relative = path.relative(root, candidate);
 
   return (
     relative === '' ||
-    (
+    (!relative.startsWith(`..${path.sep}`) &&
       relative !== '..' &&
-      !relative.startsWith(`..${path.sep}`) &&
-      !path.isAbsolute(relative)
-    )
+      !path.isAbsolute(relative))
   );
 }
 
-function validateRoot(root) {
-  const rootStat = fs.lstatSync(root);
+/**
+ * Recursively discover HTML files.
+ */
+async function discoverHtmlFiles(root) {
+  const files = [];
 
-  if (rootStat.isSymbolicLink()) {
-    throw new Error('Root cannot be a symbolic link.');
+  async function walk(currentDirectory) {
+    const entries = await fs.readdir(currentDirectory, {
+      withFileTypes: true
+    });
+
+    for (const entry of entries) {
+      const absolutePath = path.join(currentDirectory, entry.name);
+
+      if (entry.isSymbolicLink()) {
+        continue;
+      }
+
+      if (entry.isDirectory()) {
+        if (DEFAULTS.excludedDirectories.includes(entry.name)) {
+          continue;
+        }
+
+        await walk(absolutePath);
+        continue;
+      }
+
+      if (
+        entry.isFile() &&
+        DEFAULTS.extensions.includes(path.extname(entry.name).toLowerCase())
+      ) {
+        files.push(absolutePath);
+      }
+    }
   }
 
-  if (!rootStat.isDirectory()) {
-    throw new Error('Selected root is not a directory.');
-  }
+  await walk(root);
 
-  return fs.realpathSync(root);
+  return files.sort();
 }
 
-function isTestFile(filename) {
-  return TEST_FILE.test(filename);
+/**
+ * Decode common HTML entities for title analysis.
+ */
+function decodeHtmlEntities(value) {
+  return value.replace(
+    /&(#x[\da-f]+|#\d+|[a-z]+);/gi,
+    (match, entity) => {
+      if (entity.startsWith('#x') || entity.startsWith('#X')) {
+        const codePoint = Number.parseInt(entity.slice(2), 16);
+
+        return Number.isSafeInteger(codePoint) &&
+          codePoint > 0 &&
+          codePoint <= 0x10ffff
+          ? String.fromCodePoint(codePoint)
+          : match;
+      }
+
+      if (entity.startsWith('#')) {
+        const codePoint = Number.parseInt(entity.slice(1), 10);
+
+        return Number.isSafeInteger(codePoint) &&
+          codePoint > 0 &&
+          codePoint <= 0x10ffff
+          ? String.fromCodePoint(codePoint)
+          : match;
+      }
+
+      return HTML_ENTITY_MAP[entity.toLowerCase()] ?? match;
+    }
+  );
 }
 
-// =============================================================================
-// 05. LINE ENDING VALIDATION
-// =============================================================================
+/**
+ * Normalize title text without removing meaningful content.
+ */
+function normalizeTitle(value) {
+  return decodeHtmlEntities(value)
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<[^>]*>/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
-function detectLineEnding(content) {
-  const hasCRLF = content.includes('\r\n');
-  const withoutCRLF = content.replace(/\r\n/g, '');
+/**
+ * Convert a filename into a readable fallback title.
+ */
+function filenameToTitle(filePath) {
+  const basename = path.basename(filePath, path.extname(filePath));
 
-  if (withoutCRLF.includes('\r')) {
-    return {
-      safe: false,
-      reason: 'Standalone CR line endings are unsupported.',
-    };
+  if (basename.toLowerCase() === 'index') {
+    const parent = path.basename(path.dirname(filePath));
+
+    return parent && parent !== '.' ? parent : 'Home';
   }
 
-  const hasLF = withoutCRLF.includes('\n');
+  return basename
+    .replace(/[_-]+/g, ' ')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/\b[a-z]/g, (character) => character.toUpperCase());
+}
 
-  if (hasCRLF && hasLF) {
-    return {
-      safe: false,
-      reason: 'Mixed LF and CRLF line endings.',
-    };
+/**
+ * Safely truncate a title without splitting a Unicode character.
+ */
+function truncateTitle(title, maxLength) {
+  const characters = Array.from(title);
+
+  if (characters.length <= maxLength) {
+    return title;
   }
+
+  const truncated = characters.slice(0, maxLength).join('');
+  const lastSpace = truncated.lastIndexOf(' ');
+
+  return lastSpace > Math.floor(maxLength * 0.65)
+    ? truncated.slice(0, lastSpace).trim()
+    : truncated.trim();
+}
+
+/**
+ * Create a title from the file path.
+ */
+function createFallbackTitle(filePath, options) {
+  const title = filenameToTitle(filePath);
+  const branded = `${title} | MedOrbits`;
+
+  return truncateTitle(branded, options.maxLength);
+}
+
+/**
+ * Analyze existing title elements.
+ */
+function analyzeTitles(content) {
+  const matches = [...content.matchAll(TITLE_PATTERN)];
 
   return {
-    safe: true,
-    newline: hasCRLF ? '\r\n' : '\n',
+    count: matches.length,
+    matches,
+    title: matches.length === 1
+      ? normalizeTitle(matches[0][1])
+      : null
   };
 }
 
-// =============================================================================
-// 06. STRING CONVERSION
-// =============================================================================
-
 /**
- * Convert the contents of a single-quoted JavaScript string
- * to equivalent double-quoted string contents.
- *
- * Existing escape sequences are preserved unless the
- * single-quote escape becomes unnecessary.
+ * Insert a title into the document head.
  */
-function convertTitle(title) {
-  let output = '';
+function insertTitle(content, title) {
+  const titleTag = `<title>${escapeHtml(title)}</title>`;
 
-  for (let i = 0; i < title.length; i++) {
-    const char = title[i];
-
-    if (char === '"') {
-      output += '\\"';
-      continue;
-    }
-
-    if (char !== '\\') {
-      output += char;
-      continue;
-    }
-
-    const next = title[i + 1];
-
-    if (next === undefined) {
-      return null;
-    }
-
-    if (next === "'") {
-      output += "'";
-      i++;
-      continue;
-    }
-
-    output += char + next;
-    i++;
-  }
-
-  return output;
-}
-
-// =============================================================================
-// 07. CANDIDATE DETECTION
-// =============================================================================
-
-const TITLE_PATTERN =
-  /^(\s*(?:it|test|describe)(?:\.\w+)?\s*\(\s*)'((?:\\.|[^'\\])*)'(\s*,.*)$/;
-
-function isPotentialTitleLine(line) {
-  return TITLE_PATTERN.test(line);
-}
-
-// =============================================================================
-// 08. CONSERVATIVE LEXICAL SCANNER
-// =============================================================================
-
-/**
- * Identify lines that must not be modified.
- *
- * This scanner intentionally skips ambiguous multiline constructs,
- * including template literals and multiline string continuations.
- *
- * It is not a complete JavaScript parser.
- */
-function findUnsafeLines(lines) {
-  const unsafe = new Set();
-
-  let inBlockComment = false;
-  let inTemplate = false;
-  let inContinuation = false;
-
-  for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
-    const line = lines[lineIndex];
-
-    let i = 0;
-
-    let unsafeLine =
-      inBlockComment ||
-      inTemplate ||
-      inContinuation;
-
-    while (i < line.length) {
-      if (inBlockComment) {
-        const end = line.indexOf('*/', i);
-
-        if (end === -1) {
-          break;
-        }
-
-        inBlockComment = false;
-        i = end + 2;
-        continue;
-      }
-
-      if (inTemplate) {
-        if (line[i] === '\\') {
-          i += 2;
-          continue;
-        }
-
-        if (line[i] === '`') {
-          inTemplate = false;
-          i++;
-          continue;
-        }
-
-        break;
-      }
-
-      if (inContinuation) {
-        if (line[i] === '\\') {
-          i += 2;
-          continue;
-        }
-
-        inContinuation = false;
-        break;
-      }
-
-      if (line[i] === '/' && line[i + 1] === '/') {
-        break;
-      }
-
-      if (line[i] === '/' && line[i + 1] === '*') {
-        inBlockComment = true;
-        i += 2;
-        continue;
-      }
-
-      if (line[i] === '`') {
-        inTemplate = true;
-        unsafeLine = true;
-        break;
-      }
-
-      if (line[i] === '"' || line[i] === "'") {
-        const quote = line[i];
-
-        i++;
-
-        let closed = false;
-
-        while (i < line.length) {
-          if (line[i] === '\\') {
-            i += 2;
-            continue;
-          }
-
-          if (line[i] === quote) {
-            i++;
-            closed = true;
-            break;
-          }
-
-          i++;
-        }
-
-        if (!closed && line.endsWith('\\')) {
-          inContinuation = true;
-          unsafeLine = true;
-        }
-
-        continue;
-      }
-
-      i++;
-    }
-
-    if (unsafeLine) {
-      unsafe.add(lineIndex);
-    }
-  }
-
-  return unsafe;
-}
-
-// =============================================================================
-// 09. LINE TRANSFORMATION
-// =============================================================================
-
-function transformLine(line, unsafe) {
-  if (!TITLE_PATTERN.test(line)) {
-    return {
-      line,
-      changed: false,
-      skipped: false,
-    };
-  }
-
-  if (unsafe) {
-    return {
-      line,
-      changed: false,
-      skipped: true,
-    };
-  }
-
-  const match = line.match(TITLE_PATTERN);
-
-  if (!match) {
-    return {
-      line,
-      changed: false,
-      skipped: false,
-    };
-  }
-
-  const converted = convertTitle(match[2]);
-
-  if (converted === null) {
-    return {
-      line,
-      changed: false,
-      skipped: true,
-    };
-  }
-
-  const updated = `${match[1]}"${converted}"${match[3]}`;
-
-  return {
-    line: updated,
-    changed: updated !== line,
-    skipped: false,
-  };
-}
-
-// =============================================================================
-// 10. CONTENT TRANSFORMATION
-// =============================================================================
-
-function transformContent(content) {
-  const ending = detectLineEnding(content);
-
-  if (!ending.safe) {
-    return {
-      safe: false,
-      reason: ending.reason,
-      content,
-      changedTitles: 0,
-      skippedTitles: 0,
-    };
-  }
-
-  const newline = ending.newline;
-  const lines = content.split(newline);
-
-  const unsafeLines = findUnsafeLines(lines);
-
-  let changedTitles = 0;
-  let skippedTitles = 0;
-
-  const updatedLines = lines.map((line, index) => {
-    const result = transformLine(
-      line,
-      unsafeLines.has(index),
+  if (/<head\b[^>]*>/i.test(content)) {
+    return content.replace(
+      /(<head\b[^>]*>)/i,
+      `$1\n  ${titleTag}`
     );
+  }
 
-    if (result.changed) {
-      changedTitles++;
-    }
+  if (/<html\b[^>]*>/i.test(content)) {
+    return content.replace(
+      /(<html\b[^>]*>)/i,
+      `$1\n<head>\n  ${titleTag}\n</head>`
+    );
+  }
 
-    if (result.skipped) {
-      skippedTitles++;
-    }
+  return `<!doctype html>\n<html lang="en">\n<head>\n  ${titleTag}\n</head>\n${content}`;
+}
 
-    return result.line;
+/**
+ * Escape special characters for HTML title content.
+ */
+function escapeHtml(value) {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
+ * Replace duplicate title elements with one normalized title.
+ */
+function replaceDuplicateTitles(content, title) {
+  let replacementCount = 0;
+
+  const updated = content.replace(TITLE_PATTERN, () => {
+    replacementCount += 1;
+
+    return replacementCount === 1
+      ? `<title>${escapeHtml(title)}</title>`
+      : '';
   });
 
+  return updated;
+}
+
+/**
+ * Prepare safe replacement content.
+ */
+function repairContent(content, filePath, analysis, options) {
+  let updated = content;
+  const changes = [];
+
+  if (analysis.count === 0) {
+    const title = createFallbackTitle(filePath, options);
+
+    updated = insertTitle(updated, title);
+    changes.push('Inserted missing document title.');
+
+    return {
+      content: updated,
+      changes
+    };
+  }
+
+  if (analysis.count > 1) {
+    const title = analysis.title || createFallbackTitle(filePath, options);
+
+    updated = replaceDuplicateTitles(updated, title);
+    changes.push(`Removed ${analysis.count - 1} duplicate title element(s).`);
+  }
+
+  const current = analyzeTitles(updated).title;
+
+  if (!current) {
+    return {
+      content: updated,
+      changes
+    };
+  }
+
+  const normalized = current.replace(/\s+/g, ' ').trim();
+
+  if (normalized !== current) {
+    updated = replaceDuplicateTitles(updated, normalized);
+    changes.push('Normalized title whitespace.');
+  }
+
+  const finalTitle = analyzeTitles(updated).title;
+
+  if (finalTitle && Array.from(finalTitle).length > options.maxLength) {
+    const shortened = truncateTitle(finalTitle, options.maxLength);
+
+    updated = replaceDuplicateTitles(updated, shortened);
+    changes.push('Shortened title to configured maximum length.');
+  }
+
   return {
-    safe: true,
-    content: updatedLines.join(newline),
-    changedTitles,
-    skippedTitles,
+    content: updated,
+    changes
   };
 }
 
-// =============================================================================
-// 11. BACKUP CREATION
-// =============================================================================
-
-function createBackup(file, content) {
-  const backupPath = `${file}.bak`;
-
-  let descriptor;
-  let created = false;
-
-  try {
-    descriptor = fs.openSync(backupPath, 'wx', 0o600);
-    created = true;
-
-    fs.writeFileSync(descriptor, content, 'utf8');
-    fs.fsyncSync(descriptor);
-
-    fs.closeSync(descriptor);
-    descriptor = undefined;
-
-    stats.backupsCreated++;
-
-    return backupPath;
-  } catch (err) {
-    if (descriptor !== undefined) {
-      try {
-        fs.closeSync(descriptor);
-      } catch {
-        // Preserve the original error.
-      }
-    }
-
-    if (created) {
-      try {
-        fs.unlinkSync(backupPath);
-      } catch (cleanupError) {
-        warn(
-          `Incomplete backup could not be removed: ${cleanupError.message}`,
-        );
-      }
-    }
-
-    throw err;
-  }
+/**
+ * Create a report entry for a file.
+ */
+function createFileResult(filePath, root, status, details = {}) {
+  return {
+    file: path.relative(root, filePath).split(path.sep).join('/'),
+    status,
+    ...details
+  };
 }
 
-// =============================================================================
-// 12. ATOMIC FILE REPLACEMENT
-// =============================================================================
+/**
+ * Analyze and optionally repair one HTML file.
+ */
+async function processFile(filePath, root, options) {
+  const original = await fs.readFile(filePath, 'utf8');
+  const analysis = analyzeTitles(original);
 
-function atomicWrite(file, content, originalBuffer, originalStat) {
-  const directory = path.dirname(file);
-  const basename = path.basename(file);
+  const issues = [];
 
-  const temporaryPath = path.join(
-    directory,
-    `.${basename}.${process.pid}.` +
-      `${crypto.randomBytes(8).toString('hex')}.tmp`,
-  );
+  if (analysis.count === 0) {
+    issues.push('Missing title element');
+  }
 
-  let descriptor;
+  if (analysis.count > 1) {
+    issues.push(`Duplicate title elements: ${analysis.count}`);
+  }
 
-  try {
-    descriptor = fs.openSync(temporaryPath, 'wx', 0o600);
+  if (analysis.title) {
+    const length = Array.from(analysis.title).length;
 
-    fs.writeFileSync(descriptor, content, 'utf8');
-
-    fs.fchmodSync(
-      descriptor,
-      originalStat.mode & 0o7777,
-    );
-
-    fs.fsyncSync(descriptor);
-
-    fs.closeSync(descriptor);
-    descriptor = undefined;
-
-    const currentStat = fs.lstatSync(file);
-
-    if (
-      !currentStat.isFile() ||
-      currentStat.isSymbolicLink()
-    ) {
-      throw new Error('Source is no longer a regular file.');
+    if (length < options.minLength) {
+      issues.push(`Title is shorter than ${options.minLength} characters`);
     }
 
-    if (
-      currentStat.dev !== originalStat.dev ||
-      currentStat.ino !== originalStat.ino
-    ) {
-      throw new Error('Source file identity changed.');
+    if (length > options.maxLength) {
+      issues.push(`Title exceeds ${options.maxLength} characters`);
     }
+  }
 
-    const currentBuffer = fs.readFileSync(file);
+  const repaired = repairContent(original, filePath, analysis, options);
+  const changed = repaired.content !== original;
 
-    if (!currentBuffer.equals(originalBuffer)) {
-      throw new Error('Source content changed during processing.');
-    }
-
-    fs.renameSync(temporaryPath, file);
-  } finally {
-    if (descriptor !== undefined) {
-      try {
-        fs.closeSync(descriptor);
-      } catch {
-        // Preserve the original error.
+  if (options.check || options.dryRun || !options.fix) {
+    return createFileResult(
+      filePath,
+      root,
+      issues.length > 0 ? 'issues-found' : 'valid',
+      {
+        issues,
+        proposedChanges: repaired.changes,
+        changed
       }
-    }
-
-    try {
-      if (fs.existsSync(temporaryPath)) {
-        fs.unlinkSync(temporaryPath);
-      }
-    } catch (err) {
-      warn(`Temporary file cleanup failed: ${err.message}`);
-    }
-  }
-}
-
-// =============================================================================
-// 13. FILE PROCESSING
-// =============================================================================
-
-function processFile(file, root) {
-  stats.scanned++;
-
-  let originalBuffer;
-  let original;
-  let originalStat;
-
-  try {
-    originalStat = fs.lstatSync(file);
-
-    if (
-      !originalStat.isFile() ||
-      originalStat.isSymbolicLink()
-    ) {
-      stats.skippedFiles++;
-      return;
-    }
-
-    const realFile = fs.realpathSync(file);
-
-    if (!isInsideRoot(root, realFile)) {
-      warn(`File outside root skipped: ${file}`);
-      stats.skippedFiles++;
-      return;
-    }
-
-    originalBuffer = fs.readFileSync(file);
-    original = originalBuffer.toString('utf8');
-
-    if (!Buffer.from(original, 'utf8').equals(originalBuffer)) {
-      warn(`Invalid UTF-8 file skipped: ${file}`);
-      stats.skippedFiles++;
-      return;
-    }
-  } catch (err) {
-    reportError(`Could not read ${file}: ${err.message}`);
-    return;
-  }
-
-  const result = transformContent(original);
-
-  stats.skippedTitles += result.skippedTitles;
-
-  if (!result.safe) {
-    warn(`${file}: ${result.reason}`);
-    stats.skippedFiles++;
-    return;
-  }
-
-  if (result.changedTitles === 0) {
-    if (options.verbose) {
-      log(`No eligible titles: ${path.relative(root, file)}`);
-    }
-
-    return;
-  }
-
-  stats.matched += result.changedTitles;
-
-  if (!options.write) {
-    log(
-      `${options.check ? 'CHECK' : 'DRY RUN'} ` +
-        `${path.relative(root, file)}: ` +
-        `${result.changedTitles} title(s) would change`,
-    );
-
-    stats.changedTitles += result.changedTitles;
-    return;
-  }
-
-  let backupPath;
-
-  try {
-    backupPath = createBackup(file, original);
-
-    atomicWrite(
-      file,
-      result.content,
-      originalBuffer,
-      originalStat,
-    );
-
-    stats.changedFiles++;
-    stats.changedTitles += result.changedTitles;
-
-    log(
-      `UPDATED ${path.relative(root, file)}: ` +
-        `${result.changedTitles} title(s); ` +
-        `backup: ${path.basename(backupPath)}`,
-    );
-  } catch (err) {
-    reportError(
-      `Could not update ${file}: ${err.message}` +
-        (backupPath ? `; original backup: ${backupPath}` : ''),
     );
   }
-}
 
-// =============================================================================
-// 14. DIRECTORY WALKER
-// =============================================================================
-
-function walk(directory, root) {
-  let entries;
-
-  try {
-    entries = fs.readdirSync(directory, {
-      withFileTypes: true,
+  if (!changed) {
+    return createFileResult(filePath, root, 'valid', {
+      issues,
+      changed: false
     });
-  } catch (err) {
-    reportError(`Cannot scan ${directory}: ${err.message}`);
-    return;
   }
 
-  for (const entry of entries) {
-    const target = path.join(directory, entry.name);
-
-    if (entry.isSymbolicLink()) {
-      if (options.verbose) {
-        log(`Skipping symbolic link: ${target}`);
-      }
-
-      stats.skippedFiles++;
-      continue;
-    }
-
-    if (entry.isDirectory()) {
-      if (SKIP_DIRS.has(entry.name)) {
-        if (options.verbose) {
-          log(`Skipping directory: ${target}`);
-        }
-
-        continue;
-      }
-
-      if (!isInsideRoot(root, target)) {
-        warn(`Directory outside root skipped: ${target}`);
-        stats.skippedFiles++;
-        continue;
-      }
-
-      walk(target, root);
-      continue;
-    }
-
-    if (entry.isFile() && isTestFile(entry.name)) {
-      processFile(target, root);
-    }
+  if (!isInsideDirectory(root, filePath)) {
+    throw new Error(`Refusing to modify file outside scan directory: ${filePath}`);
   }
+
+  if (options.backup) {
+    await fs.copyFile(filePath, `${filePath}.bak`, fs.constants.COPYFILE_EXCL);
+  }
+
+  const temporaryPath = `${filePath}.medorbits-tmp`;
+
+  try {
+    await fs.writeFile(temporaryPath, repaired.content, {
+      encoding: 'utf8',
+      flag: 'wx'
+    });
+
+    await fs.rename(temporaryPath, filePath);
+  } catch (error) {
+    await fs.rm(temporaryPath, { force: true });
+    throw error;
+  }
+
+  return createFileResult(filePath, root, 'fixed', {
+    issues,
+    changes: repaired.changes,
+    changed: true
+  });
 }
 
-// =============================================================================
-// 15. SUMMARY
-// =============================================================================
-
-function printSummary() {
-  console.log('\n--- Migration Summary ---');
-
-  console.log(`Test files scanned: ${stats.scanned}`);
-  console.log(`Eligible titles: ${stats.matched}`);
-  console.log(`Files updated: ${stats.changedFiles}`);
-  console.log(`Titles updated: ${stats.changedTitles}`);
-  console.log(`Titles skipped: ${stats.skippedTitles}`);
-  console.log(`Files skipped: ${stats.skippedFiles}`);
-  console.log(`Backups created: ${stats.backupsCreated}`);
-  console.log(`Errors: ${stats.errors}`);
-
-  if (options.check) {
-    if (stats.matched > 0) {
-      console.log('\nCHECK FAILED: eligible titles remain.');
-    } else if (
-      stats.skippedTitles > 0 ||
-      stats.skippedFiles > 0
-    ) {
-      console.log('\nCHECK INCOMPLETE: some files were skipped.');
-    } else {
-      console.log('\nCHECK PASSED: no eligible titles remain.');
-    }
-
-    return;
+/**
+ * Write the JSON audit report.
+ */
+async function writeReport(reportPath, report, root) {
+  if (!isInsideDirectory(root, reportPath)) {
+    throw new Error('Report destination must be inside the scan directory.');
   }
 
-  if (!options.write) {
-    console.log('\nDRY RUN: no source files were modified.');
-    console.log('Use --write to apply the migration.');
-  }
-}
+  await fs.mkdir(path.dirname(reportPath), {
+    recursive: true
+  });
 
-// =============================================================================
-// 16. MAIN
-// =============================================================================
-
-function main() {
-  parseArgs(process.argv.slice(2));
-
-  if (options.help) {
-    showHelp();
-    return 0;
-  }
-
-  const root = validateRoot(options.root);
-
-  log(`Root: ${root}`);
-
-  log(
-    `Mode: ${
-      options.check
-        ? 'CHECK'
-        : options.write
-          ? 'WRITE'
-          : 'DRY RUN'
-    }`,
+  await fs.writeFile(
+    reportPath,
+    `${JSON.stringify(report, null, 2)}\n`,
+    'utf8'
   );
-
-  walk(root, root);
-  printSummary();
-
-  if (stats.errors > 0) {
-    return 1;
-  }
-
-  if (options.check && stats.matched > 0) {
-    return 1;
-  }
-
-  if (
-    options.check &&
-    (stats.skippedTitles > 0 || stats.skippedFiles > 0)
-  ) {
-    return 2;
-  }
-
-  return 0;
 }
 
-// =============================================================================
-// 17. EXECUTION
-// =============================================================================
-
-try {
-  process.exitCode = main();
-} catch (err) {
-  console.error(`[fix-titles] FATAL: ${err.message}`);
-  process.exitCode = 1;
+/**
+ * Summarize audit results.
+ */
+function summarize(results) {
+  return {
+    scanned: results.length,
+    valid: results.filter((result) => result.status === 'valid').length,
+    issues: results.filter((result) => result.status === 'issues-found').length,
+    fixed: results.filter((result) => result.status === 'fixed').length,
+    failed: results.filter((result) => result.status === 'failed').length
+  };
 }
 
-// =============================================================================
-// END OF MEDORBITS SAFE TEST TITLE QUOTE MIGRATION
-// =============================================================================
+/**
+ * Main execution.
+ */
+async function main() {
+  const options = getOptions();
+
+  await validateDirectory(options.directory);
+
+  if (!options.check && !options.dryRun && !options.fix) {
+    throw new Error(
+      'Specify --check, --dry-run, or --fix to select an execution mode.'
+    );
+  }
+
+  const files = await discoverHtmlFiles(options.directory);
+
+  log('INFO', `Scanning directory: ${options.directory}`);
+  log('INFO', `HTML files discovered: ${files.length}`);
+
+  const results = [];
+
+  for (const filePath of files) {
+    try {
+      const result = await processFile(filePath, options.directory, options);
+
+      results.push(result);
+
+      if (result.status === 'fixed') {
+        log('SUCCESS', `Fixed: ${result.file}`);
+      } else if (result.status === 'issues-found') {
+        log('WARN', `${result.file}: ${result.issues.join('; ')}`);
+      }
+    } catch (error) {
+      results.push(
+        createFileResult(filePath, options.directory, 'failed', {
+          error: error.message
+        })
+      );
+
+      log('ERROR', `${path.relative(options.directory, filePath)}: ${error.message}`);
+    }
+  }
+
+  const summary = summarize(results);
+
+  const report = {
+    application: 'MedOrbits',
+    tool: 'HTML Title Audit and Repair Engine',
+    version: '1.0.0',
+    generatedAt: new Date().toISOString(),
+    mode: options.check
+      ? 'check'
+      : options.dryRun
+        ? 'dry-run'
+        : 'fix',
+    configuration: {
+      minLength: options.minLength,
+      maxLength: options.maxLength,
+      backup: options.backup
+    },
+    summary,
+    results
+  };
+
+  await writeReport(options.report, report, options.directory);
+
+  log('INFO', `Scanned: ${summary.scanned}`);
+  log('INFO', `Valid: ${summary.valid}`);
+  log('INFO', `Issues: ${summary.issues}`);
+  log('INFO', `Fixed: ${summary.fixed}`);
+  log('INFO', `Failed: ${summary.failed}`);
+  log('SUCCESS', `Report saved: ${options.report}`);
+
+  if (summary.failed > 0) {
+    process.exitCode = EXIT_CODES.EXECUTION_ERROR;
+  } else if (options.check && summary.issues > 0) {
+    process.exitCode = EXIT_CODES.ISSUES_FOUND;
+  } else if (options.dryRun && summary.issues > 0) {
+    process.exitCode = EXIT_CODES.ISSUES_FOUND;
+  } else {
+    process.exitCode = EXIT_CODES.SUCCESS;
+  }
+}
+
+main().catch((error) => {
+  log('ERROR', error.stack ?? error.message);
+  process.exitCode = EXIT_CODES.EXECUTION_ERROR;
+});

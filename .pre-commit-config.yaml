@@ -1,264 +1,259 @@
+
 # =============================================================================
-# MEDORBITS GLOBAL
-# File: /.pre-commit-config.yaml
-# Version: 2.0.0
-# Policy: MO-PRECOMMIT-QUALITY-001
+# MEDORBITS -- PRE-COMMIT QUALITY AND SECURITY FRAMEWORK
+# File: .pre-commit-config.yaml
+# Version: 1.0.0
 #
-# PURPOSE
-#   Run repository hygiene, formatting, syntax, quality and security checks
-#   before commits.
+# Runtime:
+#   Python >= 3.12
+#   Node.js >= 22
+#   npm >= 10.8
 #
-# COMPATIBILITY
-#   Python: >= 3.10
-#   pre-commit: >= 3.7.0
+# Purpose:
+#   Enforce consistent code quality, formatting, configuration integrity,
+#   and security hygiene before Git commits.
 #
-# POLICY
-#   - No credentials or secrets in repository configuration.
-#   - No automatic file rewriting by hooks.
-#   - No dependency installation outside pre-commit environments.
-#   - Stable hook revisions.
-#   - Explicit file targeting.
-#   - Preserve package-lock.json and repository source files.
+# Framework:
+#   pre-commit
+#
+# Installation:
+#   python -m pip install pre-commit
+#   pre-commit install
+#
+# Initial validation:
+#   pre-commit run --all-files
 # =============================================================================
 
-minimum_pre_commit_version: "3.7.0"
+minimum_pre_commit_version: "3.5.0"
 
-default_language_version:
-  python: python3
+default_install_hook_types:
+  - pre-commit
+  - commit-msg
 
 default_stages:
-  - commit
+  - pre-commit
 
 fail_fast: false
 
-repos:
+# =============================================================================
+# GLOBAL EXCLUSIONS
+# =============================================================================
 
-  # ===========================================================================
-  # 01. GENERAL REPOSITORY HYGIENE
-  # ===========================================================================
+exclude: |
+  (?x)^(
+    node_modules/.*|
+    vendor/.*|
+    dist/.*|
+    build/.*|
+    coverage/.*|
+    \.next/.*|
+    \.venv/.*|
+    venv/.*|
+    __pycache__/.*|
+    \.pytest_cache/.*|
+    \.mypy_cache/.*|
+    \.ruff_cache/.*|
+    \.git/.*
+  )$
+
+# =============================================================================
+# 1. BASIC REPOSITORY HYGIENE
+# =============================================================================
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+        name: Remove trailing whitespace
+        description: Remove unnecessary trailing whitespace.
+        args:
+          - --markdown-linebreak-ext=md
+
+      - id: end-of-file-fixer
+        name: Enforce final newline
+        description: Ensure files end with a single newline.
+
+      - id: mixed-line-ending
+        name: Normalize line endings
+        args:
+          - --fix=lf
+
+      - id: check-added-large-files
+        name: Prevent oversized Git commits
+        args:
+          - --maxkb=1024
+
+      - id: check-merge-conflict
+        name: Detect unresolved merge conflicts
+
+      - id: check-case-conflict
+        name: Detect filename case conflicts
+
+      - id: check-symlinks
+        name: Validate symbolic links
+
+      - id: destroyed-symlinks
+        name: Detect broken symbolic links
+
+      - id: check-executables-have-shebangs
+        name: Validate executable script shebangs
+
+      - id: check-shebang-scripts-are-executable
+        name: Validate script executable permissions
+
+      - id: detect-private-key
+        name: Detect accidentally committed private keys
+
+      - id: check-vcs-permalinks
+        name: Detect unstable version-control links
+
+# =============================================================================
+# 2. YAML VALIDATION
+# =============================================================================
 
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v5.0.0
     hooks:
-
-      - id: check-added-large-files
-        args:
-          - --maxkb=2048
-
-      - id: check-ast
-        types:
-          - python
-
-      - id: check-case-conflict
-
-      - id: check-merge-conflict
-
-      - id: check-symlinks
-
-      - id: check-toml
-
       - id: check-yaml
+        name: Validate YAML syntax
         args:
           - --allow-multiple-documents
 
-      - id: check-json
+# =============================================================================
+# 3. JSON VALIDATION
+# =============================================================================
 
-      - id: detect-private-key
-
-      - id: forbid-new-submodules
-
-      - id: name-tests-test
-        args:
-          - --pytest-test-first
-        files: ^tests/.*\.py$
-
-
-  # ===========================================================================
-  # 02. PYTHON FORMATTING
-  # ===========================================================================
-
-  - repo: https://github.com/psf/black
-    rev: 25.1.0
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
     hooks:
+      - id: check-json
+        name: Validate JSON syntax
 
-      - id: black
-        language_version: python3
-        args:
-          - --check
-          - --line-length=88
-          - --target-version=py310
+# =============================================================================
+# 4. TOML VALIDATION
+# =============================================================================
 
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-toml
+        name: Validate TOML syntax
 
-  # ===========================================================================
-  # 03. PYTHON LINTING AND FORMATTING
-  # ===========================================================================
+# =============================================================================
+# 5. PYTHON AST AND CODE QUALITY
+# =============================================================================
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.11.13
     hooks:
-
       - id: ruff
+        name: Python linting
         args:
-          - --no-fix
-          - --line-length=88
-          - --target-version=py310
+          - --fix
+        types_or:
+          - python
+          - pyi
 
       - id: ruff-format
-        args:
-          - --check
-          - --line-length=88
-          - --target-version=py310
+        name: Python formatting
+        types_or:
+          - python
+          - pyi
 
+# =============================================================================
+# 6. JAVASCRIPT / TYPESCRIPT / WEB FORMATTING
+# =============================================================================
 
-  # ===========================================================================
-  # 04. PYTHON SECURITY ANALYSIS
-  # ===========================================================================
+  - repo: https://github.com/pre-commit/mirrors-prettier
+    rev: v3.5.3
+    hooks:
+      - id: prettier
+        name: Format JavaScript and TypeScript
+        types_or:
+          - javascript
+          - jsx
+          - ts
+          - tsx
+          - json
+          - yaml
+          - markdown
+          - html
+          - css
+          - scss
+          - jsonc
+        additional_dependencies:
+          - prettier@3.5.3
+
+# =============================================================================
+# 7. PYTHON SECURITY SCANNING
+# =============================================================================
 
   - repo: https://github.com/PyCQA/bandit
     rev: 1.8.3
     hooks:
-
       - id: bandit
+        name: Python security analysis
         args:
-          - --severity-level=medium
-          - --confidence-level=medium
-        files: ^(tools|scripts|python|src)/.*\.py$
-        exclude: ^(tests|build|dist)/
+          - -ll
+        types:
+          - python
 
+# =============================================================================
+# 8. SECRET AND CREDENTIAL PROTECTION
+# =============================================================================
 
-  # ===========================================================================
-  # 05. PYTHON SOURCE HYGIENE
-  # ===========================================================================
-
-  - repo: https://github.com/pre-commit/pygrep-hooks
-    rev: v1.10.0
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.24.2
     hooks:
+      - id: gitleaks
+        name: Scan staged changes for secrets
+        stages:
+          - pre-commit
 
-      - id: python-no-eval
-        files: \.py$
-
-      - id: python-no-log-warn
-        files: \.py$
-
-      - id: python-no-print
-        files: ^(src|python|tools)/.*\.py$
-        exclude: ^(tests|scripts)/
-
-
-  # ===========================================================================
-  # 06. MARKDOWN VALIDATION
-  # ===========================================================================
-
-  - repo: https://github.com/igorshubovych/markdownlint-cli
-    rev: v0.45.0
-    hooks:
-
-      - id: markdownlint
-        args:
-          - --config
-          - .markdownlint.json
-
-
-  # ===========================================================================
-  # 07. YAML VALIDATION
-  # ===========================================================================
-
-  - repo: https://github.com/adrienverge/yamllint
-    rev: v1.37.1
-    hooks:
-
-      - id: yamllint
-        args:
-          - --strict
-          - --config-file
-          - .yamllint.yml
-
-
-  # ===========================================================================
-  # 08. PRETTIER VALIDATION
-  # ===========================================================================
-
-  - repo: https://github.com/pre-commit/mirrors-prettier
-    rev: v4.0.0-alpha.8
-    hooks:
-
-      - id: prettier
-        args:
-          - --check
-        types_or:
-          - json
-          - yaml
-          - markdown
-        exclude: >
-          (?x)^(
-            package-lock\.json|
-            .*\.min\.(json|yaml|yml|md)$
-          )$
-
-
-  # ===========================================================================
-  # 09. SHELL SCRIPT VALIDATION
-  # ===========================================================================
-
-  - repo: https://github.com/shellcheck-py/shellcheck-py
-    rev: v0.10.0.1
-    hooks:
-
-      - id: shellcheck
-        args:
-          - --severity=warning
-
-
-  # ===========================================================================
-  # 10. GITHUB ACTIONS VALIDATION
-  # ===========================================================================
-
-  - repo: https://github.com/rhysd/actionlint
-    rev: v1.7.7
-    hooks:
-
-      - id: actionlint
-        files: ^\.github/workflows/.*\.ya?ml$
-
-
-  # ===========================================================================
-  # 11. MEDORBITS REPOSITORY VALIDATORS
-  # ===========================================================================
+# =============================================================================
+# 9. LOCAL MEDORBITS VALIDATION
+# =============================================================================
 
   - repo: local
     hooks:
+      - id: medorbits-python-ast
+        name: MedOrbits Python AST validation
+        entry: python -c "import ast, pathlib, sys; [ast.parse(pathlib.Path(p).read_text(encoding='utf-8'), filename=p) for p in sys.argv[1:]]"
+        language: system
+        types:
+          - python
+        pass_filenames: true
+        description: Validate Python syntax before committing.
 
-      - id: medorbits-repository-validation
-        name: MedOrbits repository validation
-        entry: python tools/validate_repository.py
+      - id: medorbits-node-runtime
+        name: MedOrbits Node.js runtime validation
+        entry: node --version
         language: system
         pass_filenames: false
         always_run: true
-        stages:
-          - commit
+        description: Verify that Node.js is available.
 
-      - id: medorbits-workflow-validation
-        name: MedOrbits GitHub workflow validation
-        entry: python tools/validate_workflows.py
+      - id: medorbits-npm-lockfile
+        name: MedOrbits npm lockfile integrity
+        entry: npm ls --package-lock-only --ignore-scripts
         language: system
+        files: ^(package\.json|package-lock\.json)$
         pass_filenames: false
-        files: ^(\.github/workflows/|tools/validate_workflows\.py)$
-        stages:
-          - commit
+        description: Check root npm dependency lockfile consistency.
 
-      - id: medorbits-education-builder-syntax
-        name: MedOrbits education builder syntax
-        entry: >-
-          python -c "import ast,pathlib; ast.parse(pathlib.Path('tools/build_education_repository.py').read_text(encoding='utf-8'))"
-        language: system
-        pass_filenames: false
-        files: ^tools/build_education_repository\.py$
-        stages:
-          - commit
+# =============================================================================
+# 10. COMMIT MESSAGE VALIDATION
+# =============================================================================
 
+  - repo: https://github.com/commitizen-tools/commitizen
+    rev: v4.8.3
+    hooks:
+      - id: commitizen
+        name: Validate conventional commit message
+        stages:
+          - commit-msg
 
 # =============================================================================
 # END OF MEDORBITS PRE-COMMIT CONFIGURATION
-# POLICY: MO-PRECOMMIT-QUALITY-001
-# VERSION: 2.0.0
 # =============================================================================

@@ -1,0 +1,1803 @@
+# =============================================================================
+# MEDORBITS GLOBAL
+# Workflow: Enterprise Security Audit and Compliance Engine
+# File: .github/workflows/security-audit.yml
+# Version: 1.0.0
+#
+# PURPOSE
+#   - Scan Git history for exposed credentials and secrets.
+#   - Audit npm dependencies for known vulnerabilities.
+#   - Audit Python dependencies for known vulnerabilities.
+#   - Analyze Python source code for security weaknesses.
+#   - Scan repository files for exposed credentials.
+#   - Inspect GitHub Actions workflow security configuration.
+#   - Inspect Dockerfiles and container configuration.
+#   - Detect dangerous repository configuration patterns.
+#   - Generate consolidated security audit reports.
+#   - Support scheduled, pull-request, push and manual execution.
+#
+# SECURITY ENGINES
+#   - Gitleaks
+#   - npm audit
+#   - pip-audit
+#   - Bandit
+#   - Trivy
+#   - Custom repository configuration analysis
+#
+# RUNTIME
+#   - Ubuntu latest
+#   - Go 1.23
+#   - Node.js 22
+#   - Python 3.12
+#
+# ENFORCEMENT
+#   - Flexible mode: report findings as warnings.
+#   - Strict mode: fail on detected security findings.
+#
+# =============================================================================
+
+name: MedOrbits Security Audit
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - develop
+
+  pull_request:
+    branches:
+      - main
+      - master
+      - develop
+
+  workflow_dispatch:
+    inputs:
+      strict_mode:
+        description: "Fail the workflow when security findings are detected"
+        required: true
+        type: boolean
+        default: false
+
+      scan_history:
+        description: "Scan Git history for exposed secrets"
+        required: true
+        type: boolean
+        default: true
+
+      scan_dependencies:
+        description: "Audit npm and Python dependencies"
+        required: true
+        type: boolean
+        default: true
+
+      scan_containers:
+        description: "Run Trivy filesystem and configuration scanning"
+        required: true
+        type: boolean
+        default: true
+
+  schedule:
+    - cron: "15 3 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: medorbits-security-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+
+  # ===========================================================================
+  # 01. INITIALIZE SECURITY AUDIT
+  # ===========================================================================
+
+  initialize:
+    name: Initialize Security Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    outputs:
+      strict_mode: ${{ steps.config.outputs.strict_mode }}
+      scan_history: ${{ steps.config.outputs.scan_history }}
+      scan_dependencies: ${{ steps.config.outputs.scan_dependencies }}
+      scan_containers: ${{ steps.config.outputs.scan_containers }}
+      has_python: ${{ steps.inventory.outputs.has_python }}
+      has_node: ${{ steps.inventory.outputs.has_node }}
+      has_docker: ${{ steps.inventory.outputs.has_docker }}
+      has_workflows: ${{ steps.inventory.outputs.has_workflows }}
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Inspect repository security surface
+        id: inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python <<'PY'
+          import os
+          import subprocess
+          from pathlib import Path
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z"],
+              check=True,
+              capture_output=True,
+          )
+
+          files = [
+              Path(item.decode("utf-8", errors="strict"))
+              for item in result.stdout.split(b"\0")
+              if item
+          ]
+
+          python_files = [
+              p for p in files if p.suffix.lower() in {".py", ".pyi"}
+          ]
+
+          node_files = [
+              p for p in files
+              if p.name in {
+                  "package.json",
+                  "package-lock.json",
+                  "npm-shrinkwrap.json",
+                  "pnpm-lock.yaml",
+                  "yarn.lock",
+              }
+          ]
+
+          docker_files = [
+              p for p in files
+              if p.name == "Dockerfile"
+              or p.name.startswith("Dockerfile.")
+              or p.name.endswith(".dockerfile")
+          ]
+
+          workflow_files = [
+              p for p in files
+              if ".github" in p.parts
+              and "workflows" in p.parts
+              and p.suffix.lower() in {".yml", ".yaml"}
+          ]
+
+          values = {
+              "has_python": bool(python_files),
+              "has_node": bool(node_files),
+              "has_docker": bool(docker_files),
+              "has_workflows": bool(workflow_files),
+          }
+
+          with open(
+              os.environ["GITHUB_OUTPUT"],
+              "a",
+              encoding="utf-8",
+          ) as output:
+              for key, value in values.items():
+                  output.write(
+                      f"{key}={str(value).lower()}\n"
+                  )
+
+          print(f"Python files: {len(python_files)}")
+          print(f"Node package files: {len(node_files)}")
+          print(f"Dockerfiles: {len(docker_files)}")
+          print(f"GitHub workflows: {len(workflow_files)}")
+          PY
+
+      - name: Configure security audit options
+        id: config
+        shell: bash
+        env:
+          INPUT_STRICT: ${{ inputs.strict_mode }}
+          INPUT_HISTORY: ${{ inputs.scan_history }}
+          INPUT_DEPENDENCIES: ${{ inputs.scan_dependencies }}
+          INPUT_CONTAINERS: ${{ inputs.scan_containers }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+
+          STRICT="${INPUT_STRICT:-false}"
+          HISTORY="${INPUT_HISTORY:-true}"
+          DEPENDENCIES="${INPUT_DEPENDENCIES:-true}"
+          CONTAINERS="${INPUT_CONTAINERS:-true}"
+
+          if [[ "${EVENT_NAME}" != "workflow_dispatch" ]]; then
+            STRICT="false"
+            HISTORY="true"
+            DEPENDENCIES="true"
+            CONTAINERS="true"
+          fi
+
+          {
+            echo "strict_mode=${STRICT}"
+            echo "scan_history=${HISTORY}"
+            echo "scan_dependencies=${DEPENDENCIES}"
+            echo "scan_containers=${CONTAINERS}"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Strict mode: ${STRICT}"
+          echo "History scanning: ${HISTORY}"
+          echo "Dependency scanning: ${DEPENDENCIES}"
+          echo "Container scanning: ${CONTAINERS}"
+
+  # ===========================================================================
+  # 02. SECRET AND CREDENTIAL SCANNING
+  # ===========================================================================
+
+  secret-scan:
+    name: Secret and Credential Detection
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    needs:
+      - initialize
+
+    if: needs.initialize.outputs.scan_history == 'true'
+
+    steps:
+
+      - name: Checkout full Git history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+
+      - name: Install Gitleaks
+        run: |
+          set -euo pipefail
+
+          go install github.com/gitleaks/gitleaks/v8@v8.24.2
+
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Scan Git history for secrets
+        id: gitleaks
+        shell: bash
+        env:
+          STRICT_MODE: ${{ needs.initialize.outputs.strict_mode }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p security-reports/secrets
+
+          set +e
+
+          gitleaks git . \
+            --report-format json \
+            --report-path security-reports/secrets/gitleaks.json \
+            --redact=100 \
+            --exit-code 0
+
+          SCAN_STATUS=$?
+
+          set -e
+
+          if [[ "${SCAN_STATUS}" -ne 0 ]]; then
+            echo "::error::Gitleaks could not complete."
+            exit 1
+          fi
+
+          python <<'PY'
+          import json
+          from pathlib import Path
+
+          path = Path("security-reports/secrets/gitleaks.json")
+
+          if not path.exists():
+              raise SystemExit("Gitleaks report was not generated.")
+
+          data = json.loads(path.read_text(encoding="utf-8"))
+
+          if not isinstance(data, list):
+              raise SystemExit("Unexpected Gitleaks report format.")
+
+          findings = []
+
+          for item in data:
+              findings.append({
+                  "rule_id": item.get("RuleID"),
+                  "description": item.get("Description"),
+                  "file": item.get("File"),
+                  "line": item.get("StartLine"),
+                  "commit": item.get("Commit"),
+                  "secret": "[REDACTED]",
+              })
+
+          summary = {
+              "scanner": "Gitleaks",
+              "findings": len(findings),
+              "results": findings,
+          }
+
+          Path("security-reports/secrets/summary.json").write_text(
+              json.dumps(summary, indent=2) + "\n",
+              encoding="utf-8",
+          )
+
+          print(f"Secret findings: {len(findings)}")
+          PY
+
+          FINDINGS="$(
+            python -c '
+          import json
+          from pathlib import Path
+
+          report = json.loads(
+              Path("security-reports/secrets/summary.json").read_text()
+          )
+
+          print(report["findings"])
+          '
+          )"
+
+          echo "findings=${FINDINGS}" >> "$GITHUB_OUTPUT"
+
+          if [[ "${FINDINGS}" -gt 0 ]]; then
+            if [[ "${STRICT_MODE}" == "true" ]]; then
+              echo "::error::Potential exposed credentials detected."
+              exit 1
+            fi
+
+            echo "::warning::Potential exposed credentials detected."
+          fi
+
+      - name: Upload secret scanning reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-secret-scan
+          path: security-reports/secrets/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # ===========================================================================
+  # 03. NPM DEPENDENCY SECURITY AUDIT
+  # ===========================================================================
+
+  npm-audit:
+    name: Node.js Dependency Vulnerability Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    needs:
+      - initialize
+
+    if: >-
+      needs.initialize.outputs.scan_dependencies == 'true' &&
+      needs.initialize.outputs.has_node == 'true'
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Audit all tracked npm lockfiles
+        id: audit
+        shell: bash
+        env:
+          STRICT_MODE: ${{ needs.initialize.outputs.strict_mode }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p security-reports/npm
+
+          python <<'PY'
+          from __future__ import annotations
+
+          import json
+          import os
+          import subprocess
+
+          from pathlib import Path
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z"],
+              check=True,
+              capture_output=True,
+          )
+
+          lockfiles = []
+
+          for raw in result.stdout.split(b"\0"):
+              if not raw:
+                  continue
+
+              path = Path(raw.decode("utf-8", errors="strict"))
+
+              if path.name not in {
+                  "package-lock.json",
+                  "npm-shrinkwrap.json",
+              }:
+                  continue
+
+              if path.is_symlink() or not path.is_file():
+                  continue
+
+              package_json = path.parent / "package.json"
+
+              if package_json.is_file():
+                  lockfiles.append(path)
+
+          results = []
+          totals = {
+              "critical": 0,
+              "high": 0,
+              "moderate": 0,
+              "low": 0,
+              "info": 0,
+          }
+
+          failed = False
+
+          for index, lockfile in enumerate(lockfiles):
+              output_file = (
+                  Path("security-reports/npm")
+                  / f"audit-{index}.json"
+              )
+
+              print(f"Auditing: {lockfile}")
+
+              completed = subprocess.run(
+                  [
+                      "npm",
+                      "audit",
+                      "--json",
+                      "--prefix",
+                      str(lockfile.parent),
+                  ],
+                  text=True,
+                  capture_output=True,
+              )
+
+              raw_report = completed.stdout.strip()
+
+              try:
+                  report = json.loads(raw_report) if raw_report else {}
+              except json.JSONDecodeError:
+                  report = {
+                      "audit_error": "npm returned invalid JSON",
+                      "stderr": completed.stderr[-3000:],
+                  }
+
+              output_file.write_text(
+                  json.dumps(report, indent=2) + "\n",
+                  encoding="utf-8",
+              )
+
+              metadata = report.get("metadata", {})
+              vulnerabilities = metadata.get(
+                  "vulnerabilities", {}
+              )
+
+              for severity in totals:
+                  totals[severity] += int(
+                      vulnerabilities.get(severity, 0) or 0
+                  )
+
+              audit_error = bool(report.get("audit_error"))
+
+              if audit_error or (
+                  completed.returncode != 0
+                  and not vulnerabilities
+              ):
+                  failed = True
+
+              results.append({
+                  "lockfile": lockfile.as_posix(),
+                  "return_code": completed.returncode,
+                  "vulnerabilities": vulnerabilities,
+                  "audit_error": audit_error,
+              })
+
+          summary = {
+              "scanner": "npm audit",
+              "lockfiles_audited": len(lockfiles),
+              "totals": totals,
+              "audit_error": failed,
+              "results": results,
+          }
+
+          Path("security-reports/npm/summary.json").write_text(
+              json.dumps(summary, indent=2) + "\n",
+              encoding="utf-8",
+          )
+
+          print(json.dumps(summary, indent=2))
+
+          with open(
+              os.environ["GITHUB_OUTPUT"],
+              "a",
+              encoding="utf-8",
+          ) as output:
+              output.write(
+                  f"findings={sum(totals.values())}\n"
+              )
+              output.write(
+                  f"audit_error={str(failed).lower()}\n"
+              )
+
+          if not lockfiles:
+              print("No npm lockfiles found; audit skipped.")
+          PY
+
+      - name: Evaluate npm audit results
+        if: always()
+        shell: bash
+        env:
+          STRICT_MODE: ${{ needs.initialize.outputs.strict_mode }}
+          AUDIT_ERROR: ${{ steps.audit.outputs.audit_error }}
+        run: |
+          set -euo pipefail
+
+          if [[ "${AUDIT_ERROR}" == "true" ]]; then
+            if [[ "${STRICT_MODE}" == "true" ]]; then
+              echo "::error::npm audit could not complete reliably."
+              exit 1
+            fi
+
+            echo "::warning::npm audit encountered an execution error."
+          fi
+
+          python <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          report_path = Path(
+              "security-reports/npm/summary.json"
+          )
+
+          if not report_path.exists():
+              raise SystemExit(0)
+
+          report = json.loads(report_path.read_text())
+
+          totals = report["totals"]
+
+          for severity, count in totals.items():
+              print(f"{severity}: {count}")
+
+          findings = sum(totals.values())
+
+          if findings:
+              message = (
+                  f"npm dependency audit found {findings} "
+                  "vulnerability findings."
+              )
+
+              if os.environ["STRICT_MODE"].lower() == "true":
+                  raise SystemExit(message)
+
+              print(f"::warning::{message}")
+          PY
+
+      - name: Upload npm audit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-npm-security-audit
+          path: security-reports/npm/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # ===========================================================================
+  # 04. PYTHON DEPENDENCY SECURITY AUDIT
+  # ===========================================================================
+
+  python-audit:
+    name: Python Dependency Vulnerability Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    needs:
+      - initialize
+
+    if: >-
+      needs.initialize.outputs.scan_dependencies == 'true' &&
+      needs.initialize.outputs.has_python == 'true'
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pip-audit
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pip-audit
+
+      - name: Audit Python requirements
+        id: audit
+        shell: bash
+        env:
+          STRICT_MODE: ${{ needs.initialize.outputs.strict_mode }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p security-reports/python
+
+          python <<'PY'
+          from __future__ import annotations
+
+          import json
+          import os
+          import subprocess
+
+          from pathlib import Path
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z"],
+              check=True,
+              capture_output=True,
+          )
+
+          requirements = []
+
+          for raw in result.stdout.split(b"\0"):
+              if not raw:
+                  continue
+
+              path = Path(raw.decode("utf-8", errors="strict"))
+
+              if not path.is_file() or path.is_symlink():
+                  continue
+
+              if (
+                  path.name.startswith("requirements")
+                  and path.suffix == ".txt"
+              ):
+                  requirements.append(path)
+
+          reports = []
+          findings = 0
+          failures = []
+
+          for index, requirements_file in enumerate(requirements):
+              output_path = (
+                  Path("security-reports/python")
+                  / f"audit-{index}.json"
+              )
+
+              completed = subprocess.run(
+                  [
+                      "pip-audit",
+                      "--requirement",
+                      str(requirements_file),
+                      "--format",
+                      "json",
+                  ],
+                  text=True,
+                  capture_output=True,
+              )
+
+              raw = completed.stdout.strip()
+
+              try:
+                  data = json.loads(raw) if raw else {}
+              except json.JSONDecodeError:
+                  data = {
+                      "audit_error": "Invalid pip-audit JSON output",
+                      "stderr": completed.stderr[-3000:],
+                  }
+
+              output_path.write_text(
+                  json.dumps(data, indent=2) + "\n",
+                  encoding="utf-8",
+              )
+
+              dependencies = data.get("dependencies", [])
+              vulnerable = []
+
+              for dependency in dependencies:
+                  vulnerabilities = dependency.get(
+                      "vulns", []
+                  )
+
+                  for vulnerability in vulnerabilities:
+                      vulnerable.append({
+                          "name": dependency.get("name"),
+                          "version": dependency.get("version"),
+                          "id": vulnerability.get("id"),
+                          "fix_versions": vulnerability.get(
+                              "fix_versions", []
+                          ),
+                      })
+
+              findings += len(vulnerable)
+
+              if completed.returncode != 0:
+                  # pip-audit returns non-zero for vulnerabilities
+                  # and for execution errors; retain the report for review.
+                  if not raw or "dependencies" not in data:
+                      failures.append(
+                          requirements_file.as_posix()
+                      )
+
+              reports.append({
+                  "requirements_file": requirements_file.as_posix(),
+                  "vulnerability_count": len(vulnerable),
+                  "vulnerabilities": vulnerable,
+              })
+
+          summary = {
+              "scanner": "pip-audit",
+              "requirements_files_audited": len(requirements),
+              "vulnerability_count": findings,
+              "audit_failures": failures,
+              "results": reports,
+          }
+
+          Path("security-reports/python/summary.json").write_text(
+              json.dumps(summary, indent=2) + "\n",
+              encoding="utf-8",
+          )
+
+          print(json.dumps(summary, indent=2))
+
+          with open(
+              os.environ["GITHUB_OUTPUT"],
+              "a",
+              encoding="utf-8",
+          ) as output:
+              output.write(f"findings={findings}\n")
+              output.write(
+                  f"audit_error={str(bool(failures)).lower()}\n"
+              )
+
+          PY
+
+      - name: Evaluate Python dependency audit
+        if: always()
+        shell: bash
+        env:
+          STRICT_MODE: ${{ needs.initialize.outputs.strict_mode }}
+          AUDIT_ERROR: ${{ steps.audit.outputs.audit_error }}
+          FINDINGS: ${{ steps.audit.outputs.findings }}
+        run: |
+          set -euo pipefail
+
+          if [[ "${AUDIT_ERROR}" == "true" ]]; then
+            if [[ "${STRICT_MODE}" == "true" ]]; then
+              echo "::error::Python dependency audit could not complete."
+              exit 1
+            fi
+
+            echo "::warning::Python dependency audit encountered errors."
+          fi
+
+          if [[ "${FINDINGS:-0}" -gt 0 ]]; then
+            if [[ "${STRICT_MODE}" == "true" ]]; then
+              echo "::error::Python dependency vulnerabilities detected."
+              exit 1
+            fi
+
+            echo "::warning::Python dependency vulnerabilities detected."
+          fi
+
+      - name: Upload Python dependency reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-python-security-audit
+          path: security-reports/python/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # ===========================================================================
+  # 05. PYTHON SOURCE SECURITY ANALYSIS
+  # ===========================================================================
+
+  source-security:
+    name: Source Code Security Analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    needs:
+      - initialize
+
+    if: needs.initialize.outputs.has_python == 'true'
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Bandit
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install bandit
+
+      - name: Discover tracked Python source
+        shell: bash
+        run: |
+          python <<'PY'
+          import subprocess
+          from pathlib import Path
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z"],
+              check=True,
+              capture_output=True,
+          )
+
+          excluded = {
+              ".git",
+              "node_modules",
+              "vendor",
+              "dist",
+              "build",
+              ".venv",
+              "venv",
+              "__pycache__",
+          }
+
+          files = []
+
+          for raw in result.stdout.split(b"\0"):
+              if not raw:
+                  continue
+
+              path = Path(raw.decode("utf-8", errors="strict"))
+
+              if path.suffix != ".py":
+                  continue
+
+              if any(part in excluded for part in path.parts):
+                  continue
+
+              if path.is_symlink() or not path.is_file():
+                  continue
+
+              files.append(path.as_posix())
+
+          Path("python-source-files.txt").write_text(
+              "\n".join(files),
+              encoding="utf-8",
+          )
+
+          print(f"Python source files: {len(files)}")
+          PY
+
+      - name: Run Bandit security scan
+        id: bandit
+        shell: bash
+        env:
+          STRICT_MODE: ${{ needs.initialize.outputs.strict_mode }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p security-reports/bandit
+
+          mapfile -t FILES < python-source-files.txt
+
+          if [[ "${#FILES[@]}" -eq 0 ]]; then
+            echo "No Python source files found."
+            exit 0
+          fi
+
+          set +e
+
+          bandit \
+            -f json \
+            -o security-reports/bandit/report.json \
+            -ll \
+            "${FILES[@]}"
+
+          BANDIT_STATUS=$?
+
+          set -e
+
+          if [[ ! -f security-reports/bandit/report.json ]]; then
+            echo "::error::Bandit did not generate a report."
+            exit 1
+          fi
+
+          python <<'PY'
+          import json
+          from pathlib import Path
+
+          data = json.loads(
+              Path(
+                  "security-reports/bandit/report.json"
+              ).read_text()
+          )
+
+          results = data.get("results", [])
+
+          summary = {
+              "scanner": "Bandit",
+              "findings": len(results),
+              "high": sum(
+                  1 for item in results
+                  if item.get("issue_severity") == "HIGH"
+              ),
+              "medium": sum(
+                  1 for item in results
+                  if item.get("issue_severity") == "MEDIUM"
+              ),
+              "low": sum(
+                  1 for item in results
+                  if item.get("issue_severity") == "LOW"
+              ),
+          }
+
+          Path(
+              "security-reports/bandit/summary.json"
+          ).write_text(
+              json.dumps(summary, indent=2) + "\n",
+              encoding="utf-8",
+          )
+
+          print(json.dumps(summary, indent=2))
+          PY
+
+          FINDINGS="$(
+            python -c '
+          import json
+          from pathlib import Path
+
+          report = json.loads(
+              Path("security-reports/bandit/summary.json").read_text()
+          )
+
+          print(report["findings"])
+          '
+          )"
+
+          if [[ "${FINDINGS}" -gt 0 ]]; then
+            if [[ "${STRICT_MODE}" == "true" ]]; then
+              echo "::error::Bandit security findings detected."
+              exit 1
+            fi
+
+            echo "::warning::Bandit security findings detected."
+          fi
+
+      - name: Upload source security reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-source-security
+          path: security-reports/bandit/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # ===========================================================================
+  # 06. CONTAINER, CONFIGURATION AND FILESYSTEM SECURITY
+  # ===========================================================================
+
+  container-security:
+    name: Container and Filesystem Security
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    needs:
+      - initialize
+
+    if: needs.initialize.outputs.scan_containers == 'true'
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Trivy filesystem security scan
+        id: trivy
+        shell: bash
+        env:
+          STRICT_MODE: ${{ needs.initialize.outputs.strict_mode }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p security-reports/trivy
+
+          docker run --rm \
+            -v "${PWD}:/work" \
+            -w /work \
+            aquasec/trivy:0.58.1 \
+            fs \
+            --scanners vuln,secret,misconfig \
+            --format json \
+            --output security-reports/trivy/report.json \
+            --skip-dirs .git \
+            --skip-dirs node_modules \
+            --skip-dirs .venv \
+            --skip-dirs vendor \
+            .
+
+          python <<'PY'
+          import json
+          from pathlib import Path
+
+          data = json.loads(
+              Path(
+                  "security-reports/trivy/report.json"
+              ).read_text()
+          )
+
+          counts = {
+              "CRITICAL": 0,
+              "HIGH": 0,
+              "MEDIUM": 0,
+              "LOW": 0,
+              "UNKNOWN": 0,
+          }
+
+          results = data.get("Results", [])
+
+          for result in results:
+              for vulnerability in result.get(
+                  "Vulnerabilities", []
+              ) or []:
+                  severity = vulnerability.get(
+                      "Severity", "UNKNOWN"
+                  ).upper()
+
+                  if severity in counts:
+                      counts[severity] += 1
+
+              for secret in result.get("Secrets", []) or []:
+                  severity = secret.get(
+                      "Severity", "UNKNOWN"
+                  ).upper()
+
+                  if severity in counts:
+                      counts[severity] += 1
+
+              for misconfiguration in result.get(
+                  "Misconfigurations", []
+              ) or []:
+                  severity = misconfiguration.get(
+                      "Severity", "UNKNOWN"
+                  ).upper()
+
+                  if severity in counts:
+                      counts[severity] += 1
+
+          summary = {
+              "scanner": "Trivy",
+              "result_count": len(results),
+              "findings": counts,
+              "total_findings": sum(counts.values()),
+          }
+
+          Path(
+              "security-reports/trivy/summary.json"
+          ).write_text(
+              json.dumps(summary, indent=2) + "\n",
+              encoding="utf-8",
+          )
+
+          print(json.dumps(summary, indent=2))
+          PY
+
+      - name: Evaluate Trivy findings
+        if: success()
+        shell: bash
+        env:
+          STRICT_MODE: ${{ needs.initialize.outputs.strict_mode }}
+        run: |
+          set -euo pipefail
+
+          python <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          report = json.loads(
+              Path(
+                  "security-reports/trivy/summary.json"
+              ).read_text()
+          )
+
+          counts = report["findings"]
+          strict = (
+              os.environ["STRICT_MODE"].lower() == "true"
+          )
+
+          for severity, count in counts.items():
+              print(f"{severity}: {count}")
+
+          findings = report["total_findings"]
+
+          if findings:
+              message = (
+                  f"Trivy detected {findings} security findings."
+              )
+
+              if strict:
+                  raise SystemExit(message)
+
+              print(f"::warning::{message}")
+          PY
+
+      - name: Upload Trivy security reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-trivy-security
+          path: security-reports/trivy/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # ===========================================================================
+  # 07. GITHUB ACTIONS WORKFLOW SECURITY REVIEW
+  # ===========================================================================
+
+  workflow-security:
+    name: GitHub Actions Security Configuration
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    needs:
+      - initialize
+
+    if: needs.initialize.outputs.has_workflows == 'true'
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install YAML parser
+        run: |
+          python -m pip install PyYAML
+
+      - name: Inspect workflow security policies
+        id: workflow-audit
+        shell: bash
+        env:
+          STRICT_MODE: ${{ needs.initialize.outputs.strict_mode }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p security-reports/workflows
+
+          python <<'PY'
+          from __future__ import annotations
+
+          import json
+          import os
+          import subprocess
+
+          from pathlib import Path
+          import yaml
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z"],
+              check=True,
+              capture_output=True,
+          )
+
+          files = []
+
+          for raw in result.stdout.split(b"\0"):
+              if not raw:
+                  continue
+
+              path = Path(raw.decode("utf-8", errors="strict"))
+
+              if (
+                  ".github" in path.parts
+                  and "workflows" in path.parts
+                  and path.suffix.lower() in {".yml", ".yaml"}
+                  and path.is_file()
+                  and not path.is_symlink()
+              ):
+                  files.append(path)
+
+          findings = []
+          warnings = []
+          checked = 0
+
+          def add(level, path, message):
+              item = {
+                  "severity": level,
+                  "file": path.as_posix(),
+                  "message": message,
+              }
+
+              if level == "HIGH":
+                  findings.append(item)
+              else:
+                  warnings.append(item)
+
+          for path in files:
+              try:
+                  content = path.read_text(encoding="utf-8")
+                  documents = list(
+                      yaml.safe_load_all(content)
+                  )
+
+              except Exception as exc:
+                  add(
+                      "HIGH",
+                      path,
+                      f"Invalid workflow YAML: {exc}",
+                  )
+                  continue
+
+              checked += 1
+
+              for document in documents:
+                  if not isinstance(document, dict):
+                      continue
+
+                  # PyYAML YAML 1.1 may interpret "on" as boolean True.
+                  triggers = document.get("on", document.get(True, {}))
+
+                  if isinstance(triggers, dict):
+                      if "pull_request_target" in triggers:
+                          add(
+                              "HIGH",
+                              path,
+                              "Uses pull_request_target; review "
+                              "untrusted pull request code execution risks.",
+                          )
+
+                  permissions = document.get("permissions")
+
+                  if permissions == "write-all":
+                      add(
+                          "HIGH",
+                          path,
+                          "Workflow declares permissions: write-all.",
+                      )
+
+                  elif permissions is None:
+                      add(
+                          "LOW",
+                          path,
+                          "No top-level permissions block; "
+                          "review default token permissions.",
+                      )
+
+                  jobs = document.get("jobs", {})
+
+                  if not isinstance(jobs, dict):
+                      continue
+
+                  for job_name, job in jobs.items():
+                      if not isinstance(job, dict):
+                          continue
+
+                      if job.get("permissions") == "write-all":
+                          add(
+                              "HIGH",
+                              path,
+                              f"Job {job_name} declares write-all permissions.",
+                          )
+
+                      steps = job.get("steps", [])
+
+                      if not isinstance(steps, list):
+                          continue
+
+                      for step in steps:
+                          if not isinstance(step, dict):
+                              continue
+
+                          uses = step.get("uses")
+
+                          if not isinstance(uses, str):
+                              continue
+
+                          if uses.startswith("./"):
+                              continue
+
+                          if "@" not in uses:
+                              add(
+                                  "LOW",
+                                  path,
+                                  f"Step uses an unversioned action: {uses}",
+                              )
+                              continue
+
+                          reference = uses.rsplit("@", 1)[1]
+
+                          if reference in {
+                              "main",
+                              "master",
+                              "latest",
+                          } or reference.startswith("v"):
+                              add(
+                                  "LOW",
+                                  path,
+                                  f"Action is not pinned to a full commit SHA: {uses}",
+                              )
+
+          report = {
+              "scanner": "MedOrbits Workflow Security Review",
+              "workflows_checked": checked,
+              "high_findings": len(findings),
+              "warnings": len(warnings),
+              "findings": findings,
+              "warnings_list": warnings,
+          }
+
+          output = Path(
+              "security-reports/workflows/report.json"
+          )
+
+          output.write_text(
+              json.dumps(report, indent=2) + "\n",
+              encoding="utf-8",
+          )
+
+          print(json.dumps(report, indent=2))
+
+          with open(
+              os.environ["GITHUB_OUTPUT"],
+              "a",
+              encoding="utf-8",
+          ) as result_file:
+              result_file.write(
+                  f"high_findings={len(findings)}\n"
+              )
+              result_file.write(
+                  f"warnings={len(warnings)}\n"
+              )
+
+          strict = (
+              os.environ["STRICT_MODE"].lower() == "true"
+          )
+
+          if findings and strict:
+              raise SystemExit(
+                  "GitHub Actions security policy violations detected."
+              )
+
+          if findings or warnings:
+              print(
+                  "::warning::Review GitHub Actions security findings."
+              )
+          PY
+
+      - name: Upload workflow security report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-workflow-security
+          path: security-reports/workflows/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # ===========================================================================
+  # 08. REPOSITORY CONFIGURATION SECURITY
+  # ===========================================================================
+
+  configuration-security:
+    name: Repository Configuration Security
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    needs:
+      - initialize
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Inspect sensitive repository files
+        id: configuration
+        shell: bash
+        env:
+          STRICT_MODE: ${{ needs.initialize.outputs.strict_mode }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p security-reports/configuration
+
+          python <<'PY'
+          from __future__ import annotations
+
+          import json
+          import os
+          import subprocess
+
+          from pathlib import Path
+
+          result = subprocess.run(
+              ["git", "ls-files", "-z"],
+              check=True,
+              capture_output=True,
+          )
+
+          files = [
+              Path(item.decode("utf-8", errors="strict"))
+              for item in result.stdout.split(b"\0")
+              if item
+          ]
+
+          findings = []
+          warnings = []
+
+          # Environment files that should normally remain untracked.
+          for path in files:
+              name = path.name.lower()
+
+              if name.startswith(".env"):
+                  if name not in {
+                      ".env.example",
+                      ".env.sample",
+                      ".env.template",
+                  }:
+                      findings.append({
+                          "severity": "HIGH",
+                          "file": path.as_posix(),
+                          "message": (
+                              "Environment file is tracked. "
+                              "Verify that it contains no real credentials."
+                          ),
+                      })
+
+              if name in {
+                  "id_rsa",
+                  "id_ed25519",
+                  "id_ecdsa",
+                  "credentials.json",
+                  "service-account.json",
+              }:
+                  findings.append({
+                      "severity": "HIGH",
+                      "file": path.as_posix(),
+                      "message": "Potential private key or credential file is tracked.",
+                  })
+
+              if path.suffix.lower() in {
+                  ".pem",
+                  ".p12",
+                  ".pfx",
+                  ".jks",
+                  ".keystore",
+              }:
+                  findings.append({
+                      "severity": "HIGH",
+                      "file": path.as_posix(),
+                      "message": "Potential certificate or private-key file is tracked.",
+                  })
+
+          # Docker configuration review.
+          for path in files:
+              if not (
+                  path.name == "Dockerfile"
+                  or path.name.startswith("Dockerfile.")
+                  or path.name.endswith(".dockerfile")
+              ):
+                  continue
+
+              if not path.is_file() or path.is_symlink():
+                  continue
+
+              try:
+                  lines = path.read_text(
+                      encoding="utf-8",
+                      errors="replace",
+                  ).splitlines()
+              except OSError:
+                  continue
+
+              has_user = any(
+                  line.strip().upper().startswith("USER ")
+                  for line in lines
+              )
+
+              if not has_user:
+                  warnings.append({
+                      "file": path.as_posix(),
+                      "message": (
+                          "Dockerfile has no explicit USER instruction. "
+                          "Verify the runtime does not run as root."
+                      ),
+                  })
+
+              for number, line in enumerate(lines, start=1):
+                  stripped = line.strip()
+
+                  if stripped.upper().startswith("ADD "):
+                      warnings.append({
+                          "file": path.as_posix(),
+                          "line": number,
+                          "message": (
+                              "Review ADD usage; COPY is preferable "
+                              "for ordinary local file copying."
+                          ),
+                      })
+
+          report = {
+              "scanner": "Repository Configuration Security",
+              "tracked_files_checked": len(files),
+              "high_findings": len(findings),
+              "warnings": len(warnings),
+              "findings": findings,
+              "warnings_list": warnings,
+          }
+
+          Path(
+              "security-reports/configuration/report.json"
+          ).write_text(
+              json.dumps(report, indent=2) + "\n",
+              encoding="utf-8",
+          )
+
+          print(json.dumps(report, indent=2))
+
+          with open(
+              os.environ["GITHUB_OUTPUT"],
+              "a",
+              encoding="utf-8",
+          ) as output:
+              output.write(
+                  f"high_findings={len(findings)}\n"
+              )
+              output.write(
+                  f"warnings={len(warnings)}\n"
+              )
+
+          strict = (
+              os.environ["STRICT_MODE"].lower() == "true"
+          )
+
+          if findings and strict:
+              raise SystemExit(
+                  "Repository configuration security findings detected."
+              )
+
+          if findings or warnings:
+              print(
+                  "::warning::Review repository configuration findings."
+              )
+          PY
+
+      - name: Upload configuration security report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-configuration-security
+          path: security-reports/configuration/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # ===========================================================================
+  # 09. CONSOLIDATED SECURITY REPORT
+  # ===========================================================================
+
+  security-report:
+    name: Consolidated Security Audit Report
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    needs:
+      - initialize
+      - secret-scan
+      - npm-audit
+      - python-audit
+      - source-security
+      - container-security
+      - workflow-security
+      - configuration-security
+
+    if: always()
+
+    steps:
+
+      - name: Download available security reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: medorbits-*
+          path: security-artifacts/
+          merge-multiple: false
+        continue-on-error: true
+
+      - name: Generate consolidated security report
+        shell: bash
+        env:
+          SECRET_RESULT: ${{ needs.secret-scan.result }}
+          NPM_RESULT: ${{ needs.npm-audit.result }}
+          PYTHON_RESULT: ${{ needs.python-audit.result }}
+          SOURCE_RESULT: ${{ needs.source-security.result }}
+          CONTAINER_RESULT: ${{ needs.container-security.result }}
+          WORKFLOW_RESULT: ${{ needs.workflow-security.result }}
+          CONFIGURATION_RESULT: ${{ needs.configuration-security.result }}
+          STRICT_MODE: ${{ needs.initialize.outputs.strict_mode }}
+          RUN_ID: ${{ github.run_id }}
+          COMMIT_SHA: ${{ github.sha }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+
+          python <<'PY'
+          import json
+          import os
+
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          root = Path("security-artifacts")
+
+          def load_report(filename):
+              matches = list(root.rglob(filename))
+
+              if not matches:
+                  return None
+
+              for path in matches:
+                  try:
+                      return json.loads(
+                          path.read_text(encoding="utf-8")
+                      )
+                  except (OSError, json.JSONDecodeError):
+                      continue
+
+              return None
+
+          report = {
+              "platform": "MedOrbits",
+              "report_type": "security-audit",
+              "generated_at": datetime.now(
+                  timezone.utc
+              ).isoformat(),
+              "repository": {
+                  "commit": os.environ["COMMIT_SHA"],
+                  "branch": os.environ["BRANCH"],
+                  "workflow_run": os.environ["RUN_ID"],
+              },
+              "strict_mode": (
+                  os.environ["STRICT_MODE"].lower() == "true"
+              ),
+              "job_status": {
+                  "secret_scan": os.environ["SECRET_RESULT"],
+                  "npm_audit": os.environ["NPM_RESULT"],
+                  "python_audit": os.environ["PYTHON_RESULT"],
+                  "source_security": os.environ["SOURCE_RESULT"],
+                  "container_security": os.environ["CONTAINER_RESULT"],
+                  "workflow_security": os.environ["WORKFLOW_RESULT"],
+                  "configuration_security": os.environ["CONFIGURATION_RESULT"],
+              },
+              "scanners": {
+                  "secrets": load_report("summary.json"),
+                  "npm": load_report("summary.json"),
+                  "python": load_report("summary.json"),
+                  "bandit": load_report("summary.json"),
+                  "trivy": load_report("summary.json"),
+                  "workflows": load_report("report.json"),
+                  "configuration": load_report("report.json"),
+              },
+          }
+
+          # Preserve individual reports independently as artifacts.
+          # The consolidated report records job results and scanner availability.
+          Path("medorbits-security-audit.json").write_text(
+              json.dumps(report, indent=2) + "\n",
+              encoding="utf-8",
+          )
+
+          print(json.dumps(report, indent=2))
+
+          with open(
+              os.environ["GITHUB_STEP_SUMMARY"],
+              "a",
+              encoding="utf-8",
+          ) as summary:
+
+              summary.write("# MedOrbits Security Audit Report\n\n")
+
+              summary.write("| Security audit | Job result |\n")
+              summary.write("|---|---|\n")
+
+              for name, result in report["job_status"].items():
+                  summary.write(
+                      f"| {name.replace('_', ' ').title()} "
+                      f"| {result} |\n"
+                  )
+
+              summary.write("\n## Audit coverage\n\n")
+              summary.write(
+                  "- Git history and secret scanning\n"
+                  "- npm dependency vulnerability analysis\n"
+                  "- Python dependency vulnerability analysis\n"
+                  "- Python source security analysis\n"
+                  "- Container and filesystem scanning\n"
+                  "- GitHub Actions workflow configuration\n"
+                  "- Repository configuration review\n"
+              )
+
+              summary.write("\n## Security report files\n\n")
+              summary.write(
+                  "- Gitleaks findings\n"
+                  "- npm audit JSON reports\n"
+                  "- pip-audit JSON reports\n"
+                  "- Bandit security reports\n"
+                  "- Trivy filesystem report\n"
+                  "- Workflow configuration report\n"
+                  "- Repository configuration report\n"
+              )
+
+              summary.write(
+                  "\n> Scanner results are evidence for review, "
+                  "not a guarantee that the repository is vulnerability-free.\n"
+              )
+          PY
+
+      - name: Upload consolidated security report
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-security-audit-report
+          path: medorbits-security-audit.json
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Evaluate security audit results
+        shell: bash
+        env:
+          STRICT_MODE: ${{ needs.initialize.outputs.strict_mode }}
+          SECRET_RESULT: ${{ needs.secret-scan.result }}
+          NPM_RESULT: ${{ needs.npm-audit.result }}
+          PYTHON_RESULT: ${{ needs.python-audit.result }}
+          SOURCE_RESULT: ${{ needs.source-security.result }}
+          CONTAINER_RESULT: ${{ needs.container-security.result }}
+          WORKFLOW_RESULT: ${{ needs.workflow-security.result }}
+          CONFIGURATION_RESULT: ${{ needs.configuration-security.result }}
+        run: |
+          set -euo pipefail
+
+          echo "Security audit results:"
+          echo "Secrets: ${SECRET_RESULT}"
+          echo "npm: ${NPM_RESULT}"
+          echo "Python dependencies: ${PYTHON_RESULT}"
+          echo "Source code: ${SOURCE_RESULT}"
+          echo "Containers: ${CONTAINER_RESULT}"
+          echo "Workflows: ${WORKFLOW_RESULT}"
+          echo "Configuration: ${CONFIGURATION_RESULT}"
+
+          # Scanner execution failures are operational failures,
+          # not successful security assessments.
+          RESULTS=(
+            "${SECRET_RESULT}"
+            "${NPM_RESULT}"
+            "${PYTHON_RESULT}"
+            "${SOURCE_RESULT}"
+            "${CONTAINER_RESULT}"
+            "${WORKFLOW_RESULT}"
+            "${CONFIGURATION_RESULT}"
+          )
+
+          for result in "${RESULTS[@]}"; do
+            if [[ "${result}" == "failure" ]]; then
+              echo "::error::One or more security audit jobs failed."
+              exit 1
+            fi
+          done
+
+          echo "All enabled security audit jobs completed."

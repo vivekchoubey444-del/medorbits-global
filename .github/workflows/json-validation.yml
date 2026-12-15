@@ -1,0 +1,908 @@
+# =============================================================================
+# MEDORBITS -- ADVANCED JSON VALIDATION ENGINE
+# File: .github/workflows/json-validation.yml
+# Version: 2.0.0
+#
+# PURPOSE
+#   - Validate all repository JSON files.
+#   - Detect malformed JSON and duplicate object keys.
+#   - Validate JSON Schema documents.
+#   - Validate package.json and package-lock.json.
+#   - Validate JSON encoding and file integrity.
+#   - Detect unresolved local JSON references.
+#   - Validate common data-file structures.
+#   - Detect trailing whitespace and formatting issues.
+#   - Generate detailed JSON validation reports.
+#
+# RUNTIME
+#   - Node.js >=22
+#   - npm >=10.8
+#   - Python 3.12
+#
+# TRIGGERS
+#   - Push
+#   - Pull request
+#   - Scheduled full validation
+#   - Manual execution
+#
+# =============================================================================
+
+name: MedOrbits | JSON Validation
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - develop
+    paths:
+      - "**/*.json"
+      - "**/*.jsonc"
+      - "**/*.schema.json"
+      - ".github/workflows/json-validation.yml"
+
+  pull_request:
+    branches:
+      - main
+      - master
+      - develop
+    paths:
+      - "**/*.json"
+      - "**/*.jsonc"
+      - "**/*.schema.json"
+      - ".github/workflows/json-validation.yml"
+
+  schedule:
+    - cron: "20 3 * * 1"
+
+  workflow_dispatch:
+    inputs:
+      validation_scope:
+        description: "Choose JSON validation scope"
+        required: true
+        default: "full"
+        type: choice
+        options:
+          - full
+          - changed
+
+      strict_mode:
+        description: "Treat validation warnings as failures"
+        required: true
+        default: false
+        type: boolean
+
+      check_schema:
+        description: "Enable JSON Schema validation"
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: medorbits-json-validation-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "22"
+  PYTHON_VERSION: "3.12"
+  PYTHONDONTWRITEBYTECODE: "1"
+  CI: "true"
+
+jobs:
+
+  # ---------------------------------------------------------------------------
+  # JOB 1 -- INITIALIZATION
+  # ---------------------------------------------------------------------------
+
+  initialize:
+    name: Initialize JSON Validation
+    runs-on: ubuntu-latest
+
+    outputs:
+      validation_scope: ${{ steps.config.outputs.validation_scope }}
+      strict_mode: ${{ steps.config.outputs.strict_mode }}
+      check_schema: ${{ steps.config.outputs.check_schema }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve validation configuration
+        id: config
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_SCOPE: ${{ inputs.validation_scope }}
+          INPUT_STRICT: ${{ inputs.strict_mode }}
+          INPUT_SCHEMA: ${{ inputs.check_schema }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            SCOPE="${INPUT_SCOPE:-full}"
+            STRICT="${INPUT_STRICT:-false}"
+            SCHEMA="${INPUT_SCHEMA:-true}"
+          elif [[ "$EVENT_NAME" == "schedule" ]]; then
+            SCOPE="full"
+            STRICT="false"
+            SCHEMA="true"
+          else
+            SCOPE="changed"
+            STRICT="false"
+            SCHEMA="true"
+          fi
+
+          if [[ "$SCOPE" != "full" && "$SCOPE" != "changed" ]]; then
+            echo "::error::Invalid validation scope."
+            exit 1
+          fi
+
+          echo "validation_scope=$SCOPE" >> "$GITHUB_OUTPUT"
+          echo "strict_mode=$STRICT" >> "$GITHUB_OUTPUT"
+          echo "check_schema=$SCHEMA" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "# MedOrbits JSON Validation"
+            echo ""
+            echo "- Scope: $SCOPE"
+            echo "- Strict mode: $STRICT"
+            echo "- Schema validation: $SCHEMA"
+            echo "- Commit: $GITHUB_SHA"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ---------------------------------------------------------------------------
+  # JOB 2 -- DISCOVER JSON FILES
+  # ---------------------------------------------------------------------------
+
+  discover:
+    name: Discover JSON Files
+    runs-on: ubuntu-latest
+    needs: initialize
+
+    outputs:
+      has_files: ${{ steps.inventory.outputs.has_files }}
+      file_count: ${{ steps.inventory.outputs.file_count }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Discover JSON files
+        id: inventory
+        env:
+          SCOPE: ${{ needs.initialize.outputs.validation_scope }}
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p json-reports
+
+          if [[ "$SCOPE" == "full" ]]; then
+            git ls-files -z -- '*.json' '*.jsonc' > json-reports/files.nul
+
+          elif [[ "$EVENT_NAME" == "pull_request" && -n "$BASE_SHA" ]]; then
+            git diff --name-only -z "$BASE_SHA" HEAD \
+              -- '*.json' '*.jsonc' > json-reports/files.nul
+
+          elif [[ -n "$BEFORE_SHA" ]] \
+            && [[ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]] \
+            && git cat-file -e "$BEFORE_SHA^{commit}" 2>/dev/null; then
+
+            git diff --name-only -z "$BEFORE_SHA" HEAD \
+              -- '*.json' '*.jsonc' > json-reports/files.nul
+
+          else
+            git ls-files -z -- '*.json' '*.jsonc' > json-reports/files.nul
+          fi
+
+          python - <<'PY'
+          import json
+          import pathlib
+
+          raw = pathlib.Path("json-reports/files.nul").read_bytes()
+
+          files = [
+              item.decode("utf-8", errors="strict")
+              for item in raw.split(b"\0")
+              if item
+          ]
+
+          pathlib.Path("json-reports/inventory.json").write_text(
+              json.dumps(
+                  {
+                      "total_files": len(files),
+                      "files": files,
+                  },
+                  indent=2,
+              ),
+              encoding="utf-8",
+          )
+
+          print(f"Discovered JSON files: {len(files)}")
+          PY
+
+          COUNT="$(python -c 'import json; print(json.load(open("json-reports/inventory.json"))["total_files"])')"
+
+          if (( COUNT > 0 )); then
+            HAS_FILES="true"
+          else
+            HAS_FILES="false"
+          fi
+
+          echo "has_files=$HAS_FILES" >> "$GITHUB_OUTPUT"
+          echo "file_count=$COUNT" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "## JSON Discovery"
+            echo ""
+            echo "- Files discovered: $COUNT"
+            echo "- Validation scope: $SCOPE"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload JSON inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-json-inventory
+          path: json-reports/
+          retention-days: 30
+
+  # ---------------------------------------------------------------------------
+  # JOB 3 -- JSON SYNTAX, ENCODING AND DUPLICATE KEY VALIDATION
+  # ---------------------------------------------------------------------------
+
+  syntax-validation:
+    name: JSON Syntax and Integrity
+    runs-on: ubuntu-latest
+
+    needs:
+      - initialize
+      - discover
+
+    if: needs.discover.outputs.has_files == 'true'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Download JSON inventory
+        uses: actions/download-artifact@v4
+        with:
+          name: medorbits-json-inventory
+          path: json-reports
+
+      - name: Validate JSON syntax and duplicate keys
+        env:
+          STRICT_MODE: ${{ needs.initialize.outputs.strict_mode }}
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          import json
+          import pathlib
+          import sys
+
+          inventory = json.loads(
+              pathlib.Path("json-reports/inventory.json").read_text(
+                  encoding="utf-8"
+              )
+          )
+
+          excluded = {
+              ".git",
+              "node_modules",
+              ".venv",
+              "venv",
+              "__pycache__",
+              "dist",
+              "build",
+          }
+
+          errors = []
+          warnings = []
+          validated = []
+
+          def reject_duplicates(pairs):
+              result = {}
+
+              for key, value in pairs:
+                  if key in result:
+                      raise ValueError(f"Duplicate JSON key: {key}")
+
+                  result[key] = value
+
+              return result
+
+          for filename in inventory["files"]:
+              path = pathlib.Path(filename)
+
+              if not path.is_file():
+                  warnings.append(f"File missing or deleted: {filename}")
+                  continue
+
+              if any(part in excluded for part in path.parts):
+                  continue
+
+              try:
+                  content = path.read_bytes()
+
+                  if content.startswith(b"\xef\xbb\xbf"):
+                      warnings.append(f"UTF-8 BOM detected: {filename}")
+
+                  text = content.decode("utf-8")
+
+                  if path.suffix.lower() == ".jsonc":
+                      warnings.append(
+                          f"JSONC requires a JSONC-aware parser: {filename}"
+                      )
+                      continue
+
+                  json.loads(
+                      text,
+                      object_pairs_hook=reject_duplicates,
+                      parse_constant=lambda value: (
+                          (_ for _ in ()).throw(
+                              ValueError(f"Invalid JSON constant: {value}")
+                          )
+                      ),
+                  )
+
+                  validated.append(filename)
+                  print(f"VALID: {filename}")
+
+              except Exception as error:
+                  errors.append(f"{filename}: {error}")
+                  print(f"INVALID: {filename}: {error}")
+
+          report = {
+              "validated_count": len(validated),
+              "warning_count": len(warnings),
+              "error_count": len(errors),
+              "validated_files": validated,
+              "warnings": warnings,
+              "errors": errors,
+          }
+
+          pathlib.Path(
+              "json-reports/syntax-validation.json"
+          ).write_text(
+              json.dumps(report, indent=2),
+              encoding="utf-8",
+          )
+
+          print(json.dumps(report, indent=2))
+
+          if errors:
+              sys.exit(1)
+
+          if warnings and __import__("os").environ.get("STRICT_MODE") == "true":
+              sys.exit(1)
+          PY
+
+      - name: Upload syntax report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-json-syntax-report
+          path: json-reports/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # ---------------------------------------------------------------------------
+  # JOB 4 -- JSON SCHEMA VALIDATION
+  # ---------------------------------------------------------------------------
+
+  schema-validation:
+    name: JSON Schema Validation
+    runs-on: ubuntu-latest
+
+    needs:
+      - initialize
+      - discover
+
+    if: needs.discover.outputs.has_files == 'true' && needs.initialize.outputs.check_schema == 'true'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install JSON Schema validator
+        run: |
+          python -m pip install \
+            --disable-pip-version-check \
+            --no-cache-dir \
+            jsonschema
+
+      - name: Download JSON inventory
+        uses: actions/download-artifact@v4
+        with:
+          name: medorbits-json-inventory
+          path: json-reports
+
+      - name: Validate schema documents
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          import json
+          import pathlib
+          import sys
+          from jsonschema import validators
+
+          inventory = json.loads(
+              pathlib.Path("json-reports/inventory.json").read_text(
+                  encoding="utf-8"
+              )
+          )
+
+          excluded = {
+              ".git",
+              "node_modules",
+              ".venv",
+              "venv",
+              "dist",
+              "build",
+          }
+
+          schemas = []
+          errors = []
+
+          for filename in inventory["files"]:
+              path = pathlib.Path(filename)
+
+              if (
+                  not path.is_file()
+                  or not path.name.endswith(".schema.json")
+                  or any(part in excluded for part in path.parts)
+              ):
+                  continue
+
+              try:
+                  schema = json.loads(path.read_text(encoding="utf-8"))
+
+                  validator_class = validators.validator_for(schema)
+                  validator_class.check_schema(schema)
+
+                  schemas.append(filename)
+                  print(f"VALID SCHEMA: {filename}")
+
+              except Exception as error:
+                  errors.append(f"{filename}: {error}")
+
+          report = {
+              "schemas_checked": len(schemas),
+              "errors": errors,
+          }
+
+          pathlib.Path(
+              "json-reports/schema-validation.json"
+          ).write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+          print(json.dumps(report, indent=2))
+
+          if errors:
+              sys.exit(1)
+          PY
+
+      - name: Upload schema report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-json-schema-report
+          path: json-reports/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # ---------------------------------------------------------------------------
+  # JOB 5 -- PACKAGE AND LOCKFILE VALIDATION
+  # ---------------------------------------------------------------------------
+
+  package-validation:
+    name: Package Manifest and Lockfile Validation
+    runs-on: ubuntu-latest
+
+    needs:
+      - initialize
+      - discover
+
+    if: needs.discover.outputs.has_files == 'true'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Validate package manifests and lockfiles
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          import json
+          import pathlib
+          import sys
+
+          root = pathlib.Path(".")
+          excluded = {
+              ".git",
+              "node_modules",
+              ".venv",
+              "venv",
+              "dist",
+              "build",
+          }
+
+          package_files = [
+              path for path in root.rglob("package.json")
+              if not any(part in excluded for part in path.parts)
+          ]
+
+          lockfiles = [
+              path for path in root.rglob("package-lock.json")
+              if not any(part in excluded for part in path.parts)
+          ]
+
+          errors = []
+          manifests = []
+
+          for path in package_files:
+              try:
+                  data = json.loads(path.read_text(encoding="utf-8"))
+
+                  if not isinstance(data, dict):
+                      raise ValueError("Package manifest must be an object")
+
+                  if not data.get("name"):
+                      raise ValueError("Missing package name")
+
+                  if not data.get("version"):
+                      raise ValueError("Missing package version")
+
+                  manifests.append(str(path))
+
+              except Exception as error:
+                  errors.append(f"{path}: {error}")
+
+          for path in lockfiles:
+              try:
+                  data = json.loads(path.read_text(encoding="utf-8"))
+
+                  if not isinstance(data, dict):
+                      raise ValueError("Lockfile must be an object")
+
+                  if "lockfileVersion" not in data:
+                      raise ValueError("Missing lockfileVersion")
+
+                  if "packages" not in data and "dependencies" not in data:
+                      raise ValueError("Missing dependency records")
+
+                  print(f"VALID LOCKFILE: {path}")
+
+              except Exception as error:
+                  errors.append(f"{path}: {error}")
+
+          report = {
+              "package_manifests": manifests,
+              "manifest_count": len(manifests),
+              "lockfile_count": len(lockfiles),
+              "errors": errors,
+          }
+
+          pathlib.Path(
+              "package-validation.json"
+          ).write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+          print(json.dumps(report, indent=2))
+
+          if errors:
+              sys.exit(1)
+          PY
+
+      - name: Validate root npm lockfile
+        if: hashFiles('package-lock.json') != ''
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Upload package validation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-json-package-report
+          path: package-validation.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # ---------------------------------------------------------------------------
+  # JOB 6 -- JSON STRUCTURE AND REFERENCE VALIDATION
+  # ---------------------------------------------------------------------------
+
+  reference-validation:
+    name: JSON Reference and Structure Validation
+    runs-on: ubuntu-latest
+
+    needs:
+      - initialize
+      - discover
+
+    if: needs.discover.outputs.has_files == 'true'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download JSON inventory
+        uses: actions/download-artifact@v4
+        with:
+          name: medorbits-json-inventory
+          path: json-reports
+
+      - name: Validate local JSON references
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          import json
+          import pathlib
+          import sys
+
+          root = pathlib.Path(".").resolve()
+
+          inventory = json.loads(
+              pathlib.Path("json-reports/inventory.json").read_text(
+                  encoding="utf-8"
+              )
+          )
+
+          errors = []
+          checked = 0
+
+          for filename in inventory["files"]:
+              source = pathlib.Path(filename)
+
+              if not source.is_file():
+                  continue
+
+              if source.suffix.lower() != ".json":
+                  continue
+
+              try:
+                  data = json.loads(source.read_text(encoding="utf-8"))
+              except Exception:
+                  continue
+
+              def walk(value):
+                  if isinstance(value, dict):
+                      for key, child in value.items():
+                          if key == "$ref" and isinstance(child, str):
+                              if child.startswith("#"):
+                                  continue
+
+                              target = child.split("#", 1)[0]
+
+                              if not target:
+                                  continue
+
+                              candidate = (
+                                  source.parent / target
+                              ).resolve()
+
+                              if root not in candidate.parents and candidate != root:
+                                  errors.append(
+                                      f"{filename}: reference escapes repository: {child}"
+                                  )
+                                  continue
+
+                              if not candidate.is_file():
+                                  errors.append(
+                                      f"{filename}: unresolved reference: {child}"
+                                  )
+
+                              checked += 1
+
+                          walk(child)
+
+                  elif isinstance(value, list):
+                      for child in value:
+                          walk(child)
+
+              walk(data)
+
+          report = {
+              "references_checked": checked,
+              "errors": errors,
+          }
+
+          pathlib.Path(
+              "json-reports/reference-validation.json"
+          ).write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+          print(json.dumps(report, indent=2))
+
+          if errors:
+              sys.exit(1)
+          PY
+
+      - name: Upload reference validation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-json-reference-report
+          path: json-reports/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # ---------------------------------------------------------------------------
+  # JOB 7 -- FINAL VALIDATION SUMMARY
+  # ---------------------------------------------------------------------------
+
+  final-report:
+    name: JSON Validation Summary
+    runs-on: ubuntu-latest
+
+    needs:
+      - initialize
+      - discover
+      - syntax-validation
+      - schema-validation
+      - package-validation
+      - reference-validation
+
+    if: always()
+
+    steps:
+      - name: Download JSON validation artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: medorbits-json-*
+          path: collected-reports
+          merge-multiple: true
+        continue-on-error: true
+
+      - name: Generate final JSON validation report
+        env:
+          DISCOVERY_RESULT: ${{ needs.discover.result }}
+          SYNTAX_RESULT: ${{ needs.syntax-validation.result }}
+          SCHEMA_RESULT: ${{ needs.schema-validation.result }}
+          PACKAGE_RESULT: ${{ needs.package-validation.result }}
+          REFERENCE_RESULT: ${{ needs.reference-validation.result }}
+          FILE_COUNT: ${{ needs.discover.outputs.file_count }}
+          SCOPE: ${{ needs.initialize.outputs.validation_scope }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p final-report
+
+          python - <<'PY'
+          import json
+          import os
+          import pathlib
+
+          root = pathlib.Path("collected-reports")
+          reports = []
+
+          if root.exists():
+              for path in root.rglob("*.json"):
+                  try:
+                      data = json.loads(path.read_text(encoding="utf-8"))
+                      reports.append({
+                          "name": path.name,
+                          "data": data,
+                      })
+                  except Exception:
+                      continue
+
+          summary = {
+              "repository": os.environ.get("GITHUB_REPOSITORY"),
+              "commit": os.environ.get("GITHUB_SHA"),
+              "scope": os.environ.get("SCOPE"),
+              "files_discovered": os.environ.get("FILE_COUNT"),
+              "discovery": os.environ.get("DISCOVERY_RESULT"),
+              "syntax": os.environ.get("SYNTAX_RESULT"),
+              "schema": os.environ.get("SCHEMA_RESULT"),
+              "package": os.environ.get("PACKAGE_RESULT"),
+              "references": os.environ.get("REFERENCE_RESULT"),
+              "reports": reports,
+          }
+
+          pathlib.Path(
+              "final-report/json-validation-summary.json"
+          ).write_text(
+              json.dumps(summary, indent=2),
+              encoding="utf-8",
+          )
+
+          lines = [
+              "# MedOrbits JSON Validation Summary",
+              "",
+              f"- Repository: {summary['repository']}",
+              f"- Commit: {summary['commit']}",
+              f"- Scope: {summary['scope']}",
+              f"- JSON files discovered: {summary['files_discovered']}",
+              "",
+              "| Validation stage | Result |",
+              "|---|---|",
+              f"| Discovery | {summary['discovery']} |",
+              f"| JSON syntax | {summary['syntax']} |",
+              f"| JSON Schema | {summary['schema']} |",
+              f"| Package manifests | {summary['package']} |",
+              f"| JSON references | {summary['references']} |",
+              "",
+              "## Reports",
+              "",
+          ]
+
+          for report in reports:
+              lines.append(f"- {report['name']}")
+
+          pathlib.Path(
+              "final-report/json-validation-summary.md"
+          ).write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+          print("\n".join(lines))
+          PY
+
+          cat final-report/json-validation-summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload final JSON validation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-json-final-report
+          path: final-report/
+          if-no-files-found: ignore
+          retention-days: 90
+
+      - name: Evaluate validation results
+        env:
+          DISCOVERY_RESULT: ${{ needs.discover.result }}
+          SYNTAX_RESULT: ${{ needs.syntax-validation.result }}
+          SCHEMA_RESULT: ${{ needs.schema-validation.result }}
+          PACKAGE_RESULT: ${{ needs.package-validation.result }}
+          REFERENCE_RESULT: ${{ needs.reference-validation.result }}
+          HAS_FILES: ${{ needs.discover.outputs.has_files }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$DISCOVERY_RESULT" != "success" ]]; then
+            echo "::error::JSON discovery failed."
+            exit 1
+          fi
+
+          if [[ "$HAS_FILES" != "true" ]]; then
+            echo "No JSON files were found. Nothing to validate."
+            exit 0
+          fi
+
+          for RESULT in \
+            "$SYNTAX_RESULT" \
+            "$SCHEMA_RESULT" \
+            "$PACKAGE_RESULT" \
+            "$REFERENCE_RESULT"; do
+
+            if [[ "$RESULT" != "success" && "$RESULT" != "skipped" ]]; then
+              echo "::error::One or more JSON validation stages failed."
+              exit 1
+            fi
+          done
+
+          echo "MedOrbits JSON validation completed successfully."

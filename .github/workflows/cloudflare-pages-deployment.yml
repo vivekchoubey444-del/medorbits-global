@@ -1,0 +1,429 @@
+# =============================================================================
+# MEDORBITS GLOBAL | CLOUDFLARE PAGES DEPLOYMENT ENGINE
+# File: .github/workflows/cloudflare-pages-deployment.yml
+# Version: 3.0.0
+#
+# Policy: MO-CLOUDFLARE-DEPLOY-001
+#
+# PURPOSE
+#   - Automated Cloudflare Pages deployment.
+#   - Production and preview deployments.
+#   - Build and deployment validation.
+#   - Branch-based deployment environments.
+#   - Deployment artifact management.
+#   - Cloudflare deployment metadata.
+#   - Optional custom build commands.
+#   - Deployment URL reporting.
+#   - Deployment history and audit reports.
+#
+# EXECUTION
+#   - Push to main
+#   - Push to develop
+#   - Pull Request
+#   - Manual Dispatch
+#
+# RUNTIME
+#   Node.js >=22
+#   npm >=10.8
+#
+# MODE
+#   Flexible / Deployment-focused
+# =============================================================================
+
+name: MedOrbits Cloudflare Pages Deployment
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+
+  pull_request:
+    branches:
+      - main
+      - develop
+
+  workflow_dispatch:
+    inputs:
+      deployment_environment:
+        description: "Select deployment environment"
+        required: true
+        default: "production"
+        type: choice
+        options:
+          - production
+          - preview
+
+      build_command:
+        description: "Custom build command"
+        required: false
+        default: "npm run build"
+        type: string
+
+      build_directory:
+        description: "Build output directory"
+        required: true
+        default: "dist"
+        type: string
+
+      skip_build:
+        description: "Skip build and deploy existing output"
+        required: false
+        default: false
+        type: boolean
+
+      deployment_enabled:
+        description: "Enable deployment"
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+  deployments: write
+  pull-requests: read
+  actions: read
+
+concurrency:
+  group: medorbits-cloudflare-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "22"
+  REPORT_DIRECTORY: "cloudflare-deployment-reports"
+  DEFAULT_BUILD_DIRECTORY: "dist"
+
+jobs:
+
+  # ===========================================================================
+  # JOB 1: INITIALIZATION
+  # ===========================================================================
+
+  initialize:
+    name: Initialize Cloudflare Deployment
+    runs-on: ubuntu-latest
+
+    outputs:
+      environment: ${{ steps.config.outputs.environment }}
+      build_command: ${{ steps.config.outputs.build_command }}
+      build_directory: ${{ steps.config.outputs.build_directory }}
+      skip_build: ${{ steps.config.outputs.skip_build }}
+      deployment_enabled: ${{ steps.config.outputs.deployment_enabled }}
+
+    steps:
+      - name: Resolve deployment configuration
+        id: config
+        env:
+          INPUT_ENVIRONMENT: ${{ inputs.deployment_environment }}
+          INPUT_BUILD_COMMAND: ${{ inputs.build_command }}
+          INPUT_BUILD_DIRECTORY: ${{ inputs.build_directory }}
+          INPUT_SKIP_BUILD: ${{ inputs.skip_build }}
+          INPUT_DEPLOY: ${{ inputs.deployment_enabled }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            ENVIRONMENT="preview"
+          elif [ "$EVENT_NAME" = "push" ]; then
+            if [ "$REF_NAME" = "main" ]; then
+              ENVIRONMENT="production"
+            else
+              ENVIRONMENT="preview"
+            fi
+          else
+            ENVIRONMENT="${INPUT_ENVIRONMENT:-production}"
+          fi
+
+          BUILD_COMMAND="${INPUT_BUILD_COMMAND:-npm run build}"
+          BUILD_DIRECTORY="${INPUT_BUILD_DIRECTORY:-dist}"
+          SKIP_BUILD="${INPUT_SKIP_BUILD:-false}"
+          DEPLOY="${INPUT_DEPLOY:-true}"
+
+          if [[ "$BUILD_DIRECTORY" = /* ]] ||
+             [[ "$BUILD_DIRECTORY" == *".."* ]]; then
+            echo "Build directory must be a safe relative path."
+            exit 1
+          fi
+
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            DEPLOY="false"
+          fi
+
+          echo "environment=$ENVIRONMENT" >> "$GITHUB_OUTPUT"
+          echo "build_command=$BUILD_COMMAND" >> "$GITHUB_OUTPUT"
+          echo "build_directory=$BUILD_DIRECTORY" >> "$GITHUB_OUTPUT"
+          echo "skip_build=$SKIP_BUILD" >> "$GITHUB_OUTPUT"
+          echo "deployment_enabled=$DEPLOY" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "# MedOrbits Cloudflare Deployment"
+            echo ""
+            echo "- Environment: $ENVIRONMENT"
+            echo "- Build directory: $BUILD_DIRECTORY"
+            echo "- Skip build: $SKIP_BUILD"
+            echo "- Deployment enabled: $DEPLOY"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ===========================================================================
+  # JOB 2: BUILD VALIDATION
+  # ===========================================================================
+
+  build:
+    name: Build MedOrbits Website
+    runs-on: ubuntu-latest
+    needs: initialize
+
+    if: needs.initialize.outputs.skip_build != 'true'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund
+          else
+            npm install --no-audit --no-fund
+          fi
+
+      - name: Execute website build
+        env:
+          BUILD_COMMAND: ${{ needs.initialize.outputs.build_command }}
+        shell: bash
+        run: |
+          bash -e -c "$BUILD_COMMAND"
+
+      - name: Validate build output
+        env:
+          BUILD_DIRECTORY: ${{ needs.initialize.outputs.build_directory }}
+        run: |
+          if [ ! -d "$BUILD_DIRECTORY" ]; then
+            echo "Build output directory not found: $BUILD_DIRECTORY"
+            exit 1
+          fi
+
+          if [ -z "$(find "$BUILD_DIRECTORY" -type f -print -quit)" ]; then
+            echo "Build output directory is empty."
+            exit 1
+          fi
+
+          echo "Build output validated."
+
+      - name: Generate build metadata
+        env:
+          BUILD_DIRECTORY: ${{ needs.initialize.outputs.build_directory }}
+        run: |
+          mkdir -p "$REPORT_DIRECTORY"
+
+          cat > "$REPORT_DIRECTORY/build-metadata.json" <<EOF
+          {
+            "project": "MedOrbits",
+            "repository": "$GITHUB_REPOSITORY",
+            "commit": "$GITHUB_SHA",
+            "branch": "$GITHUB_REF_NAME",
+            "environment": "${{ needs.initialize.outputs.environment }}",
+            "build_directory": "$BUILD_DIRECTORY",
+            "generated_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          }
+          EOF
+
+      - name: Upload website build
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-cloudflare-build
+          path: ${{ needs.initialize.outputs.build_directory }}/
+          retention-days: 7
+
+      - name: Upload build metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-cloudflare-build-metadata
+          path: ${{ env.REPORT_DIRECTORY }}/
+          retention-days: 30
+
+  # ===========================================================================
+  # JOB 3: DEPLOYMENT
+  # ===========================================================================
+
+  deploy:
+    name: Deploy to Cloudflare Pages
+    runs-on: ubuntu-latest
+
+    needs:
+      - initialize
+      - build
+
+    if: |
+      always() &&
+      needs.initialize.outputs.deployment_enabled == 'true' &&
+      needs.initialize.result == 'success' &&
+      (
+        needs.build.result == 'success' ||
+        (
+          needs.initialize.outputs.skip_build == 'true' &&
+          needs.build.result == 'skipped'
+        )
+      ) &&
+      github.event_name != 'pull_request'
+
+    environment:
+      name: ${{ needs.initialize.outputs.environment }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Download build artifact
+        if: needs.initialize.outputs.skip_build != 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: medorbits-cloudflare-build
+          path: ${{ needs.initialize.outputs.build_directory }}
+
+      - name: Install Wrangler
+        run: npm install --global wrangler
+
+      - name: Verify Cloudflare credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "Cloudflare API token is missing."
+            exit 1
+          fi
+
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "Cloudflare account ID is missing."
+            exit 1
+          fi
+
+          echo "Cloudflare credentials are configured."
+
+      - name: Deploy production website
+        if: needs.initialize.outputs.environment == 'production'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PAGES_PROJECT_NAME: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+          BUILD_DIRECTORY: ${{ needs.initialize.outputs.build_directory }}
+        run: |
+          if [ -z "$PAGES_PROJECT_NAME" ]; then
+            echo "Cloudflare Pages project name is missing."
+            exit 1
+          fi
+
+          npx wrangler pages deploy "$BUILD_DIRECTORY" \
+            --project-name="$PAGES_PROJECT_NAME" \
+            --branch=main \
+            --commit-hash="$GITHUB_SHA" \
+            --commit-message="MedOrbits automated production deployment"
+
+      - name: Deploy preview website
+        if: needs.initialize.outputs.environment == 'preview'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PAGES_PROJECT_NAME: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+          BUILD_DIRECTORY: ${{ needs.initialize.outputs.build_directory }}
+        run: |
+          if [ -z "$PAGES_PROJECT_NAME" ]; then
+            echo "Cloudflare Pages project name is missing."
+            exit 1
+          fi
+
+          npx wrangler pages deploy "$BUILD_DIRECTORY" \
+            --project-name="$PAGES_PROJECT_NAME" \
+            --branch="preview-${GITHUB_RUN_NUMBER}" \
+            --commit-hash="$GITHUB_SHA" \
+            --commit-message="MedOrbits automated preview deployment"
+
+      - name: Record deployment metadata
+        if: always()
+        env:
+          DEPLOYMENT_ENVIRONMENT: ${{ needs.initialize.outputs.environment }}
+          PAGES_PROJECT_NAME: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+        run: |
+          mkdir -p "$REPORT_DIRECTORY"
+
+          cat > "$REPORT_DIRECTORY/deployment-metadata.json" <<EOF
+          {
+            "project": "MedOrbits",
+            "provider": "Cloudflare Pages",
+            "pages_project": "$PAGES_PROJECT_NAME",
+            "environment": "$DEPLOYMENT_ENVIRONMENT",
+            "repository": "$GITHUB_REPOSITORY",
+            "commit": "$GITHUB_SHA",
+            "branch": "$GITHUB_REF_NAME",
+            "run_id": "$GITHUB_RUN_ID",
+            "timestamp": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          }
+          EOF
+
+      - name: Upload deployment report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-cloudflare-deployment-report
+          path: ${{ env.REPORT_DIRECTORY }}/
+          retention-days: 30
+          if-no-files-found: ignore
+
+  # ===========================================================================
+  # JOB 4: DEPLOYMENT SUMMARY
+  # ===========================================================================
+
+  deployment-summary:
+    name: Cloudflare Deployment Summary
+    runs-on: ubuntu-latest
+
+    needs:
+      - initialize
+      - build
+      - deploy
+
+    if: always()
+
+    steps:
+      - name: Generate deployment summary
+        env:
+          ENVIRONMENT: ${{ needs.initialize.outputs.environment }}
+          BUILD_STATUS: ${{ needs.build.result }}
+          DEPLOY_STATUS: ${{ needs.deploy.result }}
+          DEPLOY_ENABLED: ${{ needs.initialize.outputs.deployment_enabled }}
+          SKIP_BUILD: ${{ needs.initialize.outputs.skip_build }}
+        run: |
+          {
+            echo "# MedOrbits Cloudflare Deployment Report"
+            echo ""
+            echo "| Component | Status |"
+            echo "|---|---|"
+            echo "| Environment | $ENVIRONMENT |"
+            echo "| Build | $BUILD_STATUS |"
+            echo "| Deployment | $DEPLOY_STATUS |"
+            echo "| Deployment Enabled | $DEPLOY_ENABLED |"
+            echo "| Build Skipped | $SKIP_BUILD |"
+            echo ""
+            echo "## Execution Details"
+            echo "- Repository: $GITHUB_REPOSITORY"
+            echo "- Branch: $GITHUB_REF_NAME"
+            echo "- Commit: $GITHUB_SHA"
+            echo "- Run ID: $GITHUB_RUN_ID"
+            echo "- Generated: $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
+            echo ""
+            echo "Cloudflare deployment details are available in the workflow logs."
+          } >> "$GITHUB_STEP_SUMMARY"

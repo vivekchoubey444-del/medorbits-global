@@ -2,19 +2,19 @@
   "$schema": "https://medorbits.in/schemas/project-manifest.schema.json",
   "$id": "https://medorbits.in/project.manifest.json",
   "schemaDialect": "https://json-schema.org/draft/2020-12/schema",
-  "manifestVersion": "3.3.0",
+  "manifestVersion": "3.3.1",
   "project": "MedOrbits",
   "description": "Authoritative repository architecture, runtime, configuration, validation, security and release governance manifest.",
   "manifestType": "project-manifest",
   "manifestFormat": "json",
   "manifestPath": "/project.manifest.json",
   "created": "2026-11-29",
-  "lastUpdated": "2026-12-13",
+  "lastUpdated": "2026-12-15",
   "maintainerReviewRequired": true,
 
   "metadata": {
     "projectVersion": "3.0.8",
-    "configurationRevision": "3.3.0",
+    "configurationRevision": "3.3.1",
     "manifestStatus": "active",
     "projectLifecycle": "starter-scaffold",
     "sourceOfTruth": "project.manifest.json",
@@ -25,7 +25,10 @@
     "lockfileMustMatchPackageManifest": true,
     "configurationChangesRequireReview": true,
     "manifestChangesRequireValidation": true,
-    "schemaValidationRequired": true
+    "schemaValidationRequired": true,
+    "versionConsistencyRequired": true,
+    "configurationPrecedenceMustBeExplicit": true,
+    "implementationEvidenceRequiredForVerification": true
   },
 
   "package": {
@@ -44,10 +47,12 @@
     "main": "server.js",
     "packageManager": "npm",
     "packageManagerVersion": "10.9.0",
+
     "publicationPolicy": {
       "npmPublicationDisabled": true,
       "privateApplicationRepository": true,
-      "publicWebsiteDeploymentMayBeEnabledSeparately": true
+      "publicWebsiteDeploymentMayBeEnabledSeparately": true,
+      "privateApplicationCodeMustNotBePublishedAccidentally": true
     }
   },
 
@@ -68,12 +73,14 @@
     "pushUtility": "PUSH.sh",
     "releaseNotesRequired": true,
     "releaseArtifactReviewRequired": true,
+
     "explicitApprovalRequired": {
       "tagCreation": true,
       "remotePush": true,
       "deployment": true,
       "databaseMigration": true
     },
+
     "releaseValidationRequired": true,
     "forcePushForbiddenByDefault": true,
     "destructiveGitOperationsForbiddenByDefault": true,
@@ -111,19 +118,27 @@
     "python": {
       "minimumVersion": "3.12",
       "versionTarget": "py312",
+      "projectVersion": "3.0.8",
       "packageManager": "pip",
       "packageManifest": "pyproject.toml",
       "productionRequirements": "requirements.txt",
       "developmentRequirements": "requirements-dev.txt",
+      "productionLockfile": "requirements.lock",
+      "developmentLockfile": "requirements-dev.lock",
       "testRunner": "pytest",
+      "testConfiguration": "pyproject.toml",
       "lintTool": "ruff",
       "typeChecker": "mypy",
       "formatTool": "ruff",
       "typeCheckerConfiguration": "mypy.ini",
+      "lintConfiguration": "ruff.toml",
       "virtualEnvironmentRequired": true,
       "lockFileRequiredForReproducibleCI": true,
       "productionAndDevelopmentDependenciesMustBeSeparated": true,
-      "pythonBytecodeMustNotBeCommitted": true
+      "pythonBytecodeMustNotBeCommitted": true,
+      "pythonPackageVersionMustMatchProjectVersion": true,
+      "dependencyLockfilesMustBeGeneratedAndReviewed": true,
+      "dependencyInstallationMustNotModifyLockfilesSilently": true
     },
 
     "entryPoints": {
@@ -133,30 +148,35 @@
         "status": "declared-in-package",
         "required": true
       },
+
       "application": {
         "path": "src/app.js",
         "purpose": "Express application construction, middleware and route registration",
         "status": "planned",
         "required": false
       },
+
       "frontend": {
         "path": "index.html",
         "purpose": "Public website entry page",
         "status": "planned",
         "required": false
       },
+
       "pwaManifest": {
         "path": "manifest.json",
         "purpose": "Progressive Web App installation metadata",
         "status": "planned",
         "required": false
       },
+
       "serviceWorker": {
         "path": "service-worker.js",
         "purpose": "PWA caching and offline functionality",
         "status": "planned",
         "required": false
       },
+
       "pwaRegistration": {
         "path": "pwa-register.js",
         "purpose": "Client-side service worker registration",
@@ -190,6 +210,8 @@
       "runNodeTests": "npm test",
       "runPythonTests": "python -m pytest python/tests",
       "checkDependencies": "npm audit",
+      "checkPythonDependencies": "pip check",
+      "checkPythonSecurity": "pip-audit",
       "productionStart": "npm start",
       "commandsMustExistBeforeBeingDeclaredOperational": true
     }
@@ -212,13 +234,18 @@
       "lintStagedConfig": "lint-staged.config.js",
       "eslintConfig": "eslint.config.mjs",
       "commitlintConfig": "commitlint.config.js",
+
       "pythonProjectConfig": "pyproject.toml",
       "pythonRequirements": "requirements.txt",
       "pythonDevelopmentRequirements": "requirements-dev.txt",
+      "pythonProductionLockfile": "requirements.lock",
+      "pythonDevelopmentLockfile": "requirements-dev.lock",
       "pythonQualityConfig": "ruff.toml",
-      "pytestConfig": "pyproject.toml",
       "pythonLintConfig": "ruff.toml",
+      "pythonFormatConfig": "ruff.toml",
       "pythonTypeConfig": "mypy.ini",
+      "pytestConfig": "pyproject.toml",
+
       "vitestConfig": "vitest.config.js",
       "makefile": "Makefile",
       "environmentTemplate": ".env.example",
@@ -238,7 +265,10 @@
         "legacyFilesMustBeRetiredOnlyAfterSuccessfulMigration": true,
         "configurationMigrationMustPreserveExistingBehaviour": true,
         "onlyOneActiveConfigurationSourcePerTool": true,
-        "configurationFilePathsMustMatchActualRepository": true
+        "configurationFilePathsMustMatchActualRepository": true,
+        "pytestIniMustNotRemainAnActiveConfigurationSource": true,
+        "ruffConfigurationMustNotBeDuplicatedInPyproject": true,
+        "mypyConfigurationMustNotBeDuplicatedInPyproject": true
       }
     },
 
@@ -308,6 +338,7 @@
       "format:check": "prettier --check .",
 
       "validate": "npm run check:syntax && npm run check:typescript && npm run check:data && npm run check:yaml && npm run check:html && npm run check:lockfiles && npm run check:python && npm run check:security:repo && npm run lint && npm run format:check && npm test",
+
       "validate:repository": "node tools/validate-repository.js",
       "validate:strict": "node tools/validate-repository.js --strict",
       "validate:lockfiles": "node tools/validate-lockfiles.js",
@@ -370,7 +401,7 @@
       "strict": "npm run validate:strict",
       "dependencies": "npm audit",
       "pythonDependencies": "python -m pip check",
-      "pythonSecurity": "python -m pip audit",
+      "pythonSecurity": "pip-audit",
       "npmSecurity": "npm run security:audit",
       "releaseValidation": "make release-validate",
       "stagedFiles": "npm run lint:staged"
@@ -462,7 +493,9 @@
         "validation",
         "auth",
         "authorization"
-      ]
+      ],
+      "testDiscoveryMustMatchPyproject": true,
+      "legacyPytestIniMustNotOverrideConfiguration": true
     },
 
     "policy": {
@@ -484,11 +517,13 @@
     "intendedDriverPackage": "pg",
     "intendedArchitecture": "postgresql",
     "configuredApplicationDatabase": "must-be-verified",
+
     "observedPackageDependencies": {
       "status": "not-verified",
       "mongoose": "not-verified",
       "pg": "not-verified"
     },
+
     "mongooseIntegration": "not-approved-for-intended-architecture",
     "postgresDriverDeclared": "must-be-verified",
     "configurationSource": ".env.example",
@@ -606,10 +641,12 @@
 
   "publicDocuments": {
     "directory": "assets/documents",
+
     "manifestFiles": [
       "assets/documents/admission-guide.manifest.json",
       "assets/documents/fee-guide.manifest.json"
     ],
+
     "publicationRequiresContentReview": true,
     "publicationRequiresSourceVerification": true,
     "publicationRequiresPathVerification": true,
@@ -677,13 +714,21 @@
     },
 
     "python": {
+      "projectConfiguration": "pyproject.toml",
       "productionManifest": "requirements.txt",
       "developmentManifest": "requirements-dev.txt",
-      "projectConfiguration": "pyproject.toml",
+      "productionLockfile": "requirements.lock",
+      "developmentLockfile": "requirements-dev.lock",
+      "lintConfiguration": "ruff.toml",
+      "typeConfiguration": "mypy.ini",
+      "testConfiguration": "pyproject.toml",
       "lockfileRequiredForReproducibleCI": true,
       "virtualEnvironmentRequired": true,
       "dependencyAuditingRequired": true,
-      "unreviewedAutomaticUpgradesForbidden": true
+      "unreviewedAutomaticUpgradesForbidden": true,
+      "productionAndDevelopmentDependenciesMustBeSeparated": true,
+      "lockfilesMustBeGeneratedByDocumentedTooling": true,
+      "lockfileUpdatesRequireReview": true
     },
 
     "policy": {

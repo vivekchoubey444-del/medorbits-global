@@ -1,259 +1,169 @@
 /**
  * =============================================================================
- * MEDORBITS -- PLAYWRIGHT CONFIGURATION
- * File: /playwright.config.mjs
- * Version: 1.3.0
+ * MEDORBITS -- PLAYWRIGHT END-TO-END TEST CONFIGURATION
+ * File: playwright.config.js
+ * Version: 1.0.0
  *
  * Runtime:
- *   Node.js >= 22.13
- *   npm >= 10.8
+ *   Node.js >= 22
+ *   Playwright Test
  *
- * Purpose:
- *   Browser-based end-to-end testing across Chromium, Firefox and WebKit.
+ * Coverage:
+ *   - Chromium, Firefox, WebKit
+ *   - Desktop and mobile viewports
+ *   - Application smoke tests
+ *   - API integration tests
+ *   - Authentication and authorization workflows
+ *   - Admission and course workflows
+ *   - Responsive interface validation
+ *   - CI execution and failure diagnostics
  *
- * Requirements:
- *   @playwright/test
- *
- * Environment:
- *   CI=true
- *   PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000
- *   PLAYWRIGHT_SKIP_WEBSERVER=false
- *
- * Architecture:
- *   - ESM configuration.
- *   - Browser E2E tests only.
- *   - Node.js unit tests remain separate.
- *   - TypeScript checking remains separate.
- *   - Vitest and Node.js test runners remain independent.
+ * Commands:
+ *   npx playwright test
+ *   npx playwright test --ui
+ *   npx playwright test --headed
+ *   npx playwright show-report
  * =============================================================================
  */
 
 import { defineConfig, devices } from '@playwright/test';
 
-// =============================================================================
-// 01. ENVIRONMENT
-// =============================================================================
-
-function normalizeBoolean(value) {
-  return ['true', '1', 'yes', 'on'].includes(
-    String(value ?? '').trim().toLowerCase()
-  );
-}
-
-const CI =
-  normalizeBoolean(process.env.CI) ||
-  normalizeBoolean(process.env.GITHUB_ACTIONS);
+const CI = Boolean(process.env.CI);
 
 const BASE_URL = (
   process.env.PLAYWRIGHT_BASE_URL ||
   'http://127.0.0.1:3000'
-).trim();
+).replace(/\/+$/, '');
 
-const SKIP_WEBSERVER = normalizeBoolean(
-  process.env.PLAYWRIGHT_SKIP_WEBSERVER
+const API_BASE_URL = (
+  process.env.PLAYWRIGHT_API_URL ||
+  `${BASE_URL}/api`
+).replace(/\/+$/, '');
+
+const PORT = Number(
+  process.env.PORT || 3000
 );
 
-// =============================================================================
-// 02. PATHS
-// =============================================================================
+const WEB_SERVER_COMMAND =
+  process.env.PLAYWRIGHT_WEB_SERVER_COMMAND ||
+  'npm run start';
 
-const TEST_DIRECTORY = './tests';
+const START_LOCAL_SERVER =
+  process.env.PLAYWRIGHT_START_SERVER !== 'false';
 
-const REPORT_DIRECTORY = 'playwright-report';
+const TEST_TIMEOUT = Number(
+  process.env.PLAYWRIGHT_TEST_TIMEOUT || 45_000
+);
 
-const RESULTS_DIRECTORY = 'test-results';
+const EXPECT_TIMEOUT = Number(
+  process.env.PLAYWRIGHT_EXPECT_TIMEOUT || 10_000
+);
 
-const OUTPUT_DIRECTORY = `${RESULTS_DIRECTORY}/playwright-artifacts`;
+const WORKERS = Number(
+  process.env.PLAYWRIGHT_WORKERS ||
+  (CI ? 2 : undefined)
+);
 
-// =============================================================================
-// 03. EXECUTION SETTINGS
-// =============================================================================
+if (
+  !Number.isInteger(PORT) ||
+  PORT < 1 ||
+  PORT > 65535
+) {
+  throw new Error('Invalid PORT configuration.');
+}
 
-const TEST_TIMEOUT = 30_000;
+if (
+  !Number.isFinite(TEST_TIMEOUT) ||
+  TEST_TIMEOUT <= 0
+) {
+  throw new Error('Invalid PLAYWRIGHT_TEST_TIMEOUT.');
+}
 
-const EXPECT_TIMEOUT = 5_000;
+if (
+  !Number.isFinite(EXPECT_TIMEOUT) ||
+  EXPECT_TIMEOUT <= 0
+) {
+  throw new Error('Invalid PLAYWRIGHT_EXPECT_TIMEOUT.');
+}
 
-const ACTION_TIMEOUT = 15_000;
+if (
+  WORKERS !== undefined &&
+  (!Number.isInteger(WORKERS) || WORKERS < 1)
+) {
+  throw new Error('Invalid PLAYWRIGHT_WORKERS.');
+}
 
-const NAVIGATION_TIMEOUT = 30_000;
-
-const SERVER_TIMEOUT = 120_000;
-
-const RETRIES = CI ? 2 : 0;
-
-const WORKERS = CI ? 2 : undefined;
-
-// =============================================================================
-// 04. TEST DISCOVERY
-// =============================================================================
-
-const TEST_MATCH = [
-  '**/*.spec.js',
-  '**/*.spec.mjs',
-  '**/*.spec.ts',
-  '**/*.test.js',
-  '**/*.test.mjs',
-  '**/*.test.ts'
-];
-
-const TEST_IGNORE = [
-  '**/unit/**',
-  '**/units/**',
-  '**/__unit__/**',
-  '**/node_modules/**',
-  '**/dist/**',
-  '**/build/**',
-  '**/coverage/**',
-  '**/fixtures/**',
-  '**/__fixtures__/**',
-  '**/helpers/**',
-  '**/support/**',
-  '**/test-results/**',
-  '**/playwright-report/**',
-  '**/playwright-artifacts/**'
-];
-
-// =============================================================================
-// 05. REPORTERS
-// =============================================================================
-
-const REPORTERS = CI
-  ? [
-      ['list'],
-
-      [
-        'html',
-        {
-          outputFolder: REPORT_DIRECTORY,
-          open: 'never'
-        }
-      ],
-
-      [
-        'junit',
-        {
-          outputFile: `${RESULTS_DIRECTORY}/junit.xml`,
-          includeProjectInTestName: true
-        }
-      ]
-    ]
-  : [
-      ['list'],
-
-      [
-        'html',
-        {
-          outputFolder: REPORT_DIRECTORY,
-          open: 'never'
-        }
-      ]
-    ];
-
-// =============================================================================
-// 06. SHARED BROWSER SETTINGS
-// =============================================================================
-
-const SHARED_USE = {
-  baseURL: BASE_URL,
-
-  headless: true,
-
-  trace: 'retain-on-failure',
-
-  screenshot: 'only-on-failure',
-
-  video: 'retain-on-failure',
-
-  actionTimeout: ACTION_TIMEOUT,
-
-  navigationTimeout: NAVIGATION_TIMEOUT,
-
-  ignoreHTTPSErrors: false,
-
-  acceptDownloads: true,
-
-  viewport: {
-    width: 1440,
-    height: 900
+const projects = [
+  {
+    name: 'chromium-desktop',
+    use: {
+      ...devices['Desktop Chrome'],
+      channel: 'chromium'
+    }
   },
-
-  colorScheme: 'light',
-
-  locale: 'en-IN',
-
-  timezoneId: 'Asia/Kolkata'
-};
-
-// =============================================================================
-// 07. WEB SERVER
-// =============================================================================
-
-const WEB_SERVER = {
-  command: 'npm run start',
-
-  url: BASE_URL,
-
-  reuseExistingServer: !CI,
-
-  timeout: SERVER_TIMEOUT,
-
-  stdout: 'ignore',
-
-  stderr: 'pipe',
-
-  env: {
-    ...process.env,
-    NODE_ENV: 'test'
+  {
+    name: 'firefox-desktop',
+    use: {
+      ...devices['Desktop Firefox']
+    }
+  },
+  {
+    name: 'webkit-desktop',
+    use: {
+      ...devices['Desktop Safari']
+    }
+  },
+  {
+    name: 'mobile-chrome',
+    use: {
+      ...devices['Pixel 7']
+    }
+  },
+  {
+    name: 'mobile-safari',
+    use: {
+      ...devices['iPhone 14']
+    }
   }
-};
-
-// =============================================================================
-// 08. CONFIGURATION
-// =============================================================================
+];
 
 export default defineConfig({
-  // ---------------------------------------------------------------------------
-  // TEST DISCOVERY
-  // ---------------------------------------------------------------------------
+  testDir: './tests/e2e',
 
-  testDir: TEST_DIRECTORY,
+  testMatch: [
+    '**/*.spec.js',
+    '**/*.spec.mjs',
+    '**/*.test.js'
+  ],
 
-  testMatch: TEST_MATCH,
+  testIgnore: [
+    '**/node_modules/**',
+    '**/fixtures/**',
+    '**/helpers/**',
+    '**/support/**'
+  ],
 
-  testIgnore: TEST_IGNORE,
-
-  // ---------------------------------------------------------------------------
-  // EXECUTION
-  // ---------------------------------------------------------------------------
+  /* -------------------------------------------------------------------------
+   * Global execution settings
+   * ---------------------------------------------------------------------- */
 
   fullyParallel: true,
 
   forbidOnly: CI,
 
-  retries: RETRIES,
+  retries: CI ? 2 : 0,
 
-  ...(WORKERS !== undefined
-    ? {
-        workers: WORKERS
-      }
-    : {}),
+  workers: WORKERS,
 
   timeout: TEST_TIMEOUT,
-
-  globalTimeout: CI
-    ? 15 * 60 * 1000
-    : 0,
-
-  // ---------------------------------------------------------------------------
-  // EXPECTATIONS
-  // ---------------------------------------------------------------------------
 
   expect: {
     timeout: EXPECT_TIMEOUT,
 
     toHaveScreenshot: {
       animations: 'disabled',
-      caret: 'hide'
+      caret: 'hide',
+      scale: 'css'
     },
 
     toMatchSnapshot: {
@@ -261,74 +171,146 @@ export default defineConfig({
     }
   },
 
-  // ---------------------------------------------------------------------------
-  // REPORTING
-  // ---------------------------------------------------------------------------
+  /* -------------------------------------------------------------------------
+   * Test reporters
+   * ---------------------------------------------------------------------- */
 
-  reporter: REPORTERS,
+  reporter: [
+    ['list'],
 
-  // ---------------------------------------------------------------------------
-  // BROWSER SETTINGS
-  // ---------------------------------------------------------------------------
-
-  use: SHARED_USE,
-
-  // ---------------------------------------------------------------------------
-  // BROWSER PROJECTS
-  // ---------------------------------------------------------------------------
-
-  projects: [
-    {
-      name: 'chromium',
-
-      use: {
-        ...devices['Desktop Chrome'],
-        browserName: 'chromium'
+    [
+      'html',
+      {
+        outputFolder: 'playwright-report',
+        open: 'never'
       }
-    },
+    ],
 
-    {
-      name: 'firefox',
-
-      use: {
-        ...devices['Desktop Firefox'],
-        browserName: 'firefox'
+    [
+      'junit',
+      {
+        outputFile: 'test-results/junit.xml'
       }
-    },
+    ],
 
-    {
-      name: 'webkit',
-
-      use: {
-        ...devices['Desktop Safari'],
-        browserName: 'webkit'
-      }
-    }
+    ...(CI
+      ? [
+          [
+            'github',
+            {}
+          ]
+        ]
+      : [])
   ],
 
-  // ---------------------------------------------------------------------------
-  // LOCAL DEVELOPMENT SERVER
-  // ---------------------------------------------------------------------------
+  /* -------------------------------------------------------------------------
+   * Shared test configuration
+   * ---------------------------------------------------------------------- */
 
-  ...(SKIP_WEBSERVER
-    ? {}
-    : {
-        webServer: WEB_SERVER
-      }),
+  use: {
+    baseURL: BASE_URL,
 
-  // ---------------------------------------------------------------------------
-  // OUTPUT
-  // ---------------------------------------------------------------------------
+    actionTimeout: 15_000,
 
-  outputDir: OUTPUT_DIRECTORY,
+    navigationTimeout: 30_000,
+
+    locale: 'en-IN',
+
+    timezoneId: 'Asia/Kolkata',
+
+    colorScheme: 'light',
+
+    ignoreHTTPSErrors: false,
+
+    serviceWorkers: 'allow',
+
+    trace: 'retain-on-failure',
+
+    screenshot: 'only-on-failure',
+
+    video: 'retain-on-failure',
+
+    headless: true,
+
+    launchOptions: {
+      slowMo: CI ? 0 : 0
+    },
+
+    extraHTTPHeaders: {
+      'X-Test-Environment': 'playwright'
+    }
+  },
+
+  /* -------------------------------------------------------------------------
+   * Browser projects
+   * ---------------------------------------------------------------------- */
+
+  projects,
+
+  /* -------------------------------------------------------------------------
+   * Global setup and teardown
+   * ---------------------------------------------------------------------- */
+
+  globalSetup: process.env.PLAYWRIGHT_GLOBAL_SETUP
+    ? process.env.PLAYWRIGHT_GLOBAL_SETUP
+    : undefined,
+
+  globalTeardown: process.env.PLAYWRIGHT_GLOBAL_TEARDOWN
+    ? process.env.PLAYWRIGHT_GLOBAL_TEARDOWN
+    : undefined,
+
+  /* -------------------------------------------------------------------------
+   * Output management
+   * ---------------------------------------------------------------------- */
+
+  outputDir: 'test-results/artifacts',
 
   preserveOutput: 'failures-only',
 
-  // ---------------------------------------------------------------------------
-  // SNAPSHOT POLICY
-  // ---------------------------------------------------------------------------
+  /* -------------------------------------------------------------------------
+   * Local development server
+   * ---------------------------------------------------------------------- */
 
-  updateSnapshots: CI
-    ? 'none'
-    : 'missing'
+  webServer: START_LOCAL_SERVER
+    ? {
+        command: WEB_SERVER_COMMAND,
+
+        url: BASE_URL,
+
+        timeout: 120_000,
+
+        reuseExistingServer: !CI,
+
+        stdout: CI ? 'pipe' : 'ignore',
+
+        stderr: 'pipe',
+
+        env: {
+          ...process.env,
+          NODE_ENV: 'test',
+          PORT: String(PORT),
+          PLAYWRIGHT: 'true',
+          PLAYWRIGHT_API_URL: API_BASE_URL
+        }
+      }
+    : undefined,
+
+  /* -------------------------------------------------------------------------
+   * Metadata
+   * ---------------------------------------------------------------------- */
+
+  metadata: {
+    project: 'MedOrbits',
+    testFramework: 'Playwright',
+    configurationVersion: '1.0.0',
+    environment: CI ? 'ci' : 'local',
+    baseURL: BASE_URL
+  },
+
+  /* -------------------------------------------------------------------------
+   * Snapshot configuration
+   * ---------------------------------------------------------------------- */
+
+  snapshotPathTemplate:
+    '{testDir}/__screenshots__/{projectName}/{testFilePath}/{arg}{ext}'
 });

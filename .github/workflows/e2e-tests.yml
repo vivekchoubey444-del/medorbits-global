@@ -1,0 +1,640 @@
+# =============================================================================
+# MEDORBITS -- END-TO-END TEST AUTOMATION
+# File: .github/workflows/e2e-tests.yml
+# Version: 2.0.0
+#
+# PURPOSE
+#   - Automate browser-based application testing.
+#   - Validate critical user journeys.
+#   - Test desktop and mobile responsive layouts.
+#   - Test Chromium, Firefox and WebKit.
+#   - Validate navigation, forms and application interactions.
+#   - Perform API availability checks.
+#   - Capture screenshots and video recordings.
+#   - Generate Playwright HTML, JSON and JUnit reports.
+#   - Preserve test evidence as GitHub Actions artifacts.
+#
+# RUNTIME
+#   - Node.js >=22
+#   - npm >=10.8
+#   - Playwright
+#
+# OPTIONAL SECRETS
+#   - E2E_BASE_URL
+#   - E2E_TEST_USERNAME
+#   - E2E_TEST_PASSWORD
+#
+# OPTIONAL VARIABLES
+#   - E2E_START_COMMAND
+#   - E2E_HEALTH_URL
+#   - E2E_TEST_DIRECTORY
+#
+# =============================================================================
+
+name: MedOrbits | End-to-End Tests
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - develop
+
+  pull_request:
+    branches:
+      - main
+      - master
+      - develop
+
+  schedule:
+    - cron: "15 2 * * 1-5"
+
+  workflow_dispatch:
+    inputs:
+      browser:
+        description: "Browser test selection"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - chromium
+          - firefox
+          - webkit
+
+      test_directory:
+        description: "Playwright test directory"
+        required: true
+        default: "tests/e2e"
+        type: string
+
+      test_grep:
+        description: "Optional Playwright test filter"
+        required: false
+        default: ""
+        type: string
+
+      workers:
+        description: "Number of parallel test workers"
+        required: true
+        default: "2"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: medorbits-e2e-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "22"
+  CI: "true"
+  NODE_ENV: test
+  PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report
+
+jobs:
+
+  # ---------------------------------------------------------------------------
+  # JOB 1 -- INITIALIZE E2E TESTING
+  # ---------------------------------------------------------------------------
+
+  initialize:
+    name: Initialize E2E Environment
+    runs-on: ubuntu-latest
+
+    outputs:
+      browser: ${{ steps.config.outputs.browser }}
+      test_directory: ${{ steps.config.outputs.test_directory }}
+      test_grep: ${{ steps.config.outputs.test_grep }}
+      workers: ${{ steps.config.outputs.workers }}
+      has_tests: ${{ steps.config.outputs.has_tests }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure E2E execution
+        id: config
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_BROWSER: ${{ inputs.browser }}
+          INPUT_DIRECTORY: ${{ inputs.test_directory }}
+          INPUT_GREP: ${{ inputs.test_grep }}
+          INPUT_WORKERS: ${{ inputs.workers }}
+          VARIABLE_DIRECTORY: ${{ vars.E2E_TEST_DIRECTORY }}
+        run: |
+          set -euo pipefail
+
+          BROWSER="${INPUT_BROWSER:-all}"
+          DIRECTORY="${INPUT_DIRECTORY:-${VARIABLE_DIRECTORY:-tests/e2e}}"
+          GREP="${INPUT_GREP:-}"
+          WORKERS="${INPUT_WORKERS:-2}"
+
+          if [[ "$EVENT_NAME" != "workflow_dispatch" ]]; then
+            BROWSER="all"
+          fi
+
+          if [[ ! "$BROWSER" =~ ^(all|chromium|firefox|webkit)$ ]]; then
+            echo "::error::Invalid browser selection."
+            exit 1
+          fi
+
+          if [[ ! "$WORKERS" =~ ^[1-9][0-9]*$ ]] || (( WORKERS > 8 )); then
+            echo "::error::Workers must be between 1 and 8."
+            exit 1
+          fi
+
+          if [[ "$DIRECTORY" == /* || "$DIRECTORY" == *".."* ]]; then
+            echo "::error::Invalid test directory."
+            exit 1
+          fi
+
+          if [[ -d "$DIRECTORY" ]] && find "$DIRECTORY" -type f \
+            \( -name "*.spec.js" -o -name "*.spec.ts" -o -name "*.test.js" -o -name "*.test.ts" \) \
+            -print -quit | grep -q .; then
+            HAS_TESTS="true"
+          else
+            HAS_TESTS="false"
+          fi
+
+          {
+            echo "browser=$BROWSER"
+            echo "test_directory=$DIRECTORY"
+            echo "test_grep=$GREP"
+            echo "workers=$WORKERS"
+            echo "has_tests=$HAS_TESTS"
+          } >> "$GITHUB_OUTPUT"
+
+          {
+            echo "# MedOrbits E2E Test Configuration"
+            echo ""
+            echo "- Browser: $BROWSER"
+            echo "- Test directory: $DIRECTORY"
+            echo "- Workers: $WORKERS"
+            echo "- Tests discovered: $HAS_TESTS"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ---------------------------------------------------------------------------
+  # JOB 2 -- PLAYWRIGHT TEST MATRIX
+  # ---------------------------------------------------------------------------
+
+  e2e-tests:
+    name: E2E -- ${{ matrix.project }}
+    runs-on: ubuntu-latest
+
+    needs: initialize
+
+    if: needs.initialize.outputs.has_tests == 'true'
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: chromium
+            browser: chromium
+
+          - project: firefox
+            browser: firefox
+
+          - project: webkit
+            browser: webkit
+
+    steps:
+
+      - name: Skip unselected browser
+        if: needs.initialize.outputs.browser != 'all' && needs.initialize.outputs.browser != matrix.browser
+        run: echo "Skipping ${{ matrix.browser }}."
+
+      - name: Checkout repository
+        if: needs.initialize.outputs.browser == 'all' || needs.initialize.outputs.browser == matrix.browser
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        if: needs.initialize.outputs.browser == 'all' || needs.initialize.outputs.browser == matrix.browser
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        if: needs.initialize.outputs.browser == 'all' || needs.initialize.outputs.browser == matrix.browser
+        run: |
+          set -euo pipefail
+
+          if [[ -f package-lock.json ]]; then
+            npm ci --no-audit --no-fund
+          elif [[ -f package.json ]]; then
+            npm install --no-audit --no-fund
+          else
+            echo "::error::package.json not found."
+            exit 1
+          fi
+
+      - name: Install Playwright
+        if: needs.initialize.outputs.browser == 'all' || needs.initialize.outputs.browser == matrix.browser
+        run: |
+          set -euo pipefail
+
+          if [[ ! -x node_modules/.bin/playwright ]]; then
+            npm install --no-save --no-audit --no-fund @playwright/test
+          fi
+
+          npx playwright --version
+
+      - name: Install browser binaries
+        if: needs.initialize.outputs.browser == 'all' || needs.initialize.outputs.browser == matrix.browser
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: |
+          set -euo pipefail
+
+          npx playwright install --with-deps "$BROWSER"
+
+      # -----------------------------------------------------------------------
+      # APPLICATION STARTUP
+      # -----------------------------------------------------------------------
+
+      - name: Start MedOrbits application
+        if: needs.initialize.outputs.browser == 'all' || needs.initialize.outputs.browser == matrix.browser
+        env:
+          START_COMMAND: ${{ vars.E2E_START_COMMAND }}
+          BASE_URL_SECRET: ${{ secrets.E2E_BASE_URL }}
+        run: |
+          set -euo pipefail
+
+          if [[ -n "$BASE_URL_SECRET" ]]; then
+            echo "Using externally hosted test environment."
+            exit 0
+          fi
+
+          if [[ -n "$START_COMMAND" ]]; then
+            echo "Starting application using configured command."
+
+            nohup bash -c "$START_COMMAND" \
+              > /tmp/medorbits-e2e-server.log 2>&1 &
+
+            echo $! > /tmp/medorbits-e2e-server.pid
+
+          elif node -e "process.exit(require('./package.json').scripts?.['start'] ? 0 : 1)" 2>/dev/null; then
+            nohup npm start > /tmp/medorbits-e2e-server.log 2>&1 &
+            echo $! > /tmp/medorbits-e2e-server.pid
+
+          elif node -e "process.exit(require('./package.json').scripts?.['dev'] ? 0 : 1)" 2>/dev/null; then
+            nohup npm run dev > /tmp/medorbits-e2e-server.log 2>&1 &
+            echo $! > /tmp/medorbits-e2e-server.pid
+
+          else
+            echo "::error::No application start command configured."
+            exit 1
+          fi
+
+      - name: Wait for application readiness
+        if: needs.initialize.outputs.browser == 'all' || needs.initialize.outputs.browser == matrix.browser
+        env:
+          BASE_URL_SECRET: ${{ secrets.E2E_BASE_URL }}
+          HEALTH_URL: ${{ vars.E2E_HEALTH_URL }}
+        run: |
+          set -euo pipefail
+
+          if [[ -n "$BASE_URL_SECRET" ]]; then
+            BASE_URL="$BASE_URL_SECRET"
+          else
+            BASE_URL="http://127.0.0.1:3000"
+          fi
+
+          HEALTH_URL="${HEALTH_URL:-$BASE_URL}"
+
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent --show-error \
+              --max-time 5 \
+              "$HEALTH_URL" >/dev/null 2>&1; then
+              echo "Application is ready."
+              exit 0
+            fi
+
+            sleep 5
+          done
+
+          echo "::error::Application readiness check timed out."
+
+          if [[ -f /tmp/medorbits-e2e-server.log ]]; then
+            cat /tmp/medorbits-e2e-server.log
+          fi
+
+          exit 1
+
+      # -----------------------------------------------------------------------
+      # EXECUTE BROWSER TESTS
+      # -----------------------------------------------------------------------
+
+      - name: Execute Playwright tests
+        if: needs.initialize.outputs.browser == 'all' || needs.initialize.outputs.browser == matrix.browser
+        env:
+          BASE_URL: ${{ secrets.E2E_BASE_URL }}
+          TEST_DIRECTORY: ${{ needs.initialize.outputs.test_directory }}
+          TEST_GREP: ${{ needs.initialize.outputs.test_grep }}
+          WORKERS: ${{ needs.initialize.outputs.workers }}
+          TEST_USERNAME: ${{ secrets.E2E_TEST_USERNAME }}
+          TEST_PASSWORD: ${{ secrets.E2E_TEST_PASSWORD }}
+          BROWSER: ${{ matrix.browser }}
+        run: |
+          set -euo pipefail
+
+          if [[ ! -d "$TEST_DIRECTORY" ]]; then
+            echo "::error::Test directory does not exist: $TEST_DIRECTORY"
+            exit 1
+          fi
+
+          ARGS=(
+            "$TEST_DIRECTORY"
+            "--project=$BROWSER"
+            "--workers=$WORKERS"
+            "--reporter=list,html,json,junit"
+            "--output=test-results/$BROWSER"
+          )
+
+          if [[ -n "$TEST_GREP" ]]; then
+            ARGS+=("--grep=$TEST_GREP")
+          fi
+
+          export PLAYWRIGHT_JSON_OUTPUT_NAME="test-results/$BROWSER/results.json"
+          export PLAYWRIGHT_JUNIT_OUTPUT_NAME="test-results/$BROWSER/junit.xml"
+
+          npx playwright test "${ARGS[@]}"
+
+      # -----------------------------------------------------------------------
+      # FAILURE EVIDENCE
+      # -----------------------------------------------------------------------
+
+      - name: Upload screenshots, videos and traces
+        if: always() && (needs.initialize.outputs.browser == 'all' || needs.initialize.outputs.browser == matrix.browser)
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-e2e-${{ matrix.browser }}-evidence
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Upload server logs
+        if: always() && (needs.initialize.outputs.browser == 'all' || needs.initialize.outputs.browser == matrix.browser)
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-e2e-${{ matrix.browser }}-server-logs
+          path: /tmp/medorbits-e2e-server.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # ---------------------------------------------------------------------------
+  # JOB 3 -- MOBILE RESPONSIVENESS TESTS
+  # ---------------------------------------------------------------------------
+
+  mobile-tests:
+    name: E2E -- Mobile Responsiveness
+    runs-on: ubuntu-latest
+
+    needs:
+      - initialize
+      - e2e-tests
+
+    if: needs.initialize.outputs.has_tests == 'true' && (needs.initialize.outputs.browser == 'all' || needs.initialize.outputs.browser == 'chromium')
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: |
+          set -euo pipefail
+
+          if [[ -f package-lock.json ]]; then
+            npm ci --no-audit --no-fund
+          else
+            npm install --no-audit --no-fund
+          fi
+
+      - name: Install Playwright Chromium
+        run: |
+          npx playwright install --with-deps chromium
+
+      - name: Run mobile browser tests
+        env:
+          BASE_URL: ${{ secrets.E2E_BASE_URL }}
+          TEST_DIRECTORY: ${{ needs.initialize.outputs.test_directory }}
+          TEST_USERNAME: ${{ secrets.E2E_TEST_USERNAME }}
+          TEST_PASSWORD: ${{ secrets.E2E_TEST_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          if [[ ! -d "$TEST_DIRECTORY" ]]; then
+            echo "::error::Test directory not found."
+            exit 1
+          fi
+
+          if [[ -f playwright.config.ts || -f playwright.config.js || -f playwright.config.mjs ]]; then
+            npx playwright test "$TEST_DIRECTORY" \
+              --project="Mobile Chrome" \
+              --reporter=list,html
+          else
+            echo "No Playwright mobile project configured."
+            echo "Mobile tests require a Mobile Chrome project in playwright.config."
+          fi
+
+      - name: Upload mobile test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-e2e-mobile-evidence
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # ---------------------------------------------------------------------------
+  # JOB 4 -- API HEALTH VALIDATION
+  # ---------------------------------------------------------------------------
+
+  api-health:
+    name: E2E -- API Health Checks
+    runs-on: ubuntu-latest
+
+    needs: initialize
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check application API availability
+        env:
+          BASE_URL_SECRET: ${{ secrets.E2E_BASE_URL }}
+          HEALTH_URL: ${{ vars.E2E_HEALTH_URL }}
+        run: |
+          set -euo pipefail
+
+          if [[ -n "$BASE_URL_SECRET" ]]; then
+            BASE_URL="$BASE_URL_SECRET"
+          else
+            BASE_URL="http://127.0.0.1:3000"
+          fi
+
+          TARGET="${HEALTH_URL:-$BASE_URL}"
+
+          echo "Checking application health endpoint."
+
+          HTTP_STATUS="$(curl \
+            --silent \
+            --output /tmp/medorbits-health-response.json \
+            --write-out "%{http_code}" \
+            --max-time 20 \
+            "$TARGET" || true)"
+
+          echo "HTTP status: $HTTP_STATUS"
+
+          if [[ ! "$HTTP_STATUS" =~ ^2[0-9][0-9]$ ]]; then
+            echo "::warning::API health endpoint did not return a successful HTTP response."
+          else
+            echo "API health check successful."
+          fi
+
+      - name: Upload API health response
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-e2e-api-health
+          path: /tmp/medorbits-health-response.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # ---------------------------------------------------------------------------
+  # JOB 5 -- FINAL E2E REPORT
+  # ---------------------------------------------------------------------------
+
+  final-report:
+    name: E2E Testing Summary
+    runs-on: ubuntu-latest
+
+    needs:
+      - initialize
+      - e2e-tests
+      - mobile-tests
+      - api-health
+
+    if: always()
+
+    steps:
+
+      - name: Download E2E artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: medorbits-e2e-*
+          path: collected-results
+          merge-multiple: false
+        continue-on-error: true
+
+      - name: Generate E2E summary
+        env:
+          TEST_RESULT: ${{ needs.e2e-tests.result }}
+          MOBILE_RESULT: ${{ needs.mobile-tests.result }}
+          API_RESULT: ${{ needs.api-health.result }}
+          BROWSER: ${{ needs.initialize.outputs.browser }}
+          TEST_DIRECTORY: ${{ needs.initialize.outputs.test_directory }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p final-report
+
+          python - <<'PY'
+          import json
+          import os
+          import pathlib
+
+          results = {
+              "repository": os.environ.get("GITHUB_REPOSITORY"),
+              "commit": os.environ.get("GITHUB_SHA"),
+              "browser": os.environ.get("BROWSER"),
+              "test_directory": os.environ.get("TEST_DIRECTORY"),
+              "browser_tests": os.environ.get("TEST_RESULT"),
+              "mobile_tests": os.environ.get("MOBILE_RESULT"),
+              "api_health": os.environ.get("API_RESULT"),
+          }
+
+          pathlib.Path("final-report/e2e-summary.json").write_text(
+              json.dumps(results, indent=2),
+              encoding="utf-8",
+          )
+
+          lines = [
+              "# MedOrbits E2E Test Summary",
+              "",
+              f"- Repository: {results['repository']}",
+              f"- Commit: {results['commit']}",
+              f"- Browser selection: {results['browser']}",
+              f"- Test directory: {results['test_directory']}",
+              "",
+              "| Test category | Result |",
+              "|---|---|",
+              f"| Browser tests | {results['browser_tests']} |",
+              f"| Mobile tests | {results['mobile_tests']} |",
+              f"| API health | {results['api_health']} |",
+          ]
+
+          pathlib.Path("final-report/e2e-summary.md").write_text(
+              "\n".join(lines) + "\n",
+              encoding="utf-8",
+          )
+
+          print("\n".join(lines))
+          PY
+
+          cat final-report/e2e-summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload final E2E report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-e2e-final-report
+          path: final-report/
+          retention-days: 90
+
+      - name: Evaluate E2E results
+        env:
+          TEST_RESULT: ${{ needs.e2e-tests.result }}
+          MOBILE_RESULT: ${{ needs.mobile-tests.result }}
+          API_RESULT: ${{ needs.api-health.result }}
+          HAS_TESTS: ${{ needs.initialize.outputs.has_tests }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$HAS_TESTS" != "true" ]]; then
+            echo "::error::No Playwright tests were discovered. Add tests before running E2E validation."
+            exit 1
+          fi
+
+          if [[ "$TEST_RESULT" != "success" ]]; then
+            echo "::error::Browser E2E tests failed."
+            exit 1
+          fi
+
+          if [[ "$MOBILE_RESULT" != "success" && "$MOBILE_RESULT" != "skipped" ]]; then
+            echo "::error::Mobile E2E tests failed."
+            exit 1
+          fi
+
+          if [[ "$API_RESULT" != "success" ]]; then
+            echo "::error::API health job failed."
+            exit 1
+          fi
+
+          echo "MedOrbits E2E pipeline completed."

@@ -1,0 +1,618 @@
+# =============================================================================
+# MEDORBITS GLOBAL | API TESTING & VALIDATION ENGINE
+# File: .github/workflows/api-tests.yml
+# Version: 3.0.0
+#
+# Policy: MO-API-TEST-001
+#
+# PURPOSE
+#   - Automated REST API testing.
+#   - Endpoint availability monitoring.
+#   - HTTP response validation.
+#   - Authentication and authorization testing.
+#   - Request and response schema validation.
+#   - API integration testing.
+#   - Database connectivity checks.
+#   - API error-handling verification.
+#   - Performance and response-time monitoring.
+#   - Generate downloadable test reports.
+#
+# EXECUTION
+#   - Push
+#   - Pull Request
+#   - Manual Dispatch
+#   - Scheduled Execution
+#
+# RUNTIME
+#   Node.js >=22
+#   npm >=10.8
+#
+# MODE
+#   Flexible / Non-blocking by default
+# =============================================================================
+
+name: MedOrbits API Tests
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+    paths:
+      - "api/**"
+      - "app/api/**"
+      - "src/api/**"
+      - "server.js"
+      - "routes/**"
+      - "controllers/**"
+      - "services/**"
+      - "tests/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/api-tests.yml"
+
+  pull_request:
+    branches:
+      - main
+      - develop
+
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: "API base URL"
+        required: false
+        default: "http://127.0.0.1:3000"
+        type: string
+
+      test_mode:
+        description: "Select API testing mode"
+        required: true
+        default: "full"
+        type: choice
+        options:
+          - full
+          - health
+          - integration
+          - security
+          - performance
+
+      strict_mode:
+        description: "Enable strict failure handling"
+        required: false
+        default: false
+        type: boolean
+
+  schedule:
+    - cron: "15 2 * * 1-5"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: medorbits-api-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "22"
+  REPORT_DIRECTORY: "api-test-reports"
+  DEFAULT_API_URL: "http://127.0.0.1:3000"
+
+jobs:
+
+  # ===========================================================================
+  # JOB 1: INITIALIZATION
+  # ===========================================================================
+
+  initialize:
+    name: Initialize API Testing
+    runs-on: ubuntu-latest
+
+    outputs:
+      target_url: ${{ steps.config.outputs.target_url }}
+      test_mode: ${{ steps.config.outputs.test_mode }}
+      strict_mode: ${{ steps.config.outputs.strict_mode }}
+
+    steps:
+      - name: Resolve testing configuration
+        id: config
+        shell: bash
+        env:
+          INPUT_URL: ${{ inputs.target_url }}
+          INPUT_MODE: ${{ inputs.test_mode }}
+          INPUT_STRICT: ${{ inputs.strict_mode }}
+        run: |
+          URL="${INPUT_URL:-$DEFAULT_API_URL}"
+          MODE="${INPUT_MODE:-full}"
+
+          case "$URL" in
+            http://*|https://*) ;;
+            *)
+              echo "Invalid API URL scheme."
+              exit 1
+              ;;
+          esac
+
+          echo "target_url=$URL" >> "$GITHUB_OUTPUT"
+          echo "test_mode=$MODE" >> "$GITHUB_OUTPUT"
+          echo "strict_mode=${INPUT_STRICT:-false}" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "# MedOrbits API Testing"
+            echo ""
+            echo "- Target: $URL"
+            echo "- Mode: $MODE"
+            echo "- Strict mode: ${INPUT_STRICT:-false}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ===========================================================================
+  # JOB 2: REPOSITORY AND API STRUCTURE ANALYSIS
+  # ===========================================================================
+
+  api-analysis:
+    name: API Structure Analysis
+    runs-on: ubuntu-latest
+    needs: initialize
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Generate API inventory
+        shell: bash
+        run: |
+          mkdir -p "$REPORT_DIRECTORY"
+
+          find . -type f \
+            \( -path "*/api/*" \
+            -o -path "*/routes/*" \
+            -o -path "*/controllers/*" \) \
+            -not -path "*/node_modules/*" \
+            -not -path "*/.git/*" \
+            | sort \
+            > "$REPORT_DIRECTORY/api-inventory.txt"
+
+          echo "## API Structure" >> "$GITHUB_STEP_SUMMARY"
+          echo "Discovered API-related source files:" >> "$GITHUB_STEP_SUMMARY"
+
+          COUNT=$(wc -l < "$REPORT_DIRECTORY/api-inventory.txt")
+          echo "- API-related files: $COUNT" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Analyze package scripts
+        continue-on-error: true
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+
+          if (!fs.existsSync("package.json")) {
+            process.exit(0);
+          }
+
+          const pkg = JSON.parse(
+            fs.readFileSync("package.json", "utf8")
+          );
+
+          fs.writeFileSync(
+            "api-test-reports/package-scripts.json",
+            JSON.stringify(pkg.scripts || {}, null, 2)
+          );
+          NODE
+
+      - name: Upload API inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-api-inventory
+          path: ${{ env.REPORT_DIRECTORY }}/
+          retention-days: 30
+
+  # ===========================================================================
+  # JOB 3: DEPENDENCY INSTALLATION
+  # ===========================================================================
+
+  dependencies:
+    name: API Test Dependencies
+    runs-on: ubuntu-latest
+    needs: initialize
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund
+          else
+            npm install --no-audit --no-fund
+          fi
+
+      - name: Verify runtime
+        run: |
+          node --version
+          npm --version
+
+  # ===========================================================================
+  # JOB 4: API UNIT TESTS
+  # ===========================================================================
+
+  unit-tests:
+    name: API Unit Testing
+    runs-on: ubuntu-latest
+    needs:
+      - initialize
+      - dependencies
+
+    if: |
+      needs.initialize.outputs.test_mode == 'full' ||
+      needs.initialize.outputs.test_mode == 'integration'
+
+    continue-on-error: ${{ needs.initialize.outputs.strict_mode != 'true' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund
+          else
+            npm install --no-audit --no-fund
+          fi
+
+      - name: Execute unit tests
+        id: tests
+        continue-on-error: true
+        shell: bash
+        run: |
+          mkdir -p "$REPORT_DIRECTORY"
+
+          if npm run | grep -qE '(^|[[:space:]])test([[:space:]]|$)'; then
+            npm test -- --runInBand \
+              > "$REPORT_DIRECTORY/unit-tests.log" 2>&1
+          else
+            echo "No test script found." \
+              > "$REPORT_DIRECTORY/unit-tests.log"
+          fi
+
+      - name: Upload unit test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-api-unit-tests
+          path: ${{ env.REPORT_DIRECTORY }}/
+          retention-days: 30
+
+  # ===========================================================================
+  # JOB 5: API HEALTH CHECK
+  # ===========================================================================
+
+  health-check:
+    name: API Health Assessment
+    runs-on: ubuntu-latest
+    needs: initialize
+
+    if: |
+      needs.initialize.outputs.test_mode == 'health' ||
+      needs.initialize.outputs.test_mode == 'full'
+
+    continue-on-error: ${{ needs.initialize.outputs.strict_mode != 'true' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Start API server
+        id: server
+        continue-on-error: true
+        run: |
+          mkdir -p "$REPORT_DIRECTORY"
+
+          if [ ! -f package.json ]; then
+            echo "No package.json found."
+            exit 0
+          fi
+
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund
+          else
+            npm install --no-audit --no-fund
+          fi
+
+          if node -e "
+            const p = require('./package.json');
+            process.exit(p.scripts?.start ? 0 : 1);
+          "; then
+            npm start > "$REPORT_DIRECTORY/server.log" 2>&1 &
+            echo $! > "$REPORT_DIRECTORY/server.pid"
+          else
+            echo "No start script available."
+            exit 0
+          fi
+
+      - name: Wait for API availability
+        continue-on-error: true
+        env:
+          TARGET_URL: ${{ needs.initialize.outputs.target_url }}
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl -fsS \
+              --max-time 5 \
+              "$TARGET_URL" \
+              -o /dev/null; then
+              echo "API server responded."
+              exit 0
+            fi
+
+            sleep 2
+          done
+
+          echo "API did not respond within the waiting period."
+          exit 1
+
+      - name: Check API health endpoints
+        continue-on-error: true
+        env:
+          TARGET_URL: ${{ needs.initialize.outputs.target_url }}
+        run: |
+          mkdir -p "$REPORT_DIRECTORY"
+
+          for endpoint in \
+            /health \
+            /api/health \
+            /api/status \
+            /health/live \
+            /health/ready
+          do
+            CODE=$(curl -sS \
+              --max-time 10 \
+              -o /dev/null \
+              -w "%{http_code}" \
+              "$TARGET_URL$endpoint" || true)
+
+            echo "$endpoint $CODE" \
+              >> "$REPORT_DIRECTORY/health-results.txt"
+          done
+
+      - name: Upload health report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-api-health-report
+          path: ${{ env.REPORT_DIRECTORY }}/
+          retention-days: 30
+
+  # ===========================================================================
+  # JOB 6: API SECURITY TESTS
+  # ===========================================================================
+
+  security-tests:
+    name: API Security Assessment
+    runs-on: ubuntu-latest
+    needs: initialize
+
+    if: |
+      needs.initialize.outputs.test_mode == 'security' ||
+      needs.initialize.outputs.test_mode == 'full'
+
+    continue-on-error: ${{ needs.initialize.outputs.strict_mode != 'true' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install security tools
+        run: npm install --no-save --no-package-lock @apidevtools/swagger-parser
+
+      - name: Check API specification files
+        shell: bash
+        run: |
+          mkdir -p "$REPORT_DIRECTORY"
+
+          find . -type f \
+            \( -iname "openapi*.json" \
+            -o -iname "openapi*.yaml" \
+            -o -iname "swagger*.json" \
+            -o -iname "swagger*.yaml" \) \
+            -not -path "*/node_modules/*" \
+            > "$REPORT_DIRECTORY/api-specifications.txt"
+
+      - name: Inspect API security configuration
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          import json
+
+          ignored = {
+              "node_modules", ".git", "dist",
+              "build", "coverage", ".next"
+          }
+
+          patterns = {
+              "cors": r"\bcors\b|Access-Control-Allow-Origin",
+              "rate_limiting": r"rateLimit|rate-limit|express-rate-limit",
+              "authentication": r"authenticate|authorization|jwt|passport",
+              "helmet": r"\bhelmet\b",
+              "input_validation": r"zod|joi|yup|express-validator",
+              "csrf": r"csrf|csurf"
+          }
+
+          results = {name: 0 for name in patterns}
+
+          for path in Path(".").rglob("*"):
+              if not path.is_file():
+                  continue
+
+              if any(part in ignored for part in path.parts):
+                  continue
+
+              if path.suffix not in {
+                  ".js", ".mjs", ".cjs", ".ts", ".json"
+              }:
+                  continue
+
+              try:
+                  content = path.read_text(
+                      encoding="utf-8",
+                      errors="ignore"
+                  )
+              except OSError:
+                  continue
+
+              for name, pattern in patterns.items():
+                  if re.search(pattern, content, re.I):
+                      results[name] += 1
+
+          Path(
+              "api-test-reports/security-inventory.json"
+          ).write_text(json.dumps(results, indent=2))
+          PY
+
+      - name: Upload security assessment
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-api-security-report
+          path: ${{ env.REPORT_DIRECTORY }}/
+          retention-days: 30
+
+  # ===========================================================================
+  # JOB 7: API PERFORMANCE TESTS
+  # ===========================================================================
+
+  performance-tests:
+    name: API Performance Assessment
+    runs-on: ubuntu-latest
+    needs: initialize
+
+    if: |
+      needs.initialize.outputs.test_mode == 'performance' ||
+      needs.initialize.outputs.test_mode == 'full'
+
+    continue-on-error: true
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install performance testing tool
+        run: npm install --no-save --no-package-lock autocannon
+
+      - name: Execute API performance test
+        env:
+          TARGET_URL: ${{ needs.initialize.outputs.target_url }}
+        continue-on-error: true
+        run: |
+          mkdir -p "$REPORT_DIRECTORY"
+
+          npx --no-install autocannon \
+            --connections 5 \
+            --duration 10 \
+            --json \
+            "$TARGET_URL" \
+            > "$REPORT_DIRECTORY/performance-report.json" || true
+
+      - name: Upload performance results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-api-performance-report
+          path: ${{ env.REPORT_DIRECTORY }}/
+          retention-days: 30
+
+  # ===========================================================================
+  # JOB 8: API TEST SUMMARY
+  # ===========================================================================
+
+  final-report:
+    name: API Testing Final Report
+    runs-on: ubuntu-latest
+
+    needs:
+      - initialize
+      - api-analysis
+      - dependencies
+      - unit-tests
+      - health-check
+      - security-tests
+      - performance-tests
+
+    if: always()
+
+    steps:
+      - name: Generate API testing summary
+        env:
+          INIT: ${{ needs.initialize.result }}
+          ANALYSIS: ${{ needs.api-analysis.result }}
+          DEPENDENCIES: ${{ needs.dependencies.result }}
+          UNIT: ${{ needs.unit-tests.result }}
+          HEALTH: ${{ needs.health-check.result }}
+          SECURITY: ${{ needs.security-tests.result }}
+          PERFORMANCE: ${{ needs.performance-tests.result }}
+          MODE: ${{ needs.initialize.outputs.test_mode }}
+          TARGET: ${{ needs.initialize.outputs.target_url }}
+        shell: bash
+        run: |
+          {
+            echo "# MedOrbits API Testing Report"
+            echo ""
+            echo "**Testing Mode:** $MODE"
+            echo "**Target:** $TARGET"
+            echo ""
+            echo "| Component | Result |"
+            echo "|---|---|"
+            echo "| Initialization | $INIT |"
+            echo "| API Analysis | $ANALYSIS |"
+            echo "| Dependencies | $DEPENDENCIES |"
+            echo "| Unit Tests | $UNIT |"
+            echo "| Health Check | $HEALTH |"
+            echo "| Security Assessment | $SECURITY |"
+            echo "| Performance | $PERFORMANCE |"
+            echo ""
+            echo "## Execution Details"
+            echo "- Repository: $GITHUB_REPOSITORY"
+            echo "- Branch: $GITHUB_REF_NAME"
+            echo "- Commit: $GITHUB_SHA"
+            echo "- Run ID: $GITHUB_RUN_ID"
+            echo "- Generated: $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
+            echo ""
+            echo "Detailed results are available in workflow artifacts."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish final API report
+        run: |
+          echo "MedOrbits API testing workflow completed."

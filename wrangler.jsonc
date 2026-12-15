@@ -1,53 +1,333 @@
-/**
- * For more details on how to configure Wrangler, refer to:
- * https://developers.cloudflare.com/workers/wrangler/configuration/
- */
 {
-	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "workflows-starter-template",
-	"main": "worker/index.ts",
-	"compatibility_date": "2025-10-08",
-	"assets": {
-		"directory": "./dist",
-		"not_found_handling": "single-page-application"
-	},
-	"observability": {
-		"enabled": true
-	},
-	/**
-	 * Workflows
-	 * Define Workflows to orchestrate multi-step processes
-	 * https://developers.cloudflare.com/workflows/
-	 */
-	"workflows": [
-		{
-			"name": "my-workflow",
-			"binding": "MY_WORKFLOW",
-			"class_name": "MyWorkflow"
-		}
-	],
-	/**
-	 * Durable Objects
-	 * Used for WebSocket state management and real-time updates
-	 * https://developers.cloudflare.com/durable-objects/
-	 */
-	"durable_objects": {
-		"bindings": [
-			{
-				"name": "WORKFLOW_STATUS",
-				"class_name": "WorkflowStatusDO"
-			}
-		]
-	},
-	/**
-	 * Migrations
-	 * Required for Durable Objects
-	 */
-	"migrations": [
-		{
-			"tag": "v1",
-			"new_sqlite_classes": ["WorkflowStatusDO"]
-		}
-	],
-	"upload_source_maps": true
+  "$schema": "node_modules/wrangler/config-schema.json",
+
+  // ===========================================================================
+  // MEDORBITS -- CLOUDFLARE WRANGLER CONFIGURATION
+  // File: wrangler.jsonc
+  // Version: 3.0.8
+  // Configuration revision: 1.0.0
+  //
+  // Runtime:
+  //   Node.js development runtime >= 22.13.0
+  //   Cloudflare Workers production runtime
+  //
+  // Deployment:
+  //   Explicit deployment only
+  //   No automatic production deployment
+  // ===========================================================================
+
+  "name": "medorbits",
+
+  "main": "cloudflare/worker.js",
+
+  "compatibility_date": "2026-12-15",
+
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+
+  // ===========================================================================
+  // 01. WORKER CONFIGURATION
+  // ===========================================================================
+
+  "workers_dev": false,
+
+  "preview_urls": false,
+
+  "keep_vars": false,
+
+  "upload_source_maps": true,
+
+  // ===========================================================================
+  // 02. OBSERVABILITY
+  // ===========================================================================
+
+  "observability": {
+    "enabled": true,
+
+    "head_sampling_rate": 1
+  },
+
+  // ===========================================================================
+  // 03. WORKER LOGGING
+  // ===========================================================================
+
+  "logpush": false,
+
+  // ===========================================================================
+  // 04. STATIC ASSETS
+  // ===========================================================================
+
+  "assets": {
+    "directory": "./public",
+
+    "binding": "ASSETS",
+
+    "not_found_handling": "404-page",
+
+    "html_handling": "auto-trailing-slash",
+
+    "run_worker_first": [
+      "/api/*",
+      "/auth/*",
+      "/webhooks/*"
+    ]
+  },
+
+  // ===========================================================================
+  // 05. APPLICATION VARIABLES
+  // ===========================================================================
+  // Never put API secrets, database passwords, payment secrets or private
+  // signing keys in this section.
+  // Use Cloudflare secrets for sensitive values.
+
+  "vars": {
+    "APP_NAME": "MedOrbits",
+
+    "APP_VERSION": "3.0.8",
+
+    "APP_ENV": "production",
+
+    "APP_PLATFORM": "cloudflare-workers",
+
+    "APP_MODULE_SYSTEM": "esm",
+
+    "APP_LOG_LEVEL": "info",
+
+    "APP_TIMEZONE": "Asia/Kolkata",
+
+    "APP_PUBLIC_URL": "https://medorbits.in",
+
+    "APP_API_PREFIX": "/api",
+
+    "APP_MAINTENANCE_MODE": "false",
+
+    "APP_REGISTRATION_ENABLED": "true",
+
+    "APP_PWA_ENABLED": "true"
+  },
+
+  // ===========================================================================
+  // 06. CUSTOM DOMAINS
+  // ===========================================================================
+  // Configure the domain and DNS in Cloudflare before enabling deployment.
+
+  "routes": [
+    {
+      "pattern": "medorbits.in/*",
+      "zone_name": "medorbits.in"
+    },
+    {
+      "pattern": "www.medorbits.in/*",
+      "zone_name": "medorbits.in"
+    }
+  ],
+
+  // ===========================================================================
+  // 07. DEVELOPMENT ENVIRONMENT
+  // ===========================================================================
+
+  "env": {
+    "development": {
+      "name": "medorbits-development",
+
+      "workers_dev": true,
+
+      "preview_urls": false,
+
+      "vars": {
+        "APP_NAME": "MedOrbits",
+
+        "APP_VERSION": "3.0.8",
+
+        "APP_ENV": "development",
+
+        "APP_PLATFORM": "cloudflare-workers",
+
+        "APP_LOG_LEVEL": "debug",
+
+        "APP_TIMEZONE": "Asia/Kolkata",
+
+        "APP_PUBLIC_URL": "http://localhost:8787",
+
+        "APP_API_PREFIX": "/api",
+
+        "APP_MAINTENANCE_MODE": "false",
+
+        "APP_REGISTRATION_ENABLED": "true",
+
+        "APP_PWA_ENABLED": "true"
+      },
+
+      "observability": {
+        "enabled": true,
+
+        "head_sampling_rate": 1
+      }
+    },
+
+    // =========================================================================
+    // 08. STAGING ENVIRONMENT
+    // =========================================================================
+
+    "staging": {
+      "name": "medorbits-staging",
+
+      "workers_dev": true,
+
+      "preview_urls": false,
+
+      "vars": {
+        "APP_NAME": "MedOrbits",
+
+        "APP_VERSION": "3.0.8",
+
+        "APP_ENV": "staging",
+
+        "APP_PLATFORM": "cloudflare-workers",
+
+        "APP_LOG_LEVEL": "info",
+
+        "APP_TIMEZONE": "Asia/Kolkata",
+
+        "APP_PUBLIC_URL": "https://staging.medorbits.in",
+
+        "APP_API_PREFIX": "/api",
+
+        "APP_MAINTENANCE_MODE": "false",
+
+        "APP_REGISTRATION_ENABLED": "true",
+
+        "APP_PWA_ENABLED": "true"
+      },
+
+      "observability": {
+        "enabled": true,
+
+        "head_sampling_rate": 1
+      }
+    },
+
+    // =========================================================================
+    // 09. PRODUCTION ENVIRONMENT
+    // =========================================================================
+
+    "production": {
+      "name": "medorbits-production",
+
+      "workers_dev": false,
+
+      "preview_urls": false,
+
+      "routes": [
+        {
+          "pattern": "medorbits.in/*",
+          "zone_name": "medorbits.in"
+        },
+        {
+          "pattern": "www.medorbits.in/*",
+          "zone_name": "medorbits.in"
+        }
+      ],
+
+      "vars": {
+        "APP_NAME": "MedOrbits",
+
+        "APP_VERSION": "3.0.8",
+
+        "APP_ENV": "production",
+
+        "APP_PLATFORM": "cloudflare-workers",
+
+        "APP_LOG_LEVEL": "info",
+
+        "APP_TIMEZONE": "Asia/Kolkata",
+
+        "APP_PUBLIC_URL": "https://medorbits.in",
+
+        "APP_API_PREFIX": "/api",
+
+        "APP_MAINTENANCE_MODE": "false",
+
+        "APP_REGISTRATION_ENABLED": "true",
+
+        "APP_PWA_ENABLED": "true"
+      },
+
+      "observability": {
+        "enabled": true,
+
+        "head_sampling_rate": 1
+      }
+    }
+  },
+
+  // ===========================================================================
+  // 10. SECURITY AND DEPLOYMENT GOVERNANCE
+  // ===========================================================================
+
+  // These are project governance declarations, not automatic Cloudflare
+  // security controls.
+
+  "x-medorbits-governance": {
+    "projectManifest": "project.manifest.json",
+
+    "releaseVersion": "3.0.8",
+
+    "deploymentPolicy": {
+      "automaticDeployment": false,
+
+      "explicitApprovalRequired": true,
+
+      "productionDeploymentRequiresReview": true,
+
+      "stagingVerificationRequired": true,
+
+      "rollbackPlanRequired": true,
+
+      "existingProductionDeploymentMustBeReviewed": true
+    },
+
+    "securityPolicy": {
+      "secretsMustUseCloudflareSecretStorage": true,
+
+      "databaseCredentialsMustNeverBeStoredInVars": true,
+
+      "paymentCredentialsMustNeverBeStoredInVars": true,
+
+      "privateSigningKeysMustNeverBeCommitted": true,
+
+      "webhookSignaturesMustBeVerified": true,
+
+      "authenticationMustBeServerValidated": true,
+
+      "authorizationMustBeServerValidated": true,
+
+      "sensitiveDocumentsMustNotBePublicAssets": true
+    },
+
+    "databasePolicy": {
+      "intendedDatabase": "postgresql",
+
+      "databaseDriver": "pg",
+
+      "directDatabaseCompatibilityMustBeVerified": true,
+
+      "databaseConnectionsMustBeReviewedForWorkersRuntime": true,
+
+      "productionMigrationsRequireExplicitApproval": true,
+
+      "productionSeedingDisabledByDefault": true
+    },
+
+    "compliancePolicy": {
+      "productionReadinessMustBeVerifiedSeparately": true,
+
+      "securityCertificationMustNotBeAssumed": true,
+
+      "regulatoryComplianceMustNotBeAssumed": true,
+
+      "unverifiedFeaturesMustRemainUnverified": true
+    }
+  }
 }

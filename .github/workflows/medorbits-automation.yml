@@ -1,0 +1,96 @@
+name: MedOrbits Unified Automation
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+    paths:
+      - "src/**"
+      - "app/**"
+      - "api/**"
+      - "config/**"
+      - "services/**"
+      - "controllers/**"
+      - "models/**"
+      - "middleware/**"
+      - "utils/**"
+      - "pages/**"
+      - "scripts/**"
+      - "tests/**"
+      - "python/**"
+      - ".github/workflows/**"
+      - "scripts/medorbits_auto.py"
+
+  pull_request:
+    branches:
+      - main
+      - develop
+
+  schedule:
+    - cron: "30 0 * * *"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: medorbits-automation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  automate:
+    name: Scan, Validate and Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements-dev.txt ]; then
+            python -m pip install -r requirements-dev.txt
+          elif [ -f requirements.txt ]; then
+            python -m pip install -r requirements.txt
+          fi
+
+      - name: Validate automation script
+        run: |
+          python -m py_compile scripts/medorbits_auto.py
+
+      - name: Run MedOrbits repository audit
+        run: |
+          python scripts/medorbits_auto.py audit
+
+      - name: Run Python tests
+        run: |
+          python -m pytest python/tests -q
+        continue-on-error: false
+
+      - name: Upload automation reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-automation-reports
+          path: .medorbits-automation/reports/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Upload automation logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-automation-logs
+          path: .medorbits-automation/logs/
+          if-no-files-found: warn
+          retention-days: 14

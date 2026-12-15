@@ -1,16 +1,30 @@
 # =============================================================================
-# MEDORBITS GLOBAL | ENTERPRISE DEPENDENCY MANAGEMENT
+# MEDORBITS GLOBAL | ENTERPRISE DEPENDENCY GOVERNANCE ENGINE
 # =============================================================================
 #
 # File           : /.github/dependabot.yml
 # Policy         : MO-DEPENDENCY-AUTOMATION-001
-# Version        : 6.1.0
+# Version        : 7.0.0
 # Status         : ACTIVE
-# Classification : Supply Chain Security / Repository Maintenance
+# Classification : Supply Chain Security / Dependency Governance
 # Schema         : Dependabot Configuration v2
 #
+# OBJECTIVES
+#   - Continuous dependency discovery.
+#   - Automated dependency update pull requests.
+#   - Security update readiness.
+#   - Production and development dependency separation.
+#   - Major-version update isolation.
+#   - Docker base image maintenance.
+#   - GitHub Actions dependency maintenance.
+#   - Controlled update frequency and PR volume.
+#
+# PERMISSION MODEL
+#   Dependabot operates through GitHub's Dependabot service.
+#   Repository write permissions are not granted by this YAML file.
+#
 # =============================================================================
-# 01. CONFIGURATION POLICY
+# 01. GLOBAL CONFIGURATION
 # =============================================================================
 
 version: 2
@@ -19,13 +33,6 @@ updates:
 
   # ===========================================================================
   # 02. NPM / NODE.JS DEPENDENCIES
-  # ===========================================================================
-  #
-  # Monitors root package.json and package-lock.json.
-  #
-  # Production and development dependencies are grouped independently.
-  # Major, minor and patch updates remain eligible.
-  #
   # ===========================================================================
 
   - package-ecosystem: "npm"
@@ -42,6 +49,8 @@ updates:
 
     versioning-strategy: "increase"
 
+    rebase-strategy: "auto"
+
     pull-request-branch-name:
       separator: "-"
 
@@ -56,33 +65,42 @@ updates:
       prefix-development: "deps-dev"
       include: "scope"
 
+    # Production dependency updates: routine changes.
     groups:
-      npm-production:
+      npm-production-routine:
         dependency-type: "production"
         patterns:
           - "*"
+        update-types:
+          - "minor"
+          - "patch"
 
-      npm-development:
+      # Production major updates remain separately reviewable.
+      npm-production-major:
+        dependency-type: "production"
+        patterns:
+          - "*"
+        update-types:
+          - "major"
+
+      # Development dependency updates.
+      npm-development-routine:
         dependency-type: "development"
         patterns:
           - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
+      npm-development-major:
+        dependency-type: "development"
+        patterns:
+          - "*"
+        update-types:
+          - "major"
 
   # ===========================================================================
   # 03. PYTHON DEPENDENCIES
-  # ===========================================================================
-  #
-  # Monitors supported Python dependency manifests in the repository root.
-  #
-  # Examples:
-  #   requirements.txt
-  #   requirements-dev.txt
-  #   pyproject.toml
-  #   poetry.lock
-  #   Pipfile
-  #   Pipfile.lock
-  #
-  # Dependabot only processes supported files that actually exist.
-  #
   # ===========================================================================
 
   - package-ecosystem: "pip"
@@ -96,6 +114,8 @@ updates:
       timezone: "Asia/Kolkata"
 
     open-pull-requests-limit: 15
+
+    rebase-strategy: "auto"
 
     pull-request-branch-name:
       separator: "-"
@@ -112,19 +132,21 @@ updates:
       include: "scope"
 
     groups:
-      python-dependencies:
+      python-routine-updates:
         patterns:
           - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
+      python-major-updates:
+        patterns:
+          - "*"
+        update-types:
+          - "major"
 
   # ===========================================================================
   # 04. DOCKER BASE IMAGE DEPENDENCIES
-  # ===========================================================================
-  #
-  # Monitors Dockerfiles in the repository root.
-  #
-  # For Dockerfiles in nested directories, add a separate Docker entry
-  # using the actual directory path.
-  #
   # ===========================================================================
 
   - package-ecosystem: "docker"
@@ -138,6 +160,8 @@ updates:
       timezone: "Asia/Kolkata"
 
     open-pull-requests-limit: 10
+
+    rebase-strategy: "auto"
 
     pull-request-branch-name:
       separator: "-"
@@ -154,21 +178,12 @@ updates:
       include: "scope"
 
     groups:
-      docker-base-images:
+      docker-base-image-updates:
         patterns:
           - "*"
 
   # ===========================================================================
   # 05. GITHUB ACTIONS DEPENDENCIES
-  # ===========================================================================
-  #
-  # Monitors action references in:
-  #   .github/workflows/
-  #   .github/actions/
-  #
-  # Dependabot updates supported action references.
-  # It does not grant those actions repository permissions.
-  #
   # ===========================================================================
 
   - package-ecosystem: "github-actions"
@@ -182,6 +197,8 @@ updates:
       timezone: "Asia/Kolkata"
 
     open-pull-requests-limit: 20
+
+    rebase-strategy: "auto"
 
     pull-request-branch-name:
       separator: "-"
@@ -198,133 +215,197 @@ updates:
       include: "scope"
 
     groups:
-      github-actions-dependencies:
+      github-actions-routine:
         patterns:
           - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
+      github-actions-major:
+        patterns:
+          - "*"
+        update-types:
+          - "major"
 
 # =============================================================================
-# 06. SECURITY UPDATE POLICY
+# 06. SECURITY UPDATE GOVERNANCE
 # =============================================================================
 #
-# Configure separately in GitHub repository settings:
+# Security updates are handled separately from scheduled version updates.
+#
+# Enable the following in GitHub repository settings:
 #
 #   Settings
-#     -> Advanced Security
-#       -> Dependabot
+#     -> Security
+#       -> Code security and analysis
 #
-# Recommended controls:
+# Recommended:
 #
-#   - Dependabot alerts enabled.
-#   - Dependabot security updates enabled.
-#   - Dependency graph enabled.
-#   - Security update pull requests reviewed promptly.
-#   - Critical and high-severity vulnerabilities prioritized.
-#   - CI checks required before merging.
-#   - No automatic bypass of branch protection.
+#   - Dependency graph: ENABLED
+#   - Dependabot alerts: ENABLED
+#   - Dependabot security updates: ENABLED
+#   - Secret scanning: ENABLED where available
+#   - Push protection: ENABLED where available
 #
-# Security updates are separate from scheduled version updates.
+# Security update pull requests should receive priority review.
 #
-# =============================================================================
-# 07. PERMISSION BOUNDARIES
-# =============================================================================
-#
-# This configuration does not grant GitHub Actions permissions.
-#
-# Individual workflows must declare their own minimum permissions.
-#
-# Dependency scanning:
-#   contents: read
-#
-# Automated dependency PR creation:
-#   contents: write
-#   pull-requests: write
-#
-# Workflow validation:
-#   contents: read
-#
-# Package publication:
-#   contents: read
-#   id-token: write (only when using supported npm trusted publishing)
-#
-# Container publication:
-#   contents: read
-#   packages: write
-#
-# Production deployment:
-#   contents: read
-#   Protected environment credentials as required.
-#
-# Do not combine dependency maintenance, package publication and production
-# deployment into a single unrestricted workflow token.
+# Do not assume that scheduled update groups replace security updates.
 #
 # =============================================================================
-# 08. BRANCH PROTECTION AND MERGE GOVERNANCE
+# 07. AUTOMATED PULL REQUEST GOVERNANCE
 # =============================================================================
 #
-# Recommended main branch rules:
+# Dependabot creates and updates pull requests.
 #
-#   - Require pull requests.
-#   - Require successful CI checks.
+# Recommended repository settings:
+#
+#   - Allow pull requests from Dependabot.
+#   - Require CI validation.
 #   - Require security validation.
-#   - Require dependency and lockfile validation.
-#   - Require successful production build checks.
-#   - Block force pushes.
-#   - Restrict branch deletion.
-#   - Require approval where appropriate.
-#   - Do not allow Dependabot to bypass required rules.
+#   - Require dependency lockfile consistency.
+#   - Require successful production builds.
+#   - Require review for major dependency upgrades.
+#   - Protect the main branch.
+#   - Do not allow automatic branch protection bypass.
 #
-# Automatic merging must be configured separately.
-# It must require all mandatory checks to pass.
+# Grouped updates reduce unnecessary pull request volume.
+# Major updates remain independently reviewable.
 #
 # =============================================================================
-# 09. PRIVATE REGISTRY POLICY
+# 08. GITHUB ACTIONS READ / WRITE PERMISSIONS
+# =============================================================================
+#
+# This file does not grant GitHub Actions permissions.
+#
+# For workflows that only inspect and validate:
+#
+#   permissions:
+#     contents: read
+#
+# For workflows that intentionally create pull requests:
+#
+#   permissions:
+#     contents: write
+#     pull-requests: write
+#
+# For package publication:
+#
+#   permissions:
+#     contents: read
+#     packages: write
+#
+# For supported OIDC publishing:
+#
+#   permissions:
+#     contents: read
+#     id-token: write
+#
+# Use permissions at job level whenever possible.
+# Do not grant write access to every workflow by default.
+#
+# =============================================================================
+# 09. AUTOMATED MERGE POLICY
+# =============================================================================
+#
+# Dependabot does not automatically merge these updates through this file.
+#
+# If automatic merging is introduced, require:
+#
+#   1. Successful CI.
+#   2. Successful unit and integration tests.
+#   3. Successful security checks.
+#   4. Successful build validation.
+#   5. No unresolved merge conflicts.
+#   6. No prohibited vulnerability findings.
+#   7. Explicit major-version approval policy.
+#
+# Major upgrades should remain subject to additional review.
+#
+# =============================================================================
+# 10. PRIVATE REGISTRY POLICY
 # =============================================================================
 #
 # No private registries are configured.
 #
-# If private registries are introduced:
+# If private package registries are introduced:
 #
-#   1. Define the registry under the top-level registries key.
-#   2. Use the exact registry URL and supported authentication type.
-#   3. Reference the registry from the relevant ecosystem entry.
-#   4. Store credentials in GitHub secrets.
-#   5. Use least-privilege registry credentials.
-#   6. Never reuse production deployment credentials.
+#   - Add their actual endpoint under top-level registries.
+#   - Use a supported authentication type.
+#   - Store credentials securely.
+#   - Reference the registry in the appropriate ecosystem entry.
+#   - Use dedicated, least-privilege credentials.
+#   - Never reuse production deployment secrets.
 #
-# Do not add placeholder credentials or invented registry endpoints.
-#
-# =============================================================================
-# 10. OPERATIONAL REQUIREMENTS
-# =============================================================================
-#
-#   01. Keep dependency manifests and lockfiles committed.
-#   02. Review automated pull requests before merging.
-#   03. Validate npm lockfile consistency.
-#   04. Run tests and production builds on dependency changes.
-#   05. Review major-version compatibility.
-#   06. Prioritize security updates.
-#   07. Keep CI permissions least-privileged.
-#   08. Never commit registry credentials.
-#   09. Keep production deployment separate from dependency updates.
-#   10. Review this policy whenever repository architecture changes.
+# Do not add placeholder registry credentials.
 #
 # =============================================================================
-# 11. CONFIGURATION MAINTENANCE
+# 11. REPOSITORY EXPANSION POLICY
 # =============================================================================
 #
-# Add additional ecosystem entries only when supported dependency manifests
-# or dependency definition files exist in the corresponding directory.
+# Current monitoring directories:
 #
-# Add separate entries for:
-#   - Nested npm applications.
-#   - Nested Python projects.
-#   - Nested Dockerfiles.
-#   - Additional supported package ecosystems.
+#   npm             /
+#   pip             /
+#   docker          /
+#   github-actions  /
 #
-# Verify the repository default branch remains "main".
+# When the repository gains nested applications, add additional entries
+# using their actual directories.
+#
+# Examples of possible future entries:
+#
+#   - /apps/web
+#   - /apps/api
+#   - /services/admission
+#   - /services/notifications
+#   - /packages/shared
+#   - /infrastructure/docker
+#
+# These directories are examples, not currently configured targets.
+#
+# Do not add entries until the corresponding dependency manifests exist.
 #
 # =============================================================================
-# END OF MEDORBITS DEPENDENCY MANAGEMENT AUTOMATION
+# 12. OPERATIONAL GOVERNANCE
+# =============================================================================
+#
+#   01. Keep package manifests committed.
+#   02. Keep lockfiles committed.
+#   03. Review major updates independently.
+#   04. Validate all dependency changes through CI.
+#   05. Review vulnerability remediation promptly.
+#   06. Monitor deprecated dependencies.
+#   07. Avoid unreviewed dependency replacement.
+#   08. Protect production deployment credentials.
+#   09. Keep dependency maintenance separate from deployment.
+#   10. Review this policy when repository architecture changes.
+#
+# =============================================================================
+# 13. CONFIGURATION BOUNDARIES
+# =============================================================================
+#
+# This configuration:
+#
+#   ENABLES:
+#     - Scheduled dependency discovery.
+#     - Automated dependency update PRs.
+#     - Dependency grouping.
+#     - Major/minor/patch update separation.
+#     - Docker image dependency monitoring.
+#     - GitHub Actions dependency monitoring.
+#
+#   DOES NOT ENABLE BY ITSELF:
+#     - Repository-wide write permissions.
+#     - Automatic PR approval.
+#     - Automatic PR merging.
+#     - Branch protection bypass.
+#     - Production deployment.
+#     - Secret access.
+#     - Arbitrary repository file modification.
+#
+# =============================================================================
+# END OF MEDORBITS DEPENDENCY GOVERNANCE ENGINE
 # POLICY  : MO-DEPENDENCY-AUTOMATION-001
-# VERSION : 6.1.0
+# VERSION : 7.0.0
 # =============================================================================

@@ -1,0 +1,776 @@
+# =============================================================================
+# MEDORBITS GLOBAL | REUSABLE NODE.JS QUALITY ENGINE
+# File: .github/workflows/reusable/node-quality.yml
+# Version: 1.0.0
+#
+# PURPOSE
+#   Reusable Node.js quality, compatibility, testing and security validation.
+#
+# FEATURES
+#   - Node.js version matrix
+#   - npm lockfile-aware dependency installation
+#   - ESLint validation
+#   - Prettier formatting validation
+#   - TypeScript validation when configured
+#   - Unit and integration tests
+#   - Production build validation
+#   - npm dependency vulnerability audit
+#   - Package metadata validation
+#   - Quality report and artifacts
+#
+# SECURITY
+#   - Read-only repository permissions
+#   - No automatic dependency upgrades
+#   - No automatic commits
+#   - No execution of untrusted external deployment commands
+#
+# =============================================================================
+
+name: Reusable | Node.js Quality
+
+on:
+  workflow_call:
+    inputs:
+      node_versions:
+        description: "JSON array of Node.js versions"
+        required: false
+        type: string
+        default: '["22", "24"]'
+
+      working_directory:
+        description: "Directory containing package.json"
+        required: false
+        type: string
+        default: "."
+
+      install_command:
+        description: "Optional custom dependency installation command"
+        required: false
+        type: string
+        default: ""
+
+      lint_command:
+        description: "Optional lint command"
+        required: false
+        type: string
+        default: ""
+
+      format_command:
+        description: "Optional formatting validation command"
+        required: false
+        type: string
+        default: ""
+
+      typecheck_command:
+        description: "Optional TypeScript validation command"
+        required: false
+        type: string
+        default: ""
+
+      test_command:
+        description: "Optional test command"
+        required: false
+        type: string
+        default: ""
+
+      build_command:
+        description: "Optional production build command"
+        required: false
+        type: string
+        default: ""
+
+      audit_level:
+        description: "Minimum npm audit severity"
+        required: false
+        type: string
+        default: "high"
+
+      run_audit:
+        description: "Run npm dependency vulnerability audit"
+        required: false
+        type: boolean
+        default: true
+
+      run_tests:
+        description: "Run project tests"
+        required: false
+        type: boolean
+        default: true
+
+      run_build:
+        description: "Run production build validation"
+        required: false
+        type: boolean
+        default: true
+
+      run_lint:
+        description: "Run ESLint validation"
+        required: false
+        type: boolean
+        default: true
+
+      run_format:
+        description: "Run Prettier validation"
+        required: false
+        type: boolean
+        default: true
+
+      run_typecheck:
+        description: "Run TypeScript validation"
+        required: false
+        type: boolean
+        default: true
+
+      fail_on_missing_script:
+        description: "Fail if an enabled npm script is not configured"
+        required: false
+        type: boolean
+        default: false
+
+      artifact_retention_days:
+        description: "Report artifact retention in days"
+        required: false
+        type: number
+        default: 14
+
+    outputs:
+      result:
+        description: "Overall quality result"
+        value: ${{ jobs.quality-report.outputs.result }}
+
+      report:
+        description: "Quality report artifact name"
+        value: ${{ jobs.quality-report.outputs.report }}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: node-quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+
+  # ---------------------------------------------------------------------------
+  # INITIALIZE
+  # ---------------------------------------------------------------------------
+
+  initialize:
+    name: Initialize Quality Validation
+    runs-on: ubuntu-latest
+
+    outputs:
+      working_directory: ${{ steps.config.outputs.working_directory }}
+      node_versions: ${{ steps.config.outputs.node_versions }}
+      package_manager: ${{ steps.config.outputs.package_manager }}
+      lockfile: ${{ steps.config.outputs.lockfile }}
+      has_lint: ${{ steps.config.outputs.has_lint }}
+      has_format: ${{ steps.config.outputs.has_format }}
+      has_typecheck: ${{ steps.config.outputs.has_typecheck }}
+      has_test: ${{ steps.config.outputs.has_test }}
+      has_build: ${{ steps.config.outputs.has_build }}
+      has_typescript: ${{ steps.config.outputs.has_typescript }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate configuration
+        id: config
+        shell: bash
+        env:
+          WORKING_DIRECTORY: ${{ inputs.working_directory }}
+          NODE_VERSIONS: ${{ inputs.node_versions }}
+          INSTALL_COMMAND: ${{ inputs.install_command }}
+          LINT_COMMAND: ${{ inputs.lint_command }}
+          FORMAT_COMMAND: ${{ inputs.format_command }}
+          TYPECHECK_COMMAND: ${{ inputs.typecheck_command }}
+          TEST_COMMAND: ${{ inputs.test_command }}
+          BUILD_COMMAND: ${{ inputs.build_command }}
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          import json
+          import os
+          import re
+          import sys
+          from pathlib import Path
+
+          root = Path(os.environ["WORKING_DIRECTORY"]).resolve()
+
+          if not root.is_dir():
+              raise SystemExit("Working directory does not exist.")
+
+          package_file = root / "package.json"
+
+          if not package_file.is_file():
+              raise SystemExit("package.json was not found in working_directory.")
+
+          try:
+              package = json.loads(package_file.read_text(encoding="utf-8"))
+          except Exception as exc:
+              raise SystemExit(f"Invalid package.json: {exc}")
+
+          if not isinstance(package, dict):
+              raise SystemExit("package.json must contain a JSON object.")
+
+          versions = json.loads(os.environ["NODE_VERSIONS"])
+
+          if (
+              not isinstance(versions, list)
+              or not versions
+              or not all(
+                  isinstance(v, str) and re.fullmatch(r"\d+", v)
+                  for v in versions
+              )
+          ):
+              raise SystemExit(
+                  'node_versions must be a non-empty JSON array of version strings.'
+              )
+
+          if len(set(versions)) != len(versions):
+              raise SystemExit("Duplicate Node.js versions are not allowed.")
+
+          lockfiles = [
+              ("package-lock.json", "npm"),
+              ("npm-shrinkwrap.json", "npm"),
+              ("pnpm-lock.yaml", "pnpm"),
+              ("yarn.lock", "yarn"),
+          ]
+
+          found = [
+              (name, manager)
+              for name, manager in lockfiles
+              if (root / name).is_file()
+          ]
+
+          if len(found) > 1:
+              raise SystemExit(
+                  "Multiple package-manager lockfiles found. "
+                  "Keep only the lockfile for the intended package manager."
+              )
+
+          lockfile, manager = found[0] if found else ("", "npm")
+
+          if manager != "npm":
+              raise SystemExit(
+                  f"This reusable workflow currently supports npm lockfiles only. "
+                  f"Detected {manager}."
+              )
+
+          scripts = package.get("scripts", {})
+          if not isinstance(scripts, dict):
+              scripts = {}
+
+          dependencies = {}
+          for section in (
+              "dependencies",
+              "devDependencies",
+              "optionalDependencies",
+              "peerDependencies",
+          ):
+              value = package.get(section, {})
+              if isinstance(value, dict):
+                  dependencies.update(value)
+
+          has_typescript = (
+              "typescript" in dependencies
+              or any(root.rglob("tsconfig*.json"))
+          )
+
+          checks = {
+              "has_lint": bool(os.environ["LINT_COMMAND"]) or "lint" in scripts,
+              "has_format": bool(os.environ["FORMAT_COMMAND"]) or (
+                  "format:check" in scripts
+                  or "prettier:check" in scripts
+              ),
+              "has_typecheck": bool(os.environ["TYPECHECK_COMMAND"]) or (
+                  "typecheck" in scripts
+                  or "type-check" in scripts
+                  or "check:types" in scripts
+              ),
+              "has_test": bool(os.environ["TEST_COMMAND"]) or "test" in scripts,
+              "has_build": bool(os.environ["BUILD_COMMAND"]) or "build" in scripts,
+              "has_typescript": has_typescript,
+          }
+
+          output = os.environ["GITHUB_OUTPUT"]
+
+          with open(output, "a", encoding="utf-8") as stream:
+              stream.write(f"working_directory={root}\n")
+              stream.write(f"node_versions={json.dumps(versions)}\n")
+              stream.write(f"package_manager={manager}\n")
+              stream.write(f"lockfile={lockfile}\n")
+
+              for key, value in checks.items():
+                  stream.write(f"{key}={'true' if value else 'false'}\n")
+
+          print("Node.js quality configuration validated.")
+          print(f"Working directory: {root}")
+          print(f"Package manager: {manager}")
+          print(f"Lockfile: {lockfile or 'none'}")
+          print(f"Node.js versions: {versions}")
+          PY
+
+  # ---------------------------------------------------------------------------
+  # NODE QUALITY MATRIX
+  # ---------------------------------------------------------------------------
+
+  node-quality:
+    name: Node.js ${{ matrix.node }} Quality
+    runs-on: ubuntu-latest
+    needs: initialize
+
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ${{ fromJSON(needs.initialize.outputs.node_versions) }}
+
+    defaults:
+      run:
+        working-directory: ${{ needs.initialize.outputs.working_directory }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: |
+            ${{ needs.initialize.outputs.working_directory }}/package-lock.json
+            ${{ needs.initialize.outputs.working_directory }}/npm-shrinkwrap.json
+
+      - name: Install dependencies
+        shell: bash
+        env:
+          INSTALL_COMMAND: ${{ inputs.install_command }}
+          LOCKFILE: ${{ needs.initialize.outputs.lockfile }}
+        run: |
+          set -euo pipefail
+
+          if [[ -n "$INSTALL_COMMAND" ]]; then
+            bash -euo pipefail -c "$INSTALL_COMMAND"
+          elif [[ "$LOCKFILE" == "package-lock.json" || "$LOCKFILE" == "npm-shrinkwrap.json" ]]; then
+            npm ci --no-audit --no-fund
+          else
+            npm install --no-audit --no-fund
+          fi
+
+      - name: Validate package metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+
+          const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+
+          const errors = [];
+
+          if (!pkg.name || typeof pkg.name !== "string") {
+            errors.push("Missing or invalid package name.");
+          }
+
+          if (!pkg.version || typeof pkg.version !== "string") {
+            errors.push("Missing or invalid package version.");
+          }
+
+          if (pkg.engines?.node && typeof pkg.engines.node !== "string") {
+            errors.push("package.json engines.node must be a string.");
+          }
+
+          if (errors.length) {
+            console.error(errors.join("\n"));
+            process.exit(1);
+          }
+
+          console.log("Package metadata validation passed.");
+          NODE
+
+      - name: ESLint validation
+        if: inputs.run_lint
+        shell: bash
+        env:
+          CUSTOM_COMMAND: ${{ inputs.lint_command }}
+          HAS_LINT: ${{ needs.initialize.outputs.has_lint }}
+          FAIL_MISSING: ${{ inputs.fail_on_missing_script }}
+        run: |
+          set -euo pipefail
+
+          if [[ -n "$CUSTOM_COMMAND" ]]; then
+            bash -euo pipefail -c "$CUSTOM_COMMAND"
+          elif [[ "$HAS_LINT" == "true" ]]; then
+            npm run lint --if-present
+          elif [[ "$FAIL_MISSING" == "true" ]]; then
+            echo "::error::Lint validation is enabled but no lint script exists."
+            exit 1
+          else
+            echo "No lint script configured; skipping."
+          fi
+
+      - name: Prettier validation
+        if: inputs.run_format
+        shell: bash
+        env:
+          CUSTOM_COMMAND: ${{ inputs.format_command }}
+          HAS_FORMAT: ${{ needs.initialize.outputs.has_format }}
+          FAIL_MISSING: ${{ inputs.fail_on_missing_script }}
+        run: |
+          set -euo pipefail
+
+          if [[ -n "$CUSTOM_COMMAND" ]]; then
+            bash -euo pipefail -c "$CUSTOM_COMMAND"
+          elif npm run | grep -Eq 'format:check|prettier:check'; then
+            if npm run | grep -q 'format:check'; then
+              npm run format:check
+            else
+              npm run prettier:check
+            fi
+          elif [[ "$HAS_FORMAT" == "true" ]]; then
+            npm run format:check --if-present
+          elif [[ "$FAIL_MISSING" == "true" ]]; then
+            echo "::error::Formatting validation is enabled but no check script exists."
+            exit 1
+          else
+            echo "No formatting check configured; skipping."
+          fi
+
+      - name: TypeScript validation
+        if: inputs.run_typecheck
+        shell: bash
+        env:
+          CUSTOM_COMMAND: ${{ inputs.typecheck_command }}
+          HAS_TYPECHECK: ${{ needs.initialize.outputs.has_typecheck }}
+          HAS_TYPESCRIPT: ${{ needs.initialize.outputs.has_typescript }}
+          FAIL_MISSING: ${{ inputs.fail_on_missing_script }}
+        run: |
+          set -euo pipefail
+
+          if [[ -n "$CUSTOM_COMMAND" ]]; then
+            bash -euo pipefail -c "$CUSTOM_COMMAND"
+          elif [[ "$HAS_TYPECHECK" == "true" ]]; then
+            if npm run | grep -q 'typecheck'; then
+              npm run typecheck
+            elif npm run | grep -q 'type-check'; then
+              npm run type-check
+            else
+              npm run check:types
+            fi
+          elif [[ "$HAS_TYPESCRIPT" == "true" ]]; then
+            if [[ -f tsconfig.json ]]; then
+              npx --no-install tsc --noEmit
+            else
+              echo "TypeScript detected without tsconfig.json; skipping."
+            fi
+          elif [[ "$FAIL_MISSING" == "true" ]]; then
+            echo "::error::Type checking is enabled but no configuration exists."
+            exit 1
+          else
+            echo "No TypeScript configuration detected; skipping."
+          fi
+
+      - name: Unit and integration tests
+        if: inputs.run_tests
+        shell: bash
+        env:
+          CUSTOM_COMMAND: ${{ inputs.test_command }}
+          HAS_TEST: ${{ needs.initialize.outputs.has_test }}
+          FAIL_MISSING: ${{ inputs.fail_on_missing_script }}
+        run: |
+          set -euo pipefail
+
+          if [[ -n "$CUSTOM_COMMAND" ]]; then
+            bash -euo pipefail -c "$CUSTOM_COMMAND"
+          elif [[ "$HAS_TEST" == "true" ]]; then
+            npm test --if-present
+          elif [[ "$FAIL_MISSING" == "true" ]]; then
+            echo "::error::Tests are enabled but no test script exists."
+            exit 1
+          else
+            echo "No test script configured; skipping."
+          fi
+
+      - name: Production build
+        if: inputs.run_build
+        shell: bash
+        env:
+          CUSTOM_COMMAND: ${{ inputs.build_command }}
+          HAS_BUILD: ${{ needs.initialize.outputs.has_build }}
+          FAIL_MISSING: ${{ inputs.fail_on_missing_script }}
+        run: |
+          set -euo pipefail
+
+          if [[ -n "$CUSTOM_COMMAND" ]]; then
+            bash -euo pipefail -c "$CUSTOM_COMMAND"
+          elif [[ "$HAS_BUILD" == "true" ]]; then
+            npm run build
+          elif [[ "$FAIL_MISSING" == "true" ]]; then
+            echo "::error::Build validation is enabled but no build script exists."
+            exit 1
+          else
+            echo "No build script configured; skipping."
+          fi
+
+      - name: Upload Node.js test outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: node-quality-${{ matrix.node }}
+          path: |
+            ${{ needs.initialize.outputs.working_directory }}/coverage/
+            ${{ needs.initialize.outputs.working_directory }}/test-results/
+            ${{ needs.initialize.outputs.working_directory }}/playwright-report/
+          if-no-files-found: ignore
+          retention-days: ${{ inputs.artifact_retention_days }}
+
+  # ---------------------------------------------------------------------------
+  # DEPENDENCY AUDIT
+  # ---------------------------------------------------------------------------
+
+  dependency-audit:
+    name: npm Dependency Security Audit
+    runs-on: ubuntu-latest
+    needs: initialize
+    if: inputs.run_audit
+
+    defaults:
+      run:
+        working-directory: ${{ needs.initialize.outputs.working_directory }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            ${{ needs.initialize.outputs.working_directory }}/package-lock.json
+            ${{ needs.initialize.outputs.working_directory }}/npm-shrinkwrap.json
+
+      - name: Validate audit configuration
+        env:
+          AUDIT_LEVEL: ${{ inputs.audit_level }}
+        run: |
+          set -euo pipefail
+
+          case "$AUDIT_LEVEL" in
+            low|moderate|high|critical) ;;
+            *)
+              echo "::error::Invalid audit_level. Use low, moderate, high, or critical."
+              exit 1
+              ;;
+          esac
+
+      - name: Run npm audit
+        id: audit
+        shell: bash
+        env:
+          AUDIT_LEVEL: ${{ inputs.audit_level }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p quality-reports
+
+          set +e
+          npm audit \
+            --audit-level="$AUDIT_LEVEL" \
+            --json \
+            > quality-reports/npm-audit.json
+          AUDIT_EXIT=$?
+          set -e
+
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+
+          const path = "quality-reports/npm-audit.json";
+          const data = JSON.parse(fs.readFileSync(path, "utf8"));
+
+          const metadata = data.metadata?.vulnerabilities ?? {};
+          const counts = {
+            info: metadata.info ?? 0,
+            low: metadata.low ?? 0,
+            moderate: metadata.moderate ?? 0,
+            high: metadata.high ?? 0,
+            critical: metadata.critical ?? 0,
+            total: metadata.total ?? 0
+          };
+
+          fs.writeFileSync(
+            "quality-reports/npm-audit-summary.json",
+            JSON.stringify(
+              {
+                generatedAt: new Date().toISOString(),
+                vulnerabilities: counts,
+                advisories: Object.keys(data.vulnerabilities ?? {}).length
+              },
+              null,
+              2
+            )
+          );
+
+          console.log("Dependency vulnerability summary:");
+          console.log(JSON.stringify(counts, null, 2));
+          NODE
+
+          if [[ "$AUDIT_EXIT" -ne 0 ]]; then
+            echo "::error::npm audit reported vulnerabilities or an audit execution failure."
+            exit "$AUDIT_EXIT"
+          fi
+
+      - name: Upload dependency audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: node-dependency-audit
+          path: ${{ needs.initialize.outputs.working_directory }}/quality-reports/
+          if-no-files-found: ignore
+          retention-days: ${{ inputs.artifact_retention_days }}
+
+  # ---------------------------------------------------------------------------
+  # CONSOLIDATED QUALITY REPORT
+  # ---------------------------------------------------------------------------
+
+  quality-report:
+    name: Consolidated Node.js Quality Report
+    runs-on: ubuntu-latest
+    needs:
+      - initialize
+      - node-quality
+      - dependency-audit
+    if: always()
+
+    outputs:
+      result: ${{ steps.report.outputs.result }}
+      report: ${{ steps.report.outputs.report }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate quality report
+        id: report
+        shell: bash
+        env:
+          INITIALIZE_RESULT: ${{ needs.initialize.result }}
+          NODE_QUALITY_RESULT: ${{ needs.node-quality.result }}
+          AUDIT_RESULT: ${{ needs.dependency-audit.result }}
+          AUDIT_ENABLED: ${{ inputs.run_audit }}
+          TESTS_ENABLED: ${{ inputs.run_tests }}
+          BUILD_ENABLED: ${{ inputs.run_build }}
+          LINT_ENABLED: ${{ inputs.run_lint }}
+          FORMAT_ENABLED: ${{ inputs.run_format }}
+          TYPECHECK_ENABLED: ${{ inputs.run_typecheck }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p quality-reports
+
+          python - <<'PY'
+          import json
+          import os
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          jobs = {
+              "initialize": os.environ["INITIALIZE_RESULT"],
+              "node_quality": os.environ["NODE_QUALITY_RESULT"],
+              "dependency_audit": os.environ["AUDIT_RESULT"],
+          }
+
+          enabled = {
+              "audit": os.environ["AUDIT_ENABLED"] == "true",
+              "tests": os.environ["TESTS_ENABLED"] == "true",
+              "build": os.environ["BUILD_ENABLED"] == "true",
+              "lint": os.environ["LINT_ENABLED"] == "true",
+              "format": os.environ["FORMAT_ENABLED"] == "true",
+              "typecheck": os.environ["TYPECHECK_ENABLED"] == "true",
+          }
+
+          failures = [
+              name
+              for name, result in jobs.items()
+              if result == "failure" or result == "cancelled"
+          ]
+
+          if jobs["initialize"] != "success":
+              status = "failure"
+          elif jobs["node_quality"] != "success":
+              status = "failure"
+          elif enabled["audit"] and jobs["dependency_audit"] != "success":
+              status = "failure"
+          else:
+              status = "success"
+
+          report = {
+              "project": "MedOrbits",
+              "workflow": "Reusable Node.js Quality",
+              "generated_at": datetime.now(timezone.utc).isoformat(),
+              "status": status,
+              "jobs": jobs,
+              "enabled_checks": enabled,
+              "failed_jobs": failures,
+          }
+
+          path = Path("quality-reports/node-quality-report.json")
+          path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+          lines = [
+              "# MedOrbits Node.js Quality Report",
+              "",
+              f"**Status:** {status.upper()}",
+              "",
+              f"**Generated:** {report['generated_at']}",
+              "",
+              "## Job Results",
+              "",
+              "| Job | Result |",
+              "|---|---|",
+          ]
+
+          for name, result in jobs.items():
+              lines.append(f"| {name} | {result} |")
+
+          lines.extend([
+              "",
+              "## Enabled Checks",
+              "",
+          ])
+
+          for name, value in enabled.items():
+              lines.append(f"- {'Enabled' if value else 'Disabled'}: {name}")
+
+          if failures:
+              lines.extend(["", "## Failed Jobs", ""])
+              lines.extend(f"- {name}" for name in failures)
+
+          Path("quality-reports/node-quality-report.md").write_text(
+              "\n".join(lines) + "\n",
+              encoding="utf-8",
+          )
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
+              stream.write(f"result={status}\n")
+              stream.write("report=node-quality-report\n")
+
+          print("\n".join(lines))
+
+          if status != "success":
+              raise SystemExit("Node.js quality validation failed.")
+          PY
+
+      - name: Upload consolidated quality report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: node-quality-report
+          path: quality-reports/
+          if-no-files-found: error
+          retention-days: ${{ inputs.artifact_retention_days }}

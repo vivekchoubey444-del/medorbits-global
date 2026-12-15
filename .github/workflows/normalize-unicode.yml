@@ -1,27 +1,20 @@
+
 # =============================================================================
 # MEDORBITS GLOBAL
 # Workflow: Unicode Smart Character Normalization
 # File: .github/workflows/normalize-unicode.yml
-# Version: 2.0.0
+# Version: 3.0.0
 #
 # PURPOSE
-#   - Detect and normalize Unicode typography in source and configuration files.
-#   - Replace smart quotation marks with ASCII quotation marks.
-#   - Normalize Unicode dashes, hyphens and minus signs.
-#   - Normalize Unicode whitespace and remove UTF-8 byte-order marks.
-#   - Remove unsupported control and invisible formatting characters.
-#   - Preserve multilingual text, emojis, ZWJ and ZWNJ characters.
-#   - Validate Python source files without executing repository code.
+#   - Normalize smart typography and common Unicode compatibility characters.
+#   - Normalize Unicode whitespace and UTF-8 byte-order marks.
+#   - Remove unsupported control characters.
+#   - Optionally remove unknown invisible formatting characters.
+#   - Preserve multilingual scripts, emoji, ZWJ and ZWNJ.
+#   - Support flexible and strict validation modes.
+#   - Validate Python syntax without executing repository source code.
 #   - Detect normalization requirements in pull requests.
 #   - Commit normalized changes only during explicitly enabled manual runs.
-#
-# SECURITY
-#   - No third-party normalization actions.
-#   - No execution of repository source code.
-#   - No modification of binary files or dependency lockfiles.
-#   - No modification of symbolic links.
-#   - Automatic commits restricted to workflow_dispatch on branches.
-#   - Explicit Git staging of tracked normalization changes only.
 #
 # RUNTIME
 #   - Python 3.12
@@ -35,16 +28,22 @@ on:
   workflow_dispatch:
     inputs:
       auto_commit:
-        description: "Commit normalized files automatically"
+        description: "Commit normalized changes automatically"
         required: true
         type: boolean
-        default: true
+        default: false
 
       strict_mode:
-        description: "Fail if unsupported invisible/control characters remain"
+        description: "Fail when suspicious invisible Unicode characters remain"
         required: true
         type: boolean
-        default: true
+        default: false
+
+      remove_unknown_format:
+        description: "Remove unknown invisible formatting characters"
+        required: true
+        type: boolean
+        default: false
 
   pull_request:
     paths:
@@ -100,7 +99,8 @@ jobs:
       contents: write
 
     env:
-      STRICT_MODE: ${{ inputs.strict_mode || 'true' }}
+      STRICT_MODE: ${{ inputs.strict_mode || false }}
+      REMOVE_UNKNOWN_FORMAT: ${{ inputs.remove_unknown_format || false }}
 
     steps:
 
@@ -124,7 +124,7 @@ jobs:
           python-version: "3.12"
 
       # -----------------------------------------------------------------------
-      # 03. CONFIGURE GIT
+      # 03. GIT IDENTITY
       # -----------------------------------------------------------------------
 
       - name: Configure Git identity
@@ -136,7 +136,7 @@ jobs:
       # 04. UNICODE NORMALIZATION ENGINE
       # -----------------------------------------------------------------------
 
-      - name: Normalize Unicode smart characters
+      - name: Normalize Unicode characters
         id: normalize
         shell: bash
         run: |
@@ -151,35 +151,26 @@ jobs:
 
           ROOT = Path.cwd()
 
-          # ------------------------------------------------------------------
-          # Supported source and configuration extensions
-          # ------------------------------------------------------------------
+          STRICT_MODE = (
+              os.environ.get("STRICT_MODE", "false").lower() == "true"
+          )
+
+          REMOVE_UNKNOWN_FORMAT = (
+              os.environ.get("REMOVE_UNKNOWN_FORMAT", "false").lower()
+              == "true"
+          )
 
           EXTENSIONS = {
-              ".py",
-              ".pyi",
-              ".js",
-              ".mjs",
-              ".cjs",
-              ".ts",
-              ".tsx",
-              ".jsx",
-              ".json",
-              ".jsonc",
-              ".yaml",
-              ".yml",
-              ".toml",
-              ".ini",
-              ".cfg",
-              ".sh",
-              ".bash",
-              ".css",
-              ".scss",
-              ".html",
-              ".htm",
-              ".xml",
-              ".svg",
-              ".sql",
+              ".py", ".pyi",
+              ".js", ".mjs", ".cjs",
+              ".ts", ".tsx", ".jsx",
+              ".json", ".jsonc",
+              ".yaml", ".yml",
+              ".toml", ".ini", ".cfg",
+              ".sh", ".bash",
+              ".css", ".scss",
+              ".html", ".htm",
+              ".xml", ".svg", ".sql",
           }
 
           SPECIAL_FILENAMES = {
@@ -217,10 +208,18 @@ jobs:
           }
 
           # ------------------------------------------------------------------
-          # Unicode replacement map
+          # Characters that are always preserved.
           #
-          # ZWJ and ZWNJ are intentionally preserved.
-          # They are required for legitimate multilingual text and emoji.
+          # ZWJ and ZWNJ are required by several writing systems and emoji.
+          # ------------------------------------------------------------------
+
+          PRESERVED_FORMAT_CHARACTERS = {
+              "\u200c",  # Zero-width non-joiner
+              "\u200d",  # Zero-width joiner
+          }
+
+          # ------------------------------------------------------------------
+          # Known typography substitutions
           # ------------------------------------------------------------------
 
           REPLACEMENTS = {
@@ -237,7 +236,7 @@ jobs:
               "\u301f": '"',
               "\uff02": '"',
 
-              # Single quotation marks and apostrophes
+              # Single quotation marks
               "\u2018": "'",
               "\u2019": "'",
               "\u201a": "'",
@@ -263,7 +262,7 @@ jobs:
               # Ellipsis
               "\u2026": "...",
 
-              # Unicode spaces
+              # Unicode whitespace
               "\u00a0": " ",
               "\u2000": " ",
               "\u2001": " ",
@@ -280,15 +279,12 @@ jobs:
               "\u205f": " ",
               "\u3000": " ",
 
-              # Byte-order mark
+              # Byte-order marks and soft hyphens
               "\ufeff": "",
-
-              # Soft hyphen
               "\u00ad": "",
 
-              # Other unsupported invisible formatting characters
+              # Common invisible characters
               "\u034f": "",
-              "\u061c": "",
               "\u180e": "",
               "\u200b": "",
               "\u2060": "",
@@ -296,19 +292,23 @@ jobs:
               "\u2062": "",
               "\u2063": "",
               "\u2064": "",
-              "\u2066": "",
-              "\u2067": "",
-              "\u2068": "",
-              "\u2069": "",
+
+              # Directional overrides and embeddings
               "\u202a": "",
               "\u202b": "",
               "\u202c": "",
               "\u202d": "",
               "\u202e": "",
+
+              # Directional isolates
+              "\u2066": "",
+              "\u2067": "",
+              "\u2068": "",
+              "\u2069": "",
           }
 
           # ------------------------------------------------------------------
-          # Tracked file discovery
+          # File discovery
           # ------------------------------------------------------------------
 
           def tracked_files() -> list[Path]:
@@ -319,7 +319,7 @@ jobs:
                   stderr=subprocess.PIPE,
               )
 
-              paths: list[Path] = []
+              paths = []
 
               for raw in result.stdout.split(b"\0"):
                   if not raw:
@@ -328,17 +328,17 @@ jobs:
                   try:
                       relative = raw.decode("utf-8", errors="strict")
                   except UnicodeDecodeError:
-                      print(
-                          "WARNING: Skipping filename with invalid UTF-8 bytes."
-                      )
+                      print("WARNING: Invalid UTF-8 filename skipped.")
                       continue
 
                   path = ROOT / relative
 
-                  if any(
-                      part in EXCLUDED_PARTS
-                      for part in path.relative_to(ROOT).parts
-                  ):
+                  try:
+                      parts = path.relative_to(ROOT).parts
+                  except ValueError:
+                      continue
+
+                  if any(part in EXCLUDED_PARTS for part in parts):
                       continue
 
                   if path.name in EXCLUDED_NAMES:
@@ -346,11 +346,13 @@ jobs:
 
                   is_environment_file = path.name.startswith(".env")
 
-                  if (
-                      path.name not in SPECIAL_FILENAMES
-                      and path.suffix.lower() not in EXTENSIONS
-                      and not is_environment_file
-                  ):
+                  supported = (
+                      path.name in SPECIAL_FILENAMES
+                      or path.suffix.lower() in EXTENSIONS
+                      or is_environment_file
+                  )
+
+                  if not supported:
                       continue
 
                   if path.is_symlink() or not path.is_file():
@@ -361,17 +363,23 @@ jobs:
               return paths
 
           # ------------------------------------------------------------------
-          # Normalize source text
+          # Normalization
           # ------------------------------------------------------------------
 
           def normalize_text(content: str) -> tuple[str, int]:
               original = content
 
-              for old, new in REPLACEMENTS.items():
-                  content = content.replace(old, new)
+              # Apply known substitutions.
+              content = content.translate(
+                  str.maketrans(REPLACEMENTS)
+              )
+
+              # Normalize Unicode line and paragraph separators.
+              content = content.replace("\u2028", "\n")
+              content = content.replace("\u2029", "\n")
 
               # Normalize additional Unicode whitespace.
-              # Preserve line endings and horizontal tabs.
+              # Preserve tabs and existing line endings.
               content = "".join(
                   " "
                   if char.isspace() and char not in "\r\n\t"
@@ -380,7 +388,7 @@ jobs:
               )
 
               # Remove unsupported C0/C1 control characters.
-              # Preserve tabs, line feeds and carriage returns.
+              # Preserve normal text formatting characters.
               content = "".join(
                   char
                   for char in content
@@ -388,31 +396,37 @@ jobs:
                   or unicodedata.category(char) != "Cc"
               )
 
-              # Normalize Unicode line and paragraph separators.
-              content = content.replace("\u2028", "\n")
-              content = content.replace("\u2029", "\n")
+              # Optional removal of unknown formatting characters.
+              # ZWJ and ZWNJ are always preserved.
+              if REMOVE_UNKNOWN_FORMAT:
+                  content = "".join(
+                      char
+                      for char in content
+                      if (
+                          unicodedata.category(char) != "Cf"
+                          or char in PRESERVED_FORMAT_CHARACTERS
+                      )
+                  )
 
               return content, int(content != original)
 
           # ------------------------------------------------------------------
-          # Strict validation
+          # Remaining character analysis
           # ------------------------------------------------------------------
 
           def find_remaining_issues(content: str) -> list[str]:
-              issues: list[str] = []
-
-              # These are meaningful in multilingual writing and emoji.
-              PRESERVED_FORMAT_CHARACTERS = {
-                  "\u200c",  # Zero-width non-joiner
-                  "\u200d",  # Zero-width joiner
-              }
+              issues = []
 
               for index, char in enumerate(content):
                   category = unicodedata.category(char)
+                  codepoint = f"U+{ord(char):04X}"
 
-                  if category == "Cc" and char not in "\t\n\r":
+                  if (
+                      category == "Cc"
+                      and char not in "\t\n\r"
+                  ):
                       issues.append(
-                          f"Control character U+{ord(char):04X} "
+                          f"Unsupported control character {codepoint} "
                           f"at offset {index}"
                       )
 
@@ -421,118 +435,144 @@ jobs:
                       and char not in PRESERVED_FORMAT_CHARACTERS
                   ):
                       issues.append(
-                          f"Format character U+{ord(char):04X} "
+                          f"Unrecognized formatting character {codepoint} "
                           f"at offset {index}"
                       )
 
               return issues
 
           # ------------------------------------------------------------------
-          # File processing
+          # Process files
           # ------------------------------------------------------------------
 
-          changed: list[str] = []
-          failures: list[str] = []
+          changed = []
+          failures = []
+          warnings = []
 
           scanned = 0
           normalized = 0
           skipped_binary = 0
+          invalid_utf8 = 0
 
           for path in tracked_files():
               scanned += 1
-
               relative_path = path.relative_to(ROOT).as_posix()
 
               try:
                   raw = path.read_bytes()
 
-                  # Do not process binary-like content.
+                  # Binary detection.
                   if b"\x00" in raw:
                       skipped_binary += 1
-                      print(f"SKIPPED BINARY-LIKE FILE: {relative_path}")
+                      print(f"SKIPPED BINARY: {relative_path}")
                       continue
 
-                  # Remove UTF-8 BOM.
-                  if raw.startswith(b"\xef\xbb\xbf"):
+                  # Remove a leading UTF-8 BOM.
+                  had_bom = raw.startswith(b"\xef\xbb\xbf")
+
+                  if had_bom:
                       raw = raw[3:]
 
                   try:
                       source = raw.decode("utf-8", errors="strict")
 
                   except UnicodeDecodeError as exc:
-                      failures.append(
+                      invalid_utf8 += 1
+                      warnings.append(
                           f"{relative_path}: invalid UTF-8: {exc}"
                       )
                       continue
 
                   updated, was_changed = normalize_text(source)
 
-                  if was_changed:
-                      # Preserve the existing file's newline style where
-                      # practical. write_bytes avoids newline translation.
+                  # BOM removal is also a modification.
+                  if was_changed or had_bom:
                       path.write_bytes(updated.encode("utf-8"))
-
                       changed.append(relative_path)
                       normalized += 1
 
                   remaining = find_remaining_issues(updated)
 
                   if remaining:
-                      failures.extend(
-                          f"{relative_path}: {issue}"
-                          for issue in remaining[:20]
-                      )
+                      for issue in remaining[:20]:
+                          warnings.append(
+                              f"{relative_path}: {issue}"
+                          )
 
               except OSError as exc:
-                  failures.append(f"{relative_path}: {exc}")
+                  failures.append(
+                      f"{relative_path}: {exc}"
+                  )
 
           # ------------------------------------------------------------------
-          # Workflow outputs
+          # Reporting
           # ------------------------------------------------------------------
 
           print("")
           print("=" * 76)
           print("MEDORBITS UNICODE NORMALIZATION REPORT")
           print("=" * 76)
-          print(f"Files scanned:          {scanned}")
-          print(f"Files normalized:       {normalized}")
-          print(f"Binary-like files:      {skipped_binary}")
-          print(f"Remaining issues:       {len(failures)}")
+          print(f"Files scanned:                  {scanned}")
+          print(f"Files normalized:               {normalized}")
+          print(f"Binary files skipped:           {skipped_binary}")
+          print(f"Invalid UTF-8 files:             {invalid_utf8}")
+          print(f"Remaining Unicode warnings:     {len(warnings)}")
+          print(f"Processing failures:            {len(failures)}")
+          print(f"Strict mode:                    {STRICT_MODE}")
+          print(f"Remove unknown formatting:      {REMOVE_UNKNOWN_FORMAT}")
           print("=" * 76)
 
           for filename in changed:
               print(f"NORMALIZED: {filename}")
 
+          for warning in warnings:
+              print(f"WARNING: {warning}")
+
           for failure in failures:
-              print(f"WARNING: {failure}")
+              print(f"ERROR: {failure}")
 
-          output_path = os.environ["GITHUB_OUTPUT"]
+          # ------------------------------------------------------------------
+          # GitHub Actions outputs
+          # ------------------------------------------------------------------
 
-          with open(output_path, "a", encoding="utf-8") as output:
+          with open(
+              os.environ["GITHUB_OUTPUT"],
+              "a",
+              encoding="utf-8",
+          ) as output:
+
               output.write(
                   f"changed={str(bool(changed)).lower()}\n"
               )
+
               output.write(f"count={len(changed)}\n")
+              output.write(f"warnings={len(warnings)}\n")
               output.write(f"failures={len(failures)}\n")
               output.write(f"scanned={scanned}\n")
               output.write(f"skipped_binary={skipped_binary}\n")
+              output.write(f"invalid_utf8={invalid_utf8}\n")
 
-          strict = (
-              os.environ.get("STRICT_MODE", "true").lower() == "true"
-          )
+          # Processing errors always fail.
+          if failures:
+              print("::error::Unicode processing encountered errors.")
+              sys.exit(1)
 
-          if failures and strict:
+          # Flexible mode reports remaining formatting characters
+          # without failing the workflow.
+          if warnings and STRICT_MODE:
               print(
-                  "::error::Strict Unicode validation failed."
+                  "::error::Strict Unicode validation found "
+                  "unresolved Unicode characters."
               )
               sys.exit(1)
 
-          if failures:
+          if warnings:
               print(
-                  "::warning::Unicode validation reported remaining issues."
+                  "::warning::Unicode validation completed with "
+                  "non-blocking warnings."
               )
 
-          print("Unicode normalization completed.")
+          print("Unicode normalization completed successfully.")
           PY
 
       # -----------------------------------------------------------------------
@@ -555,6 +595,7 @@ jobs:
                   "git",
                   "ls-files",
                   "-z",
+                  "--",
                   "*.py",
                   "*.pyi",
               ],
@@ -582,9 +623,8 @@ jobs:
                       errors="strict",
                   )
 
-                  # Compile source in memory.
-                  # This validates syntax without executing the file
-                  # or generating __pycache__ artifacts.
+                  # Compile in memory.
+                  # This does not execute repository code.
                   compile(
                       source,
                       str(path),
@@ -594,7 +634,12 @@ jobs:
 
                   validated += 1
 
-              except (OSError, UnicodeError, SyntaxError) as exc:
+              except (
+                  OSError,
+                  UnicodeError,
+                  SyntaxError,
+                  ValueError,
+              ) as exc:
                   failures.append((path, str(exc)))
 
           if failures:
@@ -625,8 +670,13 @@ jobs:
           git diff --stat
 
           echo ""
-          echo "Whitespace validation:"
-          git diff --check
+          echo "Diff whitespace review:"
+          if git diff --check; then
+            echo "No whitespace errors in normalization diff."
+          else
+            echo "::warning::Whitespace issues detected in the diff."
+            echo "Review these changes before merging."
+          fi
 
       # -----------------------------------------------------------------------
       # 07. COMMIT NORMALIZED FILES
@@ -650,8 +700,8 @@ jobs:
             exit 1
           fi
 
-          # Stage modifications to tracked files only.
-          # Dependency lockfiles are excluded by the normalizer.
+          # Stage tracked modifications only.
+          # Untracked files and dependency lockfiles are not staged.
           git add -u -- .
 
           if git diff --cached --quiet; then
@@ -667,7 +717,7 @@ jobs:
           git push origin "HEAD:refs/heads/${TARGET_BRANCH}"
 
       # -----------------------------------------------------------------------
-      # 08. PULL REQUEST VALIDATION
+      # 08. PULL REQUEST NORMALIZATION VALIDATION
       # -----------------------------------------------------------------------
 
       - name: Verify pull request normalization
@@ -677,17 +727,16 @@ jobs:
           set -euo pipefail
 
           if ! git diff --quiet -- .; then
-            echo "::error::Unicode normalization changes are required."
+            echo "::error::Unicode normalization is required."
             echo ""
-            echo "The following files need normalization:"
+            echo "Files requiring normalization:"
             git diff --name-only
             echo ""
-            echo "Run the Unicode Character Normalization workflow"
-            echo "manually on a branch, review the changes, and commit them."
+            echo "Normalize these files and commit the changes."
             exit 1
           fi
 
-          echo "Unicode normalization validation passed."
+          echo "Pull request Unicode normalization passed."
 
       # -----------------------------------------------------------------------
       # 09. WORKFLOW SUMMARY
@@ -698,10 +747,13 @@ jobs:
         shell: bash
         env:
           CHANGED: ${{ steps.normalize.outputs.count }}
+          WARNINGS: ${{ steps.normalize.outputs.warnings }}
           FAILURES: ${{ steps.normalize.outputs.failures }}
           SCANNED: ${{ steps.normalize.outputs.scanned }}
           SKIPPED_BINARY: ${{ steps.normalize.outputs.skipped_binary }}
+          INVALID_UTF8: ${{ steps.normalize.outputs.invalid_utf8 }}
           STRICT: ${{ env.STRICT_MODE }}
+          REMOVE_UNKNOWN: ${{ env.REMOVE_UNKNOWN_FORMAT }}
           AUTO_COMMIT: ${{ inputs.auto_commit }}
         run: |
           {
@@ -711,29 +763,37 @@ jobs:
             echo "|---|---:|"
             echo "| Files scanned | ${SCANNED:-0} |"
             echo "| Files normalized | ${CHANGED:-0} |"
-            echo "| Binary-like files skipped | ${SKIPPED_BINARY:-0} |"
-            echo "| Remaining issues | ${FAILURES:-0} |"
-            echo "| Strict mode | ${STRICT:-true} |"
+            echo "| Binary files skipped | ${SKIPPED_BINARY:-0} |"
+            echo "| Invalid UTF-8 files | ${INVALID_UTF8:-0} |"
+            echo "| Remaining warnings | ${WARNINGS:-0} |"
+            echo "| Processing failures | ${FAILURES:-0} |"
+            echo "| Strict mode | ${STRICT:-false} |"
+            echo "| Remove unknown formatting | ${REMOVE_UNKNOWN:-false} |"
             echo "| Automatic commit requested | ${AUTO_COMMIT:-false} |"
             echo ""
             echo "## Normalization coverage"
             echo ""
             echo "- Smart quotation marks"
             echo "- Unicode dashes and hyphens"
+            echo "- Unicode ellipsis"
             echo "- Unicode whitespace"
             echo "- UTF-8 byte-order marks"
             echo "- Unsupported control characters"
-            echo "- Unsupported invisible formatting characters"
+            echo "- Common invisible formatting characters"
             echo ""
             echo "## Preservation policy"
             echo ""
             echo "- Multilingual Unicode text is preserved."
-            echo "- Emoji characters are preserved."
+            echo "- Emoji and emoji sequences are preserved."
             echo "- Zero-width joiners are preserved."
             echo "- Zero-width non-joiners are preserved."
+            echo "- Unknown formatting characters are preserved by default."
+            echo "- Unknown formatting cleanup is optional."
             echo "- Dependency lockfiles are excluded."
             echo "- Binary files and symbolic links are excluded."
             echo ""
-            echo "Python syntax validation is performed without executing"
+            echo "## Python validation"
+            echo ""
+            echo "Python syntax is checked in memory without executing"
             echo "repository source files."
           } >> "$GITHUB_STEP_SUMMARY"

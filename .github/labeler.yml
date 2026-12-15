@@ -1,138 +1,98 @@
 # =============================================================================
-# MEDORBITS
-# ENTERPRISE PULL REQUEST LABELING & REVIEW INTELLIGENCE POLICY
+# MEDORBITS GLOBAL | AUTOMATED PULL REQUEST LABELING & SAFEGUARD POLICY
 # =============================================================================
 #
-# File                  : /.github/labeler.yml
-# Project               : MedOrbits
-# Project Identifier    : MEDORBITS
-# Policy ID             : MO-GOV-LABELER-001
-# Policy Revision       : 7.0.0
-# Configuration Engine  : actions/labeler@v6
-# Minimum Feature Level : actions/labeler v6.1.0
-# Action Runtime        : Node.js 24
-# Runner Requirement    : GitHub Actions runner v2.327.1 or later
+# File           : /.github/labeler.yml
+# Policy         : MO-PR-LABEL-GOVERNANCE-001
+# Version        : 3.0.0
+# Status         : ACTIVE
+# Classification : Repository Governance / Automation / Safeguards
+# Schema         : actions/labeler v6
 #
-# Project Version       : 3.2.0
-# Policy Owner          : @vivekchoubey444-del
-# Policy Status         : ACTIVE AFTER VALIDATION
+# PURPOSE
+#   - Automatically classify pull requests by changed files.
+#   - Apply multiple relevant labels.
+#   - Identify security-sensitive changes.
+#   - Identify infrastructure and deployment changes.
+#   - Identify dependency and lockfile changes.
+#   - Identify documentation and test changes.
+#   - Protect critical repository areas through visible labels.
 #
-# OBJECTIVES
-#   - Classify pull requests using changed file paths.
-#   - Apply multiple relevant labels cumulatively.
-#   - Identify application architecture and affected services.
-#   - Highlight security-sensitive and high-impact changes.
-#   - Identify database, API and infrastructure review requirements.
-#   - Support branch-based classification.
-#   - Preserve manually applied labels.
-#   - Improve pull-request triage and ownership routing.
+# SAFEGUARDS
+#   - Labels are additive.
+#   - No automatic label deletion is configured.
+#   - No files are modified.
+#   - No PR is approved or merged.
+#   - No branch protection is changed.
+#   - No repository permissions are granted.
 #
-# GOVERNANCE
-#   Labels are classification metadata.
-#   Labels do not authorize merging or deployment.
-#   Labels do not replace CODEOWNERS.
-#   Labels do not replace branch protection.
-#   Labels do not establish security approval.
-#   Labels do not prove that a change is breaking.
+# IMPORTANT
+#   This file is configuration only. An Actions workflow must invoke
+#   actions/labeler to apply these rules.
 #
-# =============================================================================
-# 01. EXECUTION SAFEGUARDS
 # =============================================================================
 
-# Skip all file-based classification when a PR exceeds this number of files.
-max-files-changed: 300
+# -----------------------------------------------------------------------------
+# 01. GENERAL PROJECT CLASSIFICATION
+# -----------------------------------------------------------------------------
 
-# If the number of newly matched changed-file labels exceeds this limit,
-# no changed-file labels are applied during that run.
-changed-files-labels-limit: 20
+documentation:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "**/*.md"
+          - "**/*.mdx"
+          - "**/*.rst"
+          - "**/*.txt"
+          - "docs/**"
+          - "documentation/**"
+          - "CHANGELOG*"
+          - "CONTRIBUTING*"
+          - "CODE_OF_CONDUCT*"
 
-# =============================================================================
-# 02. APPLICATION ARCHITECTURE
-# =============================================================================
+source-code:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/**"
+          - "app/**"
+          - "api/**"
+          - "server/**"
+          - "services/**"
+          - "controllers/**"
+          - "models/**"
+          - "routes/**"
+          - "lib/**"
+          - "utils/**"
+          - "modules/**"
 
 frontend:
   - changed-files:
       - any-glob-to-any-file:
           - "public/**"
-          - "assets/css/**"
-          - "assets/js/**"
-          - "assets/images/**"
-          - "assets/fonts/**"
-          - "pages/**"
+          - "assets/**"
           - "components/**"
+          - "pages/**"
           - "views/**"
-          - "layouts/**"
-          - "frontend/**"
-          - "web/**"
-          - "ui/**"
-          - "src/components/**"
-          - "src/pages/**"
-          - "src/frontend/**"
-          - "src/app/**"
-          - "src/modules/**"
-          - "app/**"
+          - "styles/**"
+          - "stylesheets/**"
           - "**/*.html"
-          - "**/*.htm"
           - "**/*.css"
           - "**/*.scss"
           - "**/*.sass"
-          - "**/*.less"
           - "**/*.jsx"
           - "**/*.tsx"
-          - "**/*.vue"
-          - "**/*.svelte"
 
 backend:
   - changed-files:
       - any-glob-to-any-file:
-          - "server.js"
-          - "app.js"
-          - "index.js"
           - "server/**"
-          - "backend/**"
-          - "node/**"
-          - "controllers/**"
-          - "routes/**"
-          - "services/**"
-          - "middleware/**"
-          - "models/**"
-          - "handlers/**"
-          - "lib/**"
-          - "utils/**"
-          - "src/server/**"
-          - "src/api/**"
-          - "src/controllers/**"
-          - "src/routes/**"
-          - "src/services/**"
-          - "src/middleware/**"
-          - "src/models/**"
-          - "src/modules/**"
-          - "app/server/**"
-
-api:
-  - changed-files:
-      - any-glob-to-any-file:
           - "api/**"
-          - "routes/**"
+          - "services/**"
           - "controllers/**"
-          - "src/api/**"
-          - "src/routes/**"
-          - "src/controllers/**"
-          - "app/api/**"
-          - "pages/api/**"
-          - "functions/**"
-          - "**/*endpoint*"
-          - "**/*controller*"
-          - "**/*route*"
-          - "**/openapi.yaml"
-          - "**/openapi.yml"
-          - "**/swagger.yaml"
-          - "**/swagger.yml"
-          - "**/openapi.json"
-
-# =============================================================================
-# 03. DATABASE AND DATA GOVERNANCE
-# =============================================================================
+          - "models/**"
+          - "routes/**"
+          - "middleware/**"
+          - "workers/**"
+          - "jobs/**"
 
 database:
   - changed-files:
@@ -142,335 +102,344 @@ database:
           - "migrations/**"
           - "seeds/**"
           - "schema/**"
-          - "schemas/**"
-          - "prisma/**"
-          - "drizzle/**"
-          - "knex/**"
-          - "typeorm/**"
-          - "sequelize/**"
-          - "repositories/**"
-          - "database-scripts/**"
           - "**/*.sql"
-          - "**/*.prisma"
-          - "**/*.graphql"
-          - "**/knexfile.*"
-          - "**/*migration*"
-          - "**/*database*"
-          - "**/*schema*"
+          - "**/prisma/**"
+          - "**/drizzle/**"
 
-education:
+# -----------------------------------------------------------------------------
+# 02. DEPENDENCY GOVERNANCE
+# -----------------------------------------------------------------------------
+
+dependencies:
   - changed-files:
       - any-glob-to-any-file:
-          - "data/**"
-          - "assets/data/**"
-          - "datasets/**"
-          - "colleges/**"
-          - "universities/**"
-          - "admissions/**"
-          - "courses/**"
-          - "scholarships/**"
-          - "entrance-exams/**"
-          - "fees/**"
-          - "hostels/**"
-          - "documents-data/**"
-          - "**/colleges.json"
-          - "**/universities.json"
-          - "**/courses.json"
-          - "**/admission-process.json"
-          - "**/entrance-exams.json"
-          - "**/scholarships.json"
-          - "**/fees.json"
-          - "**/documents.json"
-          - "**/hostels.json"
+          - "package.json"
+          - "package-lock.json"
+          - "npm-shrinkwrap.json"
+          - "pnpm-lock.yaml"
+          - "yarn.lock"
+          - "requirements*.txt"
+          - "pyproject.toml"
+          - "poetry.lock"
+          - "Pipfile"
+          - "Pipfile.lock"
+          - "setup.py"
+          - "setup.cfg"
+          - "uv.lock"
+          - "Cargo.toml"
+          - "Cargo.lock"
+          - "go.mod"
+          - "go.sum"
 
-data-integrity:
+npm:
   - changed-files:
       - any-glob-to-any-file:
-          - "data/**"
-          - "datasets/**"
-          - "seeds/**"
-          - "database/seeds/**"
-          - "**/*.json"
-          - "**/*.csv"
-          - "**/*.xml"
-          - "**/*.ndjson"
+          - "package.json"
+          - "package-lock.json"
+          - "npm-shrinkwrap.json"
+          - "pnpm-lock.yaml"
+          - "yarn.lock"
 
-# =============================================================================
-# 04. SECURITY, PRIVACY AND IDENTITY
-# =============================================================================
+python-dependencies:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "requirements*.txt"
+          - "pyproject.toml"
+          - "poetry.lock"
+          - "Pipfile"
+          - "Pipfile.lock"
+          - "setup.py"
+          - "setup.cfg"
+          - "uv.lock"
+
+# -----------------------------------------------------------------------------
+# 03. SECURITY AND PROTECTED AREAS
+# -----------------------------------------------------------------------------
 
 security:
   - changed-files:
       - any-glob-to-any-file:
-          - "security/**"
-          - "policies/**"
-          - "access-control/**"
-          - "permissions/**"
-          - "certificates/**"
-          - "certs/**"
-          - "encryption/**"
-          - "cryptography/**"
-          - ".github/workflows/codeql.yml"
-          - ".github/workflows/codeql.yaml"
+          - ".github/dependabot.yml"
+          - ".github/SECURITY.md"
           - ".github/workflows/security*.yml"
           - ".github/workflows/security*.yaml"
-          - ".github/scripts/security/**"
+          - ".github/workflows/*security*.yml"
+          - ".github/workflows/*security*.yaml"
+          - "security/**"
+          - "policies/security/**"
+          - "config/security/**"
           - "middleware/security/**"
-          - "src/middleware/security/**"
-          - "**/*security*"
-          - "**/*permission*"
-          - "**/*credential*"
-          - "**/*csrf*"
-          - "**/*rate-limit*"
-          - "**/*encryption*"
-          - "**/*sanitiz*"
-          - "**/*secret*"
-          - "**/*privacy*"
-          - "**/*cryptograph*"
-          - "**/*certificate*"
+          - "src/security/**"
+          - "scripts/security/**"
+          - "**/*security*.js"
+          - "**/*security*.ts"
+          - "**/*security*.py"
 
 authentication:
   - changed-files:
       - any-glob-to-any-file:
           - "auth/**"
           - "authentication/**"
-          - "authorization/**"
-          - "users/**"
-          - "accounts/**"
-          - "identity/**"
-          - "sessions/**"
           - "middleware/auth/**"
-          - "src/auth/**"
-          - "src/users/**"
-          - "src/identity/**"
-          - "app/api/auth/**"
-          - "**/*login*"
-          - "**/*register*"
-          - "**/*authentication*"
-          - "**/*authorization*"
-          - "**/*identity*"
-          - "**/*session*"
-          - "**/*jwt*"
-          - "**/*oauth*"
-          - "**/*password*"
+          - "services/auth/**"
+          - "controllers/auth/**"
+          - "routes/auth*"
+          - "**/*auth*.js"
+          - "**/*auth*.ts"
+          - "**/*auth*.py"
 
-privacy:
+authorization:
   - changed-files:
       - any-glob-to-any-file:
-          - "privacy/**"
-          - "consent/**"
-          - "data-protection/**"
-          - "retention/**"
-          - "policies/privacy/**"
-          - "**/*privacy*"
-          - "**/*consent*"
-          - "**/*retention*"
-          - "**/*personal-data*"
-          - "**/*data-protection*"
+          - "permissions/**"
+          - "policies/authorization/**"
+          - "middleware/authorization/**"
+          - "access-control/**"
+          - "**/*permission*.js"
+          - "**/*permission*.ts"
+          - "**/*permission*.py"
+          - "**/*rbac*"
 
-# =============================================================================
-# 05. PAYMENTS AND DOCUMENT MANAGEMENT
-# =============================================================================
+# -----------------------------------------------------------------------------
+# 04. CI/CD AND GITHUB AUTOMATION
+# -----------------------------------------------------------------------------
+
+ci-cd:
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/workflows/**"
+          - ".github/actions/**"
+          - ".github/dependabot.yml"
+          - ".github/labeler.yml"
+          - ".github/CODEOWNERS"
+          - ".github/ISSUE_TEMPLATE/**"
+          - ".github/PULL_REQUEST_TEMPLATE*"
+
+github-actions:
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/workflows/**"
+          - ".github/actions/**"
+
+repository-governance:
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/CODEOWNERS"
+          - ".github/dependabot.yml"
+          - ".github/labeler.yml"
+          - ".github/ISSUE_TEMPLATE/**"
+          - ".github/PULL_REQUEST_TEMPLATE*"
+          - ".github/FUNDING.yml"
+          - ".github/SECURITY.md"
+          - ".gitignore"
+          - ".gitattributes"
+          - ".editorconfig"
+
+# -----------------------------------------------------------------------------
+# 05. INFRASTRUCTURE AND DEPLOYMENT
+# -----------------------------------------------------------------------------
+
+infrastructure:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "infrastructure/**"
+          - "infra/**"
+          - "deployment/**"
+          - "deploy/**"
+          - "terraform/**"
+          - "ansible/**"
+          - "kubernetes/**"
+          - "k8s/**"
+          - "helm/**"
+          - "cloudformation/**"
+          - "pulumi/**"
+
+docker:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "Dockerfile"
+          - "**/Dockerfile"
+          - "Dockerfile.*"
+          - "**/Dockerfile.*"
+          - "docker-compose.yml"
+          - "docker-compose.yaml"
+          - "compose.yml"
+          - "compose.yaml"
+          - ".dockerignore"
+
+deployment:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "deployment/**"
+          - "deploy/**"
+          - "infrastructure/**"
+          - "infra/**"
+          - "render.yaml"
+          - "vercel.json"
+          - "netlify.toml"
+          - "wrangler.toml"
+          - "wrangler.json"
+          - "wrangler.jsonc"
+          - "fly.toml"
+          - "Procfile"
+
+# -----------------------------------------------------------------------------
+# 06. TESTING AND QUALITY ASSURANCE
+# -----------------------------------------------------------------------------
+
+tests:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "tests/**"
+          - "test/**"
+          - "__tests__/**"
+          - "**/*.test.js"
+          - "**/*.test.ts"
+          - "**/*.spec.js"
+          - "**/*.spec.ts"
+          - "**/test_*.py"
+          - "**/*_test.py"
+          - "**/conftest.py"
+
+unit-tests:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "tests/unit/**"
+          - "test/unit/**"
+          - "**/*.unit.test.js"
+          - "**/*.unit.test.ts"
+
+integration-tests:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "tests/integration/**"
+          - "test/integration/**"
+          - "**/*.integration.test.js"
+          - "**/*.integration.test.ts"
+
+e2e-tests:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "tests/e2e/**"
+          - "e2e/**"
+          - "playwright.config.*"
+          - "cypress.config.*"
+          - "cypress/**"
+
+quality-assurance:
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".eslintrc*"
+          - "eslint.config.*"
+          - ".prettierrc*"
+          - "prettier.config.*"
+          - "ruff.toml"
+          - ".ruff.toml"
+          - "mypy.ini"
+          - ".mypy.ini"
+          - "pytest.ini"
+          - "tox.ini"
+          - "pyproject.toml"
+
+# -----------------------------------------------------------------------------
+# 07. API AND INTEGRATION
+# -----------------------------------------------------------------------------
+
+api:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "api/**"
+          - "routes/api/**"
+          - "controllers/api/**"
+          - "openapi/**"
+          - "swagger/**"
+          - "**/openapi.yaml"
+          - "**/openapi.yml"
+          - "**/openapi.json"
+
+integrations:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "integrations/**"
+          - "connectors/**"
+          - "adapters/**"
+          - "webhooks/**"
+          - "services/integrations/**"
+
+# -----------------------------------------------------------------------------
+# 08. APPLICATION MODULES
+# -----------------------------------------------------------------------------
+
+admissions:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "admissions/**"
+          - "modules/admissions/**"
+          - "services/admissions/**"
 
 payments:
   - changed-files:
       - any-glob-to-any-file:
           - "payments/**"
           - "billing/**"
-          - "subscriptions/**"
-          - "transactions/**"
-          - "invoices/**"
-          - "refunds/**"
+          - "modules/payments/**"
+          - "services/payments/**"
           - "webhooks/payments/**"
-          - "src/payments/**"
-          - "src/billing/**"
-          - "app/api/webhook/**"
-          - "app/api/webhooks/**"
-          - "api/webhooks/**"
-          - "**/*payment*"
-          - "**/*billing*"
-          - "**/*subscription*"
-          - "**/*invoice*"
-          - "**/*refund*"
-          - "**/*transaction*"
-          - "**/*webhook*"
-          - "**/*razorpay*"
-          - "**/*stripe*"
-
-documents:
-  - changed-files:
-      - any-glob-to-any-file:
-          - "documents/**"
-          - "document-management/**"
-          - "uploads/**"
-          - "storage/**"
-          - "file-storage/**"
-          - "src/documents/**"
-          - "src/storage/**"
-          - "app/api/documents/**"
-          - "**/*document*"
-          - "**/*upload*"
-          - "**/*file-access*"
-          - "**/*storage*"
-          - "**/*attachment*"
-
-# =============================================================================
-# 06. ARTIFICIAL INTELLIGENCE AND INTELLIGENT SERVICES
-# =============================================================================
-
-ai:
-  - changed-files:
-      - any-glob-to-any-file:
-          - "ai/**"
-          - "agent/**"
-          - "agents/**"
-          - "artificial-intelligence/**"
-          - "machine-learning/**"
-          - "ml/**"
-          - "local-agent/**"
-          - "local_agent/**"
-          - "embeddings/**"
-          - "vector-db/**"
-          - "vectorstore/**"
-          - "rag/**"
-          - "inference/**"
-          - "training/**"
-          - "ollama/**"
-          - "llm/**"
-          - "prompts/**"
-          - "models/ai/**"
-          - "src/ai/**"
-          - "src/ml/**"
-          - "**/*openai*"
-          - "**/*llm*"
-          - "**/*embedding*"
-          - "**/*prompt*"
-          - "**/*machine-learning*"
-          - "**/*inference*"
-
-search:
-  - changed-files:
-      - any-glob-to-any-file:
-          - "search/**"
-          - "discovery/**"
-          - "src/search/**"
-          - "**/*search*"
-          - "**/*filter*"
-          - "**/*discovery*"
-          - "**/*indexing*"
 
 notifications:
   - changed-files:
       - any-glob-to-any-file:
           - "notifications/**"
-          - "emails/**"
-          - "mail/**"
-          - "messaging/**"
-          - "communication/**"
-          - "templates/email/**"
-          - "src/notifications/**"
-          - "app/api/notifications/**"
-          - "**/*notification*"
-          - "**/*mailer*"
-          - "**/*messaging*"
-          - "**/*email-template*"
+          - "modules/notifications/**"
+          - "services/notifications/**"
 
-# =============================================================================
-# 07. EDUCATION, CAREER AND CONSULTANCY
-# =============================================================================
-
-careers:
+search:
   - changed-files:
       - any-glob-to-any-file:
-          - "jobs/**"
-          - "careers/**"
-          - "recruitment/**"
-          - "employment/**"
-          - "career-services/**"
-          - "src/careers/**"
-          - "**/jobs.json"
-          - "**/career-options.json"
-          - "**/*career*"
-          - "**/*recruitment*"
+          - "search/**"
+          - "modules/search/**"
+          - "services/search/**"
 
-consultancy:
+# -----------------------------------------------------------------------------
+# 09. CONFIGURATION AND DATA
+# -----------------------------------------------------------------------------
+
+configuration:
   - changed-files:
       - any-glob-to-any-file:
-          - "consultancy/**"
-          - "counselling/**"
-          - "guidance/**"
-          - "student-services/**"
-          - "src/consultancy/**"
-          - "src/counselling/**"
-          - "**/*consultancy*"
-          - "**/*counselling*"
-          - "**/*guidance*"
-          - "**/*student-service*"
+          - "config/**"
+          - "configs/**"
+          - "configuration/**"
+          - "*.config.js"
+          - "*.config.ts"
+          - "*.config.json"
+          - "*.config.yml"
+          - "*.config.yaml"
 
-admissions:
+data:
   - changed-files:
       - any-glob-to-any-file:
-          - "admissions/**"
-          - "admission/**"
-          - "counselling/**"
-          - "entrance-exams/**"
-          - "src/admissions/**"
-          - "**/*admission*"
-          - "**/*eligibility*"
-          - "**/*quota*"
-
-# =============================================================================
-# 08. TESTING AND SOFTWARE QUALITY
-# =============================================================================
-
-tests:
-  - changed-files:
-      - any-glob-to-any-file:
-          - "test/**"
-          - "tests/**"
-          - "src/tests/**"
-          - "__tests__/**"
-          - "spec/**"
-          - "e2e/**"
-          - "integration-tests/**"
-          - "unit-tests/**"
+          - "data/**"
+          - "datasets/**"
           - "fixtures/**"
-          - "mocks/**"
-          - "**/*.test.js"
-          - "**/*.spec.js"
-          - "**/*.test.cjs"
-          - "**/*.spec.cjs"
-          - "**/*.test.mjs"
-          - "**/*.spec.mjs"
-          - "**/*.test.ts"
-          - "**/*.spec.ts"
-          - "**/*.test.tsx"
-          - "**/*.spec.tsx"
-          - "**/*.test.py"
-          - "**/*.spec.py"
+          - "seed-data/**"
+          - "**/*.json"
+          - "**/*.csv"
+          - "**/*.xml"
 
-quality:
+# -----------------------------------------------------------------------------
+# 10. PERFORMANCE AND ACCESSIBILITY
+# -----------------------------------------------------------------------------
+
+performance:
   - changed-files:
       - any-glob-to-any-file:
-          - "quality/**"
-          - "lint/**"
-          - "tools/validate-*.js"
-          - "tools/validate-*.mjs"
-          - ".github/scripts/validate-*.py"
-          - ".github/scripts/check-*.py"
-          - ".github/scripts/check-*.mjs"
-          - ".github/workflows/quality*.yml"
-          - ".github/workflows/quality*.yaml"
-          - ".github/workflows/lint*.yml"
-          - ".github/workflows/lint*.yaml"
-          - "eslint.config.*"
-          - ".eslintrc*"
-          - ".prettierrc*"
-          - "prettier.config.*"
-          - "sonar-project.properties"
-          - "vitest.config.*"
-          - "jest.config.*"
-          - "playwright.config.*"
+          - "performance/**"
+          - "benchmarks/**"
+          - "load-tests/**"
+          - "lighthouse/**"
+          - "**/*performance*"
+          - "**/*benchmark*"
 
 accessibility:
   - changed-files:
@@ -479,240 +448,10 @@ accessibility:
           - "a11y/**"
           - "**/*accessibility*"
           - "**/*a11y*"
-          - "**/*aria*"
-          - "**/*screen-reader*"
 
-performance:
-  - changed-files:
-      - any-glob-to-any-file:
-          - "performance/**"
-          - "benchmarks/**"
-          - "lighthouse/**"
-          - "monitoring/performance/**"
-          - "**/*performance*"
-          - "**/*optimization*"
-          - "**/*benchmark*"
-          - "**/*lazy-load*"
-          - "**/*profiling*"
-
-# =============================================================================
-# 09. DESIGN, ASSETS AND INTERNATIONALIZATION
-# =============================================================================
-
-design:
-  - changed-files:
-      - any-glob-to-any-file:
-          - "design/**"
-          - "styles/**"
-          - "themes/**"
-          - "design-system/**"
-          - "assets/css/**"
-          - "**/*theme*"
-          - "**/*design-system*"
-          - "**/*tokens*"
-          - "**/*typography*"
-
-assets:
-  - changed-files:
-      - any-glob-to-any-file:
-          - "assets/**"
-          - "public/images/**"
-          - "public/fonts/**"
-          - "**/*.png"
-          - "**/*.jpg"
-          - "**/*.jpeg"
-          - "**/*.webp"
-          - "**/*.avif"
-          - "**/*.svg"
-          - "**/*.ico"
-          - "**/*.gif"
-          - "**/*.woff"
-          - "**/*.woff2"
-          - "**/*.ttf"
-          - "**/*.otf"
-          - "**/*.eot"
-          - "**/*.mp3"
-          - "**/*.mp4"
-          - "**/*.webm"
-          - "**/*.ogg"
-          - "**/*.wav"
-
-i18n:
-  - changed-files:
-      - any-glob-to-any-file:
-          - "locales/**"
-          - "languages/**"
-          - "translations/**"
-          - "assets/i18n/**"
-          - "assets/lang/**"
-          - "i18n/**"
-          - "**/i18n.js"
-          - "**/*.po"
-          - "**/*.pot"
-          - "**/*.arb"
-          - "**/*translation*"
-
-# =============================================================================
-# 10. DEPENDENCIES AND CONFIGURATION
-# =============================================================================
-
-dependencies:
-  - changed-files:
-      - any-glob-to-any-file:
-          - "package.json"
-          - "package-lock.json"
-          - "npm-shrinkwrap.json"
-          - "**/package.json"
-          - "**/package-lock.json"
-          - "**/npm-shrinkwrap.json"
-          - "**/pnpm-lock.yaml"
-          - "**/pnpm-workspace.yaml"
-          - "**/yarn.lock"
-          - "**/bun.lock"
-          - "**/bun.lockb"
-          - "**/requirements*.txt"
-          - "**/pyproject.toml"
-          - "**/Pipfile*"
-          - "**/poetry.lock"
-          - "**/uv.lock"
-          - "**/composer.json"
-          - "**/composer.lock"
-          - "**/Gemfile*"
-          - "**/go.mod"
-          - "**/go.sum"
-          - "**/Cargo.toml"
-          - "**/Cargo.lock"
-          - "**/*.csproj"
-          - "**/*.fsproj"
-          - "**/Directory.Packages.props"
-
-configuration:
-  - changed-files:
-      - any-glob-to-any-file:
-          - ".env.example"
-          - ".env.*.example"
-          - ".gitignore"
-          - ".dockerignore"
-          - ".npmrc"
-          - ".nvmrc"
-          - ".node-version"
-          - ".editorconfig"
-          - ".prettierrc*"
-          - ".eslintrc*"
-          - "eslint.config.*"
-          - "prettier.config.*"
-          - "tsconfig.json"
-          - "jsconfig.json"
-          - "renovate.json"
-          - "package.json"
-          - "package-lock.json"
-          - "**/*.config.js"
-          - "**/*.config.cjs"
-          - "**/*.config.mjs"
-          - "**/*.config.ts"
-          - "**/*.config.json"
-          - "**/*.yaml"
-          - "**/*.yml"
-          - "**/*.toml"
-          - "**/*.ini"
-          - "**/*.conf"
-
-# =============================================================================
-# 11. GITHUB GOVERNANCE AND AUTOMATION
-# =============================================================================
-
-github-actions:
-  - changed-files:
-      - any-glob-to-any-file:
-          - ".github/workflows/**"
-          - ".github/actions/**"
-          - ".github/scripts/**"
-          - ".github/dependabot.yml"
-          - ".github/labeler.yml"
-          - ".github/CODEOWNERS"
-          - ".github/ISSUE_TEMPLATE/**"
-          - ".github/PULL_REQUEST_TEMPLATE*"
-          - ".github/FUNDING.yml"
-
-ci-cd:
-  - changed-files:
-      - any-glob-to-any-file:
-          - ".github/workflows/**"
-          - ".github/actions/**"
-          - "render.yaml"
-          - "deployment/**"
-          - "deploy/**"
-          - "scripts/deploy/**"
-          - "Dockerfile"
-          - "Dockerfile.*"
-          - "docker-compose*"
-          - "compose.yaml"
-          - "compose.yml"
-          - "Procfile"
-          - "vercel.json"
-          - "netlify.toml"
-          - "fly.toml"
-
-infrastructure:
-  - changed-files:
-      - any-glob-to-any-file:
-          - "infrastructure/**"
-          - "infra/**"
-          - "terraform/**"
-          - "ansible/**"
-          - "kubernetes/**"
-          - "k8s/**"
-          - "helm/**"
-          - "deployment/**"
-          - "deploy/**"
-          - "Dockerfile"
-          - "Dockerfile.*"
-          - "docker-compose*"
-          - "compose.yaml"
-          - "compose.yml"
-          - "render.yaml"
-          - "**/*.tf"
-          - "**/*.tfvars"
-          - "**/Chart.yaml"
-
-# =============================================================================
-# 12. DOCUMENTATION AND RELEASE MANAGEMENT
-# =============================================================================
-
-documentation:
-  - changed-files:
-      - any-glob-to-any-file:
-          - "README*"
-          - "CHANGELOG*"
-          - "CONTRIBUTING*"
-          - "CODE_OF_CONDUCT*"
-          - "SECURITY*"
-          - "SUPPORT*"
-          - "GOVERNANCE*"
-          - "LICENSE*"
-          - "NOTICE*"
-          - "docs/**"
-          - "documentation/**"
-          - "guides/**"
-          - "**/*.md"
-          - "**/*.mdx"
-          - "**/*.rst"
-
-governance:
-  - changed-files:
-      - any-glob-to-any-file:
-          - ".github/CODEOWNERS"
-          - ".github/ISSUE_TEMPLATE/**"
-          - ".github/PULL_REQUEST_TEMPLATE*"
-          - ".github/FUNDING.yml"
-          - "CODE_OF_CONDUCT.md"
-          - "CONTRIBUTING.md"
-          - "GOVERNANCE.md"
-          - "SECURITY.md"
-          - "SUPPORT.md"
-          - "LICENSE*"
-          - "NOTICE*"
-          - "VERSION"
+# -----------------------------------------------------------------------------
+# 11. RELEASE AND VERSION MANAGEMENT
+# -----------------------------------------------------------------------------
 
 release:
   - changed-files:
@@ -721,201 +460,28 @@ release:
           - "VERSION"
           - ".release-please-manifest.json"
           - "release-please-config.json"
-          - ".github/workflows/release*.yml"
-          - ".github/workflows/release*.yaml"
-          - "scripts/release/**"
-          - "release/**"
-          - "releases/**"
+          - ".changeset/**"
 
-# =============================================================================
-# 13. MONITORING AND OBSERVABILITY
-# =============================================================================
+# -----------------------------------------------------------------------------
+# 12. HIGH-ATTENTION CHANGE CLASSIFICATION
+# -----------------------------------------------------------------------------
 
-monitoring:
+critical-area:
   - changed-files:
       - any-glob-to-any-file:
-          - "monitoring/**"
-          - "observability/**"
-          - "logging/**"
-          - "telemetry/**"
-          - "metrics/**"
-          - "prometheus/**"
-          - "grafana/**"
-          - "**/*monitoring*"
-          - "**/*observability*"
-          - "**/*telemetry*"
-          - "**/*logging*"
-
-# =============================================================================
-# 14. REVIEW-IMPACT CLASSIFICATION
-# =============================================================================
-
-high-impact:
-  - changed-files:
-      - any-glob-to-any-file:
-          - "server.js"
-          - "database/**"
-          - "db/**"
+          - ".github/workflows/**"
+          - ".github/dependabot.yml"
+          - ".github/labeler.yml"
+          - "security/**"
           - "auth/**"
           - "authentication/**"
-          - "security/**"
-          - "infrastructure/**"
-          - ".github/workflows/**"
-          - "render.yaml"
-          - "app/api/webhook/**"
-
-migration-review:
-  - changed-files:
-      - any-glob-to-any-file:
+          - "database/**"
           - "migrations/**"
-          - "database/migrations/**"
-          - "db/migrations/**"
-          - "**/*migration*"
-          - "**/*.sql"
-          - "**/*.prisma"
-
-api-contract-review:
-  - changed-files:
-      - any-glob-to-any-file:
-          - "**/openapi.yaml"
-          - "**/openapi.yml"
-          - "**/openapi.json"
-          - "**/swagger.yaml"
-          - "**/swagger.yml"
-          - "**/*.graphql"
-          - "api/contracts/**"
-          - "contracts/**"
-
-workflow-review:
-  - changed-files:
-      - any-glob-to-any-file:
-          - ".github/workflows/**"
-          - ".github/actions/**"
-          - ".github/scripts/**"
-
-release-review:
-  - changed-files:
-      - any-glob-to-any-file:
-          - "VERSION"
-          - "CHANGELOG*"
-          - "release/**"
-          - "releases/**"
-          - "scripts/release/**"
-          - ".github/workflows/release*.yml"
-          - ".github/workflows/release*.yaml"
+          - "infrastructure/**"
+          - "deployment/**"
 
 # =============================================================================
-# 15. BRANCH-BASED CLASSIFICATION
-# =============================================================================
-
-feature:
-  - head-branch:
-      - "^feature/"
-      - "^feat/"
-
-bug:
-  - head-branch:
-      - "^fix/"
-      - "^bugfix/"
-
-hotfix:
-  - head-branch:
-      - "^hotfix/"
-
-maintenance:
-  - head-branch:
-      - "^chore/"
-      - "^maintenance/"
-      - "^refactor/"
-
-release-candidate:
-  - head-branch:
-      - "^release/"
-      - "^rc/"
-
-# =============================================================================
-# 16. LABEL REGISTRY
-# =============================================================================
-#
-# Provision these labels in GitHub before relying on this policy.
-#
-# APPLICATION
-#   frontend, backend, api, database, education, data-integrity
-#
-# SECURITY AND OPERATIONS
-#   security, authentication, privacy, payments, documents
-#   github-actions, ci-cd, infrastructure, monitoring
-#
-# PLATFORM SERVICES
-#   ai, search, notifications, careers, consultancy, admissions
-#
-# QUALITY AND DESIGN
-#   tests, quality, accessibility, performance, design, assets, i18n
-#
-# CONFIGURATION AND DOCUMENTATION
-#   dependencies, configuration, documentation, governance, release
-#
-# REVIEW IMPACT
-#   high-impact, migration-review, api-contract-review
-#   workflow-review, release-review
-#
-# BRANCH CLASSIFICATION
-#   feature, bug, hotfix, maintenance, release-candidate
-#
-# =============================================================================
-# 17. OPERATIONAL AND SECURITY REQUIREMENTS
-# =============================================================================
-#
-# 1. Pin third-party GitHub Actions to verified full commit SHAs in production.
-#
-# 2. Use least-privilege workflow permissions.
-#
-# 3. For pull_request_target labeling:
-#      - Do not checkout untrusted PR code.
-#      - Do not execute PR scripts.
-#      - Do not install PR dependencies.
-#      - Do not expose secrets to untrusted code.
-#
-# 4. Use a runner compatible with the Node.js 24 action runtime.
-#
-# 5. Use actions/labeler v6.1.0 or later for the configured file-count limits.
-#
-# 6. Keep the labeler configuration synchronized with real repository paths.
-#
-# 7. Test pull requests that touch multiple application areas.
-#
-# 8. Review large pull requests manually when file-based labeling is skipped.
-#
-# 9. Preserve manually applied labels unless synchronization is explicitly
-#    enabled in the calling workflow.
-#
-# 10. Labels must not replace CODEOWNERS or branch protection.
-#
-# 11. Do not use labels as the sole authorization mechanism for releases.
-#
-# =============================================================================
-# 18. POLICY MAINTENANCE
-# =============================================================================
-#
-# Policy ID       : MO-GOV-LABELER-001
-# Policy Revision : 7.0.0
-# Engine          : actions/labeler@v6
-# Runtime         : Node.js 24
-# Status          : ACTIVE AFTER REPOSITORY VALIDATION
-#
-# Review Cycle:
-#   - Quarterly.
-#   - After major repository restructuring.
-#   - After material security-policy changes.
-#   - When labeler action versions change.
-#
-# Policy updates require:
-#   - YAML syntax validation.
-#   - Label-name verification.
-#   - Path-pattern review.
-#   - Workflow permission review.
-#   - Representative pull-request testing.
-#
-# =============================================================================
-# END OF MEDORBITS PULL REQUEST LABELING POLICY
+# END OF MEDORBITS AUTOMATED LABEL CLASSIFICATION POLICY
+# POLICY  : MO-PR-LABEL-GOVERNANCE-001
+# VERSION : 3.0.0
 # =============================================================================

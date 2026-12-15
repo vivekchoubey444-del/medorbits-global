@@ -1,0 +1,692 @@
+# =============================================================================
+# MEDORBITS -- REUSABLE CODE VALIDATION ENGINE
+# File: .github/workflows/reusable/code-validation.yml
+# Version: 2.0.0
+#
+# PURPOSE
+#   - Centralized repository code validation.
+#   - Reusable GitHub Actions workflow.
+#   - JavaScript and TypeScript validation.
+#   - Node.js dependency and lockfile validation.
+#   - Python syntax and compilation validation.
+#   - JSON and YAML validation.
+#   - Markdown validation.
+#   - ESLint and Prettier integration.
+#   - Automated test execution.
+#   - Build verification.
+#   - Validation reports and artifacts.
+#
+# RUNTIME
+#   - Node.js >=22
+#   - npm >=10.8
+#   - Python 3.12
+#
+# INVOCATION
+#   jobs:
+#     validation:
+#       uses: ./.github/workflows/reusable/code-validation.yml
+#
+# =============================================================================
+
+name: MedOrbits | Reusable Code Validation
+
+on:
+  workflow_call:
+    inputs:
+      node_version:
+        description: "Node.js runtime version"
+        type: string
+        required: false
+        default: "22"
+
+      python_version:
+        description: "Python runtime version"
+        type: string
+        required: false
+        default: "3.12"
+
+      working_directory:
+        description: "Project directory to validate"
+        type: string
+        required: false
+        default: "."
+
+      install_dependencies:
+        description: "Install Node.js dependencies"
+        type: boolean
+        required: false
+        default: true
+
+      run_lint:
+        description: "Run ESLint when configured"
+        type: boolean
+        required: false
+        default: true
+
+      run_format_check:
+        description: "Run Prettier formatting validation"
+        type: boolean
+        required: false
+        default: true
+
+      run_tests:
+        description: "Run configured project tests"
+        type: boolean
+        required: false
+        default: true
+
+      run_build:
+        description: "Run configured project build"
+        type: boolean
+        required: false
+        default: true
+
+      run_python_validation:
+        description: "Validate Python source files"
+        type: boolean
+        required: false
+        default: true
+
+      run_json_validation:
+        description: "Validate JSON files"
+        type: boolean
+        required: false
+        default: true
+
+      run_yaml_validation:
+        description: "Validate YAML files"
+        type: boolean
+        required: false
+        default: true
+
+      run_markdown_validation:
+        description: "Validate Markdown files"
+        type: boolean
+        required: false
+        default: false
+
+      strict_validation:
+        description: "Fail when enabled validation tools are unavailable"
+        type: boolean
+        required: false
+        default: false
+
+    outputs:
+      validation_status:
+        description: "Overall validation status"
+        value: ${{ jobs.validate.outputs.validation_status }}
+
+      validation_report:
+        description: "Validation report artifact name"
+        value: ${{ jobs.validate.outputs.validation_report }}
+
+      node_version:
+        description: "Node.js version used"
+        value: ${{ jobs.validate.outputs.node_version }}
+
+      python_version:
+        description: "Python version used"
+        value: ${{ jobs.validate.outputs.python_version }}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reusable-code-validation-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+
+  # ---------------------------------------------------------------------------
+  # MAIN VALIDATION JOB
+  # ---------------------------------------------------------------------------
+
+  validate:
+    name: Repository Code Validation
+    runs-on: ubuntu-latest
+
+    outputs:
+      validation_status: ${{ steps.final.outputs.status }}
+      validation_report: medorbits-code-validation-report
+      node_version: ${{ steps.runtime.outputs.node_version }}
+      python_version: ${{ steps.runtime.outputs.python_version }}
+
+    defaults:
+      run:
+        shell: bash
+
+    env:
+      CI: "true"
+      NODE_ENV: test
+      PYTHONDONTWRITEBYTECODE: "1"
+      NPM_CONFIG_AUDIT: "false"
+      NPM_CONFIG_FUND: "false"
+
+    steps:
+
+      # -----------------------------------------------------------------------
+      # CHECKOUT
+      # -----------------------------------------------------------------------
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      # -----------------------------------------------------------------------
+      # VALIDATE WORKING DIRECTORY
+      # -----------------------------------------------------------------------
+
+      - name: Validate project directory
+        env:
+          PROJECT_DIRECTORY: ${{ inputs.working_directory }}
+        run: |
+          set -euo pipefail
+
+          if [[ ! -d "$PROJECT_DIRECTORY" ]]; then
+            echo "::error::Project directory does not exist: $PROJECT_DIRECTORY"
+            exit 1
+          fi
+
+          echo "Project directory: $PROJECT_DIRECTORY"
+
+      # -----------------------------------------------------------------------
+      # NODE.JS SETUP
+      # -----------------------------------------------------------------------
+
+      - name: Set up Node.js
+        if: hashFiles(format('{0}/package.json', inputs.working_directory)) != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node_version }}
+          cache: npm
+          cache-dependency-path: |
+            ${{ inputs.working_directory }}/package-lock.json
+
+      - name: Set up Python
+        if: inputs.run_python_validation
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python_version }}
+
+      - name: Capture runtime versions
+        id: runtime
+        env:
+          PROJECT_DIRECTORY: ${{ inputs.working_directory }}
+          NODE_REQUESTED: ${{ inputs.node_version }}
+          PYTHON_REQUESTED: ${{ inputs.python_version }}
+        run: |
+          set -euo pipefail
+
+          NODE_ACTUAL="not-installed"
+          PYTHON_ACTUAL="not-installed"
+
+          if [[ -f "$PROJECT_DIRECTORY/package.json" ]] && command -v node >/dev/null 2>&1; then
+            NODE_ACTUAL="$(node --version)"
+            NPM_ACTUAL="$(npm --version)"
+
+            echo "Node.js: $NODE_ACTUAL"
+            echo "npm: $NPM_ACTUAL"
+
+            NODE_MAJOR="${NODE_ACTUAL#v}"
+            NODE_MAJOR="${NODE_MAJOR%%.*}"
+
+            if (( NODE_MAJOR < 22 )); then
+              echo "::error::Node.js 22 or newer is required."
+              exit 1
+            fi
+
+            NPM_MAJOR="${NPM_ACTUAL%%.*}"
+
+            if (( NPM_MAJOR < 10 )); then
+              echo "::error::npm 10 or newer is required."
+              exit 1
+            fi
+          fi
+
+          if command -v python >/dev/null 2>&1; then
+            PYTHON_ACTUAL="$(python --version 2>&1)"
+          fi
+
+          {
+            echo "node_version=$NODE_ACTUAL"
+            echo "python_version=$PYTHON_ACTUAL"
+          } >> "$GITHUB_OUTPUT"
+
+      # -----------------------------------------------------------------------
+      # DEPENDENCY INSTALLATION
+      # -----------------------------------------------------------------------
+
+      - name: Install Node.js dependencies
+        if: inputs.install_dependencies && hashFiles(format('{0}/package.json', inputs.working_directory)) != ''
+        working-directory: ${{ inputs.working_directory }}
+        run: |
+          set -euo pipefail
+
+          if [[ -f package-lock.json ]]; then
+            npm ci --no-audit --no-fund
+          elif [[ -f npm-shrinkwrap.json ]]; then
+            npm ci --no-audit --no-fund
+          else
+            echo "No npm lockfile detected. Installing from package.json."
+            npm install --no-audit --no-fund
+          fi
+
+      # -----------------------------------------------------------------------
+      # PACKAGE CONFIGURATION VALIDATION
+      # -----------------------------------------------------------------------
+
+      - name: Validate package.json
+        if: hashFiles(format('{0}/package.json', inputs.working_directory)) != ''
+        working-directory: ${{ inputs.working_directory }}
+        run: |
+          set -euo pipefail
+
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+
+          const file = "package.json";
+          const pkg = JSON.parse(fs.readFileSync(file, "utf8"));
+
+          if (!pkg.name) {
+            console.error("package.json is missing the package name.");
+            process.exit(1);
+          }
+
+          if (!pkg.version) {
+            console.error("package.json is missing the package version.");
+            process.exit(1);
+          }
+
+          if (pkg.engines?.node) {
+            console.log("Node engine requirement:", pkg.engines.node);
+          }
+
+          console.log("Package metadata validation passed:", pkg.name);
+          NODE
+
+      # -----------------------------------------------------------------------
+      # JAVASCRIPT / TYPESCRIPT SYNTAX
+      # -----------------------------------------------------------------------
+
+      - name: Validate JavaScript and TypeScript files
+        if: hashFiles(format('{0}/package.json', inputs.working_directory)) != ''
+        working-directory: ${{ inputs.working_directory }}
+        run: |
+          set -euo pipefail
+
+          node --version
+
+          echo "JavaScript and TypeScript runtime validation initialized."
+
+          if [[ -f tsconfig.json ]]; then
+            if [[ -x node_modules/.bin/tsc ]]; then
+              node_modules/.bin/tsc --noEmit --pretty false
+            else
+              echo "TypeScript compiler is not installed."
+            fi
+          fi
+
+      # -----------------------------------------------------------------------
+      # ESLINT
+      # -----------------------------------------------------------------------
+
+      - name: Run ESLint
+        if: inputs.run_lint && hashFiles(format('{0}/package.json', inputs.working_directory)) != ''
+        working-directory: ${{ inputs.working_directory }}
+        run: |
+          set -euo pipefail
+
+          if [[ -x node_modules/.bin/eslint ]]; then
+            node_modules/.bin/eslint . \
+              --no-error-on-unmatched-pattern
+          elif npm run | grep -qE '(^|[[:space:]])lint([[:space:]]|$)'; then
+            npm run lint
+          else
+            echo "ESLint configuration or executable not found."
+
+            if [[ "${{ inputs.strict_validation }}" == "true" ]]; then
+              echo "::error::ESLint is required in strict validation mode."
+              exit 1
+            fi
+          fi
+
+      # -----------------------------------------------------------------------
+      # PRETTIER
+      # -----------------------------------------------------------------------
+
+      - name: Run Prettier validation
+        if: inputs.run_format_check && hashFiles(format('{0}/package.json', inputs.working_directory)) != ''
+        working-directory: ${{ inputs.working_directory }}
+        run: |
+          set -euo pipefail
+
+          if [[ -x node_modules/.bin/prettier ]]; then
+            node_modules/.bin/prettier \
+              --check \
+              "**/*.{js,jsx,ts,tsx,json,css,scss,md,yml,yaml}" \
+              --ignore-path .gitignore
+          elif npm run | grep -qE '(^|[[:space:]])format:check([[:space:]]|$)'; then
+            npm run format:check
+          else
+            echo "Prettier is not configured."
+
+            if [[ "${{ inputs.strict_validation }}" == "true" ]]; then
+              echo "::error::Prettier is required in strict validation mode."
+              exit 1
+            fi
+          fi
+
+      # -----------------------------------------------------------------------
+      # AUTOMATED TESTS
+      # -----------------------------------------------------------------------
+
+      - name: Run project tests
+        if: inputs.run_tests && hashFiles(format('{0}/package.json', inputs.working_directory)) != ''
+        working-directory: ${{ inputs.working_directory }}
+        run: |
+          set -euo pipefail
+
+          if node -e "process.exit(require('./package.json').scripts?.test ? 0 : 1)"; then
+            npm test -- --runInBand
+          else
+            echo "No npm test script configured."
+
+            if [[ "${{ inputs.strict_validation }}" == "true" ]]; then
+              echo "::error::Test script is required in strict validation mode."
+              exit 1
+            fi
+          fi
+
+      # -----------------------------------------------------------------------
+      # BUILD VALIDATION
+      # -----------------------------------------------------------------------
+
+      - name: Run project build
+        if: inputs.run_build && hashFiles(format('{0}/package.json', inputs.working_directory)) != ''
+        working-directory: ${{ inputs.working_directory }}
+        run: |
+          set -euo pipefail
+
+          if node -e "process.exit(require('./package.json').scripts?.build ? 0 : 1)"; then
+            npm run build
+          else
+            echo "No npm build script configured."
+
+            if [[ "${{ inputs.strict_validation }}" == "true" ]]; then
+              echo "::error::Build script is required in strict validation mode."
+              exit 1
+            fi
+          fi
+
+      # -----------------------------------------------------------------------
+      # PYTHON VALIDATION
+      # -----------------------------------------------------------------------
+
+      - name: Validate Python source files
+        if: inputs.run_python_validation
+        env:
+          PROJECT_DIRECTORY: ${{ inputs.working_directory }}
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          import ast
+          import pathlib
+          import sys
+
+          root = pathlib.Path(".")
+
+          excluded = {
+              ".git",
+              ".venv",
+              "venv",
+              "node_modules",
+              "__pycache__",
+              "dist",
+              "build",
+          }
+
+          files = [
+              path for path in root.rglob("*.py")
+              if not any(part in excluded for part in path.parts)
+          ]
+
+          failures = []
+
+          for file in files:
+              try:
+                  source = file.read_text(encoding="utf-8")
+                  ast.parse(source, filename=str(file))
+                  print(f"VALID: {file}")
+              except Exception as error:
+                  failures.append((file, str(error)))
+                  print(f"INVALID: {file}: {error}")
+
+          print(f"\nPython files checked: {len(files)}")
+
+          if failures:
+              sys.exit(1)
+          PY
+
+      # -----------------------------------------------------------------------
+      # JSON VALIDATION
+      # -----------------------------------------------------------------------
+
+      - name: Validate JSON files
+        if: inputs.run_json_validation
+        env:
+          PROJECT_DIRECTORY: ${{ inputs.working_directory }}
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          import json
+          import pathlib
+          import sys
+
+          root = pathlib.Path(".")
+
+          excluded = {
+              ".git",
+              "node_modules",
+              ".venv",
+              "venv",
+              "dist",
+              "build",
+          }
+
+          files = [
+              path for path in root.rglob("*.json")
+              if not any(part in excluded for part in path.parts)
+          ]
+
+          failures = []
+
+          for file in files:
+              try:
+                  with file.open("r", encoding="utf-8") as handle:
+                      json.load(handle)
+                  print(f"VALID: {file}")
+              except Exception as error:
+                  failures.append(file)
+                  print(f"INVALID: {file}: {error}")
+
+          print(f"\nJSON files checked: {len(files)}")
+
+          if failures:
+              sys.exit(1)
+          PY
+
+      # -----------------------------------------------------------------------
+      # YAML VALIDATION
+      # -----------------------------------------------------------------------
+
+      - name: Install YAML validation dependency
+        if: inputs.run_yaml_validation
+        run: |
+          python -m pip install \
+            --disable-pip-version-check \
+            --no-cache-dir \
+            PyYAML
+
+      - name: Validate YAML files
+        if: inputs.run_yaml_validation
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          import pathlib
+          import sys
+          import yaml
+
+          root = pathlib.Path(".")
+
+          excluded = {
+              ".git",
+              "node_modules",
+              ".venv",
+              "venv",
+              "dist",
+              "build",
+          }
+
+          files = [
+              *root.rglob("*.yaml"),
+              *root.rglob("*.yml"),
+          ]
+
+          files = [
+              path for path in files
+              if not any(part in excluded for part in path.parts)
+          ]
+
+          failures = []
+
+          for file in files:
+              try:
+                  with file.open("r", encoding="utf-8") as handle:
+                      list(yaml.safe_load_all(handle))
+                  print(f"VALID: {file}")
+              except Exception as error:
+                  failures.append(file)
+                  print(f"INVALID: {file}: {error}")
+
+          print(f"\nYAML files checked: {len(files)}")
+
+          if failures:
+              sys.exit(1)
+          PY
+
+      # -----------------------------------------------------------------------
+      # MARKDOWN VALIDATION
+      # -----------------------------------------------------------------------
+
+      - name: Validate Markdown files
+        if: inputs.run_markdown_validation
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          import pathlib
+
+          root = pathlib.Path(".")
+
+          excluded = {
+              ".git",
+              "node_modules",
+              ".venv",
+              "venv",
+          }
+
+          files = [
+              path for path in root.rglob("*.md")
+              if not any(part in excluded for part in path.parts)
+          ]
+
+          for file in files:
+              file.read_text(encoding="utf-8")
+              print(f"READABLE: {file}")
+
+          print(f"\nMarkdown files checked: {len(files)}")
+          PY
+
+      # -----------------------------------------------------------------------
+      # DEPENDENCY LOCKFILE VALIDATION
+      # -----------------------------------------------------------------------
+
+      - name: Validate npm lockfile consistency
+        if: inputs.install_dependencies && hashFiles(format('{0}/package-lock.json', inputs.working_directory)) != ''
+        working-directory: ${{ inputs.working_directory }}
+        run: |
+          set -euo pipefail
+
+          npm ls --depth=0
+
+      # -----------------------------------------------------------------------
+      # GENERATE VALIDATION REPORT
+      # -----------------------------------------------------------------------
+
+      - name: Generate validation report
+        id: final
+        if: always()
+        env:
+          PROJECT_DIRECTORY: ${{ inputs.working_directory }}
+          NODE_VERSION: ${{ steps.runtime.outputs.node_version }}
+          PYTHON_VERSION: ${{ steps.runtime.outputs.python_version }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p validation-reports
+
+          REPORT="validation-reports/code-validation-report.md"
+
+          {
+            echo "# MedOrbits Code Validation Report"
+            echo ""
+            echo "## Execution"
+            echo ""
+            echo "- Repository: $GITHUB_REPOSITORY"
+            echo "- Commit: $GITHUB_SHA"
+            echo "- Branch: $GITHUB_REF_NAME"
+            echo "- Project directory: $PROJECT_DIRECTORY"
+            echo "- Node.js: $NODE_VERSION"
+            echo "- Python: $PYTHON_VERSION"
+            echo "- Execution status: $JOB_STATUS"
+            echo ""
+            echo "## Validation Configuration"
+            echo ""
+            echo "- Dependency installation: ${{ inputs.install_dependencies }}"
+            echo "- ESLint: ${{ inputs.run_lint }}"
+            echo "- Prettier: ${{ inputs.run_format_check }}"
+            echo "- Tests: ${{ inputs.run_tests }}"
+            echo "- Build: ${{ inputs.run_build }}"
+            echo "- Python: ${{ inputs.run_python_validation }}"
+            echo "- JSON: ${{ inputs.run_json_validation }}"
+            echo "- YAML: ${{ inputs.run_yaml_validation }}"
+            echo "- Markdown: ${{ inputs.run_markdown_validation }}"
+            echo "- Strict mode: ${{ inputs.strict_validation }}"
+            echo ""
+          } > "$REPORT"
+
+          cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$JOB_STATUS" == "success" ]]; then
+            echo "status=success" >> "$GITHUB_OUTPUT"
+          else
+            echo "status=failure" >> "$GITHUB_OUTPUT"
+          fi
+
+      # -----------------------------------------------------------------------
+      # UPLOAD REPORT
+      # -----------------------------------------------------------------------
+
+      - name: Upload validation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-code-validation-report
+          path: validation-reports/
+          if-no-files-found: ignore
+          retention-days: 30

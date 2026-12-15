@@ -1,0 +1,1167 @@
+# =============================================================================
+# MEDORBITS GLOBAL
+# Workflow: Enterprise Performance Monitoring and Optimization
+# File: .github/workflows/performance.yml
+# Version: 1.0.0
+#
+# PURPOSE
+#   - Measure application build duration.
+#   - Track generated bundle size.
+#   - Audit website performance using Lighthouse.
+#   - Measure HTTP response latency and throughput.
+#   - Evaluate API endpoint response times.
+#   - Detect performance regressions.
+#   - Generate machine-readable JSON performance reports.
+#   - Upload Lighthouse reports and build artifacts.
+#   - Support scheduled, pull-request, push and manual execution.
+#
+# PERFORMANCE METRICS
+#   - Build duration
+#   - Build output size
+#   - Lighthouse performance score
+#   - First Contentful Paint
+#   - Largest Contentful Paint
+#   - Speed Index
+#   - Total Blocking Time
+#   - Cumulative Layout Shift
+#   - HTTP average response time
+#   - HTTP p95 response time
+#   - HTTP maximum response time
+#   - HTTP request failure rate
+#
+# CONFIGURATION
+#   Repository variables:
+#     PERFORMANCE_BASE_URL
+#     PERFORMANCE_API_PATHS
+#     PERFORMANCE_BUILD_COMMAND
+#     PERFORMANCE_BUILD_OUTPUT
+#
+#   Workflow inputs:
+#     strict_mode
+#     lighthouse_min_score
+#     api_p95_threshold_ms
+#     build_size_limit_mb
+#
+# RUNTIME
+#   - Ubuntu latest
+#   - Node.js 22
+#   - Python 3.12
+#
+# =============================================================================
+
+name: MedOrbits Performance Monitoring
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - develop
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "LICENSE"
+      - ".gitignore"
+
+  pull_request:
+    branches:
+      - main
+      - master
+      - develop
+
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "Website URL to benchmark (optional)"
+        required: false
+        type: string
+        default: ""
+
+      strict_mode:
+        description: "Fail when configured performance thresholds are exceeded"
+        required: true
+        type: boolean
+        default: false
+
+      lighthouse_min_score:
+        description: "Minimum Lighthouse performance score (0-100)"
+        required: true
+        type: number
+        default: 80
+
+      api_p95_threshold_ms:
+        description: "Maximum permitted API p95 response time in milliseconds"
+        required: true
+        type: number
+        default: 1000
+
+      build_size_limit_mb:
+        description: "Maximum build output size in MB (0 disables limit)"
+        required: true
+        type: number
+        default: 100
+
+  schedule:
+    - cron: "30 2 * * 1-5"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: medorbits-performance-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "22"
+  PYTHON_VERSION: "3.12"
+  DEFAULT_BUILD_OUTPUT: "dist"
+
+jobs:
+
+  # ===========================================================================
+  # 01. INITIALIZE PERFORMANCE CONFIGURATION
+  # ===========================================================================
+
+  initialize:
+    name: Initialize Performance Configuration
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    outputs:
+      base_url: ${{ steps.config.outputs.base_url }}
+      strict_mode: ${{ steps.config.outputs.strict_mode }}
+      lighthouse_min_score: ${{ steps.config.outputs.lighthouse_min_score }}
+      api_p95_threshold_ms: ${{ steps.config.outputs.api_p95_threshold_ms }}
+      build_size_limit_mb: ${{ steps.config.outputs.build_size_limit_mb }}
+      api_paths: ${{ steps.config.outputs.api_paths }}
+      build_command: ${{ steps.config.outputs.build_command }}
+      build_output: ${{ steps.config.outputs.build_output }}
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve performance configuration
+        id: config
+        shell: bash
+        env:
+          INPUT_BASE_URL: ${{ inputs.base_url }}
+          INPUT_STRICT: ${{ inputs.strict_mode }}
+          INPUT_LIGHTHOUSE: ${{ inputs.lighthouse_min_score }}
+          INPUT_API_P95: ${{ inputs.api_p95_threshold_ms }}
+          INPUT_BUILD_SIZE: ${{ inputs.build_size_limit_mb }}
+          VAR_BASE_URL: ${{ vars.PERFORMANCE_BASE_URL }}
+          VAR_API_PATHS: ${{ vars.PERFORMANCE_API_PATHS }}
+          VAR_BUILD_COMMAND: ${{ vars.PERFORMANCE_BUILD_COMMAND }}
+          VAR_BUILD_OUTPUT: ${{ vars.PERFORMANCE_BUILD_OUTPUT }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+
+          BASE_URL="${INPUT_BASE_URL:-}"
+          BASE_URL="${BASE_URL:-${VAR_BASE_URL:-}}"
+
+          # Validate URL before using it in external requests.
+          if [[ -n "${BASE_URL}" ]]; then
+            python -c '
+          import sys
+          from urllib.parse import urlparse
+
+          value = sys.argv[1]
+          parsed = urlparse(value)
+
+          if (
+              parsed.scheme not in ("http", "https")
+              or not parsed.netloc
+              or parsed.username
+              or parsed.password
+          ):
+              raise SystemExit("Invalid performance base URL.")
+          ' "${BASE_URL}"
+
+            BASE_URL="${BASE_URL%/}"
+          fi
+
+          STRICT_MODE="${INPUT_STRICT:-false}"
+          LIGHTHOUSE_MIN="${INPUT_LIGHTHOUSE:-80}"
+          API_P95="${INPUT_API_P95:-1000}"
+          BUILD_SIZE="${INPUT_BUILD_SIZE:-100}"
+
+          # Scheduled and non-manual runs use non-blocking defaults.
+          if [[ "${EVENT_NAME}" != "workflow_dispatch" ]]; then
+            STRICT_MODE="false"
+            LIGHTHOUSE_MIN="80"
+            API_P95="1000"
+            BUILD_SIZE="100"
+          fi
+
+          python - "${LIGHTHOUSE_MIN}" "${API_P95}" "${BUILD_SIZE}" <<'PY'
+          import sys
+
+          lighthouse, api_p95, build_size = map(float, sys.argv[1:])
+
+          if not 0 <= lighthouse <= 100:
+              raise SystemExit("Lighthouse threshold must be 0-100.")
+
+          if api_p95 <= 0:
+              raise SystemExit("API p95 threshold must be positive.")
+
+          if build_size < 0:
+              raise SystemExit("Build size threshold cannot be negative.")
+          PY
+
+          API_PATHS="${VAR_API_PATHS:-/}"
+
+          # Accept newline-separated paths, not arbitrary shell commands.
+          export API_PATHS
+
+          python - <<'PY'
+          import json
+          import os
+          import sys
+
+          paths = [
+              item.strip()
+              for item in os.environ["API_PATHS"].splitlines()
+              if item.strip()
+          ]
+
+          if not paths:
+              paths = ["/"]
+
+          for path in paths:
+              if (
+                  not path.startswith("/")
+                  or path.startswith("//")
+                  or "\r" in path
+                  or "\n" in path
+              ):
+                  raise SystemExit(f"Invalid API benchmark path: {path}")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(
+                  "api_paths="
+                  + json.dumps(paths, separators=(",", ":"))
+                  + "\n"
+              )
+          PY
+
+          BUILD_COMMAND="${VAR_BUILD_COMMAND:-}"
+          BUILD_OUTPUT="${VAR_BUILD_OUTPUT:-dist}"
+
+          if [[ -z "${BUILD_OUTPUT}" ]]; then
+            BUILD_OUTPUT="dist"
+          fi
+
+          if [[ "${BUILD_OUTPUT}" == /* || "${BUILD_OUTPUT}" == *".."* ]]; then
+            echo "::error::Build output must be a repository-relative path."
+            exit 1
+          fi
+
+          {
+            echo "base_url=${BASE_URL}"
+            echo "strict_mode=${STRICT_MODE}"
+            echo "lighthouse_min_score=${LIGHTHOUSE_MIN}"
+            echo "api_p95_threshold_ms=${API_P95}"
+            echo "build_size_limit_mb=${BUILD_SIZE}"
+            echo "build_command=${BUILD_COMMAND}"
+            echo "build_output=${BUILD_OUTPUT}"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Performance configuration initialized."
+          echo "Website URL configured: $([[ -n "${BASE_URL}" ]] && echo yes || echo no)"
+          echo "Strict mode: ${STRICT_MODE}"
+          echo "Lighthouse minimum: ${LIGHTHOUSE_MIN}"
+          echo "API p95 threshold: ${API_P95} ms"
+          echo "Build size threshold: ${BUILD_SIZE} MB"
+
+  # ===========================================================================
+  # 02. BUILD PERFORMANCE AND BUNDLE ANALYSIS
+  # ===========================================================================
+
+  build-performance:
+    name: Build Performance and Bundle Analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    needs:
+      - initialize
+
+    outputs:
+      build_duration_seconds: ${{ steps.build.outputs.duration }}
+      build_size_bytes: ${{ steps.analysis.outputs.size_bytes }}
+      build_status: ${{ steps.build.outputs.status }}
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+        continue-on-error: true
+
+      - name: Configure Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install project dependencies
+        id: dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ ! -f package.json ]]; then
+            echo "No root package.json found."
+            echo "has_package=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "has_package=true" >> "$GITHUB_OUTPUT"
+
+          if [[ -f package-lock.json ]]; then
+            npm ci
+          elif [[ -f npm-shrinkwrap.json ]]; then
+            npm ci
+          elif [[ -f pnpm-lock.yaml ]]; then
+            corepack enable
+            pnpm install --frozen-lockfile
+          elif [[ -f yarn.lock ]]; then
+            corepack enable
+            yarn install --immutable
+          else
+            echo "::warning::No supported dependency lockfile found."
+            npm install
+          fi
+
+      - name: Execute production build
+        id: build
+        if: steps.dependencies.outputs.has_package == 'true'
+        shell: bash
+        env:
+          BUILD_COMMAND: ${{ needs.initialize.outputs.build_command }}
+        run: |
+          set -euo pipefail
+
+          START_TIME="$(date +%s)"
+
+          if [[ -n "${BUILD_COMMAND}" ]]; then
+            echo "Running configured build command."
+
+            # Execute the explicitly configured repository build command.
+            bash -e -o pipefail -c "${BUILD_COMMAND}"
+          else
+            HAS_BUILD="$(
+              node -e '
+          const p = require("./package.json");
+          process.stdout.write(
+            p.scripts && p.scripts.build ? "true" : "false"
+          );
+          '
+            )"
+
+            if [[ "${HAS_BUILD}" == "true" ]]; then
+              npm run build
+            else
+              echo "No build script defined. Build skipped."
+            fi
+          fi
+
+          END_TIME="$(date +%s)"
+          DURATION="$((END_TIME - START_TIME))"
+
+          {
+            echo "duration=${DURATION}"
+            echo "status=success"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Build duration: ${DURATION} seconds"
+
+      - name: Record missing package build
+        if: steps.dependencies.outputs.has_package != 'true'
+        id: no-build
+        run: |
+          echo "duration=0" >> "$GITHUB_OUTPUT"
+          echo "status=not-applicable" >> "$GITHUB_OUTPUT"
+
+      - name: Analyze build output
+        id: analysis
+        shell: bash
+        env:
+          BUILD_OUTPUT: ${{ needs.initialize.outputs.build_output }}
+          BUILD_SIZE_LIMIT: ${{ needs.initialize.outputs.build_size_limit_mb }}
+          STRICT_MODE: ${{ needs.initialize.outputs.strict_mode }}
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          import json
+          import os
+          import sys
+          from pathlib import Path
+
+          root = Path.cwd()
+          output_dir = root / os.environ["BUILD_OUTPUT"]
+
+          if not output_dir.exists():
+              candidates = [
+                  root / ".next",
+                  root / "build",
+                  root / "out",
+                  root / "public",
+              ]
+
+              output_dir = next(
+                  (path for path in candidates if path.is_dir()),
+                  None,
+              )
+
+          if output_dir is None:
+              print("No build output directory found.")
+              report = {
+                  "status": "not-available",
+                  "size_bytes": 0,
+                  "file_count": 0,
+                  "largest_files": [],
+              }
+          else:
+              total = 0
+              count = 0
+              largest = []
+
+              for path in output_dir.rglob("*"):
+                  if path.is_symlink() or not path.is_file():
+                      continue
+
+                  size = path.stat().st_size
+                  total += size
+                  count += 1
+
+                  largest.append({
+                      "path": path.relative_to(output_dir).as_posix(),
+                      "size_bytes": size,
+                  })
+
+              largest.sort(
+                  key=lambda item: item["size_bytes"],
+                  reverse=True,
+              )
+
+              report = {
+                  "status": "available",
+                  "directory": output_dir.relative_to(root).as_posix(),
+                  "size_bytes": total,
+                  "size_mb": round(total / (1024 * 1024), 3),
+                  "file_count": count,
+                  "largest_files": largest[:20],
+              }
+
+          Path("performance-build-report.json").write_text(
+              json.dumps(report, indent=2) + "\n",
+              encoding="utf-8",
+          )
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(f"size_bytes={report['size_bytes']}\n")
+              output.write(f"file_count={report['file_count']}\n")
+
+          print(json.dumps(report, indent=2))
+
+          limit = float(os.environ["BUILD_SIZE_LIMIT"])
+
+          if (
+              limit > 0
+              and report["status"] == "available"
+              and report["size_bytes"] > limit * 1024 * 1024
+          ):
+              message = (
+                  f"Build output exceeds {limit} MB: "
+                  f"{report['size_mb']} MB"
+              )
+
+              if os.environ["STRICT_MODE"].lower() == "true":
+                  print(f"::error::{message}")
+                  sys.exit(1)
+
+              print(f"::warning::{message}")
+          PY
+
+      - name: Upload build performance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-build-performance
+          path: performance-build-report.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Upload production build output
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-production-build
+          path: |
+            dist/
+            build/
+            out/
+            .next/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # ===========================================================================
+  # 03. LIGHTHOUSE WEBSITE PERFORMANCE AUDIT
+  # ===========================================================================
+
+  lighthouse:
+    name: Lighthouse Website Performance
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    needs:
+      - initialize
+
+    if: needs.initialize.outputs.base_url != ''
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Chrome
+        id: chrome
+        uses: browser-actions/setup-chrome@v1
+
+      - name: Install Lighthouse
+        run: |
+          npm install --global lighthouse
+
+      - name: Execute Lighthouse audit
+        id: audit
+        shell: bash
+        env:
+          BASE_URL: ${{ needs.initialize.outputs.base_url }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p performance-reports/lighthouse
+
+          lighthouse "${BASE_URL}" \
+            --chrome-path="$(which chrome)" \
+            --headless \
+            --no-sandbox \
+            --disable-dev-shm-usage \
+            --quiet \
+            --only-categories=performance \
+            --output=json \
+            --output=html \
+            --output-path=performance-reports/lighthouse/report
+
+          python <<'PY'
+          import json
+          from pathlib import Path
+
+          source = Path(
+              "performance-reports/lighthouse/report.report.json"
+          )
+
+          data = json.loads(source.read_text(encoding="utf-8"))
+
+          audits = data.get("audits", {})
+          categories = data.get("categories", {})
+
+          performance = categories.get("performance", {})
+
+          metrics = {
+              "performance_score": round(
+                  (performance.get("score") or 0) * 100, 2
+              ),
+              "first_contentful_paint_ms": audits.get(
+                  "first-contentful-paint", {}
+              ).get("numericValue"),
+              "largest_contentful_paint_ms": audits.get(
+                  "largest-contentful-paint", {}
+              ).get("numericValue"),
+              "speed_index_ms": audits.get(
+                  "speed-index", {}
+              ).get("numericValue"),
+              "total_blocking_time_ms": audits.get(
+                  "total-blocking-time", {}
+              ).get("numericValue"),
+              "cumulative_layout_shift": audits.get(
+                  "cumulative-layout-shift", {}
+              ).get("numericValue"),
+              "total_byte_weight": audits.get(
+                  "total-byte-weight", {}
+              ).get("numericValue"),
+          }
+
+          report = {
+              "url": data.get("finalDisplayedUrl"),
+              "fetch_time": data.get("fetchTime"),
+              "metrics": metrics,
+          }
+
+          Path("performance-reports/lighthouse/summary.json").write_text(
+              json.dumps(report, indent=2) + "\n",
+              encoding="utf-8",
+          )
+
+          print(json.dumps(report, indent=2))
+          PY
+
+      - name: Evaluate Lighthouse threshold
+        if: success()
+        shell: bash
+        env:
+          MIN_SCORE: ${{ needs.initialize.outputs.lighthouse_min_score }}
+          STRICT_MODE: ${{ needs.initialize.outputs.strict_mode }}
+        run: |
+          set -euo pipefail
+
+          python <<'PY'
+          import json
+          import os
+          import sys
+          from pathlib import Path
+
+          report = json.loads(
+              Path(
+                  "performance-reports/lighthouse/summary.json"
+              ).read_text()
+          )
+
+          score = report["metrics"]["performance_score"]
+          threshold = float(os.environ["MIN_SCORE"])
+
+          print(f"Lighthouse score: {score}")
+          print(f"Minimum score: {threshold}")
+
+          if score < threshold:
+              message = (
+                  f"Lighthouse score {score} is below {threshold}."
+              )
+
+              if os.environ["STRICT_MODE"].lower() == "true":
+                  print(f"::error::{message}")
+                  sys.exit(1)
+
+              print(f"::warning::{message}")
+          PY
+
+      - name: Upload Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-lighthouse-reports
+          path: performance-reports/lighthouse/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # ===========================================================================
+  # 04. HTTP AND API RESPONSE PERFORMANCE
+  # ===========================================================================
+
+  api-performance:
+    name: HTTP and API Performance Benchmark
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    needs:
+      - initialize
+
+    if: needs.initialize.outputs.base_url != ''
+
+    steps:
+
+      - name: Configure Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Execute HTTP benchmark
+        id: benchmark
+        shell: bash
+        env:
+          BASE_URL: ${{ needs.initialize.outputs.base_url }}
+          API_PATHS: ${{ needs.initialize.outputs.api_paths }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p performance-reports/api
+
+          python <<'PY'
+          from __future__ import annotations
+
+          import concurrent.futures
+          import json
+          import os
+          import statistics
+          import time
+
+          from urllib.error import HTTPError, URLError
+          from urllib.parse import urljoin, urlparse
+          from urllib.request import Request, urlopen
+          from pathlib import Path
+
+          BASE_URL = os.environ["BASE_URL"].rstrip("/")
+          API_PATHS = json.loads(os.environ["API_PATHS"])
+
+          REQUESTS_PER_PATH = 20
+          MAX_WORKERS = 5
+          TIMEOUT_SECONDS = 15
+
+          parsed_base = urlparse(BASE_URL)
+
+          if parsed_base.scheme not in {"http", "https"}:
+              raise SystemExit("Unsupported benchmark URL scheme.")
+
+          def percentile(values, percentage):
+              if not values:
+                  return None
+
+              ordered = sorted(values)
+              index = round(
+                  (len(ordered) - 1) * percentage / 100
+              )
+
+              return round(ordered[index], 2)
+
+          def request_once(url):
+              started = time.perf_counter()
+
+              request = Request(
+                  url,
+                  headers={
+                      "User-Agent": "MedOrbits-Performance-Monitor/1.0",
+                      "Accept": "*/*",
+                  },
+                  method="GET",
+              )
+
+              try:
+                  with urlopen(
+                      request,
+                      timeout=TIMEOUT_SECONDS,
+                  ) as response:
+                      response.read(1024)
+
+                      elapsed = (
+                          time.perf_counter() - started
+                      ) * 1000
+
+                      return {
+                          "latency_ms": round(elapsed, 2),
+                          "status_code": response.status,
+                          "success": 200 <= response.status < 400,
+                          "error": None,
+                      }
+
+              except HTTPError as exc:
+                  elapsed = (
+                      time.perf_counter() - started
+                  ) * 1000
+
+                  return {
+                      "latency_ms": round(elapsed, 2),
+                      "status_code": exc.code,
+                      "success": False,
+                      "error": f"HTTP {exc.code}",
+                  }
+
+              except (URLError, TimeoutError, OSError) as exc:
+                  elapsed = (
+                      time.perf_counter() - started
+                  ) * 1000
+
+                  return {
+                      "latency_ms": round(elapsed, 2),
+                      "status_code": None,
+                      "success": False,
+                      "error": str(exc),
+                  }
+
+          results = []
+
+          for path in API_PATHS:
+              if not path.startswith("/") or path.startswith("//"):
+                  raise SystemExit(f"Invalid benchmark path: {path}")
+
+              url = BASE_URL + path
+
+              print(f"Benchmarking: {url}")
+
+              started = time.perf_counter()
+
+              with concurrent.futures.ThreadPoolExecutor(
+                  max_workers=MAX_WORKERS
+              ) as executor:
+
+                  measurements = list(
+                      executor.map(
+                          request_once,
+                          [url] * REQUESTS_PER_PATH,
+                      )
+                  )
+
+              elapsed = time.perf_counter() - started
+
+              latencies = [
+                  item["latency_ms"]
+                  for item in measurements
+              ]
+
+              successes = [
+                  item for item in measurements
+                  if item["success"]
+              ]
+
+              failures = [
+                  item for item in measurements
+                  if not item["success"]
+              ]
+
+              result = {
+                  "path": path,
+                  "url": url,
+                  "requests": len(measurements),
+                  "successful_requests": len(successes),
+                  "failed_requests": len(failures),
+                  "failure_rate_percent": round(
+                      len(failures) / len(measurements) * 100,
+                      2,
+                  ),
+                  "average_latency_ms": round(
+                      statistics.mean(latencies), 2
+                  ),
+                  "median_latency_ms": round(
+                      statistics.median(latencies), 2
+                  ),
+                  "p95_latency_ms": percentile(latencies, 95),
+                  "max_latency_ms": round(max(latencies), 2),
+                  "requests_per_second": round(
+                      len(measurements) / elapsed, 2
+                  ) if elapsed else 0,
+                  "status_codes": sorted({
+                      item["status_code"]
+                      for item in measurements
+                      if item["status_code"] is not None
+                  }),
+                  "errors": [
+                      item["error"]
+                      for item in failures[:10]
+                      if item["error"]
+                  ],
+              }
+
+              results.append(result)
+
+          report = {
+              "benchmark": "MedOrbits HTTP Performance",
+              "generated_at": time.strftime(
+                  "%Y-%m-%dT%H:%M:%SZ",
+                  time.gmtime(),
+              ),
+              "base_url": BASE_URL,
+              "requests_per_path": REQUESTS_PER_PATH,
+              "results": results,
+          }
+
+          output = Path(
+              "performance-reports/api/benchmark.json"
+          )
+
+          output.write_text(
+              json.dumps(report, indent=2) + "\n",
+              encoding="utf-8",
+          )
+
+          print(json.dumps(report, indent=2))
+          PY
+
+      - name: Evaluate API latency threshold
+        if: success()
+        shell: bash
+        env:
+          P95_THRESHOLD: ${{ needs.initialize.outputs.api_p95_threshold_ms }}
+          STRICT_MODE: ${{ needs.initialize.outputs.strict_mode }}
+        run: |
+          set -euo pipefail
+
+          python <<'PY'
+          import json
+          import os
+          import sys
+          from pathlib import Path
+
+          report = json.loads(
+              Path(
+                  "performance-reports/api/benchmark.json"
+              ).read_text()
+          )
+
+          threshold = float(os.environ["P95_THRESHOLD"])
+          strict = (
+              os.environ.get("STRICT_MODE", "false").lower()
+              == "true"
+          )
+
+          problems = []
+
+          for result in report["results"]:
+              latency = result["p95_latency_ms"]
+
+              if latency > threshold:
+                  problems.append(
+                      f"{result['path']}: p95 {latency} ms "
+                      f"exceeds {threshold} ms"
+                  )
+
+              if result["failed_requests"] > 0:
+                  problems.append(
+                      f"{result['path']}: "
+                      f"{result['failed_requests']} failed requests"
+                  )
+
+          for problem in problems:
+              if strict:
+                  print(f"::error::{problem}")
+              else:
+                  print(f"::warning::{problem}")
+
+          if problems and strict:
+              sys.exit(1)
+
+          print("API performance evaluation completed.")
+          PY
+
+      - name: Upload API performance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-api-performance
+          path: performance-reports/api/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # ===========================================================================
+  # 05. FINAL PERFORMANCE REPORT
+  # ===========================================================================
+
+  performance-report:
+    name: Consolidated Performance Report
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    needs:
+      - initialize
+      - build-performance
+      - lighthouse
+      - api-performance
+
+    if: always()
+
+    steps:
+
+      - name: Download available performance reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: medorbits-*
+          path: performance-artifacts/
+          merge-multiple: false
+        continue-on-error: true
+
+      - name: Generate consolidated report
+        shell: bash
+        env:
+          BUILD_RESULT: ${{ needs.build-performance.result }}
+          LIGHTHOUSE_RESULT: ${{ needs.lighthouse.result }}
+          API_RESULT: ${{ needs.api-performance.result }}
+          STRICT_MODE: ${{ needs.initialize.outputs.strict_mode }}
+          RUN_ID: ${{ github.run_id }}
+          COMMIT_SHA: ${{ github.sha }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+
+          python <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          from datetime import datetime, timezone
+
+          root = Path("performance-artifacts")
+
+          def load_report(pattern):
+              matches = list(root.rglob(pattern))
+
+              if not matches:
+                  return None
+
+              try:
+                  return json.loads(
+                      matches[0].read_text(encoding="utf-8")
+                  )
+              except (OSError, json.JSONDecodeError):
+                  return None
+
+          build = load_report("performance-build-report.json")
+          lighthouse = load_report("summary.json")
+          api = load_report("benchmark.json")
+
+          report = {
+              "platform": "MedOrbits",
+              "report_type": "performance-monitoring",
+              "generated_at": datetime.now(
+                  timezone.utc
+              ).isoformat(),
+              "workflow": {
+                  "run_id": os.environ["RUN_ID"],
+                  "commit": os.environ["COMMIT_SHA"],
+                  "branch": os.environ["BRANCH"],
+              },
+              "job_status": {
+                  "build": os.environ["BUILD_RESULT"],
+                  "lighthouse": os.environ["LIGHTHOUSE_RESULT"],
+                  "api": os.environ["API_RESULT"],
+              },
+              "performance": {
+                  "build": build,
+                  "lighthouse": lighthouse,
+                  "api": api,
+              },
+          }
+
+          Path("medorbits-performance-report.json").write_text(
+              json.dumps(report, indent=2) + "\n",
+              encoding="utf-8",
+          )
+
+          print(json.dumps(report, indent=2))
+
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              summary.write("# MedOrbits Performance Report\n\n")
+              summary.write("| Performance stage | Result |\n")
+              summary.write("|---|---|\n")
+
+              for name, status in report["job_status"].items():
+                  summary.write(f"| {name.title()} | {status} |\n")
+
+              summary.write("\n## Build metrics\n\n")
+
+              if build:
+                  summary.write(
+                      f"- Build output size: "
+                      f"{build.get('size_mb', 0)} MB\n"
+                  )
+                  summary.write(
+                      f"- Build files: {build.get('file_count', 0)}\n"
+                  )
+              else:
+                  summary.write("- Build report unavailable.\n")
+
+              summary.write("\n## Lighthouse metrics\n\n")
+
+              if lighthouse:
+                  metrics = lighthouse.get("metrics", {})
+                  summary.write(
+                      f"- Performance score: "
+                      f"{metrics.get('performance_score', 'N/A')}\n"
+                  )
+                  summary.write(
+                      f"- Largest Contentful Paint: "
+                      f"{metrics.get('largest_contentful_paint_ms', 'N/A')} ms\n"
+                  )
+                  summary.write(
+                      f"- Total Blocking Time: "
+                      f"{metrics.get('total_blocking_time_ms', 'N/A')} ms\n"
+                  )
+                  summary.write(
+                      f"- Cumulative Layout Shift: "
+                      f"{metrics.get('cumulative_layout_shift', 'N/A')}\n"
+                  )
+              else:
+                  summary.write("- Lighthouse report unavailable or skipped.\n")
+
+              summary.write("\n## API metrics\n\n")
+
+              if api:
+                  for item in api.get("results", []):
+                      summary.write(
+                          f"### {item['path']}\n\n"
+                      )
+                      summary.write(
+                          f"- Average latency: "
+                          f"{item['average_latency_ms']} ms\n"
+                      )
+                      summary.write(
+                          f"- p95 latency: "
+                          f"{item['p95_latency_ms']} ms\n"
+                      )
+                      summary.write(
+                          f"- Failed requests: "
+                          f"{item['failed_requests']}\n\n"
+                      )
+              else:
+                  summary.write("- API benchmark unavailable or skipped.\n")
+
+              summary.write("\n## Report artifacts\n\n")
+              summary.write(
+                  "- Consolidated JSON performance report\n"
+                  "- Build output analysis\n"
+                  "- Lighthouse JSON and HTML reports\n"
+                  "- API benchmark results\n"
+              )
+          PY
+
+      - name: Upload consolidated performance report
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-performance-report
+          path: medorbits-performance-report.json
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Evaluate overall workflow result
+        if: always()
+        shell: bash
+        env:
+          BUILD_RESULT: ${{ needs.build-performance.result }}
+          LIGHTHOUSE_RESULT: ${{ needs.lighthouse.result }}
+          API_RESULT: ${{ needs.api-performance.result }}
+          STRICT_MODE: ${{ needs.initialize.outputs.strict_mode }}
+        run: |
+          set -euo pipefail
+
+          echo "Build: ${BUILD_RESULT}"
+          echo "Lighthouse: ${LIGHTHOUSE_RESULT}"
+          echo "API: ${API_RESULT}"
+
+          # A skipped optional external audit is not a failure.
+          if [[ "${BUILD_RESULT}" != "success" ]]; then
+            echo "::error::Build performance job failed."
+            exit 1
+          fi
+
+          if [[ "${STRICT_MODE}" == "true" ]]; then
+            if [[ "${LIGHTHOUSE_RESULT}" == "failure" ]]; then
+              echo "::error::Lighthouse audit failed."
+              exit 1
+            fi
+
+            if [[ "${API_RESULT}" == "failure" ]]; then
+              echo "::error::API performance benchmark failed."
+              exit 1
+            fi
+          fi
+
+          echo "Performance report completed."

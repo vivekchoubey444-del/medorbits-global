@@ -1,0 +1,43 @@
+# =============================================================================
+# MEDORBITS -- PYTHON CODEQL SECURITY QUERY PACK
+# File: .github/codeql/packs/python/qlpack.yml
+# Version: 1.0.0
+#
+# Purpose:
+#   Define custom CodeQL security queries for Python services,
+#   APIs, backend modules, integrations, and data-processing components.
+#
+# Analysis:
+#   - Python security vulnerabilities
+#   - Injection and unsafe input handling
+#   - Authentication and authorization weaknesses
+#   - Insecure deserialization
+#   - Sensitive information exposure
+#   - Filesystem and command execution risks
+# =============================================================================
+
+name: medorbits/python-security-queries
+
+version: 1.0.0
+
+description: >
+  Custom CodeQL security query pack for MedOrbits Python components,
+  covering backend security, API protection, authentication,
+  authorization, input validation, data handling, and application security.
+
+extractor: python
+
+library: false
+
+dependencies:
+  codeql/python-all: "*"
+
+# =============================================================================
+# QUERY PACK METADATA
+# =============================================================================
+
+defaultSuiteFile: suites/security.qls
+
+# =============================================================================
+# END OF CONFIGURATION
+# =============================================================================

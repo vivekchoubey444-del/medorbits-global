@@ -1,0 +1,34 @@
+
+# =============================================================================
+# MEDORBITS -- PYTHON SECURITY QUERY SUITE
+# File: .github/codeql/packs/python/suites/security.qls
+# Version: 1.0.0
+#
+# Purpose:
+#   Execute standard and custom CodeQL security queries against
+#   MedOrbits Python source code.
+#
+# Coverage:
+#   - Common Python security weaknesses
+#   - SQL and command injection
+#   - Unsafe deserialization
+#   - Authentication and authorization
+#   - Path traversal and filesystem access
+#   - Sensitive information exposure
+#   - Server-side request forgery
+#   - Custom MedOrbits security queries
+#
+# Output:
+#   SARIF-compatible security findings
+# =============================================================================
+
+# Standard Python security queries.
+- import: codeql/python-queries
+  queries: Security/
+
+# Custom MedOrbits security queries.
+- queries: ../queries/
+
+# =============================================================================
+# END OF QUERY SUITE
+# =============================================================================

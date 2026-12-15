@@ -4,9 +4,9 @@
 “””
 ===============================================================================
 MEDORBITS — PROGRESSIVE WEB APP INTEGRATION UTILITY
-File: /install_pwa.py
+File: install_pwa.py
 Project version: 3.0.4
-Configuration revision: 5.0.0
+Configuration revision: 5.1.0
 
 Python: 3.12+
 
@@ -34,21 +34,22 @@ FEATURES
 - Original file permission preservation.
 - Protected directory and symlink exclusion.
 - Detailed execution summary.
+- Machine-readable JSON reporting.
+- Source-change detection before file replacement.
 
 SAFETY
 ——
 - Default execution is read-only.
 - Actual modifications require —write.
-- Does not delete HTML content.
-- Does not overwrite existing manifest references.
-- Does not replace existing metadata.
+- Does not delete existing HTML content.
+- Does not overwrite existing metadata.
 - Does not create missing PWA assets.
 - Does not generate a missing registration script.
 - Does not execute JavaScript.
 - Does not install dependencies.
 - Does not perform network operations.
-- Does not modify excluded directories.
 - Does not intentionally follow symbolic links.
+- Does not modify excluded directories.
 - Does not modify files during —dry-run or —check.
 
 EXIT CODES
@@ -58,22 +59,20 @@ EXIT CODES
 2   Invalid configuration or missing required PWA assets.
 130 Operation interrupted.
 
-IMPORTANT
-———
-This is a conservative HTML integration utility, not a full HTML
-rewriter or JavaScript service-worker generator.
 ===============================================================================
 “””
 
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import stat
 import sys
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, field
+from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -131,6 +130,9 @@ HTML_EXTENSIONS = {
 
 SCRIPT_FILENAME = “pwa-register.js”
 
+REPORT_DIRECTORY = “.reports”
+REPORT_FILENAME = “pwa-integration-report.json”
+
 
 # =============================================================================
 # 02. DATA STRUCTURES
@@ -138,20 +140,35 @@ SCRIPT_FILENAME = “pwa-register.js”
 
 @dataclass
 class HTMLMetadata:
-    manifest: bool = False
-    theme_color: bool = False
-    mobile_web_app: bool = False
-    apple_web_app: bool = False
-    apple_status_bar: bool = False
-    apple_touch_icon: bool = False
-    registration_script: bool = False
+    manifest: int = 0
+    theme_color: int = 0
+    mobile_web_app: int = 0
+    apple_web_app: int = 0
+    apple_status_bar: int = 0
+    apple_touch_icon: int = 0
+    registration_script: int = 0
+
+    @property
+    def has_duplicates(self) -> bool:
+        return any(
+            value > 1
+            for value in asdict(self).values()
+        )
+
+    @property
+    def has_complete_metadata(self) -> bool:
+        return all(
+            value == 1
+            for value in asdict(self).values()
+        )
 
 
 @dataclass
 class FileResult:
-    path: Path
+    path: str
     status: str
-    changes: tuple[str, ...] = ()
+    changes: list[str] = field(default_factory=list)
+    issues: list[str] = field(default_factory=list)
     message: str = “”
 
 
@@ -163,10 +180,21 @@ class IntegrationSummary:
     unchanged: int = 0
     skipped: int = 0
     failed: int = 0
+    duplicate_metadata: int = 0
 
 
 # =============================================================================
-# 03. HTML INSPECTION
+# 03. LOGGING
+# =============================================================================
+
+def log(level: str, message: str) -> None:
+    “””Print a structured console message.”””
+
+    print(f”[{level.upper()}] {message}”)
+
+
+# =============================================================================
+# 04. HTML INSPECTION
 # =============================================================================
 
 class MetadataParser(HTMLParser):
@@ -208,25 +236,25 @@ class MetadataParser(HTMLParser):
             rel = attributes.get(“rel”, “”).lower().split()
 
             if “manifest” in rel:
-                self.metadata.manifest = True
+                self.metadata.manifest += 1
 
             if “apple-touch-icon” in rel:
-                self.metadata.apple_touch_icon = True
+                self.metadata.apple_touch_icon += 1
 
         elif tag == “meta”:
             name = attributes.get(“name”, “”).lower()
 
             if name == “theme-color”:
-                self.metadata.theme_color = True
+                self.metadata.theme_color += 1
 
             elif name == “mobile-web-app-capable”:
-                self.metadata.mobile_web_app = True
+                self.metadata.mobile_web_app += 1
 
             elif name == “apple-mobile-web-app-capable”:
-                self.metadata.apple_web_app = True
+                self.metadata.apple_web_app += 1
 
             elif name == “apple-mobile-web-app-status-bar-style”:
-                self.metadata.apple_status_bar = True
+                self.metadata.apple_status_bar += 1
 
         elif tag == “script”:
             src = attributes.get(“src”, “”).strip()
@@ -236,13 +264,11 @@ class MetadataParser(HTMLParser):
                 filename = clean_src.rstrip(“/“).rsplit(“/“, 1)[-1]
 
                 if filename.lower() == SCRIPT_FILENAME:
-                    self.metadata.registration_script = True
+                    self.metadata.registration_script += 1
 
 
 def inspect_html(source: str) -> HTMLMetadata:
-    “””
-    Parse HTML and return detected PWA metadata.
-    “””
+    “””Parse HTML and return detected PWA metadata.”””
 
     parser = MetadataParser()
     parser.feed(source)
@@ -252,29 +278,39 @@ def inspect_html(source: str) -> HTMLMetadata:
 
 
 # =============================================================================
-# 04. PROJECT PATH VALIDATION
+# 05. PROJECT PATH VALIDATION
 # =============================================================================
 
 def validate_root(root: Path) -> Path:
-    “””
-    Validate and normalize the project root.
-    “””
+    “””Validate and normalize the project root.”””
 
     if root.is_symlink():
-        raise ValueError(“Project root cannot be a symbolic link.”)
+        raise ValueError(
+            “Project root cannot be a symbolic link.”
+        )
 
     resolved = root.resolve(strict=True)
 
     if not resolved.is_dir():
-        raise ValueError(f”Project root is not a directory: {resolved}”)
+        raise ValueError(
+            f”Project root is not a directory: {resolved}”
+        )
 
     return resolved
 
 
+def is_inside_root(path: Path, root: Path) -> bool:
+    “””Verify that a path remains inside the project root.”””
+
+    try:
+        path.relative_to(root)
+        return True
+    except ValueError:
+        return False
+
+
 def is_excluded(path: Path, root: Path) -> bool:
-    “””
-    Exclude protected paths, files and symbolic links.
-    “””
+    “””Exclude protected paths, files, and symbolic links.”””
 
     try:
         relative = path.relative_to(root)
@@ -287,7 +323,10 @@ def is_excluded(path: Path, root: Path) -> bool:
     if path.name in EXCLUDED_FILES:
         return True
 
-    if any(part in EXCLUDED_DIRECTORIES for part in relative.parts):
+    if any(
+        part in EXCLUDED_DIRECTORIES
+        for part in relative.parts
+    ):
         return True
 
     return False
@@ -332,13 +371,11 @@ def discover_html_files(root: Path) -> list[Path]:
 
 
 # =============================================================================
-# 05. REQUIRED ASSET VALIDATION
+# 06. REQUIRED ASSET VALIDATION
 # =============================================================================
 
 def validate_required_assets(root: Path) -> list[str]:
-    “””
-    Verify required PWA resources before any write operation.
-    “””
+    “””Verify required PWA resources before execution.”””
 
     missing: list[str] = []
 
@@ -352,9 +389,7 @@ def validate_required_assets(root: Path) -> list[str]:
 
 
 def registration_script_available(root: Path) -> bool:
-    “””
-    Check whether the registration script exists.
-    “””
+    “””Check whether the registration script exists.”””
 
     path = root / “pwa-register.js”
 
@@ -365,10 +400,12 @@ def registration_script_available(root: Path) -> bool:
 
 
 # =============================================================================
-# 06. NEWLINE VALIDATION
+# 07. NEWLINE VALIDATION
 # =============================================================================
 
-def detect_newline(content: str) -> tuple[bool, str, str]:
+def detect_newline(
+    content: str,
+) -> tuple[bool, str, str]:
     “””
     Detect the newline convention.
 
@@ -400,7 +437,7 @@ def detect_newline(content: str) -> tuple[bool, str, str]:
 
 
 # =============================================================================
-# 07. HTML INSERTION
+# 08. HTML INSERTION
 # =============================================================================
 
 def insert_into_head(
@@ -408,9 +445,7 @@ def insert_into_head(
     content: str,
     newline: str,
 ) -> str:
-    “””
-    Insert metadata before the closing head element.
-    “””
+    “””Insert metadata before the closing head element.”””
 
     pattern = re.compile(
         r”</head\s*>”,
@@ -418,7 +453,9 @@ def insert_into_head(
     )
 
     if not pattern.search(source):
-        raise ValueError(“Missing closing </head> element.”)
+        raise ValueError(
+            “Missing closing </head> element.”
+        )
 
     return pattern.sub(
         lambda match: content + newline + match.group(0),
@@ -432,9 +469,7 @@ def insert_before_body(
     content: str,
     newline: str,
 ) -> str:
-    “””
-    Insert registration script before the closing body element.
-    “””
+    “””Insert registration script before the closing body element.”””
 
     pattern = re.compile(
         r”</body\s*>”,
@@ -442,7 +477,9 @@ def insert_before_body(
     )
 
     if not pattern.search(source):
-        raise ValueError(“Missing closing </body> element.”)
+        raise ValueError(
+            “Missing closing </body> element.”
+        )
 
     return pattern.sub(
         lambda match: content + newline + match.group(0),
@@ -452,7 +489,7 @@ def insert_before_body(
 
 
 # =============================================================================
-# 08. HTML UPDATE LOGIC
+# 09. HTML UPDATE LOGIC
 # =============================================================================
 
 def update_html(
@@ -460,9 +497,11 @@ def update_html(
     *,
     registration_available: bool,
     newline: str,
-) -> tuple[str, list[str]]:
+) -> tuple[str, list[str], list[str]]:
     “””
     Add missing PWA metadata without replacing existing references.
+
+    Existing duplicate metadata is reported, never automatically deleted.
     “””
 
     metadata = inspect_html(source)
@@ -470,12 +509,23 @@ def update_html(
     head_additions: list[str] = []
     body_additions: list[str] = []
     changes: list[str] = []
+    issues: list[str] = []
+
+    # -————————————————————————
+    # Duplicate detection
+    # -————————————————————————
+
+    for field_name, count in asdict(metadata).items():
+        if count > 1:
+            issues.append(
+                f”Duplicate metadata: {field_name} ({count} occurrences).”
+            )
 
     # -————————————————————————
     # Manifest
     # -————————————————————————
 
-    if not metadata.manifest:
+    if metadata.manifest == 0:
         head_additions.append(
             f’<link rel=“manifest” href=“{MANIFEST_PATH}”>’
         )
@@ -485,7 +535,7 @@ def update_html(
     # Theme color
     # -————————————————————————
 
-    if not metadata.theme_color:
+    if metadata.theme_color == 0:
         head_additions.append(
             f’<meta name=“theme-color” content=“{THEME_COLOR}”>’
         )
@@ -495,7 +545,7 @@ def update_html(
     # Android metadata
     # -————————————————————————
 
-    if not metadata.mobile_web_app:
+    if metadata.mobile_web_app == 0:
         head_additions.append(
             ‘<meta name=“mobile-web-app-capable” content=“yes”>’
         )
@@ -505,20 +555,20 @@ def update_html(
     # Apple metadata
     # -————————————————————————
 
-    if not metadata.apple_web_app:
+    if metadata.apple_web_app == 0:
         head_additions.append(
             ‘<meta name=“apple-mobile-web-app-capable” content=“yes”>’
         )
         changes.append(“apple-web-app”)
 
-    if not metadata.apple_status_bar:
+    if metadata.apple_status_bar == 0:
         head_additions.append(
             ‘<meta name=“apple-mobile-web-app-status-bar-style” ‘
             ‘content=“black-translucent”>’
         )
         changes.append(“apple-status-bar”)
 
-    if not metadata.apple_touch_icon:
+    if metadata.apple_touch_icon == 0:
         head_additions.append(
             f’<link rel=“apple-touch-icon” href=“{APPLE_ICON_PATH}”>’
         )
@@ -528,14 +578,15 @@ def update_html(
     # Service worker registration
     # -————————————————————————
 
-    if registration_available and not metadata.registration_script:
-        body_additions.append(
-            f’<script src=“{REGISTER_SCRIPT_PATH}” defer></script>’
-        )
-        changes.append(“service-worker-registration”)
+    if registration_available:
+        if metadata.registration_script == 0:
+            body_additions.append(
+                f’<script src=“{REGISTER_SCRIPT_PATH}” defer></script>’
+            )
+            changes.append(“service-worker-registration”)
 
     # -————————————————————————
-    # Apply additions
+    # Apply head additions
     # -————————————————————————
 
     updated = source
@@ -553,6 +604,10 @@ def update_html(
             newline,
         )
 
+    # -————————————————————————
+    # Apply body additions
+    # -————————————————————————
+
     if body_additions:
         block = (
             newline
@@ -566,19 +621,17 @@ def update_html(
             newline,
         )
 
-    return updated, changes
+    return updated, changes, issues
 
 
 # =============================================================================
-# 09. UTF-8 FILE READING
+# 10. UTF-8 FILE READING
 # =============================================================================
 
 def read_utf8_preserving_newlines(
     path: Path,
 ) -> tuple[str, bytes]:
-    “””
-    Read UTF-8 content without newline conversion.
-    “””
+    “””Read UTF-8 content without newline conversion.”””
 
     raw = path.read_bytes()
 
@@ -593,7 +646,7 @@ def read_utf8_preserving_newlines(
 
 
 # =============================================================================
-# 10. ATOMIC FILE WRITING
+# 11. ATOMIC FILE WRITING
 # =============================================================================
 
 def atomic_write(
@@ -610,26 +663,36 @@ def atomic_write(
     “””
 
     if path.is_symlink():
-        raise ValueError(“Refusing to modify a symbolic link.”)
+        raise ValueError(
+            “Refusing to modify a symbolic link.”
+        )
 
     if not path.is_file():
-        raise ValueError(“Target is not a regular file.”)
+        raise ValueError(
+            “Target is not a regular file.”
+        )
 
     current_stat = path.stat()
 
     if not stat.S_ISREG(current_stat.st_mode):
-        raise ValueError(“Target is not a regular file.”)
+        raise ValueError(
+            “Target is not a regular file.”
+        )
 
     if (
         current_stat.st_dev != original_stat.st_dev
         or current_stat.st_ino != original_stat.st_ino
     ):
-        raise ValueError(“Source file identity changed.”)
+        raise ValueError(
+            “Source file identity changed.”
+        )
 
     current_bytes = path.read_bytes()
 
     if current_bytes != original_bytes:
-        raise ValueError(“Source content changed during processing.”)
+        raise ValueError(
+            “Source content changed during processing.”
+        )
 
     temporary_path: Path | None = None
 
@@ -657,7 +720,9 @@ def atomic_write(
 
         # Recheck source immediately before replacement.
         if path.is_symlink():
-            raise ValueError(“Source became a symbolic link.”)
+            raise ValueError(
+                “Source became a symbolic link.”
+            )
 
         final_stat = path.stat()
 
@@ -665,15 +730,23 @@ def atomic_write(
             final_stat.st_dev != original_stat.st_dev
             or final_stat.st_ino != original_stat.st_ino
         ):
-            raise ValueError(“Source identity changed before replacement.”)
+            raise ValueError(
+                “Source identity changed before replacement.”
+            )
 
         if path.read_bytes() != original_bytes:
-            raise ValueError(“Source content changed before replacement.”)
+            raise ValueError(
+                “Source content changed before replacement.”
+            )
 
-        os.replace(temporary_path, path)
+        os.replace(
+            temporary_path,
+            path,
+        )
+
         temporary_path = None
 
-        # Attempt to synchronize the containing directory.
+        # Synchronize containing directory where supported.
         try:
             directory_fd = os.open(
                 path.parent,
@@ -686,7 +759,6 @@ def atomic_write(
                 os.close(directory_fd)
 
         except OSError:
-            # Some platforms do not support directory fsync.
             pass
 
     finally:
@@ -698,7 +770,7 @@ def atomic_write(
 
 
 # =============================================================================
-# 11. FILE PROCESSING
+# 12. FILE PROCESSING
 # =============================================================================
 
 def process_file(
@@ -708,11 +780,10 @@ def process_file(
     write: bool,
     registration_available: bool,
 ) -> FileResult:
-    “””
-    Inspect and optionally update one HTML document.
-    “””
+    “””Inspect and optionally update one HTML document.”””
 
     relative = path.relative_to(root)
+    relative_name = relative.as_posix()
 
     try:
         original, original_bytes = read_utf8_preserving_newlines(path)
@@ -721,30 +792,37 @@ def process_file(
 
         if not safe:
             return FileResult(
-                path=relative,
+                path=relative_name,
                 status=“skipped”,
                 message=reason,
             )
 
         original_stat = path.stat()
 
-        updated, changes = update_html(
+        updated, changes, issues = update_html(
             original,
             registration_available=registration_available,
             newline=newline,
         )
 
         if not changes:
+            status = “unchanged”
+
+            if issues:
+                status = “issues”
+
             return FileResult(
-                path=relative,
-                status=“unchanged”,
+                path=relative_name,
+                status=status,
+                issues=issues,
             )
 
         if not write:
             return FileResult(
-                path=relative,
+                path=relative_name,
                 status=“would-update”,
-                changes=tuple(changes),
+                changes=changes,
+                issues=issues,
             )
 
         atomic_write(
@@ -755,9 +833,10 @@ def process_file(
         )
 
         return FileResult(
-            path=relative,
+            path=relative_name,
             status=“updated”,
-            changes=tuple(changes),
+            changes=changes,
+            issues=issues,
         )
 
     except (
@@ -767,17 +846,19 @@ def process_file(
     ) as error:
 
         return FileResult(
-            path=relative,
-            status=“skipped”,
+            path=relative_name,
+            status=“failed”,
             message=str(error),
         )
 
 
 # =============================================================================
-# 12. COMMAND-LINE ARGUMENTS
+# 13. COMMAND-LINE ARGUMENTS
 # =============================================================================
 
 def parse_arguments() -> argparse.Namespace:
+    “””Parse and validate command-line arguments.”””
+
     parser = argparse.ArgumentParser(
         description=(
             “Safely integrate missing MedOrbits PWA metadata “
@@ -813,21 +894,38 @@ def parse_arguments() -> argparse.Namespace:
         help=“Project root directory.”,
     )
 
+    parser.add_argument(
+        “—report”,
+        type=Path,
+        default=None,
+        help=“Optional JSON report output path.”,
+    )
+
+    parser.add_argument(
+        “—no-report”,
+        action=“store_true”,
+        help=“Disable JSON report generation.”,
+    )
+
     return parser.parse_args()
 
 
 # =============================================================================
-# 13. REPORTING
+# 14. REPORTING
 # =============================================================================
 
 def print_header() -> None:
+    “””Display execution header.”””
+
     print(“=“ * 72)
     print(“MEDORBITS | PROGRESSIVE WEB APP INTEGRATION”)
-    print(“Configuration revision: 5.0.0”)
+    print(“Configuration revision: 5.1.0”)
     print(“=“ * 72)
 
 
 def print_result(result: FileResult) -> None:
+    “””Display an individual file result.”””
+
     if result.status == “updated”:
         print(
             f”[UPDATED] {result.path} “
@@ -843,13 +941,32 @@ def print_result(result: FileResult) -> None:
     elif result.status == “unchanged”:
         print(f”[OK] {result.path}”)
 
-    elif result.status == “skipped”:
+    elif result.status == “issues”:
         print(
-            f”[SKIPPED] {result.path}: {result.message}”
+            f”[ISSUE] {result.path}: “
+            f”{‘; ‘.join(result.issues)}”
         )
+
+    elif result.status == “skipped”:
+        log(
+            “WARNING”,
+            f”{result.path}: {result.message}”,
+        )
+
+    elif result.status == “failed”:
+        log(
+            “ERROR”,
+            f”{result.path}: {result.message}”,
+        )
+
+    if result.issues and result.status != “issues”:
+        for issue in result.issues:
+            log(“WARNING”, issue)
 
 
 def print_summary(summary: IntegrationSummary) -> None:
+    “””Display the execution summary.”””
+
     print()
     print(“=“ * 72)
     print(“INTEGRATION SUMMARY”)
@@ -861,15 +978,98 @@ def print_summary(summary: IntegrationSummary) -> None:
     print(f”Files unchanged:             {summary.unchanged}”)
     print(f”Files skipped:               {summary.skipped}”)
     print(f”Files failed:                {summary.failed}”)
+    print(f”Files with duplicate data:   {summary.duplicate_metadata}”)
 
     print(“=“ * 72)
 
 
 # =============================================================================
-# 14. MAIN EXECUTION
+# 15. JSON REPORT
+# =============================================================================
+
+def write_report(
+    root: Path,
+    results: list[FileResult],
+    summary: IntegrationSummary,
+    mode: str,
+    report_path: Path,
+) -> None:
+    “””Write a machine-readable execution report.”””
+
+    if not is_inside_root(report_path, root):
+        raise ValueError(
+            “Report path must be located inside the project root.”
+        )
+
+    if report_path.is_symlink():
+        raise ValueError(
+            “Report destination cannot be a symbolic link.”
+        )
+
+    report_path.parent.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    report = {
+        “application”: “MedOrbits”,
+        “utility”: “Progressive Web App Integration”,
+        “version”: “3.0.4”,
+        “configuration_revision”: “5.1.0”,
+        “generated_at”: datetime.now(timezone.utc).isoformat(),
+        “mode”: mode,
+        “summary”: asdict(summary),
+        “results”: [
+            asdict(result)
+            for result in results
+        ],
+    }
+
+    temporary_path: Path | None = None
+
+    try:
+        with NamedTemporaryFile(
+            mode=“w”,
+            encoding=“utf-8”,
+            newline=“\n”,
+            dir=report_path.parent,
+            prefix=“.pwa-report-“,
+            suffix=“.tmp”,
+            delete=False,
+        ) as temporary:
+
+            json.dump(
+                report,
+                temporary,
+                indent=2,
+                ensure_ascii=False,
+            )
+
+            temporary.write(“\n”)
+            temporary.flush()
+            os.fsync(temporary.fileno())
+
+            temporary_path = Path(temporary.name)
+
+        os.replace(
+            temporary_path,
+            report_path,
+        )
+
+        temporary_path = None
+
+    finally:
+        if temporary_path is not None:
+            temporary_path.unlink(missing_ok=True)
+
+
+# =============================================================================
+# 16. MAIN EXECUTION
 # =============================================================================
 
 def main() -> int:
+    “””Execute the PWA integration utility.”””
+
     args = parse_arguments()
 
     print_header()
@@ -878,49 +1078,77 @@ def main() -> int:
         root = validate_root(args.root)
 
     except (OSError, ValueError) as error:
-        print(
-            f”[ERROR] Invalid project root: {error}”,
-            file=sys.stderr,
+        log(
+            “ERROR”,
+            f”Invalid project root: {error}”,
         )
         return 2
 
     print(f”Project root: {root}”)
 
     # -————————————————————————
-    # Validate mandatory assets before any modifications.
+    # Validate mandatory PWA assets.
     # -————————————————————————
 
     missing_assets = validate_required_assets(root)
 
     if missing_assets:
-        print(“\n[ERROR] Required PWA assets are missing:”)
+        log(
+            “ERROR”,
+            “Required PWA assets are missing:”,
+        )
 
         for asset in missing_assets:
             print(f”  - {asset}”)
 
         print(
-            “\nCreate or restore these assets before running “
-            “the integration utility.”
+            “\nCreate or restore these assets before “
+            “running the integration utility.”
         )
 
         return 2
 
     # -————————————————————————
-    # Registration script is optional for metadata integration.
+    # Check registration script.
     # -————————————————————————
 
     registration_available = registration_script_available(root)
 
     if registration_available:
-        print(“[OK] PWA registration script found.”)
+        log(
+            “SUCCESS”,
+            “PWA registration script found.”,
+        )
     else:
-        print(
-            “[WARNING] pwa-register.js not found. “
-            “Registration references will not be inserted.”
+        log(
+            “WARNING”,
+            “pwa-register.js not found. “
+            “Registration references will not be inserted.”,
         )
 
     # -————————————————————————
-    # Discover eligible HTML files.
+    # Determine execution mode.
+    # -————————————————————————
+
+    if args.write:
+        mode = “write”
+        write = True
+
+    elif args.check:
+        mode = “check”
+        write = False
+
+    else:
+        mode = “dry-run”
+        write = False
+
+    log(
+        “INFO”,
+        f”Execution mode: {mode.upper()}”,
+    )
+
+    # -————————————————————————
+    # Discover HTML files.
     # -————————————————————————
 
     files = discover_html_files(root)
@@ -932,25 +1160,16 @@ def main() -> int:
     print(f”HTML files discovered: {len(files)}”)
 
     if not files:
-        print(“[INFO] No eligible HTML files found.”)
-        return 0
+        log(
+            “WARNING”,
+            “No eligible HTML files found.”,
+        )
 
     # -————————————————————————
-    # Explicit write authorization.
+    # Process HTML documents.
     # -————————————————————————
 
-    write = args.write
-
-    if write:
-        print(“[MODE] WRITE - HTML modifications are authorized.”)
-    elif args.check:
-        print(“[MODE] CHECK - Read-only validation.”)
-    else:
-        print(“[MODE] DRY RUN - Read-only preview.”)
-
-    # -————————————————————————
-    # Process files.
-    # -————————————————————————
+    results: list[FileResult] = []
 
     for path in files:
         result = process_file(
@@ -959,6 +1178,8 @@ def main() -> int:
             write=write,
             registration_available=registration_available,
         )
+
+        results.append(result)
 
         print_result(result)
 
@@ -971,55 +1192,125 @@ def main() -> int:
         elif result.status == “unchanged”:
             summary.unchanged += 1
 
+        elif result.status == “issues”:
+            summary.unchanged += 1
+
         elif result.status == “skipped”:
             summary.skipped += 1
 
+        elif result.status == “failed”:
+            summary.failed += 1
+
+        if result.issues:
+            summary.duplicate_metadata += 1
+
     # -————————————————————————
-    # Report.
+    # Generate report.
+    # -————————————————————————
+
+    if not args.no_report:
+        report_path = (
+            args.report.resolve()
+            if args.report
+            else root / REPORT_DIRECTORY / REPORT_FILENAME
+        )
+
+        try:
+            write_report(
+                root,
+                results,
+                summary,
+                mode,
+                report_path,
+            )
+
+            log(
+                “SUCCESS”,
+                f”Report saved: {report_path.relative_to(root)}”,
+            )
+
+        except (OSError, ValueError) as error:
+            log(
+                “ERROR”,
+                f”Report generation failed: {error}”,
+            )
+            return 1
+
+    # -————————————————————————
+    # Print summary.
     # -————————————————————————
 
     print_summary(summary)
 
     # -————————————————————————
-    # Final status.
+    # Final validation.
     # -————————————————————————
 
-    if args.check:
-        if (
-            summary.would_update
-            or summary.skipped
-            or not registration_available
-        ):
-            print(“[FAILED] PWA validation requires attention.”)
-            return 1
-
-        print(“[PASSED] PWA metadata validation completed.”)
-        return 0
-
-    if not write:
-        print(“[COMPLETE] Preview finished. No files were modified.”)
-
-        if summary.skipped:
-            return 1
-
-        print(“To apply changes, explicitly run with —write.”)
-        return 0
-
-    if summary.skipped:
-        print(
-            “[WARNING] Some files could not be updated. “
-            “Review the skipped files.”
+    if summary.failed or summary.skipped:
+        log(
+            “ERROR”,
+            “One or more files could not be processed.”,
         )
         return 1
 
-    print(“[SUCCESS] PWA integration completed.”)
-    print(“Review the changes before committing.”)
+    if summary.duplicate_metadata:
+        log(
+            “WARNING”,
+            “Duplicate metadata detected. “
+            “Existing metadata was preserved.”,
+        )
+
+    if not registration_available:
+        log(
+            “WARNING”,
+            “Service worker registration is incomplete.”,
+        )
+
+        if args.check:
+            return 1
+
+    if args.check:
+        if summary.would_update or summary.duplicate_metadata:
+            log(
+                “ERROR”,
+                “PWA validation failed. “
+                “Missing or duplicate metadata requires attention.”,
+            )
+            return 1
+
+        log(
+            “SUCCESS”,
+            “PWA metadata validation passed.”,
+        )
+        return 0
+
+    if not args.write:
+        log(
+            “SUCCESS”,
+            “Preview completed. No HTML files were modified.”,
+        )
+
+        print(
+            “To apply the proposed changes, explicitly run “
+            “with —write.”
+        )
+
+        return 0
+
+    log(
+        “SUCCESS”,
+        “PWA integration completed.”,
+    )
+
+    print(
+        “Review the resulting changes before committing.”
+    )
 
     return 0
 
 
 # =============================================================================
-# 15. ENTRY POINT
+# 17. ENTRY POINT
 # =============================================================================
 
 if __name__ == “__main__”:

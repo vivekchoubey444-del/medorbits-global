@@ -1,381 +1,468 @@
 /**
  * =============================================================================
- * MEDORBITS | ENTERPRISE ESLINT FLAT CONFIGURATION
- * File: /eslint.config.mjs
- * Version: 5.1.0
+ * MEDORBITS -- CENTRAL ESLINT CONFIGURATION
+ * File: eslint.config.mjs
+ * Version: 1.0.0
  *
- * Runtime: Node.js >=22.13.0
- * ESLint: 10.x
- * Module: ES Modules
+ * Runtime:
+ *   Node.js >= 22
+ *   ESLint >= 9
  *
- * Scope:
- *   - Node.js backend and tooling
- *   - Browser and service-worker JavaScript
- *   - ESM and CommonJS
- *   - Jest, Vitest and Node.js tests
+ * Coverage:
+ *   - JavaScript and ECMAScript modules
+ *   - TypeScript
+ *   - Node.js backend and API code
+ *   - Browser-side application code
+ *   - Security-sensitive application logic
+ *   - Automated tests
  *
- * Dependencies:
- *   eslint, @eslint/js, globals, eslint-config-prettier
- *
- * Global ignores:
- *   ./eslint.config.ignores.mjs
+ * Configuration:
+ *   ESLint Flat Config
  * =============================================================================
  */
 
 import js from '@eslint/js';
 import globals from 'globals';
-import eslintConfigPrettier from 'eslint-config-prettier/flat';
+import tseslint from 'typescript-eslint';
+import importPlugin from 'eslint-plugin-import';
+import security from 'eslint-plugin-security';
+import promise from 'eslint-plugin-promise';
 
-import medorbitsGlobalIgnores from './eslint.config.ignores.mjs';
-
-// =============================================================================
-// 01. SHARED RULES
-// =============================================================================
-
-const sourceFiles = ['**/*.{js,mjs,cjs}'];
-
-const commonRules = {
-  // Correctness
-  'no-undef': 'error',
-  'no-unreachable': 'error',
-  'no-constant-condition': ['error', { checkLoops: false }],
-  'valid-typeof': 'error',
-  'use-isnan': 'error',
-  'constructor-super': 'error',
-  'no-dupe-keys': 'error',
-  'no-duplicate-case': 'error',
-  'no-func-assign': 'error',
-  'no-import-assign': 'error',
-  'no-irregular-whitespace': 'error',
-  'no-sparse-arrays': 'error',
-  'no-unsafe-finally': 'error',
-  'no-unsafe-negation': 'error',
-
-  // Maintainability
-  eqeqeq: ['error', 'always', { null: 'ignore' }],
-  curly: ['error', 'all'],
-  'default-case-last': 'error',
-  'dot-notation': 'warn',
-  'no-alert': 'warn',
-  'no-caller': 'error',
-  'no-eval': 'error',
-  'no-extend-native': 'error',
-  'no-new-func': 'error',
-  'no-new-wrappers': 'error',
-  'no-octal': 'error',
-  'no-proto': 'error',
-  'no-script-url': 'error',
-  'no-sequences': 'error',
-  'no-var': 'error',
-  'prefer-const': 'error',
-  'prefer-promise-reject-errors': 'error',
-  'prefer-template': 'warn',
-  'object-shorthand': 'warn',
-  yoda: 'error',
-
-  // Unused declarations
-  'no-unused-vars': [
-    'warn',
-    {
-      vars: 'all',
-      args: 'after-used',
-      argsIgnorePattern: '^_',
-      caughtErrors: 'none',
-      ignoreRestSiblings: true,
-      varsIgnorePattern: '^_',
-    },
-  ],
-
-  'no-control-regex': 'off',
+/**
+ * Repository-wide ignore policy.
+ *
+ * Generated files and dependencies must not be linted as application source.
+ */
+const ignores = {
+  ignores: [
+    '**/node_modules/**',
+    '**/vendor/**',
+    '**/dist/**',
+    '**/build/**',
+    '**/out/**',
+    '**/coverage/**',
+    '**/.next/**',
+    '**/.nuxt/**',
+    '**/.output/**',
+    '**/.turbo/**',
+    '**/.cache/**',
+    '**/.vercel/**',
+    '**/.netlify/**',
+    '**/generated/**',
+    '**/*.min.js',
+    '**/*.bundle.js',
+    '**/*.generated.js',
+    '**/*.generated.ts',
+    '**/*.d.ts',
+    '**/public/assets/**',
+    '**/storybook-static/**',
+    '**/playwright-report/**',
+    '**/test-results/**',
+    '**/__pycache__/**',
+    '**/.venv/**',
+    '**/venv/**',
+    '**/.pytest_cache/**',
+    '**/.mypy_cache/**',
+    '**/.ruff_cache/**'
+  ]
 };
 
-// =============================================================================
-// 02. NODE.JS SOURCE DISCOVERY
-// =============================================================================
+/**
+ * Common JavaScript rules.
+ */
+const javascriptRules = {
+  ...js.configs.recommended.rules,
 
-const nodeFiles = [
-  'server.js',
-  'middleware.js',
-  'worker.js',
+  // Correctness.
+  'no-undef': 'error',
+  'no-unused-vars': [
+    'error',
+    {
+      args: 'after-used',
+      argsIgnorePattern: '^_',
+      varsIgnorePattern: '^_',
+      caughtErrors: 'none',
+      ignoreRestSiblings: true
+    }
+  ],
+  'no-unreachable': 'error',
+  'no-dupe-keys': 'error',
+  'no-duplicate-imports': 'error',
+  'no-unexpected-multiline': 'error',
+  'no-constant-condition': [
+    'error',
+    {
+      checkLoops: false
+    }
+  ],
 
-  'server/**/*.{js,mjs}',
-  'api/**/*.{js,mjs}',
-  'src/**/*.{js,mjs}',
+  // Code quality.
+  eqeqeq: [
+    'error',
+    'always',
+    {
+      null: 'ignore'
+    }
+  ],
+  curly: ['error', 'all'],
+  'default-case': 'error',
+  'dot-notation': 'error',
+  'no-alert': 'warn',
+  'no-console': [
+    'warn',
+    {
+      allow: ['warn', 'error']
+    }
+  ],
+  'no-debugger': 'error',
+  'no-eval': 'error',
+  'no-implied-eval': 'error',
+  'no-new-wrappers': 'error',
+  'no-return-await': 'error',
+  'no-sequences': 'error',
+  'prefer-const': 'error',
+  'prefer-template': 'error',
+  'object-shorthand': 'error',
+  'prefer-object-spread': 'error',
 
-  'controllers/**/*.{js,mjs}',
-  'models/**/*.{js,mjs}',
-  'routes/**/*.{js,mjs}',
-  'middleware/**/*.{js,mjs}',
-  'middlewares/**/*.{js,mjs}',
-  'services/**/*.{js,mjs}',
-  'config/**/*.{js,mjs}',
+  // Defensive programming.
+  'no-throw-literal': 'error',
+  'no-prototype-builtins': 'error',
+  'no-unsafe-finally': 'error',
+  'no-param-reassign': [
+    'error',
+    {
+      props: false
+    }
+  ],
+  'require-await': 'off',
 
-  'scripts/**/*.{js,mjs}',
-  'tools/**/*.{js,mjs}',
-  'workers/**/*.{js,mjs}',
-  'jobs/**/*.{js,mjs}',
-  'database/**/*.{js,mjs}',
-  'migrations/**/*.{js,mjs}',
-  'security/**/*.{js,mjs}',
-  'infrastructure/**/*.{js,mjs}',
-  'deployment/**/*.{js,mjs}',
+  // Consistent declarations.
+  'no-var': 'error',
+  'prefer-arrow-callback': 'error',
+  'prefer-rest-params': 'error'
+};
 
-  'packages/**/*.{js,mjs}',
-  'local-agent/**/*.{js,mjs}',
-  'openai/**/*.{js,mjs}',
-  'shell/**/*.{js,mjs}',
+/**
+ * Import validation rules.
+ */
+const importRules = {
+  'import/no-unresolved': 'error',
+  'import/no-absolute-path': 'error',
+  'import/no-duplicates': 'error',
+  'import/no-self-import': 'error',
+  'import/no-useless-path-segments': [
+    'error',
+    {
+      noUselessIndex: true
+    }
+  ],
+  'import/no-mutable-exports': 'error',
+  'import/no-named-as-default': 'error',
+  'import/no-named-as-default-member': 'error',
+  'import/no-cycle': [
+    'warn',
+    {
+      maxDepth: 3,
+      ignoreExternal: true
+    }
+  ],
+  'import/first': 'error',
+  'import/newline-after-import': 'error',
+  'import/order': [
+    'error',
+    {
+      groups: [
+        'builtin',
+        'external',
+        'internal',
+        ['parent', 'sibling', 'index'],
+        'object',
+        'type'
+      ],
+      'newlines-between': 'always',
+      alphabetize: {
+        order: 'asc',
+        caseInsensitive: true
+      }
+    }
+  ]
+};
 
-  '.github/scripts/**/*.{js,mjs}',
+/**
+ * Security rules.
+ */
+const securityRules = {
+  'security/detect-eval-with-expression': 'error',
+  'security/detect-non-literal-regexp': 'warn',
+  'security/detect-unsafe-regex': 'warn',
+  'security/detect-buffer-noassert': 'error',
+  'security/detect-child-process': 'warn',
+  'security/detect-disable-mustache-escape': 'error',
+  'security/detect-no-csrf-before-method-override': 'error',
+  'security/detect-object-injection': 'warn',
+  'security/detect-possible-timing-attacks': 'warn',
+  'security/detect-pseudoRandomBytes': 'error',
+  'security/detect-unsafe-serialize': 'error'
+};
 
-  '*.config.{js,mjs}',
-  '*.js',
-  '*.mjs',
-];
-
-// =============================================================================
-// 03. BROWSER SOURCE DISCOVERY
-// =============================================================================
-
-const browserFiles = [
-  'assets/js/**/*.{js,mjs}',
-  'public/**/*.{js,mjs}',
-  'frontend/**/*.{js,mjs}',
-
-  'pages/**/*.{js,mjs}',
-  'career/**/*.{js,mjs}',
-  'education/**/*.{js,mjs}',
-  'account/**/*.{js,mjs}',
-  'support/**/*.{js,mjs}',
-  'modules/**/*.{js,mjs}',
-  'js/**/*.{js,mjs}',
-
-  'admin/**/*.{js,mjs}',
-  'apps/**/*.{js,mjs}',
-  'mobile/src/**/*.{js,mjs}',
-  'mobile/public/**/*.{js,mjs}',
-
-  'pwa-register.js',
-  'local-agent/public/**/*.{js,mjs}',
-];
-
-// =============================================================================
-// 04. TEST DISCOVERY
-// =============================================================================
-
-const testFiles = [
-  '**/test/**/*.{js,mjs}',
-  '**/tests/**/*.{js,mjs}',
-  '**/__tests__/**/*.{js,mjs}',
-  '**/*.test.{js,mjs}',
-  '**/*.spec.{js,mjs}',
-];
-
-const testCommonJsFiles = [
-  '**/test/**/*.cjs',
-  '**/tests/**/*.cjs',
-  '**/__tests__/**/*.cjs',
-  '**/*.test.cjs',
-  '**/*.spec.cjs',
-];
-
-// =============================================================================
-// 05. FLAT CONFIGURATION
-// =============================================================================
+/**
+ * Promise handling rules.
+ */
+const promiseRules = {
+  'promise/catch-or-return': 'error',
+  'promise/no-return-wrap': 'error',
+  'promise/param-names': 'error',
+  'promise/always-return': 'warn',
+  'promise/no-nesting': 'warn',
+  'promise/no-promise-in-callback': 'warn',
+  'promise/no-new-statics': 'error',
+  'promise/no-return-in-finally': 'error',
+  'promise/valid-params': 'error'
+};
 
 export default [
-
   // ---------------------------------------------------------------------------
-  // Global exclusions
-  // ---------------------------------------------------------------------------
-
-  ...medorbitsGlobalIgnores,
-
-  // ---------------------------------------------------------------------------
-  // ESLint recommended rules
+  // 1. Repository exclusions.
   // ---------------------------------------------------------------------------
 
-  {
-    ...js.configs.recommended,
-    name: 'medorbits/recommended',
-    files: sourceFiles,
-  },
+  ignores,
 
   // ---------------------------------------------------------------------------
-  // Shared JavaScript policy
+  // 2. JavaScript baseline.
   // ---------------------------------------------------------------------------
 
   {
-    name: 'medorbits/base-javascript',
-    files: sourceFiles,
+    files: ['**/*.{js,mjs,cjs,jsx}'],
 
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',
+      parserOptions: {
+        ecmaFeatures: {
+          jsx: true
+        }
+      },
+      globals: {
+        ...globals.es2022
+      }
     },
 
-    linterOptions: {
-      reportUnusedDisableDirectives: 'error',
-      reportUnusedInlineConfigs: 'error',
-    },
-
-    rules: commonRules,
-  },
-
-  // ---------------------------------------------------------------------------
-  // Node.js backend and tooling
-  // ---------------------------------------------------------------------------
-
-  {
-    name: 'medorbits/node',
-    files: nodeFiles,
-
-    ignores: [
-      'pwa-register.js',
-      'service-worker.js',
-      'local-agent/public/**',
-    ],
-
-    languageOptions: {
-      ecmaVersion: 'latest',
-      sourceType: 'module',
-      globals: globals.node,
+    plugins: {
+      import: importPlugin,
+      security,
+      promise
     },
 
     rules: {
-      ...commonRules,
-      'no-console': 'off',
-    },
+      ...javascriptRules,
+      ...importRules,
+      ...securityRules,
+      ...promiseRules
+    }
   },
 
   // ---------------------------------------------------------------------------
-  // Browser JavaScript
+  // 3. Node.js backend.
   // ---------------------------------------------------------------------------
 
   {
-    name: 'medorbits/browser',
-    files: browserFiles,
-
-    languageOptions: {
-      ecmaVersion: 'latest',
-      sourceType: 'module',
-      globals: globals.browser,
-    },
-
-    rules: {
-      ...commonRules,
-      'no-console': 'warn',
-      'no-alert': 'warn',
-    },
-  },
-
-  // ---------------------------------------------------------------------------
-  // Service worker
-  // ---------------------------------------------------------------------------
-
-  {
-    name: 'medorbits/service-worker',
-
     files: [
-      'service-worker.js',
-      '**/service-worker.js',
-      '**/*service-worker*.mjs',
+      'server.js',
+      'server.mjs',
+      'app/**/*.{js,mjs,cjs}',
+      'api/**/*.{js,mjs,cjs}',
+      'backend/**/*.{js,mjs,cjs}',
+      'controllers/**/*.{js,mjs,cjs}',
+      'models/**/*.{js,mjs,cjs}',
+      'services/**/*.{js,mjs,cjs}',
+      'routes/**/*.{js,mjs,cjs}',
+      'middleware/**/*.{js,mjs,cjs}',
+      'database/**/*.{js,mjs,cjs}',
+      'scripts/**/*.{js,mjs,cjs}'
     ],
 
     languageOptions: {
       globals: {
-        ...globals.serviceworker,
-        self: 'readonly',
-        caches: 'readonly',
-        clients: 'readonly',
-        registration: 'readonly',
-        skipWaiting: 'readonly',
-      },
+        ...globals.node
+      }
     },
+
+    rules: {
+      'no-process-exit': 'warn',
+      'no-path-concat': 'error'
+    }
   },
 
   // ---------------------------------------------------------------------------
-  // ESM tests: Node.js, Jest and Vitest
+  // 4. Browser application.
   // ---------------------------------------------------------------------------
 
   {
-    name: 'medorbits/tests-esm',
-    files: testFiles,
+    files: [
+      'client/**/*.{js,jsx,mjs}',
+      'frontend/**/*.{js,jsx,mjs}',
+      'public/**/*.{js,jsx,mjs}',
+      'assets/**/*.{js,jsx,mjs}',
+      'src/**/*.{js,jsx,mjs}'
+    ],
 
     languageOptions: {
-      ecmaVersion: 'latest',
-      sourceType: 'module',
+      globals: {
+        ...globals.browser,
+        ...globals.es2022
+      }
+    }
+  },
 
+  // ---------------------------------------------------------------------------
+  // 5. TypeScript baseline.
+  // ---------------------------------------------------------------------------
+
+  ...tseslint.configs.recommended,
+
+  {
+    files: ['**/*.{ts,tsx,mts,cts}'],
+
+    languageOptions: {
+      globals: {
+        ...globals.es2022
+      }
+    },
+
+    plugins: {
+      import: importPlugin,
+      security,
+      promise
+    },
+
+    rules: {
+      ...importRules,
+      ...securityRules,
+      ...promiseRules,
+
+      // TypeScript compiler handles these checks.
+      'no-undef': 'off',
+      'no-unused-vars': 'off',
+
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        {
+          argsIgnorePattern: '^_',
+          varsIgnorePattern: '^_',
+          caughtErrors: 'none',
+          ignoreRestSiblings: true
+        }
+      ],
+
+      '@typescript-eslint/no-explicit-any': 'warn',
+      '@typescript-eslint/no-non-null-assertion': 'warn',
+      '@typescript-eslint/consistent-type-imports': [
+        'error',
+        {
+          prefer: 'type-imports',
+          fixStyle: 'separate-type-imports'
+        }
+      ],
+      '@typescript-eslint/no-floating-promises': 'off',
+      '@typescript-eslint/no-misused-promises': 'off'
+    }
+  },
+
+  // ---------------------------------------------------------------------------
+  // 6. TypeScript Node.js backend.
+  // ---------------------------------------------------------------------------
+
+  {
+    files: [
+      'server.ts',
+      'app/**/*.ts',
+      'api/**/*.ts',
+      'backend/**/*.ts',
+      'controllers/**/*.ts',
+      'models/**/*.ts',
+      'services/**/*.ts',
+      'routes/**/*.ts',
+      'middleware/**/*.ts',
+      'database/**/*.ts',
+      'scripts/**/*.ts'
+    ],
+
+    languageOptions: {
+      globals: {
+        ...globals.node
+      }
+    }
+  },
+
+  // ---------------------------------------------------------------------------
+  // 7. TypeScript browser application.
+  // ---------------------------------------------------------------------------
+
+  {
+    files: [
+      'client/**/*.{ts,tsx}',
+      'frontend/**/*.{ts,tsx}',
+      'src/**/*.{ts,tsx}'
+    ],
+
+    languageOptions: {
+      globals: {
+        ...globals.browser,
+        ...globals.es2022
+      }
+    }
+  },
+
+  // ---------------------------------------------------------------------------
+  // 8. Test files.
+  // ---------------------------------------------------------------------------
+
+  {
+    files: [
+      '**/*.test.{js,jsx,ts,tsx,mjs,cjs}',
+      '**/*.spec.{js,jsx,ts,tsx,mjs,cjs}',
+      '**/__tests__/**/*.{js,jsx,ts,tsx}',
+      '**/tests/**/*.{js,jsx,ts,tsx}',
+      '**/test/**/*.{js,jsx,ts,tsx}'
+    ],
+
+    languageOptions: {
       globals: {
         ...globals.node,
         ...globals.jest,
-        ...globals.vitest,
-      },
+        ...globals.mocha
+      }
     },
 
     rules: {
-      ...commonRules,
       'no-console': 'off',
-      'no-unused-expressions': 'off',
-    },
+      'no-unused-expressions': 'off'
+    }
   },
 
   // ---------------------------------------------------------------------------
-  // CommonJS source
+  // 9. Configuration files.
   // ---------------------------------------------------------------------------
 
   {
-    name: 'medorbits/commonjs',
-    files: ['**/*.cjs'],
+    files: [
+      '*.config.{js,mjs,cjs}',
+      '*.config.{ts,mts,cts}',
+      '.eslintrc.{js,cjs}',
+      'eslint.config.{js,mjs,cjs}'
+    ],
 
     languageOptions: {
-      ecmaVersion: 'latest',
-      sourceType: 'commonjs',
-      globals: globals.node,
-    },
-
-    rules: {
-      ...commonRules,
-      'no-console': 'off',
-    },
-  },
-
-  // ---------------------------------------------------------------------------
-  // CommonJS tests
-  // ---------------------------------------------------------------------------
-
-  {
-    name: 'medorbits/tests-commonjs',
-    files: testCommonJsFiles,
-
-    languageOptions: {
-      sourceType: 'commonjs',
-
       globals: {
-        ...globals.node,
-        ...globals.jest,
-        ...globals.vitest,
-      },
-    },
-
-    rules: {
-      ...commonRules,
-      'no-console': 'off',
-      'no-unused-expressions': 'off',
-    },
-  },
-
-  // ---------------------------------------------------------------------------
-  // Prettier compatibility -- always last
-  // ---------------------------------------------------------------------------
-
-  {
-    ...eslintConfigPrettier,
-    name: 'medorbits/prettier-compatibility',
-    files: sourceFiles,
-  },
-
+        ...globals.node
+      }
+    }
+  }
 ];
 
-// =============================================================================
-// END OF MEDORBITS ESLINT CONFIGURATION
-// =============================================================================
+/**
+ * =============================================================================
+ * END OF MEDORBITS ESLINT CONFIGURATION
+ * =============================================================================
+ */

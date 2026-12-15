@@ -1,0 +1,408 @@
+# =============================================================================
+# MEDORBITS -- CODEQL ADVANCED SECURITY ANALYSIS
+# File: .github/workflows/codeql.yml
+# Version: 2.0.0
+#
+# PURPOSE
+#   - Perform automated static application security testing (SAST).
+#   - Detect security vulnerabilities and insecure coding patterns.
+#   - Analyze JavaScript, TypeScript and Python source code.
+#   - Identify common vulnerabilities and exposures in application code.
+#   - Upload SARIF security results to GitHub Code Scanning.
+#   - Run scheduled security analysis.
+#   - Support pull requests, branch pushes and manual execution.
+#
+# ANALYSIS
+#   - CodeQL security-and-quality query suite.
+#   - JavaScript / TypeScript.
+#   - Python.
+#
+# REQUIREMENTS
+#   - GitHub Actions enabled.
+#   - GitHub Code Security / Code Scanning availability for the repository.
+#   - GitHub Actions read/write workflow permissions where required.
+#
+# =============================================================================
+
+name: MedOrbits | CodeQL Security Analysis
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths-ignore:
+      - "**/*.md"
+      - "**/*.mdx"
+      - "**/*.txt"
+      - "docs/**"
+      - "LICENSE"
+      - ".gitignore"
+
+  pull_request:
+    branches:
+      - main
+      - master
+    paths-ignore:
+      - "**/*.md"
+      - "**/*.mdx"
+      - "**/*.txt"
+      - "docs/**"
+      - "LICENSE"
+      - ".gitignore"
+
+  schedule:
+    - cron: "30 2 * * 1"
+
+  workflow_dispatch:
+    inputs:
+      query_suite:
+        description: "CodeQL query suite"
+        required: true
+        default: "security-and-quality"
+        type: choice
+        options:
+          - security-extended
+          - security-and-quality
+
+      languages:
+        description: "Languages to analyze"
+        required: true
+        default: "javascript-typescript,python"
+        type: choice
+        options:
+          - javascript-typescript,python
+          - javascript-typescript
+          - python
+
+permissions:
+  actions: read
+  contents: read
+  security-events: write
+
+concurrency:
+  group: codeql-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+
+  # ---------------------------------------------------------------------------
+  # JOB 1 -- DETECT AVAILABLE SOURCE LANGUAGES
+  # ---------------------------------------------------------------------------
+
+  initialize:
+    name: Initialize Security Analysis
+    runs-on: ubuntu-latest
+
+    outputs:
+      languages: ${{ steps.config.outputs.languages }}
+      query_suite: ${{ steps.config.outputs.query_suite }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Detect source languages and configure analysis
+        id: config
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_LANGUAGES: ${{ inputs.languages }}
+          INPUT_QUERY_SUITE: ${{ inputs.query_suite }}
+        run: |
+          set -euo pipefail
+
+          LANGUAGES=""
+
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            LANGUAGES="$INPUT_LANGUAGES"
+            QUERY_SUITE="${INPUT_QUERY_SUITE:-security-and-quality}"
+          else
+            if find . -type f \
+              \( -name "*.js" -o -name "*.jsx" -o -name "*.ts" -o -name "*.tsx" -o -name "*.mjs" -o -name "*.cjs" \) \
+              -not -path "./node_modules/*" \
+              -not -path "./.git/*" \
+              -print -quit | grep -q .; then
+              LANGUAGES="javascript-typescript"
+            fi
+
+            if find . -type f \
+              -name "*.py" \
+              -not -path "./.venv/*" \
+              -not -path "./venv/*" \
+              -not -path "./.git/*" \
+              -print -quit | grep -q .; then
+              if [[ -n "$LANGUAGES" ]]; then
+                LANGUAGES="$LANGUAGES,python"
+              else
+                LANGUAGES="python"
+              fi
+            fi
+
+            QUERY_SUITE="security-and-quality"
+          fi
+
+          if [[ -z "$LANGUAGES" ]]; then
+            echo "::error::No supported JavaScript/TypeScript or Python source files detected."
+            exit 1
+          fi
+
+          if [[ "$QUERY_SUITE" != "security-extended" && "$QUERY_SUITE" != "security-and-quality" ]]; then
+            echo "::error::Unsupported CodeQL query suite."
+            exit 1
+          fi
+
+          echo "languages=$LANGUAGES" >> "$GITHUB_OUTPUT"
+          echo "query_suite=$QUERY_SUITE" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "## CodeQL Configuration"
+            echo ""
+            echo "- Languages: \`$LANGUAGES\`"
+            echo "- Query suite: \`$QUERY_SUITE\`"
+            echo "- Trigger: \`$EVENT_NAME\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ---------------------------------------------------------------------------
+  # JOB 2 -- CODEQL ANALYSIS
+  # ---------------------------------------------------------------------------
+
+  analyze:
+    name: Analyze Source Code
+    runs-on: ubuntu-latest
+    needs: initialize
+
+    strategy:
+      fail-fast: false
+      matrix:
+        language: ${{ fromJSON(format('[{0}]', join(needs.initialize.outputs.languages == 'javascript-typescript,python' && fromJSON('["javascript-typescript","python"]') || needs.initialize.outputs.languages == 'javascript-typescript' && fromJSON('["javascript-typescript"]') || fromJSON('["python"]'), ','))) }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          queries: ${{ needs.initialize.outputs.query_suite }}
+
+      # -----------------------------------------------------------------------
+      # AUTOBUILD
+      # -----------------------------------------------------------------------
+
+      - name: Autobuild compiled languages
+        uses: github/codeql-action/autobuild@v4
+        continue-on-error: true
+
+      # -----------------------------------------------------------------------
+      # JAVASCRIPT / TYPESCRIPT DEPENDENCY PREPARATION
+      # -----------------------------------------------------------------------
+
+      - name: Set up Node.js
+        if: matrix.language == 'javascript-typescript'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            **/package-lock.json
+
+      - name: Install JavaScript dependencies
+        if: matrix.language == 'javascript-typescript'
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -f package-lock.json ]]; then
+            npm ci --ignore-scripts --no-audit --no-fund
+          elif [[ -f package.json ]]; then
+            npm install --ignore-scripts --no-audit --no-fund
+          else
+            echo "No root package.json found. Continuing source analysis."
+          fi
+
+      # -----------------------------------------------------------------------
+      # PYTHON DEPENDENCY PREPARATION
+      # -----------------------------------------------------------------------
+
+      - name: Set up Python
+        if: matrix.language == 'python'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Prepare Python dependencies
+        if: matrix.language == 'python'
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python --version
+          python -m pip --version
+
+          if [[ -f requirements.txt ]]; then
+            python -m pip install \
+              --disable-pip-version-check \
+              --no-cache-dir \
+              -r requirements.txt
+          elif [[ -f pyproject.toml ]]; then
+            echo "Python project configuration detected."
+          fi
+
+      # -----------------------------------------------------------------------
+      # ANALYZE SOURCE CODE
+      # -----------------------------------------------------------------------
+
+      - name: Perform CodeQL analysis
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:${{ matrix.language }}"
+          upload: true
+          output: codeql-results
+
+      # -----------------------------------------------------------------------
+      # SECURITY REPORT ARTIFACT
+      # -----------------------------------------------------------------------
+
+      - name: Upload CodeQL analysis artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-codeql-${{ matrix.language }}
+          path: codeql-results/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # ---------------------------------------------------------------------------
+  # JOB 3 -- SECURITY ANALYSIS SUMMARY
+  # ---------------------------------------------------------------------------
+
+  security-summary:
+    name: CodeQL Security Summary
+    runs-on: ubuntu-latest
+    needs:
+      - initialize
+      - analyze
+
+    if: always()
+
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+
+    steps:
+      - name: Generate security analysis report
+        shell: bash
+        env:
+          ANALYSIS_RESULT: ${{ needs.analyze.result }}
+          LANGUAGES: ${{ needs.initialize.outputs.languages }}
+          QUERY_SUITE: ${{ needs.initialize.outputs.query_suite }}
+          REPOSITORY: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          REPORT="codeql-security-summary.md"
+
+          {
+            echo "# MedOrbits CodeQL Security Report"
+            echo ""
+            echo "## Analysis Information"
+            echo ""
+            echo "| Property | Value |"
+            echo "|---|---|"
+            echo "| Repository | $REPOSITORY |"
+            echo "| Commit | \`$COMMIT_SHA\` |"
+            echo "| Languages | $LANGUAGES |"
+            echo "| Query suite | $QUERY_SUITE |"
+            echo "| Analysis result | $ANALYSIS_RESULT |"
+            echo ""
+            echo "## Security Analysis"
+            echo ""
+            echo "CodeQL analyzes application source code for security vulnerabilities and code quality issues."
+            echo ""
+            echo "## Results"
+            echo ""
+            echo "Review uploaded findings in:"
+            echo ""
+            echo "GitHub → Security → Code scanning"
+            echo ""
+            echo "## Workflow"
+            echo ""
+            echo "- Static application security testing"
+            echo "- JavaScript / TypeScript analysis when selected"
+            echo "- Python analysis when selected"
+            echo "- SARIF security result upload"
+            echo "- Scheduled security scanning"
+          } > "$REPORT"
+
+          cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$ANALYSIS_RESULT" != "success" ]]; then
+            echo "::error::CodeQL analysis failed."
+            exit 1
+          fi
+
+      - name: Upload security summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-codeql-security-report
+          path: codeql-security-summary.md
+          if-no-files-found: ignore
+          retention-days: 90
+
+  # ---------------------------------------------------------------------------
+  # JOB 4 -- FINAL PIPELINE STATUS
+  # ---------------------------------------------------------------------------
+
+  final-status:
+    name: Final CodeQL Status
+    runs-on: ubuntu-latest
+
+    needs:
+      - initialize
+      - analyze
+      - security-summary
+
+    if: always()
+
+    steps:
+      - name: Evaluate CodeQL pipeline
+        shell: bash
+        env:
+          INITIALIZE_RESULT: ${{ needs.initialize.result }}
+          ANALYSIS_RESULT: ${{ needs.analyze.result }}
+          SUMMARY_RESULT: ${{ needs.security-summary.result }}
+        run: |
+          set -euo pipefail
+
+          {
+            echo "## MedOrbits CodeQL Pipeline Status"
+            echo ""
+            echo "| Stage | Result |"
+            echo "|---|---|"
+            echo "| Initialization | $INITIALIZE_RESULT |"
+            echo "| Source analysis | $ANALYSIS_RESULT |"
+            echo "| Security summary | $SUMMARY_RESULT |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$INITIALIZE_RESULT" != "success" ]]; then
+            echo "::error::CodeQL initialization failed."
+            exit 1
+          fi
+
+          if [[ "$ANALYSIS_RESULT" != "success" ]]; then
+            echo "::error::CodeQL source analysis failed."
+            exit 1
+          fi
+
+          if [[ "$SUMMARY_RESULT" != "success" ]]; then
+            echo "::error::CodeQL security summary failed."
+            exit 1
+          fi
+
+          echo "MedOrbits CodeQL pipeline completed successfully."

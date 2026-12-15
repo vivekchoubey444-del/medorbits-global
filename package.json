@@ -236,4 +236,19 @@
     "vitest": "5.1.2",
     "yaml": "^2.9.1"
   }
+  {
+  "pages": [
+    "pages/about.html",
+    "pages/contact.html"
+  ],
+  "python_modules": [
+    "src/modules/admission.py"
+  ],
+  "javascript_modules": [
+    "src/modules/search.js"
+  ],
+  "delete_files": [
+    "pages/old-page.html"
+  ]
+}
 }

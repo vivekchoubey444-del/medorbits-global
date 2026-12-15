@@ -1,125 +1,148 @@
 /**
  * =============================================================================
- * MEDORBITS -- COMMITLINT CONFIGURATION
- * File: /commitlint.config.js
- * Project version: 3.0.4
- * Configuration revision: 3.1.0
+ * MEDORBITS -- COMMIT MESSAGE GOVERNANCE
+ * File: commitlint.config.js
+ * Version: 1.0.0
  *
- * PURPOSE:
- *   Enforce Conventional Commit messages across the MedOrbits repository.
+ * Purpose:
+ *   Enforce consistent, traceable, and machine-readable Git commit messages.
  *
- * RUNTIME:
- *   Node.js >= 22
- *   npm >= 10.8.0
- *   package.json: "type": "module"
+ * Standard:
+ *   Conventional Commits 1.0.0
  *
- * REQUIRED DEVELOPMENT DEPENDENCIES:
- *   @commitlint/cli
- *   @commitlint/config-conventional
+ * Integration:
+ *   - Commitlint
+ *   - Husky
+ *   - pre-commit
+ *   - GitHub Actions
  *
- * COMMIT FORMAT:
- *   type(scope): subject
- *
- * EXAMPLES:
- *   feat(auth): add student registration
- *   fix(api): handle missing application records
- *   security(payments): validate payment signatures
- *   docs(readme): update installation instructions
- *   feat(api)!: replace the legacy endpoint
- *
+ * Example:
+ *   feat(admissions): add MBBS application workflow
+ *   fix(auth): prevent invalid session renewal
+ *   security(api): validate payment webhook signatures
  * =============================================================================
  */
 
-const commitTypes = [
-  'feat',
-  'fix',
-  'docs',
-  'style',
-  'refactor',
-  'perf',
-  'test',
-  'build',
-  'ci',
-  'chore',
-  'revert',
-  'security',
-];
-
-export default {
+module.exports = {
   extends: ['@commitlint/config-conventional'],
 
   /*
-   * ---------------------------------------------------------------------------
-   * Parser configuration
-   * ---------------------------------------------------------------------------
+   * Commit message rules.
    */
-
-  parserPreset: {
-    name: 'conventional-changelog-conventionalcommits',
-    parserOpts: {
-      headerPattern: /^(\w*)(?:\((.*)\))?(!)?: (.*)$/,
-      headerCorrespondence: ['type', 'scope', 'breaking', 'subject'],
-      noteKeywords: ['BREAKING CHANGE', 'BREAKING-CHANGE'],
-    },
-  },
-
-  /*
-   * ---------------------------------------------------------------------------
-   * Validation rules
-   * ---------------------------------------------------------------------------
-   */
-
   rules: {
-    // Commit type.
-    'type-empty': [2, 'never'],
+    'header-max-length': [2, 'always', 100],
+
+    'header-min-length': [2, 'always', 10],
+
+    'type-enum': [
+      2,
+      'always',
+      [
+        'feat',
+        'fix',
+        'docs',
+        'style',
+        'refactor',
+        'perf',
+        'test',
+        'build',
+        'ci',
+        'chore',
+        'revert',
+        'security',
+        'deps',
+        'hotfix',
+        'release',
+        'config',
+        'infra',
+        'data',
+        'accessibility',
+        'compliance'
+      ]
+    ],
 
     'type-case': [2, 'always', 'lower-case'],
 
-    'type-enum': [2, 'always', commitTypes],
-
-    // Scope.
-    'scope-empty': [0],
+    'type-empty': [2, 'never'],
 
     'scope-case': [2, 'always', 'lower-case'],
 
-    'scope-min-length': [2, 'always', 2],
+    'scope-empty': [2, 'never'],
 
     'scope-max-length': [2, 'always', 30],
 
-    // Subject.
     'subject-empty': [2, 'never'],
 
-    'subject-case': [0],
+    'subject-case': [
+      2,
+      'never',
+      ['sentence-case', 'start-case', 'pascal-case', 'upper-case']
+    ],
 
     'subject-full-stop': [2, 'never', '.'],
 
-    'subject-min-length': [2, 'always', 8],
+    'subject-min-length': [2, 'always', 5],
 
-    'subject-max-length': [2, 'always', 100],
+    'subject-max-length': [2, 'always', 72],
 
-    // Header.
-    'header-max-length': [2, 'always', 120],
-
-    // Body.
     'body-leading-blank': [2, 'always'],
 
-    'body-max-line-length': [2, 'always', 120],
+    'body-max-line-length': [1, 'always', 100],
 
-    // Footer.
     'footer-leading-blank': [2, 'always'],
 
-    'footer-max-line-length': [2, 'always', 120],
+    'footer-max-line-length': [1, 'always', 100],
 
-    // Breaking changes.
-    //
-    // Both forms are accepted:
-    //
-    // feat(api)!: replace the legacy endpoint
-    //
-    // feat(api): replace the legacy endpoint
-    //
-    // BREAKING CHANGE: the old endpoint is no longer supported.
-
-    'breaking-change-exclamation-mark': [0],
+    'breaking-change-exclamation-mark': [2, 'always']
   },
+
+  /*
+   * MedOrbits approved commit scopes.
+   *
+   * New scopes may be introduced when a new application module
+   * or repository subsystem is established.
+   */
+  plugins: [],
+
+  /*
+   * Ignore automated merge and release messages.
+   */
+  ignores: [
+    (message) => /^Merge /.test(message),
+    (message) => /^Revert "/.test(message),
+    (message) => /^Release v?\d+\.\d+\.\d+/.test(message),
+    (message) => /^Version v?\d+\.\d+\.\d+/.test(message)
+  ],
+
+  defaultIgnores: true,
+
+  /*
+   * Do not silently ignore malformed custom commit messages.
+   */
+  helpUrl:
+    'https://www.conventionalcommits.org/en/v1.0.0/'
 };
+
+/**
+ * =============================================================================
+ * APPROVED COMMIT EXAMPLES
+ * =============================================================================
+ *
+ * feat(admissions): introduce MBBS counselling workflow
+ * fix(authentication): resolve session validation failure
+ * security(payments): verify Razorpay webhook signatures
+ * refactor(database): centralize connection management
+ * perf(search): optimize college search queries
+ * docs(api): document admission endpoints
+ * test(admissions): add eligibility validation tests
+ * ci(github-actions): improve workflow validation
+ * deps(npm): update production dependencies
+ * config(environment): validate production environment variables
+ * infra(deployment): improve deployment health checks
+ *
+ * Breaking change:
+ *
+ * feat(api)!: replace legacy admission endpoint
+ *
+ * =============================================================================
+ */

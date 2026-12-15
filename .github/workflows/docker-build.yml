@@ -1,0 +1,395 @@
+# =============================================================================
+# MEDORBITS -- DOCKER BUILD & CONTAINER REGISTRY AUTOMATION
+# File: .github/workflows/docker-build.yml
+# Version: 2.0.0
+#
+# PURPOSE
+#   - Validate Docker builds on pull requests.
+#   - Build production container images.
+#   - Support AMD64 and ARM64 architectures.
+#   - Publish versioned images to GitHub Container Registry (GHCR).
+#   - Generate image metadata, SBOM and provenance attestations.
+#   - Reuse GitHub Actions BuildKit cache.
+#   - Support manual builds with configurable Docker context.
+#
+# RUNTIME
+#   - Docker BuildKit / Buildx
+#   - Node.js application compatibility: >=22
+#   - npm compatibility: >=10.8
+#
+# REQUIRED REPOSITORY SETTINGS
+#   Settings → Actions → General → Workflow permissions:
+#   - Read and write permissions
+#
+# REGISTRY
+#   ghcr.io/<owner>/<repository>
+#
+# SECRETS
+#   - GITHUB_TOKEN (automatically provided by GitHub Actions)
+#
+# TRIGGERS
+#   - Pull requests
+#   - Pushes to main/default branch
+#   - Version tags: v*
+#   - Manual workflow dispatch
+# =============================================================================
+
+name: MedOrbits | Docker Build & Publish
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    tags:
+      - "v*"
+
+  pull_request:
+    branches:
+      - main
+      - master
+
+  workflow_dispatch:
+    inputs:
+      dockerfile:
+        description: "Dockerfile path"
+        required: true
+        default: "Dockerfile"
+        type: string
+
+      context:
+        description: "Docker build context"
+        required: true
+        default: "."
+        type: string
+
+      platforms:
+        description: "Target platforms"
+        required: true
+        default: "linux/amd64,linux/arm64"
+        type: string
+
+      publish:
+        description: "Publish image to GitHub Container Registry"
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+  packages: write
+  attestations: write
+  id-token: write
+
+concurrency:
+  group: docker-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOCKER_BUILDKIT: "1"
+  BUILDKIT_PROGRESS: plain
+  REGISTRY: ghcr.io
+
+jobs:
+
+  # ---------------------------------------------------------------------------
+  # JOB 1 -- INITIALIZE BUILD CONFIGURATION
+  # ---------------------------------------------------------------------------
+
+  initialize:
+    name: Initialize Docker Build
+    runs-on: ubuntu-latest
+
+    outputs:
+      image_name: ${{ steps.config.outputs.image_name }}
+      dockerfile: ${{ steps.config.outputs.dockerfile }}
+      context: ${{ steps.config.outputs.context }}
+      platforms: ${{ steps.config.outputs.platforms }}
+      publish: ${{ steps.config.outputs.publish }}
+      image_tags: ${{ steps.config.outputs.image_tags }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve build configuration
+        id: config
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          INPUT_DOCKERFILE: ${{ inputs.dockerfile }}
+          INPUT_CONTEXT: ${{ inputs.context }}
+          INPUT_PLATFORMS: ${{ inputs.platforms }}
+          INPUT_PUBLISH: ${{ inputs.publish }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          IMAGE_NAME="ghcr.io/${REPOSITORY,,}"
+
+          DOCKERFILE="${INPUT_DOCKERFILE:-Dockerfile}"
+          CONTEXT="${INPUT_CONTEXT:-.}"
+          PLATFORMS="${INPUT_PLATFORMS:-linux/amd64,linux/arm64}"
+
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            PUBLISH="$INPUT_PUBLISH"
+          elif [[ "$EVENT_NAME" == "push" ]]; then
+            if [[ "$REF" == "refs/heads/$DEFAULT_BRANCH" || "$REF" == refs/tags/v* ]]; then
+              PUBLISH="true"
+            else
+              PUBLISH="false"
+            fi
+          else
+            PUBLISH="false"
+          fi
+
+          if [[ ! -f "$DOCKERFILE" ]]; then
+            echo "::error::Dockerfile not found: $DOCKERFILE"
+            exit 1
+          fi
+
+          if [[ ! -d "$CONTEXT" ]]; then
+            echo "::error::Docker build context does not exist: $CONTEXT"
+            exit 1
+          fi
+
+          if [[ -z "$PLATFORMS" ]]; then
+            echo "::error::Docker platforms cannot be empty."
+            exit 1
+          fi
+
+          {
+            echo "image_name=$IMAGE_NAME"
+            echo "dockerfile=$DOCKERFILE"
+            echo "context=$CONTEXT"
+            echo "platforms=$PLATFORMS"
+            echo "publish=$PUBLISH"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "### Docker Build Configuration" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Image: \`$IMAGE_NAME\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Dockerfile: \`$DOCKERFILE\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Context: \`$CONTEXT\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Platforms: \`$PLATFORMS\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Publish: \`$PUBLISH\`" >> "$GITHUB_STEP_SUMMARY"
+
+  # ---------------------------------------------------------------------------
+  # JOB 2 -- DOCKER BUILD AND VALIDATION
+  # ---------------------------------------------------------------------------
+
+  docker-build:
+    name: Build & Validate Container
+    runs-on: ubuntu-latest
+    needs: initialize
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Validate Dockerfile
+        shell: bash
+        env:
+          DOCKERFILE: ${{ needs.initialize.outputs.dockerfile }}
+        run: |
+          set -euo pipefail
+
+          docker buildx version
+
+          test -f "$DOCKERFILE"
+
+          echo "Dockerfile found: $DOCKERFILE"
+
+      - name: Build container image
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ needs.initialize.outputs.context }}
+          file: ${{ needs.initialize.outputs.dockerfile }}
+          platforms: ${{ needs.initialize.outputs.platforms }}
+          push: false
+          pull: true
+          load: false
+          provenance: false
+          sbom: false
+          cache-from: type=gha,scope=medorbits-docker
+          cache-to: type=gha,mode=max,scope=medorbits-docker
+          outputs: type=cacheonly
+
+      - name: Build validation summary
+        if: success()
+        run: |
+          {
+            echo "### Docker Build Validation"
+            echo ""
+            echo "- Status: Successful"
+            echo "- BuildKit: Enabled"
+            echo "- Multi-platform configuration: Validated"
+            echo "- Image publishing: Deferred to publish job"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ---------------------------------------------------------------------------
+  # JOB 3 -- PUBLISH CONTAINER IMAGE
+  # ---------------------------------------------------------------------------
+
+  publish:
+    name: Publish Image to GHCR
+    runs-on: ubuntu-latest
+    needs:
+      - initialize
+      - docker-build
+
+    if: needs.initialize.outputs.publish == 'true'
+
+    permissions:
+      contents: read
+      packages: write
+      attestations: write
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Authenticate with GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Generate image metadata
+        id: metadata
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ needs.initialize.outputs.image_name }}
+
+          tags: |
+            type=ref,event=branch
+            type=ref,event=tag
+            type=ref,event=pr
+            type=sha,prefix=sha-,format=short
+            type=raw,value=latest,enable={{is_default_branch}}
+
+          labels: |
+            org.opencontainers.image.title=MedOrbits
+            org.opencontainers.image.description=MedOrbits medical education and consultancy platform
+            org.opencontainers.image.vendor=MedOrbits
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.created=${{ github.event.head_commit.timestamp }}
+
+      - name: Build and publish multi-platform image
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ needs.initialize.outputs.context }}
+          file: ${{ needs.initialize.outputs.dockerfile }}
+          platforms: ${{ needs.initialize.outputs.platforms }}
+
+          push: true
+
+          tags: ${{ steps.metadata.outputs.tags }}
+          labels: ${{ steps.metadata.outputs.labels }}
+
+          pull: true
+
+          cache-from: type=gha,scope=medorbits-docker
+          cache-to: type=gha,mode=max,scope=medorbits-docker
+
+          provenance: mode=max
+          sbom: true
+
+      - name: Generate build attestation
+        if: success()
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-name: ${{ needs.initialize.outputs.image_name }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+
+      - name: Publish image summary
+        if: success()
+        shell: bash
+        env:
+          IMAGE_NAME: ${{ needs.initialize.outputs.image_name }}
+          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+          IMAGE_TAGS: ${{ steps.metadata.outputs.tags }}
+        run: |
+          {
+            echo "## MedOrbits Docker Image Published"
+            echo ""
+            echo "**Registry:** \`$IMAGE_NAME\`"
+            echo ""
+            echo "**Digest:**"
+            echo "\`$IMAGE_DIGEST\`"
+            echo ""
+            echo "**Published tags:**"
+            echo '```text'
+            echo "$IMAGE_TAGS"
+            echo '```'
+            echo ""
+            echo "### Pull image"
+            echo '```bash'
+            echo "docker pull $IMAGE_NAME:latest"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ---------------------------------------------------------------------------
+  # JOB 4 -- FINAL WORKFLOW REPORT
+  # ---------------------------------------------------------------------------
+
+  report:
+    name: Docker Pipeline Report
+    runs-on: ubuntu-latest
+    needs:
+      - initialize
+      - docker-build
+      - publish
+
+    if: always()
+
+    steps:
+      - name: Generate pipeline report
+        shell: bash
+        env:
+          BUILD_RESULT: ${{ needs.docker-build.result }}
+          PUBLISH_RESULT: ${{ needs.publish.result }}
+          SHOULD_PUBLISH: ${{ needs.initialize.outputs.publish }}
+          IMAGE_NAME: ${{ needs.initialize.outputs.image_name }}
+        run: |
+          {
+            echo "# MedOrbits Docker Pipeline"
+            echo ""
+            echo "| Component | Result |"
+            echo "|---|---|"
+            echo "| Docker build | $BUILD_RESULT |"
+            echo "| Image publishing | $PUBLISH_RESULT |"
+            echo ""
+            echo "**Image:** \`$IMAGE_NAME\`"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$BUILD_RESULT" != "success" ]]; then
+            echo "::error::Docker build did not complete successfully."
+            exit 1
+          fi
+
+          if [[ "$SHOULD_PUBLISH" == "true" && "$PUBLISH_RESULT" != "success" ]]; then
+            echo "::error::Docker image publishing did not complete successfully."
+            exit 1
+          fi
+
+          echo "Docker pipeline completed successfully."

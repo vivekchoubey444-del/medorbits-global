@@ -1,0 +1,558 @@
+# =============================================================================
+# MEDORBITS GLOBAL | AUTOMATED RELEASE & VERSION MANAGEMENT ENGINE
+# File: .github/workflows/automated-release.yml
+# Version: 3.0.0
+#
+# Policy: MO-RELEASE-001
+#
+# PURPOSE
+#   - Automated semantic version management.
+#   - Generate release changelogs.
+#   - Prepare production release packages.
+#   - Create GitHub Releases.
+#   - Generate release tags.
+#   - Upload release artifacts.
+#   - Maintain release history.
+#   - Support prerelease and stable releases.
+#   - Optional production deployment.
+#   - Generate release reports.
+#
+# EXECUTION
+#   - Push version tags
+#   - Manual dispatch
+#   - Scheduled release preparation
+#
+# MODE
+#   Flexible / Non-blocking preparation
+# =============================================================================
+
+name: MedOrbits Automated Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+  workflow_dispatch:
+    inputs:
+      release_type:
+        description: "Select release version type"
+        required: true
+        default: "patch"
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+          - prerelease
+          - custom
+
+      custom_version:
+        description: "Custom version (used with custom release type)"
+        required: false
+        type: string
+
+      prerelease:
+        description: "Publish as prerelease"
+        required: false
+        default: false
+        type: boolean
+
+      create_release:
+        description: "Create GitHub Release"
+        required: true
+        default: true
+        type: boolean
+
+      deploy:
+        description: "Trigger production deployment"
+        required: false
+        default: false
+        type: boolean
+
+  schedule:
+    - cron: "0 3 1 * *"
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: medorbits-automated-release
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: "22"
+  REPORT_DIRECTORY: "release-reports"
+
+jobs:
+
+  # ===========================================================================
+  # JOB 1: RELEASE INITIALIZATION
+  # ===========================================================================
+
+  initialize:
+    name: Initialize Release
+    runs-on: ubuntu-latest
+
+    outputs:
+      release_type: ${{ steps.config.outputs.release_type }}
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+      prerelease: ${{ steps.config.outputs.prerelease }}
+      create_release: ${{ steps.config.outputs.create_release }}
+      deploy: ${{ steps.config.outputs.deploy }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve release configuration
+        id: config
+        env:
+          INPUT_TYPE: ${{ inputs.release_type }}
+          INPUT_CUSTOM: ${{ inputs.custom_version }}
+          INPUT_PRERELEASE: ${{ inputs.prerelease }}
+          INPUT_CREATE: ${{ inputs.create_release }}
+          INPUT_DEPLOY: ${{ inputs.deploy }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          TYPE="${INPUT_TYPE:-tag}"
+          PRERELEASE="${INPUT_PRERELEASE:-false}"
+          CREATE="${INPUT_CREATE:-true}"
+          DEPLOY="${INPUT_DEPLOY:-false}"
+
+          echo "release_type=$TYPE" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
+          echo "create_release=$CREATE" >> "$GITHUB_OUTPUT"
+          echo "deploy=$DEPLOY" >> "$GITHUB_OUTPUT"
+
+          echo "Release initialization completed."
+
+      - name: Resolve release version
+        id: version
+        env:
+          RELEASE_TYPE: ${{ steps.config.outputs.release_type }}
+          CUSTOM_VERSION: ${{ inputs.custom_version }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          if [ "$REF_TYPE" = "tag" ]; then
+            VERSION="${REF_NAME#v}"
+          elif [ "$RELEASE_TYPE" = "custom" ]; then
+            VERSION="$CUSTOM_VERSION"
+          else
+            CURRENT=$(node -p "require('./package.json').version" 2>/dev/null || echo "1.0.0")
+
+            VERSION=$(node --input-type=module - "$CURRENT" "$RELEASE_TYPE" <<'NODE'
+          import semver from "semver";
+
+          const current = process.argv[2];
+          const type = process.argv[3];
+
+          if (!semver.valid(current)) {
+            throw new Error("Invalid current package version");
+          }
+
+          let next;
+
+          switch (type) {
+            case "major":
+            case "minor":
+            case "patch":
+              next = semver.inc(current, type);
+              break;
+            case "prerelease":
+              next = semver.inc(current, "prerelease");
+              break;
+            default:
+              throw new Error("Unsupported release type");
+          }
+
+          console.log(next);
+          NODE
+            )
+          fi
+
+          node - "$VERSION" <<'NODE'
+          const semver = require("semver");
+          const version = process.argv[2];
+
+          if (!semver.valid(version)) {
+            console.error("Invalid semantic version:", version);
+            process.exit(1);
+          }
+          NODE
+
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+  # ===========================================================================
+  # JOB 2: RELEASE VALIDATION
+  # ===========================================================================
+
+  validate:
+    name: Validate Release Package
+    runs-on: ubuntu-latest
+    needs: initialize
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund
+          else
+            npm install --no-audit --no-fund
+          fi
+
+      - name: Validate package metadata
+        env:
+          RELEASE_VERSION: ${{ needs.initialize.outputs.version }}
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          import semver from "semver";
+
+          const pkg = JSON.parse(
+            fs.readFileSync("package.json", "utf8")
+          );
+
+          if (!pkg.name) {
+            throw new Error("Missing package name");
+          }
+
+          if (!semver.valid(process.env.RELEASE_VERSION)) {
+            throw new Error("Invalid release version");
+          }
+
+          console.log("Package:", pkg.name);
+          console.log("Current version:", pkg.version);
+          console.log("Release version:", process.env.RELEASE_VERSION);
+          NODE
+
+      - name: Run available build
+        continue-on-error: true
+        run: |
+          npm run build --if-present
+
+      - name: Run available tests
+        continue-on-error: true
+        run: |
+          npm test --if-present
+
+  # ===========================================================================
+  # JOB 3: CHANGELOG GENERATION
+  # ===========================================================================
+
+  changelog:
+    name: Generate Release Changelog
+    runs-on: ubuntu-latest
+    needs:
+      - initialize
+      - validate
+
+    steps:
+      - name: Checkout complete history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Generate changelog
+        env:
+          RELEASE_VERSION: ${{ needs.initialize.outputs.version }}
+        shell: bash
+        run: |
+          mkdir -p "$REPORT_DIRECTORY"
+
+          PREVIOUS_TAG=$(git describe \
+            --tags \
+            --abbrev=0 \
+            2>/dev/null || true)
+
+          if [ -n "$PREVIOUS_TAG" ]; then
+            RANGE="$PREVIOUS_TAG..HEAD"
+          else
+            RANGE="HEAD"
+          fi
+
+          {
+            echo "# MedOrbits Release v$RELEASE_VERSION"
+            echo ""
+            echo "Release date: $(date -u '+%Y-%m-%d')"
+            echo ""
+            echo "## Changes"
+            echo ""
+            git log "$RANGE" \
+              --pretty=format:"- %s (%h)" \
+              --no-merges || true
+            echo ""
+          } > "$REPORT_DIRECTORY/CHANGELOG.md"
+
+          cat "$REPORT_DIRECTORY/CHANGELOG.md"
+
+      - name: Upload changelog
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-release-changelog
+          path: ${{ env.REPORT_DIRECTORY }}/CHANGELOG.md
+          retention-days: 90
+
+  # ===========================================================================
+  # JOB 4: RELEASE PACKAGE
+  # ===========================================================================
+
+  package:
+    name: Build Release Package
+    runs-on: ubuntu-latest
+    needs:
+      - initialize
+      - validate
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund
+          else
+            npm install --no-audit --no-fund
+          fi
+
+      - name: Build release
+        continue-on-error: true
+        run: npm run build --if-present
+
+      - name: Prepare release metadata
+        env:
+          RELEASE_VERSION: ${{ needs.initialize.outputs.version }}
+          RELEASE_TAG: ${{ needs.initialize.outputs.tag }}
+        run: |
+          mkdir -p release-package
+
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+
+          const pkg = JSON.parse(
+            fs.readFileSync("package.json", "utf8")
+          );
+
+          const metadata = {
+            project: pkg.name,
+            currentVersion: pkg.version,
+            releaseVersion: process.env.RELEASE_VERSION,
+            releaseTag: process.env.RELEASE_TAG,
+            generatedAt: new Date().toISOString(),
+            repository: process.env.GITHUB_REPOSITORY,
+            commit: process.env.GITHUB_SHA
+          };
+
+          fs.writeFileSync(
+            "release-package/release-metadata.json",
+            JSON.stringify(metadata, null, 2)
+          );
+          NODE
+
+      - name: Create release archive
+        run: |
+          tar \
+            --exclude=.git \
+            --exclude=node_modules \
+            --exclude=.env \
+            --exclude=.env.* \
+            --exclude=release-package \
+            --exclude=release-reports \
+            -czf "release-package/medorbits-${{ needs.initialize.outputs.version }}.tar.gz" \
+            .
+
+      - name: Generate checksums
+        run: |
+          cd release-package
+          sha256sum *.tar.gz > SHA256SUMS
+
+      - name: Upload release package
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-release-package
+          path: release-package/
+          retention-days: 90
+
+  # ===========================================================================
+  # JOB 5: GITHUB RELEASE
+  # ===========================================================================
+
+  github-release:
+    name: Publish GitHub Release
+    runs-on: ubuntu-latest
+
+    needs:
+      - initialize
+      - validate
+      - changelog
+      - package
+
+    if: |
+      needs.initialize.outputs.create_release == 'true' &&
+      (
+        github.event_name != 'push' ||
+        startsWith(github.ref, 'refs/tags/')
+      )
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download release package
+        uses: actions/download-artifact@v4
+        with:
+          name: medorbits-release-package
+          path: release-package
+
+      - name: Download changelog
+        uses: actions/download-artifact@v4
+        with:
+          name: medorbits-release-changelog
+          path: release-changelog
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.initialize.outputs.tag }}
+          RELEASE_VERSION: ${{ needs.initialize.outputs.version }}
+          PRERELEASE: ${{ needs.initialize.outputs.prerelease }}
+          REF_TYPE: ${{ github.ref_type }}
+        shell: bash
+        run: |
+          if [ "$REF_TYPE" != "tag" ]; then
+            if git ls-remote --exit-code --tags origin \
+              "refs/tags/$RELEASE_TAG" >/dev/null 2>&1; then
+              echo "Release tag already exists."
+              exit 1
+            fi
+
+            git config user.name "github-actions[bot]"
+            git config user.email \
+              "41898282+github-actions[bot]@users.noreply.github.com"
+
+            git tag "$RELEASE_TAG"
+            git push origin "$RELEASE_TAG"
+          fi
+
+          ARGS=()
+
+          if [ "$PRERELEASE" = "true" ]; then
+            ARGS+=(--prerelease)
+          fi
+
+          gh release create "$RELEASE_TAG" \
+            release-package/* \
+            --title "MedOrbits v$RELEASE_VERSION" \
+            --notes-file release-changelog/CHANGELOG.md \
+            "${ARGS[@]}"
+
+  # ===========================================================================
+  # JOB 6: OPTIONAL PRODUCTION DEPLOYMENT
+  # ===========================================================================
+
+  production-deployment:
+    name: Production Deployment Trigger
+    runs-on: ubuntu-latest
+
+    needs:
+      - initialize
+      - github-release
+
+    if: |
+      needs.initialize.outputs.deploy == 'true' &&
+      needs.github-release.result == 'success'
+
+    steps:
+      - name: Trigger production deployment
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.PRODUCTION_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$DEPLOY_HOOK_URL" ]; then
+            echo "Production deployment hook is not configured."
+            exit 0
+          fi
+
+          curl --fail-with-body \
+            --silent \
+            --show-error \
+            --max-time 30 \
+            --request POST \
+            "$DEPLOY_HOOK_URL"
+
+          echo "Deployment trigger submitted."
+
+  # ===========================================================================
+  # JOB 7: RELEASE SUMMARY
+  # ===========================================================================
+
+  release-summary:
+    name: Release Summary
+    runs-on: ubuntu-latest
+
+    needs:
+      - initialize
+      - validate
+      - changelog
+      - package
+      - github-release
+      - production-deployment
+
+    if: always()
+
+    steps:
+      - name: Generate release summary
+        env:
+          VERSION: ${{ needs.initialize.outputs.version }}
+          TAG: ${{ needs.initialize.outputs.tag }}
+          VALIDATION: ${{ needs.validate.result }}
+          CHANGELOG: ${{ needs.changelog.result }}
+          PACKAGE: ${{ needs.package.result }}
+          RELEASE: ${{ needs.github-release.result }}
+          DEPLOYMENT: ${{ needs.production-deployment.result }}
+        run: |
+          {
+            echo "# MedOrbits Automated Release Report"
+            echo ""
+            echo "**Version:** $VERSION"
+            echo "**Tag:** $TAG"
+            echo ""
+            echo "| Component | Result |"
+            echo "|---|---|"
+            echo "| Validation | $VALIDATION |"
+            echo "| Changelog | $CHANGELOG |"
+            echo "| Release Package | $PACKAGE |"
+            echo "| GitHub Release | $RELEASE |"
+            echo "| Production Deployment | $DEPLOYMENT |"
+            echo ""
+            echo "## Release Information"
+            echo "- Repository: $GITHUB_REPOSITORY"
+            echo "- Branch: $GITHUB_REF_NAME"
+            echo "- Commit: $GITHUB_SHA"
+            echo "- Run ID: $GITHUB_RUN_ID"
+            echo "- Generated: $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -5,7 +5,8 @@
   "useTabs": false,
   "semi": true,
   "singleQuote": true,
-  "quoteProps": "as-needed",
+  "quoteProps": "consistent",
+  "jsxSingleQuote": false,
   "trailingComma": "all",
   "bracketSpacing": true,
   "bracketSameLine": false,
@@ -17,41 +18,55 @@
   "proseWrap": "preserve",
   "requirePragma": false,
   "insertPragma": false,
-  "vueIndentScriptAndStyle": false,
   "overrides": [
     {
-      "files": ["*.json", "*.jsonc"],
+      "files": [
+        "*.json",
+        "*.jsonc"
+      ],
       "options": {
+        "singleQuote": false,
         "tabWidth": 2,
-        "printWidth": 120,
-        "singleQuote": false
+        "trailingComma": "none"
       }
     },
     {
-      "files": ["*.yaml", "*.yml"],
+      "files": [
+        "*.yml",
+        "*.yaml"
+      ],
       "options": {
+        "singleQuote": false,
         "tabWidth": 2,
-        "printWidth": 120,
-        "singleQuote": false
-      }
-    },
-    {
-      "files": ["*.md", "*.mdx"],
-      "options": {
-        "proseWrap": "preserve",
         "printWidth": 120
       }
     },
     {
-      "files": ["*.html", "*.htm", "*.vue"],
+      "files": [
+        "*.md",
+        "*.mdx"
+      ],
       "options": {
-        "htmlWhitespaceSensitivity": "css",
-        "printWidth": 120,
-        "singleAttributePerLine": false
+        "proseWrap": "preserve",
+        "printWidth": 100
       }
     },
     {
-      "files": ["*.css", "*.scss", "*.less"],
+      "files": [
+        "*.html"
+      ],
+      "options": {
+        "htmlWhitespaceSensitivity": "css",
+        "bracketSameLine": false,
+        "printWidth": 120
+      }
+    },
+    {
+      "files": [
+        "*.css",
+        "*.scss",
+        "*.less"
+      ],
       "options": {
         "singleQuote": false,
         "printWidth": 120
@@ -59,34 +74,10 @@
     },
     {
       "files": [
-        "*.js",
-        "*.cjs",
-        "*.mjs",
-        "*.jsx",
-        "*.ts",
-        "*.cts",
-        "*.mts",
-        "*.tsx"
+        "*.py"
       ],
       "options": {
-        "semi": true,
-        "singleQuote": true,
-        "trailingComma": "all",
-        "printWidth": 100,
-        "arrowParens": "always"
-      }
-    },
-    {
-      "files": ["*.py", "*.pyi"],
-      "options": {
-        "tabWidth": 4,
-        "printWidth": 100
-      }
-    },
-    {
-      "files": ["*.toml", "*.ini"],
-      "options": {
-        "tabWidth": 2,
+        "singleQuote": false,
         "printWidth": 100
       }
     }

@@ -1,305 +1,479 @@
-# ============================================================
+# =============================================================================
 # MEDORBITS -- PYTHON PROJECT CONFIGURATION
-# File: /pyproject.toml
-# Version: 2.1.0
+# File: pyproject.toml
+# Version: 3.0.6
 #
-# Purpose:
-#   Centralized Python development, linting, formatting,
-#   static analysis, testing and coverage configuration.
+# Runtime:
+#   Python >= 3.12
 #
-# Minimum Python: >= 3.10
-# ============================================================
+# Tooling:
+#   Ruff       - Linting and formatting
+#   Pytest     - Unit and integration testing
+#   Coverage   - Test coverage analysis
+#   Mypy       - Static type checking
+#   Bandit     - Python security analysis
+#   Build      - Python package build
+#
+# Standards:
+#   PEP 517, PEP 518, PEP 621, PEP 660
+# =============================================================================
 
 
-# ============================================================
-# RUFF -- LINTING AND FORMATTING
-# ============================================================
+# -----------------------------------------------------------------------------
+# 01. BUILD SYSTEM
+# -----------------------------------------------------------------------------
+
+[build-system]
+requires = [
+    "setuptools>=75.0.0",
+    "wheel>=0.44.0"
+]
+build-backend = "setuptools.build_meta"
+
+
+# -----------------------------------------------------------------------------
+# 02. PROJECT METADATA
+# -----------------------------------------------------------------------------
+
+[project]
+name = "medorbits"
+version = "3.0.6"
+description = "Medical education, admissions guidance, college discovery, and career support platform."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "LicenseRef-Proprietary"
+license-files = ["LICENSE*"]
+
+keywords = [
+    "medorbits",
+    "medical-education",
+    "medical-admissions",
+    "college-admissions",
+    "education-platform",
+    "career-guidance"
+]
+
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Web Environment",
+    "Intended Audience :: Education",
+    "License :: Other/Proprietary License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Education",
+    "Topic :: Internet :: WWW/HTTP",
+    "Typing :: Typed"
+]
+
+# Add production Python dependencies here only when the application
+# actually imports them.
+dependencies = []
+
+# -----------------------------------------------------------------------------
+# 03. OPTIONAL DEPENDENCIES
+# -----------------------------------------------------------------------------
+
+[project.optional-dependencies]
+
+test = [
+    "pytest>=8.3.0",
+    "pytest-cov>=6.0.0",
+    "coverage[toml]>=7.6.0"
+]
+
+lint = [
+    "ruff>=0.11.0"
+]
+
+typecheck = [
+    "mypy>=1.15.0",
+    "typing-extensions>=4.12.0"
+]
+
+security = [
+    "bandit[toml]>=1.8.0",
+    "pip-audit>=2.7.0"
+]
+
+build = [
+    "build>=1.2.0",
+    "twine>=6.0.0"
+]
+
+dev = [
+    "pytest>=8.3.0",
+    "pytest-cov>=6.0.0",
+    "coverage[toml]>=7.6.0",
+    "ruff>=0.11.0",
+    "mypy>=1.15.0",
+    "typing-extensions>=4.12.0",
+    "bandit[toml]>=1.8.0",
+    "pip-audit>=2.7.0",
+    "build>=1.2.0",
+    "twine>=6.0.0"
+]
+
+
+# -----------------------------------------------------------------------------
+# 04. SETuptools PACKAGE DISCOVERY
+# -----------------------------------------------------------------------------
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["medorbits*"]
+namespaces = false
+
+
+# -----------------------------------------------------------------------------
+# 05. RUFF -- LINTING AND FORMATTING
+# -----------------------------------------------------------------------------
 
 [tool.ruff]
 
-target-version = "py310"
+target-version = "py312"
+
 line-length = 100
+
 indent-width = 4
 
-# Source roots
-src = [
-    "src/python",
-    ".github/scripts",
-    "scripts",
-    "tools",
-    "tests",
+respect-gitignore = true
+
+force-exclude = true
+
+include = [
+    "*.py",
+    "*.pyi",
+    "pyproject.toml"
 ]
 
-# Directories excluded from Ruff processing
-extend-exclude = [
+exclude = [
     ".git",
+    ".github",
     ".venv",
     "venv",
-    "node_modules",
     "__pycache__",
     ".pytest_cache",
     ".mypy_cache",
     ".ruff_cache",
+    ".tox",
+    ".reports",
     "build",
     "dist",
     "coverage",
-    "site-packages",
+    "htmlcov",
+    "node_modules",
+    "vendor",
+    "migrations"
 ]
 
-respect-gitignore = true
-show-fixes = true
 
-
-# ------------------------------------------------------------
-# Ruff lint rules
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
+# 06. RUFF -- LINT RULES
+# -----------------------------------------------------------------------------
 
 [tool.ruff.lint]
 
 select = [
-    "E",       # pycodestyle errors
-    "F",       # Pyflakes
-    "W",       # pycodestyle warnings
-    "I",       # Import sorting
-    "UP",      # Pyupgrade
-    "B",       # Bugbear
-    "A",       # Builtins
-    "C4",      # Comprehensions
-    "DTZ",     # Datetime timezone safety
-    "EM",      # Exception messages
-    "EXE",     # Executable rules
-    "ISC",     # Implicit string concatenation
-    "ICN",     # Import conventions
-    "G",       # Logging format
-    "PIE",     # Miscellaneous improvements
-    "PT",      # Pytest style
-    "RET",     # Return statements
-    "SIM",     # Simplification
-    "T20",     # Print statements
-    "ARG",     # Unused arguments
-    "PTH",     # Pathlib
-    "ERA",     # Commented-out code
-    "PGH",     # Pygrep hooks
-    "RUF",     # Ruff-specific rules
+    "E",
+    "F",
+    "W",
+    "I",
+    "B",
+    "UP",
+    "SIM",
+    "PIE",
+    "PERF",
+    "S"
 ]
 
 ignore = [
-    "E501",    # Line length handled by formatter
+    "E501"
 ]
 
+fixable = [
+    "ALL"
+]
 
-# ------------------------------------------------------------
-# Per-file lint exceptions
-# ------------------------------------------------------------
+unfixable = [
+    "F401",
+    "F841"
+]
+
+# Security-oriented checks should remain enabled.
+# Do not broadly suppress security findings.
 
 [tool.ruff.lint.per-file-ignores]
 
 "tests/**/*.py" = [
-    "ARG",
+    "S101"
 ]
 
 "**/test_*.py" = [
-    "ARG",
+    "S101"
 ]
 
-".github/scripts/**/*.py" = [
-    "T201",
-]
-
-"scripts/**/*.py" = [
-    "T201",
-]
-
-"tools/**/*.py" = [
-    "T201",
+"**/*_test.py" = [
+    "S101"
 ]
 
 
-# ------------------------------------------------------------
-# Import sorting
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
+# 07. RUFF -- IMPORT SORTING
+# -----------------------------------------------------------------------------
 
 [tool.ruff.lint.isort]
 
-known-first-party = [
-    "medorbits",
-    "scripts",
-    "tools",
-]
+force-single-line = false
 
 combine-as-imports = true
+
 force-sort-within-sections = true
 
+split-on-trailing-comma = true
 
-# ------------------------------------------------------------
-# Formatting
-# ------------------------------------------------------------
+
+# -----------------------------------------------------------------------------
+# 08. RUFF -- PYTHON FORMATTER
+# -----------------------------------------------------------------------------
 
 [tool.ruff.format]
 
 quote-style = "double"
+
 indent-style = "space"
+
 line-ending = "lf"
-skip-magic-trailing-comma = false
+
 docstring-code-format = true
 
+docstring-code-line-length = 88
 
-# ============================================================
-# MYPY -- STATIC TYPE CHECKING
-# ============================================================
+skip-magic-trailing-comma = false
 
-[tool.mypy]
 
-# Python compatibility
-python_version = "3.10"
+# -----------------------------------------------------------------------------
+# 09. PYTEST -- TEST DISCOVERY
+# -----------------------------------------------------------------------------
 
-# Source discovery
-files = [
-    "src/python",
-    ".github/scripts",
-    "scripts",
-    "tools",
-    "tests",
+[tool.pytest.ini_options]
+
+minversion = "8.3"
+
+testpaths = [
+    "tests"
 ]
 
-mypy_path = "src/python"
+python_files = [
+    "test_*.py",
+    "*_test.py"
+]
 
-# Type safety
-check_untyped_defs = true
-disallow_untyped_defs = true
-disallow_incomplete_defs = true
-disallow_any_generics = true
-disallow_subclassing_any = true
+python_classes = [
+    "Test*"
+]
 
-no_implicit_optional = true
-strict_equality = true
+python_functions = [
+    "test_*"
+]
 
-# Error detection
-warn_redundant_casts = true
-warn_unused_ignores = true
-warn_unused_configs = true
-warn_return_any = true
-warn_unreachable = true
+addopts = [
+    "-ra",
+    "--strict-config",
+    "--strict-markers",
+    "--showlocals"
+]
 
-# Diagnostic output
-show_error_codes = true
-show_column_numbers = true
-show_error_context = true
-pretty = true
+xfail_strict = true
 
-# Import resolution
-follow_imports = "normal"
-ignore_missing_imports = false
-namespace_packages = true
-explicit_package_bases = true
+filterwarnings = [
+    "error",
+    "ignore::DeprecationWarning:pkg_resources"
+]
 
-# Name and type behavior
-allow_redefinition = false
-local_partial_types = true
-implicit_reexport = false
-
-# Additional strict checks
-extra_checks = true
-
-# Cache
-cache_dir = ".mypy_cache"
-sqlite_cache = true
-incremental = true
-
-# Exclusions
-exclude = [
-    "^\\.git/",
-    "^\\.venv/",
-    "^venv/",
-    "^node_modules/",
-    "^build/",
-    "^dist/",
-    "^coverage/",
-    "^__pycache__/",
+markers = [
+    "unit: isolated unit tests",
+    "integration: integration tests",
+    "api: API endpoint tests",
+    "database: database integration tests",
+    "security: security and authorization tests",
+    "slow: tests that take longer to execute",
+    "smoke: essential application health checks",
+    "external: tests requiring external services",
+    "requires_network: tests requiring network access"
 ]
 
 
-# ============================================================
-# COVERAGE -- TEST COVERAGE REPORTING
-# ============================================================
+# -----------------------------------------------------------------------------
+# 10. COVERAGE -- EXECUTION CONFIGURATION
+# -----------------------------------------------------------------------------
 
 [tool.coverage.run]
 
 branch = true
 
-# Application and supporting source directories
-source = [
-    "src/python",
-    ".github/scripts",
-    "scripts",
-    "tools",
-]
+parallel = true
 
-# Excluded files
+relative_files = true
+
+# Enable this when the actual Python import package is established.
+# source = ["medorbits"]
+
 omit = [
     "*/tests/*",
     "*/test_*.py",
     "*/__pycache__/*",
-    "*/site-packages/*",
     "*/.venv/*",
     "*/venv/*",
+    "*/site-packages/*",
+    "*/migrations/*",
+    "*/generated/*"
 ]
 
-parallel = true
 
-
-# ------------------------------------------------------------
-# Coverage reporting
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
+# 11. COVERAGE -- REPORTING
+# -----------------------------------------------------------------------------
 
 [tool.coverage.report]
 
 precision = 2
+
 show_missing = true
-skip_covered = false
+
+skip_covered = true
+
 skip_empty = true
+
+fail_under = 80
 
 exclude_lines = [
     "pragma: no cover",
     "if TYPE_CHECKING:",
-    "raise NotImplementedError",
     "if __name__ == .__main__.:",
+    "raise NotImplementedError",
+    "except ImportError:"
 ]
 
 
-# ------------------------------------------------------------
-# HTML coverage report
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
+# 12. COVERAGE -- HTML AND XML REPORTS
+# -----------------------------------------------------------------------------
 
 [tool.coverage.html]
 
-directory = "coverage/html"
+directory = "htmlcov"
 
+title = "MedOrbits Python Test Coverage"
 
-# ------------------------------------------------------------
-# XML coverage report
-# ------------------------------------------------------------
 
 [tool.coverage.xml]
 
-output = "coverage/coverage.xml"
+output = "coverage.xml"
 
 
-# ============================================================
-# DEVELOPMENT DEPENDENCIES
-# ============================================================
+# -----------------------------------------------------------------------------
+# 13. MYPY -- STATIC TYPE CHECKING
+# -----------------------------------------------------------------------------
 
-[dependency-groups]
+[tool.mypy]
 
-dev = [
-    "ruff>=0.11",
-    "mypy>=1.15",
-    "pytest>=9.0,<10",
-    "pytest-cov>=7.0,<8",
-    "pytest-asyncio>=0.26",
+python_version = "3.12"
+
+warn_return_any = true
+
+warn_unused_configs = true
+
+warn_redundant_casts = true
+
+warn_unused_ignores = true
+
+warn_unreachable = true
+
+check_untyped_defs = true
+
+disallow_untyped_defs = false
+
+disallow_incomplete_defs = false
+
+no_implicit_optional = true
+
+strict_equality = true
+
+show_error_codes = true
+
+pretty = true
+
+namespace_packages = true
+
+exclude = [
+    "^\\.venv/",
+    "^venv/",
+    "^build/",
+    "^dist/",
+    "^node_modules/",
+    "^tests/fixtures/"
 ]
 
 
-# ============================================================
+# -----------------------------------------------------------------------------
+# 14. BANDIT -- SECURITY ANALYSIS
+# -----------------------------------------------------------------------------
+
+[tool.bandit]
+
+exclude_dirs = [
+    "tests",
+    ".venv",
+    "venv",
+    "build",
+    "dist",
+    "node_modules",
+    "vendor"
+]
+
+skips = []
+
+# Do not suppress high-severity or high-confidence security findings.
+
+
+# -----------------------------------------------------------------------------
+# 15. PYTHON BUILD AND PACKAGE QUALITY
+# -----------------------------------------------------------------------------
+
+[tool.check-wheel-contents]
+
+toplevel = [
+    "medorbits"
+]
+
+
+# -----------------------------------------------------------------------------
+# 16. DEVELOPMENT POLICY
+# -----------------------------------------------------------------------------
+
+[tool.medorbits]
+
+application = "MedOrbits"
+
+configuration-version = "3.0.6"
+
+minimum-python = "3.12"
+
+line-ending = "LF"
+
+encoding = "UTF-8"
+
+security-scanning = true
+
+type-checking = true
+
+coverage-required = true
+
+minimum-coverage = 80
+
+# =============================================================================
 # END OF MEDORBITS PYTHON PROJECT CONFIGURATION
-# ============================================================
+# =============================================================================

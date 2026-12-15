@@ -1,0 +1,1004 @@
+# =============================================================================
+# MEDORBITS GLOBAL
+# Reusable Workflow: Enterprise Deployment Engine
+# File: .github/workflows/reusable/deployment.yml
+# Version: 1.0.0
+#
+# PURPOSE
+#   - Provide a reusable deployment workflow for MedOrbits.
+#   - Support production, staging and development environments.
+#   - Support configurable build commands.
+#   - Deploy application files over SSH and rsync.
+#   - Enforce SSH host-key verification.
+#   - Support optional remote directory cleanup.
+#   - Support pre-deployment and post-deployment commands.
+#   - Verify remote deployment availability.
+#   - Generate deployment metadata and reports.
+#
+# DEPLOYMENT METHOD
+#   - SSH
+#   - Rsync
+#
+# REQUIRED CALLER SECRETS
+#   DEPLOY_HOST
+#   DEPLOY_USER
+#   DEPLOY_SSH_PRIVATE_KEY
+#   DEPLOY_SSH_KNOWN_HOSTS
+#
+# OPTIONAL CALLER SECRETS
+#   DEPLOY_SSH_PORT
+#
+# SECURITY
+#   - No third-party deployment actions.
+#   - SSH host verification is mandatory.
+#   - Secrets are not printed.
+#   - Environment files and private keys are excluded.
+#   - Deployment directory must be an absolute path.
+#   - Deployment source must remain inside the repository.
+#   - Remote cleanup is disabled by default.
+#
+# RUNTIME
+#   - Ubuntu latest
+#   - Node.js 22 (optional)
+#   - OpenSSH
+#   - Rsync
+#   - Python 3.12
+#
+# =============================================================================
+
+name: MedOrbits Reusable Deployment
+
+on:
+  workflow_call:
+
+    inputs:
+
+      environment:
+        description: "Deployment environment"
+        required: false
+        type: string
+        default: production
+
+      source_directory:
+        description: "Repository-relative directory to deploy"
+        required: false
+        type: string
+        default: "."
+
+      remote_directory:
+        description: "Absolute remote deployment directory"
+        required: true
+        type: string
+
+      run_build:
+        description: "Execute the configured build command"
+        required: false
+        type: boolean
+        default: false
+
+      node_version:
+        description: "Node.js version for optional build execution"
+        required: false
+        type: string
+        default: "22"
+
+      build_command:
+        description: "Optional build command"
+        required: false
+        type: string
+        default: ""
+
+      pre_deploy_command:
+        description: "Optional remote command before deployment"
+        required: false
+        type: string
+        default: ""
+
+      post_deploy_command:
+        description: "Optional remote command after deployment"
+        required: false
+        type: string
+        default: ""
+
+      delete_remote_files:
+        description: "Delete remote files not present in deployment source"
+        required: false
+        type: boolean
+        default: false
+
+      health_check_url:
+        description: "Optional deployment health-check URL"
+        required: false
+        type: string
+        default: ""
+
+      health_check_attempts:
+        description: "Maximum health-check attempts"
+        required: false
+        type: number
+        default: 10
+
+      health_check_interval:
+        description: "Seconds between health-check attempts"
+        required: false
+        type: number
+        default: 10
+
+      artifact_retention_days:
+        description: "Deployment report retention period"
+        required: false
+        type: number
+        default: 30
+
+    secrets:
+
+      DEPLOY_HOST:
+        description: "Remote deployment server hostname"
+        required: true
+
+      DEPLOY_USER:
+        description: "Remote deployment SSH username"
+        required: true
+
+      DEPLOY_SSH_PRIVATE_KEY:
+        description: "Private SSH deployment key"
+        required: true
+
+      DEPLOY_SSH_KNOWN_HOSTS:
+        description: "Trusted SSH known_hosts entries"
+        required: true
+
+      DEPLOY_SSH_PORT:
+        description: "Optional SSH server port"
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: medorbits-deployment-${{ inputs.environment }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+
+  # ===========================================================================
+  # 01. DEPLOYMENT INITIALIZATION
+  # ===========================================================================
+
+  initialize:
+    name: Initialize Deployment
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    outputs:
+      environment: ${{ steps.config.outputs.environment }}
+      source_directory: ${{ steps.config.outputs.source_directory }}
+      remote_directory: ${{ steps.config.outputs.remote_directory }}
+      ssh_port: ${{ steps.config.outputs.ssh_port }}
+      package_name: ${{ steps.config.outputs.package_name }}
+      package_version: ${{ steps.config.outputs.package_version }}
+
+    steps:
+
+      - name: Checkout caller repository
+        uses: actions/checkout@v4
+
+      - name: Configure deployment metadata
+        id: config
+        shell: bash
+        env:
+          INPUT_ENVIRONMENT: ${{ inputs.environment }}
+          INPUT_SOURCE: ${{ inputs.source_directory }}
+          INPUT_REMOTE: ${{ inputs.remote_directory }}
+          INPUT_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
+          INPUT_SECRET_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
+        run: |
+          set -euo pipefail
+
+          ENVIRONMENT="${INPUT_ENVIRONMENT:-production}"
+          SOURCE="${INPUT_SOURCE:-.}"
+          REMOTE="${INPUT_REMOTE}"
+          PORT="${INPUT_SECRET_PORT:-22}"
+
+          if [[ ! "${ENVIRONMENT}" =~ ^[A-Za-z0-9._-]+$ ]]; then
+            echo "::error::Invalid deployment environment."
+            exit 1
+          fi
+
+          if [[ ! "${PORT}" =~ ^[0-9]+$ ]] ||
+             (( PORT < 1 || PORT > 65535 )); then
+            echo "::error::Invalid SSH port."
+            exit 1
+          fi
+
+          if [[ -z "${REMOTE}" || "${REMOTE}" != /* ]]; then
+            echo "::error::Remote directory must be absolute."
+            exit 1
+          fi
+
+          if [[ "${REMOTE}" == *".."* ]] ||
+             [[ ! "${REMOTE}" =~ ^/[A-Za-z0-9_./-]+$ ]]; then
+            echo "::error::Invalid remote deployment directory."
+            exit 1
+          fi
+
+          if [[ "${SOURCE}" == /* ]] ||
+             [[ "${SOURCE}" == *".."* ]] ||
+             [[ ! "${SOURCE}" =~ ^[A-Za-z0-9_./-]+$ ]]; then
+            echo "::error::Invalid repository-relative source directory."
+            exit 1
+          fi
+
+          PACKAGE_NAME="medorbits"
+          PACKAGE_VERSION="unknown"
+
+          if [[ -f package.json ]]; then
+            readarray -t PACKAGE_DATA < <(
+              node -e '
+          const p = require("./package.json");
+          console.log(p.name || "medorbits");
+          console.log(p.version || "unknown");
+          '
+            )
+
+            PACKAGE_NAME="${PACKAGE_DATA[0]}"
+            PACKAGE_VERSION="${PACKAGE_DATA[1]}"
+          fi
+
+          {
+            echo "environment=${ENVIRONMENT}"
+            echo "source_directory=${SOURCE}"
+            echo "remote_directory=${REMOTE}"
+            echo "ssh_port=${PORT}"
+            echo "package_name=${PACKAGE_NAME}"
+            echo "package_version=${PACKAGE_VERSION}"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Deployment environment: ${ENVIRONMENT}"
+          echo "Source directory: ${SOURCE}"
+          echo "Remote directory: ${REMOTE}"
+          echo "SSH port: ${PORT}"
+          echo "Package: ${PACKAGE_NAME}"
+          echo "Version: ${PACKAGE_VERSION}"
+
+  # ===========================================================================
+  # 02. BUILD APPLICATION
+  # ===========================================================================
+
+  build:
+    name: Build Deployment Package
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    needs:
+      - initialize
+
+    if: inputs.run_build == true
+
+    steps:
+
+      - name: Checkout caller repository
+        uses: actions/checkout@v4
+
+      - name: Configure Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node_version }}
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -f package-lock.json ]]; then
+            npm ci
+          elif [[ -f npm-shrinkwrap.json ]]; then
+            npm ci
+          elif [[ -f pnpm-lock.yaml ]]; then
+            corepack enable
+            pnpm install --frozen-lockfile
+          elif [[ -f yarn.lock ]]; then
+            corepack enable
+            yarn install --immutable
+          elif [[ -f package.json ]]; then
+            echo "::error::A dependency lockfile is required for reproducible builds."
+            exit 1
+          else
+            echo "No Node.js package manifest found."
+          fi
+
+      - name: Execute configured build
+        shell: bash
+        env:
+          BUILD_COMMAND: ${{ inputs.build_command }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "${BUILD_COMMAND}" ]]; then
+            if [[ ! -f package.json ]]; then
+              echo "::error::No build command or package.json available."
+              exit 1
+            fi
+
+            HAS_BUILD="$(
+              node -e '
+          const p = require("./package.json");
+          process.stdout.write(
+            p.scripts && p.scripts.build ? "true" : "false"
+          );
+          '
+            )"
+
+            if [[ "${HAS_BUILD}" != "true" ]]; then
+              echo "::error::No build script found."
+              exit 1
+            fi
+
+            npm run build
+          else
+            bash -e -o pipefail -c "${BUILD_COMMAND}"
+          fi
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-deployment-build
+          path: |
+            dist/
+            build/
+            out/
+            .next/
+          if-no-files-found: error
+          retention-days: 1
+
+  # ===========================================================================
+  # 03. PREPARE DEPLOYMENT SOURCE
+  # ===========================================================================
+
+  prepare:
+    name: Prepare Deployment Source
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    needs:
+      - initialize
+      - build
+
+    if: >-
+      always() &&
+      needs.initialize.result == 'success' &&
+      (
+        inputs.run_build == false ||
+        needs.build.result == 'success'
+      )
+
+    steps:
+
+      - name: Checkout caller repository
+        uses: actions/checkout@v4
+
+      - name: Download generated build
+        if: inputs.run_build == true
+        uses: actions/download-artifact@v4
+        with:
+          name: medorbits-deployment-build
+          path: deployment-source/
+
+      - name: Prepare deployment source
+        id: prepare
+        shell: bash
+        env:
+          SOURCE_DIRECTORY: ${{ needs.initialize.outputs.source_directory }}
+          RUN_BUILD: ${{ inputs.run_build }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p deployment-package
+
+          if [[ "${RUN_BUILD}" == "true" ]]; then
+            if [[ ! -d deployment-source ]]; then
+              echo "::error::Build artifact directory is missing."
+              exit 1
+            fi
+
+            cp -a deployment-source/. deployment-package/
+          else
+            if [[ ! -d "${SOURCE_DIRECTORY}" ]]; then
+              echo "::error::Deployment source directory does not exist."
+              exit 1
+            fi
+
+            if [[ "${SOURCE_DIRECTORY}" == "." ]]; then
+              SOURCE_DIRECTORY="."
+            fi
+
+            rsync -a \
+              --exclude='.git/' \
+              --exclude='node_modules/' \
+              --exclude='.venv/' \
+              --exclude='venv/' \
+              --exclude='__pycache__/' \
+              --exclude='.pytest_cache/' \
+              --exclude='.next/cache/' \
+              --exclude='coverage/' \
+              --exclude='dist/' \
+              --exclude='build/' \
+              --exclude='logs/' \
+              --exclude='*.log' \
+              --exclude='.env' \
+              --exclude='.env.*' \
+              --exclude='!.env.example' \
+              --exclude='*.pem' \
+              --exclude='*.key' \
+              --exclude='*.p12' \
+              --exclude='*.pfx' \
+              --exclude='*.jks' \
+              --exclude='*.keystore' \
+              "${SOURCE_DIRECTORY}/" deployment-package/
+          fi
+
+          if [[ -z "$(find deployment-package -type f -print -quit)" ]]; then
+            echo "::error::Deployment package contains no files."
+            exit 1
+          fi
+
+          # Ensure no symbolic links are included in the deployment package.
+          if find deployment-package -type l -print -quit | grep -q .; then
+            echo "::error::Symbolic links are not allowed in deployment package."
+            exit 1
+          fi
+
+          FILE_COUNT="$(find deployment-package -type f | wc -l)"
+          PACKAGE_SIZE="$(du -sb deployment-package | cut -f1)"
+
+          {
+            echo "file_count=${FILE_COUNT}"
+            echo "package_size=${PACKAGE_SIZE}"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Deployment file count: ${FILE_COUNT}"
+          echo "Deployment package size: ${PACKAGE_SIZE} bytes"
+
+      - name: Generate deployment manifest
+        shell: bash
+        env:
+          PACKAGE_NAME: ${{ needs.initialize.outputs.package_name }}
+          PACKAGE_VERSION: ${{ needs.initialize.outputs.package_version }}
+          ENVIRONMENT: ${{ needs.initialize.outputs.environment }}
+          COMMIT_SHA: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+
+          python <<'PY'
+          import hashlib
+          import json
+          import os
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          root = Path("deployment-package")
+
+          files = []
+
+          for path in sorted(root.rglob("*")):
+              if not path.is_file() or path.is_symlink():
+                  continue
+
+              data = path.read_bytes()
+
+              files.append({
+                  "path": path.relative_to(root).as_posix(),
+                  "size_bytes": len(data),
+                  "sha256": hashlib.sha256(data).hexdigest(),
+              })
+
+          manifest = {
+              "platform": "MedOrbits",
+              "package_name": os.environ["PACKAGE_NAME"],
+              "package_version": os.environ["PACKAGE_VERSION"],
+              "environment": os.environ["ENVIRONMENT"],
+              "commit": os.environ["COMMIT_SHA"],
+              "workflow_run": os.environ["RUN_ID"],
+              "created_at": datetime.now(
+                  timezone.utc
+              ).isoformat(),
+              "file_count": len(files),
+              "files": files,
+          }
+
+          Path("deployment-package/deployment-manifest.json").write_text(
+              json.dumps(manifest, indent=2) + "\n",
+              encoding="utf-8",
+          )
+
+          print(f"Manifest generated: {len(files)} files")
+          PY
+
+      - name: Upload prepared deployment package
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-prepared-deployment
+          path: deployment-package/
+          if-no-files-found: error
+          retention-days: 1
+
+  # ===========================================================================
+  # 04. REMOTE DEPLOYMENT
+  # ===========================================================================
+
+  deploy:
+    name: Deploy MedOrbits Application
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    environment:
+      name: ${{ needs.initialize.outputs.environment }}
+
+    needs:
+      - initialize
+      - prepare
+
+    steps:
+
+      - name: Download prepared deployment package
+        uses: actions/download-artifact@v4
+        with:
+          name: medorbits-prepared-deployment
+          path: deployment-package/
+
+      - name: Configure SSH credentials
+        id: ssh
+        shell: bash
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p "$HOME/.ssh"
+
+          chmod 700 "$HOME/.ssh"
+
+          KEY_FILE="$HOME/.ssh/medorbits_deploy_key"
+          KNOWN_HOSTS_FILE="$HOME/.ssh/known_hosts"
+
+          printf '%s\n' "${SSH_PRIVATE_KEY}" > "${KEY_FILE}"
+          printf '%s\n' "${SSH_KNOWN_HOSTS}" > "${KNOWN_HOSTS_FILE}"
+
+          chmod 600 "${KEY_FILE}"
+          chmod 600 "${KNOWN_HOSTS_FILE}"
+
+          if [[ ! -s "${KEY_FILE}" || ! -s "${KNOWN_HOSTS_FILE}" ]]; then
+            echo "::error::SSH credentials are incomplete."
+            exit 1
+          fi
+
+          if ! ssh-keygen -y -f "${KEY_FILE}" >/dev/null 2>&1; then
+            echo "::error::Invalid SSH private key."
+            exit 1
+          fi
+
+          echo "SSH credentials configured with host verification."
+
+      - name: Verify remote SSH connectivity
+        shell: bash
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          SSH_PORT: ${{ needs.initialize.outputs.ssh_port }}
+        run: |
+          set -euo pipefail
+
+          if [[ ! "${DEPLOY_HOST}" =~ ^[A-Za-z0-9.-]+$ ]]; then
+            echo "::error::Invalid deployment hostname."
+            exit 1
+          fi
+
+          if [[ ! "${DEPLOY_USER}" =~ ^[A-Za-z0-9._-]+$ ]]; then
+            echo "::error::Invalid deployment username."
+            exit 1
+          fi
+
+          ssh \
+            -i "$HOME/.ssh/medorbits_deploy_key" \
+            -p "${SSH_PORT}" \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            -o ConnectTimeout=15 \
+            "${DEPLOY_USER}@${DEPLOY_HOST}" \
+            "printf '%s\n' 'SSH connection verified.'"
+
+      - name: Execute pre-deployment command
+        if: inputs.pre_deploy_command != ''
+        shell: bash
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          SSH_PORT: ${{ needs.initialize.outputs.ssh_port }}
+          REMOTE_DIRECTORY: ${{ needs.initialize.outputs.remote_directory }}
+          REMOTE_COMMAND: ${{ inputs.pre_deploy_command }}
+        run: |
+          set -euo pipefail
+
+          python <<'PY'
+          import os
+          import shlex
+          import subprocess
+
+          host = os.environ["DEPLOY_HOST"]
+          user = os.environ["DEPLOY_USER"]
+          port = os.environ["SSH_PORT"]
+          remote = os.environ["REMOTE_DIRECTORY"]
+          command = os.environ["REMOTE_COMMAND"]
+
+          # Quote the path and command as remote shell arguments.
+          remote_command = (
+              f"cd {shlex.quote(remote)} && "
+              f"bash -lc {shlex.quote(command)}"
+          )
+
+          subprocess.run(
+              [
+                  "ssh",
+                  "-i", os.path.expanduser(
+                      "~/.ssh/medorbits_deploy_key"
+                  ),
+                  "-p", port,
+                  "-o", "BatchMode=yes",
+                  "-o", "StrictHostKeyChecking=yes",
+                  "-o", "UserKnownHostsFile=" +
+                  os.path.expanduser("~/.ssh/known_hosts"),
+                  f"{user}@{host}",
+                  remote_command,
+              ],
+              check=True,
+          )
+          PY
+
+      - name: Create remote deployment directory
+        shell: bash
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          SSH_PORT: ${{ needs.initialize.outputs.ssh_port }}
+          REMOTE_DIRECTORY: ${{ needs.initialize.outputs.remote_directory }}
+        run: |
+          set -euo pipefail
+
+          ssh \
+            -i "$HOME/.ssh/medorbits_deploy_key" \
+            -p "${SSH_PORT}" \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            "${DEPLOY_USER}@${DEPLOY_HOST}" \
+            "mkdir -p -- '${REMOTE_DIRECTORY}'"
+
+      - name: Synchronize application files
+        id: sync
+        shell: bash
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          SSH_PORT: ${{ needs.initialize.outputs.ssh_port }}
+          REMOTE_DIRECTORY: ${{ needs.initialize.outputs.remote_directory }}
+          DELETE_REMOTE: ${{ inputs.delete_remote_files }}
+        run: |
+          set -euo pipefail
+
+          RSYNC_ARGS=(
+            -az
+            --human-readable
+            --stats
+            --exclude='.env'
+            --exclude='.env.*'
+            --exclude='*.pem'
+            --exclude='*.key'
+            --exclude='*.p12'
+            --exclude='*.pfx'
+            --exclude='*.jks'
+            --exclude='*.keystore'
+          )
+
+          if [[ "${DELETE_REMOTE}" == "true" ]]; then
+            RSYNC_ARGS+=(--delete)
+          fi
+
+          SSH_COMMAND="ssh -i $HOME/.ssh/medorbits_deploy_key -p ${SSH_PORT} -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts"
+
+          rsync \
+            "${RSYNC_ARGS[@]}" \
+            -e "${SSH_COMMAND}" \
+            deployment-package/ \
+            "${DEPLOY_USER}@${DEPLOY_HOST}:${REMOTE_DIRECTORY}/"
+
+          echo "Deployment synchronization completed."
+
+      - name: Execute post-deployment command
+        if: inputs.post_deploy_command != ''
+        shell: bash
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          SSH_PORT: ${{ needs.initialize.outputs.ssh_port }}
+          REMOTE_DIRECTORY: ${{ needs.initialize.outputs.remote_directory }}
+          REMOTE_COMMAND: ${{ inputs.post_deploy_command }}
+        run: |
+          set -euo pipefail
+
+          python <<'PY'
+          import os
+          import shlex
+          import subprocess
+
+          host = os.environ["DEPLOY_HOST"]
+          user = os.environ["DEPLOY_USER"]
+          port = os.environ["SSH_PORT"]
+          remote = os.environ["REMOTE_DIRECTORY"]
+          command = os.environ["REMOTE_COMMAND"]
+
+          remote_command = (
+              f"cd {shlex.quote(remote)} && "
+              f"bash -lc {shlex.quote(command)}"
+          )
+
+          subprocess.run(
+              [
+                  "ssh",
+                  "-i",
+                  os.path.expanduser(
+                      "~/.ssh/medorbits_deploy_key"
+                  ),
+                  "-p",
+                  port,
+                  "-o",
+                  "BatchMode=yes",
+                  "-o",
+                  "StrictHostKeyChecking=yes",
+                  "-o",
+                  "UserKnownHostsFile=" +
+                  os.path.expanduser("~/.ssh/known_hosts"),
+                  f"{user}@{host}",
+                  remote_command,
+              ],
+              check=True,
+          )
+          PY
+
+      - name: Verify remote deployment files
+        shell: bash
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          SSH_PORT: ${{ needs.initialize.outputs.ssh_port }}
+          REMOTE_DIRECTORY: ${{ needs.initialize.outputs.remote_directory }}
+        run: |
+          set -euo pipefail
+
+          ssh \
+            -i "$HOME/.ssh/medorbits_deploy_key" \
+            -p "${SSH_PORT}" \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            "${DEPLOY_USER}@${DEPLOY_HOST}" \
+            "test -d '${REMOTE_DIRECTORY}' && test -n \"\$(find '${REMOTE_DIRECTORY}' -maxdepth 1 -type f -print -quit)\""
+
+      - name: Verify deployment health endpoint
+        if: inputs.health_check_url != ''
+        shell: bash
+        env:
+          HEALTH_URL: ${{ inputs.health_check_url }}
+          ATTEMPTS: ${{ inputs.health_check_attempts }}
+          INTERVAL: ${{ inputs.health_check_interval }}
+        run: |
+          set -euo pipefail
+
+          python <<'PY'
+          import os
+          import sys
+          import time
+          from urllib.error import URLError
+          from urllib.parse import urlparse
+          from urllib.request import Request, urlopen
+
+          url = os.environ["HEALTH_URL"]
+          attempts = int(os.environ["ATTEMPTS"])
+          interval = int(os.environ["INTERVAL"])
+
+          parsed = urlparse(url)
+
+          if (
+              parsed.scheme not in {"http", "https"}
+              or not parsed.netloc
+              or parsed.username
+              or parsed.password
+          ):
+              raise SystemExit("Invalid health-check URL.")
+
+          if not 1 <= attempts <= 60:
+              raise SystemExit("Health-check attempts must be 1-60.")
+
+          if not 1 <= interval <= 300:
+              raise SystemExit("Health-check interval must be 1-300 seconds.")
+
+          for attempt in range(1, attempts + 1):
+              try:
+                  request = Request(
+                      url,
+                      headers={
+                          "User-Agent": "MedOrbits-Deployment-Healthcheck/1.0"
+                      },
+                  )
+
+                  with urlopen(request, timeout=15) as response:
+                      status = response.status
+
+                  if 200 <= status < 300:
+                      print(
+                          f"Deployment health check passed: HTTP {status}"
+                      )
+                      sys.exit(0)
+
+                  print(
+                      f"Attempt {attempt}: HTTP {status}"
+                  )
+
+              except (URLError, TimeoutError, OSError) as exc:
+                  print(f"Attempt {attempt}: {exc}")
+
+              if attempt < attempts:
+                  time.sleep(interval)
+
+          raise SystemExit("Deployment health check failed.")
+          PY
+
+      - name: Remove SSH credentials
+        if: always()
+        shell: bash
+        run: |
+          rm -f "$HOME/.ssh/medorbits_deploy_key"
+          rm -f "$HOME/.ssh/known_hosts"
+
+  # ===========================================================================
+  # 05. DEPLOYMENT REPORT
+  # ===========================================================================
+
+  deployment-report:
+    name: Deployment Completion Report
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    needs:
+      - initialize
+      - prepare
+      - deploy
+
+    if: always()
+
+    steps:
+
+      - name: Generate deployment report
+        shell: bash
+        env:
+          ENVIRONMENT: ${{ needs.initialize.outputs.environment }}
+          PACKAGE_NAME: ${{ needs.initialize.outputs.package_name }}
+          PACKAGE_VERSION: ${{ needs.initialize.outputs.package_version }}
+          SOURCE_DIRECTORY: ${{ needs.initialize.outputs.source_directory }}
+          REMOTE_DIRECTORY: ${{ needs.initialize.outputs.remote_directory }}
+          INITIALIZE_RESULT: ${{ needs.initialize.result }}
+          PREPARE_RESULT: ${{ needs.prepare.result }}
+          DEPLOY_RESULT: ${{ needs.deploy.result }}
+          COMMIT_SHA: ${{ github.sha }}
+          BRANCH: ${{ github.ref_name }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+
+          python <<'PY'
+          import json
+          import os
+
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          report = {
+              "platform": "MedOrbits",
+              "report_type": "deployment",
+              "generated_at": datetime.now(
+                  timezone.utc
+              ).isoformat(),
+              "package": {
+                  "name": os.environ["PACKAGE_NAME"],
+                  "version": os.environ["PACKAGE_VERSION"],
+              },
+              "deployment": {
+                  "environment": os.environ["ENVIRONMENT"],
+                  "source_directory": os.environ["SOURCE_DIRECTORY"],
+                  "remote_directory": os.environ["REMOTE_DIRECTORY"],
+              },
+              "repository": {
+                  "commit": os.environ["COMMIT_SHA"],
+                  "branch": os.environ["BRANCH"],
+                  "workflow_run": os.environ["RUN_ID"],
+              },
+              "jobs": {
+                  "initialize": os.environ["INITIALIZE_RESULT"],
+                  "prepare": os.environ["PREPARE_RESULT"],
+                  "deploy": os.environ["DEPLOY_RESULT"],
+              },
+              "status": (
+                  "success"
+                  if os.environ["DEPLOY_RESULT"] == "success"
+                  else "failed"
+              ),
+          }
+
+          Path("medorbits-deployment-report.json").write_text(
+              json.dumps(report, indent=2) + "\n",
+              encoding="utf-8",
+          )
+
+          print(json.dumps(report, indent=2))
+
+          with open(
+              os.environ["GITHUB_STEP_SUMMARY"],
+              "a",
+              encoding="utf-8",
+          ) as summary:
+
+              summary.write("# MedOrbits Deployment Report\n\n")
+
+              summary.write("| Property | Result |\n")
+              summary.write("|---|---|\n")
+              summary.write(
+                  f"| Environment | {report['deployment']['environment']} |\n"
+              )
+              summary.write(
+                  f"| Package | {report['package']['name']} |\n"
+              )
+              summary.write(
+                  f"| Version | {report['package']['version']} |\n"
+              )
+              summary.write(
+                  f"| Initialize | {report['jobs']['initialize']} |\n"
+              )
+              summary.write(
+                  f"| Prepare | {report['jobs']['prepare']} |\n"
+              )
+              summary.write(
+                  f"| Deploy | {report['jobs']['deploy']} |\n"
+              )
+              summary.write(
+                  f"| Final status | {report['status']} |\n"
+              )
+
+      - name: Upload deployment report
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-deployment-report
+          path: medorbits-deployment-report.json
+          if-no-files-found: error
+          retention-days: ${{ inputs.artifact_retention_days }}
+
+      - name: Evaluate deployment result
+        shell: bash
+        env:
+          DEPLOY_RESULT: ${{ needs.deploy.result }}
+          PREPARE_RESULT: ${{ needs.prepare.result }}
+        run: |
+          set -euo pipefail
+
+          if [[ "${PREPARE_RESULT}" != "success" ]]; then
+            echo "::error::Deployment preparation failed."
+            exit 1
+          fi
+
+          if [[ "${DEPLOY_RESULT}" != "success" ]]; then
+            echo "::error::MedOrbits deployment failed."
+            exit 1
+          fi
+
+          echo "MedOrbits deployment completed successfully."
