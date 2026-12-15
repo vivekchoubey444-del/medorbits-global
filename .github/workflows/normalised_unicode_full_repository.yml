@@ -1,0 +1,470 @@
+# =============================================================================
+# MEDORBITS GLOBAL | NORMALIZED UNICODE - FULL REPOSITORY AUDIT
+# File: .github/workflows/normalised_unicode_full_repository.yml
+# Policy: MO-UNICODE-001
+# Version: 1.0.0
+#
+# PURPOSE
+#   - Audit tracked repository files for Unicode normalization and encoding
+#     consistency.
+#   - Detect non-NFC text, invalid UTF-8, suspicious bidirectional controls,
+#     selected invisible formatting characters, and unsafe filename characters.
+#   - Run independent audit categories in parallel.
+#   - Preserve machine-readable reports and publish a consolidated final gate.
+#
+# IMPORTANT
+#   - This workflow is audit-only. It never rewrites or normalizes source files.
+#   - Legitimate Unicode text is supported; findings include code point and
+#     file/line context to support deliberate remediation.
+#   - Binary and generated files are excluded by default.
+# =============================================================================
+
+name: "MedOrbits | Normalised Unicode Full Repository"
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - develop
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+      - edited
+  workflow_dispatch:
+    inputs:
+      fail-on-findings:
+        description: "Fail audit jobs when policy violations are found."
+        required: true
+        type: boolean
+        default: true
+      include-generated:
+        description: "Include common generated/build directories and files."
+        required: true
+        type: boolean
+        default: false
+  schedule:
+    - cron: "30 3 * * 1"
+
+permissions: write-all
+
+concurrency:
+  group: unicode-audit-${{ github.repository }}-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  PYTHONUTF8: "1"
+  PYTHONIOENCODING: "utf-8"
+  AUDIT_REPORT_DIR: unicode-audit-reports
+
+jobs:
+  repository-inventory:
+    name: "Repository text-file inventory"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    outputs:
+      tracked-files: ${{ steps.inventory.outputs.tracked-files }}
+      scanned-files: ${{ steps.inventory.outputs.scanned-files }}
+    steps:
+      - name: Checkout full repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Inventory tracked text candidates
+        id: inventory
+        env:
+          INCLUDE_GENERATED: ${{ inputs.include-generated || 'false' }}
+        run: |
+          set -Eeuo pipefail
+          mkdir -p "$AUDIT_REPORT_DIR"
+
+          python - <<'PY'
+          import json
+          import os
+          import subprocess
+          from pathlib import Path
+
+          include_generated = os.environ.get("INCLUDE_GENERATED", "false").lower() == "true"
+          raw = subprocess.check_output(["git", "ls-files", "-z"])
+          paths = [p for p in raw.split(b"\0") if p]
+          generated_parts = {
+              "node_modules", "vendor", "dist", "build", "coverage",
+              ".next", ".nuxt", ".output", "__pycache__", ".venv",
+              "venv", "target", "out"
+          }
+          text_ext = {
+              ".txt", ".md", ".mdx", ".rst", ".html", ".htm", ".css",
+              ".scss", ".sass", ".less", ".js", ".jsx", ".mjs", ".cjs",
+              ".ts", ".tsx", ".json", ".jsonc", ".json5", ".yaml", ".yml",
+              ".xml", ".svg", ".toml", ".ini", ".cfg", ".conf", ".properties",
+              ".sh", ".bash", ".zsh", ".py", ".rb", ".go", ".rs", ".java",
+              ".kt", ".kts", ".c", ".h", ".cc", ".cpp", ".hpp", ".cs",
+              ".php", ".sql", ".graphql", ".gql", ".vue", ".svelte",
+              ".astro", ".env", ".example", ".gitignore", ".gitattributes",
+              ".editorconfig", ".prettierrc", ".eslintrc", ".lock"
+          }
+          special_names = {
+              "LICENSE", "NOTICE", "Dockerfile", "Makefile", "Procfile",
+              "CMakeLists.txt", "Gemfile", "Rakefile", "Justfile"
+          }
+
+          candidates = []
+          for raw_path in paths:
+              path = raw_path.decode("utf-8", errors="surrogateescape")
+              parts = set(Path(path).parts)
+              if not include_generated and parts.intersection(generated_parts):
+                  continue
+              p = Path(path)
+              if p.suffix.lower() in text_ext or p.name in special_names or p.name.startswith("."):
+                  candidates.append(path)
+
+          report = {
+              "repository": os.environ.get("GITHUB_REPOSITORY", ""),
+              "commit": os.environ.get("GITHUB_SHA", ""),
+              "tracked_files": len(paths),
+              "text_candidates": len(candidates),
+              "include_generated": include_generated,
+              "files": candidates,
+          }
+          Path(os.environ["AUDIT_REPORT_DIR"], "inventory.json").write_text(
+              json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+              encoding="utf-8"
+          )
+          print(f"Tracked repository files: {len(paths)}")
+          print(f"Text candidates queued for Unicode audit: {len(candidates)}")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"tracked-files={len(paths)}\n")
+              out.write(f"scanned-files={len(candidates)}\n")
+          PY
+
+      - name: Upload inventory report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unicode-repository-inventory
+          path: unicode-audit-reports/
+          if-no-files-found: warn
+          retention-days: 14
+
+  unicode-audit:
+    name: "Unicode audit | ${{ matrix.audit }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        audit:
+          - utf8-and-bom
+          - nfc-normalization
+          - bidi-and-invisible
+          - filenames-and-controls
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Run Unicode policy scan
+        id: scan
+        env:
+          AUDIT_MODE: ${{ matrix.audit }}
+          INCLUDE_GENERATED: ${{ inputs.include-generated || 'false' }}
+          FAIL_ON_FINDINGS: ${{ inputs.fail-on-findings || 'true' }}
+        run: |
+          set -Eeuo pipefail
+          mkdir -p "$AUDIT_REPORT_DIR"
+
+          python - <<'PY'
+          import json
+          import os
+          import subprocess
+          import unicodedata
+          from pathlib import Path
+
+          mode = os.environ["AUDIT_MODE"]
+          include_generated = os.environ.get("INCLUDE_GENERATED", "false").lower() == "true"
+          fail_on_findings = os.environ.get("FAIL_ON_FINDINGS", "true").lower() == "true"
+
+          generated_parts = {
+              "node_modules", "vendor", "dist", "build", "coverage",
+              ".next", ".nuxt", ".output", "__pycache__", ".venv",
+              "venv", "target", "out"
+          }
+          text_ext = {
+              ".txt", ".md", ".mdx", ".rst", ".html", ".htm", ".css",
+              ".scss", ".sass", ".less", ".js", ".jsx", ".mjs", ".cjs",
+              ".ts", ".tsx", ".json", ".jsonc", ".json5", ".yaml", ".yml",
+              ".xml", ".svg", ".toml", ".ini", ".cfg", ".conf", ".properties",
+              ".sh", ".bash", ".zsh", ".py", ".rb", ".go", ".rs", ".java",
+              ".kt", ".kts", ".c", ".h", ".cc", ".cpp", ".hpp", ".cs",
+              ".php", ".sql", ".graphql", ".gql", ".vue", ".svelte",
+              ".astro", ".env", ".example", ".gitignore", ".gitattributes",
+              ".editorconfig", ".prettierrc", ".eslintrc", ".lock"
+          }
+          special_names = {
+              "LICENSE", "NOTICE", "Dockerfile", "Makefile", "Procfile",
+              "CMakeLists.txt", "Gemfile", "Rakefile", "Justfile"
+          }
+
+          raw_paths = subprocess.check_output(["git", "ls-files", "-z"]).split(b"\0")
+          paths = []
+          path_encoding_findings = []
+
+          for raw_path in filter(None, raw_paths):
+              try:
+                  path = raw_path.decode("utf-8", errors="strict")
+              except UnicodeDecodeError as exc:
+                  path = raw_path.decode("utf-8", errors="replace")
+                  path_encoding_findings.append({
+                      "file": path,
+                      "issue": "filename is not valid UTF-8",
+                      "detail": str(exc)
+                  })
+              p = Path(path)
+              if not include_generated and set(p.parts).intersection(generated_parts):
+                  continue
+              if p.suffix.lower() in text_ext or p.name in special_names or p.name.startswith("."):
+                  paths.append((raw_path, path))
+
+          findings = []
+          scanned = 0
+          bytes_total = 0
+
+          # Explicitly suspicious bidi controls. Directional marks and isolates
+          # are reported too: their use may be legitimate in RTL text, so review
+          # context before remediation.
+          bidi_controls = {
+              0x061C, 0x200E, 0x200F,
+              0x202A, 0x202B, 0x202C, 0x202D, 0x202E,
+              0x2066, 0x2067, 0x2068, 0x2069,
+          }
+          invisible_controls = {
+              0x00AD,  # soft hyphen
+              0x034F,  # combining grapheme joiner
+              0x061C,  # Arabic letter mark
+              0x115F, 0x1160,  # Hangul fillers
+              0x17B4, 0x17B5,  # Khmer inherent vowels
+              0x180E,  # Mongolian vowel separator
+              0x200B,  # zero width space
+              0x200E, 0x200F,  # directional marks
+              0x202A, 0x202B, 0x202C, 0x202D, 0x202E,
+              0x2060,  # word joiner
+              0x2061, 0x2062, 0x2063, 0x2064,
+              0x2066, 0x2067, 0x2068, 0x2069,
+              0xFEFF,  # BOM / zero-width no-break space
+          }
+
+          for raw_path, path in paths:
+              try:
+                  data = Path(path).read_bytes()
+              except OSError as exc:
+                  findings.append({"file": path, "issue": "file read failure", "detail": str(exc)})
+                  continue
+
+              # Skip binary content by NUL byte. UTF-8 audit still sees candidate
+              # files that contain undecodable bytes but no NUL.
+              if b"\x00" in data:
+                  continue
+
+              scanned += 1
+              bytes_total += len(data)
+
+              if mode == "utf8-and-bom":
+                  if data.startswith(b"\xef\xbb\xbf"):
+                      findings.append({
+                          "file": path, "issue": "UTF-8 BOM at file start",
+                          "line": 1, "codepoint": "U+FEFF"
+                      })
+                  try:
+                      text = data.decode("utf-8", errors="strict")
+                  except UnicodeDecodeError as exc:
+                      findings.append({
+                          "file": path, "issue": "invalid UTF-8 byte sequence",
+                          "byte_start": exc.start, "byte_end": exc.end,
+                          "detail": exc.reason
+                      })
+                      continue
+                  if "\ufffd" in text:
+                      findings.append({
+                          "file": path, "issue": "replacement character U+FFFD present",
+                          "detail": "Review whether this is intentional text or evidence of lossy decoding."
+                      })
+
+              elif mode == "nfc-normalization":
+                  try:
+                      text = data.decode("utf-8", errors="strict")
+                  except UnicodeDecodeError as exc:
+                      findings.append({
+                          "file": path, "issue": "cannot test NFC because UTF-8 decoding failed",
+                          "byte_start": exc.start, "detail": exc.reason
+                      })
+                      continue
+                  for line_no, line in enumerate(text.splitlines(), 1):
+                      normalized = unicodedata.normalize("NFC", line)
+                      if line != normalized:
+                          first = next(
+                              (i for i, (a, b) in enumerate(zip(line, normalized))
+                               if a != b),
+                              min(len(line), len(normalized))
+                          )
+                          findings.append({
+                              "file": path, "line": line_no,
+                              "issue": "text is not NFC-normalized",
+                              "character_index": first,
+                              "sample": line[max(0, first - 20):first + 40],
+                          })
+
+              elif mode == "bidi-and-invisible":
+                  try:
+                      text = data.decode("utf-8", errors="strict")
+                  except UnicodeDecodeError:
+                      continue
+                  for line_no, line in enumerate(text.splitlines(), 1):
+                      for col, char in enumerate(line, 1):
+                          cp = ord(char)
+                          if cp in bidi_controls:
+                              findings.append({
+                                  "file": path, "line": line_no, "column": col,
+                                  "issue": "bidirectional formatting/control character",
+                                  "codepoint": f"U+{cp:04X}",
+                                  "name": unicodedata.name(char, "UNKNOWN"),
+                                  "severity": "review"
+                              })
+                          elif cp in invisible_controls:
+                              findings.append({
+                                  "file": path, "line": line_no, "column": col,
+                                  "issue": "selected invisible formatting character",
+                                  "codepoint": f"U+{cp:04X}",
+                                  "name": unicodedata.name(char, "UNKNOWN"),
+                                  "severity": "review"
+                              })
+
+              elif mode == "filenames-and-controls":
+                  try:
+                      text = data.decode("utf-8", errors="strict")
+                  except UnicodeDecodeError:
+                      continue
+                  # C0/C1 controls are not expected in source text. Tab and
+                  # newline are structural whitespace and are permitted.
+                  for line_no, line in enumerate(text.splitlines(), 1):
+                      for col, char in enumerate(line, 1):
+                          cp = ord(char)
+                          if (unicodedata.category(char) == "Cc"
+                              and char not in "\t\r\n"):
+                              findings.append({
+                                  "file": path, "line": line_no, "column": col,
+                                  "issue": "control character in text content",
+                                  "codepoint": f"U+{cp:04X}",
+                                  "name": unicodedata.name(char, "UNKNOWN")
+                              })
+
+          if mode == "filenames-and-controls":
+              for raw_path, path in paths:
+                  for char in path:
+                      cp = ord(char)
+                      if unicodedata.category(char) in {"Cc", "Cs"}:
+                          path_encoding_findings.append({
+                              "file": path,
+                              "issue": "control or surrogate character in filename",
+                              "codepoint": f"U+{cp:04X}"
+                          })
+                      if cp in bidi_controls or cp in invisible_controls:
+                          path_encoding_findings.append({
+                              "file": path,
+                              "issue": "invisible or bidirectional character in filename",
+                              "codepoint": f"U+{cp:04X}",
+                              "name": unicodedata.name(char, "UNKNOWN")
+                          })
+              findings.extend(path_encoding_findings)
+
+          report = {
+              "mode": mode,
+              "scanned_files": scanned,
+              "scanned_bytes": bytes_total,
+              "finding_count": len(findings),
+              "findings": findings,
+              "unicode_database_version": unicodedata.unidata_version,
+          }
+          report_path = Path(os.environ["AUDIT_REPORT_DIR"], f"{mode}.json")
+          report_path.write_text(
+              json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+              encoding="utf-8"
+          )
+
+          print(f"Audit mode: {mode}")
+          print(f"Files scanned: {scanned}")
+          print(f"Findings: {len(findings)}")
+          for item in findings[:100]:
+              print(json.dumps(item, ensure_ascii=True))
+          if len(findings) > 100:
+              print(f"... {len(findings) - 100} additional findings are in the JSON report.")
+
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write(f"### {mode}\n\n")
+              summary.write(f"- Files scanned: **{scanned}**\n")
+              summary.write(f"- Findings: **{len(findings)}**\n\n")
+
+          if findings and fail_on_findings:
+              raise SystemExit(1)
+          PY
+
+      - name: Upload audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unicode-audit-${{ matrix.audit }}
+          path: unicode-audit-reports/
+          if-no-files-found: warn
+          retention-days: 14
+
+  final-gate:
+    name: "Full repository Unicode audit gate"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs:
+      - repository-inventory
+      - unicode-audit
+    if: always()
+    steps:
+      - name: Consolidate audit results
+        env:
+          INVENTORY_RESULT: ${{ needs.repository-inventory.result }}
+          UNICODE_RESULT: ${{ needs.unicode-audit.result }}
+          FAIL_ON_FINDINGS: ${{ inputs.fail-on-findings || 'true' }}
+        run: |
+          set -Eeuo pipefail
+          {
+            echo "## MedOrbits full repository Unicode audit"
+            echo
+            echo "| Audit stage | Result |"
+            echo "|---|---|"
+            echo "| Repository inventory | $INVENTORY_RESULT |"
+            echo "| Unicode matrix | $UNICODE_RESULT |"
+            echo
+            echo "This workflow is audit-only and does not modify repository files."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$INVENTORY_RESULT" != "success" ]]; then
+            echo "::error::Repository inventory did not complete successfully."
+            exit 1
+          fi
+
+          if [[ "$UNICODE_RESULT" != "success" ]]; then
+            echo "::error::One or more Unicode audit categories failed or found policy violations."
+            exit 1
+          fi
+
+          echo "All Unicode audit categories completed successfully."

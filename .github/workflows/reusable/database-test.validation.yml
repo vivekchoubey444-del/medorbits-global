@@ -1,0 +1,604 @@
+# =============================================================================
+# MEDORBITS GLOBAL | REUSABLE DATABASE TEST AND VALIDATION
+# File: .github/workflows/reusable/database-test.validation.yml
+# Policy: MO-DATABASE-TEST-001
+# Version: 1.0.0
+#
+# PURPOSE
+#   - Test database-backed applications against isolated CI database services.
+#   - Support PostgreSQL and MySQL as independent test targets.
+#   - Run schema/migration validation, database integration tests, and optional
+#     project-specific validation commands.
+#   - Continue independent database jobs if another database target fails.
+#   - Upload test logs/reports where available and enforce a consolidated gate.
+#
+# DATABASE SAFETY
+#   - All database services are ephemeral GitHub Actions service containers.
+#   - Do not pass production database URLs or production credentials to this
+#     workflow. It is designed for disposable CI databases only.
+#   - Migration commands execute against the ephemeral service database.
+#   - No database is exposed publicly; services are bound to the runner.
+# =============================================================================
+
+name: "Reusable | Database Test and Validation"
+
+on:
+  workflow_call:
+    inputs:
+      project-name:
+        description: "Project label used in summaries."
+        required: false
+        type: string
+        default: "MedOrbits Global"
+
+      working-directory:
+        description: "Application directory relative to repository root."
+        required: false
+        type: string
+        default: "apps"
+
+      node-version:
+        description: "Node.js version."
+        required: false
+        type: string
+        default: "22"
+
+      package-manager:
+        description: "Package manager: npm, pnpm, or yarn."
+        required: false
+        type: string
+        default: "npm"
+
+      install-command:
+        description: "Dependency installation command. Empty skips installation."
+        required: false
+        type: string
+        default: "npm ci"
+
+      validation-command:
+        description: "Optional database-independent validation command."
+        required: false
+        type: string
+        default: ""
+
+      migration-command:
+        description: "Command to apply migrations to the disposable CI database."
+        required: false
+        type: string
+        default: ""
+
+      database-test-command:
+        description: "Database integration test command."
+        required: false
+        type: string
+        default: "npm test --if-present"
+
+      postgres-enabled:
+        description: "Run PostgreSQL integration tests."
+        required: false
+        type: boolean
+        default: true
+
+      mysql-enabled:
+        description: "Run MySQL integration tests."
+        required: false
+        type: boolean
+        default: false
+
+      postgres-version:
+        description: "PostgreSQL service image tag."
+        required: false
+        type: string
+        default: "16"
+
+      mysql-version:
+        description: "MySQL service image tag."
+        required: false
+        type: string
+        default: "8.4"
+
+      fail-on-validation-error:
+        description: "Fail the final gate when an enabled validation or database test fails."
+        required: false
+        type: boolean
+        default: true
+
+      artifact-retention-days:
+        description: "Database test report retention in days."
+        required: false
+        type: number
+        default: 14
+
+    outputs:
+      database-validation-result:
+        description: "Final database validation result."
+        value: ${{ jobs.final-gate.outputs.database-validation-result }}
+
+  workflow_dispatch:
+    inputs:
+      project-name:
+        description: "Project label."
+        required: true
+        type: string
+        default: "MedOrbits Global"
+      working-directory:
+        description: "Application directory."
+        required: true
+        type: string
+        default: "apps"
+      postgres-enabled:
+        description: "Run PostgreSQL tests."
+        required: true
+        type: boolean
+        default: true
+      mysql-enabled:
+        description: "Run MySQL tests."
+        required: true
+        type: boolean
+        default: false
+      migration-command:
+        description: "Optional migration command."
+        required: false
+        type: string
+        default: ""
+      database-test-command:
+        description: "Database test command."
+        required: true
+        type: string
+        default: "npm test --if-present"
+
+permissions: write-all
+
+concurrency:
+  group: reusable-database-validation-${{ github.repository }}-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CI: "true"
+  NODE_ENV: "test"
+  DATABASE_TEST_REPORT_DIR: database-test-reports
+
+jobs:
+  configuration:
+    name: "Validate database test configuration"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      project-name: ${{ steps.resolve.outputs.project-name }}
+      working-directory: ${{ steps.resolve.outputs.working-directory }}
+      node-version: ${{ steps.resolve.outputs.node-version }}
+      package-manager: ${{ steps.resolve.outputs.package-manager }}
+      install-command: ${{ steps.resolve.outputs.install-command }}
+      validation-command: ${{ steps.resolve.outputs.validation-command }}
+      migration-command: ${{ steps.resolve.outputs.migration-command }}
+      database-test-command: ${{ steps.resolve.outputs.database-test-command }}
+      postgres-enabled: ${{ steps.resolve.outputs.postgres-enabled }}
+      mysql-enabled: ${{ steps.resolve.outputs.mysql-enabled }}
+      postgres-version: ${{ steps.resolve.outputs.postgres-version }}
+      mysql-version: ${{ steps.resolve.outputs.mysql-version }}
+      fail-on-validation-error: ${{ steps.resolve.outputs.fail-on-validation-error }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Resolve and validate inputs
+        id: resolve
+        env:
+          PROJECT_NAME: ${{ inputs.project-name || github.event.inputs.project-name || 'MedOrbits Global' }}
+          WORKING_DIRECTORY: ${{ inputs.working-directory || github.event.inputs.working-directory || 'apps' }}
+          NODE_VERSION: ${{ inputs.node-version || '22' }}
+          PACKAGE_MANAGER: ${{ inputs.package-manager || 'npm' }}
+          INSTALL_COMMAND: ${{ inputs.install-command || 'npm ci' }}
+          VALIDATION_COMMAND: ${{ inputs.validation-command || '' }}
+          MIGRATION_COMMAND: ${{ inputs.migration-command || github.event.inputs.migration-command || '' }}
+          DATABASE_TEST_COMMAND: ${{ inputs.database-test-command || github.event.inputs.database-test-command || 'npm test --if-present' }}
+          POSTGRES_ENABLED: ${{ inputs.postgres-enabled }}
+          MYSQL_ENABLED: ${{ inputs.mysql-enabled }}
+          POSTGRES_VERSION: ${{ inputs.postgres-version || '16' }}
+          MYSQL_VERSION: ${{ inputs.mysql-version || '8.4' }}
+          FAIL_ON_ERROR: ${{ inputs.fail-on-validation-error }}
+        run: |
+          set -Eeuo pipefail
+
+          dir="$WORKING_DIRECTORY"
+          [[ -n "$dir" ]] || dir="."
+          if [[ "$dir" == /* || "$dir" == *".."* || ! -d "$dir" ]]; then
+            echo "::error::working-directory must be an existing repository-relative directory without '..'."
+            exit 1
+          fi
+
+          case "$PACKAGE_MANAGER" in
+            npm|pnpm|yarn) ;;
+            *)
+              echo "::error::package-manager must be npm, pnpm, or yarn."
+              exit 1
+              ;;
+          esac
+
+          if [[ "$POSTGRES_ENABLED" != "true" && "$MYSQL_ENABLED" != "true" ]]; then
+            echo "::error::Enable at least one database engine."
+            exit 1
+          fi
+
+          {
+            echo "project-name=$PROJECT_NAME"
+            echo "working-directory=$dir"
+            echo "node-version=$NODE_VERSION"
+            echo "package-manager=$PACKAGE_MANAGER"
+            echo "install-command<<INSTALL_EOF"
+            printf '%s\n' "$INSTALL_COMMAND"
+            echo "INSTALL_EOF"
+            echo "validation-command<<VALIDATION_EOF"
+            printf '%s\n' "$VALIDATION_COMMAND"
+            echo "VALIDATION_EOF"
+            echo "migration-command<<MIGRATION_EOF"
+            printf '%s\n' "$MIGRATION_COMMAND"
+            echo "MIGRATION_EOF"
+            echo "database-test-command<<DATABASE_TEST_EOF"
+            printf '%s\n' "$DATABASE_TEST_COMMAND"
+            echo "DATABASE_TEST_EOF"
+            echo "postgres-enabled=$POSTGRES_ENABLED"
+            echo "mysql-enabled=$MYSQL_ENABLED"
+            echo "postgres-version=$POSTGRES_VERSION"
+            echo "mysql-version=$MYSQL_VERSION"
+            echo "fail-on-validation-error=$FAIL_ON_ERROR"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Project: $PROJECT_NAME"
+          echo "Directory: $dir"
+          echo "PostgreSQL enabled: $POSTGRES_ENABLED"
+          echo "MySQL enabled: $MYSQL_ENABLED"
+
+  project-validation:
+    name: "Database-independent project validation"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: configuration
+    if: always() && needs.configuration.result == 'success' && needs.configuration.outputs.validation-command != ''
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ needs.configuration.outputs.node-version }}
+
+      - name: Install dependencies
+        working-directory: ${{ needs.configuration.outputs.working-directory }}
+        env:
+          INSTALL_COMMAND: ${{ needs.configuration.outputs.install-command }}
+        run: |
+          set -Eeuo pipefail
+          if [[ -n "$INSTALL_COMMAND" ]]; then
+            bash -euo pipefail -c "$INSTALL_COMMAND"
+          fi
+
+      - name: Run project validation
+        working-directory: ${{ needs.configuration.outputs.working-directory }}
+        env:
+          VALIDATION_COMMAND: ${{ needs.configuration.outputs.validation-command }}
+        run: bash -euo pipefail -c "$VALIDATION_COMMAND"
+
+  postgres-tests:
+    name: "PostgreSQL ${{ inputs.postgres-version || '16' }} integration tests"
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    needs: configuration
+    if: always() && needs.configuration.result == 'success' && needs.configuration.outputs.postgres-enabled == 'true'
+    services:
+      postgres:
+        image: postgres:${{ inputs.postgres-version || '16' }}
+        env:
+          POSTGRES_DB: medorbits_ci
+          POSTGRES_USER: medorbits_ci
+          POSTGRES_PASSWORD: ci_only_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U medorbits_ci -d medorbits_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ needs.configuration.outputs.node-version }}
+
+      - name: Wait for PostgreSQL readiness
+        env:
+          PGPASSWORD: ci_only_password
+        run: |
+          set -Eeuo pipefail
+          for attempt in $(seq 1 30); do
+            if pg_isready -h 127.0.0.1 -p 5432 -U medorbits_ci -d medorbits_ci; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::PostgreSQL did not become ready."
+          exit 1
+
+      - name: Install dependencies
+        working-directory: ${{ needs.configuration.outputs.working-directory }}
+        env:
+          INSTALL_COMMAND: ${{ needs.configuration.outputs.install-command }}
+        run: |
+          set -Eeuo pipefail
+          if [[ -n "$INSTALL_COMMAND" ]]; then
+            bash -euo pipefail -c "$INSTALL_COMMAND"
+          fi
+
+      - name: Run PostgreSQL migrations
+        working-directory: ${{ needs.configuration.outputs.working-directory }}
+        if: needs.configuration.outputs.migration-command != ''
+        env:
+          DATABASE_URL: postgresql://medorbits_ci:ci_only_password@127.0.0.1:5432/medorbits_ci
+          DB_HOST: 127.0.0.1
+          DB_PORT: "5432"
+          DB_NAME: medorbits_ci
+          DB_USER: medorbits_ci
+          DB_PASSWORD: ci_only_password
+          DB_DIALECT: postgres
+          MIGRATION_COMMAND: ${{ needs.configuration.outputs.migration-command }}
+        run: bash -euo pipefail -c "$MIGRATION_COMMAND"
+
+      - name: Run PostgreSQL integration tests
+        working-directory: ${{ needs.configuration.outputs.working-directory }}
+        env:
+          DATABASE_URL: postgresql://medorbits_ci:ci_only_password@127.0.0.1:5432/medorbits_ci
+          DB_HOST: 127.0.0.1
+          DB_PORT: "5432"
+          DB_NAME: medorbits_ci
+          DB_USER: medorbits_ci
+          DB_PASSWORD: ci_only_password
+          DB_DIALECT: postgres
+          DATABASE_TEST_COMMAND: ${{ needs.configuration.outputs.database-test-command }}
+        run: bash -euo pipefail -c "$DATABASE_TEST_COMMAND"
+
+      - name: Capture PostgreSQL diagnostics
+        if: always()
+        env:
+          PGPASSWORD: ci_only_password
+        run: |
+          mkdir -p "$DATABASE_TEST_REPORT_DIR"
+          if command -v psql >/dev/null 2>&1; then
+            psql "postgresql://medorbits_ci:ci_only_password@127.0.0.1:5432/medorbits_ci" \
+              -c "SELECT version();" \
+              > "$DATABASE_TEST_REPORT_DIR/postgres-diagnostics.txt" 2>&1 || true
+          fi
+
+      - name: Upload PostgreSQL report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: database-test-postgres
+          path: database-test-reports/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.artifact-retention-days || 14 }}
+
+  mysql-tests:
+    name: "MySQL ${{ inputs.mysql-version || '8.4' }} integration tests"
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    needs: configuration
+    if: always() && needs.configuration.result == 'success' && needs.configuration.outputs.mysql-enabled == 'true'
+    services:
+      mysql:
+        image: mysql:${{ inputs.mysql-version || '8.4' }}
+        env:
+          MYSQL_DATABASE: medorbits_ci
+          MYSQL_USER: medorbits_ci
+          MYSQL_PASSWORD: ci_only_password
+          MYSQL_ROOT_PASSWORD: ci_only_root_password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -pci_only_root_password"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ needs.configuration.outputs.node-version }}
+
+      - name: Wait for MySQL readiness
+        run: |
+          set -Eeuo pipefail
+          for attempt in $(seq 1 45); do
+            if mysqladmin ping -h 127.0.0.1 -P 3306 -u medorbits_ci -pci_only_password --silent; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::MySQL did not become ready."
+          exit 1
+
+      - name: Install dependencies
+        working-directory: ${{ needs.configuration.outputs.working-directory }}
+        env:
+          INSTALL_COMMAND: ${{ needs.configuration.outputs.install-command }}
+        run: |
+          set -Eeuo pipefail
+          if [[ -n "$INSTALL_COMMAND" ]]; then
+            bash -euo pipefail -c "$INSTALL_COMMAND"
+          fi
+
+      - name: Run MySQL migrations
+        working-directory: ${{ needs.configuration.outputs.working-directory }}
+        if: needs.configuration.outputs.migration-command != ''
+        env:
+          DATABASE_URL: mysql://medorbits_ci:ci_only_password@127.0.0.1:3306/medorbits_ci
+          DB_HOST: 127.0.0.1
+          DB_PORT: "3306"
+          DB_NAME: medorbits_ci
+          DB_USER: medorbits_ci
+          DB_PASSWORD: ci_only_password
+          DB_DIALECT: mysql
+          MIGRATION_COMMAND: ${{ needs.configuration.outputs.migration-command }}
+        run: bash -euo pipefail -c "$MIGRATION_COMMAND"
+
+      - name: Run MySQL integration tests
+        working-directory: ${{ needs.configuration.outputs.working-directory }}
+        env:
+          DATABASE_URL: mysql://medorbits_ci:ci_only_password@127.0.0.1:3306/medorbits_ci
+          DB_HOST: 127.0.0.1
+          DB_PORT: "3306"
+          DB_NAME: medorbits_ci
+          DB_USER: medorbits_ci
+          DB_PASSWORD: ci_only_password
+          DB_DIALECT: mysql
+          DATABASE_TEST_COMMAND: ${{ needs.configuration.outputs.database-test-command }}
+        run: bash -euo pipefail -c "$DATABASE_TEST_COMMAND"
+
+      - name: Capture MySQL diagnostics
+        if: always()
+        run: |
+          mkdir -p "$DATABASE_TEST_REPORT_DIR"
+          if command -v mysql >/dev/null 2>&1; then
+            mysql -h 127.0.0.1 -P 3306 -u medorbits_ci -pci_only_password medorbits_ci \
+              -e "SELECT VERSION();" \
+              > "$DATABASE_TEST_REPORT_DIR/mysql-diagnostics.txt" 2>&1 || true
+          fi
+
+      - name: Upload MySQL report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: database-test-mysql
+          path: database-test-reports/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.artifact-retention-days || 14 }}
+
+  final-gate:
+    name: "Database validation final gate"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs:
+      - configuration
+      - project-validation
+      - postgres-tests
+      - mysql-tests
+    if: always()
+    outputs:
+      database-validation-result: ${{ steps.gate.outputs.database-validation-result }}
+    steps:
+      - name: Evaluate database test results
+        id: gate
+        env:
+          CONFIGURATION_RESULT: ${{ needs.configuration.result }}
+          PROJECT_VALIDATION_RESULT: ${{ needs.project-validation.result }}
+          POSTGRES_RESULT: ${{ needs.postgres-tests.result }}
+          MYSQL_RESULT: ${{ needs.mysql-tests.result }}
+          POSTGRES_ENABLED: ${{ needs.configuration.outputs.postgres-enabled }}
+          MYSQL_ENABLED: ${{ needs.configuration.outputs.mysql-enabled }}
+          FAIL_ON_ERROR: ${{ needs.configuration.outputs.fail-on-validation-error }}
+        run: |
+          set -Eeuo pipefail
+
+          {
+            echo "## MedOrbits database validation report"
+            echo
+            echo "| Stage | Result |"
+            echo "|---|---|"
+            echo "| Configuration | $CONFIGURATION_RESULT |"
+            echo "| Project validation | $PROJECT_VALIDATION_RESULT |"
+            echo "| PostgreSQL | $POSTGRES_RESULT (enabled: $POSTGRES_ENABLED) |"
+            echo "| MySQL | $MYSQL_RESULT (enabled: $MYSQL_ENABLED) |"
+            echo
+            echo "Database services are temporary CI containers."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          failed=0
+          [[ "$CONFIGURATION_RESULT" == "success" ]] || failed=1
+
+          if [[ "$PROJECT_VALIDATION_RESULT" == "failure" || "$PROJECT_VALIDATION_RESULT" == "cancelled" ]]; then
+            failed=1
+          fi
+
+          if [[ "$POSTGRES_ENABLED" == "true" && "$POSTGRES_RESULT" != "success" ]]; then
+            failed=1
+          fi
+
+          if [[ "$MYSQL_ENABLED" == "true" && "$MYSQL_RESULT" != "success" ]]; then
+            failed=1
+          fi
+
+          if (( failed == 1 )); then
+            echo "database-validation-result=failure" >> "$GITHUB_OUTPUT"
+            if [[ "$FAIL_ON_ERROR" == "true" ]]; then
+              echo "::error::One or more required database validation stages failed."
+              exit 1
+            fi
+            echo "::warning::Validation failures were recorded; fail-on-validation-error is false."
+            exit 0
+          fi
+
+          echo "database-validation-result=success" >> "$GITHUB_OUTPUT"
+          echo "All enabled database validation stages passed."
+
+  report-bundle:
+    name: "Collect database test reports"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs:
+      - postgres-tests
+      - mysql-tests
+    if: always()
+    steps:
+      - name: Download available database reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: database-test-*
+          path: collected-database-reports
+          merge-multiple: true
+        continue-on-error: true
+
+      - name: Create report index
+        run: |
+          set -Eeuo pipefail
+          mkdir -p collected-database-reports
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("collected-database-reports")
+          files = sorted(
+              str(path.relative_to(root))
+              for path in root.rglob("*")
+              if path.is_file()
+          )
+          (root / "REPORT-INDEX.json").write_text(
+              json.dumps({"files": files}, indent=2) + "\n",
+              encoding="utf-8"
+          )
+          print(f"Collected report files: {len(files)}")
+          PY
+
+      - name: Upload combined database reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: database-test-combined-reports
+          path: collected-database-reports/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.artifact-retention-days || 14 }}

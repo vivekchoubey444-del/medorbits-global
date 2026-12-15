@@ -1,0 +1,763 @@
+# =============================================================================
+# MEDORBITS GLOBAL | REUSABLE FULL REPOSITORY VALIDATION
+# File: .github/workflows/reusable/repository-validation.yml
+# Policy: MO-REPOSITORY-VALIDATION-001
+# Version: 1.0.0
+#
+# PURPOSE
+#   - Run repository-wide validation through one reusable workflow.
+#   - Execute independent validation categories in parallel.
+#   - Continue remaining checks when an individual category fails.
+#   - Upload machine-readable reports and publish a consolidated summary.
+#   - Fail the final gate when required validation stages fail.
+#
+# SECURITY / EXECUTION NOTES
+#   - Workflow-level write-all is retained as requested.
+#   - This does not bypass GitHub branch protection, environment approvals,
+#     organization policies, runner restrictions, or token limitations.
+#   - This workflow validates files; it does not auto-fix, commit, merge,
+#     release, or deploy repository changes.
+#   - Optional custom commands are executable shell and must only be supplied
+#     by trusted maintainers in trusted caller workflows.
+# =============================================================================
+
+name: "Reusable | Full Repository Validation"
+
+on:
+  workflow_call:
+    inputs:
+      project-name:
+        description: "Repository/project label used in reports."
+        required: false
+        type: string
+        default: "MedOrbits Global"
+
+      node-version:
+        description: "Node.js version for optional package validation."
+        required: false
+        type: string
+        default: "22"
+
+      python-version:
+        description: "Python version for repository validation."
+        required: false
+        type: string
+        default: "3.12"
+
+      working-directory:
+        description: "Optional project directory for custom commands; repository root is always scanned."
+        required: false
+        type: string
+        default: "."
+
+      install-command:
+        description: "Optional dependency installation command. Empty skips installation."
+        required: false
+        type: string
+        default: ""
+
+      validation-command:
+        description: "Optional project-specific validation command. Empty skips it."
+        required: false
+        type: string
+        default: ""
+
+      test-command:
+        description: "Optional project-specific test command. Empty skips it."
+        required: false
+        type: string
+        default: ""
+
+      run-markdown-lint:
+        description: "Run Markdown lint checks."
+        required: false
+        type: boolean
+        default: true
+
+      run-shellcheck:
+        description: "Run ShellCheck on tracked shell scripts."
+        required: false
+        type: boolean
+        default: true
+
+      run-workflow-lint:
+        description: "Run actionlint on GitHub Actions workflows."
+        required: false
+        type: boolean
+        default: true
+
+      run-secret-scan:
+        description: "Run Gitleaks secret detection."
+        required: false
+        type: boolean
+        default: true
+
+      run-dependency-audit:
+        description: "Run npm audit for root and apps lockfiles when present."
+        required: false
+        type: boolean
+        default: true
+
+      fail-on-findings:
+        description: "Fail validation categories when policy findings are detected."
+        required: false
+        type: boolean
+        default: true
+
+      include-generated:
+        description: "Include common generated/vendor directories in text-file scans."
+        required: false
+        type: boolean
+        default: false
+
+      artifact-retention-days:
+        description: "Validation report retention in days."
+        required: false
+        type: number
+        default: 14
+
+    outputs:
+      validation-result:
+        description: "Final reusable validation result."
+        value: ${{ jobs.final-gate.outputs.validation-result }}
+      report-artifact:
+        description: "Name of the uploaded validation report artifact."
+        value: ${{ jobs.final-gate.outputs.report-artifact }}
+
+  workflow_dispatch:
+    inputs:
+      project-name:
+        description: "Repository/project label."
+        required: true
+        type: string
+        default: "MedOrbits Global"
+      fail-on-findings:
+        description: "Fail validation categories when policy findings are detected."
+        required: true
+        type: boolean
+        default: true
+      include-generated:
+        description: "Include generated/vendor directories."
+        required: true
+        type: boolean
+        default: false
+
+permissions: write-all
+
+concurrency:
+  group: reusable-repository-validation-${{ github.repository }}-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  PYTHONUTF8: "1"
+  PYTHONIOENCODING: "utf-8"
+  VALIDATION_REPORT_DIR: repository-validation-reports
+
+jobs:
+  configuration:
+    name: "Validate workflow configuration"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      project-name: ${{ steps.resolve.outputs.project-name }}
+      working-directory: ${{ steps.resolve.outputs.working-directory }}
+      node-version: ${{ steps.resolve.outputs.node-version }}
+      python-version: ${{ steps.resolve.outputs.python-version }}
+      install-command: ${{ steps.resolve.outputs.install-command }}
+      validation-command: ${{ steps.resolve.outputs.validation-command }}
+      test-command: ${{ steps.resolve.outputs.test-command }}
+      run-markdown-lint: ${{ steps.resolve.outputs.run-markdown-lint }}
+      run-shellcheck: ${{ steps.resolve.outputs.run-shellcheck }}
+      run-workflow-lint: ${{ steps.resolve.outputs.run-workflow-lint }}
+      run-secret-scan: ${{ steps.resolve.outputs.run-secret-scan }}
+      run-dependency-audit: ${{ steps.resolve.outputs.run-dependency-audit }}
+      fail-on-findings: ${{ steps.resolve.outputs.fail-on-findings }}
+      include-generated: ${{ steps.resolve.outputs.include-generated }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Resolve and validate inputs
+        id: resolve
+        env:
+          PROJECT_NAME: ${{ inputs.project-name || github.event.inputs.project-name || 'MedOrbits Global' }}
+          WORKING_DIRECTORY: ${{ inputs.working-directory || '.' }}
+          NODE_VERSION: ${{ inputs.node-version || '22' }}
+          PYTHON_VERSION: ${{ inputs.python-version || '3.12' }}
+          INSTALL_COMMAND: ${{ inputs.install-command || '' }}
+          VALIDATION_COMMAND: ${{ inputs.validation-command || '' }}
+          TEST_COMMAND: ${{ inputs.test-command || '' }}
+          RUN_MARKDOWN_LINT: ${{ inputs.run-markdown-lint }}
+          RUN_SHELLCHECK: ${{ inputs.run-shellcheck }}
+          RUN_WORKFLOW_LINT: ${{ inputs.run-workflow-lint }}
+          RUN_SECRET_SCAN: ${{ inputs.run-secret-scan }}
+          RUN_DEPENDENCY_AUDIT: ${{ inputs.run-dependency-audit }}
+          FAIL_ON_FINDINGS: ${{ inputs.fail-on-findings }}
+          INCLUDE_GENERATED: ${{ inputs.include-generated || github.event.inputs.include-generated || 'false' }}
+        run: |
+          set -Eeuo pipefail
+
+          dir="$WORKING_DIRECTORY"
+          [[ -n "$dir" ]] || dir="."
+          if [[ "$dir" == /* || "$dir" == *".."* || ! -d "$dir" ]]; then
+            echo "::error::working-directory must be an existing repository-relative directory without '..'."
+            exit 1
+          fi
+
+          {
+            echo "project-name=$PROJECT_NAME"
+            echo "working-directory=$dir"
+            echo "node-version=$NODE_VERSION"
+            echo "python-version=$PYTHON_VERSION"
+            echo "install-command<<INSTALL_EOF"
+            printf '%s\n' "$INSTALL_COMMAND"
+            echo "INSTALL_EOF"
+            echo "validation-command<<VALIDATION_EOF"
+            printf '%s\n' "$VALIDATION_COMMAND"
+            echo "VALIDATION_EOF"
+            echo "test-command<<TEST_EOF"
+            printf '%s\n' "$TEST_COMMAND"
+            echo "TEST_EOF"
+            echo "run-markdown-lint=${RUN_MARKDOWN_LINT:-true}"
+            echo "run-shellcheck=${RUN_SHELLCHECK:-true}"
+            echo "run-workflow-lint=${RUN_WORKFLOW_LINT:-true}"
+            echo "run-secret-scan=${RUN_SECRET_SCAN:-true}"
+            echo "run-dependency-audit=${RUN_DEPENDENCY_AUDIT:-true}"
+            echo "fail-on-findings=$FAIL_ON_FINDINGS"
+            echo "include-generated=$INCLUDE_GENERATED"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Project: $PROJECT_NAME"
+          echo "Custom command directory: $dir"
+          echo "Repository-wide scanning remains enabled."
+
+  repository-inventory:
+    name: "Repository inventory"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: configuration
+    if: always() && needs.configuration.result == 'success'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Generate repository inventory
+        env:
+          INCLUDE_GENERATED: ${{ needs.configuration.outputs.include-generated }}
+          PROJECT_NAME: ${{ needs.configuration.outputs.project-name }}
+        run: |
+          set -Eeuo pipefail
+          mkdir -p "$VALIDATION_REPORT_DIR"
+
+          python - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+
+          include_generated = os.environ.get("INCLUDE_GENERATED", "false").lower() == "true"
+          excluded = {
+              "node_modules", "vendor", "dist", "build", "coverage",
+              ".next", ".nuxt", ".output", "__pycache__", ".venv",
+              "venv", "target", "out"
+          }
+          raw = subprocess.check_output(["git", "ls-files", "-z"]).split(b"\0")
+          files = []
+          invalid_names = []
+          for item in filter(None, raw):
+              try:
+                  name = item.decode("utf-8", "strict")
+              except UnicodeDecodeError:
+                  name = item.decode("utf-8", "replace")
+                  invalid_names.append(name)
+              parts = set(Path(name).parts)
+              if not include_generated and parts.intersection(excluded):
+                  continue
+              files.append(name)
+
+          report = {
+              "project": os.environ.get("PROJECT_NAME", ""),
+              "repository": os.environ.get("GITHUB_REPOSITORY", ""),
+              "commit": os.environ.get("GITHUB_SHA", ""),
+              "tracked_file_count": len(raw) - 1,
+              "included_file_count": len(files),
+              "invalid_utf8_filename_count": len(invalid_names),
+              "invalid_utf8_filenames": invalid_names,
+              "files": files,
+          }
+          Path(os.environ["VALIDATION_REPORT_DIR"], "inventory.json").write_text(
+              json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+          )
+          print(f"Tracked files: {len(raw) - 1}")
+          print(f"Included files: {len(files)}")
+          print(f"Invalid UTF-8 filenames: {len(invalid_names)}")
+          PY
+
+      - name: Upload inventory
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: repository-validation-inventory
+          path: repository-validation-reports/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.artifact-retention-days || 14 }}
+
+  json-validation:
+    name: "JSON syntax and duplicate-key validation"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: configuration
+    if: always() && needs.configuration.result == 'success'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Validate tracked JSON files
+        env:
+          INCLUDE_GENERATED: ${{ needs.configuration.outputs.include-generated }}
+          FAIL_ON_FINDINGS: ${{ needs.configuration.outputs.fail-on-findings }}
+        run: |
+          set -Eeuo pipefail
+          mkdir -p "$VALIDATION_REPORT_DIR"
+
+          python - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+
+          excluded = {
+              "node_modules", "vendor", "dist", "build", "coverage",
+              ".next", ".nuxt", ".output", "__pycache__", ".venv",
+              "venv", "target", "out"
+          }
+          include_generated = os.environ.get("INCLUDE_GENERATED", "false").lower() == "true"
+          fail_on_findings = os.environ.get("FAIL_ON_FINDINGS", "true").lower() == "true"
+          raw = subprocess.check_output(["git", "ls-files", "-z"]).split(b"\0")
+          findings, scanned = [], 0
+
+          def reject_duplicates(pairs):
+              result = {}
+              for key, value in pairs:
+                  if key in result:
+                      raise ValueError(f"duplicate object key: {key!r}")
+                  result[key] = value
+              return result
+
+          for raw_path in filter(None, raw):
+              path = raw_path.decode("utf-8", "replace")
+              p = Path(path)
+              if p.suffix.lower() not in {".json", ".jsonc", ".json5"}:
+                  continue
+              if not include_generated and set(p.parts).intersection(excluded):
+                  continue
+              if p.suffix.lower() != ".json":
+                  # JSONC/JSON5 are inventoried but not passed to strict JSON parser.
+                  continue
+              scanned += 1
+              try:
+                  text = p.read_text(encoding="utf-8")
+                  json.loads(text, object_pairs_hook=reject_duplicates)
+              except Exception as exc:
+                  findings.append({"file": path, "error": str(exc)})
+
+          report = {"scanned": scanned, "finding_count": len(findings), "findings": findings}
+          Path(os.environ["VALIDATION_REPORT_DIR"], "json-validation.json").write_text(
+              json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+          )
+          print(f"JSON files scanned: {scanned}; findings: {len(findings)}")
+          for item in findings[:100]:
+              print(f"{item['file']}: {item['error']}")
+          if findings and fail_on_findings:
+              raise SystemExit(1)
+          PY
+
+      - name: Upload JSON report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: repository-validation-json
+          path: repository-validation-reports/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.artifact-retention-days || 14 }}
+
+  yaml-validation:
+    name: "YAML syntax validation"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: configuration
+    if: always() && needs.configuration.result == 'success'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ needs.configuration.outputs.python-version }}
+
+      - name: Install YAML parser
+        run: python -m pip install --disable-pip-version-check PyYAML
+
+      - name: Validate tracked YAML files
+        env:
+          INCLUDE_GENERATED: ${{ needs.configuration.outputs.include-generated }}
+          FAIL_ON_FINDINGS: ${{ needs.configuration.outputs.fail-on-findings }}
+        run: |
+          set -Eeuo pipefail
+          mkdir -p "$VALIDATION_REPORT_DIR"
+
+          python - <<'PY'
+          import json, os, subprocess, yaml
+          from pathlib import Path
+
+          excluded = {
+              "node_modules", "vendor", "dist", "build", "coverage",
+              ".next", ".nuxt", ".output", "__pycache__", ".venv",
+              "venv", "target", "out"
+          }
+          include_generated = os.environ.get("INCLUDE_GENERATED", "false").lower() == "true"
+          fail_on_findings = os.environ.get("FAIL_ON_FINDINGS", "true").lower() == "true"
+          raw = subprocess.check_output(["git", "ls-files", "-z"]).split(b"\0")
+          findings, scanned = [], 0
+
+          for raw_path in filter(None, raw):
+              path = raw_path.decode("utf-8", "replace")
+              p = Path(path)
+              if p.suffix.lower() not in {".yaml", ".yml"}:
+                  continue
+              if not include_generated and set(p.parts).intersection(excluded):
+                  continue
+              scanned += 1
+              try:
+                  text = p.read_text(encoding="utf-8")
+                  list(yaml.safe_load_all(text))
+              except Exception as exc:
+                  findings.append({"file": path, "error": str(exc)})
+
+          report = {"scanned": scanned, "finding_count": len(findings), "findings": findings}
+          Path(os.environ["VALIDATION_REPORT_DIR"], "yaml-validation.json").write_text(
+              json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+          )
+          print(f"YAML files scanned: {scanned}; findings: {len(findings)}")
+          for item in findings[:100]:
+              print(f"{item['file']}: {item['error']}")
+          if findings and fail_on_findings:
+              raise SystemExit(1)
+          PY
+
+      - name: Upload YAML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: repository-validation-yaml
+          path: repository-validation-reports/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.artifact-retention-days || 14 }}
+
+  markdown-validation:
+    name: "Markdown lint and structure"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: configuration
+    if: always() && needs.configuration.result == 'success' && needs.configuration.outputs.run-markdown-lint == 'true'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ needs.configuration.outputs.node-version }}
+
+      - name: Run Markdown lint
+        run: |
+          set -Eeuo pipefail
+          mapfile -d '' files < <(git ls-files -z '*.md' '*.mdx')
+          if (( ${#files[@]} == 0 )); then
+            echo "No tracked Markdown files found."
+            exit 0
+          fi
+          npx --yes markdownlint-cli2@0.18.1 "${files[@]}"
+
+  shell-validation:
+    name: "Shell script lint"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: configuration
+    if: always() && needs.configuration.result == 'success' && needs.configuration.outputs.run-shellcheck == 'true'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Run ShellCheck
+        run: |
+          set -Eeuo pipefail
+          mapfile -d '' files < <(git ls-files -z '*.sh' '*.bash')
+          if (( ${#files[@]} == 0 )); then
+            echo "No tracked shell scripts found."
+            exit 0
+          fi
+          sudo apt-get update
+          sudo apt-get install --yes shellcheck
+          shellcheck --severity=style "${files[@]}"
+
+  workflow-validation:
+    name: "GitHub Actions workflow lint"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: configuration
+    if: always() && needs.configuration.result == 'success' && needs.configuration.outputs.run-workflow-lint == 'true'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "stable"
+
+      - name: Install actionlint
+        run: go install github.com/rhysd/actionlint/cmd/actionlint@latest
+
+      - name: Lint GitHub Actions workflows
+        run: |
+          set -Eeuo pipefail
+          if ! find .github/workflows -type f \( -name '*.yml' -o -name '*.yaml' \) -print -quit 2>/dev/null | grep -q .; then
+            echo "No GitHub Actions workflow files found."
+            exit 0
+          fi
+          "$(go env GOPATH)/bin/actionlint" -color
+
+  secret-scan:
+    name: "Secret and credential scan"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: configuration
+    if: always() && needs.configuration.result == 'success' && needs.configuration.outputs.run-secret-scan == 'true'
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: "false"
+          GITLEAKS_ENABLE_SUMMARY: "true"
+
+  dependency-audit:
+    name: "Node dependency security audit"
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs: configuration
+    if: always() && needs.configuration.result == 'success' && needs.configuration.outputs.run-dependency-audit == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        directory:
+          - "."
+          - "apps"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ needs.configuration.outputs.node-version }}
+
+      - name: Run npm audit when lockfile exists
+        working-directory: ${{ matrix.directory }}
+        run: |
+          set -Eeuo pipefail
+          if [[ ! -f package-lock.json ]]; then
+            echo "No package-lock.json in $PWD; audit skipped."
+            exit 0
+          fi
+          npm audit --package-lock-only --audit-level=high
+
+  custom-project-validation:
+    name: "Custom project validation and tests"
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    needs: configuration
+    if: always() && needs.configuration.result == 'success' && (needs.configuration.outputs.install-command != '' || needs.configuration.outputs.validation-command != '' || needs.configuration.outputs.test-command != '')
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ needs.configuration.outputs.working-directory }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ needs.configuration.outputs.node-version }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ needs.configuration.outputs.python-version }}
+
+      - name: Install dependencies
+        if: needs.configuration.outputs.install-command != ''
+        env:
+          INSTALL_COMMAND: ${{ needs.configuration.outputs.install-command }}
+        run: bash -euo pipefail -c "$INSTALL_COMMAND"
+
+      - name: Run project validation
+        if: needs.configuration.outputs.validation-command != ''
+        env:
+          VALIDATION_COMMAND: ${{ needs.configuration.outputs.validation-command }}
+        run: bash -euo pipefail -c "$VALIDATION_COMMAND"
+
+      - name: Run project tests
+        if: needs.configuration.outputs.test-command != ''
+        env:
+          TEST_COMMAND: ${{ needs.configuration.outputs.test-command }}
+        run: bash -euo pipefail -c "$TEST_COMMAND"
+
+  final-gate:
+    name: "Repository validation final gate"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs:
+      - configuration
+      - repository-inventory
+      - json-validation
+      - yaml-validation
+      - markdown-validation
+      - shell-validation
+      - workflow-validation
+      - secret-scan
+      - dependency-audit
+      - custom-project-validation
+    if: always()
+    outputs:
+      validation-result: ${{ steps.gate.outputs.validation-result }}
+      report-artifact: ${{ steps.gate.outputs.report-artifact }}
+    steps:
+      - name: Evaluate all stage results
+        id: gate
+        env:
+          CONFIGURATION: ${{ needs.configuration.result }}
+          INVENTORY: ${{ needs.repository-inventory.result }}
+          JSON: ${{ needs.json-validation.result }}
+          YAML: ${{ needs.yaml-validation.result }}
+          MARKDOWN: ${{ needs.markdown-validation.result }}
+          SHELL: ${{ needs.shell-validation.result }}
+          WORKFLOWS: ${{ needs.workflow-validation.result }}
+          SECRETS: ${{ needs.secret-scan.result }}
+          DEPENDENCIES: ${{ needs.dependency-audit.result }}
+          CUSTOM: ${{ needs.custom-project-validation.result }}
+        run: |
+          set -Eeuo pipefail
+          {
+            echo "## MedOrbits repository validation"
+            echo
+            echo "| Validation stage | Result |"
+            echo "|---|---|"
+            echo "| Configuration | $CONFIGURATION |"
+            echo "| Repository inventory | $INVENTORY |"
+            echo "| JSON validation | $JSON |"
+            echo "| YAML validation | $YAML |"
+            echo "| Markdown lint | $MARKDOWN |"
+            echo "| Shell lint | $SHELL |"
+            echo "| GitHub Actions lint | $WORKFLOWS |"
+            echo "| Secret scan | $SECRETS |"
+            echo "| Dependency audit | $DEPENDENCIES |"
+            echo "| Custom validation/tests | $CUSTOM |"
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          failed=0
+          for result in \
+            "$CONFIGURATION" "$INVENTORY" "$JSON" "$YAML" \
+            "$MARKDOWN" "$SHELL" "$WORKFLOWS" "$SECRETS" \
+            "$DEPENDENCIES" "$CUSTOM"; do
+            # Jobs intentionally disabled by input are reported as skipped and
+            # do not fail the gate. Cancelled, timed out, or failed jobs do.
+            if [[ "$result" == "failure" || "$result" == "cancelled" || "$result" == "timed_out" ]]; then
+              failed=1
+            fi
+          done
+
+          echo "report-artifact=repository-validation-reports" >> "$GITHUB_OUTPUT"
+          if (( failed == 1 )); then
+            echo "validation-result=failure" >> "$GITHUB_OUTPUT"
+            echo "::error::One or more repository validation stages failed. Review each job and its artifacts."
+            exit 1
+          fi
+
+          echo "validation-result=success" >> "$GITHUB_OUTPUT"
+          echo "All enabled repository validation stages completed successfully."
+
+  report-bundle:
+    name: "Publish validation report bundle"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs:
+      - repository-inventory
+      - json-validation
+      - yaml-validation
+    if: always()
+    steps:
+      - name: Download available validation reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: repository-validation-*
+          path: collected-validation-reports
+          merge-multiple: true
+    
+      - name: Generate report index
+        run: |
+          set -Eeuo pipefail
+          mkdir -p collected-validation-reports
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("collected-validation-reports")
+          files = sorted(
+              str(p.relative_to(root))
+              for p in root.rglob("*")
+              if p.is_file()
+          )
+          (root / "REPORT-INDEX.json").write_text(
+              json.dumps({"report_files": files}, indent=2) + "\n",
+              encoding="utf-8"
+          )
+          print(f"Report files collected: {len(files)}")
+          PY
+
+      - name: Upload consolidated report bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: repository-validation-reports
+          path: collected-validation-reports/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.artifact-retention-days || 14 }}
