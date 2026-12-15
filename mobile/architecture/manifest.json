@@ -1,6 +1,17 @@
 {
-  "package": "MedOrbits Mobile Architecture",
-  "version": "1.1.0",
+  "package": {
+    "name": "medorbits-mobile-architecture",
+    "version": "3.2.2",
+    "private": true,
+    "license": "MIT",
+    "engines": {
+      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+      "npm": ">=10.9.0"
+    },
+    "packageManager": "npm",
+    "packageManagerVersion": "10.9.0"
+  },
+  "version": "3.2.2",
   "status": "proposed",
   "file_count": 17,
   "files": [
@@ -72,5 +83,13 @@
       "path": "testing.md",
       "bytes": 2292
     }
-  ]
+  ],
+  "name": "medorbits-mobile-architecture",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "packageManager": "npm@10.9.0"
 }

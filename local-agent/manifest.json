@@ -1,0 +1,26 @@
+{
+  "manifestVersion": "1.0.0",
+  "package": {
+    "name": "medorbits-local-agent",
+    "version": "2.1.0",
+    "private": true,
+    "license": "UNLICENSED",
+    "description": "MedOrbits AI Local Agent - Offline and Online Automation, API Integration, and Intelligent Workflow Management",
+    "engines": {
+      "node": ">=22.0.0",
+      "npm": ">=10.8.0"
+    },
+    "packageManager": "npm",
+    "packageManagerVersion": "10.9.0"
+  },
+  "name": "medorbits-local-agent",
+  "version": "2.1.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "MedOrbits AI Local Agent - Offline and Online Automation, API Integration, and Intelligent Workflow Management",
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.8.0"
+  },
+  "packageManager": "npm@10.9.0"
+}

@@ -1,12 +1,9 @@
-
 {
   "schemaVersion": "1.0.0",
   "site": "MedOrbits",
   "title": "Official Documents Directory",
-  "description": "Central directory of official admission documents, government notifications, counselling guidelines and academic resources.",
   "basePath": "/official-documents/",
   "lastUpdated": null,
-
   "settings": {
     "searchEnabled": true,
     "categoryFilterEnabled": true,
@@ -16,7 +13,6 @@
     "requireOfficialSource": true,
     "openExternalLinksInNewTab": true
   },
-
   "categories": [
     {
       "id": "neet-ug",
@@ -73,7 +69,6 @@
       "description": "Government recruitment notices, examinations and career resources."
     }
   ],
-
   "documents": [
     {
       "id": "neet-ug-information-bulletin",
@@ -89,7 +84,12 @@
       "year": null,
       "status": "pending-verification",
       "lastVerified": null,
-      "tags": ["NEET", "UG", "Eligibility", "Examination"]
+      "tags": [
+        "NEET",
+        "UG",
+        "Eligibility",
+        "Examination"
+      ]
     },
     {
       "id": "neet-ug-result",
@@ -105,7 +105,11 @@
       "year": null,
       "status": "pending-verification",
       "lastVerified": null,
-      "tags": ["NEET", "Result", "Scorecard"]
+      "tags": [
+        "NEET",
+        "Result",
+        "Scorecard"
+      ]
     },
     {
       "id": "mcc-counselling",
@@ -121,7 +125,12 @@
       "year": null,
       "status": "pending-verification",
       "lastVerified": null,
-      "tags": ["MCC", "MBBS", "Counselling", "Medical"]
+      "tags": [
+        "MCC",
+        "MBBS",
+        "Counselling",
+        "Medical"
+      ]
     },
     {
       "id": "west-bengal-counselling",
@@ -137,7 +146,12 @@
       "year": null,
       "status": "pending-verification",
       "lastVerified": null,
-      "tags": ["WBMCC", "West Bengal", "MBBS", "BDS"]
+      "tags": [
+        "WBMCC",
+        "West Bengal",
+        "MBBS",
+        "BDS"
+      ]
     },
     {
       "id": "nmc-regulations",
@@ -153,7 +167,11 @@
       "year": null,
       "status": "pending-verification",
       "lastVerified": null,
-      "tags": ["NMC", "Medical Education", "Regulations"]
+      "tags": [
+        "NMC",
+        "Medical Education",
+        "Regulations"
+      ]
     },
     {
       "id": "aadhaar-services",
@@ -169,7 +187,11 @@
       "year": null,
       "status": "pending-verification",
       "lastVerified": null,
-      "tags": ["Aadhaar", "Identity", "Verification"]
+      "tags": [
+        "Aadhaar",
+        "Identity",
+        "Verification"
+      ]
     },
     {
       "id": "national-scholarship-portal",
@@ -185,17 +207,19 @@
       "year": null,
       "status": "pending-verification",
       "lastVerified": null,
-      "tags": ["Scholarship", "Government", "Financial Assistance"]
+      "tags": [
+        "Scholarship",
+        "Government",
+        "Financial Assistance"
+      ]
     }
   ],
-
   "documentStatus": {
     "verified": "Verified against the issuing authority's official source.",
     "pending-verification": "Added to the catalogue but not independently verified.",
     "archived": "Historical document retained for reference.",
     "expired": "No longer current for the stated application period."
   },
-
   "display": {
     "title": "Official Documents & Resources",
     "subtitle": "Access official notifications, admission brochures, eligibility guidelines and government resources.",
@@ -203,5 +227,26 @@
     "emptyMessage": "No matching documents found.",
     "disclaimer": "MedOrbits is an independent education guidance platform. Documents and external links are provided for reference. Always verify current eligibility, deadlines and instructions with the issuing authority.",
     "footerLabel": "MedOrbits Official Resources Directory"
-  }
+  },
+  "package": {
+    "name": "medorbits-official-documents",
+    "version": "3.2.2",
+    "private": true,
+    "license": "MIT",
+    "engines": {
+      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+      "npm": ">=10.9.0"
+    },
+    "packageManager": "npm",
+    "packageManagerVersion": "10.9.0"
+  },
+  "name": "medorbits-official-documents",
+  "version": "3.2.2",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "packageManager": "npm@10.9.0"
 }

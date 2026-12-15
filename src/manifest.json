@@ -1,0 +1,21 @@
+{
+  "manifestVersion": "1.0.0",
+  "package": {
+    "name": "src",
+    "version": "3.2.1",
+    "private": true,
+    "description": "MedOrbits package: src",
+    "engines": {
+      "node": ">=22.13.0",
+      "npm": ">=10.8.0"
+    }
+  },
+  "name": "src",
+  "version": "3.2.1",
+  "private": true,
+  "description": "MedOrbits package: src",
+  "engines": {
+    "node": ">=22.13.0",
+    "npm": ">=10.8.0"
+  }
+}

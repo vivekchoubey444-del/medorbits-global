@@ -25,5 +25,26 @@
   "notes": [
     "Starter educational information only; verify current details with official authorities.",
     "No private document upload or payment processing is implemented."
-  ]
+  ],
+  "package": {
+    "name": "medorbits-education-study-in-india",
+    "version": "3.2.2",
+    "private": true,
+    "license": "MIT",
+    "engines": {
+      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+      "npm": ">=10.9.0"
+    },
+    "packageManager": "npm",
+    "packageManagerVersion": "10.9.0"
+  },
+  "name": "medorbits-education-study-in-india",
+  "version": "3.2.2",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "packageManager": "npm@10.9.0"
 }
