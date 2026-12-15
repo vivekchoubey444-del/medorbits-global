@@ -6,13 +6,8 @@ import argparse
 import ast
 import hashlib
 import json
-import keyword
 import os
-import re
-import shutil
-import stat
 import sys
-import tempfile
 
 from collections import Counter
 from datetime import datetime, timezone
@@ -20,197 +15,103 @@ from pathlib import Path
 from typing import Any
 
 
-VERSION = “4.0.0”
-TOOL_NAME = “MedOrbits Repository Tool Factory”
+VERSION = "4.1.0"
+TOOL_NAME = "MedOrbits Repository Tool Factory"
 
-MAX_FILE_SIZE = 10 * 1024 * 1024
-DEFAULT_MAX_FILES = 10000
-MAX_FILES_LIMIT = 200000
-MAX_TOOL_NAME_LENGTH = 64
-MAX_DESCRIPTION_LENGTH = 2000
+DEFAULT_MAX_FILES = 20000
+MAX_TEXT_SIZE = 10 * 1024 * 1024
+MAX_JSON_SIZE = 25 * 1024 * 1024
+MAX_REPORT_SIZE = 50 * 1024 * 1024
 
 IGNORED_DIRS = {
-    “.git”,
-    “.venv”,
-    “venv”,
-    “__pycache__”,
-    “node_modules”,
-    “dist”,
-    “build”,
-    “coverage”,
-    “.pytest_cache”,
-    “.mypy_cache”,
-    “.ruff_cache”,
-    “.tox”,
-    “.next”,
-    “.nuxt”,
-    “.cache”,
-    “.turbo”,
-    “vendor”,
-    “.repair-backups”,
-    “repository-reports”,
-    “.idea”,
-    “.vscode”,
+    ".git",
+    ".hg",
+    ".svn",
+    ".venv",
+    "venv",
+    "__pycache__",
+    "node_modules",
+    "dist",
+    "build",
+    "coverage",
+    ".next",
+    ".nuxt",
+    ".turbo",
+    ".cache",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    ".tox",
+    "site-packages",
+    "vendor",
+    "target",
 }
 
-TEXT_EXTENSIONS = {
-    “.py”,
-    “.js”,
-    “.jsx”,
-    “.ts”,
-    “.tsx”,
-    “.mjs”,
-    “.cjs”,
-    “.html”,
-    “.htm”,
-    “.css”,
-    “.scss”,
-    “.sass”,
-    “.json”,
-    “.md”,
-    “.yml”,
-    “.yaml”,
-    “.toml”,
-    “.txt”,
-    “.xml”,
-    “.sql”,
-    “.sh”,
-    “.bat”,
-    “.ps1”,
-    “.env”,
-    “.gitignore”,
+IGNORED_FILES = {
+    ".DS_Store",
+    "Thumbs.db",
 }
 
 SOURCE_EXTENSIONS = {
-    “.py”,
-    “.js”,
-    “.jsx”,
-    “.ts”,
-    “.tsx”,
-    “.mjs”,
-    “.cjs”,
+    ".py",
+    ".pyi",
+    ".js",
+    ".jsx",
+    ".mjs",
+    ".cjs",
+    ".ts",
+    ".tsx",
+    ".html",
+    ".css",
+    ".scss",
+    ".sass",
+    ".less",
+    ".json",
+    ".yml",
+    ".yaml",
+    ".toml",
+    ".md",
+    ".txt",
+    ".sh",
+    ".bash",
+    ".ps1",
+    ".sql",
+    ".xml",
+    ".svg",
+    ".ini",
+    ".cfg",
+    ".env.example",
 }
 
-REPORT_PATH = Path(“repository-reports”) / “tool-factory-report.json”
-README_PATH = Path(“tools”) / “README.md”
-CATALOG_PATH = Path(“tools”) / “tool-catalog.json”
+DEPENDENCY_FILES = {
+    "package.json",
+    "requirements.txt",
+    "requirements-dev.txt",
+    "pyproject.toml",
+    "Pipfile",
+    "Pipfile.lock",
+    "poetry.lock",
+    "uv.lock",
+    "Cargo.toml",
+    "go.mod",
+    "Gemfile",
+    "composer.json",
+}
+
+WORKFLOW_SUFFIXES = {
+    ".yml",
+    ".yaml",
+}
+
+TODO_MARKERS = (
+    "TODO",
+    "FIXME",
+    "XXX",
+    "HACK",
+)
 
 
-CATALOG = [
-    {
-        “name”: “repository_health”,
-        “priority”: “high”,
-        “purpose”: “Inspect repository structure and consistency.”,
-    },
-    {
-        “name”: “python_audit”,
-        “priority”: “high”,
-        “purpose”: “Parse Python files and inventory their structure.”,
-    },
-    {
-        “name”: “json_audit”,
-        “priority”: “high”,
-        “purpose”: “Validate JSON syntax and detect duplicate keys.”,
-    },
-    {
-        “name”: “dependency_inventory”,
-        “priority”: “high”,
-        “purpose”: “Inventory Node.js and Python dependency manifests.”,
-    },
-    {
-        “name”: “security_review”,
-        “priority”: “high”,
-        “purpose”: “Identify suspicious source patterns for manual review.”,
-    },
-    {
-        “name”: “todo_inventory”,
-        “priority”: “medium”,
-        “purpose”: “Find TODO, FIXME, XXX, and HACK markers.”,
-    },
-    {
-        “name”: “documentation_audit”,
-        “priority”: “medium”,
-        “purpose”: “Inventory documentation files.”,
-    },
-    {
-        “name”: “test_inventory”,
-        “priority”: “medium”,
-        “purpose”: “Inventory test files and test functions.”,
-    },
-    {
-        “name”: “backup_manifest”,
-        “priority”: “medium”,
-        “purpose”: “Generate SHA-256 checksums for repository files.”,
-    },
-    {
-        “name”: “data_catalog_builder”,
-        “priority”: “medium”,
-        “purpose”: “Catalog JSON files and their top-level structure.”,
-    },
-    {
-        “name”: “release_readiness”,
-        “priority”: “medium”,
-        “purpose”: “Inventory workflows, tests, documentation, and manifests.”,
-    },
-]
-
-
-README_LINES = [
-    “# MedOrbits Repository Tools”,
-    “”,
-    “Repository maintenance and validation utilities.”,
-    “”,
-    “## Tool Factory”,
-    “”,
-    “```bash”,
-    “python tools/tool_factory.py —init”,
-    “python tools/tool_factory.py —init —force”,
-    “python tools/tool_factory.py —audit”,
-    “python tools/tool_factory.py —audit —strict —report”,
-    “python tools/tool_factory.py —inventory”,
-    “python tools/tool_factory.py —recommend”,
-    “python tools/tool_factory.py —scaffold validate_json”,
-    “python tools/tool_factory.py —scaffold validate_json —force”,
-    “```”,
-    “”,
-    “## Features”,
-    “”,
-    “- Python syntax validation using AST.”,
-    “- Python class, function, import, and complexity inventory.”,
-    “- JSON validation and duplicate-key detection.”,
-    “- Dependency manifest inventory.”,
-    “- TODO, FIXME, XXX, and HACK discovery.”,
-    “- Test file inventory.”,
-    “- Repository file statistics.”,
-    “- SHA-256 file checksums.”,
-    “- Optional JSON audit reports.”,
-    “”,
-    “## Runtime”,
-    “”,
-    “- Python 3.10 or newer.”,
-    “- Python standard library only.”,
-    “”,
-    “## Generated files”,
-    “”,
-    “- `tools/README.md`”,
-    “- `tools/tool-catalog.json`”,
-    “- `tools/<tool_name>.py`”,
-    “- `repository-reports/tool-factory-report.json`”,
-    “”,
-    “## File replacement”,
-    “”,
-    “Operations run immediately.”,
-    “Use `—force` to replace an existing generated output.”,
-    “Existing repository source files are not automatically rewritten.”,
-    “”,
-]
-
-
-class FactoryError(Exception):
-    pass
-
-
-class DuplicateJSONKeyError(ValueError):
+class ToolFactoryError(Exception):
     pass
 
 
@@ -218,163 +119,111 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def print_heading(title: str) -> None:
+def print_heading(value: str) -> None:
     print()
-    print(“=“ * 76)
-    print(title)
-    print(“=“ * 76)
+    print("=" * 76)
+    print(value)
+    print("=" * 76)
 
 
-def relative_path(root: Path, path: Path) -> str:
-    try:
-        return path.relative_to(root).as_posix()
-    except ValueError:
-        return str(path)
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+
+    with path.open("rb") as handle:
+        for chunk in iter(
+            lambda: handle.read(1024 * 1024),
+            b"",
+        ):
+            digest.update(chunk)
+
+    return digest.hexdigest()
 
 
-def validate_root(raw_root: Path) -> Path:
-    root = raw_root.expanduser()
+def duplicate_key_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result = {}
 
-    if root.is_symlink():
-        raise FactoryError(f”Repository root is a symlink: {root}”)
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(
+                f"Duplicate JSON object key: {key}"
+            )
 
-    try:
-        root = root.resolve(strict=True)
-    except OSError as exc:
-        raise FactoryError(f”Cannot resolve repository root: {exc}”) from exc
+        result[key] = value
 
-    if not root.is_dir():
-        raise FactoryError(f”Repository root is not a directory: {root}”)
-
-    if not os.access(root, os.R_OK | os.X_OK):
-        raise FactoryError(f”Repository root is not accessible: {root}”)
-
-    return root
+    return result
 
 
-def validate_relative_path(path: Path) -> None:
-    if path.is_absolute():
-        raise FactoryError(f”Absolute output path is not permitted: {path}”)
-
-    if not path.parts:
-        raise FactoryError(“Empty output path is not permitted.”)
-
-    if any(part in {“..”, “”} for part in path.parts):
-        raise FactoryError(f”Unsafe output path: {path}”)
-
-
-def ensure_no_symlink_path(root: Path, target: Path) -> None:
-    try:
-        relative = target.relative_to(root)
-    except ValueError as exc:
-        raise FactoryError(f”Output path escapes repository: {target}”) from exc
-
-    current = root
-
-    for part in relative.parts:
-        current = current / part
-
-        if current.is_symlink():
-            raise FactoryError(f”Symlinked output path rejected: {current}”)
-
-
-def atomic_write(
-    root: Path,
-    relative: Path,
-    content: str,
-    force: bool = False,
-) -> str:
-    validate_relative_path(relative)
-
-    target = root / relative
-    ensure_no_symlink_path(root, target)
-
-    if target.exists() and not force:
-        return f”EXISTS {relative.as_posix()}”
-
-    if target.exists() and not target.is_file():
-        raise FactoryError(f”Output is not a regular file: {target}”)
-
-    target.parent.mkdir(parents=True, exist_ok=True)
-    ensure_no_symlink_path(root, target)
-
-    temporary_path = None
-
-    try:
-        with tempfile.NamedTemporaryFile(
-            mode=“w”,
-            encoding=“utf-8”,
-            newline=“\n”,
-            dir=target.parent,
-            prefix=“.medorbits-“,
-            suffix=“.tmp”,
-            delete=False,
-        ) as handle:
-            temporary_path = Path(handle.name)
-            handle.write(content)
-            handle.flush()
-            os.fsync(handle.fileno())
-
-        ensure_no_symlink_path(root, target)
-
-        if target.exists() and not force:
-            temporary_path.unlink(missing_ok=True)
-            return f”EXISTS {relative.as_posix()}”
-
-        os.replace(temporary_path, target)
-        temporary_path = None
-
-        try:
-            if hasattr(os, “O_DIRECTORY”):
-                descriptor = os.open(
-                    target.parent,
-                    os.O_RDONLY | os.O_DIRECTORY,
-                )
-                try:
-                    os.fsync(descriptor)
-                finally:
-                    os.close(descriptor)
-        except OSError:
-            pass
-
-    except OSError as exc:
-        raise FactoryError(f”Cannot write {target}: {exc}”) from exc
-
-    finally:
-        if temporary_path is not None:
-            try:
-                temporary_path.unlink(missing_ok=True)
-            except OSError:
-                pass
-
-    return f”WRITTEN {relative.as_posix()}”
-
-
-def read_text(path: Path) -> str:
-    try:
-        raw = path.read_bytes()
-    except OSError as exc:
-        raise FactoryError(f”Cannot read {path}: {exc}”) from exc
-
-    if len(raw) > MAX_FILE_SIZE:
-        raise FactoryError(
-            f”File exceeds {MAX_FILE_SIZE} bytes: {path}”
+def load_json(path: Path) -> Any:
+    if path.is_symlink():
+        raise ToolFactoryError(
+            f"Refusing to read symlink: {path}"
         )
 
     try:
-        return raw.decode(“utf-8-sig”)
-    except UnicodeDecodeError as exc:
-        raise FactoryError(f”Invalid UTF-8 file: {path}”) from exc
+        if path.stat().st_size > MAX_JSON_SIZE:
+            raise ToolFactoryError(
+                f"JSON file exceeds size limit: {path}"
+            )
+
+        with path.open(
+            "r",
+            encoding="utf-8-sig",
+        ) as handle:
+            return json.load(
+                handle,
+                object_pairs_hook=duplicate_key_object,
+            )
+
+    except json.JSONDecodeError as exc:
+        raise ToolFactoryError(
+            f"Invalid JSON in {path}: {exc}"
+        ) from exc
+
+    except OSError as exc:
+        raise ToolFactoryError(
+            f"Cannot read {path}: {exc}"
+        ) from exc
+
+
+def validate_root(root: Path) -> Path:
+    if root.is_symlink():
+        raise ToolFactoryError(
+            "Repository root cannot be a symlink."
+        )
+
+    try:
+        resolved = root.expanduser().resolve(strict=True)
+    except OSError as exc:
+        raise ToolFactoryError(
+            f"Cannot resolve repository root: {exc}"
+        ) from exc
+
+    if not resolved.is_dir():
+        raise ToolFactoryError(
+            f"Repository root is not a directory: {resolved}"
+        )
+
+    return resolved
+
+
+def relative_path(path: Path, root: Path) -> str:
+    try:
+        return path.relative_to(root).as_posix()
+    except ValueError:
+        return path.as_posix()
 
 
 def discover_files(
     root: Path,
     max_files: int,
 ) -> tuple[list[Path], bool]:
-    found: list[Path] = []
+    discovered = []
+    incomplete = False
 
     def on_error(error: OSError) -> None:
-        raise FactoryError(f”Repository traversal failed: {error}”) from error
+        raise ToolFactoryError(
+            f"Repository traversal failed: {error}"
+        ) from error
 
     for current, directories, filenames in os.walk(
         root,
@@ -392,762 +241,972 @@ def discover_files(
         )
 
         for filename in sorted(filenames):
-            candidate = current_path / filename
-
-            if candidate.is_symlink() or not candidate.is_file():
+            if filename in IGNORED_FILES:
                 continue
 
-            found.append(candidate)
+            path = current_path / filename
 
-            if len(found) > max_files:
-                return found[:max_files], True
+            if path.is_symlink() or not path.is_file():
+                continue
 
-    return sorted(found), False
+            discovered.append(path)
 
+            if len(discovered) > max_files:
+                incomplete = True
+                discovered = discovered[:max_files]
+                break
 
-def duplicate_key_checker(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-    result: dict[str, Any] = {}
+        if incomplete:
+            break
 
-    for key, value in pairs:
-        if key in result:
-            raise DuplicateJSONKeyError(
-                f”Duplicate JSON object key: {key}”
-            )
-        result[key] = value
+    discovered.sort(
+        key=lambda item: relative_path(item, root)
+    )
 
-    return result
-
-
-def audit_json(path: Path, root: Path) -> list[dict[str, Any]]:
-    issues = []
-
-    try:
-        source = read_text(path)
-        data = json.loads(
-            source,
-            object_pairs_hook=duplicate_key_checker,
-        )
-
-        if not isinstance(data, (dict, list)):
-            issues.append({
-                “severity”: “warning”,
-                “path”: relative_path(root, path),
-                “message”: “JSON root is neither an object nor an array.”,
-            })
-
-    except json.JSONDecodeError as exc:
-        issues.append({
-            “severity”: “error”,
-            “path”: relative_path(root, path),
-            “line”: exc.lineno,
-            “column”: exc.colno,
-            “message”: f”JSON syntax error: {exc.msg}”,
-        })
-
-    except DuplicateJSONKeyError as exc:
-        issues.append({
-            “severity”: “error”,
-            “path”: relative_path(root, path),
-            “message”: str(exc),
-        })
-
-    except (FactoryError, RecursionError, ValueError) as exc:
-        issues.append({
-            “severity”: “error”,
-            “path”: relative_path(root, path),
-            “message”: str(exc),
-        })
-
-    return issues
+    return discovered, incomplete
 
 
-def audit_python(path: Path, root: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    issues = []
+def classify_file(path: Path) -> str:
+    name = path.name.lower()
+    suffix = path.suffix.lower()
 
-    metrics = {
-        “path”: relative_path(root, path),
-        “lines”: 0,
-        “classes”: 0,
-        “functions”: 0,
-        “async_functions”: 0,
-        “imports”: 0,
-        “branches”: 0,
-    }
+    if name in DEPENDENCY_FILES:
+        return "dependency"
 
-    try:
-        source = read_text(path)
-        metrics[“lines”] = len(source.splitlines())
+    if ".github/workflows/" in path.as_posix():
+        return "workflow"
 
-        tree = ast.parse(
-            source,
-            filename=str(path),
-            type_comments=True,
-        )
+    if suffix == ".py" or suffix == ".pyi":
+        return "python"
 
-    except SyntaxError as exc:
-        issues.append({
-            “severity”: “error”,
-            “path”: relative_path(root, path),
-            “line”: exc.lineno,
-            “message”: f”Python syntax error: {exc.msg}”,
-        })
-        return issues, metrics
+    if suffix in {
+        ".js",
+        ".jsx",
+        ".mjs",
+        ".cjs",
+        ".ts",
+        ".tsx",
+    }:
+        return "javascript"
 
-    except (FactoryError, ValueError, TypeError, MemoryError) as exc:
-        issues.append({
-            “severity”: “error”,
-            “path”: relative_path(root, path),
-            “message”: f”Python parsing error: {exc}”,
-        })
-        return issues, metrics
+    if suffix in {
+        ".html",
+        ".css",
+        ".scss",
+        ".sass",
+        ".less",
+    }:
+        return "web"
 
-    for node in ast.walk(tree):
-        if isinstance(node, ast.ClassDef):
-            metrics[“classes”] += 1
+    if suffix in {
+        ".yml",
+        ".yaml",
+        ".toml",
+        ".ini",
+        ".cfg",
+        ".xml",
+    }:
+        return "configuration"
 
-        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            metrics[“functions”] += 1
+    if suffix in {
+        ".md",
+        ".txt",
+    }:
+        return "documentation"
 
-            if isinstance(node, ast.AsyncFunctionDef):
-                metrics[“async_functions”] += 1
+    if suffix in {
+        ".sql",
+    }:
+        return "database"
 
-        elif isinstance(node, (ast.Import, ast.ImportFrom)):
-            metrics[“imports”] += 1
+    if suffix in {
+        ".sh",
+        ".bash",
+        ".ps1",
+    }:
+        return "script"
 
-        elif isinstance(
-            node,
-            (
-                ast.If,
-                ast.For,
-                ast.AsyncFor,
-                ast.While,
-                ast.Try,
-                ast.ExceptHandler,
-                ast.IfExp,
-                ast.Match,
-            ),
-        ):
-            metrics[“branches”] += 1
-
-    return issues, metrics
+    return "other"
 
 
-def scan_todos(files: list[Path], root: Path) -> list[dict[str, Any]]:
-    results = []
-    pattern = re.compile(r”\b(TODO|FIXME|XXX|HACK)\b”, re.IGNORECASE)
+def inventory_files(
+    files: list[Path],
+    root: Path,
+) -> dict[str, Any]:
+    records = []
+    extension_counts = Counter()
+    category_counts = Counter()
+    total_bytes = 0
+    checksum_count = 0
 
     for path in files:
-        if path.suffix.lower() not in TEXT_EXTENSIONS:
+        try:
+            stat = path.stat()
+            size = stat.st_size
+            category = classify_file(path)
+            extension = path.suffix.lower() or "[no extension]"
+
+            total_bytes += size
+            extension_counts[extension] += 1
+            category_counts[category] += 1
+
+            checksum = None
+
+            if size <= MAX_TEXT_SIZE:
+                checksum = sha256_file(path)
+                checksum_count += 1
+
+            records.append({
+                "path": relative_path(path, root),
+                "category": category,
+                "extension": extension,
+                "size_bytes": size,
+                "sha256": checksum,
+            })
+
+        except OSError as exc:
+            records.append({
+                "path": relative_path(path, root),
+                "category": "error",
+                "error": str(exc),
+            })
+
+    return {
+        "file_count": len(records),
+        "total_size_bytes": total_bytes,
+        "checksum_count": checksum_count,
+        "category_counts": dict(category_counts),
+        "extension_counts": dict(extension_counts),
+        "files": records,
+    }
+
+
+def audit_python(
+    files: list[Path],
+    root: Path,
+) -> dict[str, Any]:
+    checked = 0
+    failures = []
+    modules = []
+
+    for path in files:
+        if path.suffix.lower() not in {".py", ".pyi"}:
+            continue
+
+        checked += 1
+
+        try:
+            if path.stat().st_size > MAX_TEXT_SIZE:
+                failures.append({
+                    "path": relative_path(path, root),
+                    "error": "Python file exceeds size limit.",
+                })
+                continue
+
+            source = path.read_text(
+                encoding="utf-8-sig"
+            )
+
+            tree = ast.parse(
+                source,
+                filename=str(path),
+            )
+
+            imports = []
+
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    for alias in node.names:
+                        imports.append(alias.name)
+
+                elif isinstance(node, ast.ImportFrom):
+                    if node.module:
+                        imports.append(node.module)
+
+            modules.append({
+                "path": relative_path(path, root),
+                "line_count": len(source.splitlines()),
+                "imports": sorted(set(imports)),
+            })
+
+        except (SyntaxError, UnicodeError, OSError) as exc:
+            failures.append({
+                "path": relative_path(path, root),
+                "error": str(exc),
+            })
+
+    return {
+        "files_checked": checked,
+        "failure_count": len(failures),
+        "failures": failures,
+        "modules": modules,
+    }
+
+
+def audit_json(
+    files: list[Path],
+    root: Path,
+) -> dict[str, Any]:
+    checked = 0
+    failures = []
+    valid_files = []
+
+    for path in files:
+        if path.suffix.lower() != ".json":
+            continue
+
+        checked += 1
+
+        try:
+            data = load_json(path)
+
+            valid_files.append({
+                "path": relative_path(path, root),
+                "root_type": type(data).__name__,
+            })
+
+        except (ToolFactoryError, OSError, ValueError) as exc:
+            failures.append({
+                "path": relative_path(path, root),
+                "error": str(exc),
+            })
+
+    return {
+        "files_checked": checked,
+        "failure_count": len(failures),
+        "failures": failures,
+        "valid_files": valid_files,
+    }
+
+
+def scan_todos(
+    files: list[Path],
+    root: Path,
+) -> list[dict[str, Any]]:
+    findings = []
+
+    for path in files:
+        if path.suffix.lower() not in SOURCE_EXTENSIONS:
             continue
 
         try:
-            source = read_text(path)
-        except FactoryError:
+            if path.stat().st_size > MAX_TEXT_SIZE:
+                continue
+
+            content = path.read_text(
+                encoding="utf-8-sig",
+                errors="replace",
+            )
+
+        except OSError:
             continue
 
-        for line_number, line in enumerate(source.splitlines(), start=1):
-            match = pattern.search(line)
+        for line_number, line in enumerate(
+            content.splitlines(),
+            start=1,
+        ):
+            upper_line = line.upper()
 
-            if match:
-                results.append({
-                    “path”: relative_path(root, path),
-                    “line”: line_number,
-                    “marker”: match.group(1).upper(),
-                    “text”: line.strip()[:300],
-                })
+            for marker in TODO_MARKERS:
+                if marker in upper_line:
+                    findings.append({
+                        "path": relative_path(path, root),
+                        "line": line_number,
+                        "marker": marker,
+                        "text": line.strip()[:500],
+                    })
 
-    return results
+    return findings
 
 
-def dependency_inventory(files: list[Path], root: Path) -> dict[str, Any]:
+def dependency_inventory(
+    files: list[Path],
+    root: Path,
+) -> dict[str, Any]:
     manifests = []
 
     for path in files:
-        name = path.name.lower()
+        if path.name not in DEPENDENCY_FILES:
+            continue
 
-        if name == “package.json”:
-            try:
-                data = json.loads(read_text(path))
-            except (FactoryError, json.JSONDecodeError):
-                continue
+        record = {
+            "path": relative_path(path, root),
+            "type": path.name,
+            "dependencies": [],
+            "dependency_count": 0,
+            "status": "FOUND",
+        }
 
-            groups = (
-                “dependencies”,
-                “devDependencies”,
-                “peerDependencies”,
-                “optionalDependencies”,
+        try:
+            if path.name == "package.json":
+                data = load_json(path)
+
+                if not isinstance(data, dict):
+                    raise ValueError(
+                        "package.json root must be an object."
+                    )
+
+                dependency_names = set()
+
+                for field in (
+                    "dependencies",
+                    "devDependencies",
+                    "peerDependencies",
+                    "optionalDependencies",
+                ):
+                    values = data.get(field, {})
+
+                    if not isinstance(values, dict):
+                        raise ValueError(
+                            f"{field} must be an object."
+                        )
+
+                    dependency_names.update(values.keys())
+
+                record["dependencies"] = sorted(
+                    dependency_names
+                )
+
+            elif path.name == "composer.json":
+                data = load_json(path)
+
+                if not isinstance(data, dict):
+                    raise ValueError(
+                        "composer.json root must be an object."
+                    )
+
+                dependency_names = set()
+
+                for field in (
+                    "require",
+                    "require-dev",
+                ):
+                    values = data.get(field, {})
+
+                    if isinstance(values, dict):
+                        dependency_names.update(values.keys())
+
+                record["dependencies"] = sorted(
+                    dependency_names
+                )
+
+            elif path.name == "pyproject.toml":
+                record["dependencies"] = [
+                    "See pyproject.toml for dependency declarations."
+                ]
+
+            elif path.name in {
+                "requirements.txt",
+                "requirements-dev.txt",
+            }:
+                lines = path.read_text(
+                    encoding="utf-8-sig",
+                    errors="replace",
+                ).splitlines()
+
+                record["dependencies"] = [
+                    line.strip()
+                    for line in lines
+                    if line.strip()
+                    and not line.lstrip().startswith("#")
+                    and not line.lstrip().startswith("-")
+                ]
+
+            elif path.name == "Cargo.toml":
+                record["dependencies"] = [
+                    "See Cargo.toml for dependency declarations."
+                ]
+
+            elif path.name == "go.mod":
+                record["dependencies"] = [
+                    "See go.mod for dependency declarations."
+                ]
+
+            else:
+                record["dependencies"] = [
+                    "Manifest discovered; parser not enabled."
+                ]
+
+            record["dependency_count"] = len(
+                record["dependencies"]
             )
 
-            dependencies = {}
+        except (ToolFactoryError, OSError, ValueError) as exc:
+            record["status"] = "ERROR"
+            record["error"] = str(exc)
 
-            for group in groups:
-                values = data.get(group, {})
-                if isinstance(values, dict):
-                    dependencies[group] = values
+        manifests.append(record)
 
-            manifests.append({
-                “path”: relative_path(root, path),
-                “type”: “npm”,
-                “name”: data.get(“name”),
-                “version”: data.get(“version”),
-                “dependencies”: dependencies,
-                “dependency_count”: sum(
-                    len(value) for value in dependencies.values()
+    return {
+        "manifest_count": len(manifests),
+        "manifests": manifests,
+    }
+
+
+def workflow_inventory(
+    files: list[Path],
+    root: Path,
+) -> dict[str, Any]:
+    workflows = []
+
+    for path in files:
+        relative = relative_path(path, root)
+
+        if not relative.startswith(".github/workflows/"):
+            continue
+
+        if path.suffix.lower() not in WORKFLOW_SUFFIXES:
+            continue
+
+        try:
+            content = path.read_text(
+                encoding="utf-8-sig",
+                errors="replace",
+            )
+
+            workflows.append({
+                "path": relative,
+                "size_bytes": path.stat().st_size,
+                "line_count": len(content.splitlines()),
+                "has_name": any(
+                    line.lstrip().startswith("name:")
+                    for line in content.splitlines()
+                ),
+                "has_on_trigger": any(
+                    line.lstrip().startswith("on:")
+                    or line.strip() == "on"
+                    for line in content.splitlines()
                 ),
             })
 
-        elif name.startswith(“requirements”) and name.endswith(“.txt”):
-            try:
-                lines = read_text(path).splitlines()
-            except FactoryError:
-                continue
-
-            entries = [
-                line.strip()
-                for line in lines
-                if line.strip()
-                and not line.strip().startswith(“#”)
-                and not line.strip().startswith(“-“)
-            ]
-
-            manifests.append({
-                “path”: relative_path(root, path),
-                “type”: “pip-requirements”,
-                “dependency_count”: len(entries),
-                “dependencies”: entries,
-            })
-
-        elif name == “pyproject.toml”:
-            manifests.append({
-                “path”: relative_path(root, path),
-                “type”: “python-project”,
-                “note”: “Manifest found; TOML dependency extraction is not enabled.”,
+        except OSError as exc:
+            workflows.append({
+                "path": relative,
+                "error": str(exc),
             })
 
     return {
-        “manifest_count”: len(manifests),
-        “manifests”: manifests,
+        "workflow_count": len(workflows),
+        "workflows": workflows,
     }
 
 
-def file_inventory(files: list[Path], root: Path) -> dict[str, Any]:
-    extensions = Counter()
-    total_bytes = 0
-    test_files = []
-    documentation_files = []
-    workflow_files = []
-    checksums = []
+def source_statistics(
+    files: list[Path],
+    root: Path,
+) -> dict[str, Any]:
+    total_lines = 0
+    blank_lines = 0
+    comment_lines = 0
+    readable_files = 0
 
     for path in files:
-        extension = path.suffix.lower() or “[no extension]”
-        extensions[extension] += 1
+        if path.suffix.lower() not in SOURCE_EXTENSIONS:
+            continue
 
         try:
-            size = path.stat().st_size
+            if path.stat().st_size > MAX_TEXT_SIZE:
+                continue
+
+            lines = path.read_text(
+                encoding="utf-8-sig",
+                errors="replace",
+            ).splitlines()
+
+            readable_files += 1
+            total_lines += len(lines)
+
+            for line in lines:
+                stripped = line.strip()
+
+                if not stripped:
+                    blank_lines += 1
+                elif stripped.startswith((
+                    "#",
+                    "//",
+                    "/*",
+                    "*",
+                    "<!--",
+                    "--",
+                )):
+                    comment_lines += 1
+
         except OSError:
-            size = 0
-
-        total_bytes += size
-
-        name = path.name.lower()
-        relative = relative_path(root, path)
-
-        if (
-            name.startswith(“test_”)
-            or name.endswith(“_test.py”)
-            or “/tests/“ in f”/{relative}/“
-        ):
-            test_files.append(relative)
-
-        if (
-            extension in {“.md”, “.rst”}
-            or name in {“readme”, “readme.md”}
-        ):
-            documentation_files.append(relative)
-
-        if “.github/workflows/“ in relative:
-            workflow_files.append(relative)
-
-        if size <= MAX_FILE_SIZE:
-            try:
-                digest = hashlib.sha256(path.read_bytes()).hexdigest()
-                checksums.append({
-                    “path”: relative,
-                    “sha256”: digest,
-                    “size”: size,
-                })
-            except OSError:
-                pass
+            continue
 
     return {
-        “file_count”: len(files),
-        “total_bytes”: total_bytes,
-        “extensions”: dict(extensions.most_common()),
-        “test_files”: sorted(test_files),
-        “documentation_files”: sorted(documentation_files),
-        “workflow_files”: sorted(workflow_files),
-        “checksums”: checksums,
+        "files_analyzed": readable_files,
+        "total_lines": total_lines,
+        "blank_lines": blank_lines,
+        "comment_lines": comment_lines,
+        "nonblank_lines": max(
+            0,
+            total_lines - blank_lines,
+        ),
     }
 
 
-def run_inventory(root: Path, max_files: int) -> dict[str, Any]:
-    files, incomplete = discover_files(root, max_files)
+def run_inventory(
+    root: Path,
+    files: list[Path],
+    incomplete: bool,
+) -> dict[str, Any]:
+    inventory = inventory_files(
+        files,
+        root,
+    )
 
-    python_files = [
-        path for path in files
-        if path.suffix.lower() == “.py”
-    ]
+    python_result = audit_python(
+        files,
+        root,
+    )
 
-    json_files = [
-        path for path in files
-        if path.suffix.lower() == “.json”
-    ]
+    json_result = audit_json(
+        files,
+        root,
+    )
 
-    python_metrics = []
-    python_issues = []
+    todos = scan_todos(
+        files,
+        root,
+    )
 
-    for path in python_files:
-        issues, metrics = audit_python(path, root)
-        python_issues.extend(issues)
-        python_metrics.append(metrics)
+    dependencies = dependency_inventory(
+        files,
+        root,
+    )
 
-    json_issues = []
+    workflows = workflow_inventory(
+        files,
+        root,
+    )
 
-    for path in json_files:
-        json_issues.extend(audit_json(path, root))
+    statistics = source_statistics(
+        files,
+        root,
+    )
 
-    inventory = file_inventory(files, root)
+    errors = (
+        python_result["failure_count"]
+        + json_result["failure_count"]
+    )
 
     return {
-        “tool”: TOOL_NAME,
-        “version”: VERSION,
-        “timestamp”: utc_now(),
-        “repository”: str(root),
-        “scan”: {
-            “incomplete”: incomplete,
-            “max_files”: max_files,
+        "tool": TOOL_NAME,
+        "version": VERSION,
+        "timestamp": utc_now(),
+        "repository": str(root),
+        "discovery": {
+            "file_count": len(files),
+            "incomplete": incomplete,
         },
-        “files”: inventory,
-        “python”: {
-            “file_count”: len(python_files),
-            “class_count”: sum(x[“classes”] for x in python_metrics),
-            “function_count”: sum(x[“functions”] for x in python_metrics),
-            “async_function_count”: sum(
-                x[“async_functions”] for x in python_metrics
-            ),
-            “import_count”: sum(x[“imports”] for x in python_metrics),
-            “branch_count”: sum(x[“branches”] for x in python_metrics),
-            “metrics”: python_metrics,
-            “issues”: python_issues,
+        "inventory": inventory,
+        "python": python_result,
+        "json": json_result,
+        "dependencies": dependencies,
+        "workflows": workflows,
+        "source_statistics": statistics,
+        "todos": {
+            "count": len(todos),
+            "findings": todos,
         },
-        “json”: {
-            “file_count”: len(json_files),
-            “issues”: json_issues,
-        },
-        “dependencies”: dependency_inventory(files, root),
-        “todos”: scan_todos(files, root),
-        “summary”: {
-            “errors”: len(python_issues) + len(json_issues),
-            “todo_count”: len(scan_todos(files, root)),
-            “status”: (
-                “FAILED”
-                if python_issues or json_issues
-                else “PASSED”
+        "summary": {
+            "files": len(files),
+            "python_files_checked": python_result["files_checked"],
+            "json_files_checked": json_result["files_checked"],
+            "python_errors": python_result["failure_count"],
+            "json_errors": json_result["failure_count"],
+            "total_errors": errors,
+            "todo_findings": len(todos),
+            "dependency_manifests": dependencies["manifest_count"],
+            "workflow_files": workflows["workflow_count"],
+            "incomplete_discovery": incomplete,
+            "status": (
+                "FAILED"
+                if errors or incomplete
+                else "PASSED"
             ),
         },
     }
 
 
-def make_python_template(name: str, description: str) -> str:
-    if not re.fullmatch(r”[a-z][a-z0-9_]*”, name):
-        raise FactoryError(
-            “Tool name must use lowercase letters, numbers, and underscores.”
-        )
-
-    if keyword.iskeyword(name):
-        raise FactoryError(f”Python keyword is not a valid tool name: {name}”)
-
-    if name in {“tool_factory”, “__init__”, “__main__”}:
-        raise FactoryError(f”Reserved tool name: {name}”)
-
-    if len(name) > MAX_TOOL_NAME_LENGTH:
-        raise FactoryError(“Tool name is too long.”)
-
-    description = description.strip() or “Repository maintenance utility.”
-
-    if len(description) > MAX_DESCRIPTION_LENGTH:
-        raise FactoryError(“Tool description is too long.”)
+def make_readme(report: dict[str, Any]) -> str:
+    summary = report["summary"]
 
     lines = [
-        “#!/usr/bin/env python3”,
-        “”,
-        “from __future__ import annotations”,
-        “”,
-        “import argparse”,
-        “import sys”,
-        “from pathlib import Path”,
-        “”,
-        f”TOOL_NAME = {name!r}”,
-        f”DESCRIPTION = {description!r}”,
-        “”,
-        “”,
-        “def parse_args() -> argparse.Namespace:”,
-        “    parser = argparse.ArgumentParser(description=DESCRIPTION)”,
-        “    parser.add_argument(‘—root’, type=Path, default=Path.cwd())”,
-        “    return parser.parse_args()”,
-        “”,
-        “”,
-        “def main() -> int:”,
-        “    args = parse_args()”,
-        “    root = args.root.expanduser()”,
-        “”,
-        “    if root.is_symlink():”,
-        “        print(‘Repository root cannot be a symlink.’, file=sys.stderr)”,
-        “        return 2”,
-        “”,
-        “    try:”,
-        “        root = root.resolve(strict=True)”,
-        “    except OSError as exc:”,
-        “        print(f’Invalid repository root: {exc}’, file=sys.stderr)”,
-        “        return 2”,
-        “”,
-        “    if not root.is_dir():”,
-        “        print(f’Not a directory: {root}’, file=sys.stderr)”,
-        “        return 2”,
-        “”,
-        “    print(f’{TOOL_NAME} started.’)”,
-        “    print(f’Description: {DESCRIPTION}’)”,
-        “    print(f’Repository: {root}’)”,
-        “    return 0”,
-        “”,
-        “”,
-        “if __name__ == ‘__main__’:”,
-        “    raise SystemExit(main())”,
-        “”,
+        "# MedOrbits Repository Audit",
+        "",
+        "Generated repository inventory and quality report.",
+        "",
+        f"- Tool version: {VERSION}",
+        f"- Generated: {report['timestamp']}",
+        f"- Repository: {report['repository']}",
+        "",
+        "## Summary",
+        "",
+        f"- Files discovered: {summary['files']}",
+        f"- Python files checked: {summary['python_files_checked']}",
+        f"- JSON files checked: {summary['json_files_checked']}",
+        f"- Python syntax errors: {summary['python_errors']}",
+        f"- JSON validation errors: {summary['json_errors']}",
+        f"- TODO findings: {summary['todo_findings']}",
+        f"- Dependency manifests: {summary['dependency_manifests']}",
+        f"- GitHub workflow files: {summary['workflow_files']}",
+        f"- Audit status: {summary['status']}",
+        "",
+        "## Audit Scope",
+        "",
+        "- Repository file inventory",
+        "- SHA-256 checksums for eligible files",
+        "- Python AST syntax validation",
+        "- JSON parsing and duplicate-key detection",
+        "- Dependency manifest discovery",
+        "- GitHub Actions workflow discovery",
+        "- TODO, FIXME, XXX and HACK marker scanning",
+        "- Source line statistics",
+        "",
+        "## Important",
+        "",
+        "This report is an automated static inspection.",
+        "It does not prove application correctness, runtime security,",
+        "dependency safety, deployment readiness or test coverage.",
+        "",
     ]
 
-    return “\n”.join(lines)
+    return "\n".join(lines)
 
 
-def initialize(root: Path, force: bool) -> list[str]:
-    catalog = {
-        “name”: TOOL_NAME,
-        “version”: VERSION,
-        “generated_at”: utc_now(),
-        “tools”: CATALOG,
-    }
-
-    results = [
-        atomic_write(
-            root,
-            README_PATH,
-            “\n”.join(README_LINES),
-            force,
-        ),
-        atomic_write(
-            root,
-            CATALOG_PATH,
-            json.dumps(catalog, indent=2, ensure_ascii=False) + “\n”,
-            force,
-        ),
-    ]
-
-    return results
-
-
-def scaffold(
-    root: Path,
-    name: str,
-    description: str,
+def atomic_write(
+    destination: Path,
+    content: str,
     force: bool,
-) -> str:
-    content = make_python_template(name, description)
+) -> None:
+    if destination.is_symlink():
+        raise ToolFactoryError(
+            f"Refusing to overwrite symlink: {destination}"
+        )
 
-    return atomic_write(
-        root,
-        Path(“tools”) / f”{name}.py”,
-        content,
-        force,
+    if destination.exists() and not force:
+        raise ToolFactoryError(
+            f"Output already exists. Use --force: {destination}"
+        )
+
+    parent = destination.parent
+
+    if parent.is_symlink():
+        raise ToolFactoryError(
+            f"Output directory cannot be a symlink: {parent}"
+        )
+
+    parent.mkdir(
+        parents=True,
+        exist_ok=True,
     )
 
+    if destination.is_symlink():
+        raise ToolFactoryError(
+            f"Output became a symlink: {destination}"
+        )
 
-def write_report(
-    root: Path,
-    report: dict[str, Any],
-    force: bool,
-) -> str:
-    content = json.dumps(
-        report,
-        indent=2,
-        ensure_ascii=False,
-    ) + “\n”
+    temporary = None
 
-    return atomic_write(
-        root,
-        REPORT_PATH,
-        content,
-        force,
+    try:
+        with tempfile_path(parent) as temp_path:
+            temporary = temp_path
+
+            with temporary.open(
+                "w",
+                encoding="utf-8",
+                newline="\n",
+            ) as handle:
+                handle.write(content)
+                handle.flush()
+                os.fsync(handle.fileno())
+
+            if destination.exists() and not force:
+                raise ToolFactoryError(
+                    f"Output already exists: {destination}"
+                )
+
+            if destination.is_symlink():
+                raise ToolFactoryError(
+                    f"Refusing to overwrite symlink: {destination}"
+                )
+
+            os.replace(
+                temporary,
+                destination,
+            )
+
+            temporary = None
+
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+
+class tempfile_path:
+    def __init__(self, directory: Path):
+        self.directory = directory
+        self.path = None
+
+    def __enter__(self) -> Path:
+        import tempfile
+
+        descriptor, name = tempfile.mkstemp(
+            prefix=".medorbits-",
+            suffix=".tmp",
+            dir=self.directory,
+        )
+
+        os.close(descriptor)
+        self.path = Path(name)
+
+        return self.path
+
+    def __exit__(self, exc_type, exc_value, traceback) -> None:
+        if self.path is not None:
+            self.path.unlink(missing_ok=True)
+
+
+def print_report(report: dict[str, Any]) -> None:
+    summary = report["summary"]
+
+    print_heading(TOOL_NAME)
+
+    print(f"Version              : {VERSION}")
+    print(f"Repository           : {report['repository']}")
+    print(f"Files discovered     : {summary['files']}")
+    print(f"Python files checked : {summary['python_files_checked']}")
+    print(f"JSON files checked   : {summary['json_files_checked']}")
+    print(f"Python errors        : {summary['python_errors']}")
+    print(f"JSON errors          : {summary['json_errors']}")
+    print(f"TODO findings        : {summary['todo_findings']}")
+    print(f"Dependency manifests : {summary['dependency_manifests']}")
+    print(f"Workflow files       : {summary['workflow_files']}")
+    print(f"Audit status         : {summary['status']}")
+
+    if summary["incomplete_discovery"]:
+        print("WARNING: File discovery reached its configured limit.")
+
+    failures = (
+        report["python"]["failures"]
+        + report["json"]["failures"]
     )
 
+    if failures:
+        print_heading("VALIDATION FAILURES")
 
-def print_inventory(report: dict[str, Any]) -> None:
-    files = report[“files”]
-    python = report[“python”]
-    dependencies = report[“dependencies”]
-    summary = report[“summary”]
-
-    print_heading(“MEDORBITS REPOSITORY INVENTORY”)
-
-    print(f”Repository              : {report[‘repository’]}”)
-    print(f”Files                   : {files[‘file_count’]}”)
-    print(f”Total size              : {files[‘total_bytes’]:,} bytes”)
-    print(f”Python files            : {python[‘file_count’]}”)
-    print(f”Python classes          : {python[‘class_count’]}”)
-    print(f”Python functions        : {python[‘function_count’]}”)
-    print(f”Async functions         : {python[‘async_function_count’]}”)
-    print(f”Python imports          : {python[‘import_count’]}”)
-    print(f”Branch nodes            : {python[‘branch_count’]}”)
-    print(f”JSON files              : {report[‘json’][‘file_count’]}”)
-    print(f”Dependency manifests    : {dependencies[‘manifest_count’]}”)
-    print(f”TODO/FIXME markers      : {summary[‘todo_count’]}”)
-    print(f”Test files              : {len(files[‘test_files’])}”)
-    print(f”Documentation files     : {len(files[‘documentation_files’])}”)
-    print(f”GitHub workflow files   : {len(files[‘workflow_files’])}”)
-    print(f”Audit errors            : {summary[‘errors’]}”)
-    print(f”Audit status            : {summary[‘status’]}”)
-
-    if report[“scan”][“incomplete”]:
-        print(“WARNING: File scan reached the configured limit.”)
-
-    print_heading(“FILE EXTENSIONS”)
-
-    for extension, count in files[“extensions”].items():
-        print(f”{extension:18} {count}”)
-
-    print_heading(“DEPENDENCY MANIFESTS”)
-
-    for manifest in dependencies[“manifests”]:
-        print(
-            f”{manifest[‘type’]:18} “
-            f”{manifest[‘path’]}”
-        )
-
-    print_heading(“AUDIT ISSUES”)
-
-    issues = (
-        python[“issues”]
-        + report[“json”][“issues”]
-    )
-
-    if not issues:
-        print(“No Python or JSON syntax issues found.”)
-
-    for issue in issues:
-        location = issue[“path”]
-
-        if “line” in issue:
-            location += f”:{issue[‘line’]}”
-
-        print(
-            f”[{issue[‘severity’].upper()}] “
-            f”{location}: {issue[‘message’]}”
-        )
-
-    print_heading(“TODO / FIXME INVENTORY”)
-
-    for item in report[“todos”][:200]:
-        print(
-            f”[{item[‘marker’]}] “
-            f”{item[‘path’]}:{item[‘line’]} - {item[‘text’]}”
-        )
-
-    if len(report[“todos”]) > 200:
-        print(“Additional TODO entries omitted from terminal output.”)
-
-
-def print_recommendations() -> None:
-    print_heading(“MEDORBITS AUTOMATION CATALOG”)
-
-    for index, item in enumerate(CATALOG, start=1):
-        print(
-            f”{index:02d}. {item[‘name’]} “
-            f”[{item[‘priority’].upper()}]”
-        )
-        print(f”    {item[‘purpose’]}”)
+        for failure in failures:
+            print(f"File: {failure['path']}")
+            print(f"Error: {failure['error']}")
+            print()
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        prog=“tool_factory”,
+        prog="tool_factory",
         description=TOOL_NAME,
     )
 
-    modes = parser.add_mutually_exclusive_group(required=True)
-
-    modes.add_argument(
-        “—init”,
-        action=“store_true”,
-        help=“Create repository documentation and tool catalog.”,
-    )
-
-    modes.add_argument(
-        “—audit”,
-        action=“store_true”,
-        help=“Audit Python and JSON files.”,
-    )
-
-    modes.add_argument(
-        “—inventory”,
-        action=“store_true”,
-        help=“Generate a detailed repository inventory.”,
-    )
-
-    modes.add_argument(
-        “—recommend”,
-        action=“store_true”,
-        help=“Display automation recommendations.”,
-    )
-
-    modes.add_argument(
-        “—scaffold”,
-        metavar=“TOOL_NAME”,
-        help=“Generate a Python maintenance tool.”,
-    )
-
     parser.add_argument(
-        “—root”,
+        "--root",
         type=Path,
         default=Path.cwd(),
-        help=“Repository root.”,
+        help="Repository root directory.",
     )
 
     parser.add_argument(
-        “—force”,
-        action=“store_true”,
-        help=“Replace existing generated output files.”,
+        "--audit",
+        action="store_true",
+        help="Run Python and JSON validation.",
     )
 
     parser.add_argument(
-        “—strict”,
-        action=“store_true”,
-        help=“Return exit code 1 when audit errors exist.”,
+        "--inventory",
+        action="store_true",
+        help="Generate repository inventory.",
     )
 
     parser.add_argument(
-        “—report”,
-        action=“store_true”,
-        help=“Write a JSON report after auditing.”,
+        "--report",
+        nargs="?",
+        const="repository-reports/tool-factory-report.json",
+        default=None,
+        help="Write JSON report to the specified path.",
     )
 
     parser.add_argument(
-        “—description”,
-        default=“Repository maintenance utility.”,
-        help=“Description for a generated tool.”,
+        "--write-readme",
+        nargs="?",
+        const="repository-reports/README.md",
+        default=None,
+        help="Generate a Markdown audit summary.",
     )
 
     parser.add_argument(
-        “—max-files”,
+        "--force",
+        action="store_true",
+        help="Allow replacing generated output files.",
+    )
+
+    parser.add_argument(
+        "--max-files",
         type=int,
         default=DEFAULT_MAX_FILES,
-        help=“Maximum files to inspect.”,
+        help="Maximum repository files to inspect.",
     )
 
     parser.add_argument(
-        “—version”,
-        action=“version”,
+        "--version",
+        action="version",
         version=VERSION,
     )
 
     args = parser.parse_args()
 
-    if not 1 <= args.max_files <= MAX_FILES_LIMIT:
+    if not 1 <= args.max_files <= 1000000:
         parser.error(
-            f”—max-files must be between 1 and {MAX_FILES_LIMIT}.”
+            "--max-files must be between 1 and 1000000."
         )
 
-    if args.report and not (args.audit or args.inventory):
-        parser.error(“—report requires —audit or —inventory.”)
-
-    if args.strict and not (args.audit or args.inventory):
-        parser.error(“—strict requires —audit or —inventory.”)
-
-    if len(args.description) > MAX_DESCRIPTION_LENGTH:
-        parser.error(“Description is too long.”)
+    if not (
+        args.audit
+        or args.inventory
+        or args.report
+        or args.write_readme
+    ):
+        args.audit = True
+        args.inventory = True
 
     return args
+
+
+def resolve_output_path(
+    root: Path,
+    value: str,
+) -> Path:
+    supplied = Path(value)
+
+    if supplied.is_absolute():
+        destination = supplied
+    else:
+        destination = root / supplied
+
+    parent = destination.parent.resolve()
+
+    try:
+        parent.relative_to(root)
+    except ValueError as exc:
+        raise ToolFactoryError(
+            "Generated output must remain inside the repository."
+        ) from exc
+
+    if destination.is_symlink():
+        raise ToolFactoryError(
+            f"Generated output cannot be a symlink: {destination}"
+        )
+
+    return parent / destination.name
 
 
 def main() -> int:
     try:
         args = parse_args()
+
         root = validate_root(args.root)
 
-        print_heading(f”{TOOL_NAME} v{VERSION}”)
-        print(f”Repository: {root}”)
+        print_heading(f"{TOOL_NAME} v{VERSION}")
 
-        if args.init:
-            print(“Operation: INITIALIZATION”)
+        print(f"Repository: {root}")
+        print("Discovering repository files...")
 
-            for result in initialize(root, args.force):
-                print(f”[{result}]”)
+        files, incomplete = discover_files(
+            root,
+            args.max_files,
+        )
 
-        elif args.scaffold:
-            print(“Operation: TOOL SCAFFOLDING”)
+        if incomplete:
+            print(
+                "WARNING: Maximum file limit reached. "
+                "The audit is incomplete."
+            )
 
-            result = scaffold(
+        if not files:
+            print("No eligible repository files were discovered.")
+            return 1
+
+        print(f"Files discovered: {len(files)}")
+
+        report = run_inventory(
+            root,
+            files,
+            incomplete,
+        )
+
+        print_report(report)
+
+        if args.report:
+            report_path = resolve_output_path(
                 root,
-                args.scaffold,
-                args.description,
+                args.report,
+            )
+
+            report_content = json.dumps(
+                report,
+                indent=2,
+                ensure_ascii=True,
+            ) + "\n"
+
+            if len(report_content.encode("utf-8")) > MAX_REPORT_SIZE:
+                raise ToolFactoryError(
+                    "Generated JSON report exceeds the size limit."
+                )
+
+            atomic_write(
+                report_path,
+                report_content,
                 args.force,
             )
 
-            print(f”[{result}]”)
+            print(f"JSON report written: {report_path}")
 
-        elif args.recommend:
-            print_recommendations()
-
-        elif args.audit or args.inventory:
-            print(“Operation: REPOSITORY ANALYSIS”)
-
-            report = run_inventory(
+        if args.write_readme:
+            readme_path = resolve_output_path(
                 root,
-                args.max_files,
+                args.write_readme,
             )
 
-            print_inventory(report)
+            atomic_write(
+                readme_path,
+                make_readme(report),
+                args.force,
+            )
 
-            if args.report:
-                print_heading(“REPORT GENERATION”)
+            print(f"README written: {readme_path}")
 
-                result = write_report(
-                    root,
-                    report,
-                    args.force,
-                )
+        summary = report["summary"]
 
-                print(f”[{result}]”)
+        if summary["total_errors"] > 0:
+            return 1
 
-            if args.strict:
-                if report[“summary”][“errors”] > 0:
-                    return 1
-
-                if report[“scan”][“incomplete”]:
-                    return 1
+        if summary["incomplete_discovery"]:
+            return 1
 
         return 0
 
-    except FactoryError as exc:
-        print(f”ERROR: {exc}”, file=sys.stderr)
+    except ToolFactoryError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
         return 2
 
     except KeyboardInterrupt:
-        print(“\nOperation interrupted.”, file=sys.stderr)
+        print("\nOperation interrupted.", file=sys.stderr)
         return 130
 
     except OSError as exc:
-        print(f”SYSTEM ERROR: {exc}”, file=sys.stderr)
+        print(f"SYSTEM ERROR: {exc}", file=sys.stderr)
         return 2
 
 
-if __name__ == “__main__”:
+if __name__ == "__main__":
     raise SystemExit(main())
