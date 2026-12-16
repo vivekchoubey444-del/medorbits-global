@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medorbits.in/schemas/shell/manifest.schema.json",
-  "manifestVersion": "1.0.0",
+  "manifestVersion": "1.1.0",
   "name": "@medorbits/shell",
   "displayName": "MedOrbits Shell",
   "version": "3.0.8",
@@ -14,22 +14,31 @@
     "license": "MIT",
     "private": true
   },
-  "description": "MedOrbits POSIX shell command-line utilities, administrative tools, development launchers, filesystem utilities, environment management, and automated shell tests.",
+  "description": "MedOrbits Global shell command-line utilities, administrative tools, development launchers, filesystem utilities, environment management, deployment operations, PostgreSQL backup and restore utilities, and automated shell tests.",
   "package": {
     "manifestFile": "manifest.json",
     "packageFile": "package.json",
     "packageManager": "npm",
     "packageManagerVersion": "10.9.0",
     "packageType": "private",
-    "moduleType": "posix-shell",
+    "moduleType": "bash-shell",
     "runtimeDependencies": [],
     "developmentDependencies": [],
-    "externalShellDependencies": [],
+    "externalShellDependencies": [
+      "bash"
+    ],
+    "optionalExternalDependencies": [
+      "git",
+      "pg_isready",
+      "pg_dump",
+      "pg_restore",
+      "psql"
+    ],
     "name": "@medorbits/shell",
     "version": "3.0.8",
     "private": true,
     "license": "MIT",
-    "description": "MedOrbits POSIX shell command-line utilities, administrative tools, development launchers, filesystem utilities, environment management, and automated shell tests.",
+    "description": "MedOrbits Global shell command-line utilities, administrative tools, development launchers, filesystem utilities, environment management, deployment operations, PostgreSQL backup and restore utilities, and automated shell tests.",
     "engines": {
       "node": ">=22.13.0",
       "npm": ">=10.8.0"
@@ -42,10 +51,11 @@
   },
   "runtime": {
     "shell": {
-      "standard": "POSIX",
-      "interpreter": "sh",
-      "minimumCompatibility": "POSIX.1-2017",
-      "extensionsRequired": false
+      "standard": "Bash",
+      "interpreter": "bash",
+      "minimumCompatibility": "Bash 4.0",
+      "extensionsRequired": true,
+      "posixCompatibility": false
     },
     "node": {
       "minimumVersion": "22.13.0",
@@ -53,16 +63,19 @@
       "purpose": [
         "Package metadata validation",
         "Node.js application integration",
-        "CLI package management"
+        "CLI package management",
+        "Shell package orchestration"
       ]
     },
     "npm": {
       "minimumVersion": "10.8.0",
+      "recommendedVersion": "10.9.0",
       "required": true,
       "purpose": [
         "Shell package scripts",
         "Test orchestration",
-        "Repository integration"
+        "Repository integration",
+        "Package metadata validation"
       ]
     },
     "python": {
@@ -72,22 +85,39 @@
         "Optional repository validation",
         "Python-based diagnostics and tooling"
       ]
+    },
+    "postgresql": {
+      "required": false,
+      "purpose": [
+        "Database connectivity checks",
+        "PostgreSQL backup operations",
+        "PostgreSQL restore operations"
+      ],
+      "clientTools": [
+        "pg_isready",
+        "pg_dump",
+        "pg_restore",
+        "psql"
+      ]
     }
   },
   "entrypoints": {
     "main": {
       "path": "bin/medorbits",
       "description": "Primary MedOrbits shell command launcher",
+      "interpreter": "bash",
       "executable": true
     },
     "admin": {
       "path": "bin/medorbits-admin",
       "description": "Administrative and operational command launcher",
+      "interpreter": "bash",
       "executable": true
     },
     "development": {
       "path": "bin/medorbits-dev",
       "description": "Development and local validation launcher",
+      "interpreter": "bash",
       "executable": true
     }
   },
@@ -131,7 +161,7 @@
         "validate-env.sh"
       ],
       "sensitiveFiles": [
-        ".env"
+        "../.env"
       ],
       "commitPolicy": {
         "templatesAllowed": true,
@@ -152,6 +182,24 @@
       "files": [],
       "status": "Reserved for future shared modules"
     },
+    "scripts": {
+      "path": "scripts",
+      "purpose": "Development, build, maintenance, deployment, auditing and database utilities",
+      "files": [
+        "audit.sh",
+        "build.sh",
+        "clean.sh",
+        "deploy.sh",
+        "dev.sh",
+        "install.sh",
+        "lint.sh",
+        "restore.sh",
+        "setup.sh",
+        "test.sh"
+      ],
+      "interpreter": "bash",
+      "executable": true
+    },
     "tests": {
       "path": "tests",
       "purpose": "Automated shell tests",
@@ -160,7 +208,8 @@
         "environment.test.sh",
         "functions.test.sh",
         "scripts.test.sh"
-      ]
+      ],
+      "interpreter": "sh"
     }
   },
   "configuration": {
@@ -174,7 +223,8 @@
     ],
     "projectRootVariable": "MEDORBITS_PROJECT_ROOT",
     "environmentFileVariable": "MEDORBITS_ENV_FILE",
-    "defaultEnvironmentFile": "environment/.env",
+    "defaultEnvironmentFile": ".env",
+    "defaultEnvironmentTemplate": ".env.example",
     "defaultEnvironment": "development",
     "supportedEnvironments": [
       "development",
@@ -239,14 +289,18 @@
       "migrate": "database:migrate",
       "migrationStatus": "database:migrate:status",
       "rollback": "database:migrate:rollback",
-      "seed": "db:seed"
+      "seed": "db:seed",
+      "backup": "backup",
+      "restore": "restore"
     },
     "safety": {
       "requireExplicitConfirmation": true,
       "requireProductionApproval": true,
       "resetEnabledByDefault": false,
       "rollbackEnabledByDefault": false,
-      "connectionPresenceIsNotConnectivityProof": true
+      "connectionPresenceIsNotConnectivityProof": true,
+      "backupBeforeDestructiveRestore": true,
+      "databaseCreationAutomatic": false
     }
   },
   "commands": {
@@ -273,6 +327,58 @@
     "securityCheck": {
       "path": "commands/security-check.sh",
       "purpose": "Secret exposure, permissions, dependencies, and security checks"
+    }
+  },
+  "scripts": {
+    "audit": {
+      "path": "scripts/audit.sh",
+      "purpose": "Repository integrity, dependency and security auditing",
+      "command": "npm run audit"
+    },
+    "build": {
+      "path": "scripts/build.sh",
+      "purpose": "Build orchestration and production validation",
+      "command": "npm run build"
+    },
+    "clean": {
+      "path": "scripts/clean.sh",
+      "purpose": "Controlled cleanup of generated build outputs and caches",
+      "command": "npm run clean"
+    },
+    "deploy": {
+      "path": "scripts/deploy.sh",
+      "purpose": "Production validation and controlled Git deployment",
+      "command": "npm run deploy"
+    },
+    "dev": {
+      "path": "scripts/dev.sh",
+      "purpose": "Local backend and frontend development launchers",
+      "command": "npm run dev"
+    },
+    "install": {
+      "path": "scripts/install.sh",
+      "purpose": "Dependency installation and runtime validation",
+      "command": "npm run install:dependencies"
+    },
+    "lint": {
+      "path": "scripts/lint.sh",
+      "purpose": "Shell, JavaScript, TypeScript and formatting checks",
+      "command": "npm run lint"
+    },
+    "restore": {
+      "path": "scripts/restore.sh",
+      "purpose": "Controlled PostgreSQL backup restoration",
+      "command": "npm run restore"
+    },
+    "setup": {
+      "path": "scripts/setup.sh",
+      "purpose": "Local development environment initialization",
+      "command": "npm run setup"
+    },
+    "test": {
+      "path": "scripts/test.sh",
+      "purpose": "Centralized shell test execution",
+      "command": "npm run test"
     }
   },
   "utilities": {
@@ -308,8 +414,8 @@
       "insecureTls": false
     },
     "environmentFiles": {
-      "template": "environment/environment.example",
-      "local": "environment/.env",
+      "template": ".env.example",
+      "local": ".env",
       "localFilePermissions": "0600",
       "gitTracked": false
     },
@@ -326,19 +432,25 @@
     ]
   },
   "testing": {
-    "framework": "POSIX shell test scripts",
+    "framework": "Shell test scripts",
     "directory": "tests",
+    "interpreter": "sh",
     "scripts": {
       "all": "npm run test:all",
       "commands": "npm run test:commands",
       "environment": "npm run test:environment",
       "functions": "npm run test:functions",
-      "scripts": "npm run test:scripts"
+      "scripts": "npm run test:scripts",
+      "cli": "npm run test:cli",
+      "runtime": "npm run test:runtime",
+      "utilities": "npm run test:utilities",
+      "integrity": "npm run test:integrity"
     },
     "validation": {
       "lint": "npm run lint:shell",
       "validate": "npm run validate",
-      "ci": "npm run ci"
+      "ci": "npm run ci",
+      "strict": "npm run validate:strict"
     },
     "requirements": {
       "syntaxValidation": true,
@@ -349,18 +461,63 @@
     }
   },
   "packageScripts": {
+    "start": "bash bin/medorbits",
+    "admin": "bash bin/medorbits-admin",
+    "dev": "bash bin/medorbits-dev",
+    "install:dependencies": "npm ci",
+    "setup": "bash scripts/setup.sh",
+    "setup:check": "bash scripts/setup.sh --skip-install",
+    "setup:database": "bash scripts/setup.sh --database-check",
+    "build": "bash scripts/build.sh",
+    "build:production": "bash scripts/build.sh --production",
+    "build:frontend": "bash scripts/build.sh --frontend",
+    "build:site": "bash scripts/build.sh --site",
+    "build:all": "bash scripts/build.sh --all",
+    "build:check": "bash scripts/build.sh --check",
+    "clean": "bash scripts/clean.sh",
+    "clean:build": "bash scripts/clean.sh --build",
+    "clean:cache": "bash scripts/clean.sh --cache",
+    "clean:all": "bash scripts/clean.sh --all",
+    "clean:preview": "bash scripts/clean.sh --all --dry-run",
+    "dev:backend": "bash scripts/dev.sh --backend",
+    "dev:frontend": "bash scripts/dev.sh --frontend",
+    "dev:check": "bash scripts/dev.sh --check",
+    "deploy": "bash scripts/deploy.sh --deploy",
+    "deploy:build": "bash scripts/deploy.sh --build",
+    "deploy:check": "bash scripts/deploy.sh --check",
+    "deploy:preview": "bash scripts/deploy.sh --deploy --dry-run",
+    "audit": "bash scripts/audit.sh",
+    "audit:repository": "bash scripts/audit.sh --repository",
+    "audit:dependencies": "bash scripts/audit.sh --dependencies",
+    "audit:security": "bash scripts/audit.sh --security",
+    "audit:all": "bash scripts/audit.sh --all",
+    "audit:preview": "bash scripts/audit.sh --all --dry-run",
+    "lint": "bash scripts/lint.sh",
+    "lint:all": "bash scripts/lint.sh --all",
+    "lint:shell": "find . -type d \\( -name .git -o -name node_modules -o -name .venv -o -name __pycache__ -o -name .pytest_cache \\) -prune -o -type f -name '*.sh' -exec bash -n {} \\;",
+    "lint:fix": "bash scripts/lint.sh --fix",
+    "lint:format": "bash scripts/lint.sh --format",
     "test": "npm run test:all",
     "test:all": "npm run test:commands && npm run test:environment && npm run test:functions && npm run test:scripts",
     "test:commands": "sh tests/commands.test.sh",
     "test:environment": "sh tests/environment.test.sh",
     "test:functions": "sh tests/functions.test.sh",
     "test:scripts": "sh tests/scripts.test.sh",
-    "lint": "npm run lint:shell",
-    "lint:shell": "POSIX shell syntax validation",
-    "validate": "npm run lint:shell && npm run test:all",
+    "test:cli": "npm run test:commands",
+    "test:runtime": "npm run test:environment",
+    "test:utilities": "npm run test:functions",
+    "test:integrity": "npm run test:scripts",
+    "test:watch": "npm run test:all",
+    "restore": "bash scripts/restore.sh",
+    "restore:check": "bash scripts/restore.sh --check",
+    "validate": "npm run metadata:check && npm run lint:shell && npm run test:all",
+    "validate:strict": "npm run metadata:check && npm run lint:shell && npm run audit:repository && npm run test:all",
     "check": "npm run validate",
-    "metadata:check": "Shell package metadata validation",
-    "ci": "npm run metadata:check && npm run validate"
+    "check:all": "npm run validate:strict",
+    "version:check": "node -e \"const p=require('./package.json'); console.log(p.name + '@' + p.version)\"",
+    "metadata:check": "node -e \"const p=require('./package.json'); if (!p.private || p.name !== '@medorbits/shell' || !p.engines || !p.scripts || !p.config) process.exit(1); console.log('Shell package metadata valid.')\"",
+    "ci": "npm run metadata:check && npm run lint:shell && npm run test:all",
+    "ci:full": "npm run validate:strict"
   },
   "integration": {
     "parentProject": "MedOrbits",
@@ -384,7 +541,10 @@
       ".cache",
       ".pytest_cache",
       ".ruff_cache",
-      ".mypy_cache"
+      ".mypy_cache",
+      ".vite",
+      ".turbo",
+      "coverage"
     ],
     "protectedDirectories": [
       "storage",
@@ -403,10 +563,7 @@
       "Unix-like systems"
     ],
     "shells": [
-      "sh",
-      "dash",
-      "bash in POSIX mode",
-      "BusyBox ash"
+      "Bash 4.0+"
     ],
     "windows": {
       "nativeCmdSupported": false,
@@ -416,9 +573,11 @@
   },
   "documentation": {
     "readme": "README.md",
-    "environmentTemplate": "environment/environment.example",
+    "environmentTemplate": ".env.example",
     "packageMetadata": "package.json",
-    "manifest": "manifest.json"
+    "manifest": "manifest.json",
+    "shellScripts": "scripts",
+    "testDocumentation": "tests"
   },
   "lifecycle": {
     "status": "active-development",
@@ -426,17 +585,5 @@
     "versionSource": "package.json",
     "manifestVersionSource": "manifest.json",
     "breakingChangesRequireVersionUpdate": true
-  },
-  "private": true,
-  "license": "MIT",
-  "engines": {
-    "node": ">=22.13.0",
-    "npm": ">=10.8.0"
-  },
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/vivekchoubey366-dot/MedOrbits-global.git",
-    "directory": "shell"
-  },
-  "packageManager": "npm@10.9.0"
+  }
 }

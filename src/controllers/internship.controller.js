@@ -1,215 +1,554 @@
+/**
+ * =============================================================================
+ * MEDORBITS GLOBAL | INTERNSHIP CONTROLLER
+ * File: src/controllers/internship.controller.js
+ * Version: 1.0.0
+ *
+ * Purpose:
+ *   - Internship listing and discovery.
+ *   - Internship detail retrieval.
+ *   - Internship creation and updates.
+ *   - Employer and industry filtering.
+ *   - Internship application information.
+ *
+ * Architecture:
+ *   Express Routes
+ *       └── Internship Controller
+ *               ├── Controller Helpers
+ *               ├── Internship Service
+ *               └── Internship Validator
+ *                       └── Internship Repository
+ *                               └── PostgreSQL
+ *
+ * Security:
+ *   - Explicit writable-field allowlist.
+ *   - Response-field sanitization.
+ *   - No direct database access.
+ *   - No unrestricted deletion.
+ *   - Authorization enforced by route middleware.
+ * =============================================================================
+ */
 
-'use strict';
-
-const {
-  crudController,
+import {
+  controllerHandler,
+  sendSuccess,
+  normalizeIdentifier,
+  normalizePagination,
   normalizeFilters,
-} = require('./controller.helpers');
+  normalizeSearch,
+  normalizeDate,
+  normalizeSorting,
+  sanitizeFields,
+  requireServiceMethod,
+  createPaginationMeta,
+} from './controller.helper.js';
 
-const { httpError } = require('../utils/http');
+import internshipService from '../services/internship.service.js';
+import internshipValidator from '../validators/internship.validator.js';
 
-const repository = require('../repositories/internship.repository');
-const validator = require('../validators/internship.validator');
+// =============================================================================
+// IDENTITY
+// =============================================================================
 
-const WRITABLE_FIELDS = Object.freeze([
-  'title',
-  'slug',
-  'description',
-  'companyName',
-  'employerId',
-  'industry',
-  'internshipType',
-  'workMode',
-  'location',
-  'country',
-  'state',
-  'city',
-  'stipend',
-  'currency',
-  'duration',
-  'durationUnit',
-  'startDate',
-  'applicationDeadline',
-  'requirements',
-  'responsibilities',
-  'skills',
-  'eligibility',
-  'benefits',
-  'applicationUrl',
-  'contactEmail',
-  'status',
-]);
+export const INTERNSHIP_CONTROLLER_IDENTITY = Object.freeze({
+  name: 'MedOrbits Internship Controller',
+  version: '1.0.0',
+  module: 'internship.controller',
+});
 
-const FILTER_FIELDS = Object.freeze([
-  'search',
-  'title',
-  'companyName',
-  'employerId',
-  'industry',
-  'internshipType',
-  'workMode',
-  'country',
-  'state',
-  'city',
-  'status',
-  'from',
-  'to',
-  'page',
-  'limit',
-  'sortBy',
-  'sortOrder',
-]);
+// =============================================================================
+// CONFIGURATION
+// =============================================================================
 
-const SAFE_RESPONSE_FIELDS = Object.freeze([
-  'id',
-  'internshipId',
-  'title',
-  'slug',
-  'description',
-  'companyName',
-  'employerId',
-  'industry',
-  'internshipType',
-  'workMode',
-  'location',
-  'country',
-  'state',
-  'city',
-  'stipend',
-  'currency',
-  'duration',
-  'durationUnit',
-  'startDate',
-  'applicationDeadline',
-  'requirements',
-  'responsibilities',
-  'skills',
-  'eligibility',
-  'benefits',
-  'applicationUrl',
-  'contactEmail',
-  'status',
-  'createdAt',
-  'updatedAt',
-  'created_at',
-  'updated_at',
-]);
+export const INTERNSHIP_CONTROLLER_CONFIG = Object.freeze({
+  maximumLimit: 100,
+  maximumPage: 100000,
 
-function normalizeInternshipFilters(query) {
-  const filters = normalizeFilters(query, FILTER_FIELDS);
+  maximumSearchLength: 150,
 
-  for (const key of ['page', 'limit', 'employerId']) {
-    if (filters[key] === undefined) continue;
+  writableFields: Object.freeze([
+    'title',
+    'slug',
+    'description',
+    'companyName',
+    'employerId',
+    'industry',
+    'internshipType',
+    'workMode',
+    'location',
+    'country',
+    'state',
+    'city',
+    'stipend',
+    'currency',
+    'duration',
+    'durationUnit',
+    'startDate',
+    'applicationDeadline',
+    'requirements',
+    'responsibilities',
+    'skills',
+    'eligibility',
+    'benefits',
+    'applicationUrl',
+    'contactEmail',
+    'status',
+  ]),
 
-    if (!/^[1-9]\d{0,14}$/.test(filters[key])) {
-      throw httpError(400, 'INVALID_FILTER', `Invalid ${key} filter.`);
-    }
+  filterFields: Object.freeze([
+    'search',
+    'title',
+    'companyName',
+    'employerId',
+    'industry',
+    'internshipType',
+    'workMode',
+    'country',
+    'state',
+    'city',
+    'status',
+    'from',
+    'to',
+  ]),
 
-    filters[key] = Number(filters[key]);
-  }
+  sortableFields: Object.freeze([
+    'title',
+    'companyName',
+    'stipend',
+    'startDate',
+    'applicationDeadline',
+    'createdAt',
+    'updatedAt',
+  ]),
 
-  if (filters.limit !== undefined) {
-    filters.limit = Math.min(filters.limit, 100);
-  }
+  responseFields: Object.freeze([
+    'id',
+    'internshipId',
+    'title',
+    'slug',
+    'description',
+    'companyName',
+    'employerId',
+    'industry',
+    'internshipType',
+    'workMode',
+    'location',
+    'country',
+    'state',
+    'city',
+    'stipend',
+    'currency',
+    'duration',
+    'durationUnit',
+    'startDate',
+    'applicationDeadline',
+    'requirements',
+    'responsibilities',
+    'skills',
+    'eligibility',
+    'benefits',
+    'applicationUrl',
+    'contactEmail',
+    'status',
+    'createdAt',
+    'updatedAt',
+    'created_at',
+    'updated_at',
+  ]),
+});
 
-  if (filters.page !== undefined && filters.page > 100000) {
-    throw httpError(400, 'INVALID_PAGE', 'Page number is too large.');
-  }
+// =============================================================================
+// INPUT NORMALIZATION
+// =============================================================================
 
-  for (const key of ['from', 'to']) {
-    if (filters[key] !== undefined) {
-      const date = new Date(filters[key]);
+function normalizeInternshipFilters(query = {}) {
+  const filters = normalizeFilters(
+    query,
+    INTERNSHIP_CONTROLLER_CONFIG.filterFields,
+    {
+      maximumLength: 500,
+    },
+  );
 
-      if (
-        !Number.isFinite(date.getTime()) ||
-        date.toISOString().slice(0, 10) !== filters[key]
-      ) {
-        throw httpError(
-          400,
-          'INVALID_DATE_FILTER',
-          `${key} must be a valid YYYY-MM-DD date.`
-        );
-      }
-    }
-  }
-
-  if (filters.from && filters.to && filters.from > filters.to) {
-    throw httpError(
-      400,
-      'INVALID_DATE_RANGE',
-      'The from date must not be after the to date.'
+  if (filters.search !== undefined) {
+    filters.search = normalizeSearch(
+      filters.search,
+      {
+        maximumLength:
+          INTERNSHIP_CONTROLLER_CONFIG.maximumSearchLength,
+      },
     );
   }
 
-  if (filters.sortOrder !== undefined) {
-    filters.sortOrder = filters.sortOrder.toLowerCase();
+  if (filters.employerId !== undefined) {
+    if (!/^[1-9]\d{0,14}$/.test(filters.employerId)) {
+      throw new Error('Invalid employer ID filter.');
+    }
 
-    if (!['asc', 'desc'].includes(filters.sortOrder)) {
-      throw httpError(
-        400,
-        'INVALID_SORT_ORDER',
-        'Sort order must be asc or desc.'
+    filters.employerId = Number(filters.employerId);
+  }
+
+  for (const field of ['from', 'to']) {
+    if (filters[field] !== undefined) {
+      filters[field] = normalizeDate(
+        filters[field],
+        field,
       );
     }
   }
 
   if (
-    filters.sortBy !== undefined &&
-    ![
-      'title',
-      'companyName',
-      'stipend',
-      'startDate',
-      'applicationDeadline',
-      'createdAt',
-      'updatedAt',
-    ].includes(filters.sortBy)
+    filters.from &&
+    filters.to &&
+    filters.from > filters.to
   ) {
-    throw httpError(
-      400,
-      'INVALID_SORT_FIELD',
-      'Unsupported internship sort field.'
+    throw new Error(
+      'The from date must not be after the to date.',
     );
   }
 
   return filters;
 }
 
-function sanitizeInternship(internship) {
+function normalizeInternshipSorting(query = {}) {
+  return normalizeSorting(
+    query,
+    INTERNSHIP_CONTROLLER_CONFIG.sortableFields,
+    {
+      defaultSortBy: 'createdAt',
+      defaultSortOrder: 'desc',
+    },
+  );
+}
+
+function normalizeInternshipPagination(query = {}) {
+  const pagination = normalizePagination(
+    query,
+    {
+      maximumLimit:
+        INTERNSHIP_CONTROLLER_CONFIG.maximumLimit,
+      maximumPage:
+        INTERNSHIP_CONTROLLER_CONFIG.maximumPage,
+    },
+  );
+
   if (
-    !internship ||
-    typeof internship !== 'object' ||
-    Array.isArray(internship)
+    pagination.page >
+    INTERNSHIP_CONTROLLER_CONFIG.maximumPage
   ) {
-    throw httpError(
-      500,
-      'INVALID_REPOSITORY_RESPONSE',
-      'The internship repository returned an invalid record.'
+    throw new Error('Internship page number is too large.');
+  }
+
+  return pagination;
+}
+
+// =============================================================================
+// REQUEST VALIDATION
+// =============================================================================
+
+function validateCreatePayload(body = {}) {
+  if (
+    !body ||
+    typeof body !== 'object' ||
+    Array.isArray(body)
+  ) {
+    throw new Error('Invalid internship request body.');
+  }
+
+  if (internshipValidator?.create) {
+    return internshipValidator.create(body);
+  }
+
+  throw new Error(
+    'Internship create validator is not configured.',
+  );
+}
+
+function validateUpdatePayload(body = {}) {
+  if (
+    !body ||
+    typeof body !== 'object' ||
+    Array.isArray(body)
+  ) {
+    throw new Error('Invalid internship update body.');
+  }
+
+  if (internshipValidator?.update) {
+    return internshipValidator.update(body);
+  }
+
+  throw new Error(
+    'Internship update validator is not configured.',
+  );
+}
+
+// =============================================================================
+// RESPONSE SANITIZATION
+// =============================================================================
+
+function sanitizeInternship(internship) {
+  return sanitizeFields(
+    internship,
+    INTERNSHIP_CONTROLLER_CONFIG.responseFields,
+  );
+}
+
+function sanitizeInternshipCollection(internships) {
+  if (!Array.isArray(internships)) {
+    throw new Error(
+      'Internship service returned an invalid collection.',
     );
   }
 
-  const safe = Object.create(null);
-
-  for (const field of SAFE_RESPONSE_FIELDS) {
-    if (Object.prototype.hasOwnProperty.call(internship, field)) {
-      safe[field] = internship[field];
-    }
-  }
-
-  return safe;
+  return internships.map(sanitizeInternship);
 }
 
-const controller = crudController(repository, validator, {
-  writable: true,
-  removeAllowed: false,
-  allowFields: WRITABLE_FIELDS,
-  normalizeFilters: normalizeInternshipFilters,
-  sanitize: sanitizeInternship,
+// =============================================================================
+// LIST INTERNSHIPS
+// =============================================================================
+
+export const list = controllerHandler(
+  async (req, res) => {
+    const service = requireServiceMethod(
+      internshipService,
+      'list',
+    );
+
+    const pagination =
+      normalizeInternshipPagination(req.query);
+
+    const filters =
+      normalizeInternshipFilters(req.query);
+
+    const sorting =
+      normalizeInternshipSorting(req.query);
+
+    const result = await service({
+      ...pagination,
+      ...filters,
+      ...sorting,
+      requestedBy: req.user?.id ?? null,
+    });
+
+    const records = Array.isArray(result)
+      ? result
+      : result?.data ?? result?.items;
+
+    if (!Array.isArray(records)) {
+      throw new Error(
+        'Invalid internship listing response.',
+      );
+    }
+
+    const safeRecords =
+      sanitizeInternshipCollection(records);
+
+    const total =
+      result?.total ??
+      result?.meta?.total ??
+      safeRecords.length;
+
+    const meta = createPaginationMeta({
+      page: pagination.page,
+      limit: pagination.limit,
+      total,
+    });
+
+    return sendSuccess(
+      res,
+      safeRecords,
+      'Internships retrieved successfully.',
+      200,
+      meta,
+    );
+  },
+);
+
+// =============================================================================
+// GET INTERNSHIP
+// =============================================================================
+
+export const get = controllerHandler(
+  async (req, res) => {
+    const internshipId = normalizeIdentifier(
+      req.params.internshipId ?? req.params.id,
+      'internship ID',
+    );
+
+    const service = requireServiceMethod(
+      internshipService,
+      'getById',
+    );
+
+    const result = await service(
+      internshipId,
+      {
+        requestedBy: req.user?.id ?? null,
+      },
+    );
+
+    if (!result) {
+      return res.status(404).json({
+        success: false,
+        message: 'Internship not found.',
+        error: {
+          code: 'INTERNSHIP_NOT_FOUND',
+        },
+      });
+    }
+
+    return sendSuccess(
+      res,
+      sanitizeInternship(result),
+      'Internship retrieved successfully.',
+    );
+  },
+);
+
+// =============================================================================
+// CREATE INTERNSHIP
+// =============================================================================
+
+export const create = controllerHandler(
+  async (req, res) => {
+    const service = requireServiceMethod(
+      internshipService,
+      'create',
+    );
+
+    const validated = await validateCreatePayload(
+      req.body,
+    );
+
+    if (
+      !validated ||
+      typeof validated !== 'object' ||
+      Array.isArray(validated)
+    ) {
+      throw new Error(
+        'Internship validator returned an invalid payload.',
+      );
+    }
+
+    const allowedPayload = Object.create(null);
+
+    for (
+      const field of
+      INTERNSHIP_CONTROLLER_CONFIG.writableFields
+    ) {
+      if (
+        Object.prototype.hasOwnProperty.call(
+          validated,
+          field,
+        )
+      ) {
+        allowedPayload[field] = validated[field];
+      }
+    }
+
+    const result = await service(
+      allowedPayload,
+      {
+        createdBy: req.user?.id ?? null,
+      },
+    );
+
+    return sendSuccess(
+      res,
+      sanitizeInternship(result),
+      'Internship created successfully.',
+      201,
+    );
+  },
+);
+
+// =============================================================================
+// UPDATE INTERNSHIP
+// =============================================================================
+
+export const update = controllerHandler(
+  async (req, res) => {
+    const internshipId = normalizeIdentifier(
+      req.params.internshipId ?? req.params.id,
+      'internship ID',
+    );
+
+    const service = requireServiceMethod(
+      internshipService,
+      'update',
+    );
+
+    const validated = await validateUpdatePayload(
+      req.body,
+    );
+
+    if (
+      !validated ||
+      typeof validated !== 'object' ||
+      Array.isArray(validated)
+    ) {
+      throw new Error(
+        'Internship validator returned an invalid payload.',
+      );
+    }
+
+    const allowedPayload = Object.create(null);
+
+    for (
+      const field of
+      INTERNSHIP_CONTROLLER_CONFIG.writableFields
+    ) {
+      if (
+        Object.prototype.hasOwnProperty.call(
+          validated,
+          field,
+        )
+      ) {
+        allowedPayload[field] = validated[field];
+      }
+    }
+
+    if (Object.keys(allowedPayload).length === 0) {
+      throw new Error(
+        'No permitted internship fields were provided.',
+      );
+    }
+
+    const result = await service(
+      internshipId,
+      allowedPayload,
+      {
+        updatedBy: req.user?.id ?? null,
+      },
+    );
+
+    if (!result) {
+      return res.status(404).json({
+        success: false,
+        message: 'Internship not found.',
+        error: {
+          code: 'INTERNSHIP_NOT_FOUND',
+        },
+      });
+    }
+
+    return sendSuccess(
+      res,
+      sanitizeInternship(result),
+      'Internship updated successfully.',
+    );
+  },
+);
+
+// =============================================================================
+// CONTROLLER EXPORT
+// =============================================================================
+
+const internshipController = Object.freeze({
+  list,
+  get,
+  create,
+  update,
 });
 
-module.exports = Object.freeze({
-  list: controller.list,
-  get: controller.get,
-  create: controller.create,
-  update: controller.update,
-});
+export default internshipController;

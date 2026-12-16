@@ -1,34 +1,20 @@
-#!/usr/bin/env sh
+#!/usr/bin/env bash
 # =============================================================================
-# MEDORBITS DEVELOPMENT CLI
+# MEDORBITS GLOBAL
 # File: shell/bin/medorbits-dev
-# Version: 1.0.0
-# Project: MedOrbits 3.0.8
-# Runtime: Node.js >=22.13.0 | npm >=10.8.0
+# Version: 3.0.8
+# Purpose: Local development and validation launcher.
 # =============================================================================
 
-set -eu
+set -Eeuo pipefail
 
-APP_NAME="medorbits-dev"
-CLI_VERSION="1.0.0"
+BIN_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+SHELL_DIR="$(cd -- "$BIN_DIR/.." && pwd)"
+PROJECT_ROOT="$(cd -- "$SHELL_DIR/.." && pwd)"
 
-SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)"
-PROJECT_ROOT="$(CDPATH= cd -- "$SCRIPT_DIR/../.." && pwd -P)"
-
-cd "$PROJECT_ROOT"
-
-# Output helpers.
-info() {
-  printf '[%s] %s\n' "$APP_NAME" "$*"
-}
-
-warn() {
-  printf '[%s] WARNING: %s\n' "$APP_NAME" "$*" >&2
-}
-
-error() {
-  printf '[%s] ERROR: %s\n' "$APP_NAME" "$*" >&2
-}
+export MEDORBITS_PROJECT_ROOT="$PROJECT_ROOT"
+export MEDORBITS_SHELL_ROOT="$SHELL_DIR"
+export NODE_ENV="${NODE_ENV:-development}"
 
 usage() {
   cat <<'EOF'
@@ -37,286 +23,64 @@ MedOrbits Development CLI
 Usage:
   medorbits-dev <command> [options]
 
-Development:
-  start          Start the development server
-  watch          Start the configured watch process
-  debug          Start the configured debug process
-
-Quality:
-  test           Run the project test suite
-  test:node      Run Node.js tests
-  test:python    Run Python tests
-  lint           Run ESLint
-  lint:python    Run Ruff
-  format         Check formatting with Prettier
-  typecheck      Run configured type checks
-  validate       Run repository validation
-
-Utilities:
-  install        Install dependencies from package-lock.json
-  env            Check environment-file availability
-  version        Display CLI and project versions
-  root           Display project root
+Commands:
+  start          Start backend development server
+  backend        Start backend development server
+  frontend       Start frontend development server
+  check          Validate development environment
+  setup          Initialize development environment
+  test           Run shell tests
   help           Display help
 
 Examples:
   medorbits-dev start
-  medorbits-dev test
-  medorbits-dev lint
-  medorbits-dev validate
-
+  medorbits-dev frontend
+  medorbits-dev check
+  medorbits-dev setup
 EOF
 }
 
-# Required executable check.
-require_command() {
-  if ! command -v "$1" >/dev/null 2>&1; then
-    error "Required command not found: $1"
-    exit 127
-  fi
-}
-
-# Validate Node.js.
-check_node() {
-  require_command node
-
-  NODE_VERSION="$(node -p 'process.versions.node')"
-
-  if ! node -e '
-    const [major, minor] = process.versions.node.split(".").map(Number);
-    process.exit(
-      major > 22 || (major === 22 && minor >= 13) ? 0 : 1
-    );
-  '; then
-    error "Node.js >=22.13.0 required. Found: $NODE_VERSION"
-    exit 1
-  fi
-}
-
-# Validate npm.
-check_npm() {
-  require_command npm
-
-  NPM_VERSION="$(npm --version)"
-
-  if ! printf '%s\n' "$NPM_VERSION" | node -e '
-    let input = "";
-    process.stdin.on("data", chunk => input += chunk);
-    process.stdin.on("end", () => {
-      const [major, minor] = input.trim().split(".").map(Number);
-      process.exit(
-        major > 10 || (major === 10 && minor >= 8) ? 0 : 1
-      );
-    });
-  '; then
-    error "npm >=10.8.0 required. Found: $NPM_VERSION"
-    exit 1
-  fi
-}
-
-# Validate project root.
-check_project() {
-  if [ ! -f "$PROJECT_ROOT/package.json" ]; then
-    error "package.json not found in $PROJECT_ROOT"
-    exit 1
-  fi
-}
-
-# Check whether a package script exists.
-has_script() {
-  SCRIPT_NAME="$1"
-
-  node --input-type=module -e '
-    import fs from "node:fs";
-
-    const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
-    process.exit(
-      Object.hasOwn(pkg.scripts ?? {}, process.argv[1]) ? 0 : 1
-    );
-  ' "$SCRIPT_NAME"
-}
-
-# Run a configured npm script.
 run_script() {
-  SCRIPT_NAME="$1"
+  local script="$1"
   shift
 
-  check_project
-  check_node
-  check_npm
+  local target="$SHELL_DIR/scripts/$script"
 
-  if ! has_script "$SCRIPT_NAME"; then
-    error "npm script '$SCRIPT_NAME' is not configured."
-    exit 2
-  fi
-
-  info "Running npm script: $SCRIPT_NAME"
-  exec npm run "$SCRIPT_NAME" -- "$@"
-}
-
-# Start development server.
-start_dev() {
-  check_project
-  check_node
-  check_npm
-
-  if has_script dev; then
-    exec npm run dev -- "$@"
-  fi
-
-  if has_script start:dev; then
-    exec npm run start:dev -- "$@"
-  fi
-
-  error "Neither 'dev' nor 'start:dev' is configured in package.json."
-  exit 2
-}
-
-# Check Python runtime.
-check_python() {
-  if command -v python3 >/dev/null 2>&1; then
-    PYTHON="python3"
-  elif command -v python >/dev/null 2>&1; then
-    PYTHON="python"
-  else
-    error "Python 3.12 or newer is required."
-    exit 127
-  fi
-
-  PYTHON_VERSION="$("$PYTHON" --version 2>&1)"
-
-  if ! "$PYTHON" -c '
-import sys
-raise SystemExit(0 if sys.version_info >= (3, 12) else 1)
-'; then
-    error "Python >=3.12 required. Found: $PYTHON_VERSION"
+  [[ -f "$target" ]] || {
+    printf '[ERROR] Script not found: %s\n' "$target" >&2
     exit 1
-  fi
+  }
 
-  info "$PYTHON_VERSION"
+  exec bash "$target" "$@"
 }
 
-# Check environment file without displaying its contents.
-check_environment() {
-  if [ -f "$PROJECT_ROOT/.env" ]; then
-    info ".env is present; values were not read or displayed."
-  elif [ -f "$PROJECT_ROOT/.env.example" ]; then
-    warn ".env is missing; .env.example is available."
-  else
-    warn "No .env or .env.example file was found."
-  fi
+command_name="${1:-start}"
 
-  if [ -f "$PROJECT_ROOT/.env.test.example" ]; then
-    info ".env.test.example is present."
-  fi
-}
-
-# Commands.
-COMMAND="${1:-help}"
-
-if [ "$#" -gt 0 ]; then
+if (($#)); then
   shift
 fi
 
-case "$COMMAND" in
-  start|dev)
-    start_dev "$@"
+case "$command_name" in
+  start|backend)
+    run_script dev.sh --backend "$@"
     ;;
-  watch)
-    if has_script dev:watch; then
-      run_script dev:watch "$@"
-    elif has_script watch; then
-      run_script watch "$@"
-    else
-      error "No dev:watch or watch script is configured."
-      exit 2
-    fi
+  frontend)
+    run_script dev.sh --frontend "$@"
     ;;
-  debug)
-    if has_script debug; then
-      run_script debug "$@"
-    elif has_script dev:debug; then
-      run_script dev:debug "$@"
-    else
-      error "No debug or dev:debug script is configured."
-      exit 2
-    fi
+  check)
+    run_script dev.sh --check "$@"
+    ;;
+  setup)
+    run_script setup.sh "$@"
     ;;
   test)
-    run_script test "$@"
+    run_script test.sh "$@"
     ;;
-  test:node)
-    run_script test:node "$@"
-    ;;
-  test:python)
-    check_python
-    run_script test:python "$@"
-    ;;
-  lint)
-    run_script lint "$@"
-    ;;
-  lint:python)
-    check_python
-    require_command ruff
-    exec ruff check .
-    ;;
-  format)
-    check_node
-    check_npm
-    require_command npx
-    exec npx prettier --check .
-    ;;
-  typecheck)
-    if has_script typecheck; then
-      run_script typecheck "$@"
-    elif has_script type-check; then
-      run_script type-check "$@"
-    else
-      error "No typecheck or type-check script is configured."
-      exit 2
-    fi
-    ;;
-  validate)
-    run_script validate "$@"
-    ;;
-  install)
-    check_project
-    check_node
-    check_npm
-
-    if [ ! -f "$PROJECT_ROOT/package-lock.json" ]; then
-      error "package-lock.json is required."
-      exit 1
-    fi
-
-    info "Installing locked dependencies."
-    exec npm ci "$@"
-    ;;
-  env)
-    check_environment
-    ;;
-  version)
-    check_project
-    check_node
-    check_npm
-
-    printf '%s CLI: %s\n' "$APP_NAME" "$CLI_VERSION"
-    printf 'Project: %s\n' "$(node -p "require('./package.json').version")"
-    printf 'Node.js: %s\n' "$(node --version)"
-    printf 'npm: %s\n' "$(npm --version)"
-    ;;
-  root)
-    printf '%s\n' "$PROJECT_ROOT"
-    ;;
-  help|-h|--help)
+  help|--help|-h)
     usage
     ;;
-  --version|-v)
-    printf '%s %s\n' "$APP_NAME" "$CLI_VERSION"
-    ;;
   *)
-    error "Unknown command: $COMMAND"
-    printf '\n'
+    printf '[ERROR] Unknown development command: %s\n\n' "$command_name" >&2
     usage >&2
     exit 2
     ;;

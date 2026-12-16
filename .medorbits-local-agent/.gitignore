@@ -1,222 +1,193 @@
-
 # =============================================================================
-# MedOrbits Local Agent -- Root Git Exclusion Policy
+# MEDORBITS LOCAL AGENT
 # File: .medorbits-local-agent/.gitignore
-# Policy: MO-LOCAL-AGENT-GIT-001
+# Policy: MO-LOCAL-GIT-001
 # Version: 1.0.0
 #
-# PURPOSE
-#   - Exclude local runtime data and machine-specific state.
-#   - Prevent accidental commits of secrets and generated artifacts.
-#   - Preserve approved documentation and configuration templates.
+# Purpose:
+#   Protect local agent runtime data from Git tracking.
+#   Preserve approved configuration and documentation.
 # =============================================================================
 
+
 # -----------------------------------------------------------------------------
-# Environment and secret files
+# 1. ENVIRONMENT AND SECRETS
 # -----------------------------------------------------------------------------
+
 .env
 .env.*
 !.env.example
-
 *.pem
 *.key
 *.p12
 *.pfx
-*.keystore
+*.crt
+*.cer
 *.secret
 *.secrets
-*.token
-*.credential
-*.credentials
+credentials.json
+secrets.json
+token.json
+tokens.json
 
-credentials.*
-secrets.*
-tokens.*
 
 # -----------------------------------------------------------------------------
-# Runtime logs
+# 2. RUNTIME STATE
 # -----------------------------------------------------------------------------
-logs/**
-!logs/README.md
-!logs/.gitkeep
 
-*.log
-*.log.*
-*.trace
-*.debug
-*.stack
+/state/agent/*
+!/state/agent/.gitkeep
 
-# Preserve approved log documentation
-!logs/
-!logs/README.md
-!logs/.gitkeep
+/state/sessions/*
+!/state/sessions/.gitkeep
 
-# -----------------------------------------------------------------------------
-# Runtime reports and generated output
-# -----------------------------------------------------------------------------
-reports/**
-!reports/README.md
-!reports/.gitkeep
+/state/cache/*
+!/state/cache/.gitkeep
 
-*.report.json
-*.report.jsonl
-*.generated-report.json
+/state/logs/*
+!/state/logs/.gitkeep
 
-# Preserve report documentation
-!reports/
-!reports/README.md
-!reports/.gitkeep
+/state/tmp/*
+!/state/tmp/.gitkeep
+
 
 # -----------------------------------------------------------------------------
-# Cache data
+# 3. TEMPORARY WORKSPACE
 # -----------------------------------------------------------------------------
-cache/**
-!cache/README.md
-!cache/.gitignore
-!cache/cache.config.json
-!cache/.gitkeep
 
-# Preserve cache directory and approved configuration
-!cache/
-!cache/README.md
-!cache/.gitignore
-!cache/cache.config.json
-!cache/.gitkeep
+/temp/uploads/*
+!/temp/uploads/.gitkeep
 
-# -----------------------------------------------------------------------------
-# Temporary runtime data
-# -----------------------------------------------------------------------------
-temp/**
-!temp/README.md
-!temp/.gitignore
-!temp/.gitkeep
+/temp/downloads/*
+!/temp/downloads/.gitkeep
 
-# Preserve temporary directory documentation
-!temp/
-!temp/README.md
-!temp/.gitignore
-!temp/.gitkeep
+/temp/processing/*
+!/temp/processing/.gitkeep
 
-# -----------------------------------------------------------------------------
-# State data
-# -----------------------------------------------------------------------------
-state/**
-!state/README.md
-!state/.gitignore
-!state/state.config.json
-!state/.gitkeep
+/temp/exports/*
+!/temp/exports/.gitkeep
 
-# Preserve state directory documentation and configuration
-!state/
-!state/README.md
-!state/.gitignore
-!state/state.config.json
-!state/.gitkeep
+/temp/imports/*
+!/temp/imports/.gitkeep
+
+/temp/staging/*
+!/temp/staging/.gitkeep
+
+/temp/locks/*
+!/temp/locks/.gitkeep
+
+/temp/quarantine/*
+!/temp/quarantine/.gitkeep
+
 
 # -----------------------------------------------------------------------------
-# Backup data
+# 4. RUNTIME LOGS
 # -----------------------------------------------------------------------------
-backups/**
-!backups/README.md
-!backups/.gitignore
-!backups/.gitkeep
 
-# Preserve backup documentation
-!backups/
-!backups/README.md
-!backups/.gitignore
-!backups/.gitkeep
+/logs/*.log
+/logs/*.log.*
+/logs/*.log.jsonl
+/logs/*.jsonl
 
-# -----------------------------------------------------------------------------
-# Machine-specific and local runtime state
-# -----------------------------------------------------------------------------
-*.pid
-*.sock
-*.lock
-*.lck
-*.local
-*.machine
-*.runtime
-*.instance
+/logs/archive/*
+!/logs/archive/.gitkeep
 
-.DS_Store
-Thumbs.db
-desktop.ini
 
 # -----------------------------------------------------------------------------
-# Editor and IDE artifacts
+# 5. CACHE AND TEMPORARY ARTIFACTS
 # -----------------------------------------------------------------------------
-.idea/
-.vscode/
-*.swp
-*.swo
-*~
 
-# -----------------------------------------------------------------------------
-# Temporary and generated files
-# -----------------------------------------------------------------------------
+.cache/
+cache/
+tmp/
+temp/
 *.tmp
 *.temp
-*.partial
-*.pending
-*.staging
+*.swp
+*.swo
 *.bak
 *.backup
 *.old
 *.orig
-*.rej
+*.partial
+*.lock
+
 
 # -----------------------------------------------------------------------------
-# Database and local storage artifacts
+# 6. DATABASE AND LOCAL STORAGE
 # -----------------------------------------------------------------------------
-*.db
+
 *.sqlite
 *.sqlite3
-*.db-wal
-*.db-shm
-*.sqlite-wal
-*.sqlite-shm
-*.journal
-
-# -----------------------------------------------------------------------------
-# Archive and generated binary artifacts
-# -----------------------------------------------------------------------------
-*.zip
-*.tar
-*.tgz
-*.gz
-*.7z
-*.rar
+*.db
+*.db-journal
 *.dump
+*.sql.gz
+*.wal
+*.shm
+
+
+# -----------------------------------------------------------------------------
+# 7. GENERATED AND PROCESSING OUTPUT
+# -----------------------------------------------------------------------------
+
+/artifacts/
+/generated/
+/output/
+/dist/
+/build/
+*.generated.*
 *.snapshot
-*.blob
-*.bin
+*.report
+
 
 # -----------------------------------------------------------------------------
-# Python runtime artifacts
+# 8. DEBUGGING AND DIAGNOSTICS
 # -----------------------------------------------------------------------------
-__pycache__/
-*.py[cod]
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.venv/
-venv/
+
+*.trace
+*.prof
+*.heapprofile
+*.core
+*.stackdump
+debug.log
+diagnostic.log
+
 
 # -----------------------------------------------------------------------------
-# Node.js runtime artifacts
+# 9. MACHINE-SPECIFIC FILES
 # -----------------------------------------------------------------------------
-node_modules/
-.npm/
-.pnpm-store/
-npm-debug.log*
-yarn-debug.log*
-pnpm-debug.log*
+
+.DS_Store
+Thumbs.db
+desktop.ini
+*.local
+*.machine.json
+.vscode/
+.idea/
+
 
 # -----------------------------------------------------------------------------
-# Preserve root-level approved files
+# 10. PRESERVED REPOSITORY CONTENT
 # -----------------------------------------------------------------------------
-!.gitignore
-!README.md
 
-# End of policy
+# Keep source configuration and documentation tracked.
+!/README.md
+!/.gitignore
+
+# Keep designated directory placeholders.
+!state/agent/.gitkeep
+!temp/uploads/.gitkeep
+!temp/downloads/.gitkeep
+!temp/processing/.gitkeep
+!temp/exports/.gitkeep
+!temp/imports/.gitkeep
+!temp/staging/.gitkeep
+!temp/locks/.gitkeep
+!temp/quarantine/.gitkeep
+!logs/archive/.gitkeep
+
+
+# =============================================================================
+# END OF POLICY
+# =============================================================================

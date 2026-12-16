@@ -1,0 +1,2 @@
+# Preserve the local MedOrbits agent state directory.
+# Runtime-generated agent state files are intentionally not committed.

@@ -1,11 +1,920 @@
-{
-  "name": "src",
-  "version": "3.2.1",
-  "private": true,
-  "description": "MedOrbits package: src",
-  "engines": {
-    "node": ">=22.13.0",
-    "npm": ">=10.8.0"
-  },
-  "type": "module"
+/**
+ * =============================================================================
+ * MEDORBITS GLOBAL | DATABASE TRANSACTION MANAGER
+ * File: src/database/transaction.manager.js
+ * Version: 2.0.0
+ *
+ * Purpose:
+ *   - Centralized PostgreSQL transaction orchestration.
+ *   - Isolation-level and read-only transaction support.
+ *   - Controlled retries for transient PostgreSQL failures.
+ *   - Transaction lifecycle hooks and status reporting.
+ *   - Safe handling of post-commit hook failures.
+ *   - Consistent transaction error handling.
+ *
+ * Architecture:
+ *   transaction.manager.js
+ *       └── connection.utils.js
+ *               └── Shared PostgreSQL pool
+ *
+ * Security:
+ *   - No independent database pool.
+ *   - No credentials exposed.
+ *   - Parameterized SQL is recommended.
+ *   - Retry callbacks must be safe to execute more than once.
+ * =============================================================================
+ */
+
+import {
+  executeTransaction,
+} from './connection.utils.js';
+
+// =============================================================================
+// IDENTITY
+// =============================================================================
+
+export const TRANSACTION_MANAGER_IDENTITY = Object.freeze({
+  name: 'MedOrbits Transaction Manager',
+  version: '2.0.0',
+  module: 'transaction.manager',
+  provider: 'postgresql',
+});
+
+// =============================================================================
+// ISOLATION LEVELS
+// =============================================================================
+
+export const TRANSACTION_ISOLATION_LEVELS = Object.freeze({
+  READ_UNCOMMITTED: 'READ UNCOMMITTED',
+  READ_COMMITTED: 'READ COMMITTED',
+  REPEATABLE_READ: 'REPEATABLE READ',
+  SERIALIZABLE: 'SERIALIZABLE',
+});
+
+// =============================================================================
+// TRANSACTION STATUS
+// =============================================================================
+
+export const TRANSACTION_STATUS = Object.freeze({
+  PENDING: 'pending',
+  ACTIVE: 'active',
+  COMMITTED: 'committed',
+  ROLLED_BACK: 'rolled_back',
+  FAILED: 'failed',
+});
+
+// =============================================================================
+// CONFIGURATION
+// =============================================================================
+
+export const TRANSACTION_MANAGER_CONFIG = Object.freeze({
+  defaultIsolationLevel:
+    TRANSACTION_ISOLATION_LEVELS.READ_COMMITTED,
+
+  defaultReadOnly: false,
+
+  retry: Object.freeze({
+    enabled: true,
+    maxAttempts: 3,
+    retryDelayMs: 150,
+    maxRetryDelayMs: 1500,
+
+    retryableCodes: Object.freeze([
+      '40001', // Serialization failure
+      '40P01', // Deadlock detected
+      '55P03', // Lock not available
+    ]),
+  }),
+
+  lifecycle: Object.freeze({
+    enabled: true,
+    captureDuration: true,
+  }),
+
+  validation: Object.freeze({
+    requireCallback: true,
+    validateIsolationLevel: true,
+  }),
+});
+
+// =============================================================================
+// ERRORS
+// =============================================================================
+
+export class TransactionManagerError extends Error {
+  constructor(message, options = {}) {
+    super(message, {
+      cause: options.cause,
+    });
+
+    this.name = 'TransactionManagerError';
+
+    this.code =
+      options.code ?? 'TRANSACTION_MANAGER_ERROR';
+
+    this.status =
+      options.status ?? TRANSACTION_STATUS.FAILED;
+
+    this.attempt =
+      options.attempt ?? 1;
+
+    this.retryable =
+      options.retryable ?? false;
+
+    /**
+     * True when the database transaction has already committed.
+     * Such errors must never cause a transaction retry.
+     */
+    this.committed =
+      options.committed ?? false;
+
+    /**
+     * Prevents retries for lifecycle-hook failures.
+     */
+    this.retrySuppressed =
+      options.retrySuppressed ?? false;
+  }
 }
+
+// =============================================================================
+// INTERNAL VALIDATION
+// =============================================================================
+
+function validateCallback(callback) {
+  if (typeof callback !== 'function') {
+    throw new TransactionManagerError(
+      'Transaction callback must be a function.',
+      {
+        code: 'INVALID_TRANSACTION_CALLBACK',
+      },
+    );
+  }
+}
+
+function validateIsolationLevel(level) {
+  return Object.values(
+    TRANSACTION_ISOLATION_LEVELS,
+  ).includes(level);
+}
+
+function validateOptions(options = {}) {
+  if (
+    !options ||
+    typeof options !== 'object' ||
+    Array.isArray(options)
+  ) {
+    throw new TransactionManagerError(
+      'Transaction options must be an object.',
+      {
+        code: 'INVALID_TRANSACTION_OPTIONS',
+      },
+    );
+  }
+
+  if (
+    options.isolationLevel !== undefined &&
+    !validateIsolationLevel(options.isolationLevel)
+  ) {
+    throw new TransactionManagerError(
+      'Invalid transaction isolation level.',
+      {
+        code: 'INVALID_ISOLATION_LEVEL',
+      },
+    );
+  }
+
+  if (
+    options.readOnly !== undefined &&
+    typeof options.readOnly !== 'boolean'
+  ) {
+    throw new TransactionManagerError(
+      'Transaction readOnly must be a boolean.',
+      {
+        code: 'INVALID_READ_ONLY_OPTION',
+      },
+    );
+  }
+
+  if (
+    options.maxAttempts !== undefined &&
+    (
+      !Number.isInteger(options.maxAttempts) ||
+      options.maxAttempts < 1 ||
+      options.maxAttempts > 10
+    )
+  ) {
+    throw new TransactionManagerError(
+      'Transaction maxAttempts must be an integer between 1 and 10.',
+      {
+        code: 'INVALID_MAX_ATTEMPTS',
+      },
+    );
+  }
+
+  if (
+    options.retryDelayMs !== undefined &&
+    (
+      !Number.isFinite(options.retryDelayMs) ||
+      options.retryDelayMs < 0 ||
+      options.retryDelayMs > 60000
+    )
+  ) {
+    throw new TransactionManagerError(
+      'Transaction retryDelayMs must be between 0 and 60000.',
+      {
+        code: 'INVALID_RETRY_DELAY',
+      },
+    );
+  }
+
+  if (
+    options.maxRetryDelayMs !== undefined &&
+    (
+      !Number.isFinite(options.maxRetryDelayMs) ||
+      options.maxRetryDelayMs < 0 ||
+      options.maxRetryDelayMs > 60000
+    )
+  ) {
+    throw new TransactionManagerError(
+      'Transaction maxRetryDelayMs must be between 0 and 60000.',
+      {
+        code: 'INVALID_MAX_RETRY_DELAY',
+      },
+    );
+  }
+
+  if (
+    options.metadata !== undefined &&
+    options.metadata !== null &&
+    (
+      typeof options.metadata !== 'object' ||
+      Array.isArray(options.metadata)
+    )
+  ) {
+    throw new TransactionManagerError(
+      'Transaction metadata must be an object or null.',
+      {
+        code: 'INVALID_TRANSACTION_METADATA',
+      },
+    );
+  }
+
+  const hookNames = [
+    'onStart',
+    'onCommit',
+    'onRollback',
+    'onRetry',
+    'onComplete',
+  ];
+
+  for (const hookName of hookNames) {
+    if (
+      options[hookName] !== undefined &&
+      typeof options[hookName] !== 'function'
+    ) {
+      throw new TransactionManagerError(
+        `${hookName} must be a function.`,
+        {
+          code: 'INVALID_TRANSACTION_HOOK',
+        },
+      );
+    }
+  }
+
+  if (
+    options.retry !== undefined &&
+    (
+      !options.retry ||
+      typeof options.retry !== 'object' ||
+      Array.isArray(options.retry)
+    )
+  ) {
+    throw new TransactionManagerError(
+      'Retry configuration must be an object.',
+      {
+        code: 'INVALID_RETRY_CONFIG',
+      },
+    );
+  }
+}
+
+// =============================================================================
+// ERROR UTILITIES
+// =============================================================================
+
+function getErrorCode(error) {
+  const visited = new Set();
+  let current = error;
+
+  while (
+    current &&
+    typeof current === 'object' &&
+    !visited.has(current)
+  ) {
+    visited.add(current);
+
+    if (
+      typeof current.code === 'string' &&
+      /^[0-9A-Z]{5}$/.test(current.code)
+    ) {
+      return current.code;
+    }
+
+    current =
+      current.cause ??
+      current.originalError ??
+      null;
+  }
+
+  return null;
+}
+
+function isRetryableError(error, retryableCodes) {
+  if (
+    error?.committed === true ||
+    error?.retrySuppressed === true
+  ) {
+    return false;
+  }
+
+  const code = getErrorCode(error);
+
+  return Boolean(
+    code &&
+    retryableCodes.includes(code),
+  );
+}
+
+function createHookError(hookName, cause, options = {}) {
+  return new TransactionManagerError(
+    `Transaction lifecycle hook failed: ${hookName}.`,
+    {
+      cause,
+      code: 'TRANSACTION_HOOK_FAILED',
+      committed: options.committed ?? false,
+      retrySuppressed: true,
+    },
+  );
+}
+
+// =============================================================================
+// RETRY UTILITIES
+// =============================================================================
+
+function delay(milliseconds) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, milliseconds);
+  });
+}
+
+function calculateRetryDelay(
+  attempt,
+  baseDelay,
+  maximumDelay,
+) {
+  const exponentialDelay =
+    baseDelay *
+    (2 ** Math.max(0, attempt - 1));
+
+  const jitter =
+    Math.floor(
+      Math.random() * Math.max(1, baseDelay),
+    );
+
+  return Math.min(
+    exponentialDelay + jitter,
+    maximumDelay,
+  );
+}
+
+function resolveRetryConfig(options = {}) {
+  const config = {
+    ...TRANSACTION_MANAGER_CONFIG.retry,
+    ...(options.retry ?? {}),
+  };
+
+  const maxAttempts =
+    options.maxAttempts ??
+    config.maxAttempts;
+
+  const retryDelayMs =
+    options.retryDelayMs ??
+    config.retryDelayMs;
+
+  const maxRetryDelayMs =
+    options.maxRetryDelayMs ??
+    config.maxRetryDelayMs;
+
+  const retryableCodes =
+    options.retryableCodes ??
+    config.retryableCodes;
+
+  if (typeof config.enabled !== 'boolean') {
+    throw new TransactionManagerError(
+      'Retry enabled must be a boolean.',
+      {
+        code: 'INVALID_RETRY_ENABLED',
+      },
+    );
+  }
+
+  if (
+    !Number.isInteger(maxAttempts) ||
+    maxAttempts < 1 ||
+    maxAttempts > 10
+  ) {
+    throw new TransactionManagerError(
+      'Retry maxAttempts must be between 1 and 10.',
+      {
+        code: 'INVALID_MAX_ATTEMPTS',
+      },
+    );
+  }
+
+  if (
+    !Number.isFinite(retryDelayMs) ||
+    retryDelayMs < 0 ||
+    retryDelayMs > 60000
+  ) {
+    throw new TransactionManagerError(
+      'Retry delay must be between 0 and 60000 milliseconds.',
+      {
+        code: 'INVALID_RETRY_DELAY',
+      },
+    );
+  }
+
+  if (
+    !Number.isFinite(maxRetryDelayMs) ||
+    maxRetryDelayMs < retryDelayMs ||
+    maxRetryDelayMs > 60000
+  ) {
+    throw new TransactionManagerError(
+      'Maximum retry delay must be greater than or equal to the retry delay and no more than 60000 milliseconds.',
+      {
+        code: 'INVALID_MAX_RETRY_DELAY',
+      },
+    );
+  }
+
+  if (
+    !Array.isArray(retryableCodes) ||
+    !retryableCodes.every(
+      (code) =>
+        typeof code === 'string' &&
+        /^[0-9A-Z]{5}$/.test(code),
+    )
+  ) {
+    throw new TransactionManagerError(
+      'Retryable PostgreSQL error codes must be valid five-character SQLSTATE codes.',
+      {
+        code: 'INVALID_RETRYABLE_CODES',
+      },
+    );
+  }
+
+  return Object.freeze({
+    enabled: config.enabled,
+    maxAttempts,
+    retryDelayMs,
+    maxRetryDelayMs,
+    retryableCodes: [...retryableCodes],
+  });
+}
+
+// =============================================================================
+// SINGLE TRANSACTION
+// =============================================================================
+
+/**
+ * Execute one transaction without retry.
+ *
+ * Hook execution:
+ *   onStart    Before transaction execution.
+ *   onCommit   After successful database commit.
+ *   onRollback After transaction execution fails.
+ *
+ * A post-commit hook failure does not mean the database
+ * transaction failed. Its error is marked committed=true.
+ */
+export async function runTransaction(
+  callback,
+  options = {},
+) {
+  validateCallback(callback);
+  validateOptions(options);
+
+  const isolationLevel =
+    options.isolationLevel ??
+    TRANSACTION_MANAGER_CONFIG.defaultIsolationLevel;
+
+  const readOnly =
+    options.readOnly ??
+    TRANSACTION_MANAGER_CONFIG.defaultReadOnly;
+
+  const startedAt = Date.now();
+
+  const context = Object.freeze({
+    isolationLevel,
+    readOnly,
+    metadata: options.metadata ?? null,
+  });
+
+  if (typeof options.onStart === 'function') {
+    try {
+      await options.onStart(context);
+    } catch (error) {
+      throw createHookError('onStart', error);
+    }
+  }
+
+  let result;
+
+  try {
+    result = await executeTransaction(
+      async (client) => callback(client, context),
+      {
+        isolationLevel,
+        readOnly,
+      },
+    );
+  } catch (error) {
+    const rollbackContext = Object.freeze({
+      ...context,
+      durationMs: Date.now() - startedAt,
+      error,
+    });
+
+    if (typeof options.onRollback === 'function') {
+      try {
+        await options.onRollback(rollbackContext);
+      } catch (hookError) {
+        /**
+         * Preserve the original database error and SQLSTATE.
+         */
+        try {
+          error.rollbackHookError = hookError;
+        } catch {
+          // Do not replace the original database error.
+        }
+      }
+    }
+
+    throw error;
+  }
+
+  const durationMs = Date.now() - startedAt;
+
+  if (typeof options.onCommit === 'function') {
+    try {
+      await options.onCommit(
+        Object.freeze({
+          ...context,
+          durationMs,
+        }),
+      );
+    } catch (error) {
+      throw createHookError(
+        'onCommit',
+        error,
+        {
+          committed: true,
+        },
+      );
+    }
+  }
+
+  return result;
+}
+
+// =============================================================================
+// TRANSACTION WITH RETRY
+// =============================================================================
+
+/**
+ * Execute a transaction with controlled retries.
+ *
+ * Only retry transactions whose callbacks are safe to execute
+ * more than once.
+ *
+ * Do not perform external side effects such as payment capture,
+ * email delivery, or third-party API calls inside retryable
+ * transaction callbacks.
+ */
+export async function runTransactionWithRetry(
+  callback,
+  options = {},
+) {
+  validateCallback(callback);
+  validateOptions(options);
+
+  const retryConfig = resolveRetryConfig(options);
+
+  for (
+    let attempt = 1;
+    attempt <= retryConfig.maxAttempts;
+    attempt += 1
+  ) {
+    try {
+      return await runTransaction(
+        callback,
+        options,
+      );
+    } catch (error) {
+      const retryable = isRetryableError(
+        error,
+        retryConfig.retryableCodes,
+      );
+
+      const finalAttempt =
+        attempt >= retryConfig.maxAttempts;
+
+      if (
+        !retryConfig.enabled ||
+        !retryable ||
+        finalAttempt
+      ) {
+        if (error instanceof TransactionManagerError) {
+          error.attempt = attempt;
+          error.retryable = retryable;
+          throw error;
+        }
+
+        throw new TransactionManagerError(
+          'PostgreSQL transaction execution failed.',
+          {
+            cause: error,
+            code:
+              getErrorCode(error) ??
+              'TRANSACTION_EXECUTION_FAILED',
+            attempt,
+            retryable,
+          },
+        );
+      }
+
+      const waitTime = calculateRetryDelay(
+        attempt,
+        retryConfig.retryDelayMs,
+        retryConfig.maxRetryDelayMs,
+      );
+
+      if (typeof options.onRetry === 'function') {
+        try {
+          await options.onRetry(
+            Object.freeze({
+              attempt,
+              nextAttempt: attempt + 1,
+              waitTime,
+              code: getErrorCode(error),
+              error,
+            }),
+          );
+        } catch (hookError) {
+          throw createHookError(
+            'onRetry',
+            hookError,
+          );
+        }
+      }
+
+      await delay(waitTime);
+    }
+  }
+
+  throw new TransactionManagerError(
+    'Transaction retry limit exceeded.',
+    {
+      code: 'TRANSACTION_RETRY_EXHAUSTED',
+    },
+  );
+}
+
+// =============================================================================
+// READ-ONLY TRANSACTION
+// =============================================================================
+
+/**
+ * Execute a read-only transaction.
+ *
+ * Default isolation: REPEATABLE READ.
+ */
+export async function runReadOnlyTransaction(
+  callback,
+  options = {},
+) {
+  return runTransaction(
+    callback,
+    {
+      ...options,
+      readOnly: true,
+      isolationLevel:
+        options.isolationLevel ??
+        TRANSACTION_ISOLATION_LEVELS.REPEATABLE_READ,
+    },
+  );
+}
+
+// =============================================================================
+// SERIALIZABLE TRANSACTION
+// =============================================================================
+
+/**
+ * Execute a serializable transaction with retry support.
+ */
+export async function runSerializableTransaction(
+  callback,
+  options = {},
+) {
+  return runTransactionWithRetry(
+    callback,
+    {
+      ...options,
+      isolationLevel:
+        TRANSACTION_ISOLATION_LEVELS.SERIALIZABLE,
+    },
+  );
+}
+
+// =============================================================================
+// MANAGED TRANSACTION
+// =============================================================================
+
+/**
+ * Execute a transaction with structured lifecycle reporting.
+ *
+ * throwOnError:
+ *   true  - propagate transaction errors (default).
+ *   false - return a structured failure result.
+ *
+ * onComplete runs once after the transaction operation finishes.
+ */
+export async function manageTransaction(
+  callback,
+  options = {},
+) {
+  validateCallback(callback);
+  validateOptions(options);
+
+  if (
+    options.throwOnError !== undefined &&
+    typeof options.throwOnError !== 'boolean'
+  ) {
+    throw new TransactionManagerError(
+      'throwOnError must be a boolean.',
+      {
+        code: 'INVALID_THROW_ON_ERROR',
+      },
+    );
+  }
+
+  const startedAt = Date.now();
+
+  let status = TRANSACTION_STATUS.PENDING;
+  let result;
+  let failure = null;
+
+  status = TRANSACTION_STATUS.ACTIVE;
+
+  try {
+    result = await runTransactionWithRetry(
+      callback,
+      options,
+    );
+
+    status = TRANSACTION_STATUS.COMMITTED;
+  } catch (error) {
+    failure = error;
+    status = TRANSACTION_STATUS.FAILED;
+  }
+
+  const durationMs = Date.now() - startedAt;
+
+  const lifecycle = Object.freeze({
+    status,
+    startedAt: new Date(startedAt).toISOString(),
+    completedAt: new Date().toISOString(),
+    durationMs,
+    committed: status === TRANSACTION_STATUS.COMMITTED,
+  });
+
+  if (typeof options.onComplete === 'function') {
+    try {
+      await options.onComplete(lifecycle);
+    } catch (hookError) {
+      if (failure) {
+        /**
+         * Preserve the primary transaction error.
+         */
+        try {
+          failure.completionHookError = hookError;
+        } catch {
+          // Preserve the original failure.
+        }
+      } else {
+        throw createHookError(
+          'onComplete',
+          hookError,
+          {
+            committed:
+              status === TRANSACTION_STATUS.COMMITTED,
+          },
+        );
+      }
+    }
+  }
+
+  if (failure) {
+    if (options.throwOnError === false) {
+      return Object.freeze({
+        success: false,
+        status,
+        result: null,
+        error: Object.freeze({
+          name: failure.name ?? 'Error',
+          code:
+            failure.code ??
+            getErrorCode(failure) ??
+            'TRANSACTION_FAILED',
+          message: 'Transaction execution failed.',
+        }),
+        durationMs,
+      });
+    }
+
+    throw failure;
+  }
+
+  return Object.freeze({
+    success: true,
+    status: TRANSACTION_STATUS.COMMITTED,
+    result,
+    error: null,
+    durationMs,
+  });
+}
+
+// =============================================================================
+// CONFIGURATION VALIDATION
+// =============================================================================
+
+export function validateTransactionManagerConfig() {
+  const config = TRANSACTION_MANAGER_CONFIG;
+
+  const validIsolationLevels = Object.values(
+    TRANSACTION_ISOLATION_LEVELS,
+  );
+
+  const valid =
+    validIsolationLevels.includes(
+      config.defaultIsolationLevel,
+    ) &&
+    typeof config.defaultReadOnly === 'boolean' &&
+    typeof config.retry.enabled === 'boolean' &&
+    Number.isInteger(config.retry.maxAttempts) &&
+    config.retry.maxAttempts >= 1 &&
+    config.retry.maxAttempts <= 10 &&
+    Number.isFinite(config.retry.retryDelayMs) &&
+    config.retry.retryDelayMs >= 0 &&
+    Number.isFinite(config.retry.maxRetryDelayMs) &&
+    config.retry.maxRetryDelayMs >=
+      config.retry.retryDelayMs &&
+    Array.isArray(config.retry.retryableCodes) &&
+    config.retry.retryableCodes.every(
+      (code) =>
+        typeof code === 'string' &&
+        /^[0-9A-Z]{5}$/.test(code),
+    );
+
+  return Object.freeze({
+    valid,
+    module: TRANSACTION_MANAGER_IDENTITY.module,
+    version: TRANSACTION_MANAGER_IDENTITY.version,
+    provider: TRANSACTION_MANAGER_IDENTITY.provider,
+    isolationLevels: validIsolationLevels,
+    retryEnabled: config.retry.enabled,
+    maxAttempts: config.retry.maxAttempts,
+    checkedAt: new Date().toISOString(),
+  });
+}
+
+// =============================================================================
+// PUBLIC API
+// =============================================================================
+
+export const transactionManager = Object.freeze({
+  identity: TRANSACTION_MANAGER_IDENTITY,
+  config: TRANSACTION_MANAGER_CONFIG,
+  isolationLevels: TRANSACTION_ISOLATION_LEVELS,
+  status: TRANSACTION_STATUS,
+
+  run: runTransaction,
+  runWithRetry: runTransactionWithRetry,
+  runReadOnly: runReadOnlyTransaction,
+  runSerializable: runSerializableTransaction,
+  manage: manageTransaction,
+
+  validate: validateTransactionManagerConfig,
+});
+
+export default transactionManager;

@@ -1,522 +1,578 @@
-
-'use strict';
-
 /**
- * MedOrbits -- Admin Controller
- *
+ * =============================================================================
+ * MEDORBITS GLOBAL | ADMIN CONTROLLER
  * File: src/controllers/admin.controller.js
+ * Version: 1.0.0
  *
  * Purpose:
- * - Provide administrative dashboard statistics.
- * - List and inspect users.
- * - Update user account status through an administrative workflow.
- * - Expose health and operational summaries where supported.
+ *   - Administrative API request handling.
+ *   - Dashboard and platform statistics.
+ *   - User and admission management.
+ *   - Audit log access.
+ *   - System health reporting.
+ *
+ * Architecture:
+ *   Express Routes
+ *       └── Admin Controller
+ *               └── Admin Service
+ *                       └── Models / Database Layer
  *
  * Security:
- * - Requires an authenticated administrator with explicit permissions.
- * - Never trusts client-supplied roles or ownership identifiers.
- * - Uses allowlisted query parameters and update fields.
- * - Delegates business rules and persistence to repositories/services.
- *
- * IMPORTANT:
- * Repository and service method names must match the actual MedOrbits
- * implementation. Unsupported operations fail closed with HTTP 503.
+ *   - Authentication and authorization enforced by middleware.
+ *   - No direct database access.
+ *   - No credentials or secrets exposed.
+ *   - No sensitive internal errors returned to clients.
+ * =============================================================================
  */
 
-const {
-  asyncHandler,
-  sendSuccess,
-  httpError,
-} = require('../utils/http');
+import {
+  getPaginationConfig,
+  USER_STATUS,
+  ADMISSION_CONSTANTS,
+} from '../constants/index.js';
 
-const { requireUser } = require('./controller.helpers');
+// =============================================================================
+// CONTROLLER IDENTITY
+// =============================================================================
 
-const controller = Object.create(null);
-
-const ADMIN_ROLE = 'admin';
-const SUPER_ADMIN_ROLE = 'super_admin';
-
-const PERMISSIONS = Object.freeze({
-  DASHBOARD_READ: 'admin:dashboard:read',
-  USERS_READ: 'admin:users:read',
-  USERS_UPDATE: 'admin:users:update',
+export const ADMIN_CONTROLLER_IDENTITY = Object.freeze({
+  name: 'MedOrbits Admin Controller',
+  version: '1.0.0',
+  module: 'admin.controller',
 });
 
-const USER_STATUSES = Object.freeze([
-  'pending',
-  'active',
-  'inactive',
-  'suspended',
-]);
+// =============================================================================
+// CONFIGURATION
+// =============================================================================
 
-const LIST_QUERY_FIELDS = Object.freeze([
-  'page',
-  'limit',
-  'search',
-  'status',
-  'role',
-]);
+export const ADMIN_CONTROLLER_CONFIG = Object.freeze({
+  defaultPage: 1,
+  defaultLimit: 20,
+  maximumLimit: 100,
 
-const USER_UPDATE_FIELDS = Object.freeze([
-  'status',
-]);
+  allowedUserStatuses: Object.freeze(
+    Object.values(USER_STATUS),
+  ),
 
-const DEFAULT_PAGE = 1;
-const DEFAULT_LIMIT = 20;
-const MAX_LIMIT = 100;
-const MAX_SEARCH_LENGTH = 120;
+  allowedApplicationStatuses: Object.freeze(
+    Object.values(ADMISSION_CONSTANTS.STATUS),
+  ),
+});
 
-function fail(status, code, message) {
-  throw httpError(status, code, message);
-}
+// =============================================================================
+// ERROR HANDLING
+// =============================================================================
 
-function authenticatedUser(req) {
-  const user = requireUser(req);
+export class AdminControllerError extends Error {
+  constructor(message, options = {}) {
+    super(message, {
+      cause: options.cause,
+    });
 
-  if (!user || typeof user !== 'object') {
-    fail(401, 'UNAUTHENTICATED', 'Authentication is required.');
-  }
-
-  return user;
-}
-
-function asStringArray(value) {
-  if (Array.isArray(value)) {
-    return value.filter((item) => typeof item === 'string');
-  }
-
-  if (typeof value === 'string') {
-    return [value];
-  }
-
-  return [];
-}
-
-function hasAdminRole(user) {
-  const roles = [
-    ...asStringArray(user.roles),
-    ...asStringArray(user.role),
-  ];
-
-  return (
-    roles.includes(ADMIN_ROLE) ||
-    roles.includes(SUPER_ADMIN_ROLE)
-  );
-}
-
-function hasPermission(user, permission) {
-  if (hasAdminRole(user)) {
-    return true;
-  }
-
-  return asStringArray(user.permissions).includes(permission);
-}
-
-function requirePermission(req, permission) {
-  const user = authenticatedUser(req);
-
-  if (!hasPermission(user, permission)) {
-    fail(403, 'FORBIDDEN', 'You do not have permission to perform this action.');
-  }
-
-  return user;
-}
-
-function parsePositiveId(value, fieldName = 'id') {
-  if (
-    typeof value !== 'string' &&
-    typeof value !== 'number'
-  ) {
-    fail(400, 'INVALID_ID', `A valid ${fieldName} is required.`);
-  }
-
-  if (
-    typeof value === 'string' &&
-    !/^[1-9]\d*$/.test(value)
-  ) {
-    fail(400, 'INVALID_ID', `A valid ${fieldName} is required.`);
-  }
-
-  const id = Number(value);
-
-  if (!Number.isSafeInteger(id) || id < 1) {
-    fail(400, 'INVALID_ID', `A valid ${fieldName} is required.`);
-  }
-
-  return id;
-}
-
-function parseInteger(value, fieldName, min, max, fallback) {
-  if (value === undefined || value === null || value === '') {
-    return fallback;
-  }
-
-  const stringValue = String(value);
-
-  if (!/^\d+$/.test(stringValue)) {
-    fail(400, 'INVALID_QUERY_PARAMETER', `${fieldName} must be an integer.`);
-  }
-
-  const number = Number(stringValue);
-
-  if (
-    !Number.isSafeInteger(number) ||
-    number < min ||
-    number > max
-  ) {
-    fail(
-      400,
-      'INVALID_QUERY_PARAMETER',
-      `${fieldName} must be between ${min} and ${max}.`
-    );
-  }
-
-  return number;
-}
-
-function assertPlainObject(value, message = 'The request body must be a JSON object.') {
-  if (
-    value === null ||
-    typeof value !== 'object' ||
-    Array.isArray(value) ||
-    ![Object.prototype, null].includes(Object.getPrototypeOf(value))
-  ) {
-    fail(400, 'INVALID_REQUEST_BODY', message);
+    this.name = 'AdminControllerError';
+    this.code = options.code ?? 'ADMIN_CONTROLLER_ERROR';
+    this.statusCode = options.statusCode ?? 500;
   }
 }
 
-function rejectUnknownFields(input, allowedFields) {
-  const unknownFields = Object.keys(input).filter(
-    (field) => !allowedFields.includes(field)
-  );
+// =============================================================================
+// RESPONSE HELPERS
+// =============================================================================
 
-  if (unknownFields.length > 0) {
-    fail(
-      400,
-      'UNKNOWN_FIELDS',
-      'The request contains unsupported fields.'
-    );
+function sendSuccess(
+  res,
+  data,
+  message = 'Request completed successfully.',
+  statusCode = 200,
+  meta = null,
+) {
+  const response = {
+    success: true,
+    message,
+    data,
+  };
+
+  if (meta) {
+    response.meta = meta;
   }
+
+  return res.status(statusCode).json(response);
 }
 
-function parseListQuery(query) {
-  assertPlainObject(query, 'Query parameters are invalid.');
+function sendError(
+  res,
+  message,
+  statusCode = 500,
+  code = 'ADMIN_REQUEST_FAILED',
+) {
+  return res.status(statusCode).json({
+    success: false,
+    message,
+    error: {
+      code,
+    },
+  });
+}
 
-  rejectUnknownFields(query, LIST_QUERY_FIELDS);
-
-  const page = parseInteger(
-    query.page,
-    'page',
-    1,
-    Number.MAX_SAFE_INTEGER,
-    DEFAULT_PAGE
-  );
-
-  const limit = parseInteger(
-    query.limit,
-    'limit',
-    1,
-    MAX_LIMIT,
-    DEFAULT_LIMIT
-  );
-
-  const filters = { page, limit };
-
-  if (query.search !== undefined) {
-    if (typeof query.search !== 'string') {
-      fail(
-        400,
-        'INVALID_QUERY_PARAMETER',
-        'search must be a string.'
-      );
-    }
-
-    const search = query.search.trim();
-
-    if (search.length > MAX_SEARCH_LENGTH) {
-      fail(
-        400,
-        'INVALID_QUERY_PARAMETER',
-        `search must not exceed ${MAX_SEARCH_LENGTH} characters.`
-      );
-    }
-
-    if (/[\u0000-\u001F\u007F]/.test(search)) {
-      fail(
-        400,
-        'INVALID_QUERY_PARAMETER',
-        'search contains unsupported characters.'
-      );
-    }
-
-    if (search) {
-      filters.search = search;
-    }
-  }
-
-  if (query.status !== undefined) {
-    if (
-      typeof query.status !== 'string' ||
-      !USER_STATUSES.includes(query.status)
-    ) {
-      fail(
-        400,
-        'INVALID_QUERY_PARAMETER',
-        'status is not supported.'
-      );
-    }
-
-    filters.status = query.status;
-  }
-
-  if (query.role !== undefined) {
-    if (
-      typeof query.role !== 'string' ||
-      !/^[a-z][a-z0-9_]{1,39}$/.test(query.role)
-    ) {
-      fail(
-        400,
-        'INVALID_QUERY_PARAMETER',
-        'role is invalid.'
-      );
-    }
-
-    filters.role = query.role;
-  }
-
-  const offset = (page - 1) * limit;
-
-  if (!Number.isSafeInteger(offset)) {
-    fail(
-      400,
-      'INVALID_QUERY_PARAMETER',
-      'The requested pagination offset is too large.'
-    );
-  }
-
-  return {
-    ...filters,
-    offset,
+function asyncHandler(handler) {
+  return function adminAsyncHandler(req, res, next) {
+    Promise.resolve(handler(req, res, next)).catch(next);
   };
 }
 
-function getRepository() {
-  try {
-    return require('../repositories/user.repository');
-  } catch {
-    fail(
-      503,
-      'ADMIN_SERVICE_UNAVAILABLE',
-      'The administrative user service is not configured.'
-    );
-  }
-}
+// =============================================================================
+// VALIDATION HELPERS
+// =============================================================================
 
-function getDashboardService() {
-  try {
-    return require('../services/admin.service');
-  } catch {
-    fail(
-      503,
-      'ADMIN_SERVICE_UNAVAILABLE',
-      'The administrative dashboard service is not configured.'
-    );
-  }
-}
-
-function assertRecord(record, message = 'The requested record was not found.') {
+function validateIdentifier(value, field = 'id') {
   if (
-    !record ||
-    typeof record !== 'object' ||
-    Array.isArray(record)
+    typeof value !== 'string' ||
+    value.trim().length === 0 ||
+    value.length > 128
   ) {
-    fail(404, 'NOT_FOUND', message);
+    throw new AdminControllerError(
+      `A valid ${field} is required.`,
+      {
+        code: 'INVALID_IDENTIFIER',
+        statusCode: 400,
+      },
+    );
   }
+
+  return value.trim();
 }
 
-function validateUserStatusUpdate(body) {
-  assertPlainObject(body);
-  rejectUnknownFields(body, USER_UPDATE_FIELDS);
-
-  if (!Object.prototype.hasOwnProperty.call(body, 'status')) {
-    fail(400, 'VALIDATION_ERROR', 'status is required.');
-  }
-
+function validateStatus(value, allowedStatuses, field) {
   if (
-    typeof body.status !== 'string' ||
-    !USER_STATUSES.includes(body.status)
+    typeof value !== 'string' ||
+    !allowedStatuses.includes(value)
   ) {
-    fail(400, 'VALIDATION_ERROR', 'status is not supported.');
+    throw new AdminControllerError(
+      `Invalid ${field}.`,
+      {
+        code: 'INVALID_STATUS',
+        statusCode: 400,
+      },
+    );
   }
 
-  return { status: body.status };
+  return value;
 }
 
-/**
- * GET /admin/dashboard
- *
- * Expected service contract:
- * adminService.getDashboardSummary()
- */
-controller.dashboard = asyncHandler(async (req, res) => {
-  requirePermission(req, PERMISSIONS.DASHBOARD_READ);
-
-  const service = getDashboardService();
-
-  if (typeof service.getDashboardSummary !== 'function') {
-    fail(
-      503,
-      'ADMIN_OPERATION_UNAVAILABLE',
-      'Dashboard statistics are not configured.'
-    );
-  }
-
-  const summary = await service.getDashboardSummary();
-
-  if (!summary || typeof summary !== 'object' || Array.isArray(summary)) {
-    fail(
-      500,
-      'INVALID_SERVICE_RESPONSE',
-      'The dashboard service returned an invalid response.'
-    );
-  }
-
-  return sendSuccess(res, summary);
-});
-
-/**
- * GET /admin/users
- *
- * Expected repository contract:
- * userRepository.listAdmin(filters)
- *
- * listAdmin must return { items: [], pagination?: {} } and must use
- * parameterized queries with allowlisted sorting in the repository layer.
- */
-controller.listUsers = asyncHandler(async (req, res) => {
-  requirePermission(req, PERMISSIONS.USERS_READ);
-
-  const filters = parseListQuery(req.query);
-  const repository = getRepository();
-
-  if (typeof repository.listAdmin !== 'function') {
-    fail(
-      503,
-      'ADMIN_OPERATION_UNAVAILABLE',
-      'Administrative user listing is not configured.'
-    );
-  }
-
-  const result = await repository.listAdmin(filters);
+function getPagination(query = {}) {
+  const page = Number(query.page ?? ADMIN_CONTROLLER_CONFIG.defaultPage);
+  const limit = Number(query.limit ?? ADMIN_CONTROLLER_CONFIG.defaultLimit);
 
   if (
-    !result ||
-    typeof result !== 'object' ||
-    !Array.isArray(result.items)
+    !Number.isInteger(page) ||
+    page < 1 ||
+    !Number.isInteger(limit) ||
+    limit < 1
   ) {
-    fail(
-      500,
-      'INVALID_REPOSITORY_RESPONSE',
-      'The user repository returned an invalid list response.'
+    throw new AdminControllerError(
+      'Invalid pagination parameters.',
+      {
+        code: 'INVALID_PAGINATION',
+        statusCode: 400,
+      },
     );
   }
 
-  return sendSuccess(
-    res,
-    result.items,
-    200,
-    result.pagination
-      ? { pagination: result.pagination }
-      : {}
+  const pagination = getPaginationConfig(
+    page,
+    Math.min(limit, ADMIN_CONTROLLER_CONFIG.maximumLimit),
   );
-});
 
-/**
- * GET /admin/users/:id
- *
- * Expected repository contract:
- * userRepository.findAdminById(id)
- *
- * This method should return only fields suitable for administrative display.
- * Never return password hashes, reset tokens, OTP values, or session secrets.
- */
-controller.getUser = asyncHandler(async (req, res) => {
-  requirePermission(req, PERMISSIONS.USERS_READ);
+  return pagination;
+}
 
-  const id = parsePositiveId(req.params.id, 'user ID');
-  const repository = getRepository();
+function getOptionalSearch(query = {}) {
+  const search = query.search;
 
-  if (typeof repository.findAdminById !== 'function') {
-    fail(
-      503,
-      'ADMIN_OPERATION_UNAVAILABLE',
-      'Administrative user lookup is not configured.'
+  if (search === undefined || search === '') {
+    return undefined;
+  }
+
+  if (
+    typeof search !== 'string' ||
+    search.trim().length > 150
+  ) {
+    throw new AdminControllerError(
+      'Invalid search parameter.',
+      {
+        code: 'INVALID_SEARCH',
+        statusCode: 400,
+      },
     );
   }
 
-  const user = await repository.findAdminById(id);
+  return search.trim();
+}
 
-  assertRecord(user, 'User not found.');
+// =============================================================================
+// SERVICE VALIDATION
+// =============================================================================
 
-  return sendSuccess(res, user);
-});
-
-/**
- * PATCH /admin/users/:id/status
- *
- * Expected service contract:
- * adminService.updateUserStatus({ userId, status, actorId })
- *
- * Status transitions, self-suspension rules, role hierarchy, audit logging,
- * and transactional persistence must be enforced by the service.
- */
-controller.updateUserStatus = asyncHandler(async (req, res) => {
-  const actor = requirePermission(req, PERMISSIONS.USERS_UPDATE);
-  const userId = parsePositiveId(req.params.id, 'user ID');
-  const { status } = validateUserStatusUpdate(req.body);
-  const actorId = parsePositiveId(actor.id, 'authenticated user ID');
-
-  const service = getDashboardService();
-
-  if (typeof service.updateUserStatus !== 'function') {
-    fail(
-      503,
-      'ADMIN_OPERATION_UNAVAILABLE',
-      'Administrative user status updates are not configured.'
+function requireServiceMethod(service, methodName) {
+  if (
+    !service ||
+    typeof service[methodName] !== 'function'
+  ) {
+    throw new AdminControllerError(
+      `Admin service method "${methodName}" is unavailable.`,
+      {
+        code: 'ADMIN_SERVICE_METHOD_UNAVAILABLE',
+        statusCode: 500,
+      },
     );
   }
 
-  const updatedUser = await service.updateUserStatus({
-    userId,
-    status,
-    actorId,
+  return service[methodName].bind(service);
+}
+
+// =============================================================================
+// CONTROLLER FACTORY
+// =============================================================================
+
+export function createAdminController({
+  adminService,
+  logger = console,
+} = {}) {
+  if (!adminService) {
+    throw new AdminControllerError(
+      'Admin service dependency is required.',
+      {
+        code: 'ADMIN_SERVICE_REQUIRED',
+      },
+    );
+  }
+
+  function handleControllerError(res, error, next) {
+    if (error instanceof AdminControllerError) {
+      return sendError(
+        res,
+        error.message,
+        error.statusCode,
+        error.code,
+      );
+    }
+
+    if (typeof next === 'function') {
+      return next(error);
+    }
+
+    logger.error?.('Admin controller error:', {
+      name: error?.name,
+      message: error?.message,
+      code: error?.code,
+    });
+
+    return sendError(
+      res,
+      'An internal administrative operation failed.',
+      500,
+      'ADMIN_INTERNAL_ERROR',
+    );
+  }
+
+  function controller(handler) {
+    return asyncHandler(async (req, res, next) => {
+      try {
+        return await handler(req, res, next);
+      } catch (error) {
+        return handleControllerError(res, error, next);
+      }
+    });
+  }
+
+  // ===========================================================================
+  // DASHBOARD
+  // ===========================================================================
+
+  const getDashboard = controller(async (req, res) => {
+    const service = requireServiceMethod(
+      adminService,
+      'getDashboard',
+    );
+
+    const result = await service({
+      adminId: req.user?.id,
+    });
+
+    return sendSuccess(
+      res,
+      result,
+      'Admin dashboard retrieved successfully.',
+    );
   });
 
-  assertRecord(updatedUser, 'User not found.');
+  // ===========================================================================
+  // USER MANAGEMENT
+  // ===========================================================================
 
-  return sendSuccess(res, updatedUser);
-});
+  const getUsers = controller(async (req, res) => {
+    const service = requireServiceMethod(
+      adminService,
+      'getUsers',
+    );
 
-/**
- * GET /admin/health
- *
- * Returns a minimal controller-level readiness response. This is not a
- * substitute for an infrastructure health endpoint or dependency check.
- *
- * Protect this endpoint if your deployment does not intend it to be public.
- */
-controller.health = asyncHandler(async (req, res) => {
-  requirePermission(req, PERMISSIONS.DASHBOARD_READ);
+    const pagination = getPagination(req.query);
+    const search = getOptionalSearch(req.query);
 
-  return sendSuccess(res, {
-    status: 'ok',
-    component: 'admin-controller',
+    const result = await service({
+      ...pagination,
+      search,
+      status: req.query.status,
+      role: req.query.role,
+    });
+
+    return sendSuccess(
+      res,
+      result,
+      'Users retrieved successfully.',
+      200,
+      pagination,
+    );
   });
-});
 
-// Compatibility aliases for routes using alternate naming conventions.
-controller.getDashboard = controller.dashboard;
-controller.getUsers = controller.listUsers;
-controller.getUserById = controller.getUser;
+  const getUserById = controller(async (req, res) => {
+    const userId = validateIdentifier(
+      req.params.userId,
+      'user ID',
+    );
 
-module.exports = controller;
+    const service = requireServiceMethod(
+      adminService,
+      'getUserById',
+    );
+
+    const result = await service(userId);
+
+    if (!result) {
+      throw new AdminControllerError(
+        'User not found.',
+        {
+          code: 'USER_NOT_FOUND',
+          statusCode: 404,
+        },
+      );
+    }
+
+    return sendSuccess(
+      res,
+      result,
+      'User retrieved successfully.',
+    );
+  });
+
+  const updateUserStatus = controller(async (req, res) => {
+    const userId = validateIdentifier(
+      req.params.userId,
+      'user ID',
+    );
+
+    const status = validateStatus(
+      req.body?.status,
+      ADMIN_CONTROLLER_CONFIG.allowedUserStatuses,
+      'user status',
+    );
+
+    if (req.user?.id === userId) {
+      throw new AdminControllerError(
+        'Administrators cannot change their own account status through this endpoint.',
+        {
+          code: 'SELF_STATUS_CHANGE_NOT_ALLOWED',
+          statusCode: 403,
+        },
+      );
+    }
+
+    const service = requireServiceMethod(
+      adminService,
+      'updateUserStatus',
+    );
+
+    const result = await service({
+      userId,
+      status,
+      adminId: req.user?.id,
+    });
+
+    return sendSuccess(
+      res,
+      result,
+      'User status updated successfully.',
+    );
+  });
+
+  // ===========================================================================
+  // ADMISSION MANAGEMENT
+  // ===========================================================================
+
+  const getApplications = controller(async (req, res) => {
+    const service = requireServiceMethod(
+      adminService,
+      'getApplications',
+    );
+
+    const pagination = getPagination(req.query);
+    const search = getOptionalSearch(req.query);
+
+    const result = await service({
+      ...pagination,
+      search,
+      status: req.query.status,
+      course: req.query.course,
+      academicSession: req.query.academicSession,
+    });
+
+    return sendSuccess(
+      res,
+      result,
+      'Admission applications retrieved successfully.',
+      200,
+      pagination,
+    );
+  });
+
+  const getApplicationById = controller(async (req, res) => {
+    const applicationId = validateIdentifier(
+      req.params.applicationId,
+      'application ID',
+    );
+
+    const service = requireServiceMethod(
+      adminService,
+      'getApplicationById',
+    );
+
+    const result = await service(applicationId);
+
+    if (!result) {
+      throw new AdminControllerError(
+        'Admission application not found.',
+        {
+          code: 'APPLICATION_NOT_FOUND',
+          statusCode: 404,
+        },
+      );
+    }
+
+    return sendSuccess(
+      res,
+      result,
+      'Admission application retrieved successfully.',
+    );
+  });
+
+  const updateApplicationStatus = controller(
+    async (req, res) => {
+      const applicationId = validateIdentifier(
+        req.params.applicationId,
+        'application ID',
+      );
+
+      const status = validateStatus(
+        req.body?.status,
+        ADMIN_CONTROLLER_CONFIG.allowedApplicationStatuses,
+        'application status',
+      );
+
+      const service = requireServiceMethod(
+        adminService,
+        'updateApplicationStatus',
+      );
+
+      const result = await service({
+        applicationId,
+        status,
+        adminId: req.user?.id,
+        remarks:
+          typeof req.body?.remarks === 'string'
+            ? req.body.remarks.trim().slice(0, 2000)
+            : undefined,
+      });
+
+      return sendSuccess(
+        res,
+        result,
+        'Application status updated successfully.',
+      );
+    },
+  );
+
+  // ===========================================================================
+  // AUDIT LOGS
+  // ===========================================================================
+
+  const getAuditLogs = controller(async (req, res) => {
+    const service = requireServiceMethod(
+      adminService,
+      'getAuditLogs',
+    );
+
+    const pagination = getPagination(req.query);
+
+    const result = await service({
+      ...pagination,
+      actorId: req.query.actorId,
+      action: req.query.action,
+      resourceType: req.query.resourceType,
+      from: req.query.from,
+      to: req.query.to,
+    });
+
+    return sendSuccess(
+      res,
+      result,
+      'Audit logs retrieved successfully.',
+      200,
+      pagination,
+    );
+  });
+
+  // ===========================================================================
+  // SYSTEM HEALTH
+  // ===========================================================================
+
+  const getSystemHealth = controller(async (req, res) => {
+    const service = requireServiceMethod(
+      adminService,
+      'getSystemHealth',
+    );
+
+    const result = await service();
+
+    return sendSuccess(
+      res,
+      result,
+      'System health retrieved successfully.',
+    );
+  });
+
+  // ===========================================================================
+  // PUBLIC CONTROLLER API
+  // ===========================================================================
+
+  return Object.freeze({
+    getDashboard,
+
+    getUsers,
+    getUserById,
+    updateUserStatus,
+
+    getApplications,
+    getApplicationById,
+    updateApplicationStatus,
+
+    getAuditLogs,
+
+    getSystemHealth,
+  });
+}
+
+// =============================================================================
+// DEFAULT EXPORT
+// =============================================================================
+
+export default createAdminController;

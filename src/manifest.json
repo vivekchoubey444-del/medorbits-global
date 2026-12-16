@@ -1,21 +1,406 @@
 {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "manifestVersion": "1.0.0",
-  "package": {
-    "name": "src",
-    "version": "3.2.1",
+  "schemaVersion": "1.0.0",
+
+  "application": {
+    "name": "MedOrbits Global",
+    "shortName": "MedOrbits",
+    "packageName": "medorbits",
+    "version": "3.2.2",
+    "description": "Medical Education, Admissions, Student Services and Career Guidance Platform",
+    "type": "education-platform",
+    "status": "active",
+    "license": "UNLICENSED",
     "private": true,
-    "description": "MedOrbits package: src",
-    "engines": {
-      "node": ">=22.13.0",
-      "npm": ">=10.8.0"
+    "moduleSystem": "ESM"
+  },
+
+  "runtime": {
+    "node": {
+      "minimumVersion": "22.19.0",
+      "moduleSystem": "esm"
+    },
+    "npm": {
+      "minimumVersion": "10.9.0"
+    },
+    "frontend": {
+      "framework": "React",
+      "bundler": "Vite",
+      "language": "JavaScript",
+      "typescriptSupport": true
+    },
+    "backend": {
+      "runtime": "Node.js",
+      "framework": "Express",
+      "language": "JavaScript",
+      "typescriptSupport": true
     }
   },
-  "name": "src",
-  "version": "3.2.1",
-  "private": true,
-  "description": "MedOrbits package: src",
-  "engines": {
-    "node": ">=22.13.0",
-    "npm": ">=10.8.0"
+
+  "architecture": {
+    "style": "modular-monolith",
+    "frontend": "React",
+    "backend": "Node.js",
+    "api": "REST",
+    "database": "PostgreSQL",
+    "databaseAccess": "centralized",
+    "configuration": "centralized",
+    "validation": "schema-based",
+    "authentication": "server-managed",
+    "authorization": "role-based-access-control",
+
+    "principles": [
+      "Separation of concerns",
+      "Single responsibility",
+      "Modular architecture",
+      "Centralized configuration",
+      "Reusable services",
+      "Secure API communication",
+      "Environment-based configuration",
+      "Backend-controlled database access",
+      "Consistent error handling",
+      "Auditability"
+    ]
+  },
+
+  "directories": {
+    "source": "src",
+    "frontend": "src",
+    "backend": "server",
+    "configuration": "src/config",
+    "database": "src/database",
+    "databaseMigrations": "src/database/migrations",
+    "components": "src/components",
+    "pages": "src/pages",
+    "layouts": "src/layouts",
+    "hooks": "src/hooks",
+    "services": "src/services",
+    "controllers": "src/controllers",
+    "routes": "src/routes",
+    "middleware": "src/middleware",
+    "models": "src/models",
+    "validators": "src/validators",
+    "utils": "src/utils",
+    "constants": "src/constants",
+    "types": "src/types",
+    "assets": "src/assets",
+    "data": "data",
+    "tests": "tests",
+    "scripts": "scripts",
+    "documentation": "docs"
+  },
+
+  "platform": {
+    "domains": [
+      "Medical Education",
+      "Medical Admissions",
+      "NEET UG",
+      "NEET PG",
+      "MBBS Admissions",
+      "BDS Admissions",
+      "AYUSH Admissions",
+      "Paramedical Education",
+      "University Admissions",
+      "International Education",
+      "Student Services",
+      "Career Guidance",
+      "Job Assistance",
+      "Recruitment Services"
+    ],
+
+    "education": {
+      "medical": {
+        "undergraduate": [
+          "MBBS",
+          "BDS",
+          "BAMS",
+          "BUMS",
+          "BHMS",
+          "BSMS",
+          "BNYS"
+        ],
+        "postgraduate": [
+          "MD",
+          "MS",
+          "MDS",
+          "Diploma"
+        ],
+        "other": [
+          "Paramedical",
+          "Nursing",
+          "Allied Health Sciences"
+        ]
+      },
+
+      "international": {
+        "enabled": true,
+        "services": [
+          "University Discovery",
+          "Course Selection",
+          "Admission Guidance",
+          "Application Assistance",
+          "Documentation Guidance",
+          "Student Support"
+        ]
+      }
+    }
+  },
+
+  "database": {
+    "provider": "postgresql",
+    "driver": "pg",
+    "connectionManager": "src/database/connection.utils.js",
+    "poolManager": "src/database/postgres.pool.js",
+    "transactionManager": "src/database/transaction.manager.js",
+    "healthCheck": "src/database/health.check.js",
+    "migrationRunner": "src/database/migration.runner.js",
+
+    "policies": {
+      "singleSharedPool": true,
+      "centralizedConnectionManagement": true,
+      "parameterizedQueries": true,
+      "transactionSupport": true,
+      "migrationTracking": true,
+      "healthMonitoring": true,
+      "frontendDatabaseAccess": false,
+      "frontendCredentials": false
+    }
+  },
+
+  "security": {
+    "authenticationRequired": true,
+    "authorizationEnabled": true,
+    "roleBasedAccessControl": true,
+    "inputValidation": true,
+    "outputSanitization": true,
+    "rateLimiting": true,
+    "corsProtection": true,
+    "secureHeaders": true,
+    "sessionManagement": true,
+    "auditLogging": true,
+
+    "secrets": {
+      "frontendExposure": false,
+      "sourceCodeStorage": false,
+      "environmentBased": true,
+      "serverSideOnly": true
+    },
+
+    "sensitiveData": {
+      "studentDocuments": true,
+      "applicationRecords": true,
+      "paymentRecords": true,
+      "accessControlRequired": true
+    }
+  },
+
+  "modules": {
+    "authentication": {
+      "enabled": true,
+      "path": "src"
+    },
+    "users": {
+      "enabled": true,
+      "path": "src"
+    },
+    "admissions": {
+      "enabled": true,
+      "path": "src"
+    },
+    "education": {
+      "enabled": true,
+      "path": "src"
+    },
+    "colleges": {
+      "enabled": true,
+      "path": "data"
+    },
+    "universities": {
+      "enabled": true,
+      "path": "data"
+    },
+    "scholarships": {
+      "enabled": true,
+      "path": "data"
+    },
+    "studentServices": {
+      "enabled": true,
+      "path": "src"
+    },
+    "careerGuidance": {
+      "enabled": true,
+      "path": "src"
+    },
+    "jobAssistance": {
+      "enabled": true,
+      "path": "src"
+    },
+    "recruitment": {
+      "enabled": true,
+      "path": "src"
+    },
+    "documentManagement": {
+      "enabled": true,
+      "path": "src"
+    },
+    "notifications": {
+      "enabled": true,
+      "path": "src"
+    },
+    "payments": {
+      "enabled": true,
+      "path": "src"
+    },
+    "artificialIntelligence": {
+      "enabled": true,
+      "path": "src"
+    },
+    "analytics": {
+      "enabled": true,
+      "path": "src"
+    }
+  },
+
+  "admissions": {
+    "academicSessions": [
+      "2025-26",
+      "2026-27"
+    ],
+
+    "examinations": [
+      "NEET-UG",
+      "NEET-PG",
+      "NEET-SS",
+      "CUET",
+      "University Entrance Examinations"
+    ],
+
+    "dataManagement": {
+      "format": "JSON",
+      "officialNotifications": true,
+      "importantDates": true,
+      "seatMatrices": true,
+      "cutoffs": true,
+      "eligibility": true,
+      "counselling": true,
+      "documentRequirements": true
+    },
+
+    "dataIntegrity": {
+      "sourceTracking": true,
+      "lastUpdatedTimestamp": true,
+      "officialSourceVerification": true,
+      "historicalSessionRetention": true
+    }
+  },
+
+  "internationalization": {
+    "enabled": true,
+    "defaultLanguage": "en",
+    "translationDirectory": "assets/locales",
+    "supportedLanguages": [
+      "en",
+      "hi",
+      "bn",
+      "as",
+      "ne",
+      "mr",
+      "gu",
+      "pa",
+      "ur",
+      "or",
+      "ps",
+      "fa",
+      "fr",
+      "de",
+      "es",
+      "zh",
+      "ar",
+      "ru",
+      "ka",
+      "kk",
+      "uz",
+      "ky"
+    ],
+    "rightToLeftSupport": true
+  },
+
+  "integrations": {
+    "ai": {
+      "enabled": true,
+      "provider": "configurable",
+      "serverSideOnly": true
+    },
+    "email": {
+      "enabled": true,
+      "serverSideOnly": true
+    },
+    "payments": {
+      "enabled": true,
+      "provider": "configurable",
+      "serverSideOnly": true
+    },
+    "maps": {
+      "enabled": true,
+      "provider": "configurable"
+    },
+    "websocket": {
+      "enabled": true
+    }
+  },
+
+  "observability": {
+    "logging": true,
+    "healthChecks": true,
+    "readinessChecks": true,
+    "errorMonitoring": true,
+    "performanceMonitoring": true,
+    "databaseMonitoring": true,
+    "auditTrails": true
+  },
+
+  "quality": {
+    "automatedTesting": true,
+    "unitTesting": true,
+    "integrationTesting": true,
+    "endToEndTesting": true,
+    "accessibilityTesting": true,
+    "dependencyAuditing": true,
+    "securityScanning": true,
+    "ci": true
+  },
+
+  "deployment": {
+    "provider": "Render",
+    "containerized": false,
+    "environmentProfiles": [
+      "development",
+      "test",
+      "staging",
+      "production"
+    ],
+    "productionDatabaseRequired": true,
+    "httpsRequired": true,
+    "gracefulShutdown": true
+  },
+
+  "policies": {
+    "MO-ARCH-001": "Modular application architecture",
+    "MO-SEC-001": "Backend-only secret management",
+    "MO-DB-001": "Centralized PostgreSQL access",
+    "MO-DB-002": "Shared connection pool",
+    "MO-DB-003": "Controlled transaction management",
+    "MO-DATA-001": "Structured education data management",
+    "MO-API-001": "Centralized API communication",
+    "MO-QUALITY-001": "Automated quality validation"
+  },
+
+  "metadata": {
+    "manifestFile": "src/manifest.json",
+    "maintainedBy": "MedOrbits Global",
+    "environmentControlled": true,
+    "generated": false,
+    "description": "Central application architecture and capability manifest."
   }
 }
