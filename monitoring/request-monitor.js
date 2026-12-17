@@ -1,4 +1,3 @@
-
 'use strict';
 
 function createRequestMonitor({ metrics, logger, slowRequestMs = 2000 }) {
