@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json.schemastore.org/web-manifest-combined.json",
+
+  "id": "/",
+  "name": "MedOrbits Global",
+  "short_name": "MedOrbits",
+
+  "description": "MedOrbits Global - Medical Education, Admissions, Student Services, Career Guidance and Recruitment Platform.",
+
+  "lang": "en-IN",
+  "dir": "auto",
+
+  "start_url": "/",
+  "scope": "/",
+
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui",
+    "browser"
+  ],
+
+  "orientation": "any",
+
+  "theme_color": "#713c4b",
+  "background_color": "#f3e9df",
+
+  "categories": [
+    "education",
+    "medical",
+    "productivity"
+  ],
+
+  "icons": [
+    {
+      "src": "/icons/icon-48x48.png",
+      "sizes": "48x48",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-72x72.png",
+      "sizes": "72x72",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-96x96.png",
+      "sizes": "96x96",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-128x128.png",
+      "sizes": "128x128",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-144x144.png",
+      "sizes": "144x144",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-152x152.png",
+      "sizes": "152x152",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-256x256.png",
+      "sizes": "256x256",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-384x384.png",
+      "sizes": "384x384",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-maskable-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/icon-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+
+  "shortcuts": [
+    {
+      "name": "Explore Courses",
+      "short_name": "Courses",
+      "description": "Explore medical and allied healthcare courses.",
+      "url": "/courses",
+      "icons": [
+        {
+          "src": "/icons/shortcut-courses.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Admission Guidance",
+      "short_name": "Admissions",
+      "description": "Explore admission guidance and counselling.",
+      "url": "/admissions",
+      "icons": [
+        {
+          "src": "/icons/shortcut-admissions.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Career Opportunities",
+      "short_name": "Careers",
+      "description": "Explore jobs, internships and career services.",
+      "url": "/careers",
+      "icons": [
+        {
+          "src": "/icons/shortcut-careers.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

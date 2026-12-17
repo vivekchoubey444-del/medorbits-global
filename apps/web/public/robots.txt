@@ -1,0 +1,47 @@
+# =============================================================================
+# MEDORBITS GLOBAL
+# File: apps/web/public/robots.txt
+# Version: 1.0.0
+#
+# Purpose:
+#   Search engine crawler access and indexing policy.
+# Website:
+#   https://medorbits.in
+# =============================================================================
+
+User-agent: *
+
+# Allow public website content
+Allow: /
+
+# Restrict private application areas
+Disallow: /dashboard/
+Disallow: /admin/
+Disallow: /account/
+Disallow: /profile/
+Disallow: /settings/
+Disallow: /applications/private/
+Disallow: /documents/private/
+Disallow: /api/
+Disallow: /auth/
+Disallow: /login/
+Disallow: /register/
+
+# Restrict internal search and temporary resources
+Disallow: /search?*
+Disallow: /preview/
+Disallow: /tmp/
+Disallow: /cache/
+Disallow: /internal/
+
+# Allow essential public assets
+Allow: /assets/
+Allow: /images/
+Allow: /favicon.png
+
+# Sitemap
+Sitemap: https://medorbits.in/sitemap.xml
+
+# =============================================================================
+# END OF ROBOTS POLICY
+# =============================================================================
