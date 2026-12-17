@@ -1,0 +1,26 @@
+{
+  "manifestVersion": "1.0.0",
+  "package": {
+    "name": "@medorbits/web",
+    "version": "3.2.2",
+    "private": true,
+    "license": "UNLICENSED",
+    "description": "MedOrbits Global - Medical Education, Admissions, Student Services and Career Guidance Frontend",
+    "engines": {
+      "node": ">=22.0.0",
+      "npm": ">=10.8.0"
+    },
+    "packageManager": "npm",
+    "packageManagerVersion": "10.9.0"
+  },
+  "name": "@medorbits/web",
+  "version": "3.2.2",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "MedOrbits Global - Medical Education, Admissions, Student Services and Career Guidance Frontend",
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.8.0"
+  },
+  "packageManager": "npm@10.9.0"
+}

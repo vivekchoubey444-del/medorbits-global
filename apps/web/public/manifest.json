@@ -1,36 +1,26 @@
 {
   "$schema": "https://json.schemastore.org/web-manifest-combined.json",
-
   "id": "/",
-  "name": "MedOrbits Global",
+  "name": "medorbits-apps-web-public",
   "short_name": "MedOrbits",
-
-  "description": "MedOrbits Global - Medical Education, Admissions, Student Services, Career Guidance and Recruitment Platform.",
-
   "lang": "en-IN",
   "dir": "auto",
-
   "start_url": "/",
   "scope": "/",
-
   "display": "standalone",
   "display_override": [
     "standalone",
     "minimal-ui",
     "browser"
   ],
-
   "orientation": "any",
-
   "theme_color": "#713c4b",
   "background_color": "#f3e9df",
-
   "categories": [
     "education",
     "medical",
     "productivity"
   ],
-
   "icons": [
     {
       "src": "/icons/icon-48x48.png",
@@ -95,7 +85,6 @@
       "purpose": "maskable"
     }
   ],
-
   "shortcuts": [
     {
       "name": "Explore Courses",
@@ -136,5 +125,25 @@
         }
       ]
     }
-  ]
+  ],
+  "package": {
+    "name": "medorbits-apps-web-public",
+    "version": "3.2.2",
+    "private": true,
+    "license": "MIT",
+    "engines": {
+      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+      "npm": ">=10.9.0"
+    },
+    "packageManager": "npm",
+    "packageManagerVersion": "10.9.0"
+  },
+  "version": "3.2.2",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "packageManager": "npm@10.9.0"
 }

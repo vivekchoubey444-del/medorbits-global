@@ -585,5 +585,17 @@
     "versionSource": "package.json",
     "manifestVersionSource": "manifest.json",
     "breakingChangesRequireVersionUpdate": true
-  }
+  },
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.13.0",
+    "npm": ">=10.8.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vivekchoubey366-dot/MedOrbits-global.git",
+    "directory": "shell"
+  },
+  "packageManager": "npm@10.9.0"
 }
