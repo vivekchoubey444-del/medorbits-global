@@ -1,455 +1,1070 @@
+# MedOrbits Global — Security and System Troubleshooting Guide
+
+**Document:** `docs/security/troubleshooting.md`  
+**Project:** MedOrbits Global  
+**Version:** 1.0.0  
+**Classification:** Internal Technical Documentation  
+**Status:** Operational reference — implementation verification required  
+**Owner:** Platform / Security Operations Team
+
+—
+
+## 1. Purpose
+
+This document provides a systematic approach to diagnosing and resolving common technical and security-related problems affecting MedOrbits Global.
+
+It covers:
+
+- Application startup failures.
+- API and routing errors.
+- Authentication and authorization problems.
+- Database connectivity.
+- File uploads and downloads.
+- Frontend and browser issues.
+- Environment configuration.
+- Dependency and build failures.
+- Deployment and infrastructure problems.
+- Security alerts.
+- Backup and recovery issues.
+
+The purpose is to reduce troubleshooting time while protecting application data, user accounts, and production infrastructure.
+
+**Important:** Troubleshooting procedures must be adapted to the actual deployment environment. Commands and examples are illustrative unless verified against the deployed application.
+
+## 2. Troubleshooting Principles
+
+Follow these principles before changing application code or infrastructure:
+
+1. Identify the affected component.
+2. Reproduce the problem when safe.
+3. Capture the exact error message.
+4. Check relevant logs.
+5. Identify recent code or configuration changes.
+6. Determine whether the issue affects development, staging, or production.
+7. Check dependencies and external services.
+8. Apply the smallest safe correction.
+9. Verify the result.
+10. Document the root cause and resolution.
 
-# Troubleshooting Guide
+### 2.1 Production Safety
+
+Never troubleshoot production by:
 
-**Project:** MedOrbits  
-**Purpose:** Help developers and operators diagnose application, database, API, file-storage, payment, authentication, search, deployment, and background-processing issues safely.
+- Deleting production records without authorization.
+- Disabling authentication or authorization.
+- Publishing environment secrets.
+- Exposing private applicant documents.
+- Running destructive database commands without a verified recovery plan.
+- Disabling security middleware as a permanent workaround.
+- Deploying unreviewed code directly to production.
 
-## 1. Overview
+## 3. Troubleshooting Workflow
 
-This guide provides a consistent approach to diagnosing operational problems, identifying root causes, applying corrective actions, and verifying recovery.
+```mermaid
+flowchart TD
+    A[“Problem Reported”] —> B[“Identify Affected Component”]
+    B —> C[“Collect Error and Logs”]
+    C —> D[“Check Recent Changes”]
+    D —> E[“Identify Root Cause”]
+    E —> F{“Security or Data Risk?”}
+    F —>|Yes| G[“Contain and Escalate”]
+    F —>|No| H[“Apply Safe Correction”]
+    G —> I[“Investigate and Recover”]
+    H —> J[“Run Validation Tests”]
+    I —> J
+    J —> K{“Issue Resolved?”}
+    K —>|No| E
+    K —>|Yes| L[“Document Resolution”]
+```
 
-Troubleshooting must be based on observed behavior, relevant logs, verified configuration, and reproducible evidence. Avoid speculative changes that could introduce additional failures or compromise security.
+## 4. Severity Classification
 
-Before executing any command, confirm the target environment, required permissions, and potential impact.
+| Severity | Meaning | Response |
+|—|—|—|
+| Critical | Production outage, data compromise, active security threat | Immediate escalation |
+| High | Major functionality unavailable or privileged access affected | Prioritized investigation |
+| Medium | Limited functionality or isolated service failure | Scheduled technical resolution |
+| Low | Cosmetic, documentation, or minor usability issue | Normal maintenance |
 
-**Accuracy requirement:** Procedures in this guide must match the actual MedOrbits implementation and deployed infrastructure. Conditional features, example commands, and recommended practices do not confirm that a particular endpoint, integration, worker, or operational tool exists.
+Any suspected compromise of credentials, private documents, or production data must be handled using the incident response process.
 
-## 2. General Diagnostic Procedure
+Reference: `docs/security/incident-response.md`.
 
-Before changing configuration or restarting services:
+## 5. Application Startup Problems
 
-1. **Record the symptoms.** Document the affected functionality, first observed time, scope, and user impact.
-2. **Identify the environment.** Determine whether the issue occurs locally, in staging, or in production.
-3. **Identify recent changes.** Record the deployed commit or artifact, configuration changes, migrations, and dependency updates.
-4. **Inspect available evidence.** Review application logs, deployment output, database errors, and health information where available.
-5. **Reproduce safely.** Use synthetic data in a local or staging environment whenever possible.
-6. **Isolate the cause.** Test one plausible cause at a time and avoid unrelated changes.
-7. **Apply a controlled correction.** Prefer the smallest reversible action that addresses the verified failure.
-8. **Verify recovery.** Test the affected workflow, check related dependencies, and monitor for recurrence.
-9. **Record the outcome.** Document findings, corrective actions, verification results, and outstanding risks.
+### 5.1 Application Does Not Start
 
-Preserve useful evidence while protecting credentials, personal information, payment data, private documents, and other sensitive information.
+**Possible symptoms:**
 
-If the issue suggests data corruption, unauthorized access, or financial inconsistency, follow the incident-response procedure before performing potentially destructive troubleshooting.
+- Server exits immediately.
+- Port binding fails.
+- Module cannot be found.
+- Syntax error appears.
+- Environment variables are missing.
 
-## 3. Application Does Not Start
+**Diagnostic commands:**
 
-### Symptoms
+```bash
+node —version
+npm —version
+npm install
+npm run
+```
 
-- The application exits during startup.
-- The service fails to bind to its configured port.
-- The deployment build fails.
-- The process starts but never becomes ready.
-- Routes or controllers fail to initialize.
+Run the appropriate project-defined startup command after checking `package.json`.
 
-### Diagnostic checks
+**Investigation:**
 
-- Confirm the supported Node.js version against `package.json`, `.nvmrc`, or the repository’s documented runtime configuration.
-- Install dependencies using the committed lockfile and the corresponding package manager.
-- Verify required environment-variable names without exposing their values.
-- Check the configured application entry point and start command.
-- Inspect build and startup logs, starting with the earliest actionable error.
-- Confirm the application uses the port expected by the actual hosting configuration.
-- Check module imports, controller exports, route mounting, and configuration initialization.
-- Verify that required dependencies, including the database, are reachable.
-- Check whether recent dependency updates introduced incompatible APIs.
+1. Read the complete startup error.
+2. Verify the Node.js version.
+3. Check `package.json`.
+4. Check the entry-point file.
+5. Verify installed dependencies.
+6. Inspect recent changes.
+7. Confirm required environment variables exist.
 
-### Resolution
+**Common causes:**
 
-Address the earliest confirmed failure before investigating secondary errors.
+- Incorrect entry-point path.
+- Missing dependency.
+- Invalid JavaScript syntax.
+- Incorrect module configuration.
+- Unsupported Node.js version.
+- Missing environment variable.
 
-If a route fails to mount, inspect the imported module, exported handler, and expected function signature. If startup fails during database initialization, investigate connectivity, credentials, and schema compatibility separately.
+Do not create placeholder credentials to make startup succeed.
 
-Avoid changing several unrelated components simultaneously. This makes the original failure harder to isolate.
+### 5.2 Module Not Found
 
-Do not repeatedly restart a process that is failing deterministically without first examining the relevant logs.
+Example:
 
-## 4. Database Connection Failures
+```text
+Error: Cannot find module ‘example-package’
+```
 
-### Symptoms
+Check:
 
-- The application cannot connect to the database.
-- Database-dependent requests return errors.
-- Queries time out or fail unexpectedly.
-- Connection pools become exhausted.
-- The deployed application reports missing tables or incompatible columns.
+```bash
+npm ls example-package
+```
 
-### Diagnostic checks
+If the dependency is missing, verify that it is declared in the correct dependency section before installing it.
 
-- Verify the configured host, port, database name, and username.
-- Confirm the database service is available.
-- Check network access, firewall rules, and TLS requirements.
-- Verify that the database account has the necessary least-privilege permissions.
-- Check connection limits, connection-pool saturation, and long-running queries where applicable.
-- Inspect sanitized database and application errors.
-- Determine whether required migrations are pending or the deployed schema is incompatible with the application version.
-- Check whether a recent configuration change affected connectivity.
+For a clean dependency installation:
 
-Use the database engine and driver actually configured for the environment. Do not assume that every environment uses the same database engine.
+```bash
+npm ci
+```
 
-### Resolution
+Use `npm ci` when a valid `package-lock.json` exists and matches `package.json`.
 
-Correct the verified configuration, permissions, connectivity, or schema issue and retry using an authorized test.
+### 5.3 ES Module and CommonJS Errors
 
-Never expose database passwords in terminal output, support tickets, screenshots, or logs.
+Common symptoms:
 
-Do not apply production migrations simply to test whether a connection works. Review migration prerequisites, backup status, and rollback limitations before making schema changes.
+```text
+require is not defined in ES module scope
+```
 
-If data integrity may be affected, preserve evidence and follow the approved backup-and-recovery procedure.
+```text
+Cannot use import statement outside a module
+```
 
-## 5. API Errors
+Check:
 
-### Symptoms
+- `package.json` `type` field.
+- File extensions (`.js`, `.cjs`, `.mjs`).
+- Import and export syntax.
+- Runtime configuration.
+- Module compatibility of dependencies.
 
-- Requests return unexpected HTTP status codes.
-- Responses are malformed or incomplete.
-- Requests time out or return server errors.
-- Expected routes return `404`, `401`, `403`, or `500` responses.
-- API behavior differs between environments.
+Do not mix module systems without a deliberate compatibility strategy.
 
-### Diagnostic checks
+## 6. Express and API Routing Errors
 
-- Record the endpoint, HTTP method, status code, timestamp, and request or correlation ID, if available.
-- Inspect application logs for the corresponding request.
-- Confirm that the route is registered and the expected handler is available.
-- Verify request validation, content type, and required parameters.
-- Check authentication and authorization behavior.
-- Inspect database queries and external-service calls used by the endpoint.
-- Review rate limits, request-size limits, and timeout settings where applicable.
-- Compare the actual response with the documented API contract, if one exists.
-- Review recent releases and configuration changes.
+### 6.1 Missing Route Parameter Name
 
-### Resolution
+Example:
 
-Reproduce the issue using synthetic test data in a safe environment.
+```text
+PathError [TypeError]: Missing parameter name
+```
 
-Correct the underlying routing, validation, authorization, persistence, or integration issue. Add a regression test when practical.
+**Possible cause:**
 
-Do not disable authentication, authorization, input validation, or rate limiting merely to make a failing request succeed.
+An invalid wildcard route pattern or a route declaration incompatible with the installed `path-to-regexp` version.
 
-For `500` responses, use server-side logs to identify the cause without returning stack traces or internal configuration to public clients.
+Review route definitions and compare them with the installed Express and routing-library versions.
 
-## 6. File Upload and Storage Failures
+For Express 5, a wildcard route may require a named wildcard parameter.
 
-### Symptoms
+Example:
 
-- Uploads are rejected unexpectedly.
-- Files fail to upload completely.
-- Upload requests time out.
-- Uploaded documents cannot be retrieved.
-- File metadata exists without a corresponding stored file, or vice versa.
+```js
+app.get(‘/*splat’, handler);
+```
 
-### Diagnostic checks
+For matching the root path as well, use an appropriate optional wildcard syntax supported by the installed version.
 
-- Verify file-size and file-type restrictions.
-- Check request-body limits and multipart parsing configuration, if applicable.
-- Confirm storage permissions and available capacity.
-- Verify that the configured filesystem or storage provider is available.
-- Check provider status and sanitized upload-related error logs.
-- Confirm that file metadata persistence and storage operations remain consistent.
-- Check whether authorization rules prevent an authorized user from retrieving the file.
-- Review storage path, URL generation, and expiration settings where applicable.
-- Determine whether temporary files or incomplete uploads are being cleaned up correctly.
+Do not blindly replace all route patterns without reviewing their intended behavior.
 
-### Resolution
+### 6.2 Route Callback Is Undefined
 
-Correct the verified limit, permission, or storage configuration.
+Example:
 
-Validate file content and type according to the application’s security requirements. Do not rely solely on the filename or client-supplied MIME type.
+```text
+Route.get() requires a callback function
+but got a [object Undefined]
+```
 
-Keep private documents outside unrestricted public static directories and serve them through an authorized access mechanism.
+**Possible causes:**
 
-Do not log file contents, credentials, or unnecessary sensitive metadata.
+- Incorrect controller import.
+- Incorrect exported function name.
+- Misspelled handler.
+- Circular dependency.
+- Incorrect destructuring.
+- Incorrect route module export.
 
-Before deleting incomplete files or repairing metadata, determine whether the operation could destroy valid user documents. Preserve evidence and backups when data integrity is uncertain.
+Check the route:
 
-## 7. Payment and Subscription Issues
+```js
+const controller = require(‘../controllers/example.controller’);
 
-### Symptoms
+console.log(typeof controller.list);
 
-- A payment remains pending.
-- A webhook or provider callback fails.
-- The application displays a status that differs from the provider’s record.
-- A subscription is not activated or renewed correctly.
-- A refund or other financial operation appears duplicated or incomplete.
+router.get(‘/‘, controller.list);
+```
 
-### Diagnostic checks
+Expected output:
 
-- Confirm the configured payment provider and environment.
-- Verify that sandbox and production credentials are not mixed.
-- Check provider availability and relevant error responses.
-- Verify webhook signatures using the provider’s documented mechanism.
-- Inspect transaction references, event identifiers, and idempotency records.
-- Compare the local transaction state with the provider’s authoritative status.
-- Check for duplicate, delayed, retried, or out-of-order events.
-- Review transaction state transitions and recent integration changes.
-- Check whether subscription status and payment status are being tracked separately, where applicable.
+```text
+function
+```
 
-### Resolution
+Check the controller export:
 
-Use sandbox transactions and test events wherever possible.
+```js
+module.exports = {
+  list,
+};
+```
 
-Reconcile transaction state using verified provider records and the application’s payment history. Handle repeated events safely and prevent the same financial operation from being applied more than once.
+Verify that every registered route handler is a function before mounting the router.
 
-Never mark a payment successful solely because a browser redirect indicates success. Verify the result through a trusted server-side mechanism.
+### 6.3 Route Callback Is an Object
 
-Do not repeat a live payment, issue a duplicate refund, or manually alter financial records merely to test an uncertain transaction.
+Example:
 
-If financial state is inconsistent, preserve evidence and escalate through the approved incident process.
+```text
+Route.get() requires a callback function
+but got a [object Object]
+```
 
-## 8. Background Job Delays
+Check whether the controller exports an object instead of the expected function.
 
-### Symptoms
+Incorrect:
 
-- Notifications or reminders are delayed.
-- Scheduled tasks do not execute.
-- Jobs remain pending or repeatedly fail.
-- Cleanup or synchronization operations do not complete.
+```js
+router.get(‘/‘, controller);
+```
 
-### Diagnostic checks
+Expected:
 
-Where the application uses queues, workers, or scheduled tasks:
+```js
+router.get(‘/‘, controller.list);
+```
 
-- Inspect queue depth and the age of the oldest pending job.
-- Check worker health, process restarts, and recent deployment changes.
-- Review retry counts and dead-letter records, if supported.
-- Inspect job failures and relevant application logs.
-- Check database availability and downstream provider limits.
-- Identify jobs that repeatedly fail or take unusually long.
-- Verify scheduler activity and time-zone configuration where scheduled jobs are used.
-- Check for duplicate execution or overlapping schedules.
+The correct solution depends on the actual controller export structure.
 
-### Resolution
+### 6.4 API Returns 404
 
-Identify whether the bottleneck is the worker, queue, database, scheduler, or downstream service.
+Check:
 
-Correct the underlying issue before increasing concurrency. Increasing worker count without understanding database or provider capacity may worsen the problem.
+- API base path.
+- Router mounting.
+- HTTP method.
+- Route registration order.
+- URL spelling.
+- Deployment rewrite rules.
+- Frontend API base URL.
 
-Retry failed tasks only when the operation is safe to repeat. Verify idempotency and duplicate-notification safeguards before replaying jobs.
+Example:
 
-Do not assume that restarting a worker preserves in-progress jobs or that every job can be safely replayed. Confirm the actual queue and persistence behavior first.
+```js
+app.use(‘/api/users’, userRouter);
+```
 
-## 9. Authentication and Permission Problems
+The actual route path depends on both the mount path and the router’s internal path.
 
-### Symptoms
+Do not create duplicate routes to hide an incorrect base URL.
 
-- Users cannot log in.
-- Sessions expire unexpectedly.
-- Verification or recovery workflows fail.
-- Authorized users receive access-denied responses.
-- Users can access resources outside their intended permissions.
+### 6.5 API Returns 405
 
-### Diagnostic checks
+A 405 response indicates that the resource does not support the requested HTTP method.
 
-- Verify account status through approved diagnostic procedures.
-- Check session or token configuration and expiration behavior.
-- Inspect authentication errors without logging passwords, session identifiers, or tokens.
-- Confirm role and permission assignments.
-- Check cookie, HTTPS, allowed-origin, and proxy configuration where relevant.
-- Verify account verification and recovery workflows, if implemented.
-- Review recent authentication, authorization, or configuration changes.
-- Determine whether the problem affects one account, one role, or multiple users.
-- Check access logs for unexpected privilege changes or unauthorized requests.
+Verify:
 
-### Resolution
+- Supported methods.
+- Frontend request method.
+- Route declarations.
+- CORS preflight handling.
+- `Allow` response header.
 
-Correct the verified authentication or authorization issue.
+### 6.6 API Returns 500
 
-Do not bypass permission checks, expose session identifiers, or manually grant elevated privileges without authorization.
+Investigate:
 
-If a user may have been granted excessive access, contain the issue, review affected resources, and follow the security incident procedure.
+1. Application error logs.
+2. Controller execution.
+3. Service dependencies.
+4. Repository operations.
+5. Database connectivity.
+6. External provider responses.
+7. Unhandled promise rejections.
 
-If credential compromise is suspected, revoke or rotate the affected credentials and invalidate sessions where supported and appropriate.
+Return a safe error response to clients. Do not expose stack traces, SQL statements, credentials, or internal filesystem paths in production responses.
 
-## 10. Search and Slow Requests
+## 7. Database Troubleshooting
 
-### Symptoms
+### 7.1 Database Connection Failure
 
-- Search results are missing or incomplete.
-- Filters or pagination behave unexpectedly.
-- Duplicate or irrelevant results appear.
-- Search requests take longer than expected.
-- External search sources fail or return partial results.
+Possible symptoms:
 
-### Diagnostic checks
+```text
+ECONNREFUSED
+```
 
-- Verify query parameters, filters, sorting, and pagination inputs.
-- Check whether expected records exist in the relevant environment.
-- Inspect database query performance and execution plans.
-- Review relevant indexes and sorting behavior.
-- Check request timeouts, connection-pool usage, and external dependencies.
-- Determine whether internal sources or external providers are failing.
-- Compare response time and error rates against the normal baseline.
-- Check whether caching or stale indexes could explain the observed behavior.
-- Verify that cached or returned results respect authorization and data-isolation requirements.
+```text
+Access denied for user
+```
 
-### Resolution
+```text
+Connection timed out
+```
 
-Determine whether the issue originates in request validation, data quality, query behavior, indexing, caching, or resource saturation.
+Check:
 
-Add or modify indexes only after reviewing actual query patterns and performance evidence. Avoid production schema changes as an untested first response to slow queries.
+- Database service availability.
+- Hostname and port.
+- Database name.
+- Username and password.
+- Network access rules.
+- TLS requirements.
+- Connection pool settings.
+- Environment variable names.
 
-If external search providers are unavailable, follow the application’s documented fallback behavior. Do not represent partial results as complete results unless the response clearly communicates the limitation.
+Do not assume the production database engine. Verify whether the deployment uses MySQL, PostgreSQL, or another supported database.
 
-Ensure search results do not expose private applications, documents, account details, or other restricted information.
+### 7.2 Database Authentication Failure
 
-## 11. Deployment and Configuration Problems
+Verify that:
 
-### Symptoms
+- Credentials are correct.
+- The account exists.
+- The account has the required privileges.
+- The password has not expired or been rotated.
+- The application uses the expected environment.
 
-- The application works locally but fails in staging or production.
-- A new release introduces errors.
-- The process repeatedly restarts.
-- Required services are unavailable after deployment.
-- The application starts but critical workflows fail.
+Do not print database passwords in logs.
 
-### Diagnostic checks
+### 7.3 Database Migration Failure
 
-- Verify the deployed commit, build artifact, or release identifier.
-- Inspect build, startup, and runtime logs.
-- Compare required configuration across environments without revealing secret values.
-- Confirm the actual hosting platform’s build and start commands.
-- Check runtime compatibility and dependency installation.
-- Verify database compatibility and migration status.
-- Check service connectivity, storage permissions, and configured health checks where available.
-- Review recent changes to environment variables, networking, access rules, and external integrations.
-- Determine whether the issue affects all requests or only specific routes or workflows.
+Possible causes:
 
-### Resolution
+- Migration order is incorrect.
+- Existing schema differs from expectations.
+- Duplicate columns or indexes.
+- Invalid SQL.
+- Missing permissions.
+- Incompatible database engine version.
 
-Use the documented deployment process and confirm the actual hosting-platform configuration.
+Recommended procedure:
 
-If the release causes significant user impact, pause further rollout and follow the approved mitigation or recovery procedure.
+1. Stop further migration attempts.
+2. Inspect the failed migration.
+3. Check the actual database schema.
+4. Verify the latest backup.
+5. Reproduce the migration in a non-production environment.
+6. Prepare a reviewed correction.
+7. Execute through the approved migration process.
+8. Validate affected tables and application workflows.
 
-Check database compatibility before rolling back application code. A code rollback does not automatically reverse schema migrations, external transactions, or other persistent side effects.
+Never assume that rerunning a failed migration is safe.
 
-Do not assume that the hosting platform supports a particular rollback, health-check, or release-promotion mechanism without verifying its configuration.
+### 7.4 Slow Database Queries
 
-## 12. Environment and Secret Problems
+Check:
 
-### Symptoms
+- Query execution time.
+- Missing indexes.
+- Excessive joins.
+- Large result sets.
+- N+1 query patterns.
+- Connection pool saturation.
+- Lock contention.
+- Database resource limits.
 
-- A service rejects credentials.
-- An external integration cannot authenticate.
-- Configuration works in one environment but not another.
-- A service fails after a secret rotation.
-- A deployment reports a missing or invalid configuration value.
+Use database-native query analysis tools before changing indexes or query structure.
 
-### Diagnostic checks
+## 8. Authentication and Authorization
 
-- Verify that required variable names are configured.
-- Confirm that values are assigned to the correct environment.
-- Check credential validity and permissions using approved methods.
-- Confirm sandbox and production settings are not mixed.
-- Review secret rotation history and dependent services.
-- Check for accidental whitespace, incorrect URLs, or incompatible configuration formats.
-- Verify that the running process has received the latest approved configuration.
-- Determine whether a restart or redeployment is required by the actual hosting environment.
+### 8.1 Login Failure
 
-### Resolution
+Possible causes:
 
-Correct the affected configuration through the approved secret-management or hosting-platform process.
+- Incorrect credentials.
+- Account disabled.
+- Invalid password hash.
+- Session configuration problem.
+- Expired token.
+- Authentication service unavailable.
+- Cookie or browser configuration issue.
 
-Never print secret values to diagnose a configuration problem.
+Check authentication logs without recording passwords or raw tokens.
 
-If a secret may have been exposed, treat it as a potential security incident. Restrict access, rotate the affected credential, review relevant access logs, and follow the incident-response procedure.
+### 8.2 Session Expires Unexpectedly
 
-Avoid rotating unrelated credentials unless the investigation indicates they may also be compromised.
+Verify:
 
-## 13. Logging and Evidence
+- Session lifetime.
+- Cookie expiration.
+- Secure cookie configuration.
+- SameSite policy.
+- HTTPS deployment.
+- Session storage availability.
+- Session secret consistency across instances.
 
-Collect enough information to reproduce and diagnose the issue while minimizing sensitive-data exposure.
+If a session signing secret is compromised, rotate it using the approved security procedure.
 
-Useful evidence may include:
+### 8.3 401 Unauthorized
 
-- Timestamp and timezone.
-- Environment and deployed version.
-- Affected route, component, or workflow.
-- HTTP status and request or correlation identifier, if available.
-- Sanitized error messages and stack traces in restricted internal records.
-- Relevant database or worker error information.
-- Recent changes and attempted remediation.
-- Observed results after remediation.
+Check:
 
-Do not include the following in routine logs or tickets:
+- Whether authentication credentials were supplied.
+- Token validity and expiration.
+- Authorization header format.
+- Session validity.
+- Authentication middleware.
+- API endpoint requirements.
 
-- Passwords, access tokens, API keys, or session identifiers.
-- Full payment-card data or other unnecessary financial information.
-- Private document contents.
-- Unnecessary personal or education records.
-- Secret values from environment configuration.
+### 8.4 403 Forbidden
 
-Restrict access to operational evidence and apply the organization’s retention requirements. Preserve evidence needed for an investigation without copying sensitive production data into local or staging environments.
+A 403 generally indicates that the request was understood but access was not permitted.
 
-## 14. Escalation Criteria
+Check:
 
-Escalate promptly when an issue:
+- User role.
+- Resource ownership.
+- Permission configuration.
+- Administrative access rules.
+- Record-level authorization.
+- Policy middleware.
 
-- Risks data corruption or loss.
-- May expose personal information, credentials, or private documents.
-- Affects payment integrity, refunds, subscriptions, or financial reconciliation.
-- Causes prolonged disruption to critical workflows.
-- Cannot be contained using approved procedures.
-- Requires a destructive database operation or untested recovery action.
-- Appears to involve unauthorized access or system compromise.
-- Continues after the approved mitigation has been applied.
-- Could affect multiple customers, services, or environments.
+Do not resolve a 403 by disabling authorization middleware.
 
-For incident coordination and security escalation, consult `docs/operations/incident-response.md`, if present.
+### 8.5 Privilege Escalation or Suspicious Account Activity
 
-For suspected data loss or database corruption, consult the approved backup-and-recovery procedure before attempting restoration.
+Treat suspected unauthorized privilege changes as a security incident.
 
-Do not delay urgent containment solely to complete routine troubleshooting documentation. Preserve evidence where possible and record the actions taken.
+Reference: `docs/security/incident-response.md`.
 
-## 15. Troubleshooting Record
+## 9. File Upload and Download Problems
 
-For significant issues, record the investigation using the following template.
+### 9.1 Upload Fails
 
-| Field | Information |
+Possible causes:
+
+- File exceeds configured size limit.
+- Unsupported MIME type.
+- Invalid file extension.
+- Storage unavailable.
+- Permission failure.
+- Reverse-proxy request-size limit.
+- Multipart parsing failure.
+
+Check:
+
+- Upload middleware.
+- Maximum file size.
+- Allowed file types.
+- Storage permissions.
+- Available disk space.
+- Reverse-proxy limits.
+- File validation results.
+
+### 9.2 Download Returns 404
+
+Verify:
+
+- File identifier.
+- Database metadata.
+- Storage object existence.
+- Correct storage path.
+- Access-control checks.
+- Download route.
+- Expired signed URL.
+
+Do not expose private storage paths as a workaround.
+
+### 9.3 File Is Uploaded but Cannot Be Retrieved
+
+Check:
+
+1. Whether storage completed successfully.
+2. Whether metadata was saved.
+3. Whether the file identifier matches.
+4. Whether the storage provider is available.
+5. Whether access permissions are correct.
+6. Whether the file is quarantined or unavailable.
+
+### 9.4 Suspicious File Upload
+
+If malware or unauthorized content is suspected:
+
+- Quarantine the affected file.
+- Restrict access.
+- Preserve relevant metadata.
+- Record the incident.
+- Scan using approved security tools.
+- Do not execute or preview the suspicious file on production infrastructure.
+
+## 10. Frontend Troubleshooting
+
+### 10.1 Blank Page
+
+Check:
+
+- Browser console.
+- Network requests.
+- JavaScript exceptions.
+- Build output.
+- Asset paths.
+- HTML entry point.
+- Frontend environment variables.
+- API availability.
+
+### 10.2 API Requests Fail from Browser
+
+Possible causes:
+
+- Incorrect API URL.
+- CORS configuration.
+- Mixed HTTP and HTTPS content.
+- Authentication cookies not sent.
+- Preflight request failure.
+- Network or DNS issue.
+
+Check the browser Network panel and server logs.
+
+Do not use unrestricted wildcard CORS as a permanent solution for authenticated APIs.
+
+### 10.3 CSS or Images Do Not Load
+
+Verify:
+
+- File existence.
+- Correct relative paths.
+- Case-sensitive filenames.
+- Build asset configuration.
+- Static file routing.
+- CDN or cache behavior.
+
+### 10.4 Mobile Navigation Does Not Work
+
+Check:
+
+- JavaScript loading.
+- Menu toggle selector.
+- Navigation selector.
+- `aria-expanded` updates.
+- CSS responsive breakpoints.
+- Event listener errors.
+
+For the Study in India section, verify that the selectors in the page match:
+
+```text
+.menu-toggle
+.nav-links
+[data-year]
+[data-filter-search]
+[data-search-item]
+[data-search-status]
+```
+
+## 11. Environment Configuration
+
+### 11.1 Missing Environment Variables
+
+Check the relevant environment template and application configuration.
+
+Potential variables include:
+
+```text
+NODE_ENV
+PORT
+DATABASE_URL
+SESSION_SECRET
+API_KEY
+```
+
+These are illustrative names. Confirm the actual variables used by the project before configuring deployment.
+
+### 11.2 Environment Variables Not Updating
+
+Possible causes:
+
+- Incorrect deployment environment.
+- Variable configured in the wrong service.
+- Application not restarted.
+- Secret rotation not completed.
+- Configuration loaded before environment initialization.
+
+After changing a production secret, verify dependent services and restart or redeploy according to the approved procedure.
+
+### 11.3 Secret Accidentally Committed
+
+1. Revoke or rotate the exposed secret.
+2. Identify affected services.
+3. Review repository access history.
+4. Inspect build and deployment logs.
+5. Remove the secret from source history where appropriate.
+6. Add secret-scanning controls.
+7. Record the incident if exposure may have occurred.
+
+Deleting the visible secret from the latest commit does not make the credential safe again.
+
+## 12. Dependency and Build Problems
+
+### 12.1 Dependency Installation Failure
+
+Check:
+
+```bash
+node —version
+npm —version
+npm ls
+```
+
+Review:
+
+- `package.json`.
+- `package-lock.json`.
+- Node.js compatibility.
+- Registry availability.
+- Package version conflicts.
+- Network and proxy configuration.
+
+### 12.2 Build Failure
+
+Run the project’s actual build script:
+
+```bash
+npm run build
+```
+
+Check:
+
+- TypeScript errors.
+- JavaScript syntax errors.
+- Missing modules.
+- Invalid import paths.
+- Asset references.
+- Environment-dependent build configuration.
+
+### 12.3 Dependency Vulnerabilities
+
+Run:
+
+```bash
+npm audit
+```
+
+Review the affected package, vulnerability severity, exploitability, and available patched versions.
+
+Avoid running:
+
+```bash
+npm audit fix —force
+```
+
+without reviewing the dependency changes and potential breaking upgrades.
+
+### 12.4 TypeScript Errors
+
+Check:
+
+- `tsconfig.json`.
+- Import paths.
+- Module resolution.
+- Type declarations.
+- Package type definitions.
+- Runtime versus compile-time assumptions.
+
+A successful TypeScript compilation does not prove that the runtime API or deployment configuration is correct.
+
+## 13. Deployment Troubleshooting
+
+### 13.1 Deployment Fails
+
+Check:
+
+- Build command.
+- Start command.
+- Runtime version.
+- Dependency installation.
+- Environment variables.
+- Application entry point.
+- Hosting provider logs.
+- Health-check configuration.
+
+### 13.2 Application Deploys but Returns 502
+
+Possible causes:
+
+- Application process exited.
+- Port binding is incorrect.
+- Reverse proxy cannot reach the service.
+- Startup timeout.
+- Upstream service failure.
+- Health-check failure.
+
+Verify that the application listens on the port supplied by the hosting environment where required.
+
+### 13.3 Application Deploys but Returns 503
+
+Possible causes:
+
+- Service unavailable.
+- Instance not ready.
+- Database unavailable.
+- Health check failing.
+- Application overloaded.
+- Hosting platform maintenance.
+
+Review the hosting provider’s status and service logs.
+
+### 13.4 Application Works Locally but Fails in Production
+
+Compare:
+
+- Node.js versions.
+- Environment variables.
+- Build process.
+- Operating system.
+- File permissions.
+- Case-sensitive paths.
+- Database schema.
+- Network restrictions.
+- Dependency lockfile.
+
+Do not copy local production credentials into development to reproduce an issue.
+
+## 14. Security Troubleshooting
+
+### 14.1 Suspicious API Requests
+
+Check:
+
+- Request frequency.
+- Authentication failures.
+- Repeated invalid identifiers.
+- Unexpected HTTP methods.
+- Unusual request patterns.
+- Access to restricted endpoints.
+
+Apply approved rate limiting and access restrictions.
+
+### 14.2 Unexpected Administrative Access
+
+Immediately:
+
+1. Verify the administrative account.
+2. Review recent login events.
+3. Revoke suspicious sessions.
+4. Restrict compromised credentials.
+5. Review administrative actions.
+6. Escalate to the security owner.
+
+### 14.3 Unexpected Public Access to Private Data
+
+Treat as a high-priority security incident.
+
+- Restrict the affected resource.
+- Preserve access logs.
+- Determine the scope.
+- Identify affected records.
+- Review authorization controls.
+- Complete the privacy impact assessment.
+
+### 14.4 Unexpected Changes to Production Data
+
+- Restrict suspicious access.
+- Preserve database logs.
+- Identify affected records.
+- Stop unsafe automated processes.
+- Check recent deployments.
+- Verify available recovery points.
+- Escalate to the incident commander.
+
+### 14.5 Malware or Ransomware Indicators
+
+- Isolate affected systems where appropriate.
+- Restrict compromised credentials.
+- Preserve evidence.
+- Protect unaffected backup copies.
+- Avoid restoring unverified backups.
+- Activate the incident response plan.
+
+## 15. Backup and Recovery Troubleshooting
+
+### 15.1 Backup Job Fails
+
+Check:
+
+- Storage availability.
+- Database permissions.
+- Backup credentials.
+- Storage capacity.
+- Network connectivity.
+- Encryption configuration.
+- Backup schedule.
+- Provider error messages.
+
+### 15.2 Backup Exists but Cannot Be Restored
+
+Possible causes:
+
+- Corrupted archive.
+- Incompatible database version.
+- Missing recovery logs.
+- Incorrect encryption key.
+- Incomplete backup.
+- Incorrect restoration procedure.
+
+Test restoration in an isolated environment and preserve the original backup.
+
+### 15.3 Restored Database Does Not Match Documents
+
+Check:
+
+- Backup timestamps.
+- Document metadata.
+- Storage versioning.
+- File identifiers.
+- Upload transaction history.
+- Missing or duplicated files.
+
+Database and document restoration must be coordinated.
+
+Reference: `docs/security/backup-recovery.md`.
+
+## 16. Logging and Diagnostics
+
+### 16.1 Required Diagnostic Information
+
+Where appropriate, diagnostic logs should contain:
+
+- Timestamp.
+- Request ID.
+- Service or component name.
+- Error code.
+- HTTP status.
+- Relevant operation.
+- Environment.
+- Safe error message.
+
+### 16.2 Information That Must Not Be Logged
+
+Never log:
+
+- Plaintext passwords.
+- Session tokens.
+- API secrets.
+- Database passwords.
+- Private encryption keys.
+- Full payment credentials.
+- Unnecessary identity-document contents.
+- Unnecessary personal information.
+
+### 16.3 Log Investigation
+
+Use request IDs and timestamps to correlate events across application services.
+
+Ensure timestamps use a consistent timezone or include timezone information.
+
+Do not assume that the absence of an error log proves that an operation succeeded.
+
+## 17. Diagnostic Command Reference
+
+Run commands only in the appropriate environment and after reviewing their impact.
+
+### Runtime
+
+```bash
+node —version
+npm —version
+```
+
+### Dependencies
+
+```bash
+npm ls
+npm audit
+```
+
+### Available Scripts
+
+```bash
+npm run
+```
+
+### Tests
+
+```bash
+npm test
+```
+
+Only use the test command if it exists in the project’s `package.json`.
+
+### Build
+
+```bash
+npm run build
+```
+
+Only use the build command if configured.
+
+### Git Status
+
+```bash
+git status —short
+git log -5 —oneline
+```
+
+### Environment Variable Names
+
+Inspect configuration files and templates rather than printing live environment values.
+
+Do not run commands that expose secrets in terminal logs or shared screenshots.
+
+## 18. Troubleshooting Record Template
+
+Use the following structure when documenting a technical issue.
+
+```markdown
+# Troubleshooting Record
+
+**Issue ID:** TECH-YYYY-NNNN
+**Date:** YYYY-MM-DD
+**Environment:** Development / Staging / Production
+**Severity:** Critical / High / Medium / Low
+**Affected Component:**
+
+## 1. Problem Description
+
+Describe the observed behavior.
+
+## 2. Expected Behavior
+
+Describe the intended result.
+
+## 3. Error Details
+
+Include sanitized error messages and relevant request IDs.
+
+## 4. Investigation
+
+Document diagnostic steps and findings.
+
+## 5. Root Cause
+
+Identify the confirmed cause or state that it remains unknown.
+
+## 6. Resolution
+
+Describe the approved correction.
+
+## 7. Validation
+
+List tests and verification results.
+
+## 8. Preventive Actions
+
+Identify improvements to prevent recurrence.
+
+## 9. References
+
+Include relevant incident, deployment, and change records.
+```
+
+Do not include credentials, private user data, or unrestricted production logs in troubleshooting records.
+
+## 19. Escalation Guidelines
+
+Escalate when:
+
+- Production data may be compromised.
+- Administrator credentials are exposed.
+- Private applicant documents may be accessible.
+- Database integrity is uncertain.
+- Recovery objectives may be exceeded.
+- A production outage affects critical workflows.
+- An external provider is involved in a security incident.
+- The root cause cannot be identified safely.
+- A proposed fix could cause irreversible data loss.
+
+Security incidents must follow:
+
+`docs/security/incident-response.md`
+
+Backup and restoration incidents must also follow:
+
+`docs/security/backup-recovery.md`
+
+## 20. Troubleshooting Best Practices
+
+- Reproduce issues safely.
+- Use structured logs.
+- Prefer request IDs over sharing complete request payloads.
+- Keep production and development environments separate.
+- Use dependency lockfiles.
+- Test migrations before production.
+- Review security implications before changing middleware.
+- Preserve backups before risky data operations.
+- Validate fixes with appropriate tests.
+- Document root causes instead of recording only symptoms.
+- Monitor after production changes.
+
+## 21. Related Documentation
+
+| Document | Purpose |
 |—|—|
-| Issue reference | Ticket or incident identifier |
-| First observed | Timestamp and timezone |
-| Environment | Local, staging, or production |
-| Affected component | Service, route, workflow, or dependency |
-| Symptoms and scope | Observed behavior and impact |
-| Recent changes | Relevant deployment or configuration changes |
-| Investigation | Checks performed and findings |
-| Resolution | Verified corrective action |
-| Verification | Tests and workflows that passed |
-| Remaining risk | Known limitations or unresolved impact |
-| Follow-up | Owner and target date for remaining work |
+| `docs/security/README.md` | Security documentation index |
+| `docs/security/incident-response.md` | Security incident management |
+| `docs/security/backup-recovery.md` | Backup and recovery |
+| `docs/architecture/README.md` | Architecture documentation index |
+| `docs/architecture/overview.md` | System architecture |
+| `docs/architecture/data-flow.md` | Data flow |
+| `docs/architecture/folder-structure.md` | Repository structure |
+| `docs/api/README.md` | API documentation standards |
+| `docs/api/openapi.yaml` | API contract |
 
-For security or data-integrity incidents, use the approved incident record and evidence-handling procedure where one exists.
+## 22. Definition of Done
 
-## 16. Related Documentation
+A troubleshooting issue is considered resolved when:
 
-Verify all paths against the current repository.
+1. The affected component is identified.
+2. The root cause is established or explicitly marked unknown.
+3. The correction is reviewed and applied safely.
+4. Relevant tests pass.
+5. No new security issue is introduced.
+6. The expected behavior is verified.
+7. Production impact is assessed where applicable.
+8. The troubleshooting record is updated.
+9. Preventive actions are assigned where necessary.
+10. Relevant documentation is updated.
 
-- `docs/development/local-development.md` — Local development setup, if present.
-- `docs/deployment/README.md` — Deployment documentation index, if present.
-- `docs/deployment/staging.md` — Staging deployment, if present.
-- `docs/deployment/production.md` — Production deployment, if present.
-- `docs/operations/README.md` — Operations documentation index, if present.
-- `docs/operations/incident-response.md` — Incident handling, if present.
-- `docs/operations/backup-and-recovery.md` — Backup and recovery, if present.
-- `docs/database/README.md` — Database documentation, if present.
-- `docs/database/migrations.md` — Migration safeguards, if present.
-- `docs/architecture/system-architecture.md` — System components and boundaries, if present.
-- `docs/architecture/application-data-flow.md` — Request and processing flows, if present.
+—
 
-## 17. Definition of Done
-
-A significant troubleshooting investigation is complete when:
-
-- [ ] The symptoms, impact, environment, and relevant timeline are recorded.
-- [ ] Findings are based on observed evidence.
-- [ ] The root cause is identified or remaining uncertainty is documented.
-- [ ] Corrective actions were authorized and applied safely.
-- [ ] The affected workflow and relevant dependencies were verified.
-- [ ] Data integrity and security implications were assessed where applicable.
-- [ ] Logs and records do not unnecessarily expose sensitive information.
-- [ ] Remaining risks and follow-up actions have assigned owners.
-- [ ] Relevant runbooks or tests have been updated when necessary.
-- [ ] Incidents requiring escalation have been handled through the approved process.
-
-**Accuracy rule:** Diagnose from observed logs, configuration, and reproducible behavior. Do not assume that a health endpoint, queue, worker, integration, monitoring platform, or recovery script exists until it has been verified against the current implementation.
+**Operational principle:** Troubleshoot systematically, preserve evidence, protect sensitive data, and verify every correction. A workaround is not a permanent resolution unless its security, reliability, and operational consequences have been reviewed.

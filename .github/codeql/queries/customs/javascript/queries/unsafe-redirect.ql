@@ -1,4 +1,3 @@
-
 /**
  * ============================================================================
  * MEDORBITS GLOBAL | CODEQL JAVASCRIPT UNSAFE REDIRECT DETECTION

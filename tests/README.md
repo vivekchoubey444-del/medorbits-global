@@ -1,34 +1,123 @@
-
 # MedOrbits — Test Suite Documentation
 
 **Directory:** `tests/`  
-**Purpose:** Automated quality assurance for the MedOrbits education consultancy, admissions, document management, payments, and career services platform.
+**Project:** MedOrbits — Medical Education, Admissions, Student Services and Career Guidance Platform  
+**Runtime:** Node.js 22.19+  
+**Primary test runner:** Node.js built-in test runner (`node:test`)  
+**Additional runner:** Jest, where explicitly configured  
+**Module format:** ES Modules by default  
+**Documentation status:** Testing architecture and execution policy
+
+—
 
 ## 1. Overview
 
-The MedOrbits test suite verifies application behavior, API contracts, database integrity, authorization, payment processing, accessibility, and critical user workflows.
+The MedOrbits test suite provides automated quality assurance for application behavior, API contracts, database integrity, authentication, authorization, payment processing, accessibility, document management, and critical user workflows.
 
-| Directory | Purpose |
+The testing architecture is designed to support:
+
+- Unit and business-rule validation.
+- API and HTTP contract testing.
+- Database and repository integrity.
+- Authentication and authorization testing.
+- Payment lifecycle and webhook security.
+- Document upload and download protection.
+- Accessibility and keyboard navigation.
+- Integration and end-to-end workflows.
+- Continuous integration and release validation.
+
+**Important:** The presence of a test file does not prove that its tests pass or that the associated application feature is implemented. Repository inventory, test configuration, required infrastructure, and actual execution results must be checked before claiming coverage.
+
+### 1.1 Testing principles
+
+| Principle | Requirement |
 |—|—|
-| `unit/` | Isolated functions, validators, utilities, policies, and business rules |
-| `integration/` | Interactions between controllers, services, repositories, and infrastructure |
-| `integration/payments/` | Payment webhooks, duplicate events, and concurrent refunds |
-| `api/` | HTTP endpoints, response contracts, validation, and access control |
-| `database/` | Connections, migrations, constraints, indexes, repositories, and transactions |
-| `security/` | Authentication, authorization, IDOR, privilege escalation, and information leakage |
-| `accessibility/` | WCAG-oriented checks, forms, navigation, contrast, keyboard access, and screen-reader semantics |
-| `e2e/` | Complete user journeys across the application |
-| `fixtures/` | Reusable, deterministic test data and payloads |
+| Isolation | Tests must not modify production data. |
+| Determinism | Repeated executions should produce consistent results. |
+| Security | Credentials and sensitive information must remain protected. |
+| Traceability | Test files must be associated with their implementation and requirements. |
+| Compatibility | Each test must use a compatible test runner. |
+| Integrity | Failed assertions must not be silently ignored. |
+| Maintainability | Fixtures, helpers, and setup must be reusable. |
+| Evidence | Passing status must come from actual test execution. |
 
-**Important:** The presence of a test file does not prove that its tests pass or that the associated application feature is implemented. Verify the repository inventory, configuration, and execution results before claiming coverage.
+—
 
-## 2. Intended directory structure
+## 2. Test execution policy
 
-The following tree is the intended organization, not a verified filesystem listing. Keep only files supported by implemented modules and configured test infrastructure.
+MedOrbits uses an explicit test-suite allowlist.
+
+The configuration file is:
+
+```text
+tests/ci-suite.json
+```
+
+The allowlist identifies test files approved for the standard CI suite.
+
+### 2.1 Standard CI suite
+
+The standard suite uses Node.js’s built-in test runner.
+
+Its intended behavior is:
+
+- Read the approved file list from `tests/ci-suite.json`.
+- Execute only approved test files.
+- Reject missing files.
+- Reject duplicate entries.
+- Fail when an approved test fails.
+- Keep unapproved test files outside the standard suite.
+- Report actual execution results.
+
+The standard test command must be implemented through the project’s configured npm script.
+
+### 2.2 Pending tests
+
+Other test files may be incomplete scaffolds or depend on unavailable endpoints, databases, services, or modules.
+
+They are tracked separately through:
+
+```bash
+npm run test:pending
+```
+
+Pending tests must not silently enter the verified execution suite.
+
+### 2.3 Important distinction
+
+| Term | Meaning |
+|—|—|
+| Listed | File appears in a configuration or inventory. |
+| Approved | File is authorized for the standard test suite. |
+| Executed | Test runner actually ran the file. |
+| Passed | All executed assertions passed. |
+| Failed | One or more assertions or execution steps failed. |
+| Pending | File is not approved for standard CI execution. |
+| Skipped | Test was discovered but intentionally not executed. |
+
+An allowlist entry alone does not prove a passing test.
+
+A release report must distinguish approved files, executed files, passing tests, failures, and skipped tests.
+
+—
+
+## 3. Intended directory structure
+
+The following structure represents the intended testing architecture, not a verified filesystem listing.
+
+Keep only files supported by implemented modules and configured test infrastructure.
 
 ```text
 tests/
 ├── README.md
+├── .gitignore
+├── ci-suite.json
+├── setup.js
+├── node-test-config.js
+├── mocks.js
+├── helpers.js
+├── codeowners.test.js
+│
 ├── accessibility/
 │   ├── README.md
 │   ├── color-contrast.test.js
@@ -37,6 +126,7 @@ tests/
 │   ├── keyboard-navigation.test.js
 │   ├── navigation.accessibility.test.js
 │   └── screen-reader.test.js
+│
 ├── api/
 │   ├── README.md
 │   ├── applications.api.test.js
@@ -50,6 +140,7 @@ tests/
 │   ├── payments.api.test.js
 │   ├── universities.api.test.js
 │   └── user.api.test.js
+│
 ├── database/
 │   ├── README.md
 │   ├── connection.test.js
@@ -59,6 +150,7 @@ tests/
 │   ├── repositories.test.js
 │   ├── setup.js
 │   └── transactions.test.js
+│
 ├── e2e/
 │   ├── README.md
 │   ├── admin-workflow.e2e.test.js
@@ -66,6 +158,7 @@ tests/
 │   ├── authentication.e2e.test.js
 │   ├── document-upload.e2e.test.js
 │   └── payment-checkout.e2e.test.js
+│
 ├── fixtures/
 │   ├── README.md
 │   ├── applications.js
@@ -76,6 +169,7 @@ tests/
 │   ├── payments.js
 │   ├── subscriptions.js
 │   └── users.js
+│
 ├── integration/
 │   ├── README.md
 │   ├── application.integration.test.js
@@ -90,6 +184,7 @@ tests/
 │       ├── concurrent-refunds.integration.test.js
 │       ├── duplicate-events.integration.test.js
 │       └── webhook.integration.test.js
+│
 ├── security/
 │   ├── README.md
 │   ├── authentication.security.test.js
@@ -102,9 +197,12 @@ tests/
 │   ├── rate-limit.security.test.js
 │   ├── sensitive-data.security.test.js
 │   └── unauthorized-downloads.security.test.js
+│
 └── unit/
     ├── README.md
     ├── validators.test.js
+    ├── policies/
+    │   └── policy-utils.test.js
     └── services/
         ├── README.md
         ├── application.service.test.js
@@ -115,116 +213,154 @@ tests/
         └── subscription.service.test.js
 ```
 
-Add policy tests under `unit/policies/` when the corresponding policy modules and test files exist.
+Additional tests may exist under other repository locations, including:
 
-## 3. Test responsibilities
+```text
+openai/tests/
+src/tests/
+```
 
-### 3.1 Unit tests
+These are separate test locations and must be included in discovery, execution, and reporting only through explicit configuration.
 
-**Example:** `unit/validators.test.js`
+—
 
-Verify:
+## 4. Test responsibilities
+
+### 4.1 Unit tests
+
+**Directory:** `tests/unit/`
+
+Unit tests verify isolated functions, utilities, validators, policies, and business rules.
+
+Responsibilities:
 
 - Required fields, types, and formats.
 - String and numeric boundaries.
 - Email and identifier validation.
-- Missing, malformed, unsupported, and oversized values.
+- Missing and malformed values.
+- Unsupported and oversized input.
 - Consistent validation errors.
-- Deterministic behavior without unnecessary network or database dependencies.
-- Service business rules using mocked dependencies.
-- Policy decisions for permitted and denied actions.
+- Service business rules.
+- Policy decisions for permitted and denied operations.
+- Error handling and edge cases.
 
-Unit tests should exercise real functions. A standalone assertion that does not import the relevant implementation is only an illustrative example, not proof that the application enforces a rule.
+Unit tests should exercise actual application functions.
 
-### 3.2 API tests
+A standalone assertion that does not import the relevant implementation is illustrative testing, not proof that the application enforces the tested rule.
+
+### 4.2 API tests
+
+**Directory:** `tests/api/`
 
 | File | Responsibilities |
 |—|—|
 | `applications.api.test.js` | Submission, retrieval, ownership, validation, and access control |
-| `auth.api.test.js` | Registration, login, credentials, and authentication errors |
+| `auth.api.test.js` | Registration, login, authentication, and authorization errors |
 | `colleges.api.test.js` | Catalog, search, filtering, pagination, and details |
-| `courses.api.test.js` | Catalog, course details, query validation, and access |
-| `documents.api.test.js` | Uploads, downloads, ownership, and storage-path protection |
-| `error-responses.api.test.js` | Error contracts, malformed requests, missing routes, and information leakage |
-| `health.api.test.js` | Health, liveness, readiness, and infrastructure information exposure |
-| `jobs.api.test.js` | Job listing, search, filtering, details, and protected fields |
-| `payments.api.test.js` | Payment authorization, initiation, webhook verification, and state integrity |
-| `universities.api.test.js` | Catalog, details, search, filtering, and pagination |
+| `courses.api.test.js` | Course catalog, details, query validation, and access |
+| `documents.api.test.js` | Uploads, downloads, ownership, and storage protection |
+| `error-responses.api.test.js` | Error contracts and information leakage |
+| `health.api.test.js` | Health, liveness, readiness, and information exposure |
+| `jobs.api.test.js` | Job listing, filtering, search, and protected fields |
+| `payments.api.test.js` | Payment authorization, initiation, and state integrity |
+| `universities.api.test.js` | University catalog, search, and pagination |
 | `user.api.test.js` | Profiles, updates, ownership, and sensitive-data protection |
 
-Tests must follow actual route definitions, authentication middleware, request schemas, and response contracts.
+API tests must follow actual route definitions, authentication middleware, request schemas, and response contracts.
 
-### 3.3 Integration tests
+### 4.3 Integration tests
+
+**Directory:** `tests/integration/`
 
 | File | Responsibilities |
 |—|—|
 | `application.integration.test.js` | Application workflow across connected components |
-| `auth.integration.test.js` | Authentication, services, and persistence |
+| `auth.integration.test.js` | Authentication services and persistence |
 | `controllers.integration.test.js` | Controllers, services, repositories, and middleware |
 | `database-constraints.integration.test.js` | Real database constraints |
 | `notification.integration.test.js` | Notification dispatch and failure handling |
 | `payments.integration.test.js` | Payment lifecycle integration |
 | `repositories.integration.test.js` | Repository operations against configured persistence |
 
-Integration tests should use isolated infrastructure and deterministic test data. Mock only dependencies that are outside the integration boundary being tested.
+Integration tests should use isolated infrastructure and deterministic test data.
 
-### 3.4 Database tests
+Mock only dependencies outside the integration boundary being tested.
+
+### 4.4 Database tests
+
+**Directory:** `tests/database/`
 
 | File | Responsibilities |
 |—|—|
 | `connection.test.js` | Connection establishment, failure handling, and cleanup |
-| `constraints.test.js` | Foreign keys, uniqueness, nullability, and schema constraints |
-| `indexes.test.js` | Required indexes and relevant query behavior |
-| `migrations.test.js` | Migration ordering, execution, and schema state |
+| `constraints.test.js` | Foreign keys, uniqueness, and nullability |
+| `indexes.test.js` | Required indexes and query behavior |
+| `migrations.test.js` | Migration ordering and schema state |
 | `repositories.test.js` | Repository operations |
-| `transactions.test.js` | Commit, rollback, and isolation behavior |
+| `transactions.test.js` | Commit, rollback, and transaction isolation |
 | `setup.js` | Test database initialization and shared helpers |
 
-Use the database driver, schema, and migration system actually configured by the application. Do not assume PostgreSQL or MySQL without checking the repository configuration.
+Use the database driver, schema, and migration system actually configured by the application.
 
-### 3.5 Security tests
+Do not assume PostgreSQL or MySQL without inspecting the repository configuration.
+
+### 4.5 Security tests
+
+**Directory:** `tests/security/`
 
 | File | Responsibilities |
 |—|—|
 | `authentication.security.test.js` | Missing, invalid, expired, and malformed credentials |
 | `authorization.security.test.js` | Role and resource-level authorization |
-| `idor.security.test.js` | Access to another user’s resources |
+| `idor.security.test.js` | Unauthorized access to another user’s resources |
 | `input-validation.security.test.js` | Malformed input and injection attempts |
 | `mass-assignment.security.test.js` | Unauthorized protected-field modification |
 | `payment-webhook.security.test.js` | Webhook authenticity and payment-state integrity |
 | `privilege-escalation.security.test.js` | Unauthorized roles and permissions |
 | `rate-limit.security.test.js` | Configured request limits |
 | `sensitive-data.security.test.js` | Sensitive information leakage |
-| `unauthorized-downloads.security.test.js` | Download authorization and path traversal protection |
+| `unauthorized-downloads.security.test.js` | Download authorization and path traversal |
 
 Where applicable, verify both the authorization decision and that denied operations do not modify persistent state.
 
-### 3.6 Accessibility tests
+### 4.6 Accessibility tests
+
+**Directory:** `tests/accessibility/`
 
 | File | Responsibilities |
 |—|—|
 | `color-contrast.test.js` | Text and interface contrast |
-| `forms.accessibility.test.js` | Labels, instructions, validation errors, and feedback |
+| `forms.accessibility.test.js` | Labels, instructions, validation, and feedback |
 | `homepage.accessibility.test.js` | Homepage structure and primary interactions |
-| `keyboard-navigation.test.js` | Keyboard access, focus order, visibility, and traps |
-| `navigation.accessibility.test.js` | Navigation landmarks, menus, links, and current-page state |
-| `screen-reader.test.js` | Semantic HTML, accessible names, ARIA relationships, and announcements |
+| `keyboard-navigation.test.js` | Keyboard access, focus order, and focus traps |
+| `navigation.accessibility.test.js` | Navigation landmarks, menus, and links |
+| `screen-reader.test.js` | Semantic HTML, accessible names, and announcements |
 
-Target WCAG 2.2 Level AA. Automated tests must be supplemented by manual keyboard and assistive-technology testing.
+Target WCAG 2.2 Level AA.
 
-### 3.7 End-to-end tests
+Automated checks must be supplemented by manual keyboard and assistive-technology testing.
+
+### 4.7 End-to-end tests
+
+**Directory:** `tests/e2e/`
 
 | File | Responsibilities |
 |—|—|
 | `admin-workflow.e2e.test.js` | Administrative workflows and protected operations |
-| `application-submission.e2e.test.js` | Form completion, submission, and confirmation |
-| `authentication.e2e.test.js` | Registration, login, logout, and authentication journeys |
+| `application-submission.e2e.test.js` | Form completion and application submission |
+| `authentication.e2e.test.js` | Registration, login, logout, and authentication |
 | `document-upload.e2e.test.js` | File selection, upload, validation, and completion |
 | `payment-checkout.e2e.test.js` | Checkout, payment initiation, and result handling |
 
-Use the E2E runner configured by the repository. Do not assume that it is Jest or that browser automation dependencies are installed.
+Use the E2E runner configured by the repository.
 
-## 4. Fixture conventions
+Do not assume browser automation dependencies are installed.
+
+—
+
+## 5. Fixture conventions
+
+**Directory:** `tests/fixtures/`
 
 Fixtures must use synthetic, deterministic data.
 
@@ -242,49 +378,88 @@ Fixtures must use synthetic, deterministic data.
 
 Requirements:
 
-- Do not use real customer data or production credentials.
+- Never use real customer data or production credentials.
 - Use stable identifiers and explicit ownership relationships.
 - Keep fixture definitions separate from database insertion and cleanup.
 - Match the application’s actual model and validation schemas.
 - Clean up records created by mutation tests.
 - Ensure fixture exports match their consumers.
 
-Use the intended filenames only after confirming the files exist. If fixture files are renamed, update all consumers and test setup scripts.
+### 5.1 Fixture example
 
-Example CommonJS imports:
+For ES modules:
 
 ```javascript
-“use strict”;
-
-const applications = require(“../fixtures/applications”);
-const courses = require(“../fixtures/courses”);
-const payments = require(“../fixtures/payments”);
-const users = require(“../fixtures/users”);
+export const mockUser = {
+  id: ‘TEST-USER-001’,
+  email: ‘test.user@example.test’,
+  role: ‘student’,
+  status: ‘active’,
+};
 ```
 
-Adjust relative paths according to the importing file’s location. Confirm each fixture’s export shape before using it.
+Import using:
 
-## 5. E2E filename conventions
+```javascript
+import { mockUser } from ‘../fixtures/users.js’;
+```
+
+For CommonJS modules, use the corresponding `require()` and `module.exports` convention.
+
+Do not mix module systems without an explicit compatibility boundary.
+
+—
+
+## 6. Shared test utilities
+
+The root test directory contains shared helpers and configuration.
+
+| File | Responsibility |
+|—|—|
+| `setup.js` | Shared test environment initialization |
+| `node-test-config.js` | Centralized test configuration data |
+| `mocks.js` | Reusable mock responses and synthetic fixtures |
+| `helpers.js` | Mock factories and testing utilities |
+| `ci-suite.json` | Explicit standard CI test allowlist |
+| `codeowners.test.js` | Structural validation of repository ownership rules |
+
+These files must be imported using paths and module formats compatible with the consuming test.
+
+Shared fixtures should be immutable where possible. Tests that require modifications should use isolated copies.
+
+—
+
+## 7. E2E filename conventions
 
 The intended E2E inventory uses:
 
 - `authentication.e2e.test.js`
 - `payment-checkout.e2e.test.js`
 
-Do not assume that former filenames such as `login.e2e.test.js`, `payment.e2e.test.js`, or `registration.e2e.test.js` exist.
+Do not assume that older filenames such as `login.e2e.test.js`, `payment.e2e.test.js`, or `registration.e2e.test.js` exist.
 
-Before removing or renaming older tests, verify that their unique scenarios have been migrated. Registration coverage must remain explicitly tested within the authentication journey or a separate registration test.
+Before removing or renaming older tests:
 
-## 6. Payment integration tests
+1. Inspect the actual repository inventory.
+2. Identify scenarios unique to the existing tests.
+3. Confirm those scenarios have been migrated.
+4. Update imports and runner configuration.
+5. Execute the replacement tests.
+
+Registration coverage must remain explicitly tested within the authentication journey or a dedicated registration test.
+
+—
+
+## 8. Payment integration testing
 
 **Directory:** `tests/integration/payments/`
 
 | File | Responsibilities |
 |—|—|
 | `concurrent-refunds.integration.test.js` | Prevent duplicate or conflicting effects from concurrent refunds |
-| `duplicate-events.integration.test.js` | Verify idempotent handling of repeated gateway events |
-| `webhook.integration.test.js` | Verify signed event processing and payment-state transitions |
-| `README.md` | Test setup, provider simulation, and execution |
+| `duplicate-events.integration.test.js` | Idempotent handling of repeated gateway events |
+| `webhook.integration.test.js` | Signed event processing and payment-state transitions |
+| `README.md` | Setup, provider simulation, and execution |
 
 Verify:
 
@@ -295,30 +470,65 @@ Verify:
 - Amounts and currencies are validated.
 - Refunds cannot exceed refundable amounts.
 - Failures do not leave inconsistent payment state.
+- Payment status is determined by trusted server-side verification.
 
-Use provider mocks or official test-mode credentials. Never initiate live charges or refunds in automated tests.
+Use provider mocks or official test-mode credentials.
 
-## 7. Technology and dependencies
+Never initiate live charges or refunds in automated tests.
 
-Preserve the project’s existing configuration.
+—
 
-Potential tools include:
+## 9. Runtime and test runner compatibility
 
-- Node.js 20 or later.
-- `node:test` for built-in Node.js tests.
-- Jest for suites configured to use Jest.
-- Supertest for Express HTTP tests.
-- The configured SQL database driver.
-- Browser automation for E2E testing.
-- axe-core or jest-axe for accessibility testing.
+The project root uses ES modules.
 
-Inspect `package.json`, the lockfile, and existing test configuration before installing dependencies or changing runners.
+The preferred runtime baseline is Node.js 22.19.0 or newer, aligned with the repository runtime configuration.
 
-Do not replace the test runner or database adapter without an explicit architecture change.
+### 9.1 Node.js built-in test runner
 
-A single repository may use different runners for different suites, but each test file must be executed with a compatible runner and documented accordingly.
+Use `node:test` for files written for the built-in runner.
 
-## 8. Test environment and database safety
+Example:
+
+```javascript
+import test from ‘node:test’;
+import assert from ‘node:assert/strict’;
+
+test(‘example validation’, () => {
+  assert.equal(2 + 2, 4);
+});
+```
+
+### 9.2 Jest
+
+Use Jest only for files configured for Jest.
+
+Example:
+
+```javascript
+import { describe, expect, test } from ‘@jest/globals’;
+
+describe(‘Example validation’, () => {
+  test(‘calculates correctly’, () => {
+    expect(2 + 2).toBe(4);
+  });
+});
+```
+
+Jest ESM support and configuration must be verified before using this pattern.
+
+### 9.3 Runner compatibility rules
+
+- Do not execute Jest-specific tests through `node —test`.
+- Do not execute Node built-in runner tests through Jest unless explicitly supported.
+- Keep runner-specific setup separate.
+- Do not assume a test file passes merely because it loads.
+- Verify asynchronous cleanup and process termination.
+- Keep the CI allowlist limited to compatible test files.
+
+—
+
+## 10. Test environment and database safety
 
 Tests must use isolated infrastructure.
 
@@ -326,10 +536,10 @@ Illustrative environment configuration:
 
 ```dotenv
 NODE_ENV=test
-TEST_DATABASE_URL=mysql://test_user:test_password@127.0.0.1:3306/medorbits_test
+DATABASE_URL=postgresql://test_user:test_password@127.0.0.1:5432/medorbits_test
 ```
 
-This example does not establish that MedOrbits uses MySQL or this variable name. Configure the actual driver and environment variables required by the application.
+This is an example only. Configure the actual database engine, driver, connection variable, and database name used by the application.
 
 Before database tests run:
 
@@ -339,31 +549,47 @@ Before database tests run:
 4. Verify test-only credentials.
 5. Mock or disable live payment operations.
 6. Ensure setup and cleanup are safe and repeatable.
+7. Close all database connections after execution.
 
-Never run destructive test setup against production data. Test setup should fail closed if the database target cannot be verified as a test environment.
+Test setup must fail closed if the database target cannot be verified as a test environment.
 
-## 9. Authentication helpers
+Never run destructive test setup against production data.
+
+—
+
+## 11. Authentication and authorization helpers
 
 Authentication tests should use valid credentials issued through the application’s real test authentication mechanism.
 
-An illustrative helper result might be:
+An illustrative helper result:
 
 ```javascript
 {
-  token: “test-issued-access-token”,
-  userId: “TEST-USER-001”,
+  token: ‘test-issued-access-token’,
+  userId: ‘TEST-USER-001’,
 }
 ```
 
-This illustrates an interface only; the token is not valid.
+This illustrates an interface only. The token is not valid.
 
-Create test users through trusted setup and assign roles server-side. Do not simulate administrator access by trusting client-supplied role fields.
+Requirements:
+
+- Create test users through trusted setup.
+- Assign roles through server-side logic.
+- Do not trust client-supplied role fields.
+- Verify resource ownership.
+- Test missing, invalid, and expired credentials.
+- Verify authorization failures do not modify protected state.
 
 An unimplemented helper must be completed before its associated tests are considered runnable.
 
-## 10. API response contracts
+—
 
-Test the response envelope implemented by MedOrbits. The following are illustrative examples, not mandatory contracts.
+## 12. API response contracts
+
+Test the response envelope implemented by MedOrbits.
+
+The following are illustrative examples, not mandatory contracts.
 
 Success:
 
@@ -402,11 +628,15 @@ Use actual route and middleware behavior to determine expected status codes.
 | `500` | Unexpected server failure |
 | `503` | Service unavailable |
 
-Prefer exact status assertions when the contract is known. Do not accept unrelated status codes merely to make tests pass.
+Prefer exact status assertions when the contract is known.
 
-## 11. Security requirements
+Do not accept unrelated status codes merely to make tests pass.
 
-### Authentication and authorization
+—
+
+## 13. Security requirements
+
+### 13.1 Authentication and authorization
 
 - Protected routes reject missing and invalid credentials.
 - Roles and permissions are assigned by trusted server-side logic.
@@ -414,7 +644,7 @@ Prefer exact status assertions when the contract is known. Do not accept unrelat
 - Administrative operations require the appropriate permission.
 - Denied operations do not modify protected state.
 
-### Input handling
+### 13.2 Input handling
 
 - Request bodies and query parameters are validated.
 - Injection attempts cannot alter query structure.
@@ -422,7 +652,7 @@ Prefer exact status assertions when the contract is known. Do not accept unrelat
 - File paths and identifiers cannot escape permitted storage.
 - Numeric inputs are checked for valid ranges and safe representations.
 
-### Sensitive information
+### 13.3 Sensitive information
 
 Responses and logs must not expose unnecessary:
 
@@ -436,7 +666,7 @@ Responses and logs must not expose unnecessary:
 - Payment gateway secrets.
 - Unnecessary personal or financial data.
 
-### Payment integrity
+### 13.4 Payment integrity
 
 - Payment state is determined by trusted server-side verification.
 - Invalid webhooks cannot mark payments successful.
@@ -444,7 +674,9 @@ Responses and logs must not expose unnecessary:
 - Refunds are protected against authorization and concurrency errors.
 - Client-provided payment status is never treated as authoritative.
 
-## 12. Accessibility requirements
+—
+
+## 14. Accessibility requirements
 
 Target WCAG 2.2 Level AA.
 
@@ -460,104 +692,97 @@ Verify:
 - Screen-reader-compatible status announcements.
 - Responsive layouts and zoom behavior.
 
-Automated checks do not establish full WCAG conformance. Manually test important journeys using a keyboard and appropriate assistive technologies.
+Automated checks do not establish full WCAG conformance.
 
-## 13. Running tests
+Manually test important journeys using a keyboard and appropriate assistive technologies.
 
-Run commands from the project root. Prefer existing `package.json` scripts when they correctly run the intended suite.
+—
 
-### Node.js built-in test runner
+## 15. Running tests
 
-For files using `node:test`, for example:
+Run commands from the repository root.
+
+Prefer existing `package.json` scripts when they correctly execute the intended suite.
+
+### 15.1 Standard CI test suite
 
 ```bash
-# Run a specific service test
-node —test tests/unit/services/auth.service.test.js
-
-# Run all top-level unit tests
-node —test tests/unit/*.test.js
-
-# Run service unit tests
-node —test tests/unit/services/*.test.js
-
-# Run top-level and service unit tests
-node —test tests/unit/*.test.js tests/unit/services/*.test.js
-
-# Run a specific policy test
-node —test tests/unit/policies/application.policy.test.js
+npm test
 ```
 
-These examples assume the listed files exist. Shell glob expansion varies by environment.
+This command should execute only the files approved in `tests/ci-suite.json`.
 
-### Jest
+The npm script must be configured to read and validate the allowlist. Do not replace it with unrestricted discovery if the allowlist policy is intended to remain active.
 
-Use these commands only if Jest is installed and the relevant files are compatible with the configured Jest setup.
+### 15.2 Pending tests
 
 ```bash
-# Run Jest-discovered tests
-npx jest —runInBand
+npm run test:pending
+```
 
-# Run individual categories
+This command should discover pending test files separately.
+
+Pending tests must not be accidentally executed twice or included in the standard suite without approval.
+
+### 15.3 Individual Node.js tests
+
+For compatible files using `node:test`:
+
+```bash
+node —test tests/unit/example.test.js
+```
+
+### 15.4 Jest tests
+
+Only when Jest is installed and configured:
+
+```bash
+npx jest —runInBand
+```
+
+Category-specific examples:
+
+```bash
 npx jest tests/unit —runInBand
 npx jest tests/integration —runInBand
 npx jest tests/api —runInBand
 npx jest tests/database —runInBand
 npx jest tests/security —runInBand
 npx jest tests/accessibility —runInBand
-
-# Run payment integration tests
 npx jest tests/integration/payments —runInBand
+```
 
-# Run E2E tests only if configured for Jest
-npx jest tests/e2e —runInBand
+These commands assume the configured Jest installation discovers the relevant files and that required infrastructure is available.
 
-# Generate coverage
+### 15.5 Coverage
+
+For a configured Jest suite:
+
+```bash
 npx jest —coverage —runInBand
 ```
 
-These commands assume the root Jest configuration discovers the relevant files and the required test environment is available.
+Use the coverage mechanism configured for Node.js built-in tests separately.
 
-Do not execute `node:test` files through Jest unless the repository explicitly supports that setup.
+Do not combine coverage reports from different runners without accounting for their instrumentation and reporting differences.
 
-### npm scripts
-
-Inspect `package.json` for available scripts:
+### 15.6 Inspect available scripts
 
 ```bash
 npm run
 ```
 
-If the configured test script runs the intended suite, prefer:
+A successful command must exit with a success status.
 
-```bash
-npm test
-```
+Review test counts, skipped tests, failures, and coverage output before declaring the suite complete.
 
-A successful command must exit with a success status. Review skipped tests, test counts, and coverage output before declaring the suite complete.
+—
 
-## 14. Jest configuration
-
-The following is an illustrative reference configuration for Node-based Jest tests:
-
-```javascript
-“use strict”;
-
-module.exports = {
-  testEnvironment: “node”,
-  clearMocks: true,
-  restoreMocks: true,
-  verbose: true,
-  testTimeout: 15000,
-};
-```
-
-Merge required settings into the existing configuration. Do not overwrite project-specific test discovery, setup files, coverage thresholds, module settings, or environment configuration without reviewing them.
-
-This configuration is for Jest only; it is not required by Node’s built-in test runner.
-
-## 15. Test isolation and cleanup
+## 16. Test isolation and cleanup
 
 Every test must be deterministic and independently repeatable.
+
+Requirements:
 
 - Create records through test setup.
 - Use stable fixtures.
@@ -574,52 +799,128 @@ Every test must be deterministic and independently repeatable.
 
 Tests that depend on a real database or browser must document prerequisites and fail clearly when required infrastructure is unavailable.
 
-## 16. CI integration
+—
+
+## 17. CI integration
 
 Recommended CI sequence:
 
 1. Install dependencies using the lockfile.
-2. Validate required environment variables.
-3. Run unit tests.
-4. Start isolated database services.
-5. Apply migrations and load fixtures.
-6. Run integration and database tests.
-7. Run API and security tests.
-8. Run accessibility tests.
-9. Run E2E tests using the configured runner.
-10. Publish test and coverage reports.
-11. Fail the pipeline when required checks fail.
+2. Validate the required runtime.
+3. Validate test environment variables.
+4. Validate the CI suite allowlist.
+5. Run the standard approved test suite.
+6. Start isolated database services where required.
+7. Apply migrations and load fixtures.
+8. Run separately configured integration and database tests.
+9. Run API and security tests.
+10. Run accessibility tests.
+11. Run E2E tests using the configured runner.
+12. Publish test and coverage reports.
+13. Fail the pipeline when required checks fail.
 
-CI must use test-only credentials and services. Never print secrets in logs.
+CI must use test-only credentials and services.
+
+Never print secrets in logs.
 
 Tests must not connect to production databases, production payment accounts, or live customer services.
 
-## 17. Troubleshooting
+### 17.1 Test reporting
 
-**Module not found:** Check dependency installation, filename casing, relative imports, and the module system.
+CI reports should distinguish:
 
-**Database connection failure:** Verify the test database, connection URL, migrations, and required environment variables.
+- Approved test files.
+- Executed test files.
+- Passing tests.
+- Failed tests.
+- Skipped tests.
+- Pending test files.
+- Missing test files.
+- Infrastructure failures.
+- Test execution duration.
 
-**Authentication failure:** Verify that the helper issues a valid test token and that the test user’s role and ownership match the scenario.
+A test suite that did not execute because infrastructure was unavailable must not be reported as passed.
 
-**Unexpected HTTP status:** Compare the assertion with the actual route, middleware, controller, and documented contract.
+—
 
-**E2E failure:** Verify the configured runner, application startup, browser installation, base URL, selectors, and asynchronous behavior.
+## 18. Troubleshooting
 
-**Inconsistent results:** Investigate shared mutable fixtures, parallel execution, missing cleanup, and external dependencies.
+### Module not found
 
-**Deleted files:** Check imports, test discovery, npm scripts, and CI configuration. Confirm scenario migration before treating a deletion as complete.
+Check:
 
-**Unexpected skipped tests:** Determine why the test was skipped. Essential security and business-rule tests must not remain skipped in required CI jobs.
+- Dependency installation.
+- Filename casing.
+- Relative imports.
+- ES module versus CommonJS boundaries.
+- Actual file existence.
 
-**Runner mismatch:** Check whether the file uses `node:test` or Jest APIs, and invoke it with the compatible runner.
+### Database connection failure
 
-## 18. Definition of done
+Check:
+
+- Test database availability.
+- Connection URL.
+- Database permissions.
+- Migrations.
+- Required environment variables.
+
+### Authentication failure
+
+Check:
+
+- Test token issuance.
+- Token expiration.
+- Test user status.
+- Role assignment.
+- Resource ownership.
+
+### Unexpected HTTP status
+
+Compare the assertion with actual route, middleware, controller, and documented contract behavior.
+
+### E2E failure
+
+Verify:
+
+- Configured test runner.
+- Application startup.
+- Browser installation.
+- Base URL.
+- Selectors.
+- Asynchronous behavior.
+
+### Inconsistent results
+
+Investigate:
+
+- Shared mutable fixtures.
+- Parallel execution.
+- Missing cleanup.
+- External dependencies.
+- Uncontrolled time or randomness.
+
+### Unexpected skipped tests
+
+Determine why the test was skipped.
+
+Essential security and business-rule tests must not remain skipped in required CI jobs.
+
+### Runner mismatch
+
+Check whether the file uses `node:test` or Jest APIs and invoke it with the compatible runner.
+
+—
+
+## 19. Definition of done
 
 Before release, verify:
 
-- [ ] The directory inventory matches the actual repository.
+- [ ] Directory inventory matches the actual repository.
 - [ ] Required test dependencies and runners are configured.
+- [ ] CI allowlist validation succeeds.
+- [ ] Standard approved tests pass.
+- [ ] Pending tests are tracked separately.
 - [ ] Unit tests pass.
 - [ ] Integration and database tests pass against isolated infrastructure.
 - [ ] API response contracts are verified.
@@ -634,7 +935,9 @@ Before release, verify:
 - [ ] Skipped tests have been reviewed.
 - [ ] Required checks pass before deployment.
 
-## 19. Maintenance policy
+—
+
+## 20. Maintenance policy
 
 Update this document whenever:
 
@@ -645,7 +948,35 @@ Update this document whenever:
 - Database setup or migrations change.
 - E2E workflows or accessibility tooling change.
 - CI execution commands change.
+- The verified test allowlist changes.
 
-The actual implementation, route contracts, schema, test configuration, and execution results remain the authoritative sources of truth.
+Changes to the standard CI suite should require:
 
-**Documentation status:** This file defines the intended testing architecture. It does not claim that every listed test file, dependency, feature, or test environment already exists or passes.
+1. Implementation availability.
+2. Compatible test runner configuration.
+3. Successful local execution.
+4. Successful CI execution.
+5. Review of test isolation and cleanup.
+6. Explicit approval for allowlist changes.
+
+The actual implementation, route contracts, database schema, test configuration, and execution results remain the authoritative sources of truth.
+
+—
+
+## 21. Documentation status
+
+This document defines the intended MedOrbits testing architecture and operating policy.
+
+It does not independently establish that:
+
+- Every listed directory or file exists.
+- Every application feature is implemented.
+- Every dependency is installed.
+- Every test is compatible with the configured runner.
+- Every approved test currently passes.
+- Database or browser infrastructure is available.
+- Security or accessibility compliance has been independently certified.
+
+**Verification status:** Must be established through repository inspection and recorded test execution.
+
+**Maintenance:** Update this document alongside changes to test configuration, infrastructure, and implementation.

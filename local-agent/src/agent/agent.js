@@ -1,54 +1,74 @@
-
-'use strict';
+ 'use strict';
 
 /**
  * MedOrbits Local Agent
- * ------------------------------------------------------------
+ * ============================================================================
  * File: src/agent/agent.js
  * Version: 1.1.0
  *
- * Responsibilities:
- * - Load and validate agent.json.
- * - Coordinate repository inspection.
- * - Dispatch registered tasks.
- * - Manage task concurrency and cancellation.
- * - Integrate with local and remote AI providers.
- * - Maintain safe task history.
+ * PURPOSE
+ *   Central orchestration engine for the MedOrbits Local Agent.
  *
- * Safety:
- * - Read-only by default.
- * - No direct shell execution.
- * - No automatic package installation.
- * - No unrestricted filesystem operations.
- * - Task failures are isolated and recorded.
+ * RESPONSIBILITIES
+ *   - Load and validate agent.json.
+ *   - Coordinate repository inspection.
+ *   - Dispatch registered tasks.
+ *   - Manage task concurrency and cancellation.
+ *   - Integrate with local and remote AI providers.
+ *   - Maintain bounded task history.
+ *   - Expose agent status and lifecycle controls.
  *
- * Runtime: Node.js 20+
+ * SAFETY
+ *   - Read-only by default.
+ *   - No direct shell execution.
+ *   - No automatic package installation.
+ *   - No unrestricted filesystem operations.
+ *   - Task failures are isolated and recorded.
+ *
+ * RUNTIME
+ *   Node.js 20+
+ * ============================================================================
  */
 
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
+// =============================================================================
+// 1. VERSION AND CONFIGURATION
+// =============================================================================
+
 const AGENT_VERSION = '1.1.0';
+
 const CONFIG_FILE = path.join(__dirname, 'agent.json');
 
 const DEFAULTS = Object.freeze({
   enabled: true,
+
   maxTasks: 100,
   maxConcurrentTasks: 2,
   taskTimeoutMs: 60_000,
+
   maxFilesPerSpec: 500,
   maxFileBytes: 5_000_000,
   maxTotalReadBytes: 10_000_000,
+
   maxDirectoryDepth: 8,
   maxDirectoryEntries: 500,
+
   stopOnError: false,
   readOnly: true,
+
   allowExternalPaths: false,
   allowShellExecution: false,
+
   requireValidationBeforeWrite: true,
   requireBackupBeforeOverwrite: true
 });
+
+// =============================================================================
+// 2. ERROR HANDLING AND VALIDATION UTILITIES
+// =============================================================================
 
 class AgentError extends Error {
   constructor(message, code = 'AGENT_ERROR', options = {}) {
@@ -90,6 +110,39 @@ function positiveInteger(value, name, maximum) {
   return value;
 }
 
+function validateSignal(signal) {
+  if (
+    signal !== undefined &&
+    (
+      !signal ||
+      typeof signal.addEventListener !== 'function' ||
+      typeof signal.aborted !== 'boolean'
+    )
+  ) {
+    throw new AgentError(
+      'signal must be a valid AbortSignal.',
+      'INVALID_SIGNAL'
+    );
+  }
+}
+
+function safeError(error) {
+  return {
+    code:
+      typeof error?.code === 'string'
+        ? error.code
+        : 'TASK_FAILED',
+
+    message: String(
+      error?.message || 'Unknown error'
+    ).slice(0, 500)
+  };
+}
+
+// =============================================================================
+// 3. CONFIGURATION LOADING
+// =============================================================================
+
 function loadAgentFile(filePath = CONFIG_FILE) {
   let content;
 
@@ -122,14 +175,20 @@ function loadAgentFile(filePath = CONFIG_FILE) {
     );
   }
 
-  if (parsed.agent !== undefined && !isPlainObject(parsed.agent)) {
+  if (
+    parsed.agent !== undefined &&
+    !isPlainObject(parsed.agent)
+  ) {
     throw new AgentError(
       'agent.json agent section must be an object.',
       'INVALID_CONFIG'
     );
   }
 
-  if (parsed.limits !== undefined && !isPlainObject(parsed.limits)) {
+  if (
+    parsed.limits !== undefined &&
+    !isPlainObject(parsed.limits)
+  ) {
     throw new AgentError(
       'agent.json limits section must be an object.',
       'INVALID_CONFIG'
@@ -142,7 +201,9 @@ function loadAgentFile(filePath = CONFIG_FILE) {
   const defaultOperation =
     agent.defaultOperation || 'read-only';
 
-  if (!['read-only', 'read-write'].includes(defaultOperation)) {
+  if (
+    !['read-only', 'read-write'].includes(defaultOperation)
+  ) {
     throw new AgentError(
       'agent.defaultOperation must be read-only or read-write.',
       'INVALID_CONFIG'
@@ -155,25 +216,36 @@ function loadAgentFile(filePath = CONFIG_FILE) {
     enabled: agent.enabled ?? true,
 
     maxTasks: limits.maxTasks ?? DEFAULTS.maxTasks,
+
     maxConcurrentTasks:
-      limits.maxConcurrentTasks ?? DEFAULTS.maxConcurrentTasks,
+      limits.maxConcurrentTasks ??
+      DEFAULTS.maxConcurrentTasks,
+
     taskTimeoutMs:
-      limits.taskTimeoutMs ?? DEFAULTS.taskTimeoutMs,
+      limits.taskTimeoutMs ??
+      DEFAULTS.taskTimeoutMs,
 
     maxFilesPerSpec:
-      limits.maxFilesPerSpec ?? parsed.maxFilesPerSpec ?? DEFAULTS.maxFilesPerSpec,
+      limits.maxFilesPerSpec ??
+      parsed.maxFilesPerSpec ??
+      DEFAULTS.maxFilesPerSpec,
 
     maxFileBytes:
-      limits.maxFileBytes ?? parsed.maxFileBytes ?? DEFAULTS.maxFileBytes,
+      limits.maxFileBytes ??
+      parsed.maxFileBytes ??
+      DEFAULTS.maxFileBytes,
 
     maxTotalReadBytes:
-      limits.maxTotalReadBytes ?? DEFAULTS.maxTotalReadBytes,
+      limits.maxTotalReadBytes ??
+      DEFAULTS.maxTotalReadBytes,
 
     maxDirectoryDepth:
-      limits.maxDirectoryDepth ?? DEFAULTS.maxDirectoryDepth,
+      limits.maxDirectoryDepth ??
+      DEFAULTS.maxDirectoryDepth,
 
     maxDirectoryEntries:
-      limits.maxDirectoryEntries ?? DEFAULTS.maxDirectoryEntries,
+      limits.maxDirectoryEntries ??
+      DEFAULTS.maxDirectoryEntries,
 
     readOnly,
 
@@ -192,7 +264,9 @@ function loadAgentFile(filePath = CONFIG_FILE) {
     stopOnError: DEFAULTS.stopOnError,
 
     project: parsed.project || 'MedOrbits',
+
     mode: parsed.mode || 'safe',
+
     supportedKinds: parsed.supportedKinds || []
   };
 
@@ -233,44 +307,57 @@ function validateOptions(options = {}, fileConfig = {}) {
     }
   }
 
-  positiveInteger(config.maxTasks, 'maxTasks', 10_000);
+  positiveInteger(
+    config.maxTasks,
+    'maxTasks',
+    10_000
+  );
+
   positiveInteger(
     config.maxConcurrentTasks,
     'maxConcurrentTasks',
     32
   );
+
   positiveInteger(
     config.taskTimeoutMs,
     'taskTimeoutMs',
     600_000
   );
+
   positiveInteger(
     config.maxFilesPerSpec,
     'maxFilesPerSpec',
     10_000
   );
+
   positiveInteger(
     config.maxFileBytes,
     'maxFileBytes',
     100_000_000
   );
+
   positiveInteger(
     config.maxTotalReadBytes,
     'maxTotalReadBytes',
     500_000_000
   );
+
   positiveInteger(
     config.maxDirectoryDepth,
     'maxDirectoryDepth',
     100
   );
+
   positiveInteger(
     config.maxDirectoryEntries,
     'maxDirectoryEntries',
     100_000
   );
 
-  if (config.maxFileBytes > config.maxTotalReadBytes) {
+  if (
+    config.maxFileBytes > config.maxTotalReadBytes
+  ) {
     throw new AgentError(
       'maxFileBytes cannot exceed maxTotalReadBytes.',
       'INVALID_OPTIONS'
@@ -300,7 +387,10 @@ function validateOptions(options = {}, fileConfig = {}) {
 
   // Safe mode must never enable external paths or shell execution.
   if (config.mode === 'safe') {
-    if (config.allowExternalPaths || config.allowShellExecution) {
+    if (
+      config.allowExternalPaths ||
+      config.allowShellExecution
+    ) {
       throw new AgentError(
         'Safe mode prohibits external paths and shell execution.',
         'UNSAFE_CONFIGURATION'
@@ -310,6 +400,10 @@ function validateOptions(options = {}, fileConfig = {}) {
 
   return Object.freeze({ ...config });
 }
+
+// =============================================================================
+// 4. TASK NORMALIZATION
+// =============================================================================
 
 function createTaskId() {
   return (
@@ -384,34 +478,9 @@ function normalizeTask(task, index) {
   });
 }
 
-function safeError(error) {
-  return {
-    code:
-      typeof error?.code === 'string'
-        ? error.code
-        : 'TASK_FAILED',
-
-    message: String(
-      error?.message || 'Unknown error'
-    ).slice(0, 500)
-  };
-}
-
-function validateSignal(signal) {
-  if (
-    signal !== undefined &&
-    (
-      !signal ||
-      typeof signal.addEventListener !== 'function' ||
-      typeof signal.aborted !== 'boolean'
-    )
-  ) {
-    throw new AgentError(
-      'signal must be a valid AbortSignal.',
-      'INVALID_SIGNAL'
-    );
-  }
-}
+// =============================================================================
+// 5. AGENT INITIALIZATION
+// =============================================================================
 
 function createAgent(options = {}) {
   if (!isPlainObject(options)) {
@@ -442,6 +511,12 @@ function createAgent(options = {}) {
   let closed = false;
   let running = false;
 
+  const agent = {};
+
+  // ---------------------------------------------------------------------------
+  // 5.1 Agent state
+  // ---------------------------------------------------------------------------
+
   function assertOpen() {
     if (closed) {
       throw new AgentError(
@@ -450,6 +525,10 @@ function createAgent(options = {}) {
       );
     }
   }
+
+  // ---------------------------------------------------------------------------
+  // 5.2 Logging
+  // ---------------------------------------------------------------------------
 
   function log(level, message, metadata = {}) {
     const method =
@@ -476,6 +555,10 @@ function createAgent(options = {}) {
       // Logging must not crash task execution.
     }
   }
+
+  // =============================================================================
+  // 6. HANDLER REGISTRY AND TASK HISTORY
+  // =============================================================================
 
   function registerHandler(type, handler) {
     assertOpen();
@@ -505,6 +588,7 @@ function createAgent(options = {}) {
     }
 
     handlers.set(type, handler);
+
     return agent;
   }
 
@@ -528,6 +612,10 @@ function createAgent(options = {}) {
       );
     }
   }
+
+  // =============================================================================
+  // 7. TASK CONTEXT
+  // =============================================================================
 
   function createTaskContext(task, signal) {
     return Object.freeze({
@@ -557,11 +645,17 @@ function createAgent(options = {}) {
     });
   }
 
+  // =============================================================================
+  // 8. TIMEOUT AND CANCELLATION MANAGEMENT
+  // =============================================================================
+
   /**
    * Run an operation with timeout and cancellation.
+   *
    * A handler that ignores AbortSignal may continue in the background,
    * but its task is no longer awaited after cancellation or timeout.
    */
+
   async function runWithTimeout(task, batchSignal, operation) {
     const controller = new AbortController();
 
@@ -649,8 +743,19 @@ function createAgent(options = {}) {
     }
   }
 
+  // =============================================================================
+  // 9. BUILT-IN TASK EXECUTORS
+  // =============================================================================
+
+  // ---------------------------------------------------------------------------
+  // 9.1 Application command router
+  // ---------------------------------------------------------------------------
+
   async function executeCommandTask(task, batchSignal) {
-    if (!router || typeof router.dispatch !== 'function') {
+    if (
+      !router ||
+      typeof router.dispatch !== 'function'
+    ) {
       throw new AgentError(
         'Command router is unavailable.',
         'ROUTER_UNAVAILABLE'
@@ -681,8 +786,8 @@ function createAgent(options = {}) {
       );
     }
 
-    // This invokes the registered application router only.
-    // It does not invoke a shell or execute arbitrary OS commands.
+    // Registered application router only.
+    // No shell or arbitrary operating-system command execution.
     return runWithTimeout(task, batchSignal, (signal) =>
       router.dispatch(command, args, {
         signal,
@@ -691,6 +796,10 @@ function createAgent(options = {}) {
       })
     );
   }
+
+  // ---------------------------------------------------------------------------
+  // 9.2 Repository inventory
+  // ---------------------------------------------------------------------------
 
   async function executeInventoryTask(task, batchSignal) {
     if (
@@ -721,14 +830,20 @@ function createAgent(options = {}) {
       }
 
       return repository.inventory(relativePath, {
-        maxDepth: task.args.maxDepth ??
+        maxDepth:
+          task.args.maxDepth ??
           config.maxDirectoryDepth,
 
-        maxEntries: task.args.maxEntries ??
+        maxEntries:
+          task.args.maxEntries ??
           config.maxDirectoryEntries
       });
     });
   }
+
+  // ---------------------------------------------------------------------------
+  // 9.3 Repository status
+  // ---------------------------------------------------------------------------
 
   async function executeRepositoryStatusTask(task, batchSignal) {
     if (
@@ -753,6 +868,10 @@ function createAgent(options = {}) {
     });
   }
 
+  // ---------------------------------------------------------------------------
+  // 9.4 AI provider health
+  // ---------------------------------------------------------------------------
+
   async function executeProviderHealthTask(task, batchSignal) {
     if (
       !provider ||
@@ -771,6 +890,10 @@ function createAgent(options = {}) {
       })
     );
   }
+
+  // =============================================================================
+  // 10. TASK DISPATCH
+  // =============================================================================
 
   async function executeTask(task, batchSignal) {
     assertOpen();
@@ -806,6 +929,10 @@ function createAgent(options = {}) {
         );
     }
   }
+
+  // =============================================================================
+  // 11. BATCH EXECUTION ENGINE
+  // =============================================================================
 
   async function runBatch(inputTasks, batchOptions = {}) {
     assertOpen();
@@ -1008,12 +1135,15 @@ function createAgent(options = {}) {
 
       const summary = {
         total: results.length,
+
         success: results.filter(
           (item) => item.status === 'success'
         ).length,
+
         failed: results.filter(
           (item) => item.status === 'failed'
         ).length,
+
         skipped: results.filter(
           (item) => item.status === 'skipped'
         ).length
@@ -1042,6 +1172,10 @@ function createAgent(options = {}) {
     }
   }
 
+  // =============================================================================
+  // 12. SINGLE TASK EXECUTION
+  // =============================================================================
+
   async function runTask(inputTask, batchOptions = {}) {
     const report = await runBatch(
       [inputTask],
@@ -1051,13 +1185,29 @@ function createAgent(options = {}) {
     return report.results[0];
   }
 
+  // =============================================================================
+  // 13. AI PROVIDER INTEGRATION
+  // =============================================================================
+
   /**
    * Standard provider API:
-   *   provider.runGenerate({ prompt, model, timeoutMs, signal })
    *
-   * Also supports providers implementing:
-   *   provider.generate({ prompt, model, signal })
+   *   provider.runGenerate({
+   *     prompt,
+   *     model,
+   *     timeoutMs,
+   *     signal
+   *   })
+   *
+   * Also supports:
+   *
+   *   provider.generate({
+   *     prompt,
+   *     model,
+   *     signal
+   *   })
    */
+
   async function askProvider(prompt, options = {}) {
     assertOpen();
 
@@ -1101,6 +1251,7 @@ function createAgent(options = {}) {
     );
 
     const controller = new AbortController();
+
     let timeoutHandle;
     let abortHandler;
 
@@ -1195,6 +1346,10 @@ function createAgent(options = {}) {
     }
   }
 
+  // =============================================================================
+  // 14. AGENT LIFECYCLE AND SHUTDOWN
+  // =============================================================================
+
   async function close() {
     if (closed) {
       return;
@@ -1213,7 +1368,10 @@ function createAgent(options = {}) {
       }
     }
 
-    if (provider && typeof provider.close === 'function') {
+    if (
+      provider &&
+      typeof provider.close === 'function'
+    ) {
       try {
         await provider.close();
       } catch (error) {
@@ -1228,7 +1386,10 @@ function createAgent(options = {}) {
       }
     }
 
-    if (repository && typeof repository.close === 'function') {
+    if (
+      repository &&
+      typeof repository.close === 'function'
+    ) {
       try {
         await repository.close();
       } catch (error) {
@@ -1245,6 +1406,10 @@ function createAgent(options = {}) {
 
     log('info', 'Agent closed.');
   }
+
+  // =============================================================================
+  // 15. STATUS AND MONITORING
+  // =============================================================================
 
   function getStatus() {
     return {
@@ -1264,28 +1429,39 @@ function createAgent(options = {}) {
     };
   }
 
-  const agent = Object.freeze({
+  // =============================================================================
+  // 16. PUBLIC AGENT API
+  // =============================================================================
+
+  Object.assign(agent, {
     version: AGENT_VERSION,
 
     config: Object.freeze({
       project: config.project,
       mode: config.mode,
       enabled: config.enabled,
+
       maxTasks: config.maxTasks,
       maxConcurrentTasks: config.maxConcurrentTasks,
       taskTimeoutMs: config.taskTimeoutMs,
+
       maxFilesPerSpec: config.maxFilesPerSpec,
       maxFileBytes: config.maxFileBytes,
       maxTotalReadBytes: config.maxTotalReadBytes,
+
       maxDirectoryDepth: config.maxDirectoryDepth,
       maxDirectoryEntries: config.maxDirectoryEntries,
+
       readOnly: config.readOnly,
       allowExternalPaths: config.allowExternalPaths,
       allowShellExecution: config.allowShellExecution,
+
       requireValidationBeforeWrite:
         config.requireValidationBeforeWrite,
+
       requireBackupBeforeOverwrite:
         config.requireBackupBeforeOverwrite,
+
       supportedKinds: Object.freeze([
         ...config.supportedKinds
       ])
@@ -1293,21 +1469,30 @@ function createAgent(options = {}) {
 
     registerHandler,
     listHandlers,
+
     runTask,
     runBatch,
+
     askProvider,
+
     getHistory,
     getStatus,
+
     close
   });
 
-  return agent;
+  return Object.freeze(agent);
 }
+
+// =============================================================================
+// 17. MODULE EXPORTS
+// =============================================================================
 
 module.exports = {
   AGENT_VERSION,
   DEFAULTS,
   AgentError,
+
   createAgent,
   loadAgentFile,
   normalizeTask,

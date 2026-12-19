@@ -1,129 +1,349 @@
-
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "project": "MedOrbits",
-  "schemaVersion": "1.0.0",
-  "status": "not_deployed",
-  "environment": "unknown",
+  "metadata": {
+    "project": "MedOrbits Global",
+    "file": "deployment/status/deployment-status.json",
+    "version": "1.0.0",
+    "environment": "deployment-registry",
+    "status": "initial",
+    "lastUpdated": null,
+    "lastVerified": null,
+    "updatedBy": null,
+    "description": "Central deployment status registry for MedOrbits Global."
+  },
+  "overall": {
+    "status": "unknown",
+    "deploymentStatus": "not_verified",
+    "healthStatus": "unknown",
+    "availabilityStatus": "unknown",
+    "securityStatus": "not_assessed",
+    "lastSuccessfulDeployment": null,
+    "currentRelease": null,
+    "currentVersion": null,
+    "activeIncidentCount": 0,
+    "failedDeploymentCount": 0,
+    "pendingDeploymentCount": 0,
+    "message": "Deployment status has not yet been verified."
+  },
+  "environments": {
+    "development": {
+      "name": "Development",
+      "status": "not_configured",
+      "deploymentStatus": "unknown",
+      "healthStatus": "unknown",
+      "baseUrl": null,
+      "branch": null,
+      "commit": null,
+      "version": null,
+      "lastDeploymentAt": null,
+      "lastHealthCheckAt": null,
+      "databaseStatus": "unknown",
+      "services": []
+    },
+    "staging": {
+      "name": "Staging",
+      "status": "not_configured",
+      "deploymentStatus": "unknown",
+      "healthStatus": "unknown",
+      "baseUrl": null,
+      "branch": null,
+      "commit": null,
+      "version": null,
+      "lastDeploymentAt": null,
+      "lastHealthCheckAt": null,
+      "databaseStatus": "unknown",
+      "services": []
+    },
+    "production": {
+      "name": "Production",
+      "status": "not_verified",
+      "deploymentStatus": "unknown",
+      "healthStatus": "unknown",
+      "baseUrl": null,
+      "branch": null,
+      "commit": null,
+      "version": null,
+      "lastDeploymentAt": null,
+      "lastHealthCheckAt": null,
+      "databaseStatus": "unknown",
+      "services": []
+    }
+  },
+  "services": {
+    "backend": {
+      "name": "Backend API",
+      "type": "api",
+      "status": "unknown",
+      "deploymentStatus": "not_verified",
+      "healthStatus": "unknown",
+      "url": null,
+      "version": null,
+      "commit": null,
+      "port": null,
+      "healthEndpoint": "/api/health",
+      "lastHealthCheckAt": null,
+      "lastSuccessfulCheckAt": null,
+      "dependencies": [
+        "database",
+        "environment_configuration"
+      ]
+    },
+    "frontend": {
+      "name": "Frontend Application",
+      "type": "web",
+      "status": "unknown",
+      "deploymentStatus": "not_verified",
+      "healthStatus": "unknown",
+      "url": null,
+      "version": null,
+      "commit": null,
+      "framework": "Vite",
+      "lastHealthCheckAt": null,
+      "dependencies": [
+        "backend"
+      ]
+    },
+    "database": {
+      "name": "Application Database",
+      "type": "database",
+      "engine": null,
+      "version": null,
+      "status": "unknown",
+      "connectionStatus": "unknown",
+      "migrationStatus": "unknown",
+      "lastBackupAt": null,
+      "lastRestoreTestAt": null
+    },
+    "document_storage": {
+      "name": "Document Storage",
+      "type": "storage",
+      "provider": null,
+      "status": "unknown",
+      "accessStatus": "unknown",
+      "lastIntegrityCheckAt": null
+    },
+    "background_jobs": {
+      "name": "Background Job Processing",
+      "type": "worker",
+      "status": "unknown",
+      "queueStatus": "unknown",
+      "lastSuccessfulJobAt": null
+    },
+    "external_integrations": {
+      "name": "External Integrations",
+      "type": "integration",
+      "status": "unknown",
+      "providers": []
+    }
+  },
   "deployment": {
-    "id": null,
-    "version": null,
-    "branch": null,
-    "commit": null,
     "provider": null,
     "region": null,
-    "startedAt": null,
-    "completedAt": null,
-    "durationSeconds": null,
-    "initiatedBy": null
-  },
-  "application": {
-    "name": "medorbits",
-    "version": null,
-    "nodeVersion": null,
-    "npmVersion": null,
-    "entrypoint": "server.js",
-    "port": null,
-    "baseUrl": null,
-    "healthEndpoint": "/health"
-  },
-  "database": {
-    "engine": "postgresql",
-    "status": "unknown",
-    "version": null,
-    "hostConfigured": false,
-    "connectionVerified": false,
-    "migrations": {
-      "status": "not_checked",
-      "executed": 0,
-      "pending": 0,
-      "failed": 0,
-      "lastMigration": null,
-      "lastExecutedAt": null
+    "strategy": "not_configured",
+    "sourceControl": {
+      "provider": "GitHub",
+      "repository": null,
+      "defaultBranch": null,
+      "lastCommit": null,
+      "lastCommitAt": null
     },
-    "backup": {
-      "status": "not_checked",
-      "lastBackupAt": null,
-      "backupReference": null
+    "pipeline": {
+      "provider": null,
+      "workflow": null,
+      "status": "unknown",
+      "lastRunAt": null,
+      "lastSuccessfulRunAt": null
+    },
+    "build": {
+      "status": "unknown",
+      "command": null,
+      "completedAt": null,
+      "artifact": null
+    },
+    "release": {
+      "status": "not_released",
+      "releaseId": null,
+      "version": null,
+      "commit": null,
+      "releasedAt": null,
+      "releasedBy": null,
+      "rollbackAvailable": false
     }
   },
   "healthChecks": {
-    "overall": "not_checked",
-    "checkedAt": null,
-    "checks": {
-      "application": {
-        "status": "not_checked",
-        "url": null,
+    "status": "not_run",
+    "lastExecutedAt": null,
+    "checks": [
+      {
+        "id": "frontend_availability",
+        "name": "Frontend Availability",
+        "status": "not_run",
+        "endpoint": null,
+        "checkedAt": null,
+        "responseTimeMs": null,
         "httpStatus": null,
+        "message": null
+      },
+      {
+        "id": "backend_liveness",
+        "name": "Backend Liveness",
+        "status": "not_run",
+        "endpoint": null,
+        "checkedAt": null,
+        "responseTimeMs": null,
+        "httpStatus": null,
+        "message": null
+      },
+      {
+        "id": "database_connectivity",
+        "name": "Database Connectivity",
+        "status": "not_run",
+        "endpoint": null,
+        "checkedAt": null,
         "responseTimeMs": null,
         "message": null
       },
-      "database": {
-        "status": "not_checked",
-        "message": null
-      },
-      "api": {
-        "status": "not_checked",
-        "url": null,
-        "httpStatus": null,
+      {
+        "id": "document_storage",
+        "name": "Document Storage",
+        "status": "not_run",
+        "endpoint": null,
+        "checkedAt": null,
         "responseTimeMs": null,
         "message": null
       },
-      "frontend": {
-        "status": "not_checked",
-        "url": null,
-        "httpStatus": null,
+      {
+        "id": "api_readiness",
+        "name": "API Readiness",
+        "status": "not_run",
+        "endpoint": null,
+        "checkedAt": null,
         "responseTimeMs": null,
+        "httpStatus": null,
         "message": null
       }
-    }
+    ]
+  },
+  "database": {
+    "engine": null,
+    "version": null,
+    "schemaVersion": null,
+    "migrationStatus": "unknown",
+    "pendingMigrations": null,
+    "failedMigrations": null,
+    "lastMigrationAt": null,
+    "lastBackupAt": null,
+    "backupStatus": "unknown",
+    "restoreTestStatus": "not_tested"
   },
   "security": {
-    "status": "not_checked",
-    "secretScan": "not_checked",
-    "dependencyAudit": "not_checked",
-    "httpsEnabled": false,
-    "securityHeadersVerified": false,
-    "debugModeEnabled": null
-  },
-  "build": {
-    "status": "not_checked",
-    "command": "npm run build",
-    "completedAt": null,
-    "artifactDirectory": null,
-    "artifactVerified": false
-  },
-  "tests": {
-    "status": "not_checked",
-    "unit": {
-      "status": "not_checked",
-      "passed": 0,
-      "failed": 0,
-      "skipped": 0
+    "status": "not_assessed",
+    "httpsStatus": "unknown",
+    "certificateStatus": "unknown",
+    "secretManagementStatus": "unknown",
+    "dependencyAuditStatus": "not_run",
+    "vulnerabilityCount": {
+      "critical": null,
+      "high": null,
+      "moderate": null,
+      "low": null
     },
-    "integration": {
-      "status": "not_checked",
-      "passed": 0,
-      "failed": 0,
-      "skipped": 0
-    },
-    "endToEnd": {
-      "status": "not_checked",
-      "passed": 0,
-      "failed": 0,
-      "skipped": 0
-    }
+    "lastSecurityReviewAt": null,
+    "lastDependencyAuditAt": null
   },
+  "monitoring": {
+    "status": "not_configured",
+    "loggingStatus": "unknown",
+    "alertingStatus": "unknown",
+    "metricsStatus": "unknown",
+    "lastLogEventAt": null,
+    "lastAlertAt": null,
+    "activeAlerts": 0
+  },
+  "incidents": {
+    "status": "no_verified_incidents",
+    "activeCount": 0,
+    "resolvedCount": 0,
+    "lastIncidentAt": null,
+    "records": []
+  },
+  "deploymentHistory": [],
   "rollback": {
+    "status": "not_assessed",
     "available": false,
     "lastRollbackAt": null,
-    "previousDeploymentId": null,
-    "reason": null
+    "previousRelease": null,
+    "procedure": "docs/security/backup-recovery.md"
   },
-  "errors": [],
-  "warnings": [
-    "Deployment has not yet been verified.",
-    "Update this file through deployment automation after each verified stage."
-  ],
-  "updatedAt": null
+  "verification": {
+    "status": "pending",
+    "requiredChecks": [
+      "repository_configuration",
+      "environment_configuration",
+      "frontend_build",
+      "backend_startup",
+      "api_health",
+      "database_connectivity",
+      "database_migrations",
+      "document_storage",
+      "security_review",
+      "backup_verification",
+      "production_smoke_tests"
+    ],
+    "completedChecks": [],
+    "failedChecks": [],
+    "verifiedAt": null,
+    "verifiedBy": null
+  },
+  "statusDefinitions": {
+    "overall": [
+      "unknown",
+      "healthy",
+      "degraded",
+      "unavailable",
+      "maintenance"
+    ],
+    "deployment": [
+      "unknown",
+      "pending",
+      "in_progress",
+      "successful",
+      "failed",
+      "rolled_back",
+      "not_verified"
+    ],
+    "health": [
+      "unknown",
+      "healthy",
+      "degraded",
+      "unhealthy",
+      "not_run"
+    ],
+    "service": [
+      "unknown",
+      "operational",
+      "degraded",
+      "unavailable",
+      "maintenance"
+    ],
+    "check": [
+      "not_run",
+      "passed",
+      "failed",
+      "warning",
+      "skipped"
+    ]
+  },
+  "updatePolicy": {
+    "sourceOfTruth": "Verified deployment and monitoring records",
+    "automaticUpdates": false,
+    "requireVerifiedEvidence": true,
+    "recordDeploymentHistory": true,
+    "recordFailedDeployments": true,
+    "recordHealthChecks": true,
+    "preservePreviousRelease": true,
+    "neverStoreSecrets": true,
+    "timestampFormat": "ISO-8601 UTC",
+    "reviewFrequency": "After each deployment and during operational reviews"
+  }
 }

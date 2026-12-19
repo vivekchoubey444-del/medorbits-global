@@ -1,55 +1,32 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # MEDORBITS -- REPOSITORY ENFORCEMENT TOOL
-#
 # File: tools/ENFORCE.sh
-# Version: 3.0.0
+# Version: 4.0.0
 #
-# Purpose:
-#   Repository inventory, syntax validation, structural checks, security
-#   heuristics, and controlled whitespace repair.
-#
-# Requirements:
-#   Bash 4+, Git (recommended), and standard Unix utilities.
-#
-# Usage:
-#   bash tools/ENFORCE.sh
-#   bash tools/ENFORCE.sh --strict
-#   bash tools/ENFORCE.sh --fix
-#   bash tools/ENFORCE.sh --security
-#   bash tools/ENFORCE.sh --all
-#   bash tools/ENFORCE.sh --max-files 10000
-#   bash tools/ENFORCE.sh --max-bytes 5242880
-#   bash tools/ENFORCE.sh --help
-#
-# Safety:
-#   - Audit-only by default.
-#   - --fix explicitly enables whitespace repair.
-#   - No dependency installation, deployment, or Git history changes.
-#   - No symbolic-link traversal during file discovery.
-#   - Repair requires regular files and rejects hard links.
-#   - A verified backup is created before each replacement.
-#   - No automatic modification of environment secrets.
-#   - Security findings are heuristic and require manual review.
+# Audit-only by default. --fix is explicit and creates verified backups.
+# No dependency installation, deployment, Git history changes, or secret output.
 # ==============================================================================
 
 set -Eeuo pipefail
 IFS=$'\n\t'
 umask 077
 
-readonly SCRIPT_VERSION="3.0.0"
+readonly SCRIPT_VERSION="4.0.0"
 readonly SCRIPT_NAME="ENFORCE.sh"
 
 ROOT_DIR=""
 SCRIPT_DIR=""
 TMP_DIR=""
 FILE_MANIFEST=""
-BACKUP_DIR=""
+REPORT_DIR=""
 
 STRICT=0
 FIX=0
 SECURITY=0
 QUIET=0
+MAX_FILES=20000
+MAX_BYTES=5242880
 
 ERRORS=0
 WARNINGS=0
@@ -58,53 +35,27 @@ SKIPS=0
 FILES_SCANNED=0
 FIXED_FILES=0
 FIX_FAILURES=0
-
-MAX_FILES=20000
-MAX_BYTES=5242880
-
 START_TIME=$SECONDS
 
-# ------------------------------------------------------------------------------
-# Output and error handling
-# ------------------------------------------------------------------------------
+declare -a ERROR_ITEMS=()
+declare -a WARNING_ITEMS=()
 
-die() {
-    printf '[ERROR] %s\n' "$*" >&2
-    exit 2
-}
-
-info() {
-    if (( QUIET == 0 )); then
-        printf '[INFO] %s\n' "$*"
-    fi
-}
-
-success() {
-    printf '[PASS] %s\n' "$*"
-}
-
+die() { printf '[ERROR] %s\n' "$*" >&2; exit 2; }
+info() { (( QUIET )) || printf '[INFO] %s\n' "$*"; }
+success() { printf '[PASS] %s\n' "$*"; }
 warn() {
     WARNINGS=$((WARNINGS + 1))
+    WARNING_ITEMS+=("$*")
     printf '[WARN] %s\n' "$*" >&2
 }
-
 error() {
     ERRORS=$((ERRORS + 1))
+    ERROR_ITEMS+=("$*")
     printf '[FAIL] %s\n' "$*" >&2
 }
-
-skip() {
-    SKIPS=$((SKIPS + 1))
-    info "[SKIP] $*"
-}
-
-check_start() {
-    CHECKS=$((CHECKS + 1))
-}
-
-has_command() {
-    command -v "$1" >/dev/null 2>&1
-}
+skip() { SKIPS=$((SKIPS + 1)); info "[SKIP] $*"; }
+check_start() { CHECKS=$((CHECKS + 1)); }
+has_command() { command -v "$1" >/dev/null 2>&1; }
 
 cleanup() {
     if [[ -n "$TMP_DIR" && -d "$TMP_DIR" && ! -L "$TMP_DIR" ]]; then
@@ -114,7 +65,7 @@ cleanup() {
 
 usage() {
     cat <<'USAGE'
-MedOrbits Repository Enforcement Tool
+MedOrbits Repository Enforcement v4.0.0
 
 Usage:
   bash tools/ENFORCE.sh [options]
@@ -122,209 +73,126 @@ Usage:
 Options:
   --strict              Treat warnings as failures.
   --fix                 Back up and remove trailing whitespace.
-  --security            Run additional security checks.
+  --security            Run secret-pattern and npm production audit checks.
   --all                 Enable strict and security checks.
   --quiet               Reduce informational output.
-  --max-files NUMBER    Maximum files to inventory (default: 20000).
-  --max-bytes NUMBER    Maximum bytes per scanned file (default: 5242880).
+  --max-files NUMBER    Maximum discovered files (default: 20000).
+  --max-bytes NUMBER    Maximum scanned file size (default: 5242880).
   --help, -h            Display help.
   --version             Display version.
 
 Environment:
-  ENFORCE_ROOT          Optional repository root directory.
+  ENFORCE_ROOT          Optional repository root.
+  ENFORCE_REPORT_DIR    Report directory (default: tools/repository-reports/enforce).
 
 Examples:
   bash tools/ENFORCE.sh
   bash tools/ENFORCE.sh --strict
-  bash tools/ENFORCE.sh --fix
   bash tools/ENFORCE.sh --security
   bash tools/ENFORCE.sh --all
+  bash tools/ENFORCE.sh --fix
 
-Repair:
-  - No repair is performed unless --fix is explicitly supplied.
-  - Only regular, non-symlink files are eligible.
-  - Hard-linked files are skipped.
-  - A backup is created and verified before replacement.
-  - File permissions are preserved where supported.
-  - Ownership, ACLs, extended attributes and hard-link relationships
-    are not guaranteed to survive atomic replacement.
-
-Security:
-  - Secret detection is heuristic.
-  - Secret values are not intentionally printed.
-  - npm audit may require network access.
-  - No production credentials are automatically changed.
+Repair safety:
+  --fix is required. Only regular non-symlink files with one hard link are
+  eligible. A byte-verified backup is created before atomic replacement.
+  Ownership, ACLs, extended attributes and hard-link relationships are not
+  guaranteed to survive replacement.
 USAGE
 }
 
-# ------------------------------------------------------------------------------
-# Argument parsing
-# ------------------------------------------------------------------------------
-
 parse_positive_integer() {
-    local name="$1"
-    local value="$2"
-    local maximum="$3"
-
-    [[ "$value" =~ ^[1-9][0-9]*$ ]] ||
-        die "$name must be a positive integer."
-
-    (( ${#value} <= 9 )) ||
-        die "$name is too large."
-
-    (( value <= maximum )) ||
-        die "$name cannot exceed $maximum."
-
+    local name="$1" value="$2" maximum="$3"
+    [[ "$value" =~ ^[1-9][0-9]*$ ]] || die "$name must be a positive integer."
+    (( ${#value} <= 9 )) || die "$name is too large."
+    (( value <= maximum )) || die "$name cannot exceed $maximum."
     printf '%s\n' "$value"
 }
 
 while (($#)); do
     case "$1" in
-        --strict)
-            STRICT=1
-            ;;
-        --fix)
-            FIX=1
-            ;;
-        --security)
-            SECURITY=1
-            ;;
-        --all)
-            STRICT=1
-            SECURITY=1
-            ;;
-        --quiet)
-            QUIET=1
-            ;;
+        --strict) STRICT=1 ;;
+        --fix) FIX=1 ;;
+        --security) SECURITY=1 ;;
+        --all) STRICT=1; SECURITY=1 ;;
+        --quiet) QUIET=1 ;;
         --max-files)
             (($# >= 2)) || die "--max-files requires a value."
-            MAX_FILES="$(parse_positive_integer "--max-files" "$2" 200000)"
+            MAX_FILES="$(parse_positive_integer "$1" "$2" 200000)"
             shift
             ;;
         --max-bytes)
             (($# >= 2)) || die "--max-bytes requires a value."
-            MAX_BYTES="$(parse_positive_integer "--max-bytes" "$2" 104857600)"
+            MAX_BYTES="$(parse_positive_integer "$1" "$2" 104857600)"
             shift
             ;;
-        --help|-h)
-            usage
-            exit 0
-            ;;
-        --version)
-            printf '%s %s\n' "$SCRIPT_NAME" "$SCRIPT_VERSION"
-            exit 0
-            ;;
-        *)
-            usage
-            die "Unknown option: $1"
-            ;;
+        --help|-h) usage; exit 0 ;;
+        --version) printf '%s %s\n' "$SCRIPT_NAME" "$SCRIPT_VERSION"; exit 0 ;;
+        *) usage; die "Unknown option: $1" ;;
     esac
     shift
 done
 
-# ------------------------------------------------------------------------------
-# Repository root resolution
-# ------------------------------------------------------------------------------
-
-SCRIPT_DIR="$(
-    cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &&
-    pwd -P
-)" || die "Cannot resolve script directory."
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)" ||
+    die "Cannot resolve script directory."
 
 if [[ -n "${ENFORCE_ROOT:-}" ]]; then
-    [[ -d "$ENFORCE_ROOT" ]] ||
-        die "ENFORCE_ROOT is not a directory."
-
-    [[ ! -L "$ENFORCE_ROOT" ]] ||
-        die "ENFORCE_ROOT cannot be a symbolic link."
-
-    ROOT_DIR="$(cd -- "$ENFORCE_ROOT" && pwd -P)" ||
-        die "Cannot resolve ENFORCE_ROOT."
-
-elif has_command git &&
-    git -C "$SCRIPT_DIR" rev-parse --show-toplevel >/dev/null 2>&1; then
-
+    [[ -d "$ENFORCE_ROOT" && ! -L "$ENFORCE_ROOT" ]] ||
+        die "ENFORCE_ROOT must be a non-symlink directory."
+    ROOT_DIR="$(cd -- "$ENFORCE_ROOT" && pwd -P)" || die "Cannot resolve ENFORCE_ROOT."
+elif has_command git && git -C "$SCRIPT_DIR" rev-parse --show-toplevel >/dev/null 2>&1; then
     ROOT_DIR="$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel)"
-    ROOT_DIR="$(cd -- "$ROOT_DIR" && pwd -P)" ||
-        die "Cannot resolve Git repository root."
-
+    ROOT_DIR="$(cd -- "$ROOT_DIR" && pwd -P)" || die "Cannot resolve Git root."
 else
-    ROOT_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd -P)" ||
-        die "Cannot resolve repository root."
+    ROOT_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd -P)" || die "Cannot resolve repository root."
 fi
 
-[[ -d "$ROOT_DIR" && ! -L "$ROOT_DIR" ]] ||
-    die "Repository root is not a safe directory."
-
-cd -- "$ROOT_DIR" ||
-    die "Cannot enter repository root."
-
-readonly ROOT_DIR
-readonly SCRIPT_DIR
+[[ -d "$ROOT_DIR" && ! -L "$ROOT_DIR" ]] || die "Unsafe repository root."
+cd -- "$ROOT_DIR" || die "Cannot enter repository root."
+readonly ROOT_DIR SCRIPT_DIR
 
 TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/medorbits-enforce.XXXXXXXX")" ||
     die "Cannot create temporary workspace."
-
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-FILE_MANIFEST="${TMP_DIR}/files.nul"
-BACKUP_DIR="${ROOT_DIR}/tools/repository-reports/backups/enforce"
+FILE_MANIFEST="$TMP_DIR/files.nul"
+BACKUP_DIR="$ROOT_DIR/tools/repository-reports/backups/enforce"
+REPORT_DIR="${ENFORCE_REPORT_DIR:-$ROOT_DIR/tools/repository-reports/enforce}"
 
-printf '\n'
-printf '[ENFORCE] MedOrbits Repository Enforcement v%s\n' "$SCRIPT_VERSION"
+printf '\n[ENFORCE] MedOrbits Repository Enforcement v%s\n' "$SCRIPT_VERSION"
 info "Repository: $ROOT_DIR"
 info "Strict: $STRICT | Fix: $FIX | Security: $SECURITY"
-info "Maximum files: $MAX_FILES | Maximum file size: $MAX_BYTES bytes"
-
-# ------------------------------------------------------------------------------
-# Path safety and exclusions
-# ------------------------------------------------------------------------------
+info "Limits: $MAX_FILES files / $MAX_BYTES bytes per file"
 
 is_ignored_path() {
     case "/$1/" in
         */.git/*|*/node_modules/*|*/vendor/*|*/.venv/*|*/venv/*|\
         */__pycache__/*|*/dist/*|*/build/*|*/coverage/*|*/.next/*|\
         */.pytest_cache/*|*/.mypy_cache/*|*/.ruff_cache/*|\
-        */tools/repository-reports/backups/enforce/*)
-            return 0
-            ;;
-        *)
-            return 1
-            ;;
+        */tools/repository-reports/backups/enforce/*|\
+        */tools/repository-reports/enforce/*)
+            return 0 ;;
+        *) return 1 ;;
     esac
 }
 
 path_has_symlink_component() {
-    local relative="$1"
-    local current="$ROOT_DIR"
-    local component
+    local relative="$1" current="$ROOT_DIR" component
     local -a components=()
-
     IFS='/' read -r -a components <<< "$relative"
-
     for component in "${components[@]}"; do
-        [[ -n "$component" && "$component" != "." && "$component" != ".." ]] ||
-            return 0
-
-        current="${current}/${component}"
-
-        if [[ -L "$current" ]]; then
-            return 0
-        fi
+        [[ -n "$component" && "$component" != "." && "$component" != ".." ]] || return 0
+        current="$current/$component"
+        [[ -L "$current" ]] && return 0
     done
-
     return 1
 }
 
 is_regular_safe_file() {
-    local relative="$1"
-    local full_path="${ROOT_DIR}/${relative}"
-
-    [[ -f "$full_path" && ! -L "$full_path" ]] || return 1
-    path_has_symlink_component "$relative" && return 1
-
+    local full="$ROOT_DIR/$1"
+    [[ -f "$full" && ! -L "$full" ]] || return 1
+    path_has_symlink_component "$1" && return 1
     return 0
 }
 
@@ -333,895 +201,458 @@ is_text_candidate() {
         *.html|*.htm|*.css|*.scss|*.js|*.mjs|*.cjs|*.ts|*.tsx|*.jsx|\
         *.py|*.sh|*.json|*.yml|*.yaml|*.md|*.sql|*.xml|*.txt|*.toml|\
         *.ini|*.conf|*.example|*.env.example|*.properties|*.graphql|\
-        *.gql|*.svg|*.csv|*.gitignore|*.npmrc|*.nvmrc|Dockerfile|\
-        Makefile|Justfile)
-            return 0
-            ;;
-        *)
-            return 1
-            ;;
+        *.gql|*.svg|*.csv|*.gitignore|*.npmrc|*.nvmrc|Dockerfile|Makefile|Justfile)
+            return 0 ;;
+        *) return 1 ;;
     esac
 }
 
-file_size_bytes() {
-    wc -c < "$1" | tr -d '[:space:]'
-}
+file_size_bytes() { wc -c < "$1" | tr -d '[:space:]'; }
 
 is_within_size_limit() {
-    local file="$1"
     local size
-
-    size="$(file_size_bytes "$file")"
-
-    [[ "$size" =~ ^[0-9]+$ ]] || return 1
-    (( size <= MAX_BYTES ))
+    size="$(file_size_bytes "$1")"
+    [[ "$size" =~ ^[0-9]+$ ]] && (( size <= MAX_BYTES ))
 }
 
-# ------------------------------------------------------------------------------
-# Safe file discovery
-# ------------------------------------------------------------------------------
-
 collect_files() {
-    local raw_manifest="${TMP_DIR}/raw-files.nul"
-    local file
-    local count=0
-
+    local raw="$TMP_DIR/raw.nul" file count=0
     : > "$FILE_MANIFEST"
 
-    if has_command git &&
-        git -C "$ROOT_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-
-        git -C "$ROOT_DIR" ls-files \
-            -co \
-            --exclude-standard \
-            -z > "$raw_manifest" ||
+    if has_command git && git -C "$ROOT_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+        git -C "$ROOT_DIR" ls-files -co --exclude-standard -z > "$raw" ||
             die "Git file discovery failed."
-
     else
         find "$ROOT_DIR" \
-            \( -type d \( \
-                -name .git -o \
-                -name node_modules -o \
-                -name vendor -o \
-                -name .venv -o \
-                -name venv -o \
-                -name __pycache__ -o \
-                -name dist -o \
-                -name build -o \
-                -name coverage -o \
-                -name .next -o \
-                -name .pytest_cache -o \
-                -name .mypy_cache -o \
-                -name .ruff_cache \
-            \) -prune \) -o \
-            \( -type f -print0 \) > "$raw_manifest" ||
-            die "Filesystem discovery failed."
+            \( -type d \( -name .git -o -name node_modules -o -name vendor \
+                -o -name .venv -o -name venv -o -name __pycache__ -o -name dist \
+                -o -name build -o -name coverage -o -name .next \
+                -o -name .pytest_cache -o -name .mypy_cache -o -name .ruff_cache \) -prune \) \
+            -o \( -type f -print0 \) > "$raw" || die "Filesystem discovery failed."
     fi
 
     while IFS= read -r -d '' file; do
-        # Git paths are repository-relative. The fallback find paths are
-        # converted from absolute paths to repository-relative paths.
-        if [[ "$file" == "$ROOT_DIR/"* ]]; then
-            file="${file#"$ROOT_DIR"/}"
-        fi
-
+        [[ "$file" == "$ROOT_DIR/"* ]] && file="${file#"$ROOT_DIR"/}"
         [[ -n "$file" ]] || continue
-
         is_ignored_path "$file" && continue
         is_regular_safe_file "$file" || continue
-
         count=$((count + 1))
-
-        if (( count > MAX_FILES )); then
-            die "File limit exceeded ($MAX_FILES). Narrow the scan or raise --max-files."
-        fi
-
+        (( count <= MAX_FILES )) || die "File limit exceeded ($MAX_FILES)."
         printf '%s\0' "$file" >> "$FILE_MANIFEST"
-    done < "$raw_manifest"
-
+    done < "$raw"
     FILES_SCANNED=$count
 }
 
-# ------------------------------------------------------------------------------
-# Repository checks
-# ------------------------------------------------------------------------------
-
-check_repository_root() {
+check_repository() {
     check_start
-
-    if has_command git &&
-        git -C "$ROOT_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    if has_command git && git -C "$ROOT_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
         success "Git repository detected"
     else
-        warn "Git repository metadata not detected"
+        warn "Git metadata not detected"
     fi
-
-    if [[ -f "$ROOT_DIR/package.json" ]]; then
-        success "Root package.json found"
-    else
-        info "Root package.json not found"
-    fi
-
-    if [[ -f "$ROOT_DIR/.env.example" ]]; then
-        success ".env.example found"
-    else
-        warn ".env.example is missing"
-    fi
-
-    if [[ -f "$ROOT_DIR/.gitignore" ]]; then
-        success ".gitignore found"
-    else
-        warn ".gitignore is missing"
-    fi
-
-    if [[ -f "$ROOT_DIR/.env" ]]; then
-        warn "Root .env exists. Check Git tracking and access permissions."
-    fi
+    [[ -f "$ROOT_DIR/package.json" ]] && success "Root package.json found" || info "Root package.json absent"
+    [[ -f "$ROOT_DIR/.env.example" ]] && success ".env.example found" || warn ".env.example is missing"
+    [[ -f "$ROOT_DIR/.gitignore" ]] && success ".gitignore found" || warn ".gitignore is missing"
+    [[ ! -f "$ROOT_DIR/.env" ]] || warn "Root .env exists; verify it is ignored and not tracked."
 }
 
-check_required_structure() {
+check_structure() {
     check_start
-
-    local -a candidates=(
-        tools
-        assets
-        pages
-        education
-        career
-        api
-        python
-        tests
-        monitoring
-    )
-
-    local existing=0
-    local path
-
-    for path in "${candidates[@]}"; do
-        if [[ -d "$ROOT_DIR/$path" && ! -L "$ROOT_DIR/$path" ]]; then
-            info "Directory present: $path/"
-            existing=$((existing + 1))
+    local -a dirs=(tools assets pages education career api python tests monitoring)
+    local dir found=0
+    for dir in "${dirs[@]}"; do
+        if [[ -d "$ROOT_DIR/$dir" && ! -L "$ROOT_DIR/$dir" ]]; then
+            info "Directory present: $dir/"
+            found=$((found + 1))
         fi
     done
-
-    if [[ -d "$ROOT_DIR/tools" && ! -L "$ROOT_DIR/tools" ]]; then
-        success "tools/ directory exists"
-    else
-        warn "tools/ directory is missing or unsafe"
-    fi
-
-    info "Recognized directory scan completed ($existing directories)"
+    [[ -d "$ROOT_DIR/tools" && ! -L "$ROOT_DIR/tools" ]] &&
+        success "tools/ directory exists" || warn "tools/ directory missing or unsafe"
+    info "Recognized directories present: $found/${#dirs[@]}"
 }
 
 check_tooling() {
     check_start
-
     local tool
-
     for tool in bash git node npm python3; do
-        if has_command "$tool"; then
-            info "Available: $tool"
-        else
-            case "$tool" in
-                bash|git)
-                    warn "Recommended command unavailable: $tool"
-                    ;;
-                *)
-                    skip "Optional command unavailable: $tool"
-                    ;;
-            esac
-        fi
+        if has_command "$tool"; then info "Available: $tool"
+        elif [[ "$tool" == bash || "$tool" == git ]]; then warn "Recommended command unavailable: $tool"
+        else skip "Optional command unavailable: $tool"; fi
     done
-
-    if (( BASH_VERSINFO[0] < 4 )); then
-        warn "Bash 4+ recommended. Detected: $BASH_VERSION"
-    else
-        success "Bash version supported: $BASH_VERSION"
-    fi
-
+    if (( BASH_VERSINFO[0] < 4 )); then warn "Bash 4+ recommended: $BASH_VERSION"
+    else success "Bash version supported: $BASH_VERSION"; fi
     if has_command node; then
-        local node_major
-
-        node_major="$(
-            node -p 'process.versions.node.split(".")[0]' 2>/dev/null ||
-                printf '0'
-        )"
-
-        if [[ "$node_major" =~ ^[0-9]+$ ]] &&
-            (( node_major < 22 )); then
-            warn "Node.js 22+ recommended. Detected major: $node_major"
-        elif [[ "$node_major" =~ ^[0-9]+$ ]]; then
-            success "Node.js major version: $node_major"
-        else
-            warn "Could not determine Node.js version"
-        fi
+        local major
+        major="$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || printf 0)"
+        if [[ "$major" =~ ^[0-9]+$ ]] && (( major < 22 )); then
+            warn "Node.js 22+ recommended; detected major $major"
+        else success "Node.js major version: $major"; fi
     fi
-}
-
-check_file_inventory() {
-    check_start
-    success "Repository inventory collected ($FILES_SCANNED files)"
 }
 
 check_package_json() {
     check_start
-
-    [[ -f "$ROOT_DIR/package.json" ]] ||
-        { skip "No root package.json"; return 0; }
-
-    has_command node ||
-        { skip "package.json validation requires Node.js"; return 0; }
-
-    if node --input-type=commonjs -e '
-        const fs = require("fs");
-        const p = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-
-        if (!p || typeof p !== "object" || Array.isArray(p))
-            throw Error("Root must be an object");
-
-        if (p.name !== undefined && typeof p.name !== "string")
-            throw Error("name must be a string");
-
-        if (p.scripts !== undefined &&
-            (!p.scripts || typeof p.scripts !== "object" ||
-             Array.isArray(p.scripts)))
-            throw Error("scripts must be an object");
+    [[ -f "$ROOT_DIR/package.json" ]] || { skip "No root package.json"; return; }
+    has_command node || { skip "package.json validation requires Node.js"; return; }
+    if node -e '
+      const fs=require("fs");
+      const p=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));
+      if(!p || typeof p!=="object" || Array.isArray(p)) throw Error("root must be an object");
+      if(p.name!==undefined && typeof p.name!=="string") throw Error("name must be a string");
+      if(p.scripts!==undefined && (!p.scripts || typeof p.scripts!=="object" || Array.isArray(p.scripts))) throw Error("scripts must be an object");
     ' "$ROOT_DIR/package.json" >/dev/null 2>&1; then
-        success "package.json is valid JSON with basic structure"
-    else
-        error "package.json is invalid or has invalid basic structure"
-    fi
+        success "Root package.json is valid"
+    else error "Root package.json is invalid"; fi
 }
 
-check_python_syntax() {
+check_json() {
     check_start
-
-    has_command python3 ||
-        { skip "Python syntax check requires python3"; return 0; }
-
-    local count=0
-    local failed=0
-    local file
-    local full_path
-
-    while IFS= read -r -d '' file; do
-        [[ "$file" == *.py ]] || continue
-        is_regular_safe_file "$file" || continue
-
-        full_path="$ROOT_DIR/$file"
-
-        if ! is_within_size_limit "$full_path"; then
-            warn "Python file exceeds size limit: $file"
-            continue
-        fi
-
-        count=$((count + 1))
-
-        if ! python3 -c '
-import pathlib
-import sys
-
-path = pathlib.Path(sys.argv[1])
-source = path.read_bytes()
-
-if b"\x00" in source:
-    raise SyntaxError("NUL byte in Python source")
-
-compile(source, str(path), "exec")
-' "$full_path" >/dev/null 2>&1; then
-            error "Python syntax error: $file"
-            failed=$((failed + 1))
-        fi
-    done < "$FILE_MANIFEST"
-
-    if (( count == 0 )); then
-        skip "No eligible Python files found"
-    elif (( failed == 0 )); then
-        success "Python syntax validation passed ($count files)"
-    fi
-}
-
-check_json_files() {
-    check_start
-
-    local count=0
-    local failed=0
-    local file
-    local full_path
-
+    local file full count=0 failed=0
     while IFS= read -r -d '' file; do
         [[ "$file" == *.json ]] || continue
         is_regular_safe_file "$file" || continue
-
-        full_path="$ROOT_DIR/$file"
-
-        if ! is_within_size_limit "$full_path"; then
-            warn "JSON file exceeds size limit: $file"
-            continue
-        fi
-
+        full="$ROOT_DIR/$file"
+        is_within_size_limit "$full" || { warn "Oversized JSON skipped: $file"; continue; }
         count=$((count + 1))
-
         if has_command node; then
-            if ! node --input-type=commonjs -e '
-                JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
-            ' "$full_path" >/dev/null 2>&1; then
-                error "Invalid JSON: $file"
-                failed=$((failed + 1))
-            fi
+            node -e 'JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"))' "$full" >/dev/null 2>&1 || {
+                error "Invalid JSON: $file"; failed=$((failed + 1)); }
         elif has_command python3; then
-            if ! python3 -m json.tool "$full_path" >/dev/null 2>&1; then
-                error "Invalid JSON: $file"
-                failed=$((failed + 1))
-            fi
-        else
-            skip "JSON validation requires Node.js or Python"
-            return 0
-        fi
+            python3 -m json.tool "$full" >/dev/null 2>&1 || {
+                error "Invalid JSON: $file"; failed=$((failed + 1)); }
+        else skip "JSON validation requires Node.js or Python"; return; fi
     done < "$FILE_MANIFEST"
-
-    if (( count == 0 )); then
-        skip "No eligible JSON files found"
-    elif (( failed == 0 )); then
-        success "JSON validation passed ($count files)"
-    fi
+    if (( count == 0 )); then skip "No JSON files found"
+    elif (( failed == 0 )); then success "JSON validation passed ($count files)"; fi
 }
 
-check_shell_syntax() {
+check_python() {
     check_start
+    has_command python3 || { skip "Python syntax check requires python3"; return; }
+    local file full count=0 failed=0
+    while IFS= read -r -d '' file; do
+        [[ "$file" == *.py ]] || continue
+        is_regular_safe_file "$file" || continue
+        full="$ROOT_DIR/$file"
+        is_within_size_limit "$full" || { warn "Oversized Python file skipped: $file"; continue; }
+        count=$((count + 1))
+        python3 -c 'import pathlib,sys; p=pathlib.Path(sys.argv[1]); b=p.read_bytes(); b"\x00" in b and (_ for _ in ()).throw(SyntaxError("NUL byte")); compile(b,str(p),"exec")' "$full" >/dev/null 2>&1 ||
+            { error "Python syntax error: $file"; failed=$((failed + 1)); }
+    done < "$FILE_MANIFEST"
+    if (( count == 0 )); then skip "No Python files found"
+    elif (( failed == 0 )); then success "Python syntax passed ($count files)"; fi
+}
 
-    local count=0
-    local failed=0
-    local file
-    local full_path
-
+check_shell() {
+    check_start
+    local file full count=0 failed=0
     while IFS= read -r -d '' file; do
         [[ "$file" == *.sh ]] || continue
         is_regular_safe_file "$file" || continue
-
-        full_path="$ROOT_DIR/$file"
-
-        if ! is_within_size_limit "$full_path"; then
-            warn "Shell script exceeds size limit: $file"
-            continue
-        fi
-
+        full="$ROOT_DIR/$file"
+        is_within_size_limit "$full" || { warn "Oversized shell file skipped: $file"; continue; }
         count=$((count + 1))
-
-        if ! bash -n "$full_path" 2>/dev/null; then
-            error "Shell syntax error: $file"
-            failed=$((failed + 1))
-        fi
+        bash -n "$full" 2>/dev/null || { error "Shell syntax error: $file"; failed=$((failed + 1)); }
     done < "$FILE_MANIFEST"
-
-    if (( count == 0 )); then
-        skip "No eligible shell scripts found"
-    elif (( failed == 0 )); then
-        success "Shell syntax validation passed ($count files)"
-    fi
+    if (( count == 0 )); then skip "No shell scripts found"
+    elif (( failed == 0 )); then success "Shell syntax passed ($count files)"; fi
 }
 
-check_javascript_syntax() {
+check_javascript() {
     check_start
-
-    has_command node ||
-        { skip "JavaScript syntax check requires Node.js"; return 0; }
-
-    local count=0
-    local failed=0
-    local file
-    local full_path
-
+    has_command node || { skip "JavaScript syntax check requires Node.js"; return; }
+    local file full count=0 failed=0
     while IFS= read -r -d '' file; do
-        case "$file" in
-            *.js|*.mjs|*.cjs) ;;
-            *) continue ;;
-        esac
-
+        case "$file" in *.js|*.mjs|*.cjs) ;; *) continue ;; esac
         is_regular_safe_file "$file" || continue
-        full_path="$ROOT_DIR/$file"
-
-        if ! is_within_size_limit "$full_path"; then
-            warn "JavaScript file exceeds size limit: $file"
-            continue
-        fi
-
+        full="$ROOT_DIR/$file"
+        is_within_size_limit "$full" || { warn "Oversized JavaScript file skipped: $file"; continue; }
         count=$((count + 1))
-
-        if ! node --check "$full_path" >/dev/null 2>&1; then
-            error "JavaScript syntax error: $file"
-            failed=$((failed + 1))
-        fi
+        node --check "$full" >/dev/null 2>&1 || { error "JavaScript syntax error: $file"; failed=$((failed + 1)); }
     done < "$FILE_MANIFEST"
-
-    if (( count == 0 )); then
-        skip "No eligible JavaScript files found"
-    elif (( failed == 0 )); then
-        success "JavaScript syntax validation passed ($count files)"
-    fi
+    if (( count == 0 )); then skip "No JavaScript files found"
+    elif (( failed == 0 )); then success "JavaScript syntax passed ($count files)"; fi
 }
 
-check_conflict_markers() {
+check_yaml() {
     check_start
+    local file full count=0 failed=0
+    if has_command ruby; then
+        while IFS= read -r -d '' file; do
+            [[ "$file" == *.yml || "$file" == *.yaml ]] || continue
+            is_regular_safe_file "$file" || continue
+            full="$ROOT_DIR/$file"
+            is_within_size_limit "$full" || { warn "Oversized YAML skipped: $file"; continue; }
+            count=$((count + 1))
+            ruby -e 'require "yaml"; YAML.safe_load_file(ARGV[0], permitted_classes: [], aliases: true)' "$full" >/dev/null 2>&1 ||
+                { error "Invalid YAML: $file"; failed=$((failed + 1)); }
+        done < "$FILE_MANIFEST"
+    elif has_command python3 && python3 -c 'import yaml' >/dev/null 2>&1; then
+        while IFS= read -r -d '' file; do
+            [[ "$file" == *.yml || "$file" == *.yaml ]] || continue
+            is_regular_safe_file "$file" || continue
+            full="$ROOT_DIR/$file"; count=$((count + 1))
+            python3 -c 'import yaml,sys; yaml.safe_load(open(sys.argv[1],encoding="utf-8"))' "$full" >/dev/null 2>&1 ||
+                { error "Invalid YAML: $file"; failed=$((failed + 1)); }
+        done < "$FILE_MANIFEST"
+    else skip "YAML validation requires Ruby or Python PyYAML"; return; fi
+    if (( count == 0 )); then skip "No YAML files found"
+    elif (( failed == 0 )); then success "YAML validation passed ($count files)"; fi
+}
 
-    local found=0
-    local file
-    local full_path
-
+check_conflicts() {
+    check_start
+    local file full found=0
     while IFS= read -r -d '' file; do
         is_text_candidate "$file" || continue
         is_regular_safe_file "$file" || continue
-
-        full_path="$ROOT_DIR/$file"
-
-        if ! is_within_size_limit "$full_path"; then
-            continue
-        fi
-
-        if grep -nE \
-            '^(<<<<<<< |=======|>>>>>>> )' \
-            "$full_path" >/dev/null 2>&1; then
-            error "Possible Git conflict marker: $file"
-            found=$((found + 1))
+        full="$ROOT_DIR/$file"
+        is_within_size_limit "$full" || continue
+        if grep -nE '^(<<<<<<< |=======|>>>>>>> )' "$full" >/dev/null 2>&1; then
+            error "Possible Git conflict markers: $file"; found=$((found + 1))
         fi
     done < "$FILE_MANIFEST"
-
-    if (( found == 0 )); then
-        success "No obvious Git conflict markers detected"
-    fi
+    (( found )) || success "No obvious Git conflict markers detected"
 }
 
-# ------------------------------------------------------------------------------
-# Whitespace audit and controlled repair
-# ------------------------------------------------------------------------------
-
-check_trailing_whitespace() {
+check_whitespace() {
     check_start
-
-    local count=0
-    local changed=0
-    local failed=0
-    local file
-    local source
-    local directory
-    local filename
-    local temporary
-    local backup_parent
-    local backup_temporary
-    local links
-    local mode
-
+    local file source directory filename temporary backup_parent backup_temp links count=0 changed=0 failed=0
     while IFS= read -r -d '' file; do
         is_text_candidate "$file" || continue
         is_regular_safe_file "$file" || continue
-
         source="$ROOT_DIR/$file"
-
-        if ! is_within_size_limit "$source"; then
-            skip "Whitespace check skipped oversized file: $file"
-            continue
-        fi
-
-        # grep -I ignores binary files. Empty files do not contain trailing
-        # whitespace and need no special handling.
-        if ! LC_ALL=C grep -Iq . "$source" 2>/dev/null; then
-            skip "Whitespace check skipped empty or binary file: $file"
-            continue
-        fi
-
-        if ! LC_ALL=C grep -qE '[[:blank:]]+$' "$source" 2>/dev/null; then
-            continue
-        fi
-
+        is_within_size_limit "$source" || { skip "Oversized whitespace scan: $file"; continue; }
+        LC_ALL=C grep -Iq . "$source" 2>/dev/null || continue
+        LC_ALL=C grep -qE '[[:blank:]]+$' "$source" 2>/dev/null || continue
         count=$((count + 1))
+        if (( ! FIX )); then warn "Trailing whitespace: $file"; continue; fi
 
-        if (( ! FIX )); then
-            warn "Trailing whitespace detected: $file"
-            continue
-        fi
-
-        directory="$(dirname -- "$source")"
-        filename="$(basename -- "$source")"
-
-        links="$(
-            stat -c '%h' "$source" 2>/dev/null ||
-                stat -f '%l' "$source" 2>/dev/null ||
-                printf '1'
-        )"
-
+        links="$(stat -c '%h' "$source" 2>/dev/null || stat -f '%l' "$source" 2>/dev/null || printf 1)"
         if [[ "$links" =~ ^[0-9]+$ ]] && (( links > 1 )); then
-            warn "Skipping hard-linked file: $file"
-            SKIPS=$((SKIPS + 1))
-            continue
+            skip "Hard-linked file not repaired: $file"; continue
+        fi
+        is_regular_safe_file "$file" || { error "File became unsafe: $file"; failed=$((failed + 1)); continue; }
+
+        directory="$(dirname -- "$source")"; filename="$(basename -- "$source")"
+        temporary="$(mktemp "$directory/.${filename}.enforce.XXXXXX")" || {
+            error "Cannot create repair temporary: $file"; failed=$((failed + 1)); continue; }
+        if ! cp -p "$source" "$temporary" || ! sed 's/[[:blank:]]*$//' "$source" > "$temporary"; then
+            rm -f -- "$temporary"; error "Whitespace processing failed: $file"; failed=$((failed + 1)); continue
         fi
 
-        if ! is_regular_safe_file "$file"; then
-            error "File became unsafe before repair: $file"
-            failed=$((failed + 1))
-            continue
+        backup_parent="$BACKUP_DIR/$(dirname -- "$file")"
+        # Refuse symlinked backup ancestors before and after directory creation.
+        local backup_rel="${backup_parent#"$ROOT_DIR"/}"
+        if path_has_symlink_component "$backup_rel"; then
+            rm -f -- "$temporary"; error "Unsafe backup path: $file"; failed=$((failed + 1)); continue
         fi
-
-        temporary="$(mktemp "${directory}/.${filename}.enforce.XXXXXX")" || {
-            error "Cannot create temporary file: $file"
-            failed=$((failed + 1))
-            continue
-        }
-
-        # Copy original metadata to the temporary file first, then replace
-        # its contents without changing its copied permission bits.
-        if ! cp -p "$source" "$temporary"; then
-            rm -f -- "$temporary"
-            error "Cannot prepare temporary file: $file"
-            failed=$((failed + 1))
-            continue
+        if ! mkdir -p -- "$backup_parent" || path_has_symlink_component "$backup_rel"; then
+            rm -f -- "$temporary"; error "Cannot safely create backup path: $file"; failed=$((failed + 1)); continue
         fi
-
-        if ! sed 's/[[:blank:]]*$//' "$source" > "$temporary"; then
-            rm -f -- "$temporary"
-            error "Whitespace processing failed: $file"
-            failed=$((failed + 1))
-            continue
+        backup_temp="$(mktemp "$backup_parent/${filename}.backup.XXXXXX")" || {
+            rm -f -- "$temporary"; error "Cannot create backup: $file"; failed=$((failed + 1)); continue; }
+        if ! cp -p "$source" "$backup_temp" || ! cmp -s "$source" "$backup_temp"; then
+            rm -f -- "$temporary" "$backup_temp"; error "Backup verification failed: $file"; failed=$((failed + 1)); continue
         fi
-
-        backup_parent="${BACKUP_DIR}/$(dirname -- "$file")"
-
-        if ! mkdir -p -- "$backup_parent"; then
-            rm -f -- "$temporary"
-            error "Cannot create backup directory for: $file"
-            failed=$((failed + 1))
-            continue
-        fi
-
-        if path_has_symlink_component \
-            "${BACKUP_DIR#"$ROOT_DIR"/}/$(dirname -- "$file")"; then
-            rm -f -- "$temporary"
-            error "Unsafe backup path detected for: $file"
-            failed=$((failed + 1))
-            continue
-        fi
-
-        backup_temporary="$(
-            mktemp "${backup_parent}/${filename}.backup.XXXXXX"
-        )" || {
-            rm -f -- "$temporary"
-            error "Cannot create backup file for: $file"
-            failed=$((failed + 1))
-            continue
-        }
-
-        if ! cp -p "$source" "$backup_temporary"; then
-            rm -f -- "$temporary" "$backup_temporary"
-            error "Backup failed; original retained: $file"
-            failed=$((failed + 1))
-            continue
-        fi
-
-        if ! cmp -s "$source" "$backup_temporary"; then
-            rm -f -- "$temporary" "$backup_temporary"
-            error "Backup verification failed: $file"
-            failed=$((failed + 1))
-            continue
-        fi
-
-        if ! is_regular_safe_file "$file"; then
-            rm -f -- "$temporary"
-            error "File became unsafe before replacement: $file"
-            failed=$((failed + 1))
-            continue
-        fi
-
+        is_regular_safe_file "$file" || {
+            rm -f -- "$temporary"; error "Source became unsafe before replace: $file"; failed=$((failed + 1)); continue; }
         if mv -f -- "$temporary" "$source"; then
-            changed=$((changed + 1))
-            FIXED_FILES=$((FIXED_FILES + 1))
-            info "Whitespace corrected: $file"
+            changed=$((changed + 1)); FIXED_FILES=$((FIXED_FILES + 1)); info "Repaired: $file"
         else
-            rm -f -- "$temporary"
-            error "Atomic replacement failed: $file"
-            failed=$((failed + 1))
+            rm -f -- "$temporary"; error "Atomic replacement failed: $file"; failed=$((failed + 1))
         fi
     done < "$FILE_MANIFEST"
-
     FIX_FAILURES=$((FIX_FAILURES + failed))
-
     if (( FIX )); then
-        success "Whitespace repair completed: $changed changed, $failed failed"
-        warn "Backups are stored in: $BACKUP_DIR"
-        warn "Replacement may not preserve ownership, ACLs, extended attributes, or hard-link relationships."
-    elif (( count == 0 )); then
-        success "No trailing whitespace detected"
-    fi
+        success "Whitespace repair: $changed changed, $failed failed"
+        info "Verified backups: $BACKUP_DIR"
+        warn "Atomic replacement may not preserve ownership, ACLs, extended attributes or hard-link relationships."
+    elif (( count == 0 )); then success "No trailing whitespace detected"; fi
 }
 
 check_line_endings() {
     check_start
-
-    local found=0
-    local file
-    local full_path
-
+    local file full found=0
     while IFS= read -r -d '' file; do
         is_text_candidate "$file" || continue
         is_regular_safe_file "$file" || continue
-
-        full_path="$ROOT_DIR/$file"
-
-        if ! is_within_size_limit "$full_path"; then
-            continue
-        fi
-
-        if LC_ALL=C grep -q $'\r' "$full_path" 2>/dev/null; then
-            warn "Carriage-return characters detected: $file"
-            found=$((found + 1))
+        full="$ROOT_DIR/$file"; is_within_size_limit "$full" || continue
+        if LC_ALL=C grep -q $'\r' "$full" 2>/dev/null; then
+            warn "Carriage-return characters detected: $file"; found=$((found + 1))
         fi
     done < "$FILE_MANIFEST"
-
-    if (( found == 0 )); then
-        success "No carriage-return characters detected"
-    fi
+    (( found )) || success "No carriage-return characters detected"
 }
 
-# ------------------------------------------------------------------------------
-# Environment and configuration checks
-# ------------------------------------------------------------------------------
-
-check_environment_safety() {
+check_environment() {
     check_start
-
-    local gitignore="$ROOT_DIR/.gitignore"
-
-    if [[ ! -f "$gitignore" || -L "$gitignore" ]]; then
-        warn ".gitignore is missing or is a symbolic link"
-        return 0
-    fi
-
-    if grep -Eq '^[[:space:]]*\.env/?([[:space:]]|$)' "$gitignore" &&
-        grep -Eq '^[[:space:]]*\.env\.\*([[:space:]]|$)' "$gitignore"; then
-        success ".gitignore contains likely environment-file exclusions"
-    else
-        warn "Review .gitignore for .env and .env.* exclusions"
-    fi
-
-    if has_command git &&
-        git -C "$ROOT_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-
+    local gi="$ROOT_DIR/.gitignore"
+    if [[ ! -f "$gi" || -L "$gi" ]]; then warn ".gitignore missing or unsafe"; return; fi
+    if grep -Eq '^[[:space:]]*\.env/?([[:space:]]|$)' "$gi" &&
+       grep -Eq '^[[:space:]]*\.env\.\*([[:space:]]|$)' "$gi"; then
+        success ".gitignore has likely .env exclusions"
+    else warn "Review .gitignore for .env and .env.* exclusions"; fi
+    if has_command git && git -C "$ROOT_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
         if git -C "$ROOT_DIR" ls-files --error-unmatch .env >/dev/null 2>&1; then
-            error "Root .env is tracked by Git. Review exposure and rotate exposed credentials."
-        else
-            success "Root .env is not tracked by Git"
-        fi
-    else
-        skip "Tracked .env check requires Git"
-    fi
+            error "Root .env is tracked; review exposure and rotate exposed credentials."
+        else success "Root .env is not tracked"; fi
+    else skip "Tracked .env check requires Git"; fi
 }
 
-check_html_basics() {
+check_html() {
     check_start
-
-    local count=0
-    local file
-    local full_path
-
+    local file full count=0
     while IFS= read -r -d '' file; do
-        case "$file" in
-            *.html|*.htm) ;;
-            *) continue ;;
-        esac
-
+        case "$file" in *.html|*.htm) ;; *) continue ;; esac
         is_regular_safe_file "$file" || continue
-        full_path="$ROOT_DIR/$file"
-
-        if ! is_within_size_limit "$full_path"; then
-            warn "HTML file exceeds size limit: $file"
-            continue
-        fi
-
+        full="$ROOT_DIR/$file"; is_within_size_limit "$full" || { warn "Oversized HTML skipped: $file"; continue; }
         count=$((count + 1))
-
-        grep -Eiq '<!doctype[[:space:]]+html' "$full_path" ||
-            warn "HTML5 doctype missing: $file"
-
-        grep -Eiq '<html([[:space:]>])' "$full_path" ||
-            warn "HTML root element missing: $file"
-
-        grep -Eiq '<meta[^>]+charset[[:space:]]*=' "$full_path" ||
-            warn "Charset declaration missing: $file"
-
-        grep -Eiq "<meta[^>]+name=[\"']viewport[\"']" "$full_path" ||
-            warn "Viewport declaration missing: $file"
-
+        grep -Eiq '<!doctype[[:space:]]+html' "$full" || warn "HTML5 doctype missing: $file"
+        grep -Eiq '<html([[:space:]>])' "$full" || warn "HTML root element missing: $file"
+        grep -Eiq '<meta[^>]+charset[[:space:]]*=' "$full" || warn "Charset declaration missing: $file"
+        grep -Eiq "<meta[^>]+name=[\"']viewport[\"']" "$full" || warn "Viewport declaration missing: $file"
     done < "$FILE_MANIFEST"
-
-    if (( count == 0 )); then
-        skip "No eligible HTML files found"
-    else
-        success "HTML metadata scan completed ($count files)"
-    fi
+    (( count )) && success "HTML metadata scan completed ($count files)" || skip "No HTML files found"
 }
 
-check_dependency_lockfiles() {
+check_dependencies() {
     check_start
-
-    [[ -f "$ROOT_DIR/package.json" ]] ||
-        { skip "No root package.json"; return 0; }
-
-    if [[ -f "$ROOT_DIR/package-lock.json" ||
-        -f "$ROOT_DIR/npm-shrinkwrap.json" ||
-        -f "$ROOT_DIR/yarn.lock" ||
-        -f "$ROOT_DIR/pnpm-lock.yaml" ]]; then
-        success "Node.js dependency lockfile found"
-    else
-        warn "package.json exists without a recognized dependency lockfile"
-    fi
+    [[ -f "$ROOT_DIR/package.json" ]] || { skip "No root package.json"; return; }
+    if [[ -f "$ROOT_DIR/package-lock.json" || -f "$ROOT_DIR/npm-shrinkwrap.json" ||
+          -f "$ROOT_DIR/yarn.lock" || -f "$ROOT_DIR/pnpm-lock.yaml" ]]; then
+        success "Node dependency lockfile found"
+    else warn "Root package.json has no recognized lockfile"; fi
 }
 
 check_npm_scripts() {
     check_start
-
-    [[ -f "$ROOT_DIR/package.json" ]] ||
-        { skip "No root package.json"; return 0; }
-
-    has_command node ||
-        { skip "npm script inventory requires Node.js"; return 0; }
-
-    local scripts
-    local script
-
-    scripts="$(
-        node --input-type=commonjs -e '
-            const p = require(process.argv[1]);
-            console.log(Object.keys(p.scripts || {}).join("\n"));
-        ' "$ROOT_DIR/package.json" 2>/dev/null
-    )" || {
-        error "Cannot read npm scripts"
-        return 0
-    }
-
-    [[ -n "$scripts" ]] || {
-        warn "No npm scripts are configured"
-        return 0
-    }
-
+    [[ -f "$ROOT_DIR/package.json" ]] || { skip "No root package.json"; return; }
+    has_command node || { skip "npm script inventory requires Node.js"; return; }
+    local scripts script
+    scripts="$(node -e 'const p=require(process.argv[1]);console.log(Object.keys(p.scripts||{}).join("\n"))' "$ROOT_DIR/package.json" 2>/dev/null)" ||
+        { error "Cannot read npm scripts"; return; }
+    [[ -n "$scripts" ]] || { info "No npm scripts configured"; return; }
     for script in lint test build; do
-        if grep -Fxq "$script" <<< "$scripts"; then
-            info "Available npm script: $script"
-        else
-            info "Optional npm script not configured: $script"
-        fi
+        grep -Fxq "$script" <<< "$scripts" && info "npm script available: $script" ||
+            info "Optional npm script absent: $script"
     done
-
     success "npm script inventory completed"
 }
 
-# ------------------------------------------------------------------------------
-# Additional security checks
-# ------------------------------------------------------------------------------
-
-check_secret_patterns() {
+check_secrets() {
     check_start
-
-    local file
-    local full_path
-    local findings=0
-
+    local file full findings=0
     while IFS= read -r -d '' file; do
         is_text_candidate "$file" || continue
         is_regular_safe_file "$file" || continue
-
-        full_path="$ROOT_DIR/$file"
-
-        if ! is_within_size_limit "$full_path"; then
-            continue
-        fi
-
-        case "$file" in
-            *.example|*template*|*LICENSE*|*license*)
-                continue
-                ;;
-        esac
-
-        if grep -nEI \
-            '(-----BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|AIza[0-9A-Za-z_-]{30,})' \
-            "$full_path" >/dev/null 2>&1; then
-
-            warn "Possible credential pattern detected: $file"
+        case "$file" in *.example|*template*|*LICENSE*|*license*) continue ;; esac
+        full="$ROOT_DIR/$file"; is_within_size_limit "$full" || continue
+        if grep -qEI '(-----BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|AIza[0-9A-Za-z_-]{30,})' "$full" 2>/dev/null; then
+            warn "Possible credential pattern detected (value suppressed): $file"
             findings=$((findings + 1))
         fi
     done < "$FILE_MANIFEST"
-
     if (( findings == 0 )); then
         success "No configured high-signal secret patterns detected"
-        info "This heuristic scan does not establish that the repository is secret-free."
-    else
-        warn "Manual review required for $findings flagged files"
-    fi
+        info "Heuristic scan does not prove the repository is secret-free."
+    else warn "Manual secret review required for $findings file(s)"; fi
 }
 
 check_npm_audit() {
     check_start
-
-    [[ -f "$ROOT_DIR/package-lock.json" ]] ||
-        { skip "npm audit requires package-lock.json"; return 0; }
-
-    has_command npm ||
-        { skip "npm audit requires npm"; return 0; }
-
-    info "Running production npm audit. This may access the network."
-
+    [[ -f "$ROOT_DIR/package-lock.json" ]] || { skip "npm audit requires package-lock.json"; return; }
+    has_command npm || { skip "npm audit requires npm"; return; }
+    info "Running npm production dependency audit (network access may be required)."
     if npm --prefix "$ROOT_DIR" audit --omit=dev --audit-level=high; then
         success "npm production dependency audit passed"
-    else
-        warn "npm audit reported vulnerabilities or could not reach the registry"
-    fi
+    else warn "npm audit reported vulnerabilities or registry/network failure"; fi
 }
 
-# ------------------------------------------------------------------------------
-# Run checks
-# ------------------------------------------------------------------------------
+write_reports() {
+    local duration="$1"
+    mkdir -p -- "$REPORT_DIR" || { warn "Cannot create report directory: $REPORT_DIR"; return; }
+    [[ ! -L "$REPORT_DIR" ]] || { warn "Report directory is a symlink; reports skipped"; return; }
+    if has_command python3; then
+        python3 - "$FILE_MANIFEST" "$REPORT_DIR" "$ROOT_DIR" "$SCRIPT_VERSION" \
+            "$FILES_SCANNED" "$CHECKS" "$ERRORS" "$WARNINGS" "$SKIPS" \
+            "$FIXED_FILES" "$FIX_FAILURES" "$duration" <<'PY'
+import csv, json, os, pathlib, sys, time
+manifest, out, root, version, files, checks, errors, warnings, skips, fixed, fix_failures, duration = sys.argv[1:]
+out = pathlib.Path(out)
+items = []
+with open(manifest, "rb") as stream:
+    for raw in stream.read().split(b"\0"):
+        if raw:
+            items.append(os.fsdecode(raw))
+with (out / "inventory.csv").open("w", newline="", encoding="utf-8") as stream:
+    writer = csv.writer(stream)
+    writer.writerow(["relative_path", "extension", "size_bytes"])
+    for rel in items:
+        path = pathlib.Path(root) / rel
+        try: size = path.stat().st_size
+        except OSError: size = ""
+        writer.writerow([rel, path.suffix.lower(), size])
+summary = {
+    "tool": "MedOrbits ENFORCE", "version": version,
+    "generated_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    "repository": root, "files_inventoried": int(files),
+    "checks_run": int(checks), "errors": int(errors),
+    "warnings": int(warnings), "skipped": int(skips),
+    "files_repaired": int(fixed), "repair_failures": int(fix_failures),
+    "duration_seconds": int(duration),
+}
+(out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+with (out / "summary.txt").open("w", encoding="utf-8") as stream:
+    for key, value in summary.items(): stream.write(f"{key}: {value}\n")
+PY
+    else warn "Python unavailable; structured reports not generated"; fi
+    info "Reports: $REPORT_DIR"
+}
 
 collect_files
-
-check_repository_root
-check_required_structure
+check_repository
+check_structure
 check_tooling
-check_file_inventory
+check_start; success "Repository inventory collected ($FILES_SCANNED files)"
 check_package_json
-check_python_syntax
-check_json_files
-check_shell_syntax
-check_javascript_syntax
-check_conflict_markers
-check_trailing_whitespace
+check_python
+check_json
+check_yaml
+check_shell
+check_javascript
+check_conflicts
+check_whitespace
 check_line_endings
-check_environment_safety
-check_html_basics
-check_dependency_lockfiles
+check_environment
+check_html
+check_dependencies
 check_npm_scripts
 
 if (( SECURITY )); then
-    printf '\n'
-    info "Running additional security checks"
-    check_secret_patterns
+    printf '\n'; info "Additional security checks enabled"
+    check_secrets
     check_npm_audit
 fi
 
-# ------------------------------------------------------------------------------
-# Final summary
-# ------------------------------------------------------------------------------
-
 DURATION=$((SECONDS - START_TIME))
+write_reports "$DURATION"
 
-printf '\n'
-printf '%s\n' "============================================================"
-printf '%s\n' " MEDORBITS ENFORCEMENT SUMMARY"
-printf '%s\n' "============================================================"
-printf 'Version: %s\n' "$SCRIPT_VERSION"
-printf 'Repository: %s\n' "$ROOT_DIR"
-printf 'Files inventoried: %s\n' "$FILES_SCANNED"
-printf 'Checks run: %s\n' "$CHECKS"
-printf 'Errors: %s\n' "$ERRORS"
-printf 'Warnings: %s\n' "$WARNINGS"
-printf 'Skipped: %s\n' "$SKIPS"
-printf 'Files repaired: %s\n' "$FIXED_FILES"
-printf 'Repair failures: %s\n' "$FIX_FAILURES"
-printf 'Strict mode: %s\n' "$STRICT"
-printf 'Security mode: %s\n' "$SECURITY"
-printf 'Duration: %ss\n' "$DURATION"
-printf '%s\n' "============================================================"
+printf '\n============================================================\n'
+printf ' MEDORBITS ENFORCEMENT SUMMARY v%s\n' "$SCRIPT_VERSION"
+printf '============================================================\n'
+printf 'Repository: %s\nFiles inventoried: %s\nChecks run: %s\n' "$ROOT_DIR" "$FILES_SCANNED" "$CHECKS"
+printf 'Errors: %s\nWarnings: %s\nSkipped: %s\n' "$ERRORS" "$WARNINGS" "$SKIPS"
+printf 'Files repaired: %s\nRepair failures: %s\n' "$FIXED_FILES" "$FIX_FAILURES"
+printf 'Strict mode: %s\nSecurity mode: %s\nDuration: %ss\n' "$STRICT" "$SECURITY" "$DURATION"
+printf '============================================================\n'
 
-if (( ERRORS > 0 )); then
-    printf '[RESULT] FAILED: resolve reported errors.\n' >&2
+if (( ERRORS > 0 || FIX_FAILURES > 0 )); then
+    printf '[RESULT] FAILED: blocking errors or repair failures.\n' >&2
     exit 1
 fi
-
-if (( FIX_FAILURES > 0 )); then
-    printf '[RESULT] FAILED: one or more repair operations failed.\n' >&2
-    exit 1
-fi
-
 if (( STRICT && WARNINGS > 0 )); then
     printf '[RESULT] FAILED: strict mode treats warnings as failures.\n' >&2
     exit 1
 fi
-
 printf '[RESULT] PASSED: no blocking errors detected by enabled checks.\n'
-exit 0

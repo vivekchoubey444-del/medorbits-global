@@ -1,4 +1,3 @@
-
 'use strict';
 
 const MAX_EMAIL_LENGTH = 254;

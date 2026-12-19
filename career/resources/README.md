@@ -1,10 +1,10 @@
-MedOrbits Career Resources — Rosewood Elite
+#MedOrbits Career Resources — Rosewood Elite
 
-Directory: career/resources/
-Project: MedOrbits
-Module: Career, Recruitment & Employer Services
-Design system: Rosewood Elite — Dark Brown, Deep Forest Green & Antique Gold
-Purpose: Public career-development resources, job-search guidance, and employment safety information.
+**Directory**: career/resources/
+**Project**: MedOrbits
+**Module**: Career, Recruitment & Employer Services
+**Design system**: Rosewood Elite — Dark Brown, Deep Forest Green & Antique Gold
+**Purpose**: Public career-development resources, job-search guidance, and employment safety information.
 
 ⸻
 

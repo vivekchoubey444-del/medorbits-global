@@ -1,41 +1,33 @@
-# ============================================================
-# MEDORBITS -- HARDENED PRODUCTION DOCKER COMPOSE
+# ==============================================================================
+# MEDORBITS GLOBAL
 # File: /docker-compose.yml
-# Version: 3.3.0
+# Version: 5.0.0
+# Policy: MO-DOCKER-COMPOSE-001
 #
 # Runtime:
-#   Node.js 22+
+#   Node.js 26 (built from root Dockerfile)
 #   Docker Engine
 #   Docker Compose v2
 #
 # Database:
 #   External PostgreSQL
 #
-# Build:
-#   Root Dockerfile
-#   package.json
-#   package-lock.json
-#
 # SECURITY:
 #   - No embedded production credentials.
-#   - Required secrets must be provided through environment.
+#   - Required secrets supplied through environment variables.
 #   - Read-only application filesystem.
-#   - Non-privileged container security settings.
+#   - Non-root container execution.
+#   - All Linux capabilities dropped.
 #   - Persistent application storage.
 #   - Restricted host port exposure.
-#
-# IMPORTANT:
-#   npm ci must succeed during Docker image construction.
-#   package.json and package-lock.json must be synchronized.
-# ============================================================
+# ==============================================================================
 
 name: medorbits
 
 services:
-
-  # ----------------------------------------------------------
+  # --------------------------------------------------------------------------
   # APPLICATION
-  # ----------------------------------------------------------
+  # --------------------------------------------------------------------------
 
   app:
     image: medorbits:local
@@ -47,10 +39,6 @@ services:
     init: true
     restart: unless-stopped
 
-    # --------------------------------------------------------
-    # Environment
-    # --------------------------------------------------------
-
     environment:
       NODE_ENV: production
       HOST: "0.0.0.0"
@@ -58,12 +46,12 @@ services:
 
       APP_NAME: "MedOrbits"
       APP_URL: "${APP_URL:-https://medorbits.in}"
-      APP_VERSION: "${APP_VERSION:-3.3.0}"
+      APP_VERSION: "${APP_VERSION:-3.2.3}"
       API_PREFIX: "${API_PREFIX:-/api}"
 
       # External PostgreSQL.
       DATABASE_URL: "${DATABASE_URL:?DATABASE_URL must be configured}"
-      DATABASE_SSL: "${DATABASE_SSL:-true}"
+      DB_SSL: "${DB_SSL:-true}"
 
       # Authentication secrets.
       SESSION_SECRET: "${SESSION_SECRET:?SESSION_SECRET must be configured}"
@@ -82,12 +70,12 @@ services:
       AI_API_URL: "${AI_API_URL:-}"
       AI_MODEL: "${AI_MODEL:-}"
 
-      # Process lifecycle.
+      # Graceful shutdown.
       SHUTDOWN_TIMEOUT_MS: "${SHUTDOWN_TIMEOUT_MS:-10000}"
 
-    # --------------------------------------------------------
-    # Network exposure
-    # --------------------------------------------------------
+    # ------------------------------------------------------------------------
+    # NETWORK EXPOSURE
+    # ------------------------------------------------------------------------
 
     ports:
       - target: 3000
@@ -98,9 +86,9 @@ services:
     expose:
       - "3000"
 
-    # --------------------------------------------------------
-    # Persistent storage
-    # --------------------------------------------------------
+    # ------------------------------------------------------------------------
+    # PERSISTENT STORAGE
+    # ------------------------------------------------------------------------
 
     volumes:
       - type: volume
@@ -119,9 +107,9 @@ services:
         source: app_logs
         target: /app/logs
 
-    # --------------------------------------------------------
-    # Filesystem hardening
-    # --------------------------------------------------------
+    # ------------------------------------------------------------------------
+    # FILESYSTEM HARDENING
+    # ------------------------------------------------------------------------
 
     read_only: true
 
@@ -134,9 +122,9 @@ services:
     cap_drop:
       - ALL
 
-    # --------------------------------------------------------
-    # Resource limits
-    # --------------------------------------------------------
+    # ------------------------------------------------------------------------
+    # RESOURCE LIMITS
+    # ------------------------------------------------------------------------
 
     mem_limit: 512m
     mem_reservation: 128m
@@ -148,16 +136,16 @@ services:
         soft: 4096
         hard: 8192
 
-    # --------------------------------------------------------
-    # Graceful shutdown
-    # --------------------------------------------------------
+    # ------------------------------------------------------------------------
+    # GRACEFUL SHUTDOWN
+    # ------------------------------------------------------------------------
 
     stop_signal: SIGTERM
     stop_grace_period: 30s
 
-    # --------------------------------------------------------
-    # Health monitoring
-    # --------------------------------------------------------
+    # ------------------------------------------------------------------------
+    # HEALTH MONITORING
+    # ------------------------------------------------------------------------
 
     healthcheck:
       test:
@@ -175,9 +163,9 @@ services:
       start_period: 60s
       retries: 3
 
-    # --------------------------------------------------------
-    # Container logging
-    # --------------------------------------------------------
+    # ------------------------------------------------------------------------
+    # CONTAINER LOGGING
+    # ------------------------------------------------------------------------
 
     logging:
       driver: json-file
@@ -185,19 +173,18 @@ services:
         max-size: "10m"
         max-file: "5"
 
-    # --------------------------------------------------------
-    # Application network
-    # --------------------------------------------------------
+    # ------------------------------------------------------------------------
+    # APPLICATION NETWORK
+    # ------------------------------------------------------------------------
 
     networks:
       - medorbits_network
 
-# ============================================================
+# ==============================================================================
 # NAMED VOLUMES
-# ============================================================
+# ==============================================================================
 
 volumes:
-
   app_uploads:
     driver: local
 
@@ -210,16 +197,15 @@ volumes:
   app_logs:
     driver: local
 
-# ============================================================
+# ==============================================================================
 # APPLICATION NETWORK
-# ============================================================
+# ==============================================================================
 
 networks:
-
   medorbits_network:
     driver: bridge
     attachable: false
 
-# ============================================================
+# ==============================================================================
 # END OF MEDORBITS DOCKER COMPOSE
-# ============================================================
+# ==============================================================================

@@ -1,9 +1,9 @@
-MedOrbits Testimonial Images
+#MedOrbits Testimonial Images
 
-Canonical directory: /assets/images/testimonials/
-Project: MedOrbits
-Document version: 1.0.0
-Purpose: Standards for managing images associated with approved testimonials and reviews.
+**Canonical directory**: /assets/images/testimonials/
+**Project**: MedOrbits
+**Document version**: 1.0.0
+**Purpose**: Standards for managing images associated with approved testimonials and reviews.
 
 This directory is intended for testimonial-related images that MedOrbits is authorized to publish, such as approved portraits or supporting visuals. Testimonials and images must be genuine, correctly attributed when consent permits, and presented without misleading edits.
 

@@ -1,4 +1,3 @@
-Copy this into /assets/documents/forms/README.md.
 # Forms Directory — MedOrbits
 **Project:** MedOrbits
 **Directory:** `assets/documents/forms/`

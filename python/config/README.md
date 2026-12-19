@@ -1,4 +1,3 @@
-
 # MedOrbits Configuration
 ### Configuration Architecture & Operations Guide
 

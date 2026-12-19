@@ -1,4 +1,3 @@
-
 /**
  * MedOrbits -- Shared Validation Utilities
  * File: /src/js/utils/validators.js

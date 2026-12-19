@@ -4,11 +4,17 @@
 # =============================================================================
 #
 # File:          deployment/Dockerfile
-# Version:       2.0.0
+# Version:       2.1.0
 # Component:     web
 # Runtime:       Node.js >= 22
 # Base image:    Debian Bookworm Slim
 # Build context: Repository root
+#
+# Build:
+#   docker build -f deployment/Dockerfile -t medorbits:latest .
+#
+# Run:
+#   docker run --rm -p 3000:3000 medorbits:latest
 #
 # =============================================================================
 # DEPENDENCY POLICY
@@ -32,6 +38,7 @@
 # - No privileged container requirements.
 # - SIGTERM shutdown support.
 # - Build-time entrypoint validation.
+# - Configurable health endpoint.
 #
 # =============================================================================
 
@@ -53,7 +60,7 @@ LABEL org.opencontainers.image.description="MedOrbits Production Web Application
 
 LABEL org.opencontainers.image.vendor="MedOrbits"
 
-LABEL org.opencontainers.image.version="2.0.0"
+LABEL org.opencontainers.image.version="2.1.0"
 
 LABEL org.opencontainers.image.component="web"
 
@@ -66,7 +73,7 @@ LABEL org.opencontainers.image.base.name="node:22-bookworm-slim"
 # 03. BUILD ARGUMENTS
 # =============================================================================
 
-ARG APP_VERSION=3.0.6
+ARG APP_VERSION=unknown
 
 ARG NODE_VERSION_MIN=22
 
@@ -76,13 +83,14 @@ ARG NODE_VERSION_MIN=22
 # =============================================================================
 
 ENV NODE_ENV=production \
-    APP_NAME=MedOrbits \
+    APP_NAME="MedOrbits Global" \
     APP_VERSION=${APP_VERSION} \
     APP_ROOT=/app \
     APP_ENTRYPOINT=server.js \
     NODE_VERSION_MIN=${NODE_VERSION_MIN} \
     HOST=0.0.0.0 \
     PORT=3000 \
+    HEALTHCHECK_PATH=/api/health \
     NPM_CONFIG_UPDATE_NOTIFIER=false \
     NPM_CONFIG_FUND=false \
     NPM_CONFIG_AUDIT=false \
@@ -103,9 +111,9 @@ WORKDIR /app
 # 06. COPY PACKAGE MANIFESTS
 # =============================================================================
 #
-# Copy dependency manifests separately to preserve Docker layer caching.
+# Dependency manifests are copied separately to preserve Docker caching.
 #
-# A missing package-lock.json intentionally fails the build.
+# Missing package-lock.json intentionally fails the build.
 #
 # =============================================================================
 
@@ -129,8 +137,15 @@ RUN npm ci \
 # 08. COPY APPLICATION SOURCE
 # =============================================================================
 #
-# .dockerignore must exclude secrets, local dependencies, Git metadata,
-# generated reports, development artifacts and unnecessary files.
+# Build context must be the repository root.
+#
+# .dockerignore must exclude:
+# - .git/
+# - .env files containing secrets
+# - node_modules/
+# - local caches
+# - private keys and certificates
+# - generated deployment reports
 #
 # =============================================================================
 
@@ -152,8 +167,9 @@ RUN set -eu; \
     node --version; \
     npm --version; \
     node -e " \
-        const major = Number(process.versions.node.split('.')[0]); \
-        if (major < Number(process.env.NODE_VERSION_MIN)) { \
+        const required = Number(process.env.NODE_VERSION_MIN); \
+        const actual = Number(process.versions.node.split('.')[0]); \
+        if (!Number.isInteger(required) || actual < required) { \
             console.error('Unsupported Node.js runtime:', process.version); \
             process.exit(1); \
         } \
@@ -165,11 +181,12 @@ RUN set -eu; \
 # 10. RUNTIME PERMISSIONS
 # =============================================================================
 #
-# The application runs as the node user.
+# The application executes as node.
 #
-# Do not make the entire application directory writable by every user.
-# Persistent upload and temporary directories should be provisioned
-# separately with appropriate ownership and volume permissions.
+# Persistent uploads, temporary files, and runtime state should use
+# explicitly provisioned writable directories or mounted volumes.
+#
+# Do not make the entire application directory world-writable.
 #
 # =============================================================================
 
@@ -194,10 +211,13 @@ STOPSIGNAL SIGTERM
 # 13. DOCKER HEALTH CHECK
 # =============================================================================
 #
-# Requires the application to expose GET /health.
+# Default endpoint:
+#   GET /api/health
 #
-# This check runs inside the container and does not replace external
-# gateway, API, or deployment health checks.
+# Override HEALTHCHECK_PATH if the deployed server uses another route.
+#
+# This check requires the application to return a successful HTTP response.
+# It does not replace external readiness, database, or infrastructure checks.
 #
 # =============================================================================
 
@@ -208,13 +228,21 @@ HEALTHCHECK \
     --retries=3 \
     CMD node -e " \
         const port = process.env.PORT || '3000'; \
-        fetch('http://127.0.0.1:' + port + '/health', { \
+        const path = process.env.HEALTHCHECK_PATH || '/api/health'; \
+        const url = 'http://127.0.0.1:' + port + path; \
+        fetch(url, { \
             signal: AbortSignal.timeout(4000) \
         }) \
         .then(response => { \
-            if (!response.ok) process.exit(1); \
+            if (!response.ok) { \
+                console.error('Health check failed:', response.status); \
+                process.exit(1); \
+            } \
         }) \
-        .catch(() => process.exit(1)); \
+        .catch(error => { \
+            console.error('Health check error:', error.message); \
+            process.exit(1); \
+        }); \
     "
 
 
@@ -229,13 +257,8 @@ ENTRYPOINT ["/app/deployment/entrypoint.sh"]
 # 15. DEFAULT COMMAND
 # =============================================================================
 #
-# Empty CMD means the entrypoint starts APP_ENTRYPOINT by default.
-#
-# Docker command overrides remain supported:
-#
-# docker run medorbits node --version
-# docker run medorbits npm --version
-# docker run medorbits sh
+# The entrypoint script must define the default application startup behavior.
+# Its implementation must also preserve Docker command overrides correctly.
 #
 # =============================================================================
 

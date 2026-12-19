@@ -1,19 +1,421 @@
 {
-  "manifestVersion": "1.0.0",
+  "$schema": "https://json.schemastore.org/manifest.json",
+  "manifest_version": "2.1.0",
+  "id": "medorbits-global-mobile",
+  "name": "MedOrbits Global",
+  "short_name": "MedOrbits",
+  "description": "Medical education, admissions, student services, career guidance and recruitment platform.",
+  "version": "3.2.2",
+  "version_code": 1,
+  "release_channel": "development",
+  "license": "MIT",
+  "organization": "MedOrbits Global",
+
   "package": {
     "name": "medorbits-mobile",
-    "version": "1.1.0",
+    "version": "3.2.2",
     "private": true,
-    "engines": {
-      "node": ">=22.13.0",
-      "npm": ">=10.8.0"
+    "module_system": "esm",
+    "package_manager": "npm",
+    "package_manager_version": "10.9.0",
+    "node_engine": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm_engine": ">=10.9.0",
+    "workspaces": false,
+    "lockfile": "package-lock.json",
+    "manifest_file": "manifest.json"
+  },
+
+  "architecture": {
+    "pattern": "modular_cross_platform_mobile",
+    "framework": "capacitor",
+    "framework_version": "7",
+    "frontend": "web",
+    "native_languages": {
+      "android": "Kotlin/Java",
+      "ios": "Swift"
+    },
+    "source_directory": "src",
+    "web_directory": "www",
+    "native_directories": [
+      "android",
+      "ios"
+    ],
+    "configuration_file": "capacitor.config.ts",
+    "typescript_configuration": "tsconfig.json",
+    "lint_configuration": "eslint.config.js",
+    "test_directory": "tests",
+    "scripts_directory": "scripts"
+  },
+
+  "application": {
+    "display_name": "MedOrbits",
+    "application_id": "com.medorbits.global",
+    "android_application_id": "com.medorbits.global",
+    "android_namespace": "com.medorbits.global",
+    "ios_bundle_identifier": "com.medorbits.global",
+    "entry_point": "www/index.html",
+    "orientation": "portrait",
+    "minimum_node_version": "22.19.0",
+    "minimum_npm_version": "10.9.0"
+  },
+
+  "capacitor": {
+    "app_id": "com.medorbits.global",
+    "app_name": "MedOrbits",
+    "web_dir": "www",
+    "major_version": 7,
+    "dependencies": {
+      "@capacitor/core": "^7.0.0",
+      "@capacitor/android": "^7.0.0",
+      "@capacitor/ios": "^7.0.0",
+      "@capacitor/cli": "^7.0.0",
+      "@capacitor/app": "^7.0.0",
+      "@capacitor/browser": "^7.0.0",
+      "@capacitor/network": "^7.0.0",
+      "@capacitor/splash-screen": "^7.0.0",
+      "@capacitor/status-bar": "^7.0.0",
+      "@capacitor/keyboard": "^7.0.0"
+    },
+    "plugins": [
+      "@capacitor/app",
+      "@capacitor/browser",
+      "@capacitor/network",
+      "@capacitor/splash-screen",
+      "@capacitor/status-bar",
+      "@capacitor/keyboard"
+    ]
+  },
+
+  "development": {
+    "typescript": {
+      "enabled": true,
+      "version": "^5.7.0",
+      "configuration": "tsconfig.json",
+      "no_emit": true,
+      "strict_mode": true
+    },
+    "eslint": {
+      "enabled": true,
+      "version": "^9.0.0",
+      "configuration": "eslint.config.js",
+      "typescript_support": "^8.0.0",
+      "globals_package": "^15.0.0"
+    },
+    "node_types": "^22.0.0",
+    "test_runner": "node:test",
+    "test_directory": "tests",
+    "runtime": "node",
+    "module_system": "esm"
+  },
+
+  "scripts": {
+    "environment_check": "node --version && npm --version",
+
+    "typecheck": "tsc --noEmit",
+
+    "lint": "eslint .",
+    "lint_fix": "eslint . --fix",
+    "lint_strict": "eslint . --max-warnings 0",
+
+    "test": "node --test tests",
+    "test_api_client": "node --test tests/api-client.test.mjs",
+    "test_configuration": "node --test tests/config.test.mjs",
+    "test_mobile_bridge": "node --test tests/mobile-bridge.test.mjs",
+
+    "full_check": "npm run check:environment && npm run lint:check && npm run typecheck && npm test",
+
+    "doctor": "node scripts/doctor.mjs",
+    "doctor_strict": "node scripts/doctor.mjs --strict",
+    "doctor_production": "node scripts/doctor.mjs --production --strict",
+    "doctor_json": "node scripts/doctor.mjs --json",
+    "doctor_fix_hints": "node scripts/doctor.mjs --fix-hints",
+
+    "config_check": "node scripts/check-config.mjs",
+    "config_check_strict": "node scripts/check-config.mjs --strict",
+    "config_check_production": "node scripts/check-config.mjs --production --strict",
+    "config_check_json": "node scripts/check-config.mjs --json",
+
+    "stage_check": "node scripts/check-stage.mjs",
+    "stage_check_strict": "node scripts/check-stage.mjs --strict",
+    "stage_check_production": "node scripts/check-stage.mjs production --strict",
+    "stage_check_json": "node scripts/check-stage.mjs --json",
+
+    "web_stage": "node scripts/stage-web.mjs",
+    "web_stage_clean": "node scripts/stage-web.mjs --clean",
+    "web_stage_production": "node scripts/stage-web.mjs --production --strict",
+    "web_stage_json": "node scripts/stage-web.mjs --json",
+
+    "capacitor": "cap",
+    "capacitor_doctor": "cap doctor",
+    "capacitor_sync": "cap sync",
+    "capacitor_copy": "cap copy",
+    "capacitor_update": "cap update",
+
+    "android_sync": "cap sync android",
+    "android_open": "cap open android",
+    "android_run": "cap run android",
+
+    "ios_sync": "cap sync ios",
+    "ios_open": "cap open ios",
+    "ios_run": "cap run ios"
+  },
+
+  "platforms": {
+    "android": {
+      "enabled": true,
+      "directory": "android",
+      "application_id": "com.medorbits.global",
+      "namespace": "com.medorbits.global",
+      "minimum_sdk": 23,
+      "compile_sdk": 35,
+      "target_sdk": 35,
+      "version_name": "3.2.2",
+      "version_code": 1,
+      "build_jdk": 21,
+      "java_source_compatibility": 17,
+      "java_target_compatibility": 17,
+      "artifact": "aab",
+      "release_signing_required": true
+    },
+    "ios": {
+      "enabled": true,
+      "directory": "ios",
+      "bundle_identifier": "com.medorbits.global",
+      "deployment_target": "15.0",
+      "version": "3.2.2",
+      "build_number": 1,
+      "device_families": [
+        "iphone",
+        "ipad"
+      ],
+      "artifact": "ipa",
+      "release_signing_required": true,
+      "privacy_manifest": "ios/config/PrivacyInfo.xcprivacy",
+      "info_plist_template": "ios/config/Info.plist.example"
     }
   },
-  "name": "medorbits-mobile",
-  "version": "1.1.0",
-  "private": true,
-  "engines": {
-    "node": ">=22.13.0",
-    "npm": ">=10.8.0"
-  }
+
+  "frontend": {
+    "source": "src",
+    "web_directory": "www",
+    "entry_point": "www/index.html",
+    "language": "javascript_and_typescript",
+    "module_system": "esm",
+    "target": "ES2022",
+    "module": "ESNext",
+    "module_resolution": "Bundler",
+    "strict": true,
+    "no_emit": true,
+    "localization_enabled": true,
+    "responsive": true,
+    "mobile_first": true
+  },
+
+  "backend": {
+    "website_url": "https://medorbits.in",
+    "api_base_url": "https://medorbits.in/api",
+    "protocol": "https",
+    "request_timeout_ms": 30000,
+    "authentication_required": true,
+    "centralized_api_client": true,
+    "server_side_authorization": true,
+    "retry_enabled": false
+  },
+
+  "features": {
+    "authentication": true,
+    "student_dashboard": true,
+    "course_discovery": true,
+    "college_discovery": true,
+    "admission_guidance": true,
+    "neet_information": true,
+    "application_management": true,
+    "document_management": true,
+    "career_guidance": true,
+    "job_assistance": true,
+    "internship_services": true,
+    "recruitment_services": true,
+    "notifications": true,
+    "payments": false,
+    "push_notifications": false,
+    "biometric_authentication": false,
+    "offline_mode": false,
+    "deep_links": false
+  },
+
+  "permissions": {
+    "camera": false,
+    "photo_library": false,
+    "location": false,
+    "microphone": false,
+    "notifications": false,
+    "biometrics": false,
+    "background_processing": false
+  },
+
+  "branding": {
+    "logo": "assets/images/logo.png",
+    "icon": "assets/icons/app-icon.png",
+    "splash_screen": "assets/images/splash-screen.png",
+    "colors": {
+      "primary": "#162D25",
+      "secondary": "#203B30",
+      "accent": "#D6B779",
+      "background": "#F5EBD8",
+      "surface": "#E8DDC9",
+      "text_primary": "#162D25",
+      "text_secondary": "#58665D"
+    },
+    "design_principles": [
+      "premium",
+      "mobile_first",
+      "responsive",
+      "accessible",
+      "consistent_branding",
+      "high_contrast"
+    ]
+  },
+
+  "security": {
+    "https_required": true,
+    "arbitrary_http_loads": false,
+    "secrets_in_source_code": false,
+    "secure_token_storage": true,
+    "sensitive_data_in_local_storage": false,
+    "server_side_authorization": true,
+    "document_access_control": true,
+    "production_debug_logging": false,
+    "certificate_pinning": false
+  },
+
+  "privacy": {
+    "tracking_enabled": false,
+    "analytics_enabled": false,
+    "crash_reporting_enabled": false,
+    "privacy_manifest_required": true,
+    "privacy_policy_url": "https://medorbits.in/privacy-policy",
+    "account_deletion_required": true,
+    "data_minimization": true
+  },
+
+  "environment": {
+    "template": ".env.example",
+    "development": "development",
+    "staging": "staging",
+    "production": "production",
+    "production_secrets_in_client": false,
+    "https_required_in_production": true
+  },
+
+  "testing": {
+    "runner": "node:test",
+    "test_directory": "tests",
+    "test_files": [
+      "tests/api-client.test.mjs",
+      "tests/config.test.mjs",
+      "tests/mobile-bridge.test.mjs"
+    ],
+    "commands": {
+      "all": "npm test",
+      "api_client": "npm run test:api-client",
+      "configuration": "npm run test:config",
+      "mobile_bridge": "npm run test:mobile-bridge",
+      "typecheck": "npm run typecheck",
+      "lint": "npm run lint:check",
+      "full_check": "npm run check"
+    }
+  },
+
+  "repository": {
+    "package_file": "package.json",
+    "lock_file": "package-lock.json",
+    "gitignore": ".gitignore",
+    "typescript_config": "tsconfig.json",
+    "eslint_config": "eslint.config.js",
+    "capacitor_config": "capacitor.config.ts",
+    "app_metadata": "app.json",
+    "scaffold_manifest": "SCAFOLD_MANIFEST.json",
+    "project_manifest": "manifest.json"
+  },
+
+  "distribution": {
+    "android": {
+      "google_play": true,
+      "internal_testing": true,
+      "artifact": "aab"
+    },
+    "ios": {
+      "app_store": true,
+      "testflight": true,
+      "artifact": "ipa"
+    }
+  },
+
+  "governance": {
+    "semantic_versioning": true,
+    "lockfile_required": true,
+    "dependency_audit_required": true,
+    "security_review_required": true,
+    "privacy_review_required": true,
+    "release_checklist_required": true,
+    "manifest_changes_require_review": true
+  },
+
+  "validation": {
+    "required_files": [
+      "package.json",
+      "package-lock.json",
+      "tsconfig.json",
+      "eslint.config.js",
+      "capacitor.config.ts",
+      "manifest.json",
+      "app.json",
+      ".env.example",
+      "www/index.html",
+      "tests/README.md",
+      "scripts/doctor.mjs",
+      "scripts/check-config.mjs",
+      "scripts/check-stage.mjs",
+      "scripts/stage-web.mjs"
+    ],
+    "required_checks": [
+      "valid_package_json",
+      "valid_manifest_json",
+      "valid_capacitor_configuration",
+      "dependency_version_alignment",
+      "lockfile_consistency",
+      "typescript_typecheck",
+      "eslint_validation",
+      "automated_tests",
+      "native_platform_consistency",
+      "secret_scanning"
+    ],
+    "commands": [
+      "npm ci",
+      "npm run doctor",
+      "npm run lint:check",
+      "npm run typecheck",
+      "npm test",
+      "npm run check",
+      "npx cap doctor",
+      "npx cap sync"
+    ]
+  },
+
+  "notes": [
+    "This manifest is custom MedOrbits project metadata, not an Expo configuration.",
+    "The root mobile package.json is the authoritative dependency and script configuration.",
+    "Capacitor 7 is the authoritative native framework.",
+    "The root capacitor.config.ts is the authoritative Capacitor configuration.",
+    "The app.json file contains supplementary application metadata.",
+    "The nested ios/package.json is optional legacy metadata and must not independently manage Capacitor dependencies.",
+    "Capacitor App, Browser and Network plugins must be imported and integrated by application source modules.",
+    "Native platform SDK and deployment settings must be verified against actual generated projects.",
+    "Android build JDK and Java source compatibility are separate settings.",
+    "Feature declarations do not prove that the corresponding features are implemented.",
+    "The API and privacy policy URLs must be verified before production release.",
+    "The manifest describes intended architecture and does not create files automatically.",
+    "The scripts section documents intended commands; package.json remains authoritative.",
+    "The TypeScript configuration permits JavaScript source files; frontend language metadata does not imply that every module is TypeScript."
+  ]
 }

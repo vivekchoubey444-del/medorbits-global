@@ -1,57 +1,360 @@
 {
-  "version": "2.0.0",
-  "name": "MedOrbits Localization Registry",
-  "defaultLocale": "en",
-  "fallbackLocale": "en",
-  "encoding": "UTF-8",
-  "format": "JSON",
-  "settings": {
-    "loadStrategy": "on-demand",
-    "persistPreference": true,
-    "storageKey": "medorbits_locale",
-    "detectBrowserLanguage": true,
-    "fallbackOnMissingTranslation": true,
-    "hideUnavailableLocales": false,
-    "requireRegistryValidation": true,
-    "requireTranslationValidation": true
+  "$schema": "./schema.json",
+  "metadata": {
+    "name": "MedOrbits Global Internationalization Configuration",
+    "id": "MO-I18N-CONFIG-001",
+    "version": "1.0.0",
+    "description": "Central runtime configuration for localization and internationalization.",
+    "encoding": "UTF-8",
+    "format": "JSON",
+    "lastUpdated": "2026-12-19"
   },
-  "locales": {
-    "en": {
-      "language": "English",
-      "nativeName": "English",
-      "direction": "ltr",
-      "file": "/locales/en.json",
-      "status": "available",
-      "isDefault": true
+  "registry": {
+    "file": "./index.json",
+    "defaultLocale": "en",
+    "fallbackLocale": "en",
+    "canonicalSourceLocale": "en",
+    "loadStrategy": "on-demand",
+    "validateRegistry": true,
+    "validateLocaleFiles": true
+  },
+  "localeResolution": {
+    "caseSensitive": false,
+    "normalizeLocaleCodes": true,
+    "allowLanguageNegotiation": true,
+    "allowAutomaticDetection": true,
+    "allowUserSelection": true,
+    "supportedLocaleSource": "registry",
+    "detectionPriority": [
+      "authenticated-user-preference",
+      "explicit-session-preference",
+      "stored-user-preference",
+      "browser-language",
+      "default-locale"
+    ],
+    "fallbackOrder": [
+      "requested-locale",
+      "en",
+      "caller-fallback",
+      "translation-key"
+    ],
+    "invalidLocaleBehavior": "use-default-locale",
+    "disabledLocaleBehavior": "use-fallback-locale",
+    "missingTranslationBehavior": "fallback",
+    "missingTranslationLogging": true
+  },
+  "translation": {
+    "sourceLocale": "en",
+    "fileExtension": ".json",
+    "encoding": "UTF-8",
+    "keySeparator": ".",
+    "namespaceSeparator": ":",
+    "allowNestedKeys": true,
+    "allowDynamicKeys": false,
+    "allowEmptyTranslations": false,
+    "preserveTranslationKeys": true,
+    "preservePlaceholderNames": true,
+    "allowHtml": false,
+    "allowMarkdown": false,
+    "missingKeyBehavior": "return-key",
+    "missingKeyPrefix": "",
+    "missingKeySuffix": "",
+    "interpolation": {
+      "enabled": true,
+      "prefix": "{",
+      "suffix": "}",
+      "escapeValues": true,
+      "allowNestedInterpolation": false,
+      "preserveUnknownPlaceholders": true,
+      "reservedPlaceholders": [
+        "count",
+        "name",
+        "number",
+        "date",
+        "time",
+        "year",
+        "min",
+        "max",
+        "total",
+        "page",
+        "limit"
+      ]
     },
-    "as": {
-      "language": "Assamese",
-      "nativeName": "অসমীয়া",
-      "direction": "ltr",
-      "file": "/locales/as.json",
-      "status": "available"
+    "pluralization": {
+      "enabled": true,
+      "standard": "ICU",
+      "useIntlPluralRules": true,
+      "fallbackToSingular": false,
+      "supportedCategories": [
+        "zero",
+        "one",
+        "two",
+        "few",
+        "many",
+        "other"
+      ]
     },
-    "bn": {
-      "language": "Bengali",
-      "nativeName": "বাংলা",
-      "direction": "ltr",
-      "file": "/locales/bn.json",
-      "status": "available"
-    },
-    "hi": {
-      "language": "Hindi",
-      "nativeName": "हिन्दी",
-      "direction": "ltr",
-      "file": "/locales/hi.json",
-      "status": "available"
+    "contextualTranslations": {
+      "enabled": true,
+      "useExplicitContextKeys": true
     }
   },
-  "productionPolicy": {
-    "onlyAvailableLocalesSelectable": true,
-    "missingFileDisablesLocale": true,
-    "missingTranslationFallsBackToEnglish": true,
-    "requireExactKeyParity": true,
-    "requirePlaceholderParity": true,
-    "requireMetadataValidation": true
+  "formatting": {
+    "useIntlApi": true,
+    "localeAwareFormatting": true,
+    "number": {
+      "enabled": true,
+      "useGrouping": true,
+      "maximumFractionDigits": 2,
+      "minimumFractionDigits": 0
+    },
+    "currency": {
+      "enabled": true,
+      "defaultCurrency": "INR",
+      "display": "symbol",
+      "useLocaleCurrency": true,
+      "allowPerTransactionCurrency": true
+    },
+    "date": {
+      "enabled": true,
+      "calendar": "gregory",
+      "dateStyle": "medium",
+      "timeZoneStrategy": "user-preference",
+      "defaultTimeZone": "Asia/Kolkata"
+    },
+    "time": {
+      "enabled": true,
+      "timeStyle": "short",
+      "hourCycle": "locale"
+    },
+    "relativeTime": {
+      "enabled": true,
+      "numeric": "auto",
+      "style": "long"
+    },
+    "list": {
+      "enabled": true,
+      "type": "conjunction",
+      "style": "long"
+    },
+    "sorting": {
+      "enabled": true,
+      "useLocaleCollation": true,
+      "sensitivity": "base",
+      "numeric": true
+    }
+  },
+  "direction": {
+    "enabled": true,
+    "default": "ltr",
+    "detectFromRegistry": true,
+    "rtlLocales": [
+      "ur",
+      "ps",
+      "fa",
+      "ar"
+    ],
+    "applyDocumentLanguage": true,
+    "applyDocumentDirection": true,
+    "useLogicalCssProperties": true,
+    "supportBidirectionalText": true,
+    "useBdiForDynamicContent": true,
+    "isolateNumbersAndIdentifiers": true
+  },
+  "persistence": {
+    "enabled": true,
+    "storageKey": "medorbits_locale",
+    "anonymousUser": {
+      "strategy": "local-storage",
+      "enabled": true
+    },
+    "authenticatedUser": {
+      "strategy": "user-profile",
+      "enabled": true,
+      "syncAcrossDevices": true
+    },
+    "session": {
+      "enabled": true,
+      "storageKey": "medorbits_locale_session"
+    },
+    "cookie": {
+      "enabled": false,
+      "name": "medorbits_locale",
+      "sameSite": "Lax",
+      "secure": true,
+      "httpOnly": false,
+      "path": "/"
+    },
+    "clearOnLogout": false
+  },
+  "loading": {
+    "enabled": true,
+    "strategy": "on-demand",
+    "basePath": "/locales/",
+    "fileExtension": ".json",
+    "defaultFile": "en.json",
+    "preloadDefaultLocale": true,
+    "preloadSelectedLocale": true,
+    "preloadFallbackLocale": true,
+    "loadOnlyRegisteredLocales": true,
+    "rejectUnregisteredLocales": true,
+    "rejectRemoteFiles": true,
+    "retry": {
+      "enabled": true,
+      "maxAttempts": 2,
+      "retryDelayMs": 500
+    },
+    "failureBehavior": "use-default-locale"
+  },
+  "cache": {
+    "enabled": true,
+    "strategy": "memory",
+    "persistentCache": true,
+    "cacheKeyPrefix": "medorbits-i18n",
+    "includeLocaleVersion": true,
+    "includeRegistryVersion": true,
+    "invalidateOnVersionChange": true,
+    "cacheDefaultLocale": true,
+    "cacheFallbackLocale": true,
+    "serviceWorker": {
+      "enabled": true,
+      "cacheLocaleFiles": true,
+      "offlineFallbackLocale": "en"
+    }
+  },
+  "accessibility": {
+    "enabled": true,
+    "translateAriaLabels": true,
+    "translateFormLabels": true,
+    "translateValidationMessages": true,
+    "translateScreenReaderAnnouncements": true,
+    "preserveAccessibleNames": true,
+    "supportDynamicDirection": true,
+    "supportKeyboardNavigation": true
+  },
+  "seo": {
+    "enabled": true,
+    "localizedPageTitles": true,
+    "localizedDescriptions": true,
+    "canonicalUrls": true,
+    "hreflang": true,
+    "openGraphLocalization": true,
+    "includeOnlyAvailableLocales": true,
+    "includeIncompleteTranslations": false,
+    "defaultLocaleInUrl": false,
+    "localizedUrlStrategy": "path-prefix"
+  },
+  "security": {
+    "enabled": true,
+    "allowArbitraryLocalePaths": false,
+    "allowRemoteLocaleFiles": false,
+    "allowExecutableTranslations": false,
+    "allowHtmlInTranslations": false,
+    "allowUntrustedInterpolation": false,
+    "escapeInterpolatedValues": true,
+    "rejectPrototypeKeys": true,
+    "validateLocaleCodes": true,
+    "validateRegistryEntries": true,
+    "validateFilePaths": true,
+    "preventPathTraversal": true,
+    "allowedExtensions": [
+      ".json"
+    ],
+    "sensitiveDataInTranslations": false
+  },
+  "validation": {
+    "enabled": true,
+    "validateJsonSyntax": true,
+    "validateUtf8": true,
+    "validateLocaleMetadata": true,
+    "validateLocaleCode": true,
+    "validateDirection": true,
+    "validateRequiredNamespaces": true,
+    "validateTranslationKeys": true,
+    "validatePlaceholderConsistency": true,
+    "validatePluralForms": true,
+    "validateDuplicateKeys": true,
+    "validateEmptyValues": true,
+    "validateFallbackLocale": true,
+    "validateRegisteredFiles": true,
+    "validateNativeNames": true,
+    "validateReviewStatus": true,
+    "failOnMissingEnglishKeys": true,
+    "failOnInvalidPlaceholders": true
+  },
+  "logging": {
+    "enabled": true,
+    "logMissingTranslations": true,
+    "logInvalidLocaleRequests": true,
+    "logLocaleLoadFailures": true,
+    "logFallbackUsage": false,
+    "includeLocaleCode": true,
+    "includeTranslationKey": true,
+    "includeUserPersonalData": false,
+    "production": {
+      "exposeMissingKeys": false,
+      "exposeInternalErrors": false
+    }
+  },
+  "performance": {
+    "lazyLoading": true,
+    "deduplicateConcurrentRequests": true,
+    "avoidRepeatedLocaleParsing": true,
+    "cacheCompiledTranslations": true,
+    "minimizeInitialLocalePayload": true,
+    "preloadCriticalNamespaces": [
+      "common",
+      "navigation",
+      "home",
+      "accessibility"
+    ]
+  },
+  "namespaces": [
+    "metadata",
+    "common",
+    "navigation",
+    "home",
+    "about",
+    "courses",
+    "colleges",
+    "universities",
+    "admissions",
+    "exams",
+    "scholarships",
+    "hostels",
+    "fees",
+    "documents",
+    "careers",
+    "jobs",
+    "services",
+    "forms",
+    "auth",
+    "contact",
+    "support",
+    "news",
+    "notifications",
+    "footer",
+    "validation",
+    "messages",
+    "accessibility",
+    "seo",
+    "dateTime"
+  ],
+  "development": {
+    "showMissingTranslationWarnings": true,
+    "showFallbackWarnings": true,
+    "showLocaleLoadErrors": true,
+    "allowPseudoLocalization": false,
+    "pseudoLocale": "en-XA",
+    "strictTranslationMode": true
+  },
+  "production": {
+    "strictTranslationMode": true,
+    "showMissingTranslationKeys": false,
+    "showDebugInformation": false,
+    "allowUnreviewedLocales": false,
+    "allowPlannedLocales": false,
+    "allowInProgressLocales": false,
+    "requireApprovedReviewStatus": true
   }
 }

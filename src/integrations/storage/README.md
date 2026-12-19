@@ -1,4 +1,3 @@
-
 # MedOrbits — Storage Integration
 
 **Directory:** `src/integrations/storage/`

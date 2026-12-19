@@ -2,63 +2,67 @@
 #
 # ==============================================================================
 # MEDORBITS LOCAL AGENT -- FAST VERIFICATION LAUNCHER
-# File: /local-agent/FAST.sh
-# Version: 2.0.0
+# File: local-agent/FAST.sh
+# Version: 3.0.0
 #
-# Purpose:
-#   Run independent repository verification checks concurrently.
+# PURPOSE
+#   Execute independent repository verification checks concurrently.
 #
-# Checks:
+# CHECKS
 #   1. Python syntax compilation
 #   2. JavaScript syntax validation
 #   3. JSON validation
 #   4. Shell syntax validation
 #
-# Requirements:
+# REQUIREMENTS
 #   Bash 4+
 #   Python 3.12+
 #   Node.js 22+
 #   GNU-compatible timeout
 #   Standard Unix utilities
 #
-# Usage:
+# USAGE
 #   bash local-agent/FAST.sh
 #   JOBS=2 bash local-agent/FAST.sh
 #   PYTHON=python JOBS=4 bash local-agent/FAST.sh
 #   CHECK_TIMEOUT=60 bash local-agent/FAST.sh
+#   CHECK_SCRIPT_DIR=./scripts bash local-agent/FAST.sh
 #
-# Environment:
-#   PYTHON          Python executable (default: python3)
-#   JOBS            Maximum concurrent checks (default: 4)
-#   CHECK_TIMEOUT   Per-check timeout in seconds (default: 180)
+# ENVIRONMENT
+#   PYTHON            Python executable (default: python3)
+#   JOBS              Maximum concurrent checks (default: 4)
+#   CHECK_TIMEOUT     Per-check timeout (default: 180 seconds)
+#   CHECK_SCRIPT_DIR  Verification scripts directory
 #
-# Exit codes:
-#   0  All checks passed
-#   1  One or more checks failed or timed out
-#   2  Invalid configuration or startup failure
-#   130 Interrupted
-#   143 Terminated
+# EXIT CODES
+#   0    All checks passed
+#   1    One or more checks failed or timed out
+#   2    Invalid configuration or startup failure
+#   130  Interrupted
+#   143  Terminated
 #
-# Safety:
+# SAFETY
 #   - Does not install packages.
 #   - Does not execute discovered repository scripts.
+#   - Executes only the explicitly configured verification scripts.
 #   - Does not modify application source files.
-#   - Python bytecode is redirected to a temporary directory.
-#   - Verification logs are written under .local-agent/reports/.
+#   - Python bytecode is redirected to temporary storage.
+#   - Reports are written under .local-agent/reports/.
 #   - Check execution is bounded by JOBS and CHECK_TIMEOUT.
 #
-# Note:
-#   The report directory and report files are intentionally created.
+# NOTE
+#   Verification scripts are trusted repository code and are executed.
+#   Review them before running this launcher.
 # ==============================================================================
 
 set -Eeuo pipefail
 IFS=$'\n\t'
 
 # ==============================================================================
-# 1. CONFIGURATION
+# 01. CONFIGURATION
 # ==============================================================================
 
-VERSION="2.0.0"
+VERSION="3.0.0"
 
 SCRIPT_DIR="$(
     cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &&
@@ -71,6 +75,8 @@ PYTHON_BIN="${PYTHON:-python3}"
 JOBS="${JOBS:-4}"
 CHECK_TIMEOUT="${CHECK_TIMEOUT:-180}"
 
+CHECK_SCRIPT_DIR="${CHECK_SCRIPT_DIR:-$ROOT/scripts}"
+
 MAX_JOBS=16
 MAX_TIMEOUT=3600
 
@@ -82,7 +88,7 @@ CHECK_NAMES=(
 )
 
 # ==============================================================================
-# 2. LOGGING
+# 02. LOGGING
 # ==============================================================================
 
 info() {
@@ -98,10 +104,18 @@ error() {
 }
 
 # ==============================================================================
-# 3. VALIDATE CONFIGURATION
+# 03. VALIDATE CONFIGURATION
 # ==============================================================================
 
 validate_configuration() {
+    local bash_major
+    local node_major
+
+    if ((BASH_VERSINFO[0] < 4)); then
+        error "Bash 4 or newer is required."
+        return 2
+    fi
+
     if [[ ! "$JOBS" =~ ^[1-9][0-9]*$ ]]; then
         error "JOBS must be a positive integer."
         return 2
@@ -132,35 +146,30 @@ validate_configuration() {
         return 2
     fi
 
-    if ! command -v bash >/dev/null 2>&1; then
-        error "Bash is unavailable."
-        return 2
-    fi
-
     if ! command -v timeout >/dev/null 2>&1; then
-        error "The timeout command is required."
+        error "GNU-compatible timeout is required."
         return 2
     fi
 
-    if ! command -v mktemp >/dev/null 2>&1; then
-        error "The mktemp command is required."
-        return 2
-    fi
+    local required_commands=(
+        mktemp
+        mkdir
+        rm
+        date
+        tee
+        cat
+        env
+        grep
+    )
 
-    if ! command -v grep >/dev/null 2>&1; then
-        error "The grep command is required."
-        return 2
-    fi
+    local command_name
 
-    if ! command -v tee >/dev/null 2>&1; then
-        error "The tee command is required."
-        return 2
-    fi
-
-    if ! command -v date >/dev/null 2>&1; then
-        error "The date command is required."
-        return 2
-    fi
+    for command_name in "${required_commands[@]}"; do
+        if ! command -v "$command_name" >/dev/null 2>&1; then
+            error "Required command unavailable: $command_name"
+            return 2
+        fi
+    done
 
     if ! "$PYTHON_BIN" -c \
         'import sys; raise SystemExit(0 if sys.version_info >= (3, 12) else 1)'
@@ -169,40 +178,110 @@ validate_configuration() {
         return 2
     fi
 
-    if ! node -e \
-        'process.exit(Number(process.versions.node.split(".")[0]) >= 22 ? 0 : 1)'
-    then
+    node_major="$(
+        node -p 'process.versions.node.split(".")[0]' 2>/dev/null
+    )" || {
+        error "Unable to determine Node.js version."
+        return 2
+    }
+
+    if [[ ! "$node_major" =~ ^[0-9]+$ ]] || ((node_major < 22)); then
         error "Node.js 22 or newer is required."
         return 2
     fi
+
+    if [[ ! -d "$ROOT" ]]; then
+        error "Repository directory does not exist: $ROOT"
+        return 2
+    fi
+
+    if [[ ! -d "$CHECK_SCRIPT_DIR" ]]; then
+        error "Verification scripts directory not found: $CHECK_SCRIPT_DIR"
+        return 2
+    fi
+
+    local required_scripts=(
+        check-javascript.js
+        validate-json.js
+        check-shell.sh
+    )
+
+    for command_name in "${required_scripts[@]}"; do
+        if [[ ! -f "$CHECK_SCRIPT_DIR/$command_name" ]]; then
+            error "Required verification script missing: $CHECK_SCRIPT_DIR/$command_name"
+            return 2
+        fi
+
+        if [[ -L "$CHECK_SCRIPT_DIR/$command_name" ]]; then
+            error "Symbolic-link verification scripts are not permitted: $command_name"
+            return 2
+        fi
+    done
+
+    bash_major="${BASH_VERSINFO[0]}"
+
+    info "Bash version: $bash_major"
+    info "Python executable: $PYTHON_BIN"
+    info "Node.js major version: $node_major"
 
     return 0
 }
 
 # ==============================================================================
-# 4. REPORT AND TEMPORARY DIRECTORIES
+# 04. REPORT AND TEMPORARY DIRECTORIES
 # ==============================================================================
 
 REPORT_DIR="$ROOT/.local-agent/reports"
 
-mkdir -p -- "$REPORT_DIR" || {
-    error "Cannot create report directory: $REPORT_DIR"
-    exit 2
+TMP=""
+
+STAMP=""
+REPORT=""
+
+initialize_directories() {
+    if [[ -L "$ROOT/.local-agent" ]]; then
+        error ".local-agent must not be a symbolic link."
+        return 2
+    fi
+
+    if [[ -L "$REPORT_DIR" ]]; then
+        error "Report directory must not be a symbolic link."
+        return 2
+    fi
+
+    if ! mkdir -p -- "$REPORT_DIR"; then
+        error "Cannot create report directory: $REPORT_DIR"
+        return 2
+    fi
+
+    if [[ ! -d "$REPORT_DIR" ]]; then
+        error "Report path is not a directory."
+        return 2
+    fi
+
+    TMP="$(
+        mktemp -d "${TMPDIR:-/tmp}/medorbits-fast-check.XXXXXX"
+    )" || {
+        error "Cannot create temporary directory."
+        return 2
+    }
+
+    STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+
+    REPORT="$REPORT_DIR/fast-check-${STAMP}-$$.log"
+
+    if [[ -e "$REPORT" || -L "$REPORT" ]]; then
+        error "Report destination already exists."
+        return 2
+    fi
+
+    mkdir -p -- "$TMP/pycache"
+
+    return 0
 }
-
-TMP="$(
-    mktemp -d "${TMPDIR:-/tmp}/medorbits-fast-check.XXXXXX"
-)" || {
-    error "Cannot create temporary directory."
-    exit 2
-}
-
-STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
-
-REPORT="$REPORT_DIR/fast-check-${STAMP}-$$.log"
 
 # ==============================================================================
-# 5. PROCESS STATE
+# 05. PROCESS STATE
 # ==============================================================================
 
 declare -a PIDS=()
@@ -215,25 +294,26 @@ INTERRUPTED=false
 FINALIZED=false
 
 # ==============================================================================
-# 6. CLEANUP
+# 06. PROCESS CLEANUP
 # ==============================================================================
 
 cleanup() {
     local pid
 
-    for pid in "${PIDS[@]:-}"; do
-        if [[ -n "$pid" ]]; then
-            kill -TERM "$pid" 2>/dev/null || true
-        fi
+    for pid in "${PIDS[@]}"; do
+        [[ -n "$pid" ]] || continue
+        kill -TERM "$pid" 2>/dev/null || true
     done
 
-    for pid in "${PIDS[@]:-}"; do
-        if [[ -n "$pid" ]]; then
-            wait "$pid" 2>/dev/null || true
-        fi
+    for pid in "${PIDS[@]}"; do
+        [[ -n "$pid" ]] || continue
+        wait "$pid" 2>/dev/null || true
     done
 
-    if [[ -n "${TMP:-}" && -d "$TMP" ]]; then
+    PIDS=()
+    ACTIVE_NAMES=()
+
+    if [[ -n "$TMP" && -d "$TMP" && ! -L "$TMP" ]]; then
         rm -rf -- "$TMP"
     fi
 }
@@ -255,7 +335,7 @@ trap handle_interrupt INT
 trap handle_termination TERM
 
 # ==============================================================================
-# 7. CHECK RUNNER
+# 07. INDIVIDUAL CHECK RUNNER
 # ==============================================================================
 
 run_check() {
@@ -263,11 +343,11 @@ run_check() {
     shift
 
     local exit_code=0
-    local timeout_status=0
 
     local stdout_file="$TMP/$name.out"
     local stderr_file="$TMP/$name.err"
     local status_file="$TMP/$name.status"
+    local exit_file="$TMP/$name.exit"
 
     if timeout \
         --signal=TERM \
@@ -282,25 +362,24 @@ run_check() {
         exit_code=$?
     fi
 
+    printf '%s\n' "$exit_code" >"$exit_file"
+
     if ((exit_code == 0)); then
         printf 'PASS\n' >"$status_file"
         return 0
     fi
 
     if ((exit_code == 124 || exit_code == 137)); then
-        timeout_status=1
         printf 'TIMEOUT\n' >"$status_file"
     else
         printf 'FAIL\n' >"$status_file"
     fi
 
-    printf '%s\n' "$exit_code" >"$TMP/$name.exit"
-
-    return "$timeout_status"
+    return 1
 }
 
 # ==============================================================================
-# 8. CONCURRENT EXECUTION
+# 08. CONCURRENT EXECUTION
 # ==============================================================================
 
 launch_check() {
@@ -368,7 +447,7 @@ launch_bounded() {
 }
 
 # ==============================================================================
-# 9. VERIFICATION CHECKS
+# 09. VERIFICATION CHECKS
 # ==============================================================================
 
 run_verification() {
@@ -377,7 +456,7 @@ run_verification() {
     info "Version: $VERSION"
     info "Concurrent jobs: $JOBS"
     info "Timeout per check: ${CHECK_TIMEOUT}s"
-    info "Python: $PYTHON_BIN"
+    info "Verification scripts: $CHECK_SCRIPT_DIR"
 
     # --------------------------------------------------------------------------
     # Python syntax compilation
@@ -387,6 +466,7 @@ run_verification() {
         python-compile \
         env \
         PYTHONPYCACHEPREFIX="$TMP/pycache" \
+        PYTHONDONTWRITEBYTECODE=1 \
         "$PYTHON_BIN" \
         -m compileall \
         -q \
@@ -394,13 +474,13 @@ run_verification() {
         "$ROOT"
 
     # --------------------------------------------------------------------------
-    # JavaScript syntax verification
+    # JavaScript syntax validation
     # --------------------------------------------------------------------------
 
     launch_bounded \
         javascript-syntax \
         node \
-        "$ROOT/scripts/check-javascript.js" \
+        "$CHECK_SCRIPT_DIR/check-javascript.js" \
         --root "$ROOT"
 
     # --------------------------------------------------------------------------
@@ -410,17 +490,17 @@ run_verification() {
     launch_bounded \
         json-validation \
         node \
-        "$ROOT/scripts/validate-json.js" \
+        "$CHECK_SCRIPT_DIR/validate-json.js" \
         --root "$ROOT"
 
     # --------------------------------------------------------------------------
-    # Shell syntax verification
+    # Shell syntax validation
     # --------------------------------------------------------------------------
 
     launch_bounded \
         shell-syntax \
         bash \
-        "$ROOT/scripts/check-shell.sh" \
+        "$CHECK_SCRIPT_DIR/check-shell.sh" \
         --root "$ROOT"
 
     if ((${#PIDS[@]} > 0)); then
@@ -509,13 +589,23 @@ write_report() {
 main() {
     local report_status=0
 
+    if (($# > 0)); then
+        error "This launcher does not accept positional arguments."
+        return 2
+    fi
+
     validate_configuration || return 2
 
+    initialize_directories || return 2
+
     info "Configuration validated."
+    info "Temporary workspace initialized."
 
     run_verification
 
     write_report || report_status=$?
+
+    FINALIZED=true
 
     if ((report_status != 0)); then
         error "One or more verification checks failed."

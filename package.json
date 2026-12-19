@@ -115,7 +115,7 @@
     "format:python": "ruff format .",
     "format:python:check": "ruff format --check .",
 
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --build --pretty",
     "check:typescript": "node .github/scripts/check-typescript.mjs",
 
     "test": "node scripts/run-ci-tests.js",

@@ -1,10 +1,10 @@
-MedOrbits Study Abroad Images
+#MedOrbits Study Abroad Images
 
-Directory: assets/images/study-abroad/
-Project: MedOrbits
-Category: International Education, Student Visas, and Overseas Study Guidance
-Brand Theme: Royal Burgundy and Champagne Gold
-Documentation Version: 1.1.0
+**Directory**: assets/images/study-abroad/
+**Project**: MedOrbits
+**Category**: International Education, Student Visas, and Overseas Study Guidance
+**Brand Theme**: Royal Burgundy and Champagne Gold
+**Documentation Version**: 1.1.0
 
 ⸻
 

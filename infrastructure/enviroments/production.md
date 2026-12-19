@@ -1,712 +1,885 @@
+# MedOrbits Global — Production Environment
 
-# MedOrbits — Production Environment
-
-**Project:** MedOrbits — Education · Medical Admissions · Official Resources · Careers  
-**Directory:** `infrastructure/enviroments/`  
+**File:** `infrastructure/enviroments/production.md`  
+**Version:** 1.0.0  
 **Environment:** Production  
-**Runtime:** Node.js 20+  
-**Backend:** Express.js with ES modules  
-**Database:** PostgreSQL  
-**Deployment:** Approved hosting provider and controlled release workflow
+**Runtime:** Node.js >=20  
+**Backend:** Node.js / Express  
+**Frontend:** Vite / TypeScript (if applicable)  
+**Database:** MySQL / InnoDB  
+**Hosting Platform:** Render  
+**Source Control:** GitHub  
+**Domain:** medorbits.in  
+**Status:** Production Configuration Baseline  
+**Classification:** Confidential — Internal Operations
 
 —
 
 ## 1. Purpose
 
-This document defines the operational standards for deploying, securing, monitoring, and maintaining the MedOrbits production environment.
+This document defines the production environment standards for MedOrbits Global.
 
-Production serves the live MedOrbits platform and must prioritize:
+Production is the live environment responsible for serving users and managing platform operations, including:
 
-- Availability and reliability.
-- Application and database security.
-- Protection of personal and confidential information.
-- Controlled releases and database migrations.
-- Accurate education, admissions, official-resource, and careers content.
-- Monitoring, incident response, and service recovery.
-- Data integrity, backups, and tested restoration procedures.
-- Auditable operational changes.
+- Medical education information.
+- College and university discovery.
+- NEET UG admission guidance.
+- Student registration and applications.
+- Admission counselling services.
+- Document submission and verification.
+- Scholarships and educational services.
+- Career guidance and job assistance.
+- Recruitment services.
+- Payment processing.
+- Administrative operations.
 
-**Implementation status:** This document defines recommended production standards. Verify the actual hosting provider, application configuration, database setup, monitoring tools, and deployment workflows before treating any procedure as implemented.
-
-—
+The production environment must prioritize security, availability, data integrity, controlled releases, and operational recovery.
 
 ## 2. Production Principles
 
-Production changes must be controlled, reviewed, and recoverable.
+1. Protect all production data.
+2. Restrict production access.
+3. Never use development credentials in production.
+4. Deploy only reviewed and validated releases.
+5. Maintain verified backups.
+6. Monitor application and infrastructure health.
+7. Preserve transaction integrity.
+8. Use secure communication.
+9. Maintain audit records.
+10. Test recovery procedures.
+11. Avoid unapproved infrastructure changes.
+12. Keep production configuration reproducible.
 
-1. Deploy reviewed revisions through the approved release process.
-2. Require mandatory CI checks to pass before deployment.
-3. Protect production credentials and administrative access.
-4. Keep production separate from development and staging.
-5. Validate configuration before starting the application.
-6. Apply database migrations through a controlled process.
-7. Monitor application health and critical dependencies.
-8. Maintain appropriate backups and test restoration.
-9. Record operationally significant changes.
-10. Investigate incidents and document corrective actions.
-
-Production must not be treated as a testing environment.
-
-—
-
-## 3. Environment Architecture
-
-The following diagram illustrates a recommended architecture. It does not imply that these components have already been provisioned.
+## 3. Production Architecture
 
 ```text
-Users
-  |
-  v
-HTTPS / Approved Hosting or Edge Layer
-  |
-  v
-MedOrbits Frontend
-  |
-  v
-Express.js Application
-  |
-  +-———————+-———————+
-  |                      |                      |
-  v                      v                      v
-PostgreSQL          External Services      File Storage
-  |                      |                      |
-  v                      v                      v
-Backups              Approved APIs          Protected Files
-
-              Monitoring and Alerting
-                        |
-                        v
-                Operations Team
+                  GitHub Repository
+                         |
+                         v
+                   CI Validation
+                         |
+                         v
+                   Render Platform
+                         |
+             +————+————+
+             |           |           |
+             v           v           v
+         Backend      Frontend    Workers
+         Express      Static      Background
+             |           |           |
+             +————+————+
+                         |
+                         v
+                      MySQL
+                         |
+             +————+————+
+             |           |           |
+             v           v           v
+          Backups    Monitoring   Integrations
+                         |
+                         v
+                     Cloudflare
+                         |
+                         v
+                   medorbits.in
 ```
 
-Configure only the components that the deployed application actually uses.
+This is the intended logical architecture. Actual services, providers, and integrations must be verified before production activation.
 
-### Core components
+## 4. Production Environment Separation
 
-- **Frontend:** Public-facing MedOrbits pages and user interfaces.
-- **Backend:** Express.js API and application services.
-- **Database:** PostgreSQL with restricted access.
-- **Configuration:** Production environment variables and secrets.
-- **File storage:** Protected storage for application documents, if implemented.
-- **External integrations:** Approved production services.
-- **Monitoring:** Application, infrastructure, and dependency health monitoring.
-- **Backups:** Database and other required persistent-data recovery mechanisms.
+Production must be isolated from development and staging.
 
-—
-
-## 4. Environment Isolation
-
-Production must use dedicated credentials, configuration, and persistent resources.
-
-| Resource | Production requirement |
+| Component | Production requirement |
 |—|—|
-| Database | Dedicated production database and restricted credentials |
-| Authentication secrets | Unique, securely stored production values |
-| API keys | Production-specific credentials with minimum permissions |
-| Frontend origins | Explicitly approved production origins |
-| File storage | Production storage with access controls |
-| External services | Approved production accounts and configuration |
-| Logs | Restricted access and appropriate retention |
-| Backups | Protected from unauthorized access and deletion |
-| Deployment | Approved release process with traceable revisions |
+| Database | Dedicated production database |
+| Credentials | Production-only secrets |
+| Payment gateway | Live credentials only after approval |
+| Email provider | Production sender configuration |
+| SMS provider | Approved production credentials |
+| File storage | Protected production storage |
+| Queue infrastructure | Production-specific configuration |
+| Logs | Restricted access |
+| Backups | Protected independent destination |
 
-Never use staging credentials in production or expose production credentials to staging workflows.
+Never point development or staging services to the production database.
 
-Do not use production data to make automated tests pass. Use synthetic or appropriately sanitized data in non-production environments.
+## 5. Runtime Requirements
 
-—
+The production application requires Node.js 20 or later.
 
-## 5. Production Configuration
+Verify the runtime:
 
-Store secrets in the hosting provider’s secret manager or another approved secret-management system.
+```bash
+node —version
+npm —version
+```
 
-Potential configuration categories include:
+Example `package.json` configuration:
 
-| Category | Examples | Requirement |
-|—|—|—|
-| Runtime | `NODE_ENV`, `PORT` | Match the application’s supported configuration |
-| Database | `DATABASE_URL` | Restricted production credentials |
-| Authentication | `SESSION_SECRET` | Strong, unique secret |
-| Frontend access | `ALLOWED_ORIGINS` | Explicit production origins |
-| Application URL | `APP_BASE_URL` | Canonical production URL |
-| Logging | `LOG_LEVEL` | Appropriate operational detail without sensitive data |
-| AI integration | `AI_API_KEY`, `AI_API_URL`, `AI_MODEL` | Only when the integration is implemented and approved |
-| Email | Provider-specific settings | Verified sender and production credentials |
-| File storage | Provider-specific settings | Restricted access and protected document storage |
+```json
+{
+  “engines”: {
+    “node”: “>=20.0.0”
+  }
+}
+```
 
-These are examples, not confirmation that every variable is supported by the application. Check the actual application configuration and startup validation before deployment.
+Prefer a supported Node.js LTS release and validate dependency compatibility before upgrading.
+
+Production and staging should use compatible runtime versions.
+
+## 6. Application Configuration
+
+Production configuration must be loaded from secure environment variables.
+
+Example:
+
+```dotenv
+NODE_ENV=production
+APP_ENV=production
+
+PORT=<platform-assigned-port>
+
+DATABASE_URL=<secure-production-database-url>
+
+SESSION_SECRET=<strong-production-secret>
+JWT_SECRET=<strong-production-secret>
+
+LOG_LEVEL=info
+```
+
+Additional integrations should be configured only when implemented and approved.
+
+Example:
+
+```dotenv
+AI_API_KEY=<protected-provider-key>
+AI_API_URL=<configured-provider-endpoint>
+AI_MODEL=<approved-model>
+
+PAYMENT_SECRET_KEY=<live-payment-secret>
+PAYMENT_WEBHOOK_SECRET=<live-webhook-secret>
+
+EMAIL_PROVIDER_API_KEY=<protected-email-key>
+SMS_PROVIDER_API_KEY=<protected-sms-key>
+```
+
+The actual environment variable names must match the application’s configuration loader.
 
 ### Configuration requirements
 
-- Validate mandatory variables at startup.
-- Fail safely when required configuration is missing.
-- Never commit production `.env` files.
-- Keep `.env.example` limited to placeholder values.
-- Never embed server credentials in frontend assets.
-- Avoid printing environment variables or credentials in logs.
-- Restrict access to production secrets.
-- Rotate exposed or compromised credentials immediately.
-- Document configuration changes that affect availability or security.
-- Keep development, staging, and production configuration separate.
+- Validate required variables at startup.
+- Reject missing mandatory secrets.
+- Avoid hardcoded credentials.
+- Never expose backend secrets to frontend code.
+- Do not print secret values in logs.
+- Rotate compromised credentials.
+- Maintain an approved secret inventory.
 
-Do not change production configuration directly without following the approved change process.
+## 7. Render Production Hosting
 
-—
+Render is the documented hosting target.
 
-## 6. Production Database Operations
+### Backend Web Service
 
-Use PostgreSQL with access limited to authorized application and maintenance processes.
-
-### Database security
-
-- Restrict network access to approved clients.
-- Use encrypted connections where supported and required.
-- Use strong, unique credentials.
-- Grant only the permissions required by each database role.
-- Avoid using database superuser credentials for routine application operations.
-- Protect backups and migration credentials.
-- Monitor connection capacity and database health.
-- Never expose the database directly to the public internet without appropriate safeguards.
-
-### Migration policy
-
-Before applying a production migration:
-
-1. Review the migration and its expected effects.
-2. Confirm that the target database is production.
-3. Verify that required backups or recovery points are available.
-4. Test the migration against staging or an equivalent test environment.
-5. Assess lock duration, table size, downtime risk, and data-loss risk.
-6. Confirm application compatibility with the migration.
-7. Obtain required approval.
-8. Apply the migration through the established migration mechanism.
-9. Verify the resulting schema and critical application workflows.
-10. Record the migration result and deployed revision.
-
-Do not invent a migration command. Use the command defined by the project’s actual migration tooling.
-
-### Migration safety
-
-Prefer backward-compatible changes when application and database updates may be deployed separately.
-
-Avoid destructive changes until dependent application versions and data requirements have been evaluated.
-
-An application rollback does not automatically reverse a database migration. Database recovery must follow a separately reviewed procedure.
-
-—
-
-## 7. Production Deployment
-
-Production deployment must be controlled, traceable, and recoverable.
-
-### Release process
-
-1. Finalize the intended release revision.
-2. Review the changes and release notes.
-3. Run mandatory CI checks.
-4. Verify security-sensitive changes and dependency updates.
-5. Confirm production configuration and required credentials.
-6. Confirm database migration and recovery plans.
-7. Obtain required release approval.
-8. Deploy the approved revision.
-9. Apply approved migrations in the planned order.
-10. Run health checks and smoke tests.
-11. Verify critical user workflows.
-12. Record the release revision, deployment result, and any known issues.
-
-Adapt the exact sequence to the hosting provider and migration architecture. Some applications require migrations before application deployment; others require a staged, backward-compatible rollout.
-
-### Deployment controls
-
-- Deploy an identifiable commit SHA or approved release tag.
-- Require mandatory quality gates.
-- Restrict production deployment permissions.
-- Use protected deployment environments where supported.
-- Prevent concurrent deployments from conflicting with migrations.
-- Avoid deploying unreviewed pull-request code.
-- Record failures and recovery actions.
-- Keep deployment logs free of secrets.
-- Verify the running application after each release.
-
-Do not assume that a successful hosting-provider deployment means the application is healthy.
-
-—
-
-## 8. GitHub Actions and Release Permissions
-
-If GitHub Actions performs production deployment, use a dedicated GitHub Environment such as `production`.
-
-Recommended controls include:
-
-- Store production credentials in production-specific environment secrets.
-- Require reviewers or approvals where appropriate and supported.
-- Restrict deployment to approved branches, tags, or release events.
-- Declare the minimum workflow token permissions.
-- Separate build and test jobs from privileged deployment jobs.
-- Avoid exposing production secrets to pull-request workflows.
-- Use reviewed third-party actions.
-- Pin actions to reviewed commit SHAs when required by the project’s supply-chain policy.
-- Record the deployed revision.
-- Review workflow permission changes before merging.
-
-A workflow environment declaration does not itself deploy an application or provision infrastructure.
-
-Verify the actual repository rules, environment protection settings, workflow triggers, and hosting-provider integration.
-
-Related documentation:
-
-- `../github/README.md`
-- `../github/ci.md`
-- `../github/deployment.md`
-
-—
-
-## 9. Application Security
-
-Production security must be enforced in the application and infrastructure layers.
-
-### Authentication and authorization
-
-- Enforce authorization on protected API operations.
-- Verify that users can access only permitted records and actions.
-- Protect administrative endpoints.
-- Apply secure session or token handling according to the application’s authentication design.
-- Use secure cookie settings where cookie-based authentication is implemented.
-- Protect authentication and recovery flows against abuse.
-- Review privileged access periodically.
-
-### Input and request validation
-
-- Validate incoming request bodies, parameters, and query strings.
-- Reject invalid or unexpected input.
-- Apply request-size limits.
-- Use parameterized database queries or a safely configured query builder.
-- Avoid constructing database queries from untrusted strings.
-- Apply rate limiting where appropriate.
-- Use consistent error handling without exposing internal implementation details.
-
-### File and document security
-
-If document uploads are implemented:
-
-- Enforce file-size limits.
-- Validate permitted file types using appropriate server-side checks.
-- Generate safe storage names rather than trusting user-supplied paths.
-- Prevent path traversal and unsafe file execution.
-- Restrict access to private documents.
-- Verify authorization before downloads.
-- Store sensitive documents outside publicly served directories.
-- Define retention and deletion procedures.
-- Consider malware scanning where appropriate to the threat model.
-
-### Browser and transport security
-
-- Enforce HTTPS.
-- Configure CORS with explicit allowed origins.
-- Apply appropriate security headers.
-- Configure cookies and proxy trust according to the actual deployment topology.
-- Avoid exposing stack traces or internal configuration in production responses.
-- Review cross-site scripting, cross-site request forgery, and related risks based on the application’s architecture.
-
-Do not enable a security control without checking its compatibility with the actual application and deployment configuration.
-
-—
-
-## 10. Data Protection and Privacy
-
-MedOrbits may process user accounts, admissions enquiries, applications, uploaded documents, and recruitment-related information. Handle such information according to applicable law, contractual obligations, and the platform’s published privacy commitments.
-
-### Required practices
-
-- Collect only information needed for the stated purpose.
-- Restrict access according to job responsibilities.
-- Encrypt data in transit and protect stored data appropriately.
-- Avoid unnecessary personal information in application logs.
-- Establish retention and deletion procedures.
-- Protect exports and backups.
-- Review access to uploaded documents and application records.
-- Avoid sending personal information to external services without an approved purpose and appropriate safeguards.
-- Maintain a process for handling suspected data exposure.
-
-Do not assume that an application feature is compliant merely because it uses HTTPS or a secure database.
-
-### Sensitive operational data
-
-Never publish or commit:
-
-- Passwords or authentication tokens.
-- Database connection strings.
-- Private keys.
-- Production API keys.
-- Unredacted application records.
-- Identity documents.
-- Session cookies or authorization headers.
-- Backup archives containing sensitive information.
-
-—
-
-## 11. Backups and Disaster Recovery
-
-Maintain a documented recovery strategy appropriate to the importance of the production data.
-
-### Backup requirements
-
-- Identify the databases, uploaded files, configuration, and other resources requiring recovery.
-- Choose a backup frequency based on business requirements and acceptable data loss.
-- Restrict backup access.
-- Protect backup copies against accidental deletion and unauthorized modification.
-- Encrypt backups where appropriate.
-- Define retention periods.
-- Monitor backup-job results.
-- Document recovery dependencies and credentials.
-- Test restoration periodically.
-
-A successful backup job is not proof that the data can be restored. Restoration must be tested.
-
-### Recovery objectives
-
-Define and approve:
-
-- **Recovery Time Objective (RTO):** The maximum acceptable recovery duration.
-- **Recovery Point Objective (RPO):** The maximum acceptable amount of data loss measured in time.
-
-Choose realistic targets based on the service’s requirements and the capabilities of the hosting provider and database platform.
-
-### Recovery procedure
-
-1. Identify the incident and affected resources.
-2. Restrict further damage where necessary.
-3. Select an appropriate recovery point.
-4. Confirm the target environment and restoration plan.
-5. Restore using the approved procedure.
-6. Verify data integrity and schema compatibility.
-7. Restore dependent application components.
-8. Run health checks and critical workflow tests.
-9. Resume service only after appropriate verification.
-10. Document the incident, data-loss assessment, and corrective actions.
-
-Do not restore a backup over a live database without evaluating data loss, application impact, and authorization.
-
-—
-
-## 12. Monitoring, Logging, and Alerting
-
-Monitor the service for failures that affect users, data integrity, or security.
-
-### Recommended monitoring categories
-
-| Category | Examples |
+| Setting | Production requirement |
 |—|—|
-| Availability | HTTP health checks, uptime, failed requests |
-| Application | Startup errors, unhandled exceptions, API failures |
-| Database | Connection failures, capacity, query performance |
-| Performance | Latency, request volume, resource utilization |
-| Deployment | Release failures, migration failures, unhealthy revisions |
-| Security | Repeated authentication failures, suspicious access patterns |
-| Integrations | Email, AI, storage, and other external-service failures |
-| Backups | Failed jobs, missing recovery points, restoration-test failures |
+| Service type | Web Service |
+| Runtime | Node.js |
+| Environment | Production |
+| Build command | Verified project command |
+| Start command | Verified project command |
+| Health path | Implemented readiness endpoint |
+| Branch | Protected release branch |
+| Auto deploy | Controlled by release policy |
 
-Configure monitoring tools and thresholds according to the actual deployment. Avoid claiming that alerts are active until they have been configured and tested.
+Example commands:
+
+```bash
+npm ci
+npm start
+```
+
+These commands are examples and must match the actual package scripts.
+
+### Frontend Static Site
+
+If the frontend is independently deployed:
+
+- Use the verified frontend build command.
+- Confirm the publish directory.
+- Configure the production API URL.
+- Prevent private secrets from entering browser bundles.
+- Verify SPA routing.
+- Configure the production custom domain.
+
+### Background Workers
+
+Deploy separate worker services only for implemented workloads.
+
+Requirements:
+
+- Controlled concurrency.
+- Graceful shutdown.
+- Queue isolation.
+- Idempotent job handling.
+- Retry policy.
+- Dead-letter handling.
+- Worker health monitoring.
+
+Reference:
+
+`../queues/README.md`
+
+## 8. Production Database
+
+The documented production database target is MySQL / InnoDB.
+
+Provision the database through an approved managed database provider.
+
+### Database requirements
+
+- Dedicated production instance.
+- Restricted network access.
+- Encrypted connectivity where supported.
+- Strong credentials.
+- Connection pooling.
+- Query timeouts.
+- Automated backups.
+- Migration management.
+- Monitoring.
+- Recovery testing.
+
+### Database safety
+
+- Never expose unrestricted database access.
+- Never use development credentials.
+- Never run unreviewed destructive SQL.
+- Never import arbitrary development data.
+- Review migrations before deployment.
+- Preserve transaction and audit records.
+
+Reference:
+
+```text
+../database/README.md
+../database/maintenance.md
+../database/capacity-planning.md
+```
+
+## 9. Database Migration Policy
+
+Production migrations must be reviewed and approved before execution.
+
+### Required procedure
+
+1. Review the migration.
+2. Identify affected tables and columns.
+3. Assess backward compatibility.
+4. Verify the backup status.
+5. Test against staging.
+6. Estimate locking and execution impact.
+7. Approve the production migration.
+8. Execute using the approved migration process.
+9. Validate the schema.
+10. Verify application functionality.
+
+### Preferred migration strategy
+
+Use expand-and-contract migrations:
+
+- Add new schema structures.
+- Deploy compatible application code.
+- Backfill data safely.
+- Verify application behavior.
+- Remove obsolete structures in a later release.
+
+Do not assume application rollback reverses database migrations.
+
+## 10. Security Configuration
+
+Production security controls must include:
+
+### Application security
+
+- Authentication.
+- Role-based authorization.
+- Input validation.
+- Parameterized database queries.
+- CSRF protection where applicable.
+- Secure session handling.
+- Rate limiting.
+- Secure file upload validation.
+- Error response sanitization.
+
+### Infrastructure security
+
+- Restricted hosting access.
+- Secure environment variables.
+- Database network restrictions.
+- HTTPS.
+- Dependency vulnerability reviews.
+- Protected deployment permissions.
+- Audit logging.
+
+### Sensitive information
+
+Protect:
+
+- Student records.
+- Application documents.
+- Identity information.
+- Contact information.
+- Payment references.
+- Administrative credentials.
+- Private business records.
+
+Collect and retain only information necessary for the service.
+
+## 11. Authentication and Access Management
+
+Production administrative access must be restricted.
+
+Recommended access categories:
+
+| Role | Access scope |
+|—|—|
+| Super Administrator | Approved platform-wide administration |
+| Administrator | Authorized operational functions |
+| Admission Team | Admission-related workflows |
+| Document Verification Team | Document review |
+| Recruitment Team | Recruitment operations |
+| Finance Team | Approved payment operations |
+| Support Team | Authorized customer support |
+| Developer | Controlled technical access |
+
+Apply least-privilege access.
+
+Review permissions periodically and immediately revoke access when no longer authorized.
+
+Never share administrator accounts.
+
+## 12. Frontend Production Requirements
+
+The production frontend must:
+
+- Use the production API URL.
+- Serve over HTTPS.
+- Support responsive layouts.
+- Validate forms.
+- Handle API failures safely.
+- Protect authenticated routes.
+- Avoid exposing private credentials.
+- Load required assets correctly.
+- Support accessible navigation.
+- Use consistent error and loading states.
+
+### Design baseline
+
+| Design token | Value |
+|—|—|
+| Forest green | `#162D25` |
+| Deep green | `#203B30` |
+| Champagne gold | `#D6B779` |
+| Warm cream | `#F5EBD8` |
+| Warm sand | `#E8DDC9` |
+
+Maintain readable contrast and use warm-tinted backgrounds rather than pure-white or transparent website sections.
+
+## 13. Domain and Cloudflare
+
+Intended domain structure:
+
+```text
+medorbits.in
+www.medorbits.in
+api.medorbits.in
+```
+
+Additional staging hostnames must remain separate from production.
+
+### Requirements
+
+- Correct DNS records.
+- Verified Render origin.
+- Valid TLS certificate.
+- HTTPS redirection.
+- Correct API routing.
+- CORS validation.
+- Appropriate caching.
+- Secure administrative endpoints.
+
+Never guess DNS targets or origin IP addresses.
+
+Reference:
+
+`../cloudflare/README.md`
+
+## 14. File Storage and Documents
+
+Production documents must be stored using an approved persistent and protected storage solution.
+
+Potential document categories:
+
+- Student applications.
+- Educational certificates.
+- Identity documents.
+- Admission records.
+- Verification documents.
+- Recruitment documents.
+
+### Storage requirements
+
+- Private storage by default.
+- Authorized access only.
+- File type validation.
+- File size limits.
+- Malware scanning where available.
+- Secure download authorization.
+- Access auditing.
+- Retention controls.
+- Backup and recovery.
+
+Do not depend on temporary application filesystem storage for persistent user documents.
+
+## 15. Payment Processing
+
+Live payment processing requires explicit production approval.
+
+### Requirements
+
+- Approved payment provider.
+- Live credentials stored securely.
+- Webhook signature validation.
+- Idempotency controls.
+- Transaction logging.
+- Payment reconciliation.
+- Refund controls.
+- Error monitoring.
+- Restricted finance permissions.
+
+### Payment safety
+
+- Never log complete payment credentials.
+- Never trust browser payment status alone.
+- Verify transactions with the provider.
+- Prevent duplicate payment processing.
+- Reconcile uncertain transactions before retrying.
+- Preserve financial audit records.
+
+Use sandbox credentials in development and staging.
+
+## 16. Background Processing
+
+Production background workers must have controlled resource limits.
+
+Potential workloads:
+
+- Admission processing.
+- Notifications.
+- Document verification.
+- Payment reconciliation.
+- Recruitment workflows.
+- Analytics.
+- External integrations.
+
+### Requirements
+
+- Independent worker configuration.
+- Idempotent operations.
+- Controlled concurrency.
+- Retry limits.
+- Dead-letter handling.
+- Job monitoring.
+- Graceful shutdown.
+- Database connection budgeting.
+
+Do not enable unimplemented workers or assume a queue provider is already configured.
+
+## 17. Health Checks
+
+Recommended endpoints:
+
+```text
+/health
+/health/live
+/health/ready
+/health/dependencies
+```
+
+Configure hosting health checks only for implemented endpoints.
+
+### Production health requirements
+
+- Liveness reports process availability.
+- Readiness reports service readiness.
+- Dependency checks use short timeouts.
+- Sensitive details are not exposed.
+- Temporary downstream failures do not cause restart loops.
+
+Reference:
+
+`../monitoring/health-checks.md`
+
+## 18. Logging and Monitoring
+
+Production monitoring should cover:
+
+| Area | Monitoring |
+|—|—|
+| API | Availability, latency, errors |
+| Database | Connections, query performance |
+| Frontend | Availability and asset failures |
+| Workers | Job failures and queue backlog |
+| Payments | Reconciliation and webhook errors |
+| Security | Authentication and access events |
+| Backups | Freshness and integrity |
+| Hosting | CPU, memory, restarts |
 
 ### Logging requirements
 
-Logs should be useful for diagnosis while minimizing sensitive data.
+- Use structured logs.
+- Include request correlation identifiers where appropriate.
+- Avoid logging secrets.
+- Restrict access to sensitive logs.
+- Define retention periods.
+- Preserve security and financial audit records.
 
-- Record deployment revisions and important lifecycle events.
-- Capture errors with appropriate contextual identifiers.
-- Use request IDs or correlation IDs where available.
-- Restrict log access.
-- Define retention and deletion policies.
-- Redact sensitive values.
-- Avoid logging passwords, tokens, session cookies, full connection strings, and unnecessary personal information.
+References:
 
-### Health checks
+```text
+../monitoring/README.md
+../monitoring/alerting.md
+```
 
-Distinguish between:
+## 19. Backup and Recovery
 
-- **Liveness:** Whether the application process is operating.
-- **Readiness:** Whether the application can safely serve requests.
-- **Dependency health:** Whether critical dependencies are available.
+Production database backups must be protected and independently recoverable.
 
-Use the actual health endpoints exposed by the application. Do not assume that a particular route exists without verifying the implementation.
+### Initial planning targets
 
-—
+| Metric | Proposed target |
+|—|—:|
+| RPO | 24 hours |
+| RTO | 4 hours |
+| Backup frequency | Daily |
+| Local retention | 14 days |
+| Restore drill | Monthly |
 
-## 13. Incident Response
+These are proposed targets, not measured production capabilities or contractual guarantees.
 
-Use a documented incident-response process for service disruptions, security incidents, data corruption, and failed releases.
+### Backup requirements
 
-### Initial response
+- Automated backups.
+- Integrity verification.
+- Protected storage.
+- Restricted access.
+- Recovery documentation.
+- Isolated restore testing.
+- Recovery audit records.
 
-1. Identify the affected service and the approximate start time.
-2. Assess impact on users, data, security, and availability.
-3. Assign an incident owner when appropriate.
-4. Preserve relevant logs and deployment information.
-5. Stop unsafe automated actions if necessary.
-6. Apply a safe mitigation or recovery procedure.
-7. Communicate status through approved channels.
-8. Verify that the service has recovered.
-9. Record the incident timeline and follow-up actions.
+References:
 
-### Security incidents
+```text
+../backup/README.md
+../backup/restore-drill.md
+../deployment/rollback.md
+```
 
-For suspected credential exposure or unauthorized access:
+Do not run an unverified restore against production.
 
-- Revoke or rotate affected credentials.
-- Restrict access where necessary.
-- Preserve relevant evidence.
-- Identify potentially affected systems and data.
-- Follow the organization’s incident-response and notification obligations.
-- Avoid public disclosure of sensitive technical details before an appropriate response.
+## 20. Release Management
 
-### Post-incident review
+Production releases must follow a controlled workflow.
 
-Document:
+```text
+Feature Branch
+      |
+      v
+Pull Request
+      |
+      v
+CI Validation
+      |
+      v
+Code Review
+      |
+      v
+Staging Deployment
+      |
+      v
+Acceptance Testing
+      |
+      v
+Release Approval
+      |
+      v
+Production Deployment
+      |
+      v
+Health Verification
+      |
+      v
+Monitoring
+```
 
-- What happened.
-- The user and system impact.
-- Root cause, where established.
-- Actions taken to recover.
-- Preventive measures.
-- Owners and target dates for corrective actions.
+### Release requirements
 
-Distinguish confirmed findings from hypotheses.
+- Reviewed code.
+- Passing required CI checks.
+- Staging validation.
+- Approved migrations.
+- Verified backup status.
+- Release commit SHA.
+- Deployment record.
+- Rollback plan.
 
-—
+Prefer deploying the same immutable artifact or exact commit that passed staging.
 
-## 14. Production Readiness Checklist
+## 21. Production Deployment Checklist
 
-Complete this checklist before an initial production launch or a significant infrastructure change.
+### Before deployment
 
-### Application and deployment
+- [ ] Release approved.
+- [ ] Git commit SHA verified.
+- [ ] CI checks passed.
+- [ ] Staging tests passed.
+- [ ] Environment variables verified.
+- [ ] Database migration reviewed.
+- [ ] Backup status checked.
+- [ ] Rollback plan prepared.
 
-- [ ] The intended release revision is approved.
-- [ ] Required CI checks have passed.
-- [ ] The production runtime meets project requirements.
-- [ ] Required environment variables are configured.
-- [ ] The application starts successfully.
-- [ ] Critical API and frontend workflows are verified.
-- [ ] Health checks reflect actual application readiness.
-- [ ] Rollback and recovery steps are documented.
+### During deployment
 
-### Database and data
+- [ ] Correct Render service selected.
+- [ ] Deployment logs reviewed.
+- [ ] Application starts.
+- [ ] Database connectivity succeeds.
+- [ ] Health checks pass.
+- [ ] Frontend loads.
+- [ ] Workers operate correctly, if deployed.
 
-- [ ] Production database access is restricted.
-- [ ] Migration procedures are reviewed.
-- [ ] Database backups are configured as required.
-- [ ] Restoration has been tested.
-- [ ] Data retention and deletion procedures are documented.
-- [ ] Sensitive data is not exposed in logs.
+### After deployment
 
-### Security and privacy
+- [ ] Authentication verified.
+- [ ] Critical workflows tested.
+- [ ] Payment integration checked safely.
+- [ ] Document operations verified.
+- [ ] Monitoring reviewed.
+- [ ] No critical errors detected.
+- [ ] Deployment record completed.
 
-- [ ] HTTPS is enabled.
-- [ ] Authentication and authorization are verified.
-- [ ] CORS and security headers are reviewed.
-- [ ] Production secrets are securely stored.
-- [ ] Administrative access is restricted.
-- [ ] File access controls are verified where applicable.
-- [ ] Dependency and supply-chain checks are reviewed.
-- [ ] Privacy and incident-response procedures are documented.
+## 22. Incident Response
+
+When a production incident occurs:
+
+1. Identify the affected service.
+2. Assess business and user impact.
+3. Assign an incident owner.
+4. Preserve logs and evidence.
+5. Contain security or data exposure.
+6. Decide whether rollback is necessary.
+7. Restore service using the approved runbook.
+8. Validate data integrity.
+9. Communicate operational status.
+10. Document root cause and corrective actions.
+
+Do not perform destructive database recovery without authorization.
+
+## 23. Rollback Policy
+
+Rollback must restore a compatible known-good application release.
+
+Requirements:
+
+- Verify previous healthy release.
+- Verify database compatibility.
+- Preserve production data.
+- Check worker behavior.
+- Reconcile payment transactions.
+- Validate application health.
+- Record the rollback.
+
+Application rollback and database recovery are separate procedures.
+
+Reference:
+
+`../deployment/rollback.md`
+
+## 24. Production Performance
+
+Monitor actual workloads before changing service resources.
+
+Measure:
+
+- Request latency.
+- API error rates.
+- CPU usage.
+- Memory usage.
+- Database connection utilization.
+- Slow queries.
+- Queue processing time.
+- Storage usage.
+- External integration latency.
+
+Do not treat example capacity recommendations as guaranteed production limits.
+
+## 25. Production Data Retention
+
+Production data retention must follow the approved organizational and legal retention policies.
+
+Requirements:
+
+- Define retention periods by data category.
+- Restrict access to personal records.
+- Support authorized deletion requests.
+- Preserve legally required records.
+- Maintain deletion audit records.
+- Securely remove expired data.
+- Review backup retention separately.
+
+Do not invent legal retention periods without confirming applicable requirements.
+
+## 26. Production Change Management
+
+All high-impact production changes should be recorded.
+
+Examples:
+
+- Database schema changes.
+- Authentication changes.
+- Payment configuration.
+- Domain and DNS changes.
+- Environment variable changes.
+- Hosting resource changes.
+- Worker concurrency changes.
+- Storage configuration changes.
+
+### Change record
+
+```text
+MEDORBITS GLOBAL
+PRODUCTION CHANGE RECORD
+
+Change ID:
+Environment: production
+
+Description:
+Reason:
+Affected services:
+
+Previous configuration:
+New configuration:
+
+Git commit SHA:
+Deployment identifier:
+
+Risk assessment:
+Approval reference:
+
+Operator:
+Timestamp:
+
+Validation result:
+Rollback plan:
+Outcome:
+```
+
+Never include secrets or personal student data.
+
+## 27. Production Readiness Checklist
+
+### Application
+
+- [ ] Backend deployment verified.
+- [ ] Frontend deployment verified.
+- [ ] Runtime supported.
+- [ ] API routes verified.
+- [ ] Authentication verified.
+- [ ] Authorization verified.
+
+### Database
+
+- [ ] Production MySQL provisioned.
+- [ ] Network access restricted.
+- [ ] Credentials protected.
+- [ ] Migrations validated.
+- [ ] Backups verified.
+- [ ] Restore procedure reviewed.
+
+### Infrastructure
+
+- [ ] Render configuration verified.
+- [ ] Cloudflare DNS verified.
+- [ ] HTTPS verified.
+- [ ] Health checks implemented.
+- [ ] Monitoring configured.
+- [ ] Alerting reviewed.
 
 ### Operations
 
-- [ ] Monitoring and alerts are configured and tested.
-- [ ] Logs are accessible to authorized operators.
-- [ ] Deployment ownership is clear.
-- [ ] Incident contacts and escalation procedures are available.
-- [ ] Capacity and service limits have been reviewed.
-- [ ] External integrations use approved production configuration.
+- [ ] Release approval process defined.
+- [ ] Rollback procedure available.
+- [ ] Incident ownership assigned.
+- [ ] Access permissions reviewed.
+- [ ] Recovery procedures documented.
 
-A checked item should represent verified behavior, not merely a planned configuration.
+## 28. Related Documentation
 
-—
+| Document | Purpose |
+|—|—|
+| `development.md` | Local development environment |
+| `staging.md` | Staging environment |
+| `../deployment/README.md` | Deployment infrastructure |
+| `../deployment/render.md` | Render hosting |
+| `../deployment/production.md` | Production deployment procedure |
+| `../deployment/rollback.md` | Rollback and recovery |
+| `../database/README.md` | Database infrastructure |
+| `../backup/README.md` | Backup and recovery |
+| `../monitoring/README.md` | Monitoring and observability |
+| `../cloudflare/README.md` | Domain and edge configuration |
+| `../queues/README.md` | Background processing |
 
-## 15. Rollback and Release Recovery
+## 29. Implementation Status
 
-When a production release fails:
+This document defines the production environment baseline.
 
-1. Stop further rollout or promotion.
-2. Assess the impact on availability, data integrity, and security.
-3. Identify the deployed revision and the failure point.
-4. Review sanitized application, database, and hosting logs.
-5. Decide whether to roll back, apply a corrective release, or use another approved mitigation.
-6. Evaluate database schema compatibility before reverting application code.
-7. Restore data only through the approved recovery procedure.
-8. Verify health checks and critical workflows.
-9. Confirm that monitoring shows recovery.
-10. Record the decision, outcome, and follow-up actions.
+It does not confirm that:
 
-### Important considerations
+- Production hosting is active.
+- The production database is provisioned.
+- All secrets are configured.
+- Payment processing is live.
+- Document storage is operational.
+- Background workers are deployed.
+- Monitoring integrations are active.
+- Backup restoration has been tested.
+- Production recovery targets have been achieved.
 
-- Rolling back application code does not automatically reverse database changes.
-- Some database migrations are not safely reversible.
-- A rollback may be less safe than a forward fix if the database has already changed.
-- Recovery operations must not overwrite newer valid data without an approved plan.
-- Do not disable security controls merely to make a release appear healthy.
+Update this section only after verifying the actual production infrastructure.
 
-The release owner should choose a recovery path based on verified evidence and the actual deployment architecture.
+## 30. Recommended Implementation Order
 
-—
-
-## 16. Troubleshooting
-
-### Application unavailable
-
-Check:
-
-- Hosting-provider service status.
-- Application process and startup logs.
-- Health-check results.
-- DNS and HTTPS configuration.
-- Recent deployment and configuration changes.
-- Database connectivity.
-- Resource and connection limits.
-
-### Database errors
-
-Check:
-
-- Database availability.
-- Connection configuration without printing secrets.
-- Network rules and SSL requirements.
-- Database permissions.
-- Connection exhaustion.
-- Migration state and schema compatibility.
-
-Avoid running unreviewed destructive queries during an incident.
-
-### Authentication failures
-
-Check:
-
-- Authentication service availability.
-- Session and cookie configuration.
-- Token expiry and validation behavior.
-- Clock synchronization where relevant.
-- Recent secret rotations.
-- Reverse-proxy and HTTPS settings.
-
-Do not expose credentials while diagnosing authentication problems.
-
-### Slow responses
-
-Check:
-
-- Request latency and error rates.
-- Database query performance.
-- Connection-pool utilization.
-- External-service response times.
-- Resource consumption.
-- Recent code or configuration changes.
-
-Apply changes based on measured evidence rather than increasing limits indiscriminately.
-
-### External integration failure
-
-Check:
-
-- Provider status.
-- Credentials and permissions.
-- Rate limits and quotas.
-- Network connectivity and timeouts.
-- Recent configuration changes.
-- Retry behavior and idempotency.
-
-Prevent repeated retries from causing duplicate submissions, notifications, or transactions.
+1. Verify production repository and release branch.
+2. Provision production hosting.
+3. Provision the production MySQL database.
+4. Configure production environment variables.
+5. Configure domain and HTTPS.
+6. Deploy backend and frontend.
+7. Implement and verify health checks.
+8. Configure approved workers and integrations.
+9. Enable monitoring and alerting.
+10. Verify backups and recovery.
+11. Test rollback procedures in staging.
+12. Complete production readiness approval.
 
 —
 
-## 17. Maintenance and Change Management
-
-Production maintenance must be planned according to risk and service impact.
-
-Before a significant change:
-
-1. Define the intended change and expected outcome.
-2. Identify affected services, users, and data.
-3. Review security and privacy implications.
-4. Test the change in staging.
-5. Confirm backup and recovery requirements.
-6. Obtain required approvals.
-7. Schedule maintenance if necessary.
-8. Deploy through the approved workflow.
-9. Verify the outcome.
-10. Record the change and any follow-up actions.
-
-### Periodic review
-
-Review:
-
-- Application and runtime support status.
-- Dependencies and security advisories.
-- Repository and deployment permissions.
-- Secret rotation requirements.
-- Database capacity and performance.
-- Backup integrity and restoration tests.
-- Monitoring thresholds and alert delivery.
-- Data retention and access controls.
-- Incident-response readiness.
-- Recovery objectives and operational documentation.
-
-Keep maintenance schedules appropriate to the system’s risk and operational requirements.
-
-—
-
-## 18. Related Documentation
-
-Review these documents when available.
-
-### Environments
-
-- [Development Environment](development.md)
-- [Staging Environment](staging.md)
-
-### GitHub infrastructure
-
-- [GitHub Infrastructure Index](../github/README.md)
-- [CI Guide](../github/ci.md)
-- [Deployment Guide](../github/deployment.md)
-
-### Application documentation
-
-- `../../docs/ARCHITECTURE.md`
-- `../../docs/INTEGRATION.md`
-- `../../docs/VALIDATION.md`
-- `../../docs/TESTING.md`
-- `../../docs/SECURITY.md`
-- `../../docs/PRIVACY.md`
-- `../../docs/DEPLOYMENT.md`
-
-Verify that these files exist and that their names and paths match the repository. Documentation links do not establish that the referenced procedures or controls are implemented.
-
-—
-
-## 19. Maintenance of This Document
-
-Update this document when:
-
-- The production hosting provider or architecture changes.
-- Runtime, database, or deployment configuration changes.
-- New critical integrations are introduced.
-- Authentication or authorization mechanisms change.
-- Database migration or backup procedures change.
-- Recovery objectives are revised.
-- Monitoring or incident-response processes change.
-- Security requirements or applicable obligations change.
-- An incident reveals a gap in the documented procedure.
-
-Review this document periodically and after significant operational changes.
-
-—
-
-## 20. Final Standard
-
-The MedOrbits production environment must operate with controlled releases, restricted access, protected data, observable service health, and tested recovery procedures.
-
-**Production principle:** Secure configuration, verified releases, data integrity, operational visibility, and recoverable service.
-
-**Document owner:** MedOrbits maintainers  
-**Review cadence:** Periodically and after significant production changes  
-**Implementation status:** Recommended production standards; verify actual controls  
-**Document status:** Production environment operations guide
+**Maintainer:** MedOrbits Global Engineering  
+**Environment:** Production  
+**Runtime:** Node.js >=20  
+**Backend:** Express  
+**Database:** MySQL / InnoDB  
+**Hosting:** Render (documented target; verify actual deployment)  
+**Review Frequency:** Monthly and before major releases

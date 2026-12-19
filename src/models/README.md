@@ -1,4 +1,3 @@
-
 # MedOrbits Database Models
 
 **Directory:** `src/models/`

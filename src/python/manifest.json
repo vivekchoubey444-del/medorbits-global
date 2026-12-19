@@ -1,5 +1,11 @@
 {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "manifestVersion": "1.0.0",
+  "name": "medorbits-src-python",
+  "version": "3.2.2",
+  "private": true,
+  "license": "MIT",
+  "description": "MedOrbits Python utilities, data processing, validation, automation and import services.",
   "package": {
     "name": "medorbits-src-python",
     "version": "3.2.2",
@@ -12,13 +18,104 @@
     "packageManager": "npm",
     "packageManagerVersion": "10.9.0"
   },
-  "name": "medorbits-src-python",
-  "version": "3.2.2",
-  "private": true,
-  "license": "MIT",
   "engines": {
     "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
     "npm": ">=10.9.0"
   },
-  "packageManager": "npm@10.9.0"
+  "packageManager": "npm@10.9.0",
+  "runtime": {
+    "language": "python",
+    "minimumVersion": "3.10",
+    "moduleSystem": "python-packages",
+    "encoding": "UTF-8"
+  },
+  "architecture": {
+    "pattern": "modular",
+    "principles": [
+      "separation-of-concerns",
+      "dependency-injection",
+      "type-hints",
+      "input-validation",
+      "structured-logging",
+      "testability",
+      "secure-file-handling"
+    ]
+  },
+  "directories": {
+    "medorbits": {
+      "purpose": "Core Python application modules."
+    },
+    "scripts": {
+      "purpose": "Standalone maintenance and automation scripts."
+    },
+    "tests": {
+      "purpose": "Unit, integration and regression tests."
+    },
+    "data": {
+      "purpose": "Structured datasets and processing utilities."
+    },
+    "validators": {
+      "purpose": "Reusable data and business-rule validation."
+    },
+    "services": {
+      "purpose": "Application-level Python services."
+    },
+    "repositories": {
+      "purpose": "Database access and persistence adapters."
+    },
+    "integrations": {
+      "purpose": "External API and provider integrations."
+    },
+    "utils": {
+      "purpose": "Reusable Python utility functions."
+    }
+  },
+  "modules": {
+    "cli": {
+      "path": "cli.py",
+      "purpose": "Centralized command-line interface."
+    },
+    "dataImport": {
+      "path": "medorbits/data_import.py",
+      "purpose": "CSV and JSON import, validation and batch processing."
+    }
+  },
+  "tooling": {
+    "testing": "unittest",
+    "linting": "ruff",
+    "formatting": "ruff",
+    "typeChecking": "mypy",
+    "security": "bandit",
+    "dependencyManagement": [
+      "requirements.txt",
+      "pyproject.toml"
+    ]
+  },
+  "quality": {
+    "requireTypeHints": true,
+    "requireDocstrings": true,
+    "requireUnitTests": true,
+    "requireInputValidation": true,
+    "requireStructuredErrors": true,
+    "requireSecureFileHandling": true
+  },
+  "security": {
+    "prohibitHardcodedCredentials": true,
+    "validateExternalInput": true,
+    "restrictFileAccess": true,
+    "avoidSensitiveDataLogging": true,
+    "requireServerSideAuthorization": true
+  },
+  "compatibility": {
+    "python": ">=3.10",
+    "operatingSystems": [
+      "Windows",
+      "Linux",
+      "macOS"
+    ],
+    "dataFormats": [
+      "JSON",
+      "CSV"
+    ]
+  }
 }

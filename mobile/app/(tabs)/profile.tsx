@@ -1,257 +1,540 @@
-import { useRouter } from "expo-router";
+import React, { useEffect, useState } from 'react';
 import {
-  Pressable,
+  ActivityIndicator,
+  Alert,
   ScrollView,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
-} from "react-native";
+} from 'react-native';
+import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 
-type ProfileAction = {
-  id: string;
-  title: string;
-  description: string;
-  icon: string;
-  route?: string;
+const COLORS = {
+  forest: '#162D25',
+  forestLight: '#203B30',
+  gold: '#D6B779',
+  cream: '#F5EBD8',
+  sand: '#E8DDC9',
+  muted: '#857E70',
+  card: '#F9F2E6',
+  sage: '#DDE6D9',
+  peach: '#F0DFCF',
+  lavender: '#E7E0ED',
+  danger: '#A63D40',
+  success: '#397653',
 };
 
-const ACCOUNT_ACTIONS: ProfileAction[] = [
+const API_BASE =
+  process.env.EXPO_PUBLIC_API_BASE_URL ??
+  'https://medorbits.in/api';
+
+type UserProfile = {
+  id: string;
+  fullName: string;
+  email: string;
+  phone?: string;
+  role?: string;
+  avatarInitials: string;
+  membership?: string;
+  joinedAt?: string;
+};
+
+type ProfileStatistics = {
+  applications: number;
+  approved: number;
+  pending: number;
+};
+
+type MenuItem = {
+  id: string;
+  title: string;
+  subtitle: string;
+  icon: string;
+  route: string;
+};
+
+const ACCOUNT_MENU: MenuItem[] = [
   {
-    id: "applications",
-    title: "My Applications",
-    description: "Review your submitted admission applications.",
-    icon: "▤",
+    id: 'personal',
+    title: 'Personal information',
+    subtitle: 'Manage your profile details',
+    icon: '◉',
+    route: '/profile/edit',
   },
   {
-    id: "saved",
-    title: "Saved Colleges",
-    description: "Access your shortlisted institutions.",
-    icon: "♡",
+    id: 'applications',
+    title: 'My applications',
+    subtitle: 'Track admission applications',
+    icon: '▤',
+    route: '/applications',
   },
   {
-    id: "documents",
-    title: "My Documents",
-    description: "Manage documents associated with your account.",
-    icon: "▧",
+    id: 'documents',
+    title: 'My documents',
+    subtitle: 'View your uploaded documents',
+    icon: '▧',
+    route: '/documents',
   },
 ];
 
-const PREFERENCE_ACTIONS: ProfileAction[] = [
+const SERVICE_MENU: MenuItem[] = [
   {
-    id: "settings",
-    title: "App Settings",
-    description: "Manage application preferences.",
-    icon: "⚙",
-    route: "/settings",
+    id: 'courses',
+    title: 'Explore courses',
+    subtitle: 'Discover education programmes',
+    icon: '✦',
+    route: '/courses',
   },
   {
-    id: "notifications",
-    title: "Notifications",
-    description: "Manage admission and account notifications.",
-    icon: "♧",
+    id: 'careers',
+    title: 'Career services',
+    subtitle: 'Jobs, internships and guidance',
+    icon: '◇',
+    route: '/careers',
   },
   {
-    id: "support",
-    title: "Help & Support",
-    description: "Find assistance with MedOrbits services.",
-    icon: "?",
+    id: 'support',
+    title: 'Help and support',
+    subtitle: 'Get assistance from MedOrbits',
+    icon: '?',
+    route: '/support',
   },
 ];
 
-export default function ProfileScreen() {
-  const router = useRouter();
+const SETTINGS_MENU: MenuItem[] = [
+  {
+    id: 'settings',
+    title: 'App settings',
+    subtitle: 'Preferences and notifications',
+    icon: '⚙',
+    route: '/settings',
+  },
+  {
+    id: 'security',
+    title: 'Security',
+    subtitle: 'Password and account protection',
+    icon: '◆',
+    route: '/settings/security',
+  },
+  {
+    id: 'privacy',
+    title: 'Privacy policy',
+    subtitle: 'Understand how your data is handled',
+    icon: '◈',
+    route: '/legal/privacy',
+  },
+];
 
-  const navigateTo = (route: string) => {
-    router.push(route as never);
-  };
+function getInitials(name: string) {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join('');
+}
 
-  const handleUnavailableAction = (title: string) => {
-    // Connect this action to its verified account or support workflow.
-    // Do not show private account information before authentication.
-    void title;
-  };
-
-  const renderAction = (item: ProfileAction) => (
-    <Pressable
-      key={item.id}
+function ProfileMenuItem({
+  item,
+}: {
+  item: MenuItem;
+}) {
+  return (
+    <TouchableOpacity
+      style={styles.menuItem}
+      activeOpacity={0.75}
+      onPress={() => router.push(item.route as never)}
       accessibilityRole="button"
-      onPress={() => {
-        if (item.route) {
-          navigateTo(item.route);
-        } else {
-          handleUnavailableAction(item.title);
-        }
-      }}
-      style={({ pressed }) => [
-        styles.actionCard,
-        pressed && styles.pressed,
+      accessibilityLabel={`${item.title}. ${item.subtitle}`}
+    >
+      <View style={styles.menuIcon}>
+        <Text style={styles.menuIconText}>{item.icon}</Text>
+      </View>
+
+      <View style={styles.menuContent}>
+        <Text style={styles.menuTitle}>{item.title}</Text>
+        <Text style={styles.menuSubtitle}>{item.subtitle}</Text>
+      </View>
+
+      <Text style={styles.menuArrow}>›</Text>
+    </TouchableOpacity>
+  );
+}
+
+function MenuSection({
+  title,
+  items,
+}: {
+  title: string;
+  items: MenuItem[];
+}) {
+  return (
+    <View style={styles.menuSection}>
+      <Text style={styles.sectionHeading}>{title}</Text>
+
+      <View style={styles.menuCard}>
+        {items.map((item, index) => (
+          <View key={item.id}>
+            <ProfileMenuItem item={item} />
+
+            {index !== items.length - 1 ? (
+              <View style={styles.menuDivider} />
+            ) : null}
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function StatCard({
+  value,
+  label,
+  background,
+}: {
+  value: number;
+  label: string;
+  background: string;
+}) {
+  return (
+    <View
+      style={[
+        styles.statCard,
+        { backgroundColor: background },
       ]}
     >
-      <View style={styles.actionIcon}>
-        <Text style={styles.actionIconText}>{item.icon}</Text>
-      </View>
-
-      <View style={styles.actionContent}>
-        <Text style={styles.actionTitle}>{item.title}</Text>
-        <Text style={styles.actionDescription}>{item.description}</Text>
-      </View>
-
-      <Text style={styles.actionArrow}>›</Text>
-    </Pressable>
+      <Text style={styles.statValue}>{value}</Text>
+      <Text style={styles.statLabel}>{label}</Text>
+    </View>
   );
+}
+
+export default function ProfileScreen() {
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+
+  const [statistics, setStatistics] = useState<ProfileStatistics>({
+    applications: 0,
+    approved: 0,
+    pending: 0,
+  });
+
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadProfile() {
+      try {
+        /*
+         * Connect your centralized authenticated API client here.
+         * These endpoints are proposed and must match your backend.
+         */
+
+        const [profileResponse, statsResponse] = await Promise.all([
+          fetch(`${API_BASE}/users/me`, {
+            headers: { Accept: 'application/json' },
+          }),
+          fetch(`${API_BASE}/applications/summary`, {
+            headers: { Accept: 'application/json' },
+          }),
+        ]);
+
+        if (!profileResponse.ok) {
+          throw new Error('Unable to load your profile.');
+        }
+
+        const profileResult = await profileResponse.json();
+        const statsResult = statsResponse.ok
+          ? await statsResponse.json()
+          : null;
+
+        if (!active) return;
+
+        const user =
+          profileResult?.data?.user ??
+          profileResult?.data ??
+          profileResult?.user ??
+          profileResult;
+
+        const fullName = String(
+          user?.fullName ?? user?.name ?? 'MedOrbits Member'
+        );
+
+        setProfile({
+          id: String(user?.id ?? ''),
+          fullName,
+          email: String(user?.email ?? ''),
+          phone: user?.phone ? String(user.phone) : undefined,
+          role: user?.role ? String(user.role) : 'Student',
+          avatarInitials: getInitials(fullName) || 'M',
+          membership: user?.membership
+            ? String(user.membership)
+            : 'Member',
+          joinedAt: user?.createdAt
+            ? String(user.createdAt)
+            : undefined,
+        });
+
+        const summary =
+          statsResult?.data ?? statsResult?.summary ?? statsResult;
+
+        if (summary && typeof summary === 'object') {
+          setStatistics({
+            applications: Number(summary.total ?? summary.applications ?? 0),
+            approved: Number(summary.approved ?? 0),
+            pending: Number(summary.pending ?? 0),
+          });
+        }
+      } catch (error) {
+        if (active) {
+          Alert.alert(
+            'Profile unavailable',
+            error instanceof Error
+              ? error.message
+              : 'Unable to load profile information.'
+          );
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    void loadProfile();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const confirmLogout = () => {
+    Alert.alert(
+      'Sign out',
+      'Are you sure you want to sign out of MedOrbits Global?',
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Sign out',
+          style: 'destructive',
+          onPress: async () => {
+            /*
+             * Before production:
+             * - Call the backend logout endpoint.
+             * - Revoke the refresh token.
+             * - Delete tokens from native secure storage.
+             * - Clear user-specific state and cached data.
+             *
+             * Do not treat navigation as session invalidation.
+             */
+            router.replace('/(auth)/login');
+          },
+        },
+      ]
+    );
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.loadingContainer}>
+        <StatusBar style="light" />
+        <ActivityIndicator size="large" color={COLORS.gold} />
+        <Text style={styles.loadingText}>
+          Loading your profile...
+        </Text>
+      </View>
+    );
+  }
+
+  const displayName = profile?.fullName ?? 'MedOrbits Member';
 
   return (
-    <View style={styles.screen}>
+    <View style={styles.container}>
+      <StatusBar style="light" />
+
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
       >
         {/* Header */}
+
         <View style={styles.header}>
-          <View>
-            <Text style={styles.eyebrow}>YOUR MEDORBITS ACCOUNT</Text>
-            <Text accessibilityRole="header" style={styles.title}>
-              My Profile
-            </Text>
-            <Text style={styles.subtitle}>
-              Manage your account and preferences.
-            </Text>
+          <View style={styles.headerTop}>
+            <View>
+              <Text style={styles.headerEyebrow}>
+                MEDORBITS GLOBAL
+              </Text>
+
+              <Text style={styles.headerTitle}>
+                My Profile
+              </Text>
+            </View>
+
+            <TouchableOpacity
+              style={styles.settingsButton}
+              onPress={() => router.push('/settings' as never)}
+              accessibilityRole="button"
+              accessibilityLabel="Open settings"
+            >
+              <Text style={styles.settingsIcon}>⚙</Text>
+            </TouchableOpacity>
           </View>
 
-          <View style={styles.headerIcon}>
-            <Text style={styles.headerIconText}>◉</Text>
+          {/* Profile card */}
+
+          <View style={styles.profileCard}>
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>
+                {profile?.avatarInitials ?? 'M'}
+              </Text>
+            </View>
+
+            <View style={styles.profileInfo}>
+              <Text style={styles.profileName}>
+                {displayName}
+              </Text>
+
+              <Text style={styles.profileRole}>
+                {profile?.role ?? 'Student'}
+              </Text>
+
+              <Text style={styles.profileEmail}>
+                {profile?.email ?? 'Email not available'}
+              </Text>
+
+              {profile?.phone ? (
+                <Text style={styles.profilePhone}>
+                  {profile.phone}
+                </Text>
+              ) : null}
+            </View>
+
+            <TouchableOpacity
+              style={styles.editButton}
+              onPress={() => router.push('/profile/edit' as never)}
+              accessibilityRole="button"
+              accessibilityLabel="Edit profile"
+            >
+              <Text style={styles.editButtonText}>Edit</Text>
+            </TouchableOpacity>
           </View>
         </View>
 
-        {/* Guest profile */}
-        <View style={styles.profileCard}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>M</Text>
-          </View>
+        {/* Statistics */}
 
-          <View style={styles.guestBadge}>
-            <View style={styles.guestDot} />
-            <Text style={styles.guestBadgeText}>GUEST ACCESS</Text>
-          </View>
-
-          <Text style={styles.profileTitle}>Welcome to MedOrbits</Text>
-
-          <Text style={styles.profileDescription}>
-            Sign in or create an account to access personalised services,
-            manage applications, and save your preferred colleges.
+        <View style={styles.statisticsSection}>
+          <Text style={styles.sectionHeading}>
+            APPLICATION OVERVIEW
           </Text>
 
-          <View style={styles.authButtons}>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push("/(auth)/login")}
-              style={({ pressed }) => [
-                styles.signInButton,
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text style={styles.signInButtonText}>Sign in</Text>
-            </Pressable>
+          <View style={styles.statisticsRow}>
+            <StatCard
+              value={statistics.applications}
+              label="Total"
+              background={COLORS.sage}
+            />
 
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push("/(auth)/register")}
-              style={({ pressed }) => [
-                styles.registerButton,
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text style={styles.registerButtonText}>Create account</Text>
-            </Pressable>
+            <StatCard
+              value={statistics.approved}
+              label="Approved"
+              background={COLORS.peach}
+            />
+
+            <StatCard
+              value={statistics.pending}
+              label="Pending"
+              background={COLORS.lavender}
+            />
           </View>
+
+          <TouchableOpacity
+            style={styles.viewApplicationsButton}
+            onPress={() => router.push('/applications' as never)}
+          >
+            <Text style={styles.viewApplicationsText}>
+              View all applications →
+            </Text>
+          </TouchableOpacity>
         </View>
 
         {/* Account */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <View>
-              <Text style={styles.sectionTitle}>Account services</Text>
-              <Text style={styles.sectionSubtitle}>
-                Personal account features.
-              </Text>
-            </View>
 
-            <View style={styles.lockBadge}>
-              <Text style={styles.lockBadgeText}>SIGN IN REQUIRED</Text>
-            </View>
+        <MenuSection
+          title="MY ACCOUNT"
+          items={ACCOUNT_MENU}
+        />
+
+        {/* Services */}
+
+        <MenuSection
+          title="STUDENT SERVICES"
+          items={SERVICE_MENU}
+        />
+
+        {/* Settings */}
+
+        <MenuSection
+          title="PREFERENCES & SECURITY"
+          items={SETTINGS_MENU}
+        />
+
+        {/* Help card */}
+
+        <View style={styles.helpCard}>
+          <View style={styles.helpIcon}>
+            <Text style={styles.helpIconText}>?</Text>
           </View>
 
-          <View style={styles.actionList}>
-            {ACCOUNT_ACTIONS.map(renderAction)}
-          </View>
-        </View>
-
-        {/* Preferences */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <View>
-              <Text style={styles.sectionTitle}>Preferences & support</Text>
-              <Text style={styles.sectionSubtitle}>
-                Application settings and assistance.
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.actionList}>
-            {PREFERENCE_ACTIONS.map(renderAction)}
-          </View>
-        </View>
-
-        {/* Public information */}
-        <View style={styles.publicCard}>
-          <View style={styles.publicIcon}>
-            <Text style={styles.publicIconText}>✦</Text>
-          </View>
-
-          <View style={styles.publicContent}>
-            <Text style={styles.publicTitle}>Explore without signing in</Text>
-            <Text style={styles.publicDescription}>
-              Browse available public information about admissions, colleges,
-              and career pathways.
+          <View style={styles.helpContent}>
+            <Text style={styles.helpTitle}>
+              Need assistance?
             </Text>
+
+            <Text style={styles.helpDescription}>
+              Our support team is here to help you.
+            </Text>
+
+            <TouchableOpacity
+              onPress={() => router.push('/support' as never)}
+            >
+              <Text style={styles.helpLink}>
+                Contact MedOrbits →
+              </Text>
+            </TouchableOpacity>
           </View>
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.replace("/(tabs)")}
-            style={styles.publicButton}
-          >
-            <Text style={styles.publicButtonText}>Explore MedOrbits →</Text>
-          </Pressable>
         </View>
 
-        {/* Security */}
-        <View style={styles.securityCard}>
-          <Text style={styles.securityTitle}>Account security</Text>
-          <Text style={styles.securityDescription}>
-            Keep your login credentials and verification codes private.
-            MedOrbits account features should only be accessed through
-            authenticated and secure sessions.
-          </Text>
-        </View>
+        {/* Sign out */}
+
+        <TouchableOpacity
+          style={styles.logoutButton}
+          onPress={confirmLogout}
+          activeOpacity={0.8}
+        >
+          <Text style={styles.logoutIcon}>↪</Text>
+          <Text style={styles.logoutText}>Sign out</Text>
+        </TouchableOpacity>
 
         {/* Footer */}
-        <View style={styles.footer}>
-          <View style={styles.footerBrand}>
-            <View style={styles.footerMark}>
-              <Text style={styles.footerMarkText}>M</Text>
-            </View>
-            <Text style={styles.footerBrandName}>MedOrbits</Text>
-          </View>
 
-          <Text style={styles.footerCaption}>
+        <View style={styles.footer}>
+          <Text style={styles.footerBrand}>
+            MedOrbits Global
+          </Text>
+
+          <Text style={styles.footerVersion}>
+            Version 3.2.2
+          </Text>
+
+          <Text style={styles.footerDescription}>
             Education · Admissions · Careers
           </Text>
 
-          <Text style={styles.versionText}>Mobile Application · Version 1.0.0</Text>
-
-          <Text style={styles.copyright}>
-            © {new Date().getFullYear()} MedOrbits. All rights reserved.
+          <Text style={styles.footerCopyright}>
+            © {new Date().getFullYear()} MedOrbits Global
           </Text>
         </View>
       </ScrollView>
@@ -260,335 +543,358 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: {
+  container: {
     flex: 1,
-    backgroundColor: "#F7F1EF",
+    backgroundColor: COLORS.cream,
   },
+
+  loadingContainer: {
+    flex: 1,
+    backgroundColor: COLORS.forest,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  loadingText: {
+    color: COLORS.cream,
+    fontSize: 12,
+    marginTop: 13,
+  },
+
   scrollContent: {
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 116,
+    paddingBottom: 30,
   },
 
-  // Header
   header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 24,
+    backgroundColor: COLORS.forest,
+    paddingTop: 24,
+    paddingHorizontal: 19,
+    paddingBottom: 26,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
   },
-  eyebrow: {
-    color: "#956E77",
+
+  headerTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+
+  headerEyebrow: {
+    color: COLORS.gold,
     fontSize: 9,
-    fontWeight: "800",
-    letterSpacing: 1.4,
-    marginBottom: 8,
-  },
-  title: {
-    color: "#35252A",
-    fontSize: 29,
-    fontWeight: "900",
-  },
-  subtitle: {
-    color: "#807174",
-    fontSize: 12,
-    marginTop: 6,
-  },
-  headerIcon: {
-    width: 47,
-    height: 47,
-    borderRadius: 15,
-    backgroundColor: "#EFE1E2",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  headerIconText: {
-    color: "#762E42",
-    fontSize: 24,
+    fontWeight: '900',
+    letterSpacing: 1.5,
   },
 
-  // Profile
-  profileCard: {
-    alignItems: "center",
-    backgroundColor: "#FFF9F6",
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: "#EADBD9",
-    padding: 21,
-    marginBottom: 28,
-  },
-  avatar: {
-    width: 76,
-    height: 76,
-    borderRadius: 25,
-    backgroundColor: "#762E42",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 13,
-  },
-  avatarText: {
-    color: "#FFFFFF",
-    fontSize: 36,
-    fontWeight: "900",
-  },
-  guestBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: "#F3E9E5",
-    borderRadius: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    marginBottom: 12,
-  },
-  guestDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: "#A77B54",
-  },
-  guestBadgeText: {
-    color: "#886C5B",
-    fontSize: 8,
-    fontWeight: "800",
-    letterSpacing: 1,
-  },
-  profileTitle: {
-    color: "#35252A",
-    fontSize: 19,
-    fontWeight: "900",
-    textAlign: "center",
-  },
-  profileDescription: {
-    color: "#88797C",
-    fontSize: 11,
-    lineHeight: 18,
-    textAlign: "center",
-    marginTop: 8,
-    maxWidth: 300,
-  },
-  authButtons: {
-    flexDirection: "row",
-    width: "100%",
-    gap: 10,
-    marginTop: 19,
-  },
-  signInButton: {
-    flex: 1,
-    minHeight: 47,
-    borderRadius: 12,
-    backgroundColor: "#762E42",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  signInButtonText: {
-    color: "#FFFFFF",
-    fontSize: 12,
-    fontWeight: "800",
-  },
-  registerButton: {
-    flex: 1,
-    minHeight: 47,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#762E42",
-    backgroundColor: "#FFF9F6",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  registerButtonText: {
-    color: "#762E42",
-    fontSize: 12,
-    fontWeight: "800",
+  headerTitle: {
+    color: COLORS.cream,
+    fontSize: 25,
+    fontWeight: '900',
+    marginTop: 7,
   },
 
-  // Sections
-  section: {
-    marginBottom: 27,
-  },
-  sectionHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 13,
-  },
-  sectionTitle: {
-    color: "#35252A",
-    fontSize: 16,
-    fontWeight: "900",
-  },
-  sectionSubtitle: {
-    color: "#8A7A7D",
-    fontSize: 10,
-    marginTop: 5,
-  },
-  lockBadge: {
-    backgroundColor: "#EFE5E2",
-    borderRadius: 8,
-    paddingHorizontal: 7,
-    paddingVertical: 5,
-  },
-  lockBadgeText: {
-    color: "#88636D",
-    fontSize: 7,
-    fontWeight: "800",
-    letterSpacing: 0.4,
-  },
-  actionList: {
-    gap: 9,
-  },
-  actionCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    backgroundColor: "#FFF9F6",
-    borderRadius: 15,
-    borderWidth: 1,
-    borderColor: "#EADBD9",
-    padding: 13,
-  },
-  actionIcon: {
+  settingsButton: {
     width: 41,
     height: 41,
     borderRadius: 13,
-    backgroundColor: "#F1E5E4",
-    alignItems: "center",
-    justifyContent: "center",
+    backgroundColor: COLORS.forestLight,
+    borderWidth: 1,
+    borderColor: `${COLORS.gold}55`,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  actionIconText: {
-    color: "#762E42",
+
+  settingsIcon: {
+    color: COLORS.gold,
     fontSize: 20,
-    fontWeight: "700",
   },
-  actionContent: {
+
+  profileCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.forestLight,
+    borderRadius: 17,
+    borderWidth: 1,
+    borderColor: `${COLORS.gold}65`,
+    padding: 15,
+    marginTop: 22,
+  },
+
+  avatar: {
+    width: 55,
+    height: 55,
+    borderRadius: 18,
+    backgroundColor: COLORS.gold,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+
+  avatarText: {
+    color: COLORS.forest,
+    fontSize: 21,
+    fontWeight: '900',
+  },
+
+  profileInfo: {
     flex: 1,
+    minWidth: 0,
   },
-  actionTitle: {
-    color: "#49363B",
-    fontSize: 12,
-    fontWeight: "800",
+
+  profileName: {
+    color: COLORS.cream,
+    fontSize: 14,
+    fontWeight: '900',
   },
-  actionDescription: {
-    color: "#88797C",
-    fontSize: 9,
-    lineHeight: 14,
+
+  profileRole: {
+    color: COLORS.gold,
+    fontSize: 10,
+    fontWeight: '800',
     marginTop: 4,
   },
-  actionArrow: {
-    color: "#946D76",
-    fontSize: 23,
-    paddingHorizontal: 3,
-  },
-  pressed: {
-    opacity: 0.82,
-  },
 
-  // Public access
-  publicCard: {
-    backgroundColor: "#F0E5E1",
-    borderRadius: 18,
-    padding: 16,
-    marginBottom: 16,
-  },
-  publicIcon: {
-    width: 37,
-    height: 37,
-    borderRadius: 12,
-    backgroundColor: "#E5D3D2",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 11,
-  },
-  publicIconText: {
-    color: "#762E42",
-    fontSize: 21,
-  },
-  publicContent: {
-    marginBottom: 12,
-  },
-  publicTitle: {
-    color: "#49363B",
-    fontSize: 14,
-    fontWeight: "900",
-  },
-  publicDescription: {
-    color: "#806E72",
-    fontSize: 10,
-    lineHeight: 16,
+  profileEmail: {
+    color: COLORS.sand,
+    fontSize: 9,
     marginTop: 5,
   },
-  publicButton: {
-    alignSelf: "flex-start",
-    paddingVertical: 5,
-  },
-  publicButtonText: {
-    color: "#762E42",
-    fontSize: 11,
-    fontWeight: "800",
+
+  profilePhone: {
+    color: COLORS.sand,
+    fontSize: 9,
+    marginTop: 4,
   },
 
-  // Security
-  securityCard: {
-    backgroundColor: "#F8EEDC",
-    borderRadius: 15,
+  editButton: {
     borderWidth: 1,
-    borderColor: "#EDE0C8",
-    padding: 15,
-  },
-  securityTitle: {
-    color: "#705A36",
-    fontSize: 12,
-    fontWeight: "900",
-    marginBottom: 6,
-  },
-  securityDescription: {
-    color: "#806F56",
-    fontSize: 10,
-    lineHeight: 16,
+    borderColor: COLORS.gold,
+    borderRadius: 9,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    marginLeft: 6,
   },
 
-  // Footer
-  footer: {
-    alignItems: "center",
-    marginTop: 27,
+  editButtonText: {
+    color: COLORS.gold,
+    fontSize: 10,
+    fontWeight: '900',
   },
-  footerBrand: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
+
+  statisticsSection: {
+    paddingHorizontal: 18,
+    marginTop: 24,
   },
-  footerMark: {
-    width: 25,
-    height: 25,
-    borderRadius: 8,
-    backgroundColor: "#762E42",
-    alignItems: "center",
-    justifyContent: "center",
+
+  sectionHeading: {
+    color: COLORS.forestLight,
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 1.3,
+    marginBottom: 11,
   },
-  footerMarkText: {
-    color: "#FFFFFF",
-    fontSize: 14,
-    fontWeight: "900",
+
+  statisticsRow: {
+    flexDirection: 'row',
+    gap: 10,
   },
-  footerBrandName: {
-    color: "#49363B",
+
+  statCard: {
+    flex: 1,
+    minHeight: 83,
+    borderRadius: 14,
+    padding: 12,
+    justifyContent: 'center',
+  },
+
+  statValue: {
+    color: COLORS.forest,
+    fontSize: 23,
+    fontWeight: '900',
+  },
+
+  statLabel: {
+    color: COLORS.forestLight,
+    fontSize: 9,
+    fontWeight: '700',
+    marginTop: 5,
+  },
+
+  viewApplicationsButton: {
+    alignItems: 'flex-end',
+    paddingTop: 12,
+    paddingBottom: 3,
+  },
+
+  viewApplicationsText: {
+    color: COLORS.success,
+    fontSize: 10,
+    fontWeight: '900',
+  },
+
+  menuSection: {
+    paddingHorizontal: 18,
+    marginTop: 24,
+  },
+
+  menuCard: {
+    backgroundColor: COLORS.card,
+    borderWidth: 1,
+    borderColor: COLORS.sand,
+    borderRadius: 15,
+    paddingHorizontal: 13,
+  },
+
+  menuItem: {
+    minHeight: 69,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 9,
+  },
+
+  menuIcon: {
+    width: 37,
+    height: 37,
+    borderRadius: 11,
+    backgroundColor: COLORS.sand,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 11,
+  },
+
+  menuIconText: {
+    color: COLORS.forest,
+    fontSize: 17,
+    fontWeight: '900',
+  },
+
+  menuContent: {
+    flex: 1,
+  },
+
+  menuTitle: {
+    color: COLORS.forest,
+    fontSize: 11,
+    fontWeight: '900',
+  },
+
+  menuSubtitle: {
+    color: COLORS.muted,
+    fontSize: 9,
+    marginTop: 5,
+  },
+
+  menuArrow: {
+    color: COLORS.forest,
+    fontSize: 23,
+    paddingLeft: 9,
+  },
+
+  menuDivider: {
+    height: 1,
+    backgroundColor: COLORS.sand,
+  },
+
+  helpCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.peach,
+    borderRadius: 15,
+    marginHorizontal: 18,
+    marginTop: 25,
+    padding: 16,
+  },
+
+  helpIcon: {
+    width: 41,
+    height: 41,
+    borderRadius: 13,
+    backgroundColor: COLORS.forest,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 13,
+  },
+
+  helpIconText: {
+    color: COLORS.gold,
+    fontSize: 19,
+    fontWeight: '900',
+  },
+
+  helpContent: {
+    flex: 1,
+  },
+
+  helpTitle: {
+    color: COLORS.forest,
     fontSize: 13,
-    fontWeight: "900",
+    fontWeight: '900',
   },
-  footerCaption: {
-    color: "#8D7B7F",
+
+  helpDescription: {
+    color: COLORS.forestLight,
+    fontSize: 10,
+    marginTop: 5,
+  },
+
+  helpLink: {
+    color: COLORS.forest,
+    fontSize: 10,
+    fontWeight: '900',
+    marginTop: 9,
+  },
+
+  logoutButton: {
+    minHeight: 49,
+    borderWidth: 1,
+    borderColor: COLORS.danger,
+    borderRadius: 12,
+    marginHorizontal: 18,
+    marginTop: 23,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 9,
+  },
+
+  logoutIcon: {
+    color: COLORS.danger,
+    fontSize: 18,
+  },
+
+  logoutText: {
+    color: COLORS.danger,
+    fontSize: 12,
+    fontWeight: '900',
+  },
+
+  footer: {
+    alignItems: 'center',
+    marginTop: 26,
+  },
+
+  footerBrand: {
+    color: COLORS.forest,
+    fontSize: 13,
+    fontWeight: '900',
+  },
+
+  footerVersion: {
+    color: COLORS.muted,
     fontSize: 9,
-    marginTop: 7,
+    marginTop: 5,
   },
-  versionText: {
-    color: "#A18F93",
-    fontSize: 9,
-    marginTop: 10,
-  },
-  copyright: {
-    color: "#A18F93",
+
+  footerDescription: {
+    color: COLORS.muted,
     fontSize: 9,
     marginTop: 6,
-    textAlign: "center",
+  },
+
+  footerCopyright: {
+    color: COLORS.muted,
+    fontSize: 9,
+    marginTop: 8,
   },
 });

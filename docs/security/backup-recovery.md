@@ -1,416 +1,619 @@
+# MedOrbits Global — Backup and Recovery Policy
 
-# Backup and Recovery
+**Document:** `docs/security/backup-recovery.md`  
+**Project:** MedOrbits Global  
+**Version:** 1.0.0  
+**Status:** Proposed operational policy  
+**Classification:** Internal technical documentation  
+**Owner:** Platform / Infrastructure Team
 
-**Project:** MedOrbits  
-**Purpose:** Define backup, retention, restoration, disaster recovery, and recovery-validation requirements for production systems.
+—
 
-## 1. Overview
+## 1. Purpose
 
-MedOrbits must maintain a documented and testable recovery process for critical application data and supporting infrastructure.
+This document defines the backup, restoration, and disaster-recovery requirements for MedOrbits Global.
 
-Backup procedures must protect data integrity, confidentiality, and availability. Recovery procedures must be tested before they are relied upon during a production incident.
+Its objectives are to:
 
-The actual database engine and configuration, hosting-platform capabilities, persistent-storage configuration, and deployed backup tooling determine which procedures are available.
+- Protect application data against accidental deletion and corruption.
+- Maintain recoverable copies of critical business records.
+- Reduce service downtime after infrastructure failures.
+- Protect uploaded documents and private user information.
+- Establish controlled restoration procedures.
+- Verify backup integrity and recovery readiness.
+- Define responsibilities during a disaster-recovery event.
 
-This document defines the required operational process. It does not establish that automated backups, point-in-time recovery, cross-region replication, or a particular recovery tool is already configured.
+This policy applies to production and other environments containing important business or operational data.
 
-## 2. Recovery Objectives
+**Implementation status:** The requirements in this document are proposed controls. Actual backup schedules, retention periods, storage providers, and recovery capabilities must be verified against deployed infrastructure.
 
-Define, approve, and periodically review recovery objectives for each critical system and data store.
+## 2. Scope
 
-| Objective | Definition |
+The backup and recovery policy covers:
+
+| Component | Backup requirement |
 |—|—|
-| Recovery Point Objective (RPO) | Maximum acceptable data loss, measured as the time between the recovery point and the incident. |
-| Recovery Time Objective (RTO) | Target maximum time to restore the required service to an acceptable operational state. |
+| Database | Critical application and business records |
+| Uploaded documents | User-submitted files and supporting documents |
+| Application configuration | Non-secret configuration and deployment settings |
+| Environment configuration | Securely managed recovery of required environment variables |
+| Source code | Version-controlled repository |
+| Static assets | Important application-managed assets |
+| Operational records | Audit logs and relevant recovery records |
+| Infrastructure configuration | Reproducible deployment and infrastructure definitions |
 
-Document approved objectives for the database, uploaded documents, application services, and other critical resources where applicable.
+Temporary caches, rebuildable dependencies, and disposable runtime files should generally not be included in routine backups unless a documented recovery requirement exists.
 
-Consider the consequences of losing:
+## 3. Data Classification and Priority
 
-- User accounts and authorization records.
-- Education and admissions data.
-- Applications and application-status changes.
-- Private documents and uploaded files.
-- Payment references and subscription records.
-- Audit records and security-relevant events.
-- Configuration and metadata required to restore the application.
+Backup priority must be determined by data criticality.
 
-Do not publish numerical RPO or RTO commitments until they have been approved and the required recovery capabilities have been verified.
+| Priority | Data category | Recovery priority |
+|—|—|—|
+| Critical | Database records, application transactions, admission applications | Highest |
+| Critical | Private applicant and student documents | Highest |
+| High | User accounts, access permissions, subscriptions | High |
+| High | Payment and financial reconciliation records | High |
+| Medium | Configuration and application-managed content | Medium |
+| Medium | Audit and operational logs | Medium |
+| Low | Rebuildable caches and temporary files | Low |
 
-A recovery objective is a target, not evidence that the current infrastructure can meet it. Record actual recovery-drill results and any gaps.
+Sensitive personal information must receive encryption and access controls throughout the backup lifecycle.
 
-## 3. Backup Requirements
+## 4. Recovery Objectives
 
-### 3.1 Automation and Monitoring
+The following are proposed initial service objectives. They must be approved against actual business requirements and infrastructure capability.
 
-- Automate backups using an approved database or hosting-platform mechanism.
-- Define backup frequency according to the approved RPO.
-- Monitor backup completion, failure, duration, and freshness.
-- Alert the responsible team when a backup fails or becomes overdue.
-- Retain sufficient execution history to investigate backup failures.
-- Periodically test restoration rather than relying solely on successful backup-job status.
-- Verify that the backup process covers all required resources.
-- Document how backups are accessed when the primary application or hosting environment is unavailable.
+### 4.1 Recovery Point Objective (RPO)
 
-A successful backup command does not, by itself, prove that the resulting backup can be restored.
+RPO defines the maximum acceptable amount of data loss measured in time.
 
-### 3.2 Backup Contents and Dependencies
+| Data category | Proposed RPO |
+|—|—:|
+| Critical database records | 15 minutes |
+| Application documents | 1 hour |
+| Account and subscription records | 15 minutes |
+| Configuration and infrastructure definitions | 24 hours |
+| Operational logs | 24 hours |
 
-Identify all resources required to restore the application to a consistent state.
+A 15-minute RPO requires an appropriate continuous or frequent backup mechanism. A daily database dump alone cannot meet this objective.
 
-Depending on the actual database and application architecture, this may include:
+### 4.2 Recovery Time Objective (RTO)
 
-- Database schema and table data.
-- Indexes, constraints, and foreign-key relationships.
-- Stored procedures and functions, if used.
-- Database events and triggers, if used.
-- Required database-level configuration and permissions.
-- Migration history and relevant version information.
-- Uploaded documents and other persistent application-managed files.
-- Persistent queue or job state, if required for recovery.
-- Configuration references needed to reconnect the restored application to its dependencies.
-- Relevant audit and reconciliation records.
+RTO defines the target time to restore a service after an interruption.
 
-Identify resources managed separately by the hosting platform or other services.
+| Service | Proposed RTO |
+|—|—:|
+| Core API and application | 4 hours |
+| Database service | 4 hours |
+| Document access | 8 hours |
+| Administrative services | 8 hours |
+| Reporting and analytics | 24 hours |
 
-Do not assume a database backup includes application files, external-service records, deployment configuration, secrets, or third-party transaction histories.
+These targets are planning objectives, not verified recovery guarantees.
 
-Maintain an inventory that identifies each critical resource, its backup method, owner, retention policy, and recovery procedure.
+## 5. Backup Strategy
 
-### 3.3 Consistency Across Data Stores
+### 5.1 Database Backups
 
-When the application stores related information in multiple systems, recovery must account for consistency between those systems.
+Database backups must protect:
 
-For example, an application record may reference an uploaded document stored separately from the database. Restoring only one resource may leave missing files or orphaned records.
+- User accounts.
+- Applicant profiles.
+- Admission applications.
+- Course and institution records.
+- Enquiries and leads.
+- Payment references and reconciliation records.
+- Subscription records.
+- Administrative and audit records.
+- Relevant configuration stored in the database.
 
-Document how to:
+Required controls:
 
-- Identify related backup timestamps or recovery points.
-- Restore database and file-storage resources in a compatible state.
-- Detect missing files and orphaned database references.
-- Reconcile external transactions and callbacks.
-- Handle queue messages and scheduled jobs after recovery.
+1. Use database-native backup mechanisms.
+2. Encrypt backups before external storage.
+3. Maintain restricted backup credentials.
+4. Store backup copies separately from the primary database.
+5. Record backup completion and failure status.
+6. Monitor backup age and storage capacity.
+7. Verify backup integrity.
+8. Test restoration in an isolated environment.
 
-Where the backup mechanisms cannot produce a coordinated recovery point, document the limitations and required reconciliation steps.
+The exact backup commands, transaction-log configuration, and consistency requirements depend on the database engine and hosting provider.
 
-### 3.4 Storage and Access Controls
+### 5.2 File and Document Backups
 
-- Store backups separately from the primary database or failure domain.
-- Use storage with appropriate durability and access controls.
-- Encrypt backups in transit and at rest using approved mechanisms.
-- Restrict backup access to authorized personnel and recovery processes.
-- Protect encryption keys and backup credentials separately from backup data.
-- Avoid exposing backup files through public web directories.
-- Record access to sensitive backup resources where supported.
-- Verify that authorized recovery personnel can access required backups during an incident.
-- Protect backups from unauthorized modification and deletion where supported.
-- Ensure backup retention is not dependent solely on the availability of the primary application.
+Protect application-managed files such as:
 
-A backup stored only alongside the primary system may be lost in the same incident.
+- Identity documents.
+- Academic certificates.
+- Admission documents.
+- Application attachments.
+- Verification documents.
+- Generated reports.
+- Other authorized user uploads.
 
-### 3.5 Retention and Deletion
+Required controls:
 
-Define retention periods according to operational requirements, applicable legal obligations, contractual requirements, and data-protection policies.
+- Encrypt private files at rest.
+- Use secure transfer protocols.
+- Preserve file identifiers and ownership relationships.
+- Maintain metadata needed to associate files with database records.
+- Restrict access to backup storage.
+- Verify file integrity using checksums where practical.
+- Test restoration of both files and their corresponding metadata.
 
-The retention policy must specify:
+A database backup without its associated document storage backup may be insufficient to restore an application workflow.
 
-- Backup frequency and retention duration.
-- Handling of daily, weekly, monthly, or other backup generations, where applicable.
-- Deletion of expired backup copies.
-- Treatment of backups subject to legal holds or approved exceptions.
-- Secure disposal of expired backup data and associated credentials.
-- How deletion obligations are handled when personal data remains in retained backups.
-- Procedures for preventing expired backups from being used for routine restoration.
+### 5.3 Source Code and Application Assets
 
-Document the limitations of deleting an individual record from an immutable or full-database backup.
+Source code must be maintained in version control.
 
-Where restoring an older backup may reintroduce previously deleted or corrected records, use the approved reconciliation and deletion procedures before returning the system to normal operation.
+Recovery should include:
 
-## 4. Pre-Recovery Assessment
+- Repository history.
+- Required branches and release tags.
+- Build and deployment configuration.
+- Dependency lockfiles.
+- Static assets that are not reproducible.
+- Database migration scripts.
+- Infrastructure definitions.
 
-Before restoring a production system:
+Do not treat source code version control as a substitute for database or document backups.
 
-1. Declare the recovery event and identify the incident owner.
-2. Determine the scope and severity of the failure.
-3. Identify the affected database, files, services, and application versions.
-4. Establish the latest known-good recovery point.
-5. Confirm backup integrity and availability.
-6. Review the approved RPO, RTO, and recovery plan.
-7. Identify the required database version, configuration, permissions, and dependencies.
-8. Determine whether the primary system must be isolated to prevent further corruption or conflicting writes.
-9. Confirm who is authorized to approve restoration and traffic switching.
-10. Assess the potential loss of writes and external operations after the selected recovery point.
-11. Record the recovery decision and intended approach.
+### 5.4 Configuration and Secrets
 
-Preserve relevant logs and diagnostic evidence where required. Avoid overwriting a potentially recoverable system before its state has been assessed.
+Configuration recovery must distinguish between ordinary settings and secrets.
 
-If a security incident may have compromised the original system, verify that the selected backup and recovery environment are not affected by the same compromise.
+Ordinary configuration may include:
 
-## 5. Recovery Procedure
+- Application environment names.
+- Feature flags.
+- Non-sensitive service configuration.
+- Deployment definitions.
 
-### Step 1 — Declare and Coordinate
+Secrets may include:
 
-Declare the recovery event using the applicable incident-management process.
+- Database credentials.
+- Session secrets.
+- API keys.
+- Payment provider credentials.
+- Storage access credentials.
+- Signing and encryption keys.
 
-Assign a recovery owner, communicate the expected impact, and establish the approval path for restoration and traffic switching.
+Secrets must be stored in an approved secrets-management system or secure offline recovery mechanism.
 
-Record the incident identifier, initial assessment, affected resources, and recovery objectives.
+Never commit real secrets to Git or place them in ordinary backup archives.
 
-### Step 2 — Select and Verify the Backup
+A recovery procedure must account for key availability. Encrypted backups may be permanently inaccessible if their decryption keys are lost.
 
-Identify a known-good backup suitable for the incident.
+## 6. Backup Schedule
 
-Verify:
+The following is a proposed baseline schedule.
 
-- Backup timestamp and recovery point.
-- Backup completion status.
-- File integrity using the available checksum or verification mechanism.
-- Decryption and access requirements.
-- Compatibility with the intended database environment.
-- Availability of required schema objects and supporting files.
-- Whether the backup may contain corrupted, compromised, or otherwise unsuitable data.
+| Backup type | Proposed frequency |
+|—|—|
+| Critical database recovery mechanism | Continuous or every 15 minutes |
+| Database full backup | Daily |
+| Database recovery-log backup | According to the selected database engine |
+| Private document storage | Hourly incremental or equivalent |
+| Configuration backup | After approved changes |
+| Source code | On every repository push |
+| Infrastructure definitions | On every approved change |
+| Recovery verification | Monthly |
+| Disaster-recovery exercise | Quarterly |
 
-A checksum confirms integrity relative to the recorded checksum; it does not independently prove that a database can be restored successfully.
+Actual frequency must be adjusted to the selected infrastructure, storage cost, data-change rate, and approved RPO.
 
-### Step 3 — Provision the Recovery Environment
+## 7. Backup Retention
 
-Provision an isolated or otherwise approved recovery environment.
+Proposed retention schedule:
 
-Confirm:
+| Backup category | Retention |
+|—|—|
+| Frequent database recovery points | 7 days |
+| Daily database backups | 30 days |
+| Weekly backups | 12 weeks |
+| Monthly backups | 12 months |
+| Critical recovery archives | As required by approved policy and law |
+| Temporary test backups | Until verification is complete, then securely delete |
 
-- Compatible database version and relevant configuration.
-- Required storage capacity and permissions.
+Retention must account for:
+
+- Applicable legal requirements.
+- Data-protection obligations.
+- Business record requirements.
+- Storage costs.
+- User deletion requests.
+- Litigation or regulatory preservation requirements.
+
+Backup retention must not be used to bypass an applicable data-erasure obligation. Deletion and expiry procedures must define how backup copies age out and how restored data is prevented from reintroducing records that should remain deleted.
+
+## 8. Backup Security
+
+### 8.1 Encryption
+
+Backups containing confidential or personal information must be encrypted.
+
+Minimum requirements:
+
+- Encryption during transfer.
+- Encryption at rest.
+- Restricted access to encryption keys.
+- Separate management of backup and decryption credentials.
+- Documented key rotation and recovery procedures.
+- Secure disposal of expired encryption material.
+
+Use established encryption mechanisms supported by the selected infrastructure provider.
+
+### 8.2 Access Control
+
+Backup access must follow least privilege.
+
+| Role | Access |
+|—|—|
+| System administrator | Authorized backup administration |
+| Database administrator | Approved database backup and restoration |
+| Security administrator | Backup security review and audit |
+| Application developer | No default production backup access |
+| General staff | No direct backup access |
+
+All privileged backup operations should be logged.
+
+### 8.3 Storage Isolation
+
+Backup copies should be separated from the primary production environment.
+
+Recommended controls:
+
+- Separate backup storage accounts or projects.
 - Restricted network access.
-- Availability of migration history and recovery tooling.
-- Separation from production traffic and external side effects.
-- Access to the required secrets through the approved recovery process.
-- Sufficient capacity for restoration, validation, and expected application workload.
+- Immutable or write-protected backup copies where supported.
+- Multi-factor authentication for privileged access.
+- Separate credentials from application runtime credentials.
+- Monitoring for unauthorized deletion or modification.
 
-Do not restore a backup into the live production database until the recovery plan explicitly authorizes that operation.
+## 9. Backup Verification
 
-### Step 4 — Restore the Database
+A successful upload or backup job does not prove that the backup is recoverable.
 
-Use the documented database recovery script or another approved restoration process.
+Verification must include:
 
-Follow the procedure for the selected backup format and database version.
+1. Confirm that the backup job completed.
+2. Check the expected backup size.
+3. Verify file or archive integrity.
+4. Check backup timestamps.
+5. Confirm encryption and access restrictions.
+6. Validate database consistency where supported.
+7. Perform controlled restoration tests.
+8. Record test results and unresolved failures.
 
-The procedure must specify how to handle schema objects, database users and privileges, stored routines, triggers, events, and other required resources.
+### 9.1 Verification Record
 
-Do not invent or substitute a recovery command without verifying the actual backup format, script, and target environment.
+Maintain a backup verification record containing:
 
-If point-in-time recovery or transaction-log replay is configured, follow the approved procedure and confirm the target recovery timestamp before execution.
-
-### Step 5 — Restore Supporting Resources
-
-Restore the required files and other persistent resources using their documented procedures.
-
-Verify that:
-
-- Required files are present and readable.
-- File permissions and ownership are appropriate.
-- Private files remain protected.
-- Database references to stored files are valid.
-- Required configuration and metadata are available.
-- Queue or scheduled-job state is handled safely.
-- No test or recovery configuration can accidentally trigger production side effects.
-
-If a resource cannot be restored, document the gap and assess its impact before proceeding.
-
-### Step 6 — Validate Restored Data
-
-Before allowing normal application traffic, validate:
-
-- Schema and expected database objects.
-- Table and record counts against appropriate reference points.
-- Primary-key and foreign-key relationships.
-- Unique constraints and other integrity rules.
-- Critical records and representative queries.
-- Migration history and schema compatibility.
-- Consistency across related tables.
-- Availability of required uploaded documents and persistent resources.
-- Application-specific invariants and business rules.
-
-Record discrepancies and determine whether they are expected consequences of the recovery point or signs of an incomplete restoration.
-
-Do not rely exclusively on row counts. Data-integrity checks must also evaluate the relationships and business rules relevant to the recovered application.
-
-### Step 7 — Validate Application Workflows
-
-Deploy or configure a compatible application version in the recovery environment.
-
-Run controlled checks for critical workflows relevant to the incident, including:
-
-- Application startup and database connectivity.
-- Authentication and authorization.
-- Education and admissions data retrieval.
-- Application creation and status retrieval, where appropriate.
-- Authorized document access.
-- Payment and subscription status verification, where enabled.
-- Administrative access and essential reporting.
-- Relevant search and API operations.
-
-Avoid sending live emails, triggering real payments, or performing irreversible third-party operations during validation unless specifically authorized.
-
-### Step 8 — Reconcile Post-Backup Changes
-
-Identify data created or modified after the selected recovery point.
-
-Where possible, reconcile missing records using approved transaction logs, application records, provider records, or other authoritative sources.
-
-Pay particular attention to:
-
-- Application submissions and status changes.
-- Document uploads and metadata.
-- Payment references and subscription changes.
-- Webhook events and external callbacks.
-- Notifications and scheduled operations.
-- Audit and security-relevant events.
-
-Do not blindly replay transactions or callbacks. Use appropriate reconciliation and idempotency controls to prevent duplicate processing.
-
-Record unrecoverable data loss, unresolved discrepancies, and any impact on users.
-
-### Step 9 — Approve Traffic Switching
-
-Switch production traffic only after the authorized decision-maker confirms that the recovery environment is sufficiently validated.
-
-Before switching:
-
-- Confirm the intended application and database endpoints.
-- Verify permissions and secrets.
-- Check required integrations and storage access.
-- Confirm monitoring and alerting.
-- Establish how to stop or reverse the cutover if validation fails.
-- Confirm that only the intended environment can process production writes.
-- Communicate the decision and expected service impact.
-
-Avoid allowing the original and restored environments to accept conflicting production writes simultaneously unless the architecture explicitly supports this mode.
-
-### Step 10 — Monitor and Close the Recovery
-
-After traffic switching, monitor application errors, latency, database health, critical workflows, and relevant external integrations.
-
-Confirm that the restored system remains consistent under normal operation.
-
-Document:
-
-- The final recovery point.
-- Restoration start and completion times.
-- Actual recovery duration.
-- Estimated data loss.
-- Data discrepancies and reconciliation actions.
-- User and service impact.
-- Outstanding corrective actions.
-
-Close the recovery event only after required validation and approval are complete.
-
-## 6. Recovery and Deployment Compatibility
-
-Database recovery must be coordinated with application deployment.
-
-- Confirm that the application version is compatible with the restored schema.
-- Review migrations applied after the selected backup.
-- Determine whether application rollback is safe against the restored schema.
-- Assess whether external transactions or notifications require reconciliation.
-- Avoid automatically rerunning migrations without checking migration history and the actual schema.
-- Use a forward fix or controlled data-repair procedure when reversal could cause additional data loss.
-- Confirm that the recovered application uses the intended production configuration before traffic switching.
-
-Application rollback, database restoration, and external-system reconciliation are separate operations.
-
-Restoring a database backup may discard legitimate changes made after that backup. A successful application rollback does not establish that database or external-system state is correct.
-
-## 7. Recovery Drills
-
-Run periodic restoration drills in a non-production environment.
-
-Each drill should verify that:
-
-1. A backup can be located and accessed by authorized personnel.
-2. Required decryption keys and recovery credentials are available.
-3. The documented restoration procedure can be completed.
-4. Schema and data-integrity checks pass.
-5. Required supporting resources can be restored.
-6. Critical application workflows function after restoration.
-7. The observed recovery time is recorded against the approved RTO.
-8. The potential amount of data loss is assessed against the approved RPO.
-9. Recovery access controls and monitoring work as expected.
-10. Missing resources, access problems, and procedural gaps are documented.
-
-Never conduct a destructive recovery drill against production.
-
-Record the drill date, backup selected, database version, observed duration, validation results, failures, and corrective actions.
-
-Where a full recovery drill is not feasible, document the limited scope of the exercise and do not treat it as equivalent to a complete restoration test.
-
-A backup is not considered reliable merely because it exists; its restoration must be tested.
-
-## 8. Incident and Recovery Records
-
-For each production recovery, record the following information.
-
-| Field | Required information |
+| Field | Description |
 |—|—|
-| Incident identifier | Incident or recovery reference |
-| Recovery owner | Responsible person or team |
-| Incident declaration | Timestamp and timezone |
-| Affected resources | Database, files, services, or other affected systems |
-| Selected recovery point | Backup identifier and timestamp |
-| Restoration start and end | Observed timestamps |
-| Recovery outcome | Successful, partial, or unsuccessful |
-| Data validation | Checks completed and discrepancies |
-| RPO assessment | Estimated data loss relative to the approved objective |
-| RTO assessment | Actual recovery time relative to the approved objective |
-| Traffic-switch approval | Authorized decision and timestamp |
-| User impact | Known service interruption or data impact |
-| Follow-up actions | Corrective actions, owners, and deadlines |
+| Backup ID | Unique backup identifier |
+| Backup type | Database, documents, configuration, or other |
+| Source | Originating service or storage |
+| Created at | Backup creation timestamp |
+| Completed at | Completion timestamp |
+| Size | Backup size |
+| Checksum | Integrity verification value |
+| Encryption | Encryption status |
+| Verification status | Passed, failed, or pending |
+| Verified by | Authorized reviewer |
+| Recovery test | Reference to restoration test |
 
-Do not include passwords, secret values, encryption keys, or unnecessary personal information in incident records.
+Do not include credentials, private document contents, or unnecessary personal data in verification records.
 
-Store records in the approved location with access controls appropriate to their sensitivity.
+## 10. Disaster Recovery Scenarios
 
-## 9. Responsibilities
+The recovery plan must address the following situations.
 
-Assign clear ownership for:
+### 10.1 Database Failure
 
-- Backup scheduling and monitoring.
-- Backup storage and access controls.
-- Encryption-key and credential management.
-- Recovery approval and execution.
-- Database and application validation.
-- External-system reconciliation.
-- Incident communication.
-- Recovery-drill scheduling and remediation.
-- Retention-policy review and enforcement.
+Examples:
 
-Use the actual MedOrbits team structure and hosting capabilities when assigning responsibilities. Where a responsibility is shared with the hosting provider, document the division of duties and escalation path.
+- Database service unavailable.
+- Database corruption.
+- Accidental table deletion.
+- Failed migration.
+- Storage failure.
 
-## 10. Related Documentation
+Recovery approach:
 
-Verify all paths against the current repository.
+1. Declare and classify the incident.
+2. Stop unsafe write operations where necessary.
+3. Preserve relevant logs and diagnostic evidence.
+4. Identify the latest valid recovery point.
+5. Confirm the target database environment.
+6. Restore using the approved database recovery procedure.
+7. Apply recovery logs when supported and required.
+8. Validate schema and critical records.
+9. Reconcile transactions and related documents.
+10. Restore application connectivity.
+11. Monitor service health.
+12. Document data loss, if any.
 
-- `docs/database/README.md` — Database documentation.
-- `docs/database/schema.md` — Database schema overview.
-- `docs/database/migrations.md` — Migration procedures and safeguards.
-- `docs/deployment/production.md` — Production deployment, if present.
-- `docs/deployment/staging.md` — Staging validation, if present.
-- `docs/architecture/system-architecture.md` — System architecture, if present.
-- `docs/architecture/application-data-flow.md` — Data-processing flows, if present.
-- Hosting-platform backup and recovery documentation.
-- Incident-response and security procedures.
+### 10.2 Document Storage Failure
 
-## 11. Definition of Done
+Recovery approach:
 
-A production recovery is complete when:
+1. Restrict affected upload and download operations.
+2. Identify the affected storage location.
+3. Select the latest verified document backup.
+4. Restore files and metadata.
+5. Verify file checksums where available.
+6. Confirm ownership and access permissions.
+7. Test representative document downloads.
+8. Re-enable affected services after validation.
 
-- [ ] The restored environment has passed required integrity checks.
-- [ ] Critical application workflows have been verified.
-- [ ] Required supporting resources have been restored or their loss documented.
-- [ ] Data discrepancies have been reconciled or explicitly documented.
-- [ ] Traffic switching has been authorized.
-- [ ] Monitoring confirms acceptable operation.
-- [ ] RPO and RTO outcomes have been assessed against approved objectives.
-- [ ] User impact and unresolved risks have been documented.
-- [ ] The recovery record and follow-up actions have been completed.
+### 10.3 Application Deployment Failure
 
-**Accuracy rule:** Document only backup schedules, recovery scripts, retention policies, and hosting-platform capabilities that have been verified. This procedure defines the required recovery process; it does not establish that automated backups, point-in-time recovery, replication, or tested restoration tooling already exist.
+Recovery approach:
+
+1. Identify the failed deployment.
+2. Stop further deployments.
+3. Review application and infrastructure logs.
+4. Roll back to the last known-good release.
+5. Verify environment configuration.
+6. Confirm database compatibility.
+7. Run health and smoke tests.
+8. Restore normal traffic after approval.
+
+Application rollback must not automatically reverse database changes unless a safe, tested migration rollback exists.
+
+### 10.4 Credential or Encryption-Key Compromise
+
+Recovery approach:
+
+1. Activate the security incident process.
+2. Revoke or disable compromised credentials.
+3. Rotate affected credentials and keys.
+4. Review backup access logs.
+5. Identify possible unauthorized access or modification.
+6. Verify backup integrity.
+7. Preserve incident evidence.
+8. Re-establish secure backup access.
+9. Document the incident and corrective actions.
+
+### 10.5 Ransomware or Malicious Deletion
+
+Recovery approach:
+
+1. Isolate affected systems.
+2. Disable compromised accounts and credentials.
+3. Preserve forensic evidence.
+4. Identify clean recovery points.
+5. Validate backups in an isolated environment.
+6. Rebuild affected infrastructure from trusted sources.
+7. Restore verified data.
+8. Rotate compromised credentials.
+9. Validate security controls before reconnecting production services.
+
+Never restore an unverified backup directly into production following a suspected compromise.
+
+## 11. Restoration Procedure
+
+All restoration operations must be authorized and documented.
+
+### 11.1 Pre-Restoration Checklist
+
+- [ ] Incident or change record created.
+- [ ] Restoration scope approved.
+- [ ] Recovery point identified.
+- [ ] Backup integrity checked.
+- [ ] Encryption keys available.
+- [ ] Target environment prepared.
+- [ ] Access permissions reviewed.
+- [ ] Existing data protected from unintended overwrite.
+- [ ] Relevant stakeholders informed.
+
+### 11.2 Restoration Steps
+
+1. Select the verified recovery point.
+2. Prepare an isolated recovery environment.
+3. Confirm required infrastructure and software versions.
+4. Restore the database.
+5. Restore document storage.
+6. Restore required application configuration.
+7. Reconcile database references and stored files.
+8. Validate account and permission relationships.
+9. Execute application smoke tests.
+10. Review logs for errors.
+11. Obtain operational approval.
+12. Resume production service in a controlled manner.
+
+### 11.3 Post-Restoration Validation
+
+- [ ] Application starts successfully.
+- [ ] Health endpoints respond correctly.
+- [ ] Database connectivity works.
+- [ ] Critical records are available.
+- [ ] Document access works.
+- [ ] Authentication works.
+- [ ] Authorization rules remain enforced.
+- [ ] Payment and subscription records are consistent.
+- [ ] No unintended public document access exists.
+- [ ] Monitoring and backups are operational.
+- [ ] Stakeholders are informed.
+
+## 12. Disaster Recovery Testing
+
+Recovery capability must be tested regularly.
+
+### Monthly
+
+- Review backup job results.
+- Check backup retention.
+- Inspect failed jobs.
+- Verify storage availability.
+- Review backup access logs.
+- Perform a sample integrity check.
+
+### Quarterly
+
+- Restore a database backup in an isolated environment.
+- Restore a representative set of documents.
+- Test application startup against restored data.
+- Validate access permissions.
+- Measure actual recovery time.
+- Record any difference between actual recovery and RTO/RPO objectives.
+
+### Annually
+
+- Review the disaster-recovery plan.
+- Review retention and legal requirements.
+- Review backup provider and storage arrangements.
+- Test key recovery procedures.
+- Review administrator access.
+- Update emergency contacts and responsibilities.
+
+## 13. Roles and Responsibilities
+
+| Role | Responsibility |
+|—|—|
+| Platform administrator | Backup infrastructure and recovery coordination |
+| Database administrator | Database backup and restoration |
+| Security administrator | Access control, encryption, and incident review |
+| Application team | Application validation and release recovery |
+| Operations team | Monitoring and service restoration |
+| Management | Business-impact decisions and recovery approval |
+
+Roles may be assigned to the same individual in a small team, but sensitive operations should have appropriate independent review wherever practical.
+
+## 14. Monitoring and Alerting
+
+Monitor the following:
+
+- Backup job failures.
+- Missed backup schedules.
+- Backup age exceeding RPO.
+- Storage capacity thresholds.
+- Unexpected backup deletion.
+- Unauthorized access attempts.
+- Encryption failures.
+- Restoration test failures.
+- Retention-policy violations.
+- Recovery key availability.
+
+Alerts should be delivered through approved operational notification channels.
+
+Backup monitoring must not expose private records or secret values.
+
+## 15. Audit and Compliance
+
+Maintain records of:
+
+- Backup creation and completion.
+- Backup verification.
+- Restoration requests.
+- Restoration approvals.
+- Backup access.
+- Key-management events.
+- Retention and deletion activities.
+- Disaster-recovery exercises.
+- Corrective actions.
+
+Audit records should be protected against unauthorized modification and retained according to approved organizational policy.
+
+Legal and regulatory retention requirements must be reviewed for the specific categories of data handled by MedOrbits.
+
+## 16. Environment-Specific Implementation
+
+The following infrastructure details must be confirmed before operationalizing this policy.
+
+| Area | Required decision |
+|—|—|
+| Database engine | Confirm actual production database |
+| Database hosting | Confirm provider and backup capabilities |
+| Document storage | Confirm local, object, or managed storage |
+| Backup destination | Select isolated backup storage |
+| Encryption | Define encryption and key-management mechanism |
+| Scheduling | Configure backup automation |
+| Monitoring | Configure failure and freshness alerts |
+| Recovery environment | Define isolated restoration environment |
+| Retention | Approve business and legal retention periods |
+| Ownership | Assign named operational roles |
+
+Do not assume that a GitHub repository, application hosting provider, or database provider automatically provides a complete and independently recoverable backup.
+
+## 17. Implementation Checklist
+
+### Infrastructure
+
+- [ ] Production database identified.
+- [ ] Document storage identified.
+- [ ] Backup destination configured.
+- [ ] Backup credentials isolated.
+- [ ] Encryption enabled.
+- [ ] Recovery keys securely stored.
+- [ ] Backup network access restricted.
+
+### Automation
+
+- [ ] Database backup schedule configured.
+- [ ] Document backup schedule configured.
+- [ ] Configuration recovery process documented.
+- [ ] Retention automation configured.
+- [ ] Backup failure alerts configured.
+- [ ] Backup integrity checks automated.
+
+### Recovery
+
+- [ ] Database restoration tested.
+- [ ] Document restoration tested.
+- [ ] Application recovery tested.
+- [ ] Recovery objectives approved.
+- [ ] Disaster-recovery contacts assigned.
+- [ ] Recovery procedures reviewed.
+- [ ] Test results documented.
+
+## 18. Related Documentation
+
+| Document | Purpose |
+|—|—|
+| `docs/architecture/README.md` | Architecture documentation index |
+| `docs/architecture/overview.md` | System architecture |
+| `docs/architecture/folder-structure.md` | Repository organization |
+| `docs/architecture/data-flow.md` | Application data flows |
+| `docs/api/README.md` | API documentation standards |
+| `docs/api/openapi.yaml` | API contract reference |
+
+## 19. Change Management
+
+Changes to this policy must be reviewed when:
+
+- Database infrastructure changes.
+- Document storage changes.
+- Hosting or deployment architecture changes.
+- Backup providers change.
+- Encryption mechanisms change.
+- Retention requirements change.
+- Recovery objectives change.
+- Security incidents reveal weaknesses.
+
+All changes should be version-controlled and reviewed by the responsible technical owner.
+
+## 20. Definition of Done
+
+This policy is operational only when:
+
+1. Production data sources are identified.
+2. Backup destinations are configured.
+3. Backup encryption is enabled.
+4. Backup access is restricted.
+5. Backup schedules are running.
+6. Retention rules are implemented.
+7. Backup verification is recorded.
+8. Database restoration has been tested.
+9. Document restoration has been tested.
+10. Recovery objectives have been approved.
+11. Responsible personnel are assigned.
+12. Disaster-recovery tests are scheduled.
+
+—
+
+**Policy statement:** MedOrbits Global must maintain secure, independently recoverable backups of critical application data and periodically demonstrate that its restoration procedures work. A backup that has not been verified through integrity checks and recovery testing must not be treated as a proven recovery mechanism.

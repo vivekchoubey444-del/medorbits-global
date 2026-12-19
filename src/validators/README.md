@@ -1,4 +1,3 @@
-
 # MedOrbits — Validators
 
 **Directory:** `src/validators/`

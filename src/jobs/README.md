@@ -1,331 +1,263 @@
+# MedOrbits Background Jobs
 
-# MedOrbits — Scheduled Jobs
+**Module:** `src/jobs`  
+**Purpose:** Scheduled background processing, maintenance, notifications, reminders, and financial reconciliation.
 
-**Directory:** `src/jobs/`  
-**Runtime:** Node.js >= 20
+## 1. Overview
 
-## 1. Purpose
+The jobs module contains independent background workers responsible for recurring and asynchronous operations across the MedOrbits platform.
 
-The `src/jobs/` directory contains producer modules that discover eligible work, construct bounded execution payloads, and enqueue tasks for processing by corresponding workers.
-
-MedOrbits follows a producer–consumer architecture:
-
-- **Jobs** discover eligible work, apply scheduling criteria, build payloads, and enqueue tasks.
-- **Workers** consume queued tasks, validate payloads, execute domain operations, and report outcomes.
-- **Domain services and repositories** own business rules, eligibility criteria, persistence, and state transitions.
-- **Queue adapters** provide durable enqueueing and queue-specific delivery semantics.
-- **Schedulers** invoke jobs at configured intervals or times.
-- **Observability components** provide structured logs, metrics, alerts, and operational diagnostics.
-
-Jobs must not execute merely because their modules are imported. Scheduling and invocation belong in application bootstrap or scheduler configuration.
+Jobs must remain separate from HTTP request handlers and business controllers.
 
 ## 2. Directory Structure
 
 ```text
 src/jobs/
 ├── README.md
+├── application-reminders.job.js
+├── cleanup-expired-sessions.job.js
+├── cleanup.job.js
+├── expire-subscriptions.job.js
 ├── notifications.job.js
-├── reminders.job.js
-└── cleanup.job.js
+├── payment-reconciliation.job.js
+├── process-email-queue.job.js
+├── process-notifications.job.js
+└── reminders.job.js
 ```
 
-| File | Responsibility |
+## 3. Job Responsibilities
+
+| Job | Responsibility |
 |—|—|
-| `notifications.job.js` | Discovers eligible notifications and enqueues notification work. |
-| `reminders.job.js` | Discovers eligible reminders and enqueues reminder work. |
-| `cleanup.job.js` | Builds cleanup plans and enqueues cleanup execution work. |
+| `application-reminders.job.js` | Application deadline reminders |
+| `cleanup-expired-sessions.job.js` | Remove expired sessions |
+| `cleanup.job.js` | Coordinate general cleanup tasks |
+| `expire-subscriptions.job.js` | Expire subscriptions past their validity |
+| `notifications.job.js` | Process notification delivery |
+| `payment-reconciliation.job.js` | Reconcile gateway and database payments |
+| `process-email-queue.job.js` | Process queued email messages |
+| `process-notifications.job.js` | Process pending notifications |
+| `reminders.job.js` | Process scheduled reminders |
 
-Corresponding worker implementations belong in `src/workers/`.
+## 4. Job Design Standards
 
-## 3. Standard Job Contract
+Every job should:
 
-Each job exports a named function following this pattern:
+1. Export a standalone execution function.
+2. Export a scheduler/start function where recurring execution is required.
+3. Validate dependencies and configuration.
+4. Prevent overlapping executions within its process.
+5. Support graceful shutdown.
+6. Log execution results and failures.
+7. Use bounded batch processing.
+8. Implement retry policies where appropriate.
+9. Avoid exposing sensitive information in logs.
+10. Remain independent of HTTP request and response objects.
 
-```javascript
-async function runExampleJob(
-  dependencies = {},
-  options = {},
-) {
-  // Validate dependencies and options.
-  // Discover eligible work through domain services.
-  // Build bounded, serializable payloads.
-  // Enqueue work using the injected queue adapter.
-}
+## 5. Dependency Injection
+
+Jobs should receive repositories, services, and loggers through dependency injection.
+
+Example:
+
+```js
+import {
+  startRemindersJob,
+} from ‘./reminders.job.js’;
+
+const reminderJob = startRemindersJob({
+  reminderRepository,
+  notificationService,
+  logger,
+});
+
+export default reminderJob;
 ```
 
-Each module must export its job function. It must not start timers, register schedulers, connect to queues, or execute work at import time.
+Do not instantiate database connections, email providers, or payment gateways independently inside job modules.
 
-### Required queue adapter
+## 6. Configuration
 
-```javascript
-await dependencies.queue.add(
-  queueName,
-  payload,
-  options,
-);
+Recommended configuration:
+
+| Setting | Default | Purpose |
+|—|—:|—|
+| `enabled` | `true` | Enable or disable a job |
+| `intervalMs` | Job-specific | Execution interval |
+| `batchSize` | Job-specific | Maximum records per batch |
+| `retryAttempts` | `3` | Maximum operation attempts |
+| `retryDelayMs` | Job-specific | Delay between attempts |
+
+Production configuration should be managed through validated environment settings or centralized application configuration.
+
+## 7. Scheduling Strategy
+
+Use a centralized job bootstrap to start and stop background jobs.
+
+Recommended structure:
+
+```text
+src/
+├── jobs/
+│   ├── README.md
+│   └── *.job.js
+├── workers/
+│   ├── job-runner.js
+│   └── worker-bootstrap.js
+└── config/
+    └── jobs.config.js
 ```
 
-The injected queue adapter must support the interface expected by the job. Its implementation is responsible for the durability, uniqueness, and delivery guarantees provided by the selected queue backend.
-
-### Dependencies
-
-Depending on the job, inject the relevant:
-
-- Domain services or repositories.
-- Cleanup-plan builder.
-- Notification or reminder eligibility service.
-- Structured logger.
-- Clock or date source where deterministic testing is useful.
-
-Avoid importing global database connections or creating queue clients inside individual job modules.
-
-## 4. Notifications Job
-
-**Module:** `src/jobs/notifications.job.js`
-
 Responsibilities:
 
-1. Query notifications eligible for dispatch.
-2. Apply eligibility rules and bounded batch limits.
-3. Exclude records already processed or scheduled for processing where supported by the data model.
-4. Generate stable identifiers for logical work items.
-5. Enqueue notification payloads.
-6. Record scheduling outcomes through structured logs.
+- `job-runner.js`: Job registration and execution coordination.
+- `worker-bootstrap.js`: Worker startup and shutdown.
+- `jobs.config.js`: Centralized scheduling configuration.
+- Individual job files: Business-specific processing.
 
-The notification worker is responsible for delivery, final state updates, and handling provider failures.
+Do not start recurring jobs automatically when importing their modules.
 
-Enqueueing a notification does not mean it has been delivered. The delivery state must be tracked independently.
+## 8. Reliability and Concurrency
 
-## 5. Reminders Job
+In-process execution locks prevent overlapping runs only within one Node.js process.
 
-**Module:** `src/jobs/reminders.job.js`
+For multiple application instances, implement:
 
-Responsibilities:
+- Distributed job locks.
+- Atomic database record claiming.
+- Processing leases with expiry.
+- Idempotency keys.
+- Retry limits and exponential backoff.
+- Dead-letter handling.
+- Transactional outbox patterns where required.
 
-1. Find reminders due for processing.
-2. Evaluate reminder eligibility using authoritative domain data.
-3. Apply bounded batch limits.
-4. Enqueue reminder work with stable identifiers.
-5. Avoid repeatedly scheduling the same logical reminder.
-6. Log enqueueing outcomes and recoverable failures.
+Use a durable queue for critical workflows rather than relying exclusively on `setTimeout` or `EventEmitter`.
 
-Calculate reminder eligibility using UTC timestamps and a documented policy for due times, expiry, and recurrence.
+## 9. Payment Reconciliation
 
-The worker must revalidate eligibility where necessary because the underlying record may change between discovery and execution.
+Payment reconciliation requires additional controls:
 
-## 6. Cleanup Job
+- Verify gateway responses and webhook signatures.
+- Match transaction references, amounts, and currencies.
+- Prevent duplicate reconciliation.
+- Never initiate refunds or captures as a side effect of reconciliation.
+- Route discrepancies to manual review.
+- Maintain an auditable reconciliation history.
 
-**Module:** `src/jobs/cleanup.job.js`
+## 10. Notification and Email Processing
 
-Responsibilities:
+Notification workers should:
 
-1. Request a cleanup plan from the cleanup service.
-2. Apply retention and batch limits.
-3. Default to dry-run behavior.
-4. Require explicit authorization for destructive execution.
-5. Enqueue the plan or a durable reference to it.
-6. Log the job ID and execution mode.
+- Claim pending records atomically.
+- Respect recipient preferences and consent.
+- Validate delivery channels.
+- Use provider-level idempotency where supported.
+- Record delivery status.
+- Retry transient failures only.
+- Avoid logging message bodies and confidential recipient information.
 
-Cleanup execution must respect approved retention policies, record ownership, legal holds, and applicable audit requirements.
+## 11. Session and Subscription Maintenance
 
-A job-level destructive-operation flag is not sufficient authorization by itself. The worker must independently validate the payload and enforce the execution policy.
+Session cleanup must remove only expired or invalidated sessions.
 
-The cleanup service must define which records qualify for removal and ensure that the resulting plan is bounded and safe to execute.
+Subscription expiration must:
 
-## 7. UTC and Scheduling Policy
+- Use authoritative subscription expiry dates.
+- Perform atomic status transitions.
+- Preserve billing and audit history.
+- Avoid changing subscriptions with unresolved payment states.
+- Trigger related notifications only after successful state changes.
 
-Use UTC for persisted timestamps, schedule comparisons, job identifiers, and operational logs unless a business rule explicitly requires a named local timezone.
+## 12. Error Handling and Observability
 
-Recommended conventions:
+Each job should expose useful execution metrics:
 
-- Persist timestamps in a consistent UTC representation.
-- Define whether each schedule uses a fixed UTC time or a timezone-aware local time.
-- Use an injected clock for deterministic tests where appropriate.
-- Define daylight-saving behavior for local-time schedules.
-- Make recurrence and expiration rules explicit.
-- Avoid relying on the server’s local timezone.
+- Execution count.
+- Successful executions.
+- Failed executions.
+- Processing duration.
+- Records processed.
+- Records skipped.
+- Retry count.
+- Last successful execution.
+- Last execution error.
 
-These job modules do not select or initialize a scheduler. Configure the scheduler separately.
+Logs should include job names, timestamps, execution identifiers, and safe record references.
 
-## 8. Bounded Batches and Payload Design
-
-Every discovery job should use an explicit batch limit and avoid loading an unbounded number of records into memory.
-
-Recommended practices:
-
-- Validate batch sizes against configured maximums.
-- Use cursor-based or paginated database queries for large datasets.
-- Keep queue payloads serializable and reasonably small.
-- Pass record identifiers or durable plan references instead of entire database objects.
-- Avoid placing credentials, private documents, or unnecessary personal data in payloads.
-- Revalidate records in the worker before consequential operations.
-- Use checkpoints or continuation jobs when a workload exceeds one batch.
-
-A batch limit should be enforced by the domain query or processing loop, not merely stored as metadata.
-
-## 9. Idempotency and Duplicate Prevention
-
-Queues can deliver duplicate work, schedulers can overlap, and processes can fail after enqueueing but before recording completion.
-
-Use idempotency at both the scheduling and execution layers.
-
-Recommended controls:
-
-- Derive stable job IDs from the logical operation and intended schedule window.
-- Use database uniqueness constraints for notification and reminder dispatch records.
-- Use durable event or execution records to track processing state.
-- Make worker side effects safe to repeat.
-- Handle retries without duplicating messages, reminders, or destructive operations.
-- Reconcile partially completed work after failures.
-- Distinguish a duplicate enqueue from a completed business operation.
-
-A deterministic queue job ID helps only if the selected queue backend enforces its uniqueness semantics. It does not replace database constraints or idempotent worker logic.
-
-**Important:** The current notification and reminder job implementations derive IDs from the record ID alone. If a reminder or notification can legitimately be dispatched more than once, include an appropriate occurrence or schedule-window identifier in the job ID. Confirm the intended uniqueness policy before changing the format.
-
-## 10. Distributed Scheduling and Locking
-
-When multiple application instances can invoke the same job, use distributed coordination if overlapping discovery would create duplicate or unsafe work.
-
-Possible approaches include:
-
-- A distributed scheduler with leader election.
-- A database-backed lease with an expiration time.
-- A queue-backed scheduler with documented uniqueness guarantees.
-- Database row locking for eligible records.
-- Unique constraints and atomic claims for individual work items.
-
-A lock should have a clear owner, expiration, renewal policy, and recovery behavior. Ensure an expired lock cannot authorize a stale process to continue destructive work.
-
-Do not assume an in-memory boolean or process-local mutex coordinates multiple Render instances or separate processes.
-
-## 11. Retries and Failure Handling
-
-Use bounded retries with backoff and jitter for transient failures. Avoid retrying validation errors or permanent business-rule failures indefinitely.
-
-Define retry behavior for:
-
-- Queue connection failures.
-- Temporary database errors.
-- Provider rate limits and timeouts.
-- Invalid or expired work items.
-- Permanent recipient or delivery failures.
-- Cleanup execution errors.
-- Worker crashes and interrupted batches.
-
-Retry limits, backoff settings, and retention policies depend on the selected queue backend and must be configured in the queue or worker layer where applicable.
-
-### Dead-letter handling
-
-Jobs should provide enough context to trace work that ultimately fails. The queue or worker infrastructure should support a documented strategy for exhausted retries, such as a dead-letter queue or durable failure table.
-
-Define:
-
-- Which failures are eligible for retry.
-- The maximum retry count.
-- How failed work is retained and inspected.
-- Who can replay failed work.
-- How replay preserves idempotency.
-- How sensitive data is redacted.
-- When failure records can be removed.
-
-Do not automatically replay destructive cleanup work without rechecking authorization and the current cleanup plan.
-
-## 12. Logging and Monitoring
-
-Use structured logs for important scheduling events.
-
-Recommended event fields include:
-
-- Job type.
-- Logical job ID.
-- Queue name.
-- Schedule window.
-- Dry-run or execution mode.
-- Batch size.
-- Number of records discovered and enqueued.
-- Duration.
-- Retry or failure category.
-- Correlation ID.
-
-Avoid logging full payloads, authentication tokens, private documents, or unnecessary personal data.
-
-Monitor:
-
-- Job invocation success and failure rates.
-- Discovery duration and eligible-record counts.
-- Queue enqueue failures.
-- Queue depth and oldest queued item age.
-- Worker processing latency.
-- Retry and dead-letter counts.
-- Duplicate suppression rates.
-- Cleanup-plan size and destructive execution outcomes.
-- Time since the last successful scheduled run.
-
-Configure alerts for repeated failures, growing backlogs, missed schedules, and abnormal cleanup volumes.
+Never log passwords, access tokens, payment credentials, or unnecessary personal information.
 
 ## 13. Graceful Shutdown
 
-Jobs should await all enqueue operations they initiate and propagate failures to the caller.
-
 During application shutdown:
 
-1. Stop initiating new scheduled runs.
-2. Prevent new work from being claimed where applicable.
-3. Allow in-flight discovery and enqueue operations to finish within a bounded deadline.
-4. Release distributed locks or leases safely.
-5. Let workers finish or safely abandon work according to their queue’s shutdown contract.
-6. Close database and queue connections.
-7. Emit a final operational log.
+1. Stop scheduling new executions.
+2. Allow active operations to finish within a configured timeout.
+3. Release distributed locks and processing leases.
+4. Preserve unfinished records for retry.
+5. Close database and queue connections.
 
-Do not mark work completed before its durable state transition has succeeded.
+A forced shutdown must not silently mark unfinished work as successful.
 
-## 14. Testing Requirements
+## 14. Testing Standards
 
-Test each job independently using injected queue, domain-service, clock, and logger dependencies.
+Every job should have tests covering:
 
-Minimum checks:
+- Successful execution.
+- Disabled configuration.
+- Invalid dependencies.
+- Empty batches.
+- Batch-size limits.
+- Retry behavior.
+- Repository failures.
+- Duplicate execution prevention.
+- Graceful shutdown.
+- Idempotency.
+- Concurrent worker execution.
 
-- [ ] Importing a job does not schedule or execute it.
-- [ ] Missing dependencies are rejected.
-- [ ] Invalid options and batch sizes are rejected.
-- [ ] UTC boundaries and due-time calculations are correct.
-- [ ] No eligible work results in a safe, documented outcome.
-- [ ] Enqueue failures are propagated and logged appropriately.
-- [ ] Duplicate invocation does not create duplicate business operations.
-- [ ] Distributed overlap is handled safely.
-- [ ] Destructive cleanup defaults to dry-run mode.
-- [ ] Workers independently validate queued payloads.
-- [ ] Retries and dead-letter handling are exercised.
-- [ ] Shutdown does not silently lose in-flight work.
+Use mocked repositories and service providers for unit tests. Add integration tests against the actual queue and database adapters.
 
-Use integration tests with the actual queue and database adapters before enabling production scheduling.
+## 15. Implementation Status
 
-## 15. Configuration and Vendor Neutrality
+| Capability | Status |
+|—|—|
+| Individual job modules | Defined |
+| Dependency injection contracts | Defined |
+| In-process scheduling | Available in individual modules |
+| Distributed scheduling | Not implemented |
+| Persistent job queue | Not implemented |
+| Distributed locking | Not implemented |
+| Centralized job registry | Planned |
+| Dead-letter processing | Planned |
+| Job execution dashboard | Planned |
 
-These modules define the job orchestration contract, not the infrastructure vendor.
+## 16. Production Architecture
 
-The architecture does not inherently select:
+Recommended production execution flow:
 
-- A scheduler or cron implementation.
-- A queue backend.
-- A distributed locking service.
-- A dead-letter implementation.
-- A monitoring or alerting vendor.
+```text
+Application Bootstrap
+        |
+        v
+Worker Bootstrap
+        |
+        v
+Central Job Runner
+        |
+        v
+Scheduled Job
+        |
+        v
+Repository / Service
+        |
+        v
+Database / Queue / Provider
+        |
+        v
+Execution Logs and Metrics
+```
 
-Select these components separately and document their delivery guarantees, uniqueness semantics, retry behavior, lock expiry, and operational recovery procedures.
+## 17. Architectural Principle
 
-## 16. Implementation Boundaries
+Background jobs must be idempotent, observable, recoverable, and safe to execute more than once.
 
-- **Job layer:** Discovers eligible work, constructs bounded payloads, and requests durable enqueueing.
-- **Worker layer:** Validates payloads, executes work, handles retries, and reports outcomes.
-- **Domain services:** Own eligibility criteria, retention policies, authorization, and business state transitions.
-- **Infrastructure adapters:** Provide queue persistence, scheduling, distributed coordination, and observability integrations.
-
-### Implementation status
-
-This README documents the intended architecture. Verify each behavior against the actual job modules, workers, database schema, queue adapter, and scheduler configuration before treating it as implemented or production-ready.
-
-—
-
-**MedOrbits — Study · Work · Grow**
+Critical business state changes must be protected by database transactions and durable processing mechanisms.

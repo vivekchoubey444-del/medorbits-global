@@ -1,415 +1,892 @@
+# MEDORBITS GLOBAL
+## Function Layer Documentation
 
-# MedOrbits Serverless Functions
-
+**File:** `function/README.md`  
+**Version:** 2.0.0  
+**Status:** Architecture and Implementation Documentation  
 **Project:** MedOrbits — Education, Admissions, Careers & Recruitment  
-**Website:** https://www.medorbits.in/  
-**Directory:** `function/`  
-**Purpose:** Serverless backend functions, request processing, and external service integrations.
+**Website:** https://www.medorbits.in/
 
 —
 
 ## 1. Overview
 
-The `function/` directory organizes serverless backend functionality for MedOrbits. It is intended to separate request handling and integration logic from the website’s user interface.
+The `function/` directory contains reusable application functions that support the MedOrbits Global platform.
 
-Depending on the selected hosting platform, functions may support:
+It provides a centralized location for shared operations, business rules, data transformation, validation, formatting, analytics, and integration helpers.
 
-- Admission and education enquiries.
-- Lead collection and contact submissions.
-- Brochure and resource delivery.
-- WhatsApp Business notifications.
-- Request validation and spam prevention.
-- Health and operational checks.
-- External API integrations.
-- Scheduled tasks, where supported by the hosting platform.
+The function layer supports:
 
-**Deployment warning:** A directory named `function/` is not automatically recognized by every hosting provider. Confirm the platform’s required directory convention and handler format before deployment. Some platforms use `functions/`, while Next.js App Router APIs normally use `app/api/` or `src/app/api/`.
+- Medical education and admissions.
+- NEET UG and PG counselling.
+- College and university directories.
+- Student applications and document verification.
+- Scholarships and financial assistance.
+- Courses and career guidance.
+- Jobs, internships, and recruitment.
+- Student support services.
+- Administrative operations.
+- Analytics and reporting.
+- API request processing and external integrations.
 
-## 2. Recommended Directory Structure
+The function layer should contain reusable logic rather than page-specific UI components.
+
+—
+
+## 2. Core Objectives
+
+The function layer follows these principles:
+
+1. **Reusability** — avoid duplicated business logic.
+2. **Consistency** — standardize common application operations.
+3. **Separation of concerns** — keep UI, API, and business logic independent.
+4. **Type safety** — use explicit types and predictable return values.
+5. **Security** — validate and normalize untrusted input.
+6. **Maintainability** — organize functions by responsibility.
+7. **Testability** — keep functions independently testable.
+8. **Performance** — avoid unnecessary computation and repeated requests.
+9. **Scalability** — support additional education and business modules.
+10. **Compatibility** — maintain consistent contracts across JavaScript and TypeScript modules.
+
+—
+
+## 3. Function Directory Structure
+
+### 3.1 Current documented structure
+
+The following structure consolidates the modules and files established in the current repository work.
 
 ```text
 function/
+│
 ├── README.md
 │
-└── api/
-    ├── README.md
-    ├── lead.js
-    ├── contact.js
-    ├── download.js
-    ├── health.js
-    │
-    └── shared/
-        ├── README.md
-        ├── response.js
-        ├── validation.js
-        ├── security.js
-        └── whatsapp.js
+├── api/
+│   ├── README.md
+│   ├── lead.js
+│   ├── contact.js
+│   ├── download.js
+│   ├── health.js
+│   ├── error-handler.ts
+│   ├── index.ts
+│   ├── request.ts
+│   ├── response.ts
+│   │
+│   └── shared/
+│       ├── response.js
+│       ├── security.js
+│       ├── validation.js
+│       └── whatsapp.js
+│
+├── analytics/
+│   ├── index.ts
+│   ├── aggregation.ts
+│   └── metrics.ts
+│
+├── helpers/
+│   ├── index.ts
+│   ├── arrays.ts
+│   ├── dates.ts
+│   ├── objects.ts
+│   └── strings.ts
+│
+└── __tests__/
+    ├── eligibility.test.ts
+    ├── formatting.test.ts
+    └── validation.test.ts
 ```
 
-This is a suggested structure, not a claim that every listed file already exists.
+**Important:** This is the documented working structure based on the files discussed and shown. Confirm the live repository inventory before treating it as a complete file listing.
 
-Keep reusable utilities in a shared module instead of duplicating validation, response formatting, and security checks across handlers.
+Some tests define contracts for modules that still need corresponding implementations.
 
-## 3. Relationship to the Next.js Application
+### 3.2 Planned expansion structure
 
-MedOrbits may use Next.js route handlers under `app/api/` as well as serverless functions under `function/api/`.
+The following modules are recommended for future development:
 
-These are separate implementation conventions. They should not be assumed to expose the same URLs or share the same runtime behavior.
+```text
+function/
+│
+├── core/
+│   ├── index.ts
+│   ├── errors.ts
+│   ├── result.ts
+│   ├── constants.ts
+│   └── types.ts
+│
+├── auth/
+│   ├── index.ts
+│   ├── permissions.ts
+│   └── session.ts
+│
+├── validation/
+│   ├── index.ts
+│   ├── common.ts
+│   ├── email.ts
+│   ├── phone.ts
+│   └── documents.ts
+│
+├── formatting/
+│   ├── index.ts
+│   ├── currency.ts
+│   ├── dates.ts
+│   ├── numbers.ts
+│   └── text.ts
+│
+├── education/
+│   ├── index.ts
+│   ├── eligibility.ts
+│   ├── counselling.ts
+│   ├── cutoffs.ts
+│   └── admissions.ts
+│
+├── applications/
+│   ├── index.ts
+│   ├── application-status.ts
+│   ├── application-workflow.ts
+│   └── application-documents.ts
+│
+├── documents/
+│   ├── index.ts
+│   ├── file-validation.ts
+│   └── document-status.ts
+│
+├── payments/
+│   ├── index.ts
+│   ├── payment-status.ts
+│   └── payment-format.ts
+│
+└── recruitment/
+    ├── index.ts
+    ├── job-matching.ts
+    └── application-tracking.ts
+```
 
-| Component | Responsibility |
-|—|—|
-| `app/` or `src/app/` | Next.js pages, layouts, and route handlers |
-| `app/api/` or `src/app/api/` | Next.js API endpoints |
-| `function/api/` | Platform-specific serverless handlers |
-| `public/` | Public website assets and approved public resources |
-| `tests/` | Automated tests and integration checks |
-| `.env.example` | Documented environment-variable names without secrets |
+Create these directories and modules as their implementations become necessary. Their inclusion here does not mean they are already operational.
 
-### Route ownership
+—
 
-Define one canonical implementation for each public endpoint.
+## 4. Module Responsibilities
 
-For example, if `/api/contact` is implemented by `app/api/contact/route.js`, do not create a second handler for that endpoint without an explicit routing, proxying, or migration plan.
+### 4.1 API
 
-Duplicate route ownership can cause inconsistent validation, confusing deployments, and different behavior between development and production.
+**Directory:** `function/api/`
 
-## 4. Runtime Requirements
+Provides API handler and request-processing utilities.
 
-The MedOrbits project targets:
+Responsibilities:
 
-- Node.js 20 or newer.
-- A supported package manager.
-- A hosting provider compatible with the chosen serverless implementation.
-- Environment-variable configuration for server-side secrets.
-- Automated tests for critical request handlers.
+- Lead and admission enquiry submissions.
+- Contact form submissions.
+- Brochure and resource requests.
+- Health checks.
+- Request parsing and validation.
+- Response normalization.
+- Error handling.
+- Security controls.
+- WhatsApp Business integration.
 
-The precise runtime, memory limit, execution timeout, and file-system behavior depend on the deployment platform.
+Current documented files:
 
-Before implementing a function, verify whether the target runtime supports Node.js APIs, filesystem access, streaming responses, and the required external dependencies.
+- `lead.js`
+- `contact.js`
+- `download.js`
+- `health.js`
+- `index.ts`
+- `request.ts`
+- `response.ts`
+- `error-handler.ts`
+- `shared/response.js`
+- `shared/security.js`
+- `shared/validation.js`
+- `shared/whatsapp.js`
 
-## 5. Environment Configuration
+The deployment platform determines the required function directory, handler format, and routing behavior.
 
-Use `.env.example` to document required environment variables.
+Do not assume that `function/api/` automatically becomes a public serverless endpoint.
+
+Refer to `function/api/README.md` for API architecture and deployment guidance.
+
+### 4.2 Analytics
+
+**Directory:** `function/analytics/`
+
+Contains reusable business and operational analytics calculations.
+
+Current modules:
+
+- `aggregation.ts`
+- `metrics.ts`
+- `index.ts`
+
+#### Aggregation responsibilities
+
+- Numeric aggregation.
+- Sum and average calculations.
+- Median and percentile calculations.
+- Grouping and counting.
+- Status distributions.
+- Time-series aggregation.
+- Conversion and percentage calculations.
+- Period comparisons.
+
+#### Metrics responsibilities
+
+- Application completion rates.
+- Admission conversion.
+- Seat utilization.
+- Student activity.
+- Course completion.
+- Candidate placement.
+- Interview conversion.
+- Payment success.
+- Revenue calculations.
+- Document verification.
+- Support resolution.
+- Workflow completion.
+- Period-over-period growth.
+
+Analytics calculations must use verified source data and clearly defined business rules.
+
+Do not present calculated metrics as official platform statistics unless the underlying data has been verified.
+
+### 4.3 Helpers
+
+**Directory:** `function/helpers/`
+
+Contains small, reusable utility functions.
+
+Current modules:
+
+- `arrays.ts`
+- `dates.ts`
+- `objects.ts`
+- `strings.ts`
+- `index.ts`
+
+#### Array helpers
+
+- Array normalization.
+- Unique value extraction.
+- Filtering and searching.
+- Sorting.
+- Grouping.
+- Pagination.
+- Chunking.
+- Array comparison.
+
+#### Date helpers
+
+- Date parsing.
+- Date validation.
+- Date formatting.
+- Date arithmetic.
+- Date comparisons.
+- Age calculation.
+- Date range operations.
+- Timezone-aware formatting.
+
+#### Object helpers
+
+- Object inspection.
+- Deep cloning.
+- Object merging.
+- Property selection.
+- Nested property access.
+- Object normalization.
+- Equality checks.
+
+#### String helpers
+
+- String normalization.
+- Case conversion.
+- Slug generation.
+- Text truncation.
+- Search normalization.
+- Email and URL syntax checks.
+- Numeric and alphabetic checks.
+- Text masking.
+
+Keep generic utilities independent of education, admission, and payment business rules.
+
+### 4.4 Core — Planned
+
+**Directory:** `function/core/`
+
+Provides foundational types and utilities shared by other modules.
+
+Responsibilities:
+
+- Common application errors.
+- Standard result structures.
+- Shared constants.
+- Common interfaces.
+- Reusable type definitions.
+
+Core modules should not depend on page components or browser-specific UI.
+
+### 4.5 Authentication — Planned
+
+**Directory:** `function/auth/`
+
+Contains reusable authentication-related logic.
+
+Responsibilities:
+
+- Session state helpers.
+- Role and permission checks.
+- Access-control utilities.
+- Authentication state interpretation.
+
+Security-sensitive authorization must also be enforced by the backend.
+
+Frontend permission checks are not a security boundary.
+
+### 4.6 Validation — Planned
+
+**Directory:** `function/validation/`
+
+Provides reusable input validation.
+
+Responsibilities:
+
+- Email addresses.
+- Phone numbers.
+- Names.
+- Dates.
+- Required fields.
+- Application forms.
+- Admission documents.
+- File extensions and MIME types.
+
+Client-side validation improves usability but does not replace server-side validation.
+
+Avoid duplicating validation rules already provided by `function/api/shared/validation.js` without defining which module owns each contract.
+
+### 4.7 Formatting — Planned
+
+**Directory:** `function/formatting/`
+
+Provides consistent presentation formatting.
+
+Responsibilities:
+
+- Currency formatting.
+- Indian number formatting.
+- Date and time formatting.
+- Text normalization.
+- Percentage formatting.
+- File size formatting.
+
+Use `Intl` APIs where appropriate and respect the user’s selected language and locale.
+
+### 4.8 Education — Planned
+
+**Directory:** `function/education/`
+
+Contains reusable education-related business calculations and rules.
+
+Responsibilities:
+
+- Admission eligibility.
+- Course duration calculations.
+- Counselling data processing.
+- Cutoff comparisons.
+- Academic qualification checks.
+- Education record normalization.
+
+Admission eligibility and counselling rules must be based on applicable official notifications and the correct academic session.
+
+Never hardcode historical cutoffs as current admission guarantees.
+
+### 4.9 Applications — Planned
+
+**Directory:** `function/applications/`
+
+Provides reusable application workflow operations.
+
+Responsibilities:
+
+- Application status interpretation.
+- Workflow transition validation.
+- Application data normalization.
+- Document completeness checks.
+- Application progress calculations.
+
+The backend remains authoritative for application status and permitted workflow transitions.
+
+### 4.10 Documents — Planned
+
+**Directory:** `function/documents/`
+
+Handles document-related utility operations.
+
+Responsibilities:
+
+- File metadata validation.
+- MIME type checks.
+- File size checks.
+- Document status formatting.
+- Document category normalization.
+
+Do not treat a file extension or browser MIME type as proof that a document is safe or authentic.
+
+### 4.11 Payments — Planned
+
+**Directory:** `function/payments/`
+
+Contains payment presentation and workflow helpers.
+
+Responsibilities:
+
+- Payment status formatting.
+- Currency formatting.
+- Transaction reference normalization.
+- Payment result interpretation.
+
+Payment authorization, verification, refunds, and reconciliation must be performed by trusted backend services and payment providers.
+
+Never store payment credentials or secret keys in frontend code.
+
+### 4.12 Recruitment — Planned
+
+**Directory:** `function/recruitment/`
+
+Supports job and career-service operations.
+
+Responsibilities:
+
+- Job data normalization.
+- Job category formatting.
+- Candidate application tracking.
+- Recruitment workflow presentation.
+- Job matching utilities.
+
+Job matching results must not be represented as guaranteed employment outcomes.
+
+### 4.13 Tests
+
+**Directory:** `function/__tests__/`
+
+Contains automated tests for reusable function modules.
+
+Current documented test files:
+
+- `eligibility.test.ts`
+- `formatting.test.ts`
+- `validation.test.ts`
+
+Tests should verify:
+
+- Input and output contracts.
+- Normal and invalid values.
+- Boundary conditions.
+- Error handling.
+- Data normalization.
+- Security-sensitive behavior.
+- Regression protection.
+
+A test file does not establish that its corresponding implementation exists or that the test passes.
+
+—
+
+## 5. Naming Conventions
+
+Use clear, descriptive names.
+
+| Item | Convention | Example |
+|—|—|—|
+| Files | kebab-case | `application-status.ts` |
+| Functions | camelCase | `calculateEligibility()` |
+| Types | PascalCase | `ApplicationStatus` |
+| Interfaces | PascalCase | `PaginationOptions` |
+| Constants | UPPER_SNAKE_CASE | `DEFAULT_PAGE_SIZE` |
+| Directories | lowercase | `validation/` |
+| Tests | descriptive | `eligibility.test.ts` |
+
+Prefer named exports for reusable functions.
+
+Avoid ambiguous names such as:
+
+- `helper.ts`
+- `common.ts`
+- `utils2.ts`
+- `function1.ts`
+- `misc.ts`
+
+Use names that describe the responsibility of the module.
+
+—
+
+## 6. Function Design Standards
+
+Every reusable function should:
+
+- Have one clearly defined responsibility.
+- Accept explicit parameters.
+- Return predictable values.
+- Handle invalid input appropriately.
+- Avoid hidden side effects.
+- Avoid unnecessary global state.
+- Include TypeScript types.
+- Be independently testable.
+- Document non-obvious business rules.
 
 Example:
 
-```dotenv
-# Application
-APP_BASE_URL=https://www.medorbits.in
-ALLOWED_ORIGINS=https://www.medorbits.in,https://medorbits.in
+```typescript
+export function calculatePercentage(
+  obtained: number,
+  maximum: number,
+): number | null {
+  if (
+    !Number.isFinite(obtained) ||
+    !Number.isFinite(maximum) ||
+    maximum <= 0 ||
+    obtained < 0
+  ) {
+    return null;
+  }
 
-# WhatsApp Business Cloud API
-WHATSAPP_ACCESS_TOKEN=
-WHATSAPP_PHONE_NUMBER_ID=
-ADMIN_WHATSAPP=
-WHATSAPP_TEMPLATE_NAME=
-WHATSAPP_TEMPLATE_LANGUAGE=en
-WHATSAPP_GRAPH_VERSION=
-
-# Optional bot protection
-TURNSTILE_SECRET_KEY=
-
-# Request limits
-MAX_BODY_BYTES=20000
-MAX_MESSAGE_LENGTH=5000
-
-# Optional resource delivery configuration
-DOWNLOADS_DIRECTORY=public/downloads
-DOWNLOAD_MAX_FILE_BYTES=52428800
-```
-
-These variables are illustrative. Individual functions should read only the variables they actually require.
-
-### Secret management
-
-1. Store production credentials in the hosting provider’s secret or environment-variable settings.
-2. Never commit real access tokens, passwords, private keys, or database credentials.
-3. Do not expose server-only secrets through `NEXT_PUBLIC_*` variables.
-4. Keep development, testing, and production credentials separate.
-5. Rotate any credential that may have been exposed.
-6. Validate required configuration before performing sensitive operations.
-
-## 6. Function Development Standards
-
-Every serverless function should:
-
-1. Validate the HTTP method.
-2. Validate content type and request-body size.
-3. Parse request bodies safely.
-4. Validate required fields, types, formats, and maximum lengths.
-5. Enforce authorization for protected operations.
-6. Apply rate limiting and anti-abuse controls where appropriate.
-7. Use explicit timeouts for outbound network requests.
-8. Return consistent HTTP status codes.
-9. Avoid disclosing internal errors or sensitive configuration.
-10. Avoid logging unnecessary personal information.
-11. Handle retries and duplicate submissions safely.
-12. Include automated tests and endpoint documentation.
-
-### Request processing
-
-Do not trust browser-side validation alone. A client can submit arbitrary HTTP requests without using the website’s forms.
-
-Request-size limits must be enforced before an unrestricted body is fully buffered into memory.
-
-### External services
-
-When calling external services:
-
-- Validate the upstream response.
-- Apply appropriate timeouts.
-- Limit retries.
-- Avoid retrying non-idempotent operations blindly.
-- Handle rate limits and provider outages.
-- Keep credentials out of responses and logs.
-- Distinguish an accepted request from a confirmed completed operation.
-
-## 7. API Response Convention
-
-A recommended success response:
-
-```json
-{
-  “success”: true,
-  “message”: “Your request has been received.”
+  return Number(
+    ((obtained / maximum) * 100).toFixed(2),
+  );
 }
 ```
 
-A recommended validation response:
+This example is illustrative and does not establish a complete business rule for academic eligibility.
 
-```json
-{
-  “success”: false,
-  “error”: “invalid_request”,
-  “message”: “Please check the submitted information.”
+—
+
+## 7. Error Handling
+
+Use consistent error-handling conventions.
+
+Functions should distinguish between:
+
+- Invalid input.
+- Missing data.
+- Network failures.
+- Authentication failures.
+- Permission failures.
+- External service failures.
+- Unexpected application errors.
+
+Avoid silently swallowing exceptions.
+
+Do not expose:
+
+- Database credentials.
+- API secrets.
+- Authentication tokens.
+- Internal stack traces.
+- Sensitive document information.
+
+Return safe, actionable error messages to the frontend.
+
+API-specific error handling should remain consistent with the contracts documented in `function/api/`.
+
+—
+
+## 8. Security Standards
+
+All function modules must follow these security principles:
+
+1. Treat user input as untrusted.
+2. Validate data before processing.
+3. Never embed server secrets in frontend code.
+4. Never trust frontend authorization checks.
+5. Avoid logging sensitive personal information.
+6. Sanitize data before rendering.
+7. Use approved API clients.
+8. Avoid unsafe dynamic code execution.
+9. Do not expose private document URLs without authorization.
+10. Follow applicable privacy and retention policies.
+11. Verify external service responses.
+12. Prevent duplicate execution of sensitive operations where necessary.
+
+For sensitive operations, enforce authorization and validation on the backend.
+
+—
+
+## 9. TypeScript Standards
+
+Use strict TypeScript wherever supported.
+
+Recommended compiler settings:
+
+- `strict`
+- `noImplicitAny`
+- `strictNullChecks`
+- `noUnusedLocals`
+- `noUnusedParameters`
+
+Prefer:
+
+```typescript
+export interface EligibilityResult {
+  eligible: boolean;
+  reasons: string[];
 }
 ```
 
-A recommended service-failure response:
+Avoid:
 
-```json
-{
-  “success”: false,
-  “error”: “service_unavailable”,
-  “message”: “The service is temporarily unavailable.”
+```typescript
+export function processData(data: any): any {
+  return data;
 }
 ```
 
-Individual handlers may require additional fields, but public errors should remain safe and predictable.
+Use `unknown` when the input type is not known and validate it before use.
 
-### HTTP status codes
+### JavaScript and TypeScript compatibility
 
-| Status | Usage |
+The current API directory contains both `.js` and `.ts` modules.
+
+Maintain consistent module boundaries.
+
+- Use compatible import and export conventions.
+- Compile TypeScript where the runtime requires it.
+- Avoid importing uncompiled TypeScript into incompatible JavaScript runtimes.
+- Keep duplicated contracts synchronized.
+- Avoid circular dependencies.
+
+—
+
+## 10. Testing Strategy
+
+Test reusable functions independently.
+
+| Category | Testing focus |
 |—|—|
-| `200` | Successful operation |
-| `201` | Resource created |
-| `204` | Successful operation without a response body |
-| `400` | Malformed request |
-| `401` | Authentication required |
-| `403` | Access denied |
-| `404` | Resource not found |
-| `405` | Unsupported HTTP method |
-| `413` | Request body too large |
-| `415` | Unsupported media type |
-| `422` | Request fields fail validation |
-| `429` | Rate limit exceeded |
-| `500` | Unexpected internal failure |
-| `502` | Upstream service failure |
-| `503` | Service unavailable |
+| Core | Result handling and errors |
+| API | Request and response normalization |
+| Validation | Valid and invalid input |
+| Formatting | Locale and boundary cases |
+| Education | Eligibility and session rules |
+| Applications | Workflow transitions |
+| Documents | Type and size restrictions |
+| Payments | Status interpretation |
+| Recruitment | Matching and normalization |
+| Analytics | Aggregation and calculations |
+| Helpers | Array, object, string and date operations |
 
-Use status codes consistently with the actual handler contract.
+Tests should cover:
 
-## 8. Security and Privacy
+- Normal input.
+- Empty input.
+- Null and undefined values.
+- Invalid input.
+- Boundary conditions.
+- Unexpected API responses.
+- Security-sensitive cases.
 
-### Input validation
+Use synthetic data in automated tests.
 
-- Validate all user-controlled values.
-- Reject unexpected event types.
-- Restrict resource identifiers to an allowlist.
-- Never use user input directly as a filesystem path.
-- Validate URLs before using them in redirects or outbound requests.
-- Apply limits to strings, arrays, and uploaded files.
+### Test execution
 
-### Authentication and authorization
+Use the test framework and scripts configured in the root `package.json`.
 
-Public contact forms may not require user authentication, but private document access, administrative actions, and user-specific operations require appropriate authorization.
-
-Do not use CORS or an `Origin` header as a substitute for authentication.
-
-### Rate limiting and abuse prevention
-
-Consider distributed rate limiting, bot verification, and abuse monitoring for public endpoints.
-
-In serverless environments, in-memory counters are not reliable as a global rate limiter because requests may be handled by different instances.
-
-### Personal information
-
-MedOrbits may process names, phone numbers, email addresses, admission enquiries, and employment-related information.
-
-Apply data minimization, restricted access, retention limits, secure transport, and the applicable privacy policy. Do not log full enquiry messages or confidential documents unless a documented operational requirement justifies it.
-
-## 9. File Handling
-
-Functions that handle files must enforce explicit upload and download policies.
-
-For uploads:
-
-- Enforce size limits.
-- Validate file content and supported formats.
-- Generate safe server-side filenames.
-- Store confidential files outside publicly served directories.
-- Apply malware scanning where appropriate.
-
-For downloads:
-
-- Allow only approved resources.
-- Keep private files behind authorization.
-- Use safe `Content-Disposition` headers.
-- Prevent path traversal.
-- Avoid loading large files into memory unnecessarily.
-- Use object storage when appropriate for large or frequently updated resources.
-
-Never place confidential student records, identity documents, or private admission applications in a publicly accessible download directory.
-
-## 10. WhatsApp Business Integration
-
-Functions that use the WhatsApp Business Cloud API should:
-
-1. Validate the incoming request.
-2. Verify consent and configured anti-abuse controls.
-3. Validate the required server-side configuration.
-4. Use approved templates when required.
-5. Match template parameters to the approved template definition.
-6. Handle provider failures and timeouts.
-7. Avoid exposing provider credentials or raw internal error responses.
-8. Record operational outcomes without unnecessarily logging personal data.
-
-### Lead retention
-
-Sending an enquiry through WhatsApp does not constitute durable storage.
-
-If losing a lead is unacceptable, implement persistent database storage and a reliable delivery workflow with retries and idempotency controls.
-
-## 11. Health Monitoring
-
-A health endpoint can help deployment infrastructure verify service availability.
-
-If the project uses `app/api/health/route.js`, keep that endpoint’s routing and runtime configuration consistent with the deployed Next.js application.
-
-Distinguish between:
-
-- **Liveness:** the application process or handler is responsive.
-- **Readiness:** required dependencies are available.
-- **End-to-end monitoring:** a controlled test verifies that an important user workflow works.
-
-Do not make a public health endpoint expose credentials, database connection details, or internal infrastructure information.
-
-## 12. Testing
-
-Critical functions should have automated tests covering:
-
-- Valid requests.
-- Missing or invalid fields.
-- Malformed JSON.
-- Unsupported methods and content types.
-- Oversized request bodies.
-- Authorization failures.
-- Invalid origins where applicable.
-- Rate limiting and anti-bot failures.
-- Missing environment variables.
-- External service failures and timeouts.
-- Duplicate submissions.
-- Safe error responses.
-- Unauthorized file access.
-
-Mock external services in ordinary unit tests. Use isolated test credentials and explicit controls for any integration tests that can send real notifications.
-
-Run the project’s configured test suite:
+For a Vitest configuration, a possible command is:
 
 ```bash
-npm test
+npx vitest run function/__tests__
 ```
 
-If the project uses Vitest directly, a typical command is:
-
-```bash
-npx vitest run
-```
-
-Use the actual scripts defined in `package.json`.
-
-## 13. Local Development
-
-From the project root:
-
-```bash
-npm install
-```
-
-Configure local environment variables in `.env.local` and start the application:
-
-```bash
-npm run dev
-```
-
-Test the deployed function URL separately from the local Next.js route. A local route working correctly does not prove that the serverless hosting adapter is configured correctly.
-
-## 14. Deployment Checklist
-
-Before deploying:
-
-- [ ] Confirm the hosting provider’s function directory convention.
-- [ ] Confirm the expected handler export format.
-- [ ] Ensure public endpoints have one canonical route owner.
-- [ ] Configure required environment variables.
-- [ ] Verify Node.js and package-manager compatibility.
-- [ ] Enforce request-size limits and execution timeouts.
-- [ ] Configure rate limiting and bot protection where appropriate.
-- [ ] Verify that private documents cannot be accessed publicly.
-- [ ] Run lint, tests, and the production build.
-- [ ] Review dependency vulnerabilities.
-- [ ] Check that logs do not expose secrets or unnecessary personal information.
-- [ ] Test deployed URLs and provider integrations.
-- [ ] Configure monitoring and alerting.
-- [ ] Verify rollback procedures.
-
-## 15. Troubleshooting
-
-### Function returns 404
-
-Check the deployment platform’s required directory structure, function export convention, route configuration, and deployed URL.
-
-### Function returns 500
-
-Inspect server-side logs for missing configuration, runtime incompatibilities, unhandled exceptions, or upstream provider failures. Do not return stack traces to public clients.
-
-### External notifications fail
-
-Verify the credentials, recipient format, approved template, template parameters, provider limits, and upstream response.
-
-### Works locally but fails after deployment
-
-Check environment variables, runtime compatibility, filesystem packaging, execution timeouts, networking restrictions, and route ownership.
-
-### Duplicate or inconsistent API behavior
-
-Check whether the same public URL is implemented in multiple places, such as `app/api/` and `function/api/`. Consolidate route ownership or configure an explicit proxy strategy.
+Run the actual configured test command in CI rather than assuming a particular script exists.
 
 —
 
-## 16. Reference Documentation
+## 11. Import and Export Standards
 
-- Next.js Route Handlers: https://nextjs.org/docs/app/building-your-application/routing/route-handlers
-- Next.js Environment Variables: https://nextjs.org/docs/app/guides/environment-variables
-- Cloudflare Pages Functions: https://developers.cloudflare.com/pages/functions/
-- Vercel Functions: https://vercel.com/docs/functions
-- WhatsApp Cloud API: https://developers.facebook.com/docs/whatsapp/cloud-api/
-- Cloudflare Turnstile: https://developers.cloudflare.com/turnstile/
+Use explicit module exports.
+
+Example:
+
+```typescript
+export {
+  calculatePercentage,
+} from ‘./numbers’;
+
+export {
+  formatCurrency,
+} from ‘./currency’;
+```
+
+Avoid circular imports between business modules.
+
+### Recommended dependency direction
+
+```text
+Core
+  |
+  v
+Helpers / Formatting / Validation
+  |
+  v
+Domain Functions
+  |
+  v
+Application Integration
+```
+
+The API layer may consume shared validation, security, and formatting utilities where compatible.
+
+Keep the function layer independent of UI components.
+
+### Barrel files
+
+Use `index.ts` files to expose stable public interfaces.
+
+Examples:
+
+- `function/helpers/index.ts`
+- `function/analytics/index.ts`
+
+Only export modules that exist and have stable contracts.
+
+Avoid exporting planned or unfinished modules.
 
 —
 
-**Maintainer:** MedOrbits Engineering  
-**Directory:** `function/`  
-**Status:** Architecture and implementation guidance
+## 12. Performance Guidelines
 
-Update this document whenever function conventions, route ownership, runtime requirements, environment variables, or security controls change.
+- Avoid repeated calculations inside render cycles.
+- Use memoization only when it provides measurable value.
+- Avoid unnecessary API requests.
+- Debounce search-related operations where appropriate.
+- Avoid loading large datasets when only a small subset is required.
+- Process large files on the backend or through suitable background services.
+- Avoid synchronous heavy computation on the browser main thread.
+- Prefer database aggregation for large datasets.
+- Avoid unbounded retries for external requests.
+
+—
+
+## 13. Integration with Other Directories
+
+The function layer may be used by:
+
+| Directory | Integration |
+|—|—|
+| `hooks/` | Shared logic used by React hooks |
+| `components/` | Formatting and validation |
+| `pages/` | Page-level business operations |
+| `services/` | Reusable service operations |
+| `api/` | Request and response utilities |
+| `types/` | Shared TypeScript contracts |
+| `data/` | Data normalization |
+| `tests/` | Unit and integration tests |
+
+Avoid circular dependencies.
+
+The exact import paths must match the repository’s TypeScript and Vite configuration.
+
+—
+
+## 14. Development Workflow
+
+For every new function module:
+
+1. Identify its business responsibility.
+2. Check whether an equivalent utility already exists.
+3. Select the appropriate subdirectory.
+4. Define input and output types.
+5. Implement the function.
+6. Handle invalid input and errors.
+7. Add unit tests.
+8. Check formatting and lint rules.
+9. Verify imports and exports.
+10. Verify runtime compatibility.
+11. Update documentation when public contracts change.
+
+For changes to shared modules, check existing consumers before modifying exported function signatures.
+
+—
+
+## 15. Quality Checklist
+
+Before merging a new function:
+
+- [ ] File follows the naming convention.
+- [ ] Function has a single responsibility.
+- [ ] TypeScript types are defined.
+- [ ] No unnecessary `any` types.
+- [ ] Input validation is implemented.
+- [ ] Errors are handled consistently.
+- [ ] No secrets or credentials are included.
+- [ ] No sensitive information is logged.
+- [ ] Unit tests are included.
+- [ ] No circular dependencies are introduced.
+- [ ] Existing functionality remains compatible.
+- [ ] Imports and exports are verified.
+- [ ] Runtime compatibility is checked.
+- [ ] Documentation is updated where necessary.
+
+—
+
+## 16. Implementation Status
+
+This README describes the function-layer architecture and development standards.
+
+It distinguishes between:
+
+- **Current documented modules:** modules identified in the existing repository work.
+- **Planned modules:** proposed future functionality.
+- **Test contracts:** expected behavior that must be matched by implementations.
+- **Verified functionality:** code that has been implemented and successfully tested.
+
+A file’s presence does not establish that its implementation is complete.
+
+A test file’s presence does not establish that its tests pass.
+
+Track implementation status through repository inventory, code review, and CI results.
+
+—
+
+## 17. Future Improvements
+
+Potential improvements include:
+
+- Shared result and error framework.
+- Standardized API response normalization.
+- Reusable admission eligibility engine.
+- Configurable counselling rule engine.
+- Document validation pipeline.
+- Centralized permission utilities.
+- Payment status reconciliation helpers.
+- Recruitment matching engine.
+- Internationalization-aware formatting.
+- Expanded unit and integration test coverage.
+- Centralized analytics definitions.
+- API contract and schema validation.
+- Improved observability and error classification.
+
+Implement these incrementally according to actual platform requirements.
+
+—
+
+## 18. Maintenance
+
+Review this documentation whenever:
+
+- The function directory structure changes.
+- Shared contracts are modified.
+- A new business domain is introduced.
+- API integration patterns change.
+- Security requirements are updated.
+- TypeScript standards change.
+- Public exports change.
+- Tests or runtime requirements change.
+
+Keep this document aligned with the actual repository structure.
+
+—
+
+**MedOrbits Global**  
+*Medical Education, Admissions, Student Services and Career Guidance Platform*
+
+**Document:** `function/README.md`  
+**Version:** `2.0.0`  
+**Maintainer:** MedOrbits Engineering

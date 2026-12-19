@@ -1,4 +1,3 @@
-
 # MedOrbits — Official Documents Directory
 
 **Directory:** `/assets/documents/officials/`  

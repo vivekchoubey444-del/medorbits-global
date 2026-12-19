@@ -1,75 +1,96 @@
 #!/usr/bin/env sh
 # =============================================================================
-# MEDORBITS -- POST-COMMIT HOOK
+# MEDORBITS GLOBAL
 # File: /.husky/post-commit
-# Version: 2.0.0 | POSIX Shell
+# Version: 1.0.0
 #
-# Confirms commits, reports metadata and supports optional local logging.
-# Does not modify Git history or committed files.
+# Purpose:
+#   Execute post-commit repository verification.
+#
+# Policy:
+#   - Verify the newly created commit.
+#   - Capture commit metadata without exposing secrets.
+#   - Support detached HEAD states.
+#   - Avoid modifying committed files.
+#   - Never interfere with an already completed commit.
 # =============================================================================
 
 set -eu
 
-PROJECT="MedOrbits"
-HOOK="post-commit"
-LOG_DIR=".husky/logs"
-LOG_FILE="$LOG_DIR/post-commit.log"
+# -----------------------------------------------------------------------------
+# 01. Resolve repository
+# -----------------------------------------------------------------------------
 
-LOGGING="${MEDORBITS_HOOK_LOGGING:-0}"
-VERBOSE="${MEDORBITS_HOOK_VERBOSE:-0}"
+HOOK_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 
-# 01. Validate repository
-git rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 0
-ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+if ! PROJECT_ROOT="$(git -C "$HOOK_DIR" rev-parse --show-toplevel 2>/dev/null)"; then
+    echo "WARNING: MedOrbits repository root could not be resolved." >&2
+    exit 0
+fi
 
-# 02. Read commit metadata
-HASH=$(git rev-parse --short HEAD 2>/dev/null || printf 'unknown')
-SUBJECT=$(git log -1 --format=%s 2>/dev/null || printf 'unknown')
-AUTHOR=$(git log -1 --format=%an 2>/dev/null || printf 'unknown')
-DATE=$(git log -1 --format=%cI 2>/dev/null || printf 'unknown')
-BRANCH=$(git branch --show-current 2>/dev/null || :)
-BRANCH=${BRANCH:-DETACHED-HEAD}
+# -----------------------------------------------------------------------------
+# 02. Verify latest commit
+# -----------------------------------------------------------------------------
 
-# 03. Report successful commit
-printf '\n========================================\n'
-printf ' %s: Commit completed successfully\n' "$PROJECT"
-printf '========================================\n'
-printf 'Commit : %s\n' "$HASH"
-printf 'Branch : %s\n' "$BRANCH"
-printf 'Subject: %s\n' "$SUBJECT"
-printf '========================================\n\n'
+if ! COMMIT_HASH="$(git -C "$PROJECT_ROOT" rev-parse --verify HEAD 2>/dev/null)"; then
+    echo "WARNING: Latest commit could not be identified." >&2
+    exit 0
+fi
 
-# 04. Optional local logging
-if [ "$LOGGING" = "1" ]; then
-    if mkdir -p "$ROOT/$LOG_DIR" 2>/dev/null; then
-        (
-            umask 077
-            {
-                printf '%s\n' '----------------------------------------'
-                printf 'Timestamp: %s\n' "$DATE"
-                printf 'Hook: %s\n' "$HOOK"
-                printf 'Commit: %s\n' "$HASH"
-                printf 'Branch: %s\n' "$BRANCH"
-                printf 'Author: %s\n' "$AUTHOR"
-                printf 'Subject: %s\n' "$SUBJECT"
-                printf '%s\n' '----------------------------------------'
-            } >> "$ROOT/$LOG_FILE"
-        ) 2>/dev/null || printf '%s: Log write failed.\n' "$PROJECT"
-    else
-        printf '%s: Log directory creation failed.\n' "$PROJECT"
+# -----------------------------------------------------------------------------
+# 03. Resolve branch information
+# -----------------------------------------------------------------------------
+
+BRANCH_NAME="$(
+    git -C "$PROJECT_ROOT" symbolic-ref --quiet --short HEAD 2>/dev/null || true
+)"
+
+if [ -z "$BRANCH_NAME" ]; then
+    BRANCH_NAME="DETACHED-HEAD"
+fi
+
+# -----------------------------------------------------------------------------
+# 04. Capture commit metadata
+# -----------------------------------------------------------------------------
+
+COMMIT_SHORT="${COMMIT_HASH%${COMMIT_HASH#????????}}"
+
+if ! COMMIT_SUBJECT="$(
+    git -C "$PROJECT_ROOT" log -1 --format=%s "$COMMIT_HASH" 2>/dev/null
+)"; then
+    COMMIT_SUBJECT="Unavailable"
+fi
+
+# -----------------------------------------------------------------------------
+# 05. Report post-commit status
+# -----------------------------------------------------------------------------
+
+printf '%s\n' "------------------------------------------------------------"
+printf '%s\n' "MEDORBITS POST-COMMIT VERIFICATION"
+printf '%s\n' "------------------------------------------------------------"
+
+printf 'Commit:  %s\n' "$COMMIT_SHORT"
+printf 'Branch:  %s\n' "$BRANCH_NAME"
+printf 'Subject: %s\n' "$COMMIT_SUBJECT"
+
+printf '%s\n' "------------------------------------------------------------"
+printf '%s\n' "Post-commit verification completed."
+printf '%s\n' "------------------------------------------------------------"
+
+# -----------------------------------------------------------------------------
+# 06. Optional local diagnostics integration
+# -----------------------------------------------------------------------------
+
+DIAGNOSTICS_SCRIPT="$PROJECT_ROOT/scripts/git/post-commit.js"
+
+if [ -f "$DIAGNOSTICS_SCRIPT" ] && command -v node >/dev/null 2>&1; then
+    if ! node "$DIAGNOSTICS_SCRIPT" \
+        --commit "$COMMIT_HASH" \
+        --branch "$BRANCH_NAME"; then
+        echo "WARNING: Optional post-commit diagnostics failed." >&2
     fi
 fi
 
-# 05. Optional diagnostics
-if [ "$VERBOSE" = "1" ]; then
-    printf 'Repository status:\n'
-    git status --short || :
-
-    printf '\nLatest commit:\n'
-    git log -1 --oneline || :
-fi
-
-# 06. Complete
 exit 0
 
 # =============================================================================

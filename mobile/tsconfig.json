@@ -1,48 +1,106 @@
 {
-  "extends": "expo/tsconfig.base",
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "display": "MedOrbits Global Mobile TypeScript Configuration",
   "compilerOptions": {
-    "strict": true,
-    "noEmit": true,
+    /* Language and Runtime */
+    "target": "ES2022",
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
 
-    "target": "ESNext",
-    "module": "Preserve",
+    /* Module System */
+    "module": "ESNext",
     "moduleResolution": "Bundler",
-    "jsx": "react-jsx",
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "isolatedModules": true,
 
-    "resolveJsonModule": true,
+    /* Type Checking */
+    "strict": true,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "strictFunctionTypes": true,
+    "strictBindCallApply": true,
+    "strictPropertyInitialization": true,
+    "noImplicitThis": true,
+    "useUnknownInCatchVariables": true,
+    "exactOptionalPropertyTypes": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+
+    /* JavaScript Compatibility */
+    "allowJs": true,
+    "checkJs": false,
+
+    /* Module Interoperability */
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
-
-    "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
 
-    "noFallthroughCasesInSwitch": true,
-    "noImplicitReturns": true,
+    /* Build Behavior */
+    "noEmit": true,
+    "incremental": true,
+    "tsBuildInfoFile": "./.cache/tsbuildinfo/mobile.tsbuildinfo",
+
+    /* Diagnostics */
+    "skipLibCheck": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "noPropertyAccessFromIndexSignature": true,
 
+    /* Type Definitions */
+    "types": [
+      "node"
+    ],
+
+    /* Path Aliases */
     "baseUrl": ".",
     "paths": {
       "@/*": [
-        "./*"
+        "src/*"
+      ],
+      "@config/*": [
+        "src/config/*"
+      ],
+      "@services/*": [
+        "src/services/*"
+      ],
+      "@utils/*": [
+        "src/utils/*"
+      ],
+      "@types/*": [
+        "src/types/*"
+      ],
+      "@api/*": [
+        "src/api/*"
       ]
-    },
-
-    "types": [
-      "react",
-      "react-native"
-    ]
+    }
   },
+
   "include": [
-    "**/*.ts",
-    "**/*.tsx",
-    ".expo/types/**/*.ts",
-    "expo-env.d.ts"
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "src/**/*.mts",
+    "src/**/*.cts",
+    "capacitor.config.ts",
+    "vite.config.ts"
   ],
+
   "exclude": [
     "node_modules",
     "dist",
     "build",
-    "coverage"
+    "coverage",
+    ".cache",
+    "android",
+    "ios",
+    "www",
+    "tests",
+    "**/*.test.ts",
+    "**/*.spec.ts"
   ]
 }

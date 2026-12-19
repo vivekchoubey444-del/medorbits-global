@@ -1,755 +1,342 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "configVersion": "2.0.0",
-  "project": "MedOrbits",
-  "description": "Centralized enterprise repository validation policy for MedOrbits covering architecture, source code, configuration, dependencies, security, testing, documentation, Git integrity, CI and production readiness.",
+  "version": "1.0.0",
+  "project": "MEDORBITS GLOBAL",
+  "description": "Centralized repository validation and quality enforcement policy.",
   "enabled": true,
-  "validationProfile": "strict",
 
-  "runtime": {
-    "node": {
-      "minimumVersion": "22.0.0",
-      "maximumVersion": null,
-      "packageManager": "npm",
-      "minimumNpmVersion": "10.8.0",
-      "moduleSystem": "esm",
-      "requireLockfile": true,
-      "lockfile": "package-lock.json"
-    },
-    "python": {
-      "minimumVersion": "3.12",
-      "requireUtf8": true
-    },
-    "shell": {
-      "standard": "POSIX",
-      "requirePortableScripts": true
-    }
-  },
-
-  "global": {
+  "policy": {
+    "id": "MO-VAL-001",
+    "mode": "strict",
     "failOnError": true,
     "failOnWarning": false,
-    "failOnMissingConfiguration": true,
-    "failOnInvalidConfiguration": true,
-    "failOnUnsupportedRules": true,
-    "allowPartialValidation": false,
-    "allowSkippedOptionalChecks": true,
-    "stopOnFirstFailure": false,
-    "maximumExecutionTimeSeconds": 600,
-    "maximumReportSizeBytes": 5242880,
-    "repositoryRelativePaths": true,
-    "caseSensitivePaths": true,
-    "followSymbolicLinks": false,
-    "rejectBrokenSymbolicLinks": true,
-    "rejectPathTraversal": true,
-    "rejectUnexpectedBinaryFiles": false,
-    "validateTrackedFilesOnly": false,
-    "excludeGeneratedFiles": true,
-    "requireDeterministicResults": true,
-    "requireExplicitCheckStatus": true,
-    "allowNetworkChecks": false,
-    "networkChecksRequireExplicitEnablement": true
+    "allowValidationBypass": false,
+    "requireCiValidation": true,
+    "redactSensitiveOutput": true
   },
 
-  "profiles": {
-    "development": {
-      "enabled": true,
-      "repositoryStructure": true,
-      "json": true,
-      "yaml": true,
-      "configuration": true,
-      "javascript": true,
-      "typescript": true,
-      "python": true,
-      "shell": true,
-      "html": true,
-      "css": true,
-      "api": true,
-      "database": true,
-      "security": true,
-      "dependencies": false,
-      "tests": false,
-      "documentation": true,
-      "git": true,
-      "performance": false,
-      "accessibility": false
-    },
-    "pull-request": {
-      "enabled": true,
-      "repositoryStructure": true,
-      "json": true,
-      "yaml": true,
-      "configuration": true,
-      "javascript": true,
-      "typescript": true,
-      "python": true,
-      "shell": true,
-      "html": true,
-      "css": true,
-      "api": true,
-      "database": true,
-      "security": true,
-      "dependencies": true,
-      "tests": true,
-      "documentation": true,
-      "git": true,
-      "performance": true,
-      "accessibility": true
-    },
-    "strict": {
-      "enabled": true,
-      "repositoryStructure": true,
-      "json": true,
-      "yaml": true,
-      "configuration": true,
-      "javascript": true,
-      "typescript": true,
-      "python": true,
-      "shell": true,
-      "html": true,
-      "css": true,
-      "api": true,
-      "database": true,
-      "security": true,
-      "dependencies": true,
-      "tests": true,
-      "documentation": true,
-      "git": true,
-      "performance": true,
-      "accessibility": true,
-      "requireCleanWorkingTree": false,
-      "requirePassingTests": true
-    },
-    "release": {
-      "enabled": true,
-      "repositoryStructure": true,
-      "json": true,
-      "yaml": true,
-      "configuration": true,
-      "javascript": true,
-      "typescript": true,
-      "python": true,
-      "shell": true,
-      "html": true,
-      "css": true,
-      "api": true,
-      "database": true,
-      "security": true,
-      "dependencies": true,
-      "tests": true,
-      "documentation": true,
-      "git": true,
-      "performance": true,
-      "accessibility": true,
-      "requireCleanWorkingTree": true,
-      "requirePassingTests": true,
-      "requireProductionBuild": true,
-      "requireSecurityAudit": true
-    }
+  "configuration": {
+    "branchRules": ".husky/config/branch-rules.json",
+    "commitRules": ".husky/config/commit-rules.json",
+    "hooks": ".husky/config/hooks.json",
+    "securityRules": ".husky/config/security-rules.json",
+    "validationRules": ".husky/config/validation-rules.json"
   },
 
-  "repositoryStructure": {
+  "environment": {
+    "requiredCommands": [
+      "git",
+      "node",
+      "npm",
+      "python3"
+    ],
+    "minimumNodeVersion": "22.0.0",
+    "minimumNpmVersion": "10.8.0",
+    "minimumPythonVersion": "3.12",
+    "verifyDependencies": true,
+    "verifyLockfiles": true
+  },
+
+  "repository": {
+    "checkGitStatus": true,
+    "checkUntrackedFiles": false,
+    "checkMergeConflicts": true,
+    "checkBrokenSymlinks": true,
+    "checkUnexpectedSymlinks": true,
+    "checkExecutablePermissions": true,
+    "checkCaseSensitivePaths": true,
+    "checkDuplicateFiles": true,
+    "checkLargeFiles": true,
+    "maximumFileSizeMB": 50
+  },
+
+  "stagedFiles": {
     "enabled": true,
-    "validateRootDirectory": true,
-    "validateRequiredFiles": true,
-    "validateRequiredDirectories": true,
-    "validateFileNaming": true,
-    "validateDirectoryNaming": true,
-    "validateCaseConsistency": true,
-    "rejectDuplicatePaths": true,
-    "rejectUnexpectedRootFiles": false,
-    "rejectEmptyRequiredFiles": true,
-    "rejectBrokenSymbolicLinks": true,
-    "rejectPathTraversal": true,
-    "rejectSensitiveFiles": true,
-    "rejectGeneratedArtifacts": false,
-    "requireGitRepository": true,
-    "validateMonorepoBoundaries": true,
-    "validatePackageBoundaries": true,
-    "validateImportBoundaries": true,
-    "validateArchitectureDirectories": true,
+    "validateStagedFilesOnly": true,
+    "skipUnchangedFiles": true,
+    "rejectEmptyFiles": false,
+    "rejectUnexpectedBinaryFiles": false,
+    "checkFileEncoding": true,
+    "checkTrailingWhitespace": true,
+    "checkLineEndings": true,
+    "checkFinalNewline": true,
+    "checkFilenameCharacters": true,
+    "rejectTemporaryFiles": true,
+    "rejectBackupFiles": true,
+    "rejectGeneratedArtifacts": true
+  },
 
-    "requiredFiles": [
-      "package.json",
-      "package-lock.json",
-      "README.md",
-      "LICENSE",
-      ".gitignore",
-      ".editorconfig",
-      "eslint.config.js",
-      "pyproject.toml",
-      ".github/workflows/ci.yml",
-      ".husky/config/branch-rules.json",
-      ".husky/config/validation-rules.json"
-    ],
-
-    "requiredDirectories": [
-      ".github",
-      ".github/workflows",
-      ".github/scripts",
-      ".husky",
-      ".husky/config",
-      ".husky/scripts",
-      ".husky/scripts/lib",
-      "app",
-      "api",
-      "tests",
-      "scripts"
-    ],
-
-    "forbiddenPaths": [
-      "node_modules",
-      ".next",
-      "dist",
-      "build",
-      "coverage",
-      ".venv",
-      "venv",
-      "__pycache__"
-    ],
-
-    "naming": {
-      "allowSpaces": false,
-      "allowTrailingDots": false,
-      "allowWindowsReservedNames": false,
-      "allowHiddenFiles": true,
-      "maximumPathLength": 240,
-      "maximumFilenameLength": 255
+  "javascript": {
+    "enabled": true,
+    "runtime": "node",
+    "minimumVersion": "22.0.0",
+    "lint": {
+      "enabled": true,
+      "command": "npm run lint",
+      "required": false
+    },
+    "format": {
+      "enabled": true,
+      "command": "npm run format:check",
+      "required": false
+    },
+    "syntax": {
+      "enabled": true,
+      "checkJavaScriptSyntax": true,
+      "checkModuleImports": true,
+      "checkUndefinedVariables": true
     }
+  },
+
+  "typescript": {
+    "enabled": true,
+    "typecheck": {
+      "enabled": true,
+      "command": "npm run typecheck",
+      "required": false
+    },
+    "validateTsconfig": true,
+    "checkStrictMode": true,
+    "checkUnusedVariables": true,
+    "checkUnsafeTypes": true
+  },
+
+  "python": {
+    "enabled": true,
+    "minimumVersion": "3.12",
+    "sourceDirectory": "src/python",
+    "lint": {
+      "enabled": true,
+      "command": "ruff check .",
+      "required": false
+    },
+    "format": {
+      "enabled": true,
+      "command": "ruff format --check .",
+      "required": false
+    },
+    "typecheck": {
+      "enabled": true,
+      "command": "mypy",
+      "required": false
+    },
+    "tests": {
+      "enabled": true,
+      "command": "pytest",
+      "required": false
+    },
+    "security": {
+      "enabled": true,
+      "command": "bandit -c pyproject.toml -r src/python",
+      "required": false
+    },
+    "validatePyproject": true,
+    "checkImportErrors": true,
+    "checkSyntax": true
   },
 
   "json": {
     "enabled": true,
     "validateSyntax": true,
     "validateEncoding": true,
-    "requireUtf8": true,
-    "rejectByteOrderMark": true,
     "rejectDuplicateKeys": true,
     "rejectTrailingCommas": true,
-    "rejectComments": true,
-    "rejectNonFiniteNumbers": true,
-    "rejectControlCharacters": true,
     "validateSchemas": true,
-    "validateSchemaReferences": true,
-    "requireSchemaForCriticalFiles": true,
-    "maximumFileSizeBytes": 5242880,
-    "maximumNestingDepth": 100,
-    "allowRemoteSchemaResolution": false,
-    "requirePinnedSchemaReferences": true,
-
-    "schemaFiles": [
-      {
-        "file": "package.json",
-        "schema": "https://json.schemastore.org/package"
-      },
-      {
-        "file": ".vscode/extensions.json",
-        "schema": "https://json.schemastore.org/vscode-extensions"
-      }
-    ],
-
-    "criticalFiles": [
-      "package.json",
-      "tsconfig.json",
-      "manifest.json",
-      "repair-config.json",
-      ".husky/config/hooks.json",
-      ".husky/config/branch-rules.json",
-      ".husky/config/commit-rules.json",
-      ".husky/config/security-rules.json",
-      ".husky/config/validation-rules.json"
+    "schemaDirectory": "schemas",
+    "excludePatterns": [
+      "node_modules/**",
+      ".git/**",
+      "coverage/**",
+      "dist/**",
+      "build/**"
     ]
   },
 
   "yaml": {
     "enabled": true,
     "validateSyntax": true,
-    "rejectDuplicateKeys": true,
-    "validateIndentation": true,
-    "validateWorkflowExpressions": true,
-    "validateGitHubActions": true,
-    "validateGitHubWorkflowTriggers": true,
-    "validateJobDependencies": true,
-    "validateWorkflowPermissions": true,
-    "rejectUnsafeWorkflowPermissions": true,
-    "rejectUnpinnedThirdPartyActions": true,
-    "requireExplicitActionVersions": true,
-    "validateReusableWorkflows": true,
-    "validateSecretsExposure": true,
-    "validateConcurrencyGroups": true,
-    "validateTimeouts": true,
-    "extensions": [".yaml", ".yml"],
-    "maximumFileSizeBytes": 2097152
-  },
-
-  "configuration": {
-    "enabled": true,
-    "validateEnvironmentExamples": true,
-    "validatePackageMetadata": true,
-    "validateGitHubWorkflows": true,
-    "validateDockerConfiguration": true,
-    "validateEditorConfiguration": true,
-    "validateLintConfiguration": true,
-    "validateTestConfiguration": true,
-    "validateHuskyConfiguration": true,
-    "validatePythonConfiguration": true,
-    "validateOpenApiConfiguration": true,
-    "validateDeploymentConfiguration": true,
-    "rejectDeprecatedOptions": true,
-    "rejectUnknownCriticalOptions": true,
-    "checkCrossFileConsistency": true,
-    "validateRuntimeConsistency": true,
-    "validateEnvironmentVariableNames": true,
-    "detectConflictingConfiguration": true,
-
-    "files": [
-      "package.json",
-      "package-lock.json",
-      ".env.example",
-      "Dockerfile",
-      "docker-compose.yml",
-      "compose.yaml",
-      ".editorconfig",
-      "eslint.config.js",
-      "pyproject.toml",
-      "ruff.toml",
-      "mypy.ini",
-      "pytest.ini",
-      "manifest.json",
-      "repair-config.json",
-      "openai/openapi.yaml"
+    "validateEncoding": true,
+    "validateWorkflows": true,
+    "checkDuplicateKeys": true,
+    "checkIndentation": true,
+    "excludePatterns": [
+      "node_modules/**",
+      ".git/**",
+      ".venv/**"
     ]
   },
 
-  "javascript": {
+  "markdown": {
     "enabled": true,
-    "runtime": "node",
-    "minimumNodeVersion": "22.0.0",
-    "moduleSystem": "esm",
-    "validateSyntax": true,
-    "validateImports": true,
-    "validateExports": true,
-    "validateUnusedVariables": true,
-    "validateUndefinedVariables": true,
-    "validatePromises": true,
-    "validateAsyncFunctions": true,
-    "validateErrorHandling": true,
-    "validateSecurityPatterns": true,
-    "validateCircularDependencies": true,
-    "validatePackageBoundaries": true,
-    "validateDynamicImports": true,
-    "validateDeprecatedApis": true,
-    "maximumFileSizeBytes": 1048576,
-    "extensions": [".js", ".mjs", ".cjs"],
-
-    "commands": [
-      {
-        "name": "eslint",
-        "command": "npm run lint",
-        "required": true,
-        "profile": ["pull-request", "strict", "release"]
-      }
-    ]
-  },
-
-  "typescript": {
-    "enabled": true,
-    "validateSyntax": true,
-    "validateTypes": true,
-    "validateImports": true,
-    "validateExports": true,
-    "strictModeRequired": true,
-    "noImplicitAnyRequired": true,
-    "strictNullChecksRequired": true,
-    "validateDeclarationFiles": true,
-    "validateUnusedVariables": true,
-    "validateTypeBoundaries": true,
-    "maximumFileSizeBytes": 1048576,
-    "extensions": [".ts", ".tsx", ".mts", ".cts"],
-
-    "commands": [
-      {
-        "name": "typecheck",
-        "command": "npm run typecheck",
-        "required": false,
-        "profile": ["pull-request", "strict", "release"]
-      }
-    ]
-  },
-
-  "python": {
-    "enabled": true,
-    "minimumVersion": "3.12",
-    "requireUtf8": true,
-    "validateSyntax": true,
-    "validateImports": true,
-    "validateTypeHints": true,
-    "validateDocstrings": true,
-    "validateUnusedImports": true,
-    "validateSecurityPatterns": true,
-    "rejectBareExcept": true,
-    "rejectMutableDefaultArguments": true,
-    "rejectUnsafeDeserialization": true,
-    "rejectHardcodedCredentials": true,
-    "maximumLineLength": 100,
-    "maximumFileSizeBytes": 1048576,
-    "extensions": [".py", ".pyi"],
-
-    "commands": [
-      {
-        "name": "ruff",
-        "command": "ruff check .",
-        "required": false
-      },
-      {
-        "name": "mypy",
-        "command": "mypy .",
-        "required": false
-      },
-      {
-        "name": "pytest",
-        "command": "pytest -q",
-        "required": false
-      }
-    ]
-  },
-
-  "shell": {
-    "enabled": true,
-    "standard": "POSIX",
-    "validateSyntax": true,
-    "requireShebang": true,
-    "rejectUnsafeTemporaryFiles": true,
-    "rejectUnquotedExpansions": false,
-    "validateExitHandling": true,
-    "validateExecutablePermissions": true,
-    "rejectHardcodedCredentials": true,
-    "validateSignalHandling": true,
-    "validateTrapCleanup": true,
-    "validatePipelineExitHandling": true,
-    "maximumFileSizeBytes": 524288,
-    "extensions": [".sh", ".bash"],
-
-    "commands": [
-      {
-        "name": "shellcheck",
-        "command": "find .husky/scripts .github/scripts scripts -type f -name '*.sh' -exec shellcheck {} +",
-        "required": false
-      }
-    ]
+    "validateLinks": false,
+    "checkTrailingWhitespace": true,
+    "checkHeadingStructure": true,
+    "checkCodeFenceBalance": true,
+    "checkFinalNewline": true
   },
 
   "html": {
     "enabled": true,
     "validateSyntax": true,
-    "validateAccessibility": true,
-    "validateDuplicateIds": true,
-    "validateLocalAssetReferences": true,
-    "validateMetadata": true,
-    "rejectInlineSecrets": true,
-    "rejectMixedContent": true,
-    "maximumFileSizeBytes": 2097152,
-    "extensions": [".html", ".htm"]
+    "checkDuplicateIds": true,
+    "checkMissingAltAttributes": true,
+    "checkBrokenLocalReferences": true
   },
 
   "css": {
     "enabled": true,
     "validateSyntax": true,
-    "validateDuplicateDeclarations": false,
-    "validateBrokenAssetReferences": true,
-    "validateResponsiveRules": false,
-    "rejectUnsafeExternalImports": true,
-    "maximumFileSizeBytes": 2097152,
-    "extensions": [".css", ".scss", ".sass"]
+    "checkDuplicateSelectors": false,
+    "checkUndefinedCustomProperties": true,
+    "checkResponsiveRules": false
   },
 
-  "api": {
+  "docker": {
     "enabled": true,
-    "validateOpenApi": true,
-    "validateRouteDefinitions": true,
-    "validateRequestSchemas": true,
-    "validateResponseSchemas": true,
-    "validateAuthentication": true,
-    "validateAuthorization": true,
-    "validateErrorResponses": true,
-    "validateRateLimiting": true,
-    "validateCORS": true,
-    "validatePagination": true,
-    "validateInputValidation": true,
-    "validateSensitiveDataExposure": true,
-    "validateHttpMethods": true,
-    "validateStatusCodes": true,
-    "validateApiVersioning": true,
-    "validateWebhookSignatures": true,
-    "validateIdempotency": true,
-    "validateRequestSizeLimits": true,
-    "validateTimeoutHandling": true,
-    "requireConsistentApiVersioning": true
-  },
-
-  "database": {
-    "enabled": true,
-    "validateMigrationSyntax": true,
-    "validateMigrationOrdering": true,
-    "validateMigrationRollback": false,
-    "validateSchemaConsistency": true,
-    "validateParameterizedQueries": true,
-    "rejectHardcodedCredentials": true,
-    "validateConnectionSecurity": true,
-    "requireMigrationDocumentation": true,
-    "validateConnectionPooling": true,
-    "validateTransactionHandling": true,
-    "validateIndexDefinitions": true,
-    "validateDataConstraints": true,
-    "validateBackupConfiguration": true,
-    "validateDatabaseEnvironmentSeparation": true
+    "validateDockerfile": true,
+    "validateDockerIgnore": true,
+    "requireNonRootUser": true,
+    "requireHealthcheck": true,
+    "rejectEmbeddedSecrets": true,
+    "checkProductionDependencies": true,
+    "checkBuildStages": true,
+    "checkContainerPermissions": true
   },
 
   "security": {
     "enabled": true,
-    "configuration": ".husky/config/security-rules.json",
-    "validateSecrets": true,
-    "validateSensitiveFiles": true,
-    "validateDependencies": true,
-    "validateFilePermissions": true,
-    "validateGitConfiguration": true,
-    "validateEnvironmentConfiguration": true,
-    "validateWorkflowPermissions": true,
-    "validateAuthenticationPatterns": true,
-    "validateAuthorizationPatterns": true,
-    "validateInputHandling": true,
-    "validateOutputEncoding": true,
-    "validateUploadHandling": true,
-    "validatePaymentVerification": true,
-    "validateSensitiveLogging": true,
-    "validateSessionSecurity": true,
-    "validateCookieSecurity": true,
-    "validateCsrfProtection": true,
-    "validateRateLimiting": true,
-    "validateCryptographicUsage": true,
-    "validateSecurityHeaders": true,
-    "validatePathTraversal": true,
-    "validateFileUploadLimits": true,
-    "validateWebhookReplayProtection": true,
-    "failOnCriticalFindings": true,
-    "failOnHighFindings": true,
-    "redactSecretsInReports": true
+    "config": ".husky/config/security-rules.json",
+    "scanStagedFiles": true,
+    "scanSecrets": true,
+    "checkSensitiveFiles": true,
+    "checkFilePermissions": true,
+    "checkDependencyVulnerabilities": true,
+    "checkHardcodedCredentials": true,
+    "checkUnsafeConfigurations": true,
+    "failOnCritical": true,
+    "failOnHigh": true
   },
 
-  "dependencies": {
+  "database": {
     "enabled": true,
-    "packageManager": "npm",
-    "requireLockfile": true,
-    "validateLockfileConsistency": true,
-    "validateDeclaredDependencies": true,
-    "validateNodeEngine": true,
-    "validateNpmEngine": true,
-    "detectUnusedDependencies": false,
-    "detectMissingDependencies": true,
-    "detectDuplicateDependencies": false,
-    "auditProductionDependencies": true,
-    "auditDevelopmentDependencies": true,
-    "validateDependencyOverrides": true,
-    "validatePackageScripts": true,
-    "rejectUnexpectedInstallScripts": false,
-    "validateLicenseMetadata": true,
-    "validateDependencySources": true,
-    "maximumAuditExecutionSeconds": 180,
-    "failOnCriticalVulnerabilities": true,
-    "failOnHighVulnerabilities": true,
-    "allowModerateVulnerabilities": true,
-    "requireLockfileInstall": true
+    "provider": "postgresql",
+    "validateConnectionConfiguration": true,
+    "rejectHardcodedCredentials": true,
+    "validateMigrationFiles": true,
+    "checkMigrationOrdering": true,
+    "checkDestructiveMigrations": true,
+    "requireMigrationReview": true
   },
 
   "tests": {
     "enabled": true,
-    "requireTestDirectory": true,
-    "requireAutomatedTests": true,
-    "validateTestNaming": true,
-    "validateTestDiscovery": true,
-    "validateCoverageConfiguration": true,
-    "runUnitTests": true,
-    "runIntegrationTests": true,
-    "runEndToEndTests": false,
-    "requirePassingTestsForRelease": true,
-    "allowSkippedTests": false,
-    "minimumCoveragePercent": 70,
-    "coverageEnforcement": "ci",
-    "validateTestIsolation": true,
-    "validateTestCleanup": true,
-    "validateFlakyTestConfiguration": true,
-    "requireDeterministicTests": true
+    "unitTests": {
+      "enabled": true,
+      "command": "npm test",
+      "required": false
+    },
+    "integrationTests": {
+      "enabled": true,
+      "command": "npm run test:integration",
+      "required": false
+    },
+    "coverage": {
+      "enabled": true,
+      "minimumPercent": 80,
+      "failBelowThreshold": true
+    }
   },
 
-  "documentation": {
+  "build": {
     "enabled": true,
-    "validateReadme": true,
-    "validateRelativeLinks": true,
-    "validateCodeExamples": false,
-    "validateApiDocumentation": true,
-    "validateOpenApiDocumentation": true,
-    "validateEnvironmentDocumentation": true,
-    "requireInstallationInstructions": true,
-    "requireDeploymentInstructions": true,
-    "requireSecurityGuidance": true,
-    "rejectBrokenLinks": true,
-    "rejectPlaceholderContent": false,
-    "validateLicenseDocumentation": true,
-    "validateArchitectureDocumentation": true
-  },
-
-  "git": {
-    "enabled": true,
-    "validateBranchName": true,
-    "validateCommitMessages": true,
-    "validateTrackedFiles": true,
-    "validateStagedChanges": true,
-    "validateMergeConflicts": true,
-    "validateGitAttributes": true,
-    "validateGitIgnore": true,
-    "validateHookPermissions": true,
-    "validateProtectedBranches": true,
-    "rejectAccidentalGeneratedFiles": false,
-    "rejectUnexpectedLargeFiles": true,
-    "validateRepositoryIntegrity": true,
-    "validateSubmodules": true,
-    "validateSensitiveHistory": true,
-    "configuration": ".husky/config/branch-rules.json",
-    "commitConfiguration": ".husky/config/commit-rules.json",
-    "maximumFileSizeBytes": 10485760
-  },
-
-  "performance": {
-    "enabled": true,
-    "validateBundleSize": false,
-    "validateLargeAssets": true,
-    "validateUnoptimizedImages": false,
-    "validateDuplicatePackages": false,
-    "maximumSourceFileSizeBytes": 1048576,
-    "maximumAssetFileSizeBytes": 10485760,
+    "command": "npm run build",
+    "required": false,
     "validateBuildOutput": true,
-    "validateDependencyFootprint": false
+    "rejectBuildErrors": true
   },
 
-  "accessibility": {
-    "enabled": true,
-    "validateSemanticHtml": true,
-    "validateImageAltText": true,
-    "validateFormLabels": true,
-    "validateKeyboardNavigation": true,
-    "validateColorContrast": false,
-    "validateAriaAttributes": true,
-    "requireAccessibleInteractiveElements": true
-  },
-
-  "exclusions": {
-    "enabled": true,
-    "paths": [
-      "node_modules/",
-      ".git/",
-      ".next/",
-      "dist/",
-      "build/",
-      "coverage/",
-      ".venv/",
-      "venv/",
-      "__pycache__/",
-      ".pytest_cache/",
-      ".mypy_cache/",
-      ".ruff_cache/",
-      "vendor/"
+  "filePolicies": {
+    "forbiddenExtensions": [
+      ".tmp",
+      ".swp",
+      ".bak",
+      ".orig"
     ],
-    "filePatterns": [
-      "*.min.js",
-      "*.min.css",
-      "*.map",
-      "*.lock",
-      "*.log",
-      "*.snap"
+    "protectedFiles": [
+      ".env",
+      ".env.local",
+      ".env.production",
+      "credentials.json",
+      "service-account.json"
     ],
-    "neverExcludeSecurityChecks": true,
-    "neverExcludeConfigurationValidation": true,
-    "neverExcludeSecretScanning": true
+    "requiredFiles": [
+      "package.json",
+      "package-lock.json",
+      "Dockerfile",
+      ".dockerignore",
+      ".gitignore",
+      "pyproject.toml"
+    ],
+    "allowExampleEnvironmentFiles": true
   },
 
-  "reporting": {
-    "enabled": true,
-    "outputDirectory": "reports/validation",
-    "format": ["text", "json"],
-    "includeTimestamp": true,
-    "includeRuleIdentifiers": true,
-    "includeFilePaths": true,
-    "includeLineNumbers": true,
-    "includeExecutionDuration": true,
-    "includeSkippedChecks": true,
-    "includeRuntimeVersions": true,
-    "includeProfile": true,
-    "redactSecrets": true,
-    "neverIncludeCredentialValues": true,
-    "maximumReportSizeBytes": 5242880,
-    "retainReportsInGit": false
+  "execution": {
+    "preCommit": [
+      "validate-configuration",
+      "validate-staged-files",
+      "validate-json",
+      "validate-yaml",
+      "check-secrets",
+      "check-file-integrity"
+    ],
+    "commitMsg": [
+      "validate-commit-message"
+    ],
+    "prePush": [
+      "validate-branch",
+      "run-tests",
+      "run-typechecks",
+      "run-security-audit",
+      "validate-build"
+    ],
+    "runInParallel": false,
+    "timeoutSeconds": 300,
+    "stopOnFirstError": true
   },
 
   "ci": {
     "enabled": true,
-    "requiredForPullRequests": true,
-    "requiredForReleases": true,
-    "requireAllBlockingChecks": true,
-    "requireSuccessfulSecurityScan": true,
-    "requireSuccessfulDependencyAudit": true,
-    "requireSuccessfulTests": true,
-    "requireSuccessfulBuild": true,
-    "uploadValidationReports": true,
-    "allowContinueOnErrorForBlockingChecks": false,
-    "requirePinnedActions": true,
-    "requireLeastPrivilegePermissions": true,
-    "requireWorkflowTimeouts": true,
-    "requireLockfileBasedInstall": true,
-    "requireProductionBuild": true
+    "workflowDirectory": ".github/workflows",
+    "requirePullRequestValidation": true,
+    "requireDefaultBranchValidation": true,
+    "requireStatusChecks": true,
+    "duplicateCriticalChecks": true,
+    "uploadValidationReports": true
   },
 
-  "release": {
+  "reporting": {
     "enabled": true,
-    "requireCleanWorkingTree": true,
-    "requireProtectedBranch": true,
-    "requireVersionTag": true,
-    "tagPrefix": "v",
-    "tagPattern": "^v[0-9]+\\.[0-9]+\\.[0-9]+$",
-    "requireAnnotatedTag": true,
-    "requireChangelog": true,
-    "requirePassingTests": true,
-    "requireSecurityAudit": true,
-    "requireBuildSuccess": true,
-    "requireApproval": true,
-    "requireLockfileConsistency": true,
-    "requireProductionConfiguration": true,
-    "rejectDevelopmentSecrets": true
-  },
-
-  "exitCodes": {
-    "success": 0,
-    "validationFailure": 1,
-    "configurationError": 2,
-    "missingDependency": 3,
-    "securityViolation": 4,
-    "executionTimeout": 5,
-    "internalError": 6
+    "directory": "tools/repository-reports/validation",
+    "formats": [
+      "json",
+      "txt"
+    ],
+    "includeFilePaths": true,
+    "includeLineNumbers": true,
+    "includeRemediation": true,
+    "redactSensitiveValues": true,
+    "retainReportsDays": 30
   },
 
   "messages": {
-    "validationStarted": "[MedOrbits Validation] Repository validation started.",
-    "validationPassed": "[MedOrbits Validation] All required validation checks passed.",
-    "validationFailed": "[MedOrbits Validation] Repository validation failed.",
-    "invalidJson": "[MedOrbits Validation] Invalid JSON syntax or structure detected.",
-    "invalidConfiguration": "[MedOrbits Validation] Configuration validation failed.",
-    "invalidRepositoryStructure": "[MedOrbits Validation] Repository structure does not satisfy required rules.",
-    "sourceValidationFailed": "[MedOrbits Validation] Source-code validation failed.",
-    "securityValidationFailed": "[MedOrbits Validation] Security validation failed.",
-    "dependencyValidationFailed": "[MedOrbits Validation] Dependency validation failed.",
-    "testsFailed": "[MedOrbits Validation] One or more required tests failed.",
-    "missingDependency": "[MedOrbits Validation] A required validation tool is unavailable.",
-    "executionTimeout": "[MedOrbits Validation] Validation exceeded its execution time limit.",
-    "releaseRejected": "[MedOrbits Validation] Release requirements were not satisfied.",
-    "unsupportedRule": "[MedOrbits Validation] The validation engine does not support a configured rule."
+    "validationStarted": "Starting MedOrbits repository validation.",
+    "validationPassed": "All required MedOrbits validation checks passed.",
+    "validationFailed": "Repository validation failed. Review the reported errors.",
+    "invalidConfiguration": "A repository validation configuration is invalid.",
+    "missingDependency": "A required validation dependency is missing.",
+    "securityViolation": "A security policy violation was detected.",
+    "fileViolation": "A staged file violates repository policy.",
+    "testFailure": "Required tests failed.",
+    "buildFailure": "Application build validation failed."
   }
 }

@@ -1,631 +1,717 @@
+# MedOrbits Global — Development Environment
 
-# MedOrbits — Development Environment
-
-**Project:** MedOrbits — Education · Medical Admissions · Official Resources · Careers  
 **File:** `infrastructure/enviroments/development.md`  
-**Environment:** Local development  
-**Runtime:** Node.js 20+  
-**Backend:** Express.js with ES modules  
-**Database:** PostgreSQL  
-**Optional tooling:** Python 3, Git, GitHub Actions
+**Version:** 1.0.0  
+**Environment:** Development  
+**Runtime:** Node.js >=20  
+**Backend:** Node.js / Express  
+**Frontend:** Vite / TypeScript (if applicable)  
+**Database:** MySQL / InnoDB  
+**Package Manager:** npm  
+**Status:** Development Configuration Baseline  
+**Classification:** Internal
 
 —
 
 ## 1. Purpose
 
-This document defines the recommended setup and operating practices for a local MedOrbits development environment.
+This document defines the local development environment for MedOrbits Global.
 
-The development environment enables contributors to:
+It establishes standards for:
 
-- Run the application locally.
-- Develop and debug API routes and frontend pages.
-- Connect to a dedicated PostgreSQL database.
-- Validate JSON resources and API contracts.
-- Execute unit and integration tests.
-- Run optional Python data-processing utilities.
-- Test changes before opening a pull request.
-- Keep development credentials and personal data separate from production.
+- Local development setup.
+- Runtime configuration.
+- Backend execution.
+- Frontend execution.
+- MySQL database connectivity.
+- Environment variables.
+- Dependency management.
+- Testing and validation.
+- Debugging.
+- Code quality.
+- Security.
+- Developer workflows.
 
-**Important:** This guide describes the intended setup. Verify commands, package scripts, directory names, and environment variables against the actual repository before using them.
+The development environment must remain isolated from staging and production infrastructure.
 
-## 2. Development Architecture
-
-Recommended local architecture:
+## 2. Environment Architecture
 
 ```text
 Developer Workstation
         |
-        +—> Frontend Pages and Assets
+        v
+   Git Repository
         |
-        +—> Node.js / Express Server
-        |         |
-        |         +—> API Routes
-        |         +—> Middleware
-        |         +—> Controllers
-        |         +—> Services
-        |         +—> Validation Schemas
+        v
+  Node.js Runtime
         |
-        +—> PostgreSQL Development Database
+   +-—+-—+
+   |         |
+   v         v
+Backend   Frontend
+Express   Vite
+   |         |
+   +-—+-—+
         |
-        +—> Optional Python Utilities
+        v
+   Local MySQL
         |
-        +—> Automated Tests
+        v
+ Local Test Data
 ```
 
-Development must remain isolated from production infrastructure.
+This is the intended local architecture. Actual application directories and startup commands must match the repository.
 
-Never use production credentials or production data for ordinary local testing.
+## 3. Development Environment Principles
 
-—
+1. Use supported Node.js versions.
+2. Keep dependencies reproducible.
+3. Never use production credentials locally.
+4. Use isolated development databases.
+5. Keep secrets outside Git.
+6. Validate code before committing.
+7. Use synthetic or authorized test data.
+8. Keep API and frontend configurations consistent.
+9. Document local setup changes.
+10. Do not execute destructive operations against production.
 
-## 3. Prerequisites
+## 4. System Requirements
 
-Install the tools required by the parts of the project you intend to work on.
+Recommended baseline:
 
-| Tool | Purpose |
+| Component | Requirement |
 |—|—|
-| Git | Source control and branch management |
-| Node.js 20+ | Application runtime |
-| npm | Dependency installation and scripts |
-| PostgreSQL | Local application database |
-| Code editor | Editing and debugging |
-| Python 3 | Optional data utilities and scripts |
-| Browser | Frontend testing and debugging |
+| Operating system | Windows, macOS or Linux |
+| Node.js | >=20 |
+| npm | Compatible with project lockfile |
+| Git | Current supported version |
+| MySQL | Compatible MySQL 8.x release |
+| Editor | Visual Studio Code or equivalent |
+| Browser | Current Chrome, Firefox, Safari or Edge |
 
-Check installed versions:
+These are development recommendations. Verify exact dependency compatibility before selecting runtime versions.
 
-```bash
-git —version
-node —version
-npm —version
-psql —version
-python —version
-```
+## 5. Repository Setup
 
-If your system exposes Python as `python3`, use:
+Clone the verified MedOrbits repository:
 
 ```bash
-python3 —version
+git clone <MEDORBITS_REPOSITORY_URL>
+cd <MEDORBITS_PROJECT_DIRECTORY>
 ```
 
-Only install PostgreSQL or Python if the relevant development workflow requires it. The application may use a managed database or other tooling in some environments, but those dependencies must be documented explicitly.
-
-—
-
-## 4. Obtain the Repository
-
-Clone the approved MedOrbits repository:
-
-```bash
-git clone YOUR_APPROVED_REPOSITORY_URL
-cd YOUR_REPOSITORY_DIRECTORY
-```
-
-Replace the placeholders with the actual repository URL and directory name.
-
-Inspect the repository before changing files:
+Inspect the project:
 
 ```bash
 git status
 git branch —show-current
+git log -5 —oneline
 ```
 
-Check the available npm scripts:
+Do not substitute another project’s repository URL.
 
-```bash
-npm run
-```
+### Install dependencies
 
-Review the root `README.md`, `package.json`, and relevant documentation before starting the server.
-
-Do not assume a command is supported simply because it appears in an example.
-
-—
-
-## 5. Install Node.js Dependencies
-
-From the repository root, install dependencies using the committed lockfile:
+For a root npm project:
 
 ```bash
 npm ci
 ```
 
-If `npm ci` fails, verify that `package.json` and `package-lock.json` are synchronized.
+For a separately managed frontend:
 
-### Dependency rules
+```bash
+cd apps/web
+npm ci
+```
 
-- Commit the appropriate lockfile.
-- Use the repository’s declared Node.js version.
-- Avoid unnecessary global package installations.
-- Review dependency updates before merging.
-- Do not run forced dependency upgrades merely to make installation succeed.
-- Do not install packages directly into production from a developer workstation.
+Use the repository’s actual workspace and lockfile strategy. Do not independently install dependencies in a workspace when the root lockfile manages them.
 
-—
+## 6. Node.js Configuration
 
-## 6. Configure the Development Environment
+The project requires Node.js 20 or later.
 
-Create a local `.env` file based on the project’s example configuration, if one exists.
+Verify:
 
-For example:
+```bash
+node —version
+npm —version
+```
+
+Example `package.json` requirement:
+
+```json
+{
+  “engines”: {
+    “node”: “>=20.0.0”
+  }
+}
+```
+
+Prefer a supported Node.js LTS version for development and deployment consistency.
+
+Avoid switching Node.js versions without validating native modules and dependency compatibility.
+
+## 7. Environment Variables
+
+Create a local environment file from the appropriate example template.
+
+Example:
 
 ```bash
 cp .env.example .env
 ```
 
-On Windows PowerShell:
+If the application has separate frontend and backend configuration, use the relevant environment templates for each application.
 
-```powershell
-Copy-Item .env.example .env
-```
-
-If `.env.example` does not exist, consult the project’s configuration documentation before creating a new configuration file.
+Never commit `.env`.
 
 ### Example development configuration
 
 ```dotenv
 NODE_ENV=development
+APP_ENV=development
+
 PORT=3000
 
-DATABASE_URL=postgresql://medorbits_dev:REPLACE_WITH_LOCAL_PASSWORD@localhost:5432/medorbits_dev
+DATABASE_HOST=127.0.0.1
+DATABASE_PORT=3306
+DATABASE_NAME=medorbits_development
+DATABASE_USER=medorbits_dev
+DATABASE_PASSWORD=<local-development-password>
 
-APP_BASE_URL=http://localhost:3000
-ALLOWED_ORIGINS=http://localhost:3000
-
-SESSION_SECRET=REPLACE_WITH_A_RANDOM_DEVELOPMENT_SECRET
-
-AI_API_KEY=
-AI_API_URL=
-AI_MODEL=
+SESSION_SECRET=<local-random-secret>
+JWT_SECRET=<local-random-secret>
 
 LOG_LEVEL=debug
 ```
 
-This is an illustrative template. Use only variables supported by the application.
+This is an illustrative configuration. The actual variable names must match the application’s configuration loader and database driver.
 
-### Configuration rules
+### Optional integration variables
 
-- Generate a unique local secret.
-- Never use production secrets locally.
-- Keep `.env` out of version control.
-- Do not commit passwords, tokens, private keys, or database connection strings.
-- Validate required variables during application startup.
-- Use separate configuration for tests.
-- Do not expose server-side secrets in HTML, frontend JavaScript, or public JSON files.
+```dotenv
+AI_API_KEY=
+AI_API_URL=
+AI_MODEL=
 
-If `ALLOWED_ORIGINS` supports a different format in the actual implementation, follow that implementation rather than assuming a comma-separated format.
+PAYMENT_SECRET_KEY=
+PAYMENT_WEBHOOK_SECRET=
 
-—
+EMAIL_PROVIDER_API_KEY=
+SMS_PROVIDER_API_KEY=
+```
 
-## 7. PostgreSQL Development Database
+Leave integrations disabled until they are configured.
 
-Use a dedicated local database and a dedicated development role.
+Use sandbox credentials for external services during development.
 
-Example database setup, executed by an authorized PostgreSQL administrator:
+### Environment security
+
+- Never commit `.env`.
+- Never paste credentials into source files.
+- Do not reuse production secrets.
+- Do not expose backend secrets through frontend variables.
+- Do not print secrets in debug logs.
+- Rotate any accidentally exposed credential.
+
+## 8. MySQL Development Database
+
+Use a dedicated local MySQL database.
+
+Example:
 
 ```sql
-CREATE ROLE medorbits_dev
-    LOGIN
-    PASSWORD ‘REPLACE_WITH_A_STRONG_LOCAL_PASSWORD’;
-
-CREATE DATABASE medorbits_dev
-    OWNER medorbits_dev;
+CREATE DATABASE medorbits_development
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
 ```
 
-Replace the placeholder password before execution. Do not reuse a production credential.
+Create a restricted development user:
 
-### Database preparation
+```sql
+CREATE USER ‘medorbits_dev’@‘localhost’
+IDENTIFIED BY ‘<strong-local-password>’;
+```
 
-1. Confirm PostgreSQL is running.
-2. Verify that the development role can connect.
-3. Configure the application’s database connection.
-4. Apply the project’s supported migrations.
-5. Verify the expected tables and constraints.
-6. Run tests against the intended database.
+Grant permissions only on the development database:
 
-Example connection test:
+```sql
+GRANT ALL PRIVILEGES
+ON medorbits_development.*
+TO ‘medorbits_dev’@‘localhost’;
+```
+
+Verify connectivity:
 
 ```bash
-psql -h localhost -U medorbits_dev -d medorbits_dev
+mysql -u medorbits_dev -p medorbits_development
 ```
 
-The command prompts for a password unless authentication is configured otherwise.
+### Database requirements
 
-### Migration policy
+- Use a dedicated database.
+- Use synthetic development data.
+- Apply migrations through the project’s migration system.
+- Maintain referential integrity.
+- Avoid hardcoded database credentials.
+- Never point development scripts at production.
 
-Use the repository’s actual migration system.
+The SQL above assumes a compatible MySQL installation and a localhost database account. Adapt host and permissions to the actual local setup.
 
-Before running a migration command, verify that it exists in `package.json` or the project’s database tooling.
+## 9. Backend Development
 
-Never reset, drop, or recreate a production database as part of local setup.
+The backend uses Node.js and Express.
 
-—
-
-## 8. Start the Application
-
-Inspect the scripts defined in `package.json`:
-
-```bash
-npm run
-```
-
-If the repository defines a `dev` script, start the application with:
+Typical commands:
 
 ```bash
 npm run dev
 ```
 
-If the repository defines only a `start` script, use its documented command instead.
-
-Do not assume `npm run dev` exists.
-
-### Startup verification
-
-Confirm that:
-
-- The process starts without an exception.
-- Required environment variables are accepted.
-- Database connectivity succeeds where required.
-- The configured port is available.
-- The frontend loads.
-- API routes respond as documented.
-- No secret values appear in logs.
-
-Use the actual health endpoint documented by the application. Do not assume a `/health` route exists.
-
-—
-
-## 9. Frontend Development
-
-When changing frontend pages or assets:
-
-- Follow the established design system.
-- Use the existing shared JavaScript utilities where appropriate.
-- Keep server-side secrets out of frontend assets.
-- Use accessible labels and clear validation messages.
-- Render untrusted values safely.
-- Handle loading, empty, success, and failure states.
-- Verify responsive behavior on mobile and desktop.
-- Check browser console errors and failed network requests.
-
-For API requests, use the project’s shared API client if one exists.
-
-Avoid duplicating API base URLs, authentication behavior, and error-handling logic across individual pages.
-
-—
-
-## 10. API Development
-
-Before changing an API endpoint:
-
-1. Inspect the existing route.
-2. Review its controller and service.
-3. Check the request schema and authorization middleware.
-4. Confirm the response contract.
-5. Update tests.
-6. Update API documentation where necessary.
-
-### Backend requirements
-
-- Validate request bodies, route parameters, and query parameters.
-- Enforce authorization server-side.
-- Use parameterized database queries.
-- Apply transactions to related database operations.
-- Return consistent error responses.
-- Avoid exposing stack traces or internal database details.
-- Rate-limit sensitive or expensive operations where appropriate.
-
-Refer to `docs/INTEGRATION.md` and `docs/VALIDATION.md` if those documents exist in the repository.
-
-—
-
-## 11. JSON Data and Official Resources
-
-MedOrbits may use JSON datasets for courses, colleges, universities, scholarships, fees, jobs, and official resources.
-
-Before changing a dataset:
-
-- Confirm its schema.
-- Preserve stable identifiers.
-- Validate JSON syntax.
-- Check cross-file references.
-- Record source and verification information for time-sensitive facts.
-- Avoid publishing private user or applicant data.
-- Verify admission dates, fees, eligibility, and other official information against authoritative sources.
-
-Example syntax validation:
+Or, if the root package provides a start command:
 
 ```bash
-node -e “JSON.parse(require(‘node:fs’).readFileSync(‘assets/data/courses.json’, ‘utf8’)); console.log(‘Valid JSON’);”
+npm start
 ```
 
-Replace the file path with a real dataset in the repository.
+Use only scripts defined in the actual `package.json`.
 
-This command validates JSON syntax only. It does not validate the schema or accuracy of the information.
+### Backend development requirements
 
-Use the project’s schema-validation command when one is implemented.
+- Centralized configuration.
+- Input validation.
+- Consistent error responses.
+- Authentication and authorization.
+- Database transaction management.
+- Structured logging.
+- Request size limits.
+- Rate limiting where appropriate.
+- Graceful shutdown.
+- Health endpoints.
 
-—
+### API development standards
 
-## 12. Optional Python Utilities
+- Validate all external input.
+- Use parameterized SQL queries.
+- Avoid leaking stack traces in API responses.
+- Apply access control to protected routes.
+- Keep controllers focused on request handling.
+- Keep database operations in repositories.
+- Keep validation rules separate from business logic.
 
-Python may be used for approved data validation, reporting, or offline processing tasks.
+## 10. Frontend Development
 
-If Python is required, follow `docs/RUNNING_PYTHON.md` when available.
+If the frontend is maintained under:
 
-A typical setup is:
+```text
+/apps/web/
+```
+
+Navigate to the frontend directory:
 
 ```bash
-python -m venv .venv
+cd apps/web
 ```
 
-Activate on Windows PowerShell:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
-Activate on macOS or Linux:
+Install dependencies if independently managed:
 
 ```bash
-source .venv/bin/activate
+npm ci
 ```
 
-Install dependencies only when a requirements file exists:
+Start the development server:
 
 ```bash
-python -m pip install -r scripts/python/requirements.txt
+npm run dev
 ```
 
-Do not install unnecessary Python dependencies into the Node.js application environment.
-
-Keep `.venv/` out of version control.
-
-—
-
-## 13. Testing
-
-Run the tests supported by the project.
-
-Inspect the available scripts:
+Build:
 
 ```bash
-npm run
+npm run build
 ```
 
-If the corresponding scripts exist, typical commands may include:
+Run frontend checks:
+
+```bash
+npm run lint
+```
+
+The commands above depend on the scripts actually present in the frontend package manifest.
+
+### Frontend requirements
+
+- Responsive layouts.
+- Accessible controls.
+- Valid API configuration.
+- Secure authentication flows.
+- Consistent error handling.
+- No exposed private API keys.
+- Appropriate loading and empty states.
+- Safe form submission.
+- Input validation.
+
+### Design system
+
+Follow the MedOrbits visual design baseline:
+
+| Token | Color |
+|—|—|
+| Forest green | `#162D25` |
+| Deep green | `#203B30` |
+| Champagne gold | `#D6B779` |
+| Warm cream | `#F5EBD8` |
+| Warm sand | `#E8DDC9` |
+
+Use tinted backgrounds and maintain strong text contrast. Avoid pure-white or transparent content sections in the website design.
+
+## 11. Frontend and Backend Connectivity
+
+Configure the frontend API base URL using the project’s supported environment variable.
+
+Example:
+
+```dotenv
+VITE_API_BASE_URL=http://localhost:3000
+```
+
+Vite exposes variables prefixed with `VITE_` to browser code.
+
+Never place secrets in these variables.
+
+### Connectivity checks
+
+- Confirm backend startup.
+- Confirm frontend startup.
+- Verify the API base URL.
+- Verify CORS configuration.
+- Test browser network requests.
+- Validate authentication cookies or tokens.
+- Confirm error handling for unavailable APIs.
+
+## 12. Development Data
+
+Use synthetic data for local development.
+
+Potential data categories:
+
+- Courses.
+- Colleges.
+- Universities.
+- Admission sessions.
+- Entrance examinations.
+- Scholarships.
+- Student applications.
+- Documents.
+- Job listings.
+- Recruitment records.
+- Testimonials.
+- Frequently asked questions.
+
+### Data handling rules
+
+- Do not import unnecessary personal information.
+- Do not copy production credentials.
+- Mask sensitive test information.
+- Avoid real payment transactions.
+- Keep fixtures version-controlled only when they contain safe data.
+
+## 13. Testing Strategy
+
+Development changes should be validated before committing.
+
+### Backend tests
+
+- Unit tests.
+- Controller tests.
+- Repository tests.
+- Validator tests.
+- API integration tests.
+- Authentication tests.
+- Authorization tests.
+- Database transaction tests.
+
+### Frontend tests
+
+- Component tests.
+- Form validation tests.
+- Routing tests.
+- API integration tests.
+- Accessibility tests.
+- Responsive layout tests.
+
+### General checks
 
 ```bash
 npm test
 npm run lint
-npm run format:check
-npm run validate:json
+npm run build
 ```
 
-These are examples; verify every script before using it.
+Run only scripts that are actually configured.
 
-### Test categories
+If a check is unavailable, document that limitation rather than reporting it as passed.
 
-| Category | Purpose |
-|—|—|
-| Unit tests | Verify individual functions and services |
-| Integration tests | Verify API routes, middleware, and database interactions |
-| Schema tests | Validate JSON and request contracts |
-| Security tests | Check authentication and authorization boundaries |
-| Regression tests | Prevent previously fixed defects from returning |
-| UI tests | Verify important user workflows and responsive behavior |
+## 14. Code Quality
 
-Use a separate test database and test credentials.
+Maintain consistent code quality across the repository.
 
-Never execute destructive tests against production resources.
+Requirements:
 
-—
+- Clear naming.
+- Small reusable modules.
+- Consistent formatting.
+- Explicit error handling.
+- No unused imports.
+- No duplicated business logic.
+- Valid TypeScript types where applicable.
+- Dependency review.
+- Appropriate automated tests.
 
-## 14. Git Workflow
-
-Use feature branches for changes.
-
-Example:
+Review changes before committing:
 
 ```bash
-git switch -c feature/short-description
-```
-
-After implementing changes:
-
-```bash
+git diff —check
 git status
 git diff
 ```
 
-Run the applicable tests and checks before committing.
+## 15. Git Workflow
 
-Stage only intended files:
+Recommended development workflow:
 
-```bash
-git add path/to/changed-file
-git diff —cached
+```text
+Main Branch
+    |
+    v
+Feature Branch
+    |
+    v
+Implementation
+    |
+    v
+Local Testing
+    |
+    v
+Code Review
+    |
+    v
+Pull Request
+    |
+    v
+CI Validation
+    |
+    v
+Merge
 ```
-
-Commit using the repository’s documented commit-message convention.
 
 Example:
 
 ```bash
-git commit -m “docs: improve development setup”
+git switch -c feature/admission-workflow
 ```
 
-Push the branch:
+After implementation:
 
 ```bash
-git push -u origin feature/short-description
+git status
+git diff —check
+git add .
+git commit -m “feat: improve admission workflow”
+git push -u origin feature/admission-workflow
 ```
 
-Open a pull request and wait for the required CI checks and reviews.
+Avoid committing:
 
-Do not bypass repository security checks merely to make a change merge.
+- `.env` files.
+- Secrets.
+- Local database dumps.
+- Temporary uploads.
+- Build artifacts unless explicitly required.
+- Private student documents.
+- Local logs.
+
+## 16. Logging and Debugging
+
+Use structured logging.
+
+Recommended development log categories:
+
+- Application startup.
+- API requests.
+- Validation failures.
+- Database errors.
+- Authentication events.
+- Background job status.
+- External integration failures.
+
+Do not log:
+
+- Passwords.
+- Access tokens.
+- Session secrets.
+- Payment credentials.
+- Full sensitive documents.
+- Unnecessary personal information.
+
+### Debugging sequence
+
+1. Reproduce the issue locally.
+2. Identify the failing component.
+3. Inspect relevant logs.
+4. Check environment variables without revealing values.
+5. Verify database connectivity.
+6. Validate API request and response.
+7. Write or update a regression test.
+8. Confirm the fix.
+
+## 17. Security Requirements
+
+Development environments must follow secure engineering practices.
+
+- Use restricted database users.
+- Validate request inputs.
+- Use parameterized queries.
+- Apply secure session configuration.
+- Protect authentication tokens.
+- Restrict CORS.
+- Avoid unsafe file uploads.
+- Review dependencies.
+- Keep secrets outside Git.
+- Use sandbox integrations.
+- Do not expose development services publicly without access controls.
+
+## 18. Local Health Checks
+
+Recommended endpoints:
+
+```text
+/health
+/health/live
+/health/ready
+```
+
+Their implementation must be verified before relying on them.
+
+Development checks should identify:
+
+- Application startup.
+- Database connectivity.
+- Configuration errors.
+- Dependency availability.
+
+Do not make local application startup dependent on optional external integrations unless they are required for the current task.
+
+## 19. Common Development Problems
+
+| Problem | Possible cause | Action |
+|—|—|—|
+| Node version error | Unsupported runtime | Verify Node.js version |
+| npm install failure | Lockfile or dependency conflict | Review npm logs |
+| Port already in use | Another process listening | Select an available port |
+| Database connection refused | MySQL unavailable | Start and verify MySQL |
+| Access denied | Incorrect credentials or grants | Review local DB permissions |
+| API request blocked | CORS configuration | Verify allowed origins |
+| Route callback undefined | Incorrect route export/import | Review route and controller contracts |
+| Frontend build failure | TypeScript or dependency error | Inspect build output |
+| Missing environment variable | Configuration incomplete | Verify local environment template |
+
+Do not resolve dependency errors by blindly forcing incompatible package versions.
+
+## 20. Development Readiness Checklist
+
+### Workstation
+
+- [ ] Git installed.
+- [ ] Node.js installed.
+- [ ] npm available.
+- [ ] Repository cloned.
+- [ ] Dependencies installed.
+
+### Backend
+
+- [ ] Environment configuration loaded.
+- [ ] Express application starts.
+- [ ] Routes mount correctly.
+- [ ] API responds.
+- [ ] Error handling works.
+
+### Frontend
+
+- [ ] Dependencies installed.
+- [ ] Development server starts.
+- [ ] API URL configured.
+- [ ] Frontend build succeeds.
+- [ ] Responsive layout checked.
+
+### Database
+
+- [ ] Local MySQL installed.
+- [ ] Development database created.
+- [ ] Restricted user configured.
+- [ ] Connection verified.
+- [ ] Migrations applied.
+
+### Security and quality
+
+- [ ] `.env` ignored by Git.
+- [ ] No secrets committed.
+- [ ] Tests executed.
+- [ ] Lint checks executed.
+- [ ] Git diff reviewed.
+
+## 21. Related Infrastructure Documentation
+
+| Document | Purpose |
+|—|—|
+| `../deployment/README.md` | Deployment architecture |
+| `../deployment/staging.md` | Staging environment |
+| `../deployment/production.md` | Production deployment |
+| `../deployment/render.md` | Render hosting |
+| `../deployment/rollback.md` | Deployment recovery |
+| `../database/README.md` | Database architecture |
+| `../database/maintenance.md` | Database maintenance |
+| `../backup/README.md` | Backup and restore |
+| `../monitoring/README.md` | Monitoring |
+| `../queues/README.md` | Queue infrastructure |
+
+## 22. Implementation Status
+
+This document establishes the development environment baseline.
+
+It does not confirm that:
+
+- All dependencies are installed.
+- Local MySQL is configured.
+- All environment variables exist.
+- Backend and frontend scripts match the examples.
+- All tests are implemented.
+- All health endpoints are available.
+- External integrations are configured.
+
+Verify actual repository files and local services before considering development setup complete.
+
+## 23. Recommended Setup Order
+
+1. Verify the MedOrbits repository.
+2. Install the supported Node.js runtime.
+3. Install dependencies using the correct lockfile.
+4. Configure local environment variables.
+5. Install and configure MySQL.
+6. Create the development database.
+7. Apply database migrations.
+8. Start the backend.
+9. Start the frontend.
+10. Run automated tests.
+11. Validate the main application workflows.
+12. Create a feature branch before implementing changes.
 
 —
 
-## 15. Local Security Standards
-
-Development environments must remain safe even when they contain no production data.
-
-### Required practices
-
-- Use unique development credentials.
-- Keep `.env` files out of Git.
-- Never commit API keys or session secrets.
-- Use synthetic or appropriately anonymized test data.
-- Keep private application documents out of public directories.
-- Validate uploads and external inputs.
-- Avoid running unknown scripts without reviewing them.
-- Keep dependencies updated through reviewed changes.
-- Restrict database roles to the privileges needed for development.
-- Do not disable TLS verification as a workaround for connection failures.
-
-### Data handling
-
-Do not copy real applicant identity documents, credentials, or other sensitive personal data into local test fixtures unless an explicitly approved process permits it and appropriate safeguards are applied.
-
-—
-
-## 16. Troubleshooting
-
-### `npm ci` fails
-
-- Check the Node.js and npm versions.
-- Verify the lockfile is present.
-- Check whether the lockfile matches `package.json`.
-- Review the npm error output.
-- Avoid forced dependency updates as the first troubleshooting step.
-
-### Application fails to start
-
-- Confirm the command exists in `package.json`.
-- Check required environment variables.
-- Verify the port is available.
-- Inspect sanitized startup logs.
-- Check import paths and ES module configuration.
-
-### PostgreSQL connection fails
-
-- Confirm PostgreSQL is running.
-- Verify the hostname, port, database, and role.
-- Check the local password and authentication settings.
-- Confirm the database exists.
-- Verify network and TLS settings where applicable.
-
-### API returns an error
-
-- Check the route and HTTP method.
-- Verify the request payload.
-- Review authentication and authorization.
-- Check server logs for a sanitized error.
-- Confirm the frontend and backend contracts match.
-
-### JSON validation fails
-
-- Inspect the file for malformed syntax.
-- Check required fields and expected data types.
-- Verify references to related datasets.
-- Confirm that the validation command uses the intended schema.
-
-### Git hooks reject a commit
-
-- Read the hook’s failure output.
-- Run the reported check locally.
-- Fix the underlying issue.
-- Retry the commit after the checks pass.
-
-Do not remove a security or validation hook merely to bypass a legitimate failure.
-
-—
-
-## 17. Development Readiness Checklist
-
-### Environment
-
-- [ ] Required runtimes are installed.
-- [ ] Dependencies install reproducibly.
-- [ ] Local environment variables are configured.
-- [ ] Development credentials are separate from production.
-- [ ] PostgreSQL connectivity works where required.
-
-### Application
-
-- [ ] The documented startup command works.
-- [ ] Required routes are mounted.
-- [ ] Frontend assets load.
-- [ ] API responses match the documented contract.
-- [ ] Logs do not expose secrets.
-
-### Quality
-
-- [ ] Applicable unit tests pass.
-- [ ] Integration tests pass where implemented.
-- [ ] JSON and schema validation pass where configured.
-- [ ] Formatting and lint checks pass where configured.
-- [ ] Changes have been reviewed with `git diff`.
-
-### Security
-
-- [ ] `.env` is excluded from version control.
-- [ ] No secrets are committed.
-- [ ] Test data contains no unauthorized sensitive information.
-- [ ] Database permissions are appropriately restricted.
-- [ ] Private documents are not publicly exposed.
-
-—
-
-## 18. Definition of Done
-
-A development environment is ready when:
-
-1. Required tools and versions are documented.
-2. Dependencies install successfully.
-3. Configuration is complete and secrets remain private.
-4. The application starts using a verified command.
-5. Required database connections work.
-6. Relevant tests can run safely.
-7. Validation checks behave as expected.
-8. Contributors can create branches and submit pull requests.
-9. Local development does not depend on production credentials.
-10. The setup instructions match the actual repository.
-
-—
-
-## 19. Related Documentation
-
-Review these documents when available:
-
-- `README.md`
-- `docs/INTEGRATION.md`
-- `docs/VALIDATION.md`
-- `docs/RUNNING_PYTHON.md`
-- `docs/TESTING.md`
-- `docs/CONTRIBUTING.md`
-- `infrastructure/github/README.md`
-- `infrastructure/github/ci.md`
-- `infrastructure/github/deployment.md`
-
-Verify the paths against the actual repository structure.
-
-—
-
-## 20. Maintenance
-
-Update this document when:
-
-- Node.js or Python requirements change.
-- Dependencies or package scripts change.
-- Database setup or migrations change.
-- Environment variables are added or removed.
-- The development workflow changes.
-- Testing or validation requirements change.
-- Repository security controls change.
-
-**Development principle:** Reproducible setup, isolated resources, safe test data, validated changes, and no dependency on production secrets.
-
-**Document owner:** MedOrbits maintainers  
-**Review cadence:** After significant development workflow changes and periodically
+**Maintainer:** MedOrbits Global Engineering  
+**Environment:** Development  
+**Runtime:** Node.js >=20  
+**Database:** MySQL / InnoDB  
+**Package Manager:** npm  
+**Review Frequency:** When development tooling or project architecture changes

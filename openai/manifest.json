@@ -1,23 +1,189 @@
 {
-  "manifestVersion": "1.0.0",
-  "package": {
-    "name": "@medorbits/openai-integration",
-    "version": "1.0.0",
-    "private": true,
-    "license": "UNLICENSED",
-    "description": "Secure server-side OpenAI integration modules for MedOrbits.",
-    "engines": {
-      "node": ">=22.0.0",
-      "npm": ">=10.8.0"
-    }
-  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "manifest_version": "1.0.0",
   "name": "@medorbits/openai-integration",
-  "version": "1.0.0",
+  "display_name": "MedOrbits OpenAI Integration",
+  "version": "3.2.2",
+  "release": "stable",
   "private": true,
   "license": "UNLICENSED",
-  "description": "Secure server-side OpenAI integration modules for MedOrbits.",
-  "engines": {
-    "node": ">=22.0.0",
-    "npm": ">=10.8.0"
+  "description": "Secure, modular, server-side OpenAI integration for MedOrbits Global.",
+
+  "metadata": {
+    "project": "MedOrbits Global",
+    "project_version": "3.2.2",
+    "module": "openai-integration",
+    "category": "artificial-intelligence",
+    "provider": "OpenAI",
+    "runtime": "Node.js",
+    "module_system": "ESM",
+    "entry_point": "./clients/openai.client.js",
+    "configuration": "./config/openai.config.js",
+    "environment_configuration": "./config/environment.config.js"
+  },
+
+  "runtime": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0",
+    "type": "module",
+    "platforms": [
+      "linux",
+      "windows",
+      "darwin"
+    ]
+  },
+
+  "dependencies": {
+    "openai": "^6.0.0",
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "dotenv": "^16.4.7",
+    "express-rate-limit": "^8.0.1"
+  },
+
+  "development_dependencies": {
+    "@apidevtools/swagger-parser": "^12.1.0"
+  },
+
+  "architecture": {
+    "clients": [
+      "clients/openai.client.js"
+    ],
+    "config": [
+      "config/openai.config.js",
+      "config/environment.config.js"
+    ],
+    "middleware": [
+      "middleware/ai-auth.middleware.js",
+      "middleware/ai-rate-limit.middleware.js",
+      "middleware/ai-validation.middleware.js"
+    ],
+    "validators": [
+      "validators/openai-response.validator.js"
+    ],
+    "services": [
+      "services/ai-assistant.service.js"
+    ],
+    "tests": [
+      "tests/ai-assistant.test.js",
+      "tests/api-security.test.js",
+      "tests/openai-client.test.js"
+    ],
+    "scripts": [
+      "scripts/download-openapi.js",
+      "scripts/validate-openapi.js",
+      "scripts/check-api-version.js"
+    ]
+  },
+
+  "capabilities": {
+    "responses_api": true,
+    "chat_completions": true,
+    "embeddings": true,
+    "moderation": true,
+    "file_management": true,
+    "streaming": true,
+    "tool_execution": false,
+    "webhooks": false
+  },
+
+  "security": {
+    "server_side_only": true,
+    "api_key_in_frontend": false,
+    "environment_secrets": true,
+    "request_validation": true,
+    "authentication_required": true,
+    "authorization_required": true,
+    "rate_limiting": true,
+    "concurrency_limiting": true,
+    "sensitive_data_redaction": true,
+    "automatic_tool_execution": false,
+    "human_review_for_admissions": true,
+    "production_logging_of_prompts": false,
+    "production_logging_of_completions": false
+  },
+
+  "privacy": {
+    "store_responses_by_default": false,
+    "allow_personal_data_by_default": false,
+    "allow_medical_records_by_default": false,
+    "allow_identity_documents_by_default": false,
+    "require_authorization_before_processing": true,
+    "data_minimization": true
+  },
+
+  "testing": {
+    "runner": "node:test",
+    "command": "node --test tests/*.test.js",
+    "coverage": true,
+    "network_access_required": false,
+    "test_files": [
+      "tests/ai-assistant.test.js",
+      "tests/api-security.test.js",
+      "tests/openai-client.test.js"
+    ]
+  },
+
+  "commands": {
+    "test": "npm test",
+    "test_client": "npm run test:client",
+    "test_assistant": "npm run test:assistant",
+    "test_security": "npm run test:security",
+    "check_syntax": "npm run check:syntax",
+    "check_version": "npm run check:version",
+    "validate_openapi": "npm run validate:openapi",
+    "audit": "npm audit",
+    "verify": "npm run verify"
+  },
+
+  "environment": {
+    "required": [
+      "OPENAI_API_KEY",
+      "OPENAI_MODEL",
+      "OPENAI_ENABLED"
+    ],
+    "optional": [
+      "OPENAI_CHAT_MODEL",
+      "OPENAI_EMBEDDING_MODEL",
+      "OPENAI_MODERATION_MODEL",
+      "OPENAI_BASE_URL",
+      "OPENAI_ORGANIZATION",
+      "OPENAI_PROJECT",
+      "OPENAI_TIMEOUT_MS",
+      "OPENAI_MAX_RETRIES",
+      "OPENAI_LOG_REQUESTS"
+    ],
+    "secret_storage": "environment",
+    "frontend_exposure": false
+  },
+
+  "integration": {
+    "parent_project": "MedOrbits Global",
+    "parent_version": "3.2.2",
+    "mountable": true,
+    "server_side": true,
+    "frontend_direct_access": false,
+    "api_prefix": "/api/ai"
+  },
+
+  "documentation": {
+    "readme": "./README.md",
+    "security": "./SECURITY.md",
+    "api_reference": "./docs/",
+    "openapi_specification": "./openapi/"
+  },
+
+  "maintenance": {
+    "version_policy": "semantic-versioning",
+    "dependency_audit": true,
+    "security_review": true,
+    "automated_testing": true
+  },
+
+  "status": {
+    "enabled_by_default": false,
+    "production_ready": false,
+    "requires_environment_configuration": true,
+    "requires_security_review": true
   }
 }

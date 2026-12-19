@@ -1,1 +1,500 @@
-[]
+{
+  "$schema": "../../schemas/private-colleges.schema.json",
+  "metadata": {
+    "datasetId": "MEDORBITS-PRIVATE-COLLEGES",
+    "datasetName": "Private Colleges Catalogue",
+    "description": "Structured directory of privately owned, privately managed, trust-managed and society-managed educational institutions in India and other supported countries.",
+    "version": "1.0.0",
+    "status": "draft",
+    "defaultCountry": "IN",
+    "defaultCurrency": "INR",
+    "defaultLanguage": "en",
+    "timezone": "Asia/Kolkata",
+    "lastUpdated": null,
+    "maintainedBy": "MedOrbits Global"
+  },
+  "relatedDatasets": [
+    "./colleges.json",
+    "./universities.json",
+    "./government-colleges.json",
+    "./government-university.json",
+    "./government.json",
+    "./deemed-university.json",
+    "./engineering-colleges.json",
+    "./management-colleges.json",
+    "./nursing-colleges.json",
+    "./paramedical-colleges.json",
+    "./courses.json",
+    "./entrance-exams.json",
+    "./admission-processes.json",
+    "./application-checklist.json",
+    "./college-fees.json",
+    "./scholarships.json",
+    "./hostels.json",
+    "./documents.json",
+    "./countries.json",
+    "./states.json",
+    "./locations.json",
+    "./jobs.json",
+    "./internships.json",
+    "./career-options.json"
+  ],
+  "configuration": {
+    "enabled": true,
+    "publicListing": true,
+    "allowSearch": true,
+    "allowFilters": true,
+    "allowComparison": true,
+    "allowLocationBasedSearch": true,
+    "allowCourseBasedSearch": true,
+    "allowFeeBasedSearch": true,
+    "allowAdmissionEnquiries": true,
+    "requireVerificationBeforePublication": true,
+    "requireOfficialSources": true,
+    "defaultSort": "name_ascending",
+    "defaultPageSize": 12,
+    "maximumPageSize": 100,
+    "supportedViews": [
+      "grid",
+      "list",
+      "map"
+    ]
+  },
+  "classification": {
+    "institutionTypes": [
+      "private_college",
+      "private_university",
+      "deemed_to_be_university",
+      "autonomous_college",
+      "affiliated_college",
+      "professional_college",
+      "medical_college",
+      "dental_college",
+      "engineering_college",
+      "management_college",
+      "nursing_college",
+      "paramedical_college",
+      "pharmacy_college",
+      "law_college",
+      "arts_and_science_college",
+      "agriculture_college",
+      "other"
+    ],
+    "ownershipTypes": [
+      "private_individual",
+      "private_trust",
+      "private_society",
+      "private_company",
+      "private_foundation",
+      "religious_trust",
+      "university_managed",
+      "hospital_managed",
+      "other_private"
+    ],
+    "managementTypes": [
+      "trust",
+      "society",
+      "company",
+      "foundation",
+      "individual",
+      "university",
+      "hospital",
+      "other"
+    ],
+    "institutionStatuses": [
+      "active",
+      "temporarily_suspended",
+      "closed",
+      "under_review",
+      "unverified"
+    ],
+    "verificationStatuses": [
+      "verified",
+      "partially_verified",
+      "pending",
+      "unverified",
+      "rejected",
+      "expired"
+    ],
+    "recognitionAuthorities": [
+      "University Grants Commission",
+      "National Medical Commission",
+      "Dental Council of India",
+      "All India Council for Technical Education",
+      "Pharmacy Council of India",
+      "Indian Nursing Council",
+      "National Commission for Allied and Healthcare Professions",
+      "Bar Council of India",
+      "Relevant State Authority",
+      "Other Applicable Authority"
+    ],
+    "accreditationBodies": [
+      "NAAC",
+      "NBA",
+      "Other recognized accreditation body"
+    ]
+  },
+  "ownershipPolicy": {
+    "privateOwnership": "Include institutions whose ownership or management is privately controlled and supported by authoritative records.",
+    "governmentAided": "Do not automatically classify government-aided institutions as privately owned. Record them separately in the master catalogue and represent funding arrangements accurately.",
+    "publicPrivatePartnership": "Classify PPP institutions separately unless their legal ownership and management structure establish another category.",
+    "deemedUniversities": "Maintain deemed-to-be-university status as a separate legal classification. Link the institution to the relevant master university record.",
+    "autonomousInstitutions": "Autonomous status does not independently establish private ownership."
+  },
+  "academicStandards": {
+    "recognitionPolicy": "Verify institutional recognition and programme-specific approval with the applicable statutory or regulatory authority.",
+    "affiliationPolicy": "Record the affiliating university separately from the institution's ownership and management.",
+    "accreditationPolicy": "Keep accreditation, statutory recognition, affiliation and professional approval as separate attributes.",
+    "programmeApprovalPolicy": "Do not assume that approval of one programme establishes approval of all programmes offered by an institution.",
+    "intakePolicy": "Approved seats and annual intake must be recorded against the relevant academic session.",
+    "feePolicy": "Publish tuition, hostel charges, deposits and mandatory additional fees separately with their applicable frequency."
+  },
+  "searchConfiguration": {
+    "searchableFields": [
+      "name",
+      "slug",
+      "shortName",
+      "institutionType",
+      "ownership.type",
+      "management.name",
+      "location.city",
+      "location.district",
+      "location.state",
+      "programmes.name",
+      "programmes.category",
+      "university.name"
+    ],
+    "filters": [
+      "countryCode",
+      "stateCode",
+      "district",
+      "city",
+      "institutionType",
+      "ownershipType",
+      "managementType",
+      "programmeCategory",
+      "recognitionStatus",
+      "accreditationStatus",
+      "admissionStatus",
+      "hostelAvailable",
+      "feeRange"
+    ],
+    "sortOptions": [
+      "name_ascending",
+      "name_descending",
+      "established_year",
+      "location",
+      "programme_count",
+      "fee_low_to_high",
+      "fee_high_to_low"
+    ]
+  },
+  "privateColleges": [],
+  "recordStructure": {
+    "id": "PRIVATE-COL-000001",
+    "collegeId": "INST-000001",
+    "name": null,
+    "slug": null,
+    "shortName": null,
+    "institutionType": "private_college",
+    "ownership": {
+      "type": "private_trust",
+      "legalEntityName": null,
+      "registrationNumber": null,
+      "registrationAuthority": null,
+      "registrationDate": null,
+      "ownershipEvidenceUrl": null
+    },
+    "management": {
+      "type": "trust",
+      "name": null,
+      "registrationNumber": null,
+      "managementWebsite": null,
+      "managementAddress": null
+    },
+    "establishedYear": null,
+    "institutionStatus": "unverified",
+    "description": null,
+    "contact": {
+      "officialWebsite": null,
+      "email": [],
+      "phone": [],
+      "admissionPage": null,
+      "contactPage": null
+    },
+    "location": {
+      "countryCode": "IN",
+      "country": "India",
+      "stateCode": null,
+      "state": null,
+      "district": null,
+      "city": null,
+      "locality": null,
+      "postalCode": null,
+      "address": null,
+      "locationId": null,
+      "coordinates": {
+        "latitude": null,
+        "longitude": null
+      },
+      "timezone": "Asia/Kolkata"
+    },
+    "university": {
+      "universityId": null,
+      "name": null,
+      "affiliationType": null,
+      "affiliationReference": null,
+      "affiliationStatus": "unverified",
+      "validFrom": null,
+      "validUntil": null
+    },
+    "recognition": {
+      "applicableAuthorities": [],
+      "institutionalStatus": "unverified",
+      "referenceNumbers": [],
+      "validForSession": null,
+      "officialSourceUrls": [],
+      "verifiedAt": null
+    },
+    "accreditation": {
+      "status": "unverified",
+      "bodies": [],
+      "grades": [],
+      "validFrom": null,
+      "validUntil": null,
+      "officialSourceUrls": []
+    },
+    "programmes": [
+      {
+        "programmeId": null,
+        "courseId": null,
+        "name": null,
+        "category": null,
+        "qualificationLevel": null,
+        "programmeType": null,
+        "duration": {
+          "value": null,
+          "unit": "years"
+        },
+        "studyMode": "full_time",
+        "eligibility": {
+          "qualifications": [],
+          "requiredSubjects": [],
+          "minimumMarks": {
+            "value": null,
+            "scale": null,
+            "categoryWise": []
+          },
+          "ageCriteria": {
+            "minimum": null,
+            "maximum": null,
+            "asOnDate": null
+          },
+          "entranceExamIds": [],
+          "additionalRequirements": []
+        },
+        "admission": {
+          "admissionProcessIds": [],
+          "admissionAuthority": null,
+          "selectionMethod": null,
+          "counsellingRequired": null,
+          "applicationUrl": null,
+          "academicSession": null,
+          "status": "unverified"
+        },
+        "intake": {
+          "approvedSeats": null,
+          "academicSession": null,
+          "approvalReference": null,
+          "officialSourceUrl": null,
+          "verificationStatus": "unverified"
+        },
+        "fees": {
+          "feeRecordIds": [],
+          "currency": "INR",
+          "annualTuitionFee": null,
+          "totalProgrammeFee": null,
+          "hostelFee": null,
+          "lastVerifiedAt": null
+        },
+        "professionalRecognition": {
+          "applicable": null,
+          "authority": null,
+          "status": "unverified",
+          "referenceNumber": null,
+          "validForSession": null,
+          "officialSourceUrl": null
+        },
+        "sources": []
+      }
+    ],
+    "facilities": {
+      "library": null,
+      "laboratories": [],
+      "researchFacilities": [],
+      "computerFacilities": null,
+      "auditorium": null,
+      "transport": null,
+      "sports": null,
+      "otherFacilities": []
+    },
+    "clinicalAndPracticalTraining": {
+      "applicable": null,
+      "available": null,
+      "ownHospital": null,
+      "affiliatedHospitals": [],
+      "industryPartners": [],
+      "trainingCentres": [],
+      "verificationStatus": "unverified"
+    },
+    "hostel": {
+      "available": null,
+      "hostelIds": [],
+      "separateAccommodation": null,
+      "capacity": null,
+      "annualFee": null,
+      "currency": "INR",
+      "facilities": []
+    },
+    "scholarships": {
+      "scholarshipIds": [],
+      "institutionalScholarships": [],
+      "financialAidAvailable": null,
+      "eligibilityGuidance": null
+    },
+    "faculty": {
+      "totalFaculty": null,
+      "principalName": null,
+      "facultyDetailsUrl": null,
+      "lastVerifiedAt": null
+    },
+    "placements": {
+      "available": null,
+      "academicSession": null,
+      "placementRate": null,
+      "totalGraduates": null,
+      "studentsPlaced": null,
+      "medianSalary": null,
+      "averageSalary": null,
+      "highestSalary": null,
+      "currency": "INR",
+      "recruiters": [],
+      "officialReportUrl": null,
+      "verificationStatus": "unverified"
+    },
+    "studentSupport": {
+      "careerGuidance": null,
+      "internshipAssistance": null,
+      "jobAssistance": null,
+      "internationalStudentSupport": null,
+      "otherServices": []
+    },
+    "media": {
+      "logo": null,
+      "coverImage": null,
+      "gallery": [],
+      "brochureUrl": null,
+      "imageAltText": []
+    },
+    "rankings": [],
+    "relatedRecords": {
+      "masterCollegeId": "INST-000001",
+      "universityId": null,
+      "deemedUniversityId": null,
+      "governmentInstitutionId": null,
+      "courseIds": [],
+      "entranceExamIds": [],
+      "admissionProcessIds": [],
+      "feeRecordIds": [],
+      "scholarshipIds": [],
+      "hostelIds": [],
+      "careerOptionIds": [],
+      "jobCategoryIds": [],
+      "internshipIds": []
+    },
+    "sources": [
+      {
+        "sourceId": null,
+        "publisher": null,
+        "title": null,
+        "url": null,
+        "sourceType": "official",
+        "publishedAt": null,
+        "accessedAt": null,
+        "notes": null
+      }
+    ],
+    "verification": {
+      "status": "unverified",
+      "verifiedBy": null,
+      "verifiedAt": null,
+      "lastReviewedAt": null,
+      "nextReviewAt": null,
+      "verificationNotes": []
+    },
+    "publication": {
+      "status": "draft",
+      "featured": false,
+      "priority": "normal",
+      "publishedAt": null,
+      "expiresAt": null
+    },
+    "seo": {
+      "title": null,
+      "description": null,
+      "keywords": [],
+      "canonicalUrl": null
+    },
+    "createdAt": null,
+    "updatedAt": null
+  },
+  "dataQuality": {
+    "requireUniqueIds": true,
+    "requireUniqueSlugs": true,
+    "requireMasterCollegeReference": true,
+    "requireOwnershipEvidence": true,
+    "requireOfficialWebsiteForPublication": true,
+    "requireRecognitionVerification": true,
+    "requireProgrammeVerification": true,
+    "requireSessionSpecificIntake": true,
+    "requireSourceForFees": true,
+    "requireSourceForPlacementStatistics": true,
+    "rejectUnverifiedPublicClaims": true,
+    "unknownValuePolicy": "Use null for unknown values. Never use zero to represent missing information.",
+    "duplicatePolicy": "Use collegeId to link specialized private college records to the master colleges catalogue. Do not create duplicate institutional identities.",
+    "ownershipPolicy": "Classify institutions using documented legal ownership and management, not merely their fee structure or autonomous status."
+  },
+  "statistics": {
+    "totalInstitutions": 0,
+    "activeInstitutions": 0,
+    "verifiedInstitutions": 0,
+    "trustManagedInstitutions": 0,
+    "societyManagedInstitutions": 0,
+    "companyManagedInstitutions": 0,
+    "totalProgrammes": 0,
+    "lastCalculatedAt": null,
+    "calculationPolicy": "Calculate all statistics dynamically from verified privateColleges records."
+  },
+  "maintenance": {
+    "reviewFrequency": "Quarterly and before each admission cycle",
+    "updateTriggers": [
+      "New private institution established",
+      "Ownership or management changes",
+      "University affiliation changes",
+      "Recognition or accreditation changes",
+      "Programme approval changes",
+      "Approved intake revision",
+      "Academic session changes",
+      "Fee revision",
+      "Institution closure or suspension"
+    ],
+    "changeLog": [],
+    "maintainedBy": "MedOrbits Global Data Administration"
+  },
+  "disclaimer": {
+    "title": "Private College Information",
+    "message": "Private ownership does not establish institutional recognition, programme approval, accreditation or admission eligibility. Students must independently verify institutional status, applicable professional approvals, affiliation, fees, eligibility and approved intake for the relevant academic session with official authorities.",
+    "officialVerificationRequired": true
+  }
+}
+

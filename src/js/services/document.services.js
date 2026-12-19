@@ -1,4 +1,3 @@
-
 /**
  * MedOrbits -- Document Services
  * File: /src/js/services/document.services.js

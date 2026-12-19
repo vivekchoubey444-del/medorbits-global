@@ -1,42 +1,365 @@
-
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "project": "MedOrbits",
-  "schemaVersion": "1.0.0",
-  "updatedAt": null,
-  "latestRelease": null,
+  "metadata": {
+    "project": "MedOrbits Global",
+    "file": "deployment/status/release-history.json",
+    "version": "1.0.0",
+    "recordType": "release-history-registry",
+    "createdAt": null,
+    "lastUpdatedAt": null,
+    "timezone": "UTC",
+    "status": "initialized",
+    "description": "Central release and deployment history for MedOrbits Global."
+  },
   "summary": {
     "totalReleases": 0,
     "successfulReleases": 0,
     "failedReleases": 0,
+    "cancelledReleases": 0,
     "rolledBackReleases": 0,
-    "environments": {
-      "development": 0,
-      "staging": 0,
-      "production": 0
-    }
+    "pendingReleases": 0,
+    "productionReleases": 0,
+    "stagingReleases": 0,
+    "developmentReleases": 0,
+    "latestReleaseId": null,
+    "latestVersion": null,
+    "latestReleaseAt": null,
+    "lastSuccessfulReleaseAt": null,
+    "lastFailedReleaseAt": null
   },
   "releasePolicy": {
     "requireUniqueReleaseId": true,
-    "requireVersion": true,
-    "requireGitCommit": true,
-    "requireTestResults": true,
+    "requireUniqueVersion": false,
+    "requireCommitReference": true,
+    "requireBuildVerification": true,
+    "requireDeploymentApproval": true,
+    "requireHealthCheck": true,
     "requireMigrationStatus": true,
-    "requireDeploymentVerification": true,
+    "requireRollbackPlan": true,
+    "requirePostDeploymentVerification": true,
     "preserveReleaseHistory": true,
-    "neverStoreSecrets": true
+    "allowHistoryDeletion": false,
+    "automaticReleaseCreation": false,
+    "automaticRollback": false,
+    "timestampFormat": "ISO-8601 UTC",
+    "releaseIdFormat": "MO-REL-YYYY-NNNN",
+    "retentionDays": 0,
+    "retentionPolicy": "Preserve release records unless an approved retention policy specifies otherwise."
   },
+  "environments": [
+    {
+      "id": "development",
+      "name": "Development",
+      "status": "unknown",
+      "url": null,
+      "branch": null,
+      "deploymentProvider": null
+    },
+    {
+      "id": "staging",
+      "name": "Staging",
+      "status": "unknown",
+      "url": null,
+      "branch": null,
+      "deploymentProvider": null
+    },
+    {
+      "id": "production",
+      "name": "Production",
+      "status": "unknown",
+      "url": null,
+      "branch": null,
+      "deploymentProvider": null
+    }
+  ],
+  "releaseStatuses": [
+    "draft",
+    "pending_approval",
+    "approved",
+    "building",
+    "build_failed",
+    "ready",
+    "deploying",
+    "deployed",
+    "verification_pending",
+    "verified",
+    "failed",
+    "cancelled",
+    "rolling_back",
+    "rolled_back",
+    "superseded"
+  ],
+  "releaseTypes": [
+    "major",
+    "minor",
+    "patch",
+    "hotfix",
+    "security",
+    "configuration",
+    "infrastructure",
+    "database_migration",
+    "rollback"
+  ],
   "releases": [],
-  "rollbackHistory": [],
-  "instructions": [
-    "Add a release record only when an actual release or deployment attempt occurs.",
-    "Use unique release IDs, for example MED-REL-2026-0001.",
-    "Use semantic versioning for application releases where applicable.",
-    "Record Git commit hashes and branch names from the actual repository.",
-    "Use ISO 8601 UTC timestamps.",
-    "Record build, test, migration, and health-check outcomes accurately.",
-    "Do not mark a release successful until deployment verification passes.",
-    "Record rollback events separately and reference the original release ID.",
-    "Never store passwords, API keys, access tokens, database credentials, or private user information."
-  ]
+  "releaseTemplate": {
+    "releaseId": "MO-REL-YYYY-NNNN",
+    "version": "1.0.0",
+    "previousVersion": null,
+    "releaseName": "",
+    "description": "",
+    "releaseType": "patch",
+    "status": "draft",
+    "environment": "staging",
+    "isProductionRelease": false,
+    "timestamps": {
+      "createdAt": null,
+      "approvedAt": null,
+      "buildStartedAt": null,
+      "buildCompletedAt": null,
+      "deploymentStartedAt": null,
+      "deploymentCompletedAt": null,
+      "verificationStartedAt": null,
+      "verifiedAt": null,
+      "failedAt": null,
+      "rolledBackAt": null,
+      "lastUpdatedAt": null
+    },
+    "sourceControl": {
+      "provider": null,
+      "repository": null,
+      "branch": null,
+      "commit": null,
+      "commitShort": null,
+      "tag": null,
+      "pullRequest": null,
+      "releaseAuthor": null
+    },
+    "build": {
+      "status": "not_run",
+      "buildId": null,
+      "buildProvider": null,
+      "buildCommand": null,
+      "nodeVersion": null,
+      "packageManager": null,
+      "startedAt": null,
+      "completedAt": null,
+      "durationMs": null,
+      "artifactReference": null,
+      "artifactChecksum": null,
+      "errorReference": null
+    },
+    "deployment": {
+      "status": "not_started",
+      "provider": null,
+      "deploymentId": null,
+      "region": null,
+      "targetEnvironment": "staging",
+      "deploymentUrl": null,
+      "deploymentMethod": null,
+      "initiatedBy": null,
+      "approvedBy": null,
+      "startedAt": null,
+      "completedAt": null,
+      "durationMs": null,
+      "deploymentLogReference": null
+    },
+    "components": [
+      {
+        "name": "frontend",
+        "version": null,
+        "status": "not_deployed",
+        "artifactReference": null
+      },
+      {
+        "name": "backend",
+        "version": null,
+        "status": "not_deployed",
+        "artifactReference": null
+      },
+      {
+        "name": "database",
+        "version": null,
+        "status": "not_deployed",
+        "artifactReference": null
+      },
+      {
+        "name": "background-workers",
+        "version": null,
+        "status": "not_deployed",
+        "artifactReference": null
+      }
+    ],
+    "changes": {
+      "summary": "",
+      "features": [],
+      "improvements": [],
+      "bugFixes": [],
+      "securityFixes": [],
+      "breakingChanges": [],
+      "deprecatedFeatures": [],
+      "removedFeatures": [],
+      "configurationChanges": []
+    },
+    "database": {
+      "engine": null,
+      "schemaVersionBefore": null,
+      "schemaVersionAfter": null,
+      "migrationStatus": "not_run",
+      "migrationsApplied": [],
+      "migrationsPending": [],
+      "migrationsFailed": [],
+      "backupRequired": false,
+      "backupReference": null,
+      "rollbackSupported": "not_assessed"
+    },
+    "testing": {
+      "status": "not_run",
+      "unitTests": {
+        "status": "not_run",
+        "total": null,
+        "passed": null,
+        "failed": null,
+        "skipped": null
+      },
+      "integrationTests": {
+        "status": "not_run",
+        "total": null,
+        "passed": null,
+        "failed": null,
+        "skipped": null
+      },
+      "endToEndTests": {
+        "status": "not_run",
+        "total": null,
+        "passed": null,
+        "failed": null,
+        "skipped": null
+      },
+      "accessibilityTests": {
+        "status": "not_run",
+        "issues": null
+      },
+      "securityTests": {
+        "status": "not_run",
+        "criticalIssues": null,
+        "highIssues": null
+      },
+      "performanceTests": {
+        "status": "not_run",
+        "responseTimeMs": null
+      },
+      "testReportReference": null
+    },
+    "healthVerification": {
+      "status": "not_run",
+      "healthReportReference": "deployment/status/health-report.json",
+      "frontendStatus": "unknown",
+      "backendStatus": "unknown",
+      "databaseStatus": "unknown",
+      "storageStatus": "unknown",
+      "integrationStatus": "unknown",
+      "verifiedAt": null,
+      "verifiedBy": null,
+      "verificationNotes": []
+    },
+    "approval": {
+      "status": "pending",
+      "required": true,
+      "requestedBy": null,
+      "approvedBy": null,
+      "rejectedBy": null,
+      "requestedAt": null,
+      "approvedAt": null,
+      "rejectedAt": null,
+      "approvalReference": null,
+      "comments": []
+    },
+    "rollback": {
+      "available": false,
+      "required": true,
+      "status": "not_assessed",
+      "rollbackPlanReference": null,
+      "previousReleaseId": null,
+      "previousVersion": null,
+      "initiatedBy": null,
+      "reason": null,
+      "startedAt": null,
+      "completedAt": null,
+      "verificationStatus": "not_run"
+    },
+    "incidents": {
+      "relatedIncidentIds": [],
+      "deploymentFailureIncidentId": null,
+      "postDeploymentIssues": []
+    },
+    "releaseNotes": {
+      "documentReference": null,
+      "published": false,
+      "publishedAt": null,
+      "publishedBy": null
+    },
+    "auditTrail": [],
+    "tags": []
+  },
+  "deploymentStrategy": {
+    "defaultStrategy": "not_configured",
+    "supportedStrategies": [
+      "rolling",
+      "blue_green",
+      "canary",
+      "recreate",
+      "manual"
+    ],
+    "requireStagingVerification": true,
+    "requireProductionApproval": true,
+    "requirePreDeploymentBackupForDatabaseChanges": true,
+    "requirePostDeploymentHealthCheck": true,
+    "requireRollbackReadiness": true
+  },
+  "rollbackPolicy": {
+    "enabled": true,
+    "automaticRollback": false,
+    "manualApprovalRequired": true,
+    "rollbackOnCriticalHealthFailure": true,
+    "rollbackOnFailedMigration": "requires_assessment",
+    "preservePreviousReleaseArtifacts": true,
+    "requireRollbackVerification": true,
+    "databaseRollbackRequiresRecoveryAssessment": true
+  },
+  "releaseMetrics": {
+    "deploymentFrequency": null,
+    "deploymentSuccessRatePercent": null,
+    "deploymentFailureRatePercent": null,
+    "meanDeploymentDurationMinutes": null,
+    "meanTimeToRecoveryMinutes": null,
+    "changeFailureRatePercent": null,
+    "measurementPeriod": null,
+    "lastCalculatedAt": null
+  },
+  "integrations": {
+    "deploymentStatus": "deployment/status/deployment-status.json",
+    "healthReport": "deployment/status/health-report.json",
+    "incidentLog": "deployment/status/incident-log.json",
+    "backupRecoveryPolicy": "docs/security/backup-recovery.md",
+    "incidentResponsePolicy": "docs/security/incident-response.md",
+    "automaticSynchronization": false
+  },
+  "security": {
+    "storeCredentials": false,
+    "storeAccessTokens": false,
+    "storePrivateKeys": false,
+    "storeDeploymentSecrets": false,
+    "requireArtifactIntegrityVerification": true,
+    "requireAccessControl": true,
+    "requireAuditLogging": true,
+    "restrictProductionReleaseRecords": true
+  },
+  "maintenance": {
+    "automaticSummaryCalculation": false,
+    "automaticReleaseRegistration": false,
+    "automaticVersionGeneration": false,
+    "requireVerifiedDeploymentEvidence": true,
+    "preserveFailedReleaseRecords": true,
+    "preserveRollbackRecords": true,
+    "updateSummaryAfterEveryRelease": true
+  }
 }

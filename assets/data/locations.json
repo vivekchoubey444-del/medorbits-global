@@ -1,647 +1,316 @@
-
 {
+  "$schema": "../../schemas/locations.schema.json",
   "metadata": {
-    "schemaVersion": "1.1.0",
-    "dataset": "locations",
-    "description": "Indian education, healthcare, employment, technology, government recruitment and professional destination cities for MedOrbits directory filters and location-based discovery.",
+    "datasetId": "MEDORBITS-LOCATIONS",
+    "datasetName": "Geographical Locations",
+    "description": "Structured geographical location catalogue for institution discovery, admissions, jobs, recruitment, travel and international education services.",
+    "version": "1.0.0",
+    "status": "draft",
     "defaultCountryCode": "IN",
-    "currency": "INR",
-    "dateFormat": "YYYY-MM-DD",
-    "generatedOn": "2026-10-24",
-    "verificationPolicy": "Verify institution addresses, recruitment locations, campus locations and time-sensitive destination details against official sources before relying on them.",
-    "notes": [
-      "Records represent cities and urban destinations, not guaranteed availability of colleges, courses, jobs or services.",
-      "State and union territory names are provided for directory filtering and geographic grouping.",
-      "Region labels are broad geographic groupings for navigation and are not administrative divisions.",
-      "Unique lowercase hyphenated IDs are intended for URLs, JSON relationships and frontend filters.",
-      "Do not interpret a city record as proof that a particular institution or employer has a campus or vacancy there.",
-      "Use official institution, employer and government records to verify individual addresses and opportunities.",
-      "Additional cities can be added without changing the existing record structure."
-    ],
-    "supportedFilters": [
-      "city",
+    "defaultLanguage": "en",
+    "lastUpdated": null,
+    "generatedAt": null,
+    "maintainedBy": "MedOrbits Global",
+    "license": null
+  },
+  "relatedDatasets": [
+    "./countries.json",
+    "./states.json",
+    "./colleges.json",
+    "./universities.json",
+    "./government-colleges.json",
+    "./government-university.json",
+    "./engineering-colleges.json",
+    "./deemed-university.json",
+    "./abroad-university.json",
+    "./jobs.json",
+    "./job-categories.json",
+    "./internships.json",
+    "./hostels.json",
+    "./job-locations.json"
+  ],
+  "configuration": {
+    "hierarchicalLocations": true,
+    "enableCountrySearch": true,
+    "enableStateSearch": true,
+    "enableDistrictSearch": true,
+    "enableCitySearch": true,
+    "enablePostalCodeSearch": true,
+    "enableInternationalLocations": true,
+    "enableCoordinates": true,
+    "enableGeographicFiltering": true,
+    "enableLocationAliases": true,
+    "enableLocalization": true,
+    "allowUnverifiedLocations": false
+  },
+  "classification": {
+    "locationTypes": [
+      "continent",
+      "country",
+      "region",
       "state",
-      "countryCode",
-      "region"
+      "union_territory",
+      "province",
+      "district",
+      "division",
+      "city",
+      "town",
+      "village",
+      "municipality",
+      "locality",
+      "neighborhood",
+      "postal_area",
+      "educational_zone",
+      "industrial_zone",
+      "special_economic_zone",
+      "other"
     ],
-    "regions": [
-      "North India",
-      "South India",
-      "East India",
-      "West India",
-      "Central India",
-      "North-East India"
+    "administrativeLevels": [
+      "continental",
+      "national",
+      "regional",
+      "state",
+      "district",
+      "local",
+      "postal",
+      "other"
+    ],
+    "locationStatuses": [
+      "active",
+      "inactive",
+      "merged",
+      "renamed",
+      "deprecated",
+      "unverified"
+    ],
+    "verificationStatuses": [
+      "verified",
+      "partially_verified",
+      "pending",
+      "unverified",
+      "outdated",
+      "rejected"
     ]
   },
-  "records": [
-    {
-      "id": "kolkata",
-      "name": "Kolkata",
-      "state": "West Bengal",
-      "countryCode": "IN",
-      "region": "East India"
-    },
-    {
-      "id": "new-delhi",
-      "name": "New Delhi",
-      "state": "Delhi",
-      "countryCode": "IN",
-      "region": "North India"
-    },
-    {
-      "id": "noida",
-      "name": "Noida",
-      "state": "Uttar Pradesh",
-      "countryCode": "IN",
-      "region": "North India"
-    },
-    {
-      "id": "greater-noida",
-      "name": "Greater Noida",
-      "state": "Uttar Pradesh",
-      "countryCode": "IN",
-      "region": "North India"
-    },
-    {
-      "id": "ghaziabad",
-      "name": "Ghaziabad",
-      "state": "Uttar Pradesh",
-      "countryCode": "IN",
-      "region": "North India"
-    },
-    {
-      "id": "meerut",
-      "name": "Meerut",
-      "state": "Uttar Pradesh",
-      "countryCode": "IN",
-      "region": "North India"
-    },
-    {
-      "id": "lucknow",
-      "name": "Lucknow",
-      "state": "Uttar Pradesh",
-      "countryCode": "IN",
-      "region": "North India"
-    },
-    {
-      "id": "kanpur",
-      "name": "Kanpur",
-      "state": "Uttar Pradesh",
-      "countryCode": "IN",
-      "region": "North India"
-    },
-    {
-      "id": "agra",
-      "name": "Agra",
-      "state": "Uttar Pradesh",
-      "countryCode": "IN",
-      "region": "North India"
-    },
-    {
-      "id": "prayagraj",
-      "name": "Prayagraj",
-      "state": "Uttar Pradesh",
-      "countryCode": "IN",
-      "region": "North India"
-    },
-    {
-      "id": "varanasi",
-      "name": "Varanasi",
-      "state": "Uttar Pradesh",
-      "countryCode": "IN",
-      "region": "North India"
-    },
-    {
-      "id": "gorakhpur",
-      "name": "Gorakhpur",
-      "state": "Uttar Pradesh",
-      "countryCode": "IN",
-      "region": "North India"
-    },
-    {
-      "id": "bareilly",
-      "name": "Bareilly",
-      "state": "Uttar Pradesh",
-      "countryCode": "IN",
-      "region": "North India"
-    },
-    {
-      "id": "aligarh",
-      "name": "Aligarh",
-      "state": "Uttar Pradesh",
-      "countryCode": "IN",
-      "region": "North India"
-    },
-    {
-      "id": "dehradun",
-      "name": "Dehradun",
-      "state": "Uttarakhand",
-      "countryCode": "IN",
-      "region": "North India"
-    },
-    {
-      "id": "haridwar",
-      "name": "Haridwar",
-      "state": "Uttarakhand",
-      "countryCode": "IN",
-      "region": "North India"
-    },
-    {
-      "id": "shimla",
-      "name": "Shimla",
-      "state": "Himachal Pradesh",
-      "countryCode": "IN",
-      "region": "North India"
-    },
-    {
-      "id": "dharamshala",
-      "name": "Dharamshala",
-      "state": "Himachal Pradesh",
-      "countryCode": "IN",
-      "region": "North India"
-    },
-    {
-      "id": "chandigarh",
-      "name": "Chandigarh",
-      "state": "Chandigarh",
-      "countryCode": "IN",
-      "region": "North India"
-    },
-    {
-      "id": "amritsar",
-      "name": "Amritsar",
-      "state": "Punjab",
-      "countryCode": "IN",
-      "region": "North India"
-    },
-    {
-      "id": "ludhiana",
-      "name": "Ludhiana",
-      "state": "Punjab",
-      "countryCode": "IN",
-      "region": "North India"
-    },
-    {
-      "id": "jalandhar",
-      "name": "Jalandhar",
-      "state": "Punjab",
-      "countryCode": "IN",
-      "region": "North India"
-    },
-    {
-      "id": "jaipur",
-      "name": "Jaipur",
-      "state": "Rajasthan",
-      "countryCode": "IN",
-      "region": "North India"
-    },
-    {
-      "id": "jodhpur",
-      "name": "Jodhpur",
-      "state": "Rajasthan",
-      "countryCode": "IN",
-      "region": "North India"
-    },
-    {
-      "id": "udaipur",
-      "name": "Udaipur",
-      "state": "Rajasthan",
-      "countryCode": "IN",
-      "region": "North India"
-    },
-    {
-      "id": "kota",
-      "name": "Kota",
-      "state": "Rajasthan",
-      "countryCode": "IN",
-      "region": "North India"
-    },
-    {
-      "id": "srinagar",
-      "name": "Srinagar",
-      "state": "Jammu and Kashmir",
-      "countryCode": "IN",
-      "region": "North India"
-    },
-    {
-      "id": "jammu",
-      "name": "Jammu",
-      "state": "Jammu and Kashmir",
-      "countryCode": "IN",
-      "region": "North India"
-    },
-    {
-      "id": "leh",
-      "name": "Leh",
-      "state": "Ladakh",
-      "countryCode": "IN",
-      "region": "North India"
-    },
-    {
-      "id": "mumbai",
-      "name": "Mumbai",
-      "state": "Maharashtra",
-      "countryCode": "IN",
-      "region": "West India"
-    },
-    {
-      "id": "pune",
-      "name": "Pune",
-      "state": "Maharashtra",
-      "countryCode": "IN",
-      "region": "West India"
-    },
-    {
-      "id": "nagpur",
-      "name": "Nagpur",
-      "state": "Maharashtra",
-      "countryCode": "IN",
-      "region": "West India"
-    },
-    {
-      "id": "nashik",
-      "name": "Nashik",
-      "state": "Maharashtra",
-      "countryCode": "IN",
-      "region": "West India"
-    },
-    {
-      "id": "chhatrapati-sambhajinagar",
-      "name": "Chhatrapati Sambhajinagar",
-      "state": "Maharashtra",
-      "countryCode": "IN",
-      "region": "West India"
-    },
-    {
-      "id": "panaji",
-      "name": "Panaji",
-      "state": "Goa",
-      "countryCode": "IN",
-      "region": "West India"
-    },
-    {
-      "id": "ahmedabad",
-      "name": "Ahmedabad",
-      "state": "Gujarat",
-      "countryCode": "IN",
-      "region": "West India"
-    },
-    {
-      "id": "surat",
-      "name": "Surat",
-      "state": "Gujarat",
-      "countryCode": "IN",
-      "region": "West India"
-    },
-    {
-      "id": "vadodara",
-      "name": "Vadodara",
-      "state": "Gujarat",
-      "countryCode": "IN",
-      "region": "West India"
-    },
-    {
-      "id": "rajkot",
-      "name": "Rajkot",
-      "state": "Gujarat",
-      "countryCode": "IN",
-      "region": "West India"
-    },
-    {
-      "id": "gandhinagar",
-      "name": "Gandhinagar",
-      "state": "Gujarat",
-      "countryCode": "IN",
-      "region": "West India"
-    },
-    {
-      "id": "bengaluru",
-      "name": "Bengaluru",
-      "state": "Karnataka",
-      "countryCode": "IN",
-      "region": "South India"
-    },
-    {
-      "id": "mysuru",
-      "name": "Mysuru",
-      "state": "Karnataka",
-      "countryCode": "IN",
-      "region": "South India"
-    },
-    {
-      "id": "mangaluru",
-      "name": "Mangaluru",
-      "state": "Karnataka",
-      "countryCode": "IN",
-      "region": "South India"
-    },
-    {
-      "id": "hubballi-dharwad",
-      "name": "Hubballi-Dharwad",
-      "state": "Karnataka",
-      "countryCode": "IN",
-      "region": "South India"
-    },
-    {
-      "id": "hyderabad",
-      "name": "Hyderabad",
-      "state": "Telangana",
-      "countryCode": "IN",
-      "region": "South India"
-    },
-    {
-      "id": "warangal",
-      "name": "Warangal",
-      "state": "Telangana",
-      "countryCode": "IN",
-      "region": "South India"
-    },
-    {
-      "id": "chennai",
-      "name": "Chennai",
-      "state": "Tamil Nadu",
-      "countryCode": "IN",
-      "region": "South India"
-    },
-    {
-      "id": "coimbatore",
-      "name": "Coimbatore",
-      "state": "Tamil Nadu",
-      "countryCode": "IN",
-      "region": "South India"
-    },
-    {
-      "id": "madurai",
-      "name": "Madurai",
-      "state": "Tamil Nadu",
-      "countryCode": "IN",
-      "region": "South India"
-    },
-    {
-      "id": "tiruchirappalli",
-      "name": "Tiruchirappalli",
-      "state": "Tamil Nadu",
-      "countryCode": "IN",
-      "region": "South India"
-    },
-    {
-      "id": "salem",
-      "name": "Salem",
-      "state": "Tamil Nadu",
-      "countryCode": "IN",
-      "region": "South India"
-    },
-    {
-      "id": "kochi",
-      "name": "Kochi",
-      "state": "Kerala",
-      "countryCode": "IN",
-      "region": "South India"
-    },
-    {
-      "id": "thiruvananthapuram",
-      "name": "Thiruvananthapuram",
-      "state": "Kerala",
-      "countryCode": "IN",
-      "region": "South India"
-    },
-    {
-      "id": "kozhikode",
-      "name": "Kozhikode",
-      "state": "Kerala",
-      "countryCode": "IN",
-      "region": "South India"
-    },
-    {
-      "id": "thrissur",
-      "name": "Thrissur",
-      "state": "Kerala",
-      "countryCode": "IN",
-      "region": "South India"
-    },
-    {
-      "id": "vijayawada",
-      "name": "Vijayawada",
-      "state": "Andhra Pradesh",
-      "countryCode": "IN",
-      "region": "South India"
-    },
-    {
-      "id": "visakhapatnam",
-      "name": "Visakhapatnam",
-      "state": "Andhra Pradesh",
-      "countryCode": "IN",
-      "region": "South India"
-    },
-    {
-      "id": "amaravati",
-      "name": "Amaravati",
-      "state": "Andhra Pradesh",
-      "countryCode": "IN",
-      "region": "South India"
-    },
-    {
-      "id": "tirupati",
-      "name": "Tirupati",
-      "state": "Andhra Pradesh",
-      "countryCode": "IN",
-      "region": "South India"
-    },
-    {
-      "id": "bhubaneswar",
-      "name": "Bhubaneswar",
-      "state": "Odisha",
-      "countryCode": "IN",
-      "region": "East India"
-    },
-    {
-      "id": "cuttack",
-      "name": "Cuttack",
-      "state": "Odisha",
-      "countryCode": "IN",
-      "region": "East India"
-    },
-    {
-      "id": "ranchi",
-      "name": "Ranchi",
-      "state": "Jharkhand",
-      "countryCode": "IN",
-      "region": "East India"
-    },
-    {
-      "id": "jamshedpur",
-      "name": "Jamshedpur",
-      "state": "Jharkhand",
-      "countryCode": "IN",
-      "region": "East India"
-    },
-    {
-      "id": "patna",
-      "name": "Patna",
-      "state": "Bihar",
-      "countryCode": "IN",
-      "region": "East India"
-    },
-    {
-      "id": "gaya",
-      "name": "Gaya",
-      "state": "Bihar",
-      "countryCode": "IN",
-      "region": "East India"
-    },
-    {
-      "id": "guwahati",
-      "name": "Guwahati",
-      "state": "Assam",
-      "countryCode": "IN",
-      "region": "North-East India"
-    },
-    {
-      "id": "dibrugarh",
-      "name": "Dibrugarh",
-      "state": "Assam",
-      "countryCode": "IN",
-      "region": "North-East India"
-    },
-    {
-      "id": "silchar",
-      "name": "Silchar",
-      "state": "Assam",
-      "countryCode": "IN",
-      "region": "North-East India"
-    },
-    {
-      "id": "jorhat",
-      "name": "Jorhat",
-      "state": "Assam",
-      "countryCode": "IN",
-      "region": "North-East India"
-    },
-    {
-      "id": "shillong",
-      "name": "Shillong",
-      "state": "Meghalaya",
-      "countryCode": "IN",
-      "region": "North-East India"
-    },
-    {
-      "id": "imphal",
-      "name": "Imphal",
-      "state": "Manipur",
-      "countryCode": "IN",
-      "region": "North-East India"
-    },
-    {
-      "id": "aizawl",
-      "name": "Aizawl",
-      "state": "Mizoram",
-      "countryCode": "IN",
-      "region": "North-East India"
-    },
-    {
-      "id": "kohima",
-      "name": "Kohima",
-      "state": "Nagaland",
-      "countryCode": "IN",
-      "region": "North-East India"
-    },
-    {
-      "id": "dimapur",
-      "name": "Dimapur",
-      "state": "Nagaland",
-      "countryCode": "IN",
-      "region": "North-East India"
-    },
-    {
-      "id": "itanagar",
-      "name": "Itanagar",
-      "state": "Arunachal Pradesh",
-      "countryCode": "IN",
-      "region": "North-East India"
-    },
-    {
-      "id": "gangtok",
-      "name": "Gangtok",
-      "state": "Sikkim",
-      "countryCode": "IN",
-      "region": "North-East India"
-    },
-    {
-      "id": "agartala",
-      "name": "Agartala",
-      "state": "Tripura",
-      "countryCode": "IN",
-      "region": "North-East India"
-    },
-    {
-      "id": "raipur",
-      "name": "Raipur",
-      "state": "Chhattisgarh",
-      "countryCode": "IN",
-      "region": "Central India"
-    },
-    {
-      "id": "bilaspur-chhattisgarh",
-      "name": "Bilaspur",
-      "state": "Chhattisgarh",
-      "countryCode": "IN",
-      "region": "Central India"
-    },
-    {
-      "id": "bhopal",
-      "name": "Bhopal",
-      "state": "Madhya Pradesh",
-      "countryCode": "IN",
-      "region": "Central India"
-    },
-    {
-      "id": "indore",
-      "name": "Indore",
-      "state": "Madhya Pradesh",
-      "countryCode": "IN",
-      "region": "Central India"
-    },
-    {
-      "id": "jabalpur",
-      "name": "Jabalpur",
-      "state": "Madhya Pradesh",
-      "countryCode": "IN",
-      "region": "Central India"
-    },
-    {
-      "id": "gwalior",
-      "name": "Gwalior",
-      "state": "Madhya Pradesh",
-      "countryCode": "IN",
-      "region": "Central India"
-    },
-    {
-      "id": "puducherry",
-      "name": "Puducherry",
-      "state": "Puducherry",
-      "countryCode": "IN",
-      "region": "South India"
-    },
-    {
-      "id": "port-blair",
-      "name": "Sri Vijaya Puram",
-      "state": "Andaman and Nicobar Islands",
-      "countryCode": "IN",
-      "region": "South India"
-    },
-    {
-      "id": "silvassa",
-      "name": "Silvassa",
-      "state": "Dadra and Nagar Haveli and Daman and Diu",
-      "countryCode": "IN",
-      "region": "West India"
-    },
-    {
-      "id": "daman",
-      "name": "Daman",
-      "state": "Dadra and Nagar Haveli and Daman and Diu",
-      "countryCode": "IN",
-      "region": "West India"
+  "records": [],
+  "recordStructure": {
+    "id": "LOC-000001",
+    "code": null,
+    "name": null,
+    "officialName": null,
+    "slug": null,
+    "nativeName": null,
+    "alternateNames": [],
+    "locationType": null,
+    "administrativeLevel": null,
+    "parentLocationId": null,
+    "hierarchy": {
+      "continentId": null,
+      "countryId": null,
+      "regionId": null,
+      "stateId": null,
+      "districtId": null,
+      "cityId": null
+    },
+    "country": {
+      "countryCode": null,
+      "countryName": null,
+      "isoAlpha2": null,
+      "isoAlpha3": null
+    },
+    "administrative": {
+      "stateCode": null,
+      "stateName": null,
+      "districtCode": null,
+      "districtName": null,
+      "divisionCode": null,
+      "divisionName": null,
+      "municipality": null,
+      "localAuthority": null
+    },
+    "postal": {
+      "postalCode": null,
+      "postalCodePrefix": null,
+      "postalCodeSystem": null,
+      "postalCodeRange": []
+    },
+    "coordinates": {
+      "latitude": null,
+      "longitude": null,
+      "altitudeMeters": null,
+      "coordinateSystem": "WGS84"
+    },
+    "geography": {
+      "continent": null,
+      "region": null,
+      "areaName": null,
+      "areaType": null,
+      "timezone": null,
+      "climateZone": null
+    },
+    "addressFormat": {
+      "formatTemplate": null,
+      "requiredFields": [],
+      "optionalFields": []
+    },
+    "services": {
+      "education": false,
+      "healthcare": false,
+      "employment": false,
+      "recruitment": false,
+      "transport": false,
+      "internationalAdmissions": false
+    },
+    "relatedEntities": {
+      "collegeIds": [],
+      "universityIds": [],
+      "governmentInstitutionIds": [],
+      "jobIds": [],
+      "internshipIds": [],
+      "hostelIds": []
+    },
+    "media": {
+      "image": null,
+      "mapImage": null
+    },
+    "officialSources": [],
+    "status": "unverified",
+    "verification": {
+      "status": "unverified",
+      "verifiedBy": null,
+      "verifiedAt": null,
+      "verificationNotes": [],
+      "nextReviewDate": null
+    },
+    "createdAt": null,
+    "updatedAt": null
+  },
+  "geographicStandards": {
+    "countryCodes": "ISO 3166-1",
+    "subdivisionCodes": "ISO 3166-2 where applicable",
+    "coordinates": "WGS84",
+    "postalCodes": "Use the official postal addressing system of the relevant country",
+    "timezones": "IANA Time Zone Database",
+    "dates": "ISO 8601"
+  },
+  "locationHierarchy": {
+    "international": [
+      "continent",
+      "country",
+      "region",
+      "province_or_state",
+      "district_or_equivalent",
+      "city_or_municipality",
+      "locality"
+    ],
+    "india": [
+      "country",
+      "state_or_union_territory",
+      "district",
+      "subdistrict_or_block",
+      "city_or_town_or_village",
+      "locality",
+      "postal_code"
+    ],
+    "hierarchyPolicy": "Only use administrative levels applicable to the location. Do not assume every country follows the Indian administrative hierarchy."
+  },
+  "searchConfiguration": {
+    "searchableFields": [
+      "name",
+      "officialName",
+      "nativeName",
+      "slug",
+      "code",
+      "alternateNames",
+      "country.countryName",
+      "administrative.stateName",
+      "administrative.districtName",
+      "postal.postalCode"
+    ],
+    "filters": [
+      "locationType",
+      "administrativeLevel",
+      "country.countryCode",
+      "administrative.stateCode",
+      "administrative.districtCode",
+      "status"
+    ],
+    "sortOptions": [
+      "name",
+      "locationType",
+      "administrativeLevel"
+    ],
+    "defaultSort": "name"
+  },
+  "mappingConfiguration": {
+    "colleges": {
+      "locationReferenceField": "location",
+      "linkBy": "locationId"
+    },
+    "universities": {
+      "locationReferenceField": "location",
+      "linkBy": "locationId"
+    },
+    "jobs": {
+      "locationReferenceField": "location",
+      "linkBy": "locationId"
+    },
+    "internships": {
+      "locationReferenceField": "location",
+      "linkBy": "locationId"
+    },
+    "policy": "Use stable location IDs wherever possible. Keep the original official address separately from normalized geographic references."
+  },
+  "dataQuality": {
+    "requirements": [
+      "Every location must have a unique stable identifier.",
+      "Location names must be supported by authoritative geographical or administrative sources.",
+      "Parent location references must point to valid records.",
+      "Country and subdivision codes must follow applicable standards.",
+      "Coordinates must use WGS84 and valid latitude and longitude ranges.",
+      "Postal codes must be stored as strings to preserve leading zeros and alphanumeric formats.",
+      "Alternate names must not replace official names.",
+      "Renamed and merged locations must retain historical references where needed.",
+      "Timezone information must use valid IANA identifiers.",
+      "Unknown geographic values must be null rather than fabricated.",
+      "Administrative hierarchy must reflect the relevant country's actual system."
+    ],
+    "verificationPolicy": {
+      "preferredSources": [
+        "National government geographical portals",
+        "Official census and administrative records",
+        "National postal authorities",
+        "Official state and district portals",
+        "United Nations geographical references",
+        "Official local government sources"
+      ],
+      "publicationRequirement": "Verify official names, administrative relationships and location codes before publishing records as verified."
     }
-  ]
+  },
+  "privacy": {
+    "storePreciseUserLocations": false,
+    "storePersonalAddresses": false,
+    "policy": "This dataset contains public geographical reference information only. Personal residential addresses and private user location histories must not be stored here."
+  },
+  "statistics": {
+    "totalLocations": 0,
+    "countries": 0,
+    "states": 0,
+    "districts": 0,
+    "cities": 0,
+    "verifiedLocations": 0,
+    "lastCalculatedAt": null,
+    "calculationPolicy": "Calculate all statistics dynamically from the records array."
+  },
+  "maintenance": {
+    "updateFrequency": "When official administrative boundaries or location details change",
+    "reviewFrequency": "At least annually",
+    "changeLog": [],
+    "maintainer": "MedOrbits Global Data Team"
+  },
+  "disclaimer": {
+    "title": "Geographical Data Notice",
+    "message": "Administrative boundaries, postal codes, place names and geographic classifications may change. Verify location information against official geographical and government sources before using it for legal, administrative or operational decisions.",
+    "officialConfirmationRequired": true
+  }
 }

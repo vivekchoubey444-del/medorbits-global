@@ -1,9 +1,9 @@
-MedOrbits Social Media Images
+##MedOrbits Social Media Images
 
-Canonical directory: /assets/images/social/
-Project: MedOrbits
-Document version: 1.0.0
-Purpose: Standards for social sharing images, Open Graph previews, and approved campaign artwork.
+**Canonical directory**: /assets/images/social/
+**Project**: MedOrbits
+**Document version**: 1.0.0
+**Purpose**: Standards for social sharing images, Open Graph previews, and approved campaign artwork.
 
 This directory contains images used when MedOrbits pages are shared through social platforms, messaging apps, search previews, and other external services. Publish only approved assets that accurately represent the linked page and comply with brand, licensing, accessibility, and privacy requirements.
 

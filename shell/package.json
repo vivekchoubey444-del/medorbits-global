@@ -81,7 +81,7 @@
     "check:all": "npm run validate:strict",
 
     "version:check": "node -e \"const p=require('./package.json'); console.log(p.name + '@' + p.version)\"",
-    "metadata:check": "node -e \"const p=require('./package.json'); if (!p.private || p.name !== '@medorbits/shell' || !p.engines || !p.scripts || !p.config) process.exit(1); console.log('Shell package metadata valid.')\"",
+    "metadata:check": "node -e \"const fs=require('node:fs'); const p=require('./package.json'); const required=['start','admin','dev','setup','build','clean','deploy','audit','lint','test','restore','validate','ci']; const entries=['bin/medorbits','bin/medorbits-admin','bin/medorbits-dev']; const missing=required.filter(k=>!p.scripts?.[k]); const absent=entries.filter(f=>!fs.existsSync(f)); if(!p.private||p.name!=='@medorbits/shell'||!p.engines||!p.config||missing.length||absent.length){console.error({missingScripts:missing,missingEntrypoints:absent});process.exit(1)} console.log('Shell package metadata and entrypoints valid.')\"",
 
     "ci": "npm run metadata:check && npm run lint:shell && npm run test:all",
     "ci:full": "npm run validate:strict"

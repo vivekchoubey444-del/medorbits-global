@@ -1,21 +1,60 @@
 {
-  "manifestVersion": "1.0.0",
-  "package": {
-    "name": "scripts",
-    "version": "3.2.1",
-    "private": true,
-    "description": "MedOrbits package: scripts",
-    "engines": {
-      "node": ">=22.13.0",
-      "npm": ">=10.8.0"
-    }
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "name": "MedOrbits Global Scripts Manifest",
+  "version": "1.0.0",
+  "description": "Central manifest for MedOrbits Global repository automation, maintenance, validation and utility scripts.",
+  "project": "MedOrbits Global",
+  "root": "/scripts",
+  "runtime": {
+    "node": ">=22.0.0",
+    "npm": ">=10.8.0",
+    "moduleSystem": "ESM"
   },
-  "name": "scripts",
-  "version": "3.2.1",
-  "private": true,
-  "description": "MedOrbits package: scripts",
-  "engines": {
-    "node": ">=22.13.0",
-    "npm": ">=10.8.0"
+  "categories": [
+    "automation",
+    "validation",
+    "security",
+    "maintenance",
+    "reporting",
+    "deployment",
+    "utilities"
+  ],
+  "directories": {
+    "automation": "automation/",
+    "validation": "validation/",
+    "security": "security/",
+    "maintenance": "maintenance/",
+    "reporting": "reporting/",
+    "deployment": "deployment/",
+    "utilities": "utilities/"
+  },
+  "policies": {
+    "allowDestructiveOperations": false,
+    "requireExplicitConfirmation": true,
+    "requireErrorHandling": true,
+    "requireInputValidation": true,
+    "protectEnvironmentFiles": true,
+    "allowHardcodedSecrets": false
+  },
+  "execution": {
+    "defaultTimeoutMs": 120000,
+    "maxRetries": 2,
+    "failOnError": true,
+    "logLevel": "info"
+  },
+  "reporting": {
+    "enabled": true,
+    "format": [
+      "json",
+      "txt"
+    ],
+    "directory": "reports/"
+  },
+  "scripts": [],
+  "dependencies": [],
+  "metadata": {
+    "maintainer": "MedOrbits Global Engineering",
+    "status": "development",
+    "generated": false
   }
 }

@@ -1,770 +1,561 @@
-
 openapi: 3.1.0
 
 info:
-  title: MedOrbits API
-  version: 1.2.0
-  summary: API contract for the MedOrbits education and career platform.
+  title: MedOrbits Global API
+  version: 1.0.0
+  summary: API specification for the MedOrbits Global platform.
   description: |
-    MedOrbits API specification for education discovery, applications,
-    careers, authentication, and payment-provider integrations.
+    API contract for MedOrbits Global, a platform for medical education,
+    admissions, counselling, student services and career guidance.
 
-    IMPORTANT:
-    This specification describes the intended contract. Verify every
-    endpoint, schema, status code, middleware, and response envelope against
-    the deployed implementation before releasing generated clients.
+    This specification documents the currently identified API surface:
+    - Health monitoring
+    - Enquiry and lead submission
+    - Contact form submission
+    - Protected document downloads
 
-    Security requirements:
-      - Enforce authentication and authorization server-side.
-      - Validate all input and reject unsupported fields.
-      - Derive resource ownership from authenticated identity.
-      - Never trust client-supplied roles, payment status, or payable amounts.
-      - Do not expose secrets, password hashes, private records, or stack traces.
-      - Verify payment-provider webhook signatures against the exact raw body.
-      - Use idempotency and transactional protections for financial operations.
-      - Apply rate limits to authentication, recovery, search, and public forms.
+    This is an initial API contract. Request fields, authentication
+    requirements, rate limits and response formats must be reconciled
+    with the deployed handlers before production publication.
 
   contact:
-    name: MedOrbits API Team
+    name: MedOrbits Global
+    url: https://medorbits.in
 
   license:
     name: Proprietary
+    url: https://medorbits.in
 
 servers:
-  - url: https://example.invalid/api
-    description: PLACEHOLDER -- replace with the deployed API base URL.
+  - url: https://medorbits.in
+    description: Production website origin
 
-externalDocs:
-  description: Replace with the published MedOrbits API documentation URL.
-  url: https://example.invalid/docs/api
+  - url: http://localhost:3000
+    description: Local development server
 
 tags:
-  - name: Health
-    description: Health and readiness checks.
-  - name: Authentication
-    description: Authentication and session management.
-  - name: Courses
-    description: Public course discovery.
-  - name: Applications
-    description: Authenticated application management.
-  - name: Jobs
-    description: Public job discovery.
-  - name: Payments
-    description: Payment-provider event processing.
+  - name: System
+    description: Health checks and API information.
 
-security:
-  - sessionAuth: []
+  - name: Leads
+    description: Student enquiries and admission guidance requests.
+
+  - name: Contact
+    description: General contact form submissions.
+
+  - name: Documents
+    description: Protected document downloads.
 
 paths:
-  /health:
+
+  /api:
     get:
-      tags: [Health]
-      operationId: getHealth
-      summary: Check service health
-      x-implementation-status: verify
-      security: []
+      tags:
+        - System
+      operationId: getApiInformation
+      summary: Get API information
+      description: Returns basic information about the API.
       responses:
-        '200':
-          description: Service health check succeeded.
+        "200":
+          description: API information returned successfully.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HealthResponse'
+                $ref: "#/components/schemas/ApiInformation"
               example:
-                status: ok
-        '503':
-          $ref: '#/components/responses/ServiceUnavailable'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+                name: MedOrbits Global API
+                version: 1.0.0
+                status: available
 
-  /auth/login:
-    post:
-      tags: [Authentication]
-      operationId: login
-      summary: Authenticate a user
-      x-implementation-status: verify
-      security: []
-      parameters:
-        - $ref: '#/components/parameters/RequestId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/LoginRequest'
-      responses:
-        '200':
-          description: Authentication succeeded.
-          headers:
-            Set-Cookie:
-              description: Session cookie if cookie authentication is implemented.
-              schema:
-                type: string
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/LoginResponse'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          description: Credentials were rejected.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '415':
-          $ref: '#/components/responses/UnsupportedMediaType'
-        '422':
-          $ref: '#/components/responses/ValidationError'
-        '429':
-          $ref: '#/components/responses/RateLimitExceeded'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
-        '503':
-          $ref: '#/components/responses/ServiceUnavailable'
-
-  /auth/logout:
-    post:
-      tags: [Authentication]
-      operationId: logout
-      summary: End the current session
-      x-implementation-status: verify
-      responses:
-        '204':
-          description: Session invalidated successfully; no response body.
-          headers:
-            Set-Cookie:
-              description: Expired session cookie, if applicable.
-              schema:
-                type: string
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
-        '503':
-          $ref: '#/components/responses/ServiceUnavailable'
-
-  /auth/me:
+  /api/health:
     get:
-      tags: [Authentication]
-      operationId: getCurrentUser
-      summary: Get the authenticated user
-      x-implementation-status: verify
-      responses:
-        '200':
-          description: Current user's permitted account information.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CurrentUserResponse'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
-
-  /courses:
-    get:
-      tags: [Courses]
-      operationId: listCourses
-      summary: List publicly available courses
-      x-implementation-status: verify
-      security: []
-      parameters:
-        - $ref: '#/components/parameters/Page'
-        - $ref: '#/components/parameters/Limit'
-        - name: search
-          in: query
-          description: Search supported public course fields.
-          schema:
-            type: string
-            minLength: 1
-            maxLength: 150
-        - name: category
-          in: query
-          description: Filter by a supported course category.
-          schema:
-            type: string
-            minLength: 1
-            maxLength: 100
-      responses:
-        '200':
-          description: Paginated course results.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CourseListResponse'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '422':
-          $ref: '#/components/responses/ValidationError'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
-        '503':
-          $ref: '#/components/responses/ServiceUnavailable'
-
-  /applications:
-    get:
-      tags: [Applications]
-      operationId: listApplications
-      summary: List the current user's applications
-      x-implementation-status: verify
-      parameters:
-        - $ref: '#/components/parameters/Page'
-        - $ref: '#/components/parameters/Limit'
-        - name: status
-          in: query
-          schema:
-            type: string
-            maxLength: 50
-      responses:
-        '200':
-          description: Applications accessible to the authenticated user.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApplicationListResponse'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
-
-    post:
-      tags: [Applications]
-      operationId: createApplication
-      summary: Create an application
-      x-implementation-status: verify
-      parameters:
-        - $ref: '#/components/parameters/RequestId'
-        - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ApplicationCreateRequest'
-      responses:
-        '201':
-          description: Application created and persisted.
-          headers:
-            Location:
-              description: URI identifying the created resource.
-              schema:
-                type: string
-                format: uri-reference
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApplicationResponse'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          description: Related course or institution is unavailable.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '409':
-          description: Application conflicts with business rules.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '415':
-          $ref: '#/components/responses/UnsupportedMediaType'
-        '422':
-          $ref: '#/components/responses/ValidationError'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
-        '503':
-          $ref: '#/components/responses/ServiceUnavailable'
-
-  /jobs:
-    get:
-      tags: [Jobs]
-      operationId: listJobs
-      summary: Search published jobs
-      x-implementation-status: verify
-      security: []
-      parameters:
-        - $ref: '#/components/parameters/Page'
-        - $ref: '#/components/parameters/Limit'
-        - name: search
-          in: query
-          schema:
-            type: string
-            minLength: 1
-            maxLength: 150
-        - name: location
-          in: query
-          schema:
-            type: string
-            minLength: 1
-            maxLength: 150
-        - name: employmentType
-          in: query
-          schema:
-            type: string
-            maxLength: 50
-      responses:
-        '200':
-          description: Paginated public job results.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/JobListResponse'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '422':
-          $ref: '#/components/responses/ValidationError'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
-        '503':
-          $ref: '#/components/responses/ServiceUnavailable'
-
-  /payments/webhook:
-    post:
-      tags: [Payments]
-      operationId: receivePaymentWebhook
-      summary: Receive a payment-provider event
-      x-implementation-status: verify
+      tags:
+        - System
+      operationId: getHealth
+      summary: Check API health
       description: |
-        This contract is provider-neutral. Configure the exact signature
-        header, event schema, content type, and response behavior for the
-        selected payment provider before enabling this endpoint.
+        Checks the health of the API.
 
-        Verify the signature against the exact raw body. Validate the event
-        and merchant identity. Process events idempotently and prevent
-        duplicate fulfilment or subscription entitlement changes.
-
-        This endpoint uses provider signature authentication, not the normal
-        user session cookie.
-      security:
-        - paymentProviderSignature: []
+        The optional `check` query parameter selects the requested
+        health-check level. Supported values are live, ready and full.
       parameters:
-        - name: X-Provider-Signature
-          in: header
-          required: true
-          description: Placeholder header; replace with the provider's actual header.
+        - name: check
+          in: query
+          required: false
+          description: Requested health-check level.
           schema:
             type: string
-            minLength: 1
-        - $ref: '#/components/parameters/RequestId'
+            enum:
+              - live
+              - ready
+              - full
+            default: live
+
+      responses:
+        "200":
+          description: Health check completed successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+
+        "503":
+          description: Service is not ready or an upstream dependency is unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/lead:
+    post:
+      tags:
+        - Leads
+      operationId: submitLead
+      summary: Submit a student enquiry
+      description: |
+        Submits a prospective student's enquiry for admission guidance
+        or other MedOrbits services.
+
+        The exact accepted request fields and validation rules must
+        match the deployed lead handler.
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              description: Provider-specific event schema must be defined before release.
-              additionalProperties: true
+              $ref: "#/components/schemas/LeadSubmission"
+            example:
+              name: Student Name
+              email: student@example.com
+              phone: "+919876543210"
+              course: MBBS
+              message: I need admission guidance.
+
       responses:
-        '200':
-          description: Event accepted or already processed.
-        '400':
-          description: Event is malformed or invalid.
+        "200":
+          description: Lead accepted successfully.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          description: Provider signature verification failed.
+                $ref: "#/components/schemas/SubmissionResponse"
+
+        "201":
+          description: Lead created successfully.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '413':
-          description: Request body exceeds the configured limit.
-        '415':
-          $ref: '#/components/responses/UnsupportedMediaType'
-        '429':
-          $ref: '#/components/responses/RateLimitExceeded'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
-        '503':
-          $ref: '#/components/responses/ServiceUnavailable'
+                $ref: "#/components/schemas/SubmissionResponse"
+
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+        "502":
+          $ref: "#/components/responses/BadGateway"
+
+  /api/contact:
+    post:
+      tags:
+        - Contact
+      operationId: submitContact
+      summary: Submit a contact request
+      description: |
+        Submits a general contact request to MedOrbits Global.
+
+        The exact accepted request fields and validation rules must
+        match the deployed contact handler.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContactSubmission"
+            example:
+              name: Applicant Name
+              email: applicant@example.com
+              subject: Admission enquiry
+              message: Please contact me regarding admission guidance.
+
+      responses:
+        "200":
+          description: Contact request accepted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubmissionResponse"
+
+        "201":
+          description: Contact request created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubmissionResponse"
+
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+        "502":
+          $ref: "#/components/responses/BadGateway"
+
+  /api/download:
+    get:
+      tags:
+        - Documents
+      operationId: downloadDocument
+      summary: Download a protected document
+      description: |
+        Requests a document through the configured document-download
+        handler.
+
+        The document identifier, authorization mechanism and supported
+        query parameters must be confirmed against the deployed handler.
+      security:
+        - bearerAuth: []
+
+      parameters:
+        - name: id
+          in: query
+          required: true
+          description: Document identifier accepted by the download service.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+
+      responses:
+        "200":
+          description: Document returned successfully.
+          headers:
+            Content-Disposition:
+              description: Download filename and disposition.
+              schema:
+                type: string
+            Content-Length:
+              description: Size of the returned document in bytes.
+              schema:
+                type: integer
+                minimum: 0
+            X-Content-Type-Options:
+              description: Prevents MIME type sniffing.
+              schema:
+                type: string
+                example: nosniff
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+
+        "502":
+          $ref: "#/components/responses/BadGateway"
+
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
 
 components:
+
   securitySchemes:
-    sessionAuth:
-      type: apiKey
-      in: cookie
-      name: session
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
       description: |
-        Placeholder cookie name. Replace with the actual configured cookie.
-        If the application uses bearer tokens, replace this scheme with the
-        implemented authentication scheme.
+        Bearer authentication placeholder.
 
-    paymentProviderSignature:
-      type: apiKey
-      in: header
-      name: X-Provider-Signature
-      description: |
-        Illustrative provider signature header only. OpenAPI describes the
-        header location, but server-side code must perform cryptographic
-        signature verification using the provider's documented algorithm.
+        Confirm the actual token format and authorization mechanism
+        implemented by the document-download handler before enabling
+        this requirement in production.
 
-  parameters:
-    Page:
-      name: page
-      in: query
-      required: false
-      description: One-based page number.
-      schema:
-        type: integer
-        minimum: 1
-        default: 1
+  schemas:
 
-    Limit:
-      name: limit
-      in: query
-      required: false
-      description: Maximum number of results per page.
-      schema:
-        type: integer
-        minimum: 1
-        maximum: 100
-        default: 20
+    ApiInformation:
+      type: object
+      additionalProperties: true
+      properties:
+        name:
+          type: string
+          example: MedOrbits Global API
+        version:
+          type: string
+          example: 1.0.0
+        status:
+          type: string
+          example: available
 
-    RequestId:
-      name: X-Request-ID
-      in: header
-      required: false
-      description: Optional client correlation identifier. Validate and limit its length.
-      schema:
-        type: string
-        maxLength: 128
+    HealthResponse:
+      type: object
+      additionalProperties: true
+      properties:
+        status:
+          type: string
+          description: Overall health status.
+          example: healthy
+        check:
+          type: string
+          enum:
+            - live
+            - ready
+            - full
+        timestamp:
+          type: string
+          format: date-time
+        requestId:
+          type: string
+          description: Request correlation identifier.
 
-    IdempotencyKey:
-      name: Idempotency-Key
-      in: header
-      required: false
-      description: |
-        Optional idempotency key for safe retry handling. This header only
-        has an effect if the server implements durable idempotency handling.
-      schema:
-        type: string
-        minLength: 8
-        maxLength: 128
+    LeadSubmission:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - email
+        - phone
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 120
+          example: Student Name
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          example: student@example.com
+        phone:
+          type: string
+          minLength: 7
+          maxLength: 20
+          example: "+919876543210"
+        course:
+          type: string
+          maxLength: 150
+          example: MBBS
+        academicSession:
+          type: string
+          maxLength: 20
+          example: 2026-27
+        qualification:
+          type: string
+          maxLength: 150
+        state:
+          type: string
+          maxLength: 100
+        city:
+          type: string
+          maxLength: 100
+        message:
+          type: string
+          maxLength: 5000
+
+    ContactSubmission:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - email
+        - message
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        subject:
+          type: string
+          maxLength: 200
+        phone:
+          type: string
+          maxLength: 20
+        message:
+          type: string
+          minLength: 5
+          maxLength: 5000
+
+    SubmissionResponse:
+      type: object
+      additionalProperties: true
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Submission received successfully.
+        data:
+          type: object
+          additionalProperties: true
+        requestId:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+
+    ErrorResponse:
+      type: object
+      additionalProperties: true
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: string
+          example: Request could not be processed.
+        message:
+          type: string
+        code:
+          type: string
+        requestId:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
 
   responses:
+
     BadRequest:
-      description: Malformed request or invalid parameters.
+      description: Invalid request or validation failure.
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorResponse'
+            $ref: "#/components/schemas/ErrorResponse"
 
     Unauthorized:
-      description: Authentication is missing, invalid, or expired.
+      description: Authentication is required or credentials are invalid.
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorResponse'
+            $ref: "#/components/schemas/ErrorResponse"
 
     Forbidden:
-      description: The caller lacks permission.
+      description: The caller is not permitted to access this resource.
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorResponse'
+            $ref: "#/components/schemas/ErrorResponse"
 
-    ValidationError:
-      description: Input validation failed.
+    NotFound:
+      description: Requested resource was not found.
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorResponse'
+            $ref: "#/components/schemas/ErrorResponse"
+
+    MethodNotAllowed:
+      description: HTTP method is not supported for this endpoint.
+      headers:
+        Allow:
+          description: Supported HTTP methods.
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    PayloadTooLarge:
+      description: Request payload exceeds the configured size limit.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
 
     UnsupportedMediaType:
       description: Unsupported request content type.
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorResponse'
+            $ref: "#/components/schemas/ErrorResponse"
 
-    RateLimitExceeded:
-      description: Request rate limit exceeded.
+    TooManyRequests:
+      description: Rate limit exceeded.
       headers:
         Retry-After:
-          description: Seconds to wait before retrying, when provided.
+          description: Suggested delay before retrying.
           schema:
             type: integer
             minimum: 0
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorResponse'
+            $ref: "#/components/schemas/ErrorResponse"
 
     InternalServerError:
       description: Unexpected server error.
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorResponse'
+            $ref: "#/components/schemas/ErrorResponse"
 
-    ServiceUnavailable:
-      description: Service or required dependency is temporarily unavailable.
+    BadGateway:
+      description: An upstream service returned an invalid response.
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorResponse'
+            $ref: "#/components/schemas/ErrorResponse"
 
-  schemas:
-    HealthResponse:
-      type: object
-      additionalProperties: false
-      required: [status]
-      properties:
-        status:
-          type: string
-          enum: [ok]
-
-    LoginRequest:
-      type: object
-      additionalProperties: false
-      required: [email, password]
-      properties:
-        email:
-          type: string
-          format: email
-          maxLength: 254
-        password:
-          type: string
-          format: password
-          minLength: 1
-          maxLength: 1024
-          writeOnly: true
-
-    LoginResponse:
-      type: object
-      additionalProperties: false
-      required: [user]
-      properties:
-        user:
-          $ref: '#/components/schemas/CurrentUser'
-
-    CurrentUserResponse:
-      type: object
-      additionalProperties: false
-      required: [user]
-      properties:
-        user:
-          $ref: '#/components/schemas/CurrentUser'
-
-    CurrentUser:
-      type: object
-      additionalProperties: false
-      required: [id, email]
-      properties:
-        id:
-          type: string
-          minLength: 1
-        name:
-          type: [string, 'null']
-          maxLength: 200
-        email:
-          type: string
-          format: email
-        emailVerified:
-          type: boolean
-        role:
-          type: string
-          description: Only expose role information permitted by the access policy.
-
-    Pagination:
-      type: object
-      additionalProperties: false
-      required: [page, limit, total, totalPages]
-      properties:
-        page:
-          type: integer
-          minimum: 1
-        limit:
-          type: integer
-          minimum: 1
-          maximum: 100
-        total:
-          type: integer
-          minimum: 0
-        totalPages:
-          type: integer
-          minimum: 0
-
-    Course:
-      type: object
-      additionalProperties: true
-      required: [id, name]
-      properties:
-        id:
-          type: string
-          minLength: 1
-        name:
-          type: string
-          minLength: 1
-          maxLength: 200
-        slug:
-          type: string
-          maxLength: 220
-        category:
-          type: string
-          maxLength: 100
-        description:
-          type: [string, 'null']
-        durationMonths:
-          type: [integer, 'null']
-          minimum: 1
-
-    CourseListResponse:
-      type: object
-      additionalProperties: false
-      required: [data, pagination]
-      properties:
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/Course'
-        pagination:
-          $ref: '#/components/schemas/Pagination'
-
-    ApplicationCreateRequest:
-      type: object
-      additionalProperties: false
-      required: [courseId]
-      properties:
-        courseId:
-          type: string
-          minLength: 1
-          maxLength: 100
-        institutionId:
-          type: [string, 'null']
-          minLength: 1
-          maxLength: 100
-      description: |
-        The client must not submit userId as an ownership authority.
-        The server derives the applicant identity from authentication.
-
-    Application:
-      type: object
-      additionalProperties: true
-      required: [id, courseId, status]
-      properties:
-        id:
-          type: string
-          minLength: 1
-        courseId:
-          type: string
-          minLength: 1
-        institutionId:
-          type: [string, 'null']
-        status:
-          type: string
-          description: Must match the implemented application state model.
-        createdAt:
-          type: string
-          format: date-time
-
-    ApplicationResponse:
-      type: object
-      additionalProperties: false
-      required: [data]
-      properties:
-        data:
-          $ref: '#/components/schemas/Application'
-
-    ApplicationListResponse:
-      type: object
-      additionalProperties: false
-      required: [data, pagination]
-      properties:
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/Application'
-        pagination:
-          $ref: '#/components/schemas/Pagination'
-
-    Job:
-      type: object
-      additionalProperties: true
-      required: [id, title]
-      properties:
-        id:
-          type: string
-          minLength: 1
-        title:
-          type: string
-          minLength: 1
-          maxLength: 250
-        slug:
-          type: string
-          maxLength: 270
-        employmentType:
-          type: string
-          maxLength: 50
-        workplaceType:
-          type: string
-          maxLength: 50
-        location:
-          type: [string, 'null']
-          maxLength: 200
-        publishedAt:
-          type: [string, 'null']
-          format: date-time
-
-    JobListResponse:
-      type: object
-      additionalProperties: false
-      required: [data, pagination]
-      properties:
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/Job'
-        pagination:
-          $ref: '#/components/schemas/Pagination'
-
-    ErrorResponse:
-      type: object
-      additionalProperties: false
-      required: [error]
-      properties:
-        error:
-          type: object
-          additionalProperties: false
-          required: [code, message]
-          properties:
-            code:
-              type: string
-              minLength: 1
-              maxLength: 100
-            message:
-              type: string
-              minLength: 1
-              maxLength: 500
-            requestId:
-              type: string
-              maxLength: 128
-            details:
-              type: array
-              items:
-                type: object
-                additionalProperties: false
-                required: [message]
-                properties:
-                  field:
-                    type: string
-                    maxLength: 200
-                  message:
-                    type: string
-                    minLength: 1
-                    maxLength: 500
+    GatewayTimeout:
+      description: An upstream service did not respond in time.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"

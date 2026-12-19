@@ -1,101 +1,232 @@
 {
+  "$schema": "../../schemas/documents.schema.json",
+  "schemaVersion": "1.0.0",
+  "datasetId": "MEDORBITS-DOCUMENTS",
+  "datasetName": "Document Requirements and Reference Catalogue",
+  "description": "Centralized catalogue of document definitions, requirements, accepted formats and verification instructions for education admissions, counselling, scholarships, student services and career applications.",
+  "version": "1.0.0",
+  "status": "draft",
+  "lastUpdated": null,
+  "generatedAt": null,
   "metadata": {
-    "schemaVersion": "1.1.0",
-    "dataset": "documents",
-    "description": "MedOrbits student document requirements catalogue",
-    "generatedOn": "2026-12-12",
-    "defaultLanguage": "en",
-    "totalRecords": 8,
-    "recordPolicy": "Requirements vary by institution, course, counselling authority and admission year. Verify the latest official notice."
+    "owner": "MedOrbits Global",
+    "maintainer": "MedOrbits Document Management",
+    "encoding": "UTF-8",
+    "format": "JSON",
+    "visibility": "public",
+    "dataClassification": "public-reference",
+    "verificationRequired": true,
+    "publicationRequiresApproval": true
   },
-  "records": [
+  "relatedDatasets": [
     {
-      "id": "DOC-001",
-      "name": "Class 10 Marksheet",
-      "category": "academic",
-      "description": "Proof of date of birth and secondary education.",
-      "requiredFor": ["MBBS", "BDS", "BAMS", "BUMS", "Other Courses"],
-      "applicantType": ["Indian"],
-      "format": ["PDF", "JPG", "PNG"],
-      "isMandatory": true,
-      "verificationStatus": "general-guidance"
+      "dataset": "application-checklist.json",
+      "path": "./application-checklist.json",
+      "relationship": "Application-specific document checklists"
     },
     {
-      "id": "DOC-002",
-      "name": "Class 12 Marksheet",
-      "category": "academic",
-      "description": "Proof of qualifying examination and subject marks.",
-      "requiredFor": ["MBBS", "BDS", "BAMS", "BUMS", "Other Courses"],
-      "applicantType": ["Indian"],
-      "format": ["PDF", "JPG", "PNG"],
-      "isMandatory": true,
-      "verificationStatus": "general-guidance"
+      "dataset": "admission-processes.json",
+      "path": "./admission-processes.json",
+      "relationship": "Admission process document requirements"
     },
     {
-      "id": "DOC-003",
-      "name": "NEET UG Scorecard",
-      "category": "entrance-examination",
-      "description": "NEET UG result and score details for applicable medical admissions.",
-      "requiredFor": ["MBBS", "BDS", "BAMS", "BUMS"],
-      "applicantType": ["Indian"],
-      "format": ["PDF"],
-      "isMandatory": true,
-      "verificationStatus": "general-guidance"
+      "dataset": "courses.json",
+      "path": "./courses.json",
+      "relationship": "Course-specific document requirements"
     },
     {
-      "id": "DOC-004",
-      "name": "Aadhaar Card",
-      "category": "identity",
-      "description": "Identity document, where accepted by the relevant authority.",
-      "requiredFor": ["All Courses"],
-      "applicantType": ["Indian"],
-      "format": ["PDF", "JPG", "PNG"],
-      "isMandatory": false,
-      "verificationStatus": "general-guidance"
+      "dataset": "colleges.json",
+      "path": "./colleges.json",
+      "relationship": "Institution-specific document requirements"
     },
     {
-      "id": "DOC-005",
-      "name": "Category Certificate",
-      "category": "reservation",
-      "description": "Valid category certificate in the prescribed format, where applicable.",
-      "requiredFor": ["All Applicable Courses"],
-      "applicantType": ["Indian"],
-      "format": ["PDF"],
-      "isMandatory": false,
-      "verificationStatus": "general-guidance"
+      "dataset": "universities.json",
+      "path": "./universities.json",
+      "relationship": "University admission documentation"
     },
     {
-      "id": "DOC-006",
-      "name": "Domicile Certificate",
-      "category": "residence",
-      "description": "Proof of domicile or residence when required by the counselling authority.",
-      "requiredFor": ["State Quota Admissions"],
-      "applicantType": ["Indian"],
-      "format": ["PDF"],
-      "isMandatory": false,
-      "verificationStatus": "general-guidance"
+      "dataset": "abroad-university.json",
+      "path": "./abroad-university.json",
+      "relationship": "International admission documentation"
     },
     {
-      "id": "DOC-007",
-      "name": "Passport",
-      "category": "international",
-      "description": "Valid passport for international education and travel applications.",
-      "requiredFor": ["Study Abroad"],
-      "applicantType": ["International Applicants"],
-      "format": ["PDF", "JPG", "PNG"],
-      "isMandatory": true,
-      "verificationStatus": "general-guidance"
+      "dataset": "scholarships.json",
+      "path": "./scholarships.json",
+      "relationship": "Scholarship application documents"
     },
     {
-      "id": "DOC-008",
-      "name": "Passport Size Photograph",
-      "category": "identity",
-      "description": "Recent photograph meeting the applicable application specifications.",
-      "requiredFor": ["All Courses"],
-      "applicantType": ["All Applicants"],
-      "format": ["JPG", "PNG"],
-      "isMandatory": true,
-      "verificationStatus": "general-guidance"
+      "dataset": "jobs.json",
+      "path": "./jobs.json",
+      "relationship": "Employment application documents"
     }
-  ]
+  ],
+  "filterConfiguration": {
+    "searchFields": [
+      "name",
+      "shortName",
+      "description",
+      "category",
+      "applicableFor",
+      "issuingAuthority"
+    ],
+    "filters": [
+      "category",
+      "countryCode",
+      "documentType",
+      "educationLevel",
+      "verificationRequired",
+      "expiryApplicable",
+      "status"
+    ],
+    "sortOptions": [
+      "name_ascending",
+      "category_ascending"
+    ]
+  },
+  "documentCategories": [
+    "identity",
+    "academic",
+    "entrance_examination",
+    "admission",
+    "counselling",
+    "domicile_and_residence",
+    "category_and_reservation",
+    "financial",
+    "scholarship",
+    "medical",
+    "international_education",
+    "visa_and_immigration",
+    "employment",
+    "internship",
+    "professional_licensing",
+    "other"
+  ],
+  "documentTypes": [
+    "original",
+    "photocopy",
+    "self_attested_copy",
+    "digitally_signed",
+    "official_download",
+    "certificate",
+    "marksheet",
+    "identity_proof",
+    "declaration",
+    "undertaking",
+    "other"
+  ],
+  "supportedFileFormats": [
+    "PDF",
+    "JPG",
+    "JPEG",
+    "PNG",
+    "DOCX"
+  ],
+  "documents": [],
+  "recordStructure": {
+    "requiredFields": [
+      "id",
+      "name",
+      "slug",
+      "category",
+      "documentType",
+      "description",
+      "status",
+      "sources"
+    ],
+    "optionalFields": [
+      "shortName",
+      "countryCode",
+      "educationLevel",
+      "applicableFor",
+      "issuingAuthority",
+      "acceptedFormats",
+      "fileRequirements",
+      "validity",
+      "verification",
+      "translationRequirements",
+      "attestationRequirements",
+      "replacementPolicy",
+      "officialReferenceUrl",
+      "seo"
+    ]
+  },
+  "documentStatuses": [
+    "draft",
+    "pending_review",
+    "verified",
+    "published",
+    "archived",
+    "rejected"
+  ],
+  "verificationPolicy": {
+    "allowedStatuses": [
+      "not_required",
+      "pending",
+      "under_review",
+      "verified",
+      "rejected",
+      "expired"
+    ],
+    "publicationRequirements": [
+      "Document identity and purpose confirmed",
+      "Applicable country and admission context identified",
+      "Issuing authority reviewed",
+      "Accepted document types checked",
+      "Validity requirements reviewed",
+      "Translation and attestation requirements checked where applicable",
+      "Official references recorded",
+      "Schema validation completed",
+      "Publication approved"
+    ]
+  },
+  "privacyPolicy": {
+    "storePersonalDocumentsInPublicJson": false,
+    "storeApplicantDocumentFilesInCatalogue": false,
+    "storeIdentityNumbers": false,
+    "storePasswordsOrCredentials": false,
+    "privateDocumentStorageRequired": true,
+    "accessControlRequired": true,
+    "encryptionAtRestRecommended": true,
+    "encryptionInTransitRequired": true,
+    "consentRequiredWhereApplicable": true,
+    "retentionPolicyRequired": true,
+    "auditLoggingRequired": true
+  },
+  "uploadPolicy": {
+    "fileTypeValidationRequired": true,
+    "fileSizeValidationRequired": true,
+    "malwareScanningRequired": true,
+    "serverSideValidationRequired": true,
+    "clientSideValidationOnly": false,
+    "randomizedStorageNamesRecommended": true,
+    "publicFileUrlsProhibitedForPrivateDocuments": true,
+    "documentAccessMustBeAuthorized": true
+  },
+  "dataQualityRules": {
+    "uniqueDocumentIds": true,
+    "uniqueDocumentSlugs": true,
+    "validateCountryCodes": true,
+    "validateAcceptedFormats": true,
+    "validateDocumentCategories": true,
+    "validateRelatedDatasetReferences": true,
+    "requireOfficialSourcesForPublication": true,
+    "preventPersonalDataInPublicCatalogue": true
+  },
+  "statistics": {
+    "totalDocuments": 0,
+    "publishedDocuments": 0,
+    "verifiedDocuments": 0,
+    "documentCategoriesCovered": 0,
+    "countriesCovered": 0,
+    "lastCalculatedAt": null
+  },
+  "maintenance": {
+    "reviewFrequency": "periodic",
+    "reviewOnAuthorityUpdate": true,
+    "reviewOnAdmissionRuleChange": true,
+    "reviewOnFileRequirementChange": true,
+    "archiveObsoleteRequirements": true,
+    "preserveHistoricalRecords": true
+  },
+  "disclaimer": "Document requirements, validity periods, accepted formats, attestation requirements and issuing authority rules vary by institution, admission category, country and academic session. Applicants must confirm current requirements through the relevant official authority."
 }

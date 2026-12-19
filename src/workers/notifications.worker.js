@@ -1,128 +1,64 @@
 'use strict';
 
 /**
- * MedOrbits -- Notifications Worker
+ * MedOrbits Global
+ * Worker: notifications.worker.js
+ * Version: 3.2.2
  *
- * File: src/workers/notifications.worker.js
- *
- * Responsibilities:
- * - Process notification jobs through an injected notification service.
- * - Provide an idempotency key for duplicate-delivery protection.
- * - Log completion and failures without logging notification payloads.
- * - Support dependency injection for isolated unit testing.
- * - Integrate with the shared worker runtime.
- *
- * Runtime: Node.js >= 20
+ * Processes queued notification delivery jobs.
  */
 
-const QUEUE_NAME = 'notifications';
+const logger = require('../utils/logger');
 
-const defaultLogger = Object.freeze({
-  info() {},
-  error() {},
-});
+const CHANNELS = Object.freeze(['email', 'sms', 'push', 'in-app']);
 
-function loggerOf(logger) {
-  if (!logger) return defaultLogger;
-
-  return {
-    info: typeof logger.info === 'function'
-      ? logger.info.bind(logger)
-      : defaultLogger.info,
-    error: typeof logger.error === 'function'
-      ? logger.error.bind(logger)
-      : defaultLogger.error,
-  };
-}
-
-function validateNotificationJob(job) {
-  if (!job || typeof job !== 'object' || Array.isArray(job)) {
-    throw new TypeError('Notification job must be an object.');
+async function processNotificationWorker(job, services = {}) {
+  if (!job || typeof job !== 'object') {
+    throw new TypeError('A valid notification job is required.');
   }
 
-  if (
-    job.id === undefined ||
-    job.id === null ||
-    String(job.id).trim() === ''
-  ) {
-    throw new TypeError('Notification job requires a valid id.');
+  const { id, userId, channel, template, data = {} } = job;
+
+  if (!id || !userId || !CHANNELS.includes(channel)) {
+    throw new Error('Valid notification id, userId and channel are required.');
   }
 
-  if (
-    !job.data ||
-    typeof job.data !== 'object' ||
-    Array.isArray(job.data)
-  ) {
-    throw new TypeError('Notification job requires an object data payload.');
+  if (typeof services.deliver !== 'function') {
+    throw new Error('Notification service deliver() is required.');
   }
-}
-
-function validateDependencies(deps) {
-  if (
-    !deps.notificationService ||
-    typeof deps.notificationService.send !== 'function'
-  ) {
-    throw new TypeError('notificationService.send is required.');
-  }
-}
-
-async function processNotificationJob(job, deps = {}) {
-  validateNotificationJob(job);
-  validateDependencies(deps);
-
-  const logger = loggerOf(deps.logger);
-  const jobId = String(job.id);
 
   try {
-    const result = await deps.notificationService.send(job.data, {
-      idempotencyKey: `notification:${jobId}`,
+    const result = await services.deliver({
+      userId,
+      channel,
+      template,
+      data,
+      idempotencyKey: `notification:${id}`,
     });
 
-    logger.info({
-      event: 'notification_job_completed',
-      jobId,
+    logger.info?.('Notification delivered.', {
+      notificationId: id,
+      channel,
     });
 
-    return result;
+    return {
+      success: true,
+      notificationId: id,
+      channel,
+      result: result ?? null,
+    };
   } catch (error) {
-    logger.error({
-      event: 'notification_job_failed',
-      jobId,
-      errorName: error instanceof Error && error.name
-        ? error.name
-        : 'Error',
-      message: error instanceof Error
-        ? error.message
-        : 'Unknown notification error',
+    logger.error?.('Notification delivery failed.', {
+      notificationId: id,
+      channel,
+      message: error.message,
     });
 
     throw error;
   }
 }
 
-function createNotificationsWorker(deps = {}) {
-  validateDependencies(deps);
-
-  return async function notificationJobHandler(job) {
-    return processNotificationJob(job, deps);
-  };
-}
-
-function startNotificationsWorker(options = {}) {
-  const { startPollingWorker } = require('./worker-runtime');
-
-  return startPollingWorker({
-    ...options,
-    queueName: options.queueName || QUEUE_NAME,
-    handler: createNotificationsWorker(options),
-  });
-}
-
 module.exports = {
-  QUEUE_NAME,
-  validateNotificationJob,
-  validateDependencies,
-  processNotificationJob,
-  createNotificationsWorker,
-  startNotificationsWorker,
+  CHANNELS,
+  processNotificationWorker,
 };

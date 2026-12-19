@@ -1,106 +1,964 @@
-[
-  {
-    "id": "medical-health",
-    "title": "Medicine and health sciences",
-    "category": "medical",
-    "examples": [
-      "Medicine",
-      "Dentistry",
-      "Nursing",
-      "Pharmacy",
-      "Allied health"
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "dataset": "medorbits.study-in-india.pathways",
+  "version": "2.0.0",
+  "title": "Study in India -- Academic Pathways",
+  "description": "Structured starter catalogue of academic and professional education pathways available in India.",
+  "country": "India",
+  "academicSession": "2026-27",
+  "language": "en",
+  "lastVerified": null,
+  "verificationStatus": "starter",
+  "disclaimer": "This dataset provides general course-discovery information. Course availability, eligibility, duration, entrance examinations, recognition and admission procedures vary by institution, regulatory authority and academic session. Applicants must verify current official requirements.",
+  "categories": [
+    {
+      "id": "medical-healthcare",
+      "name": "Medical and Healthcare",
+      "description": "Medical, dental, nursing and allied healthcare education.",
+      "icon": "stethoscope",
+      "pathways": [
+        {
+          "id": "mbbs",
+          "name": "Bachelor of Medicine and Bachelor of Surgery",
+          "shortName": "MBBS",
+          "level": "undergraduate",
+          "discipline": "medical",
+          "qualification": "Bachelor's degree",
+          "duration": {
+            "value": 5.5,
+            "unit": "years",
+            "includesInternship": true
+          },
+          "eligibility": {
+            "previousQualification": "10+2 or equivalent",
+            "requiredSubjects": ["Physics", "Chemistry", "Biology or Biotechnology", "English"],
+            "minimumMarks": "As prescribed by the applicable regulatory and admission authority",
+            "ageRequirement": "As prescribed for the relevant admission session"
+          },
+          "entranceExaminations": [
+            {
+              "name": "NEET UG",
+              "required": true,
+              "authority": "National Testing Agency"
+            }
+          ],
+          "admissionRoutes": [
+            "National counselling",
+            "State counselling",
+            "Applicable institutional admission process"
+          ],
+          "regulatoryAuthorities": ["National Medical Commission"],
+          "careerOptions": ["Medical practice after applicable registration", "Postgraduate medical education", "Healthcare services"],
+          "sourceRequired": true,
+          "status": "active"
+        },
+        {
+          "id": "bds",
+          "name": "Bachelor of Dental Surgery",
+          "shortName": "BDS",
+          "level": "undergraduate",
+          "discipline": "dental",
+          "qualification": "Bachelor's degree",
+          "duration": {
+            "value": null,
+            "unit": "years",
+            "notes": "Verify the current prescribed course and internship duration."
+          },
+          "eligibility": {
+            "previousQualification": "10+2 or equivalent",
+            "requiredSubjects": ["Physics", "Chemistry", "Biology or Biotechnology", "English"],
+            "minimumMarks": "As prescribed by the applicable authority"
+          },
+          "entranceExaminations": [
+            {
+              "name": "NEET UG",
+              "required": true,
+              "authority": "National Testing Agency"
+            }
+          ],
+          "admissionRoutes": ["Applicable national and state counselling"],
+          "regulatoryAuthorities": ["National Dental Commission or applicable dental regulatory authority"],
+          "careerOptions": ["Dental practice after applicable registration", "Dental specializations", "Dental healthcare"],
+          "sourceRequired": true,
+          "status": "active"
+        },
+        {
+          "id": "bams",
+          "name": "Bachelor of Ayurvedic Medicine and Surgery",
+          "shortName": "BAMS",
+          "level": "undergraduate",
+          "discipline": "ayurveda",
+          "qualification": "Bachelor's professional degree",
+          "duration": {
+            "value": null,
+            "unit": "years",
+            "notes": "Confirm the current academic and internship structure."
+          },
+          "eligibility": {
+            "previousQualification": "10+2 or equivalent",
+            "requiredSubjects": ["Physics", "Chemistry", "Biology"],
+            "minimumMarks": "As prescribed by the applicable authority"
+          },
+          "entranceExaminations": [
+            {
+              "name": "NEET UG",
+              "required": true,
+              "authority": "National Testing Agency"
+            }
+          ],
+          "admissionRoutes": ["Applicable AYUSH counselling process"],
+          "regulatoryAuthorities": ["National Commission for Indian System of Medicine"],
+          "careerOptions": ["Ayurveda practice after applicable registration", "Postgraduate AYUSH education", "Healthcare services"],
+          "sourceRequired": true,
+          "status": "active"
+        },
+        {
+          "id": "bhms",
+          "name": "Bachelor of Homoeopathic Medicine and Surgery",
+          "shortName": "BHMS",
+          "level": "undergraduate",
+          "discipline": "homoeopathy",
+          "qualification": "Bachelor's professional degree",
+          "duration": {
+            "value": null,
+            "unit": "years",
+            "notes": "Verify the current prescribed academic and internship duration."
+          },
+          "eligibility": {
+            "previousQualification": "10+2 or equivalent",
+            "requiredSubjects": ["Physics", "Chemistry", "Biology"],
+            "minimumMarks": "As prescribed by the applicable authority"
+          },
+          "entranceExaminations": [
+            {
+              "name": "NEET UG",
+              "required": true,
+              "authority": "National Testing Agency"
+            }
+          ],
+          "admissionRoutes": ["Applicable AYUSH counselling process"],
+          "regulatoryAuthorities": ["National Commission for Homoeopathy"],
+          "careerOptions": ["Homoeopathy practice after applicable registration", "Postgraduate education", "Healthcare services"],
+          "sourceRequired": true,
+          "status": "active"
+        },
+        {
+          "id": "bums",
+          "name": "Bachelor of Unani Medicine and Surgery",
+          "shortName": "BUMS",
+          "level": "undergraduate",
+          "discipline": "unani",
+          "qualification": "Bachelor's professional degree",
+          "duration": {
+            "value": null,
+            "unit": "years",
+            "notes": "Verify the current course structure and internship requirements."
+          },
+          "eligibility": {
+            "previousQualification": "10+2 or equivalent",
+            "requiredSubjects": ["Physics", "Chemistry", "Biology"],
+            "minimumMarks": "As prescribed by the applicable authority"
+          },
+          "entranceExaminations": [
+            {
+              "name": "NEET UG",
+              "required": true,
+              "authority": "National Testing Agency"
+            }
+          ],
+          "admissionRoutes": ["Applicable AYUSH counselling process"],
+          "regulatoryAuthorities": ["National Commission for Indian System of Medicine"],
+          "careerOptions": ["Unani practice after applicable registration", "Postgraduate education", "Healthcare services"],
+          "sourceRequired": true,
+          "status": "active"
+        },
+        {
+          "id": "nursing",
+          "name": "Bachelor of Science in Nursing",
+          "shortName": "B.Sc Nursing",
+          "level": "undergraduate",
+          "discipline": "nursing",
+          "qualification": "Bachelor's degree",
+          "duration": {
+            "value": null,
+            "unit": "years",
+            "notes": "Check the applicable nursing programme regulations."
+          },
+          "eligibility": {
+            "previousQualification": "10+2 or equivalent",
+            "requiredSubjects": ["As prescribed for the programme"],
+            "minimumMarks": "As prescribed by the applicable institution and authority"
+          },
+          "entranceExaminations": [],
+          "admissionRoutes": ["Institutional admission", "State admission process", "Applicable entrance examination"],
+          "regulatoryAuthorities": ["Indian Nursing Council", "Relevant state nursing authority"],
+          "careerOptions": ["Nursing services", "Clinical care", "Community health", "Further nursing education"],
+          "sourceRequired": true,
+          "status": "active"
+        },
+        {
+          "id": "bpt",
+          "name": "Bachelor of Physiotherapy",
+          "shortName": "BPT",
+          "level": "undergraduate",
+          "discipline": "physiotherapy",
+          "qualification": "Bachelor's professional degree",
+          "duration": {
+            "value": null,
+            "unit": "years",
+            "notes": "Verify the applicable university curriculum and clinical training requirements."
+          },
+          "eligibility": {
+            "previousQualification": "10+2 or equivalent",
+            "requiredSubjects": ["As prescribed by the institution"],
+            "minimumMarks": "Institution and programme dependent"
+          },
+          "entranceExaminations": [],
+          "admissionRoutes": ["Institutional admission", "Applicable state admission process"],
+          "regulatoryAuthorities": ["Applicable state and institutional authorities"],
+          "careerOptions": ["Physiotherapy services", "Rehabilitation", "Sports and clinical support"],
+          "sourceRequired": true,
+          "status": "active"
+        },
+        {
+          "id": "allied-health",
+          "name": "Allied Health Sciences Programmes",
+          "shortName": "Allied Health",
+          "level": "undergraduate",
+          "discipline": "allied-health",
+          "qualification": "Bachelor's or diploma qualification",
+          "duration": {
+            "value": null,
+            "unit": "varies",
+            "notes": "Depends on the programme and applicable regulations."
+          },
+          "eligibility": {
+            "previousQualification": "As prescribed for the selected programme",
+            "requiredSubjects": ["Programme dependent"],
+            "minimumMarks": "Institution and programme dependent"
+          },
+          "entranceExaminations": [],
+          "admissionRoutes": ["Institutional admission", "Applicable counselling or entrance process"],
+          "regulatoryAuthorities": ["Relevant professional and institutional authorities"],
+          "careerOptions": ["Diagnostic services", "Clinical support", "Healthcare technology", "Laboratory services"],
+          "sourceRequired": true,
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "id": "engineering-technology",
+      "name": "Engineering and Technology",
+      "description": "Engineering, computing and technology-related academic pathways.",
+      "icon": "cpu",
+      "pathways": [
+        {
+          "id": "be-btech",
+          "name": "Bachelor of Engineering or Bachelor of Technology",
+          "shortName": "BE / BTech",
+          "level": "undergraduate",
+          "discipline": "engineering",
+          "qualification": "Bachelor's degree",
+          "duration": {
+            "value": 4,
+            "unit": "years"
+          },
+          "eligibility": {
+            "previousQualification": "10+2 or equivalent",
+            "requiredSubjects": ["Physics", "Mathematics", "Other subjects as prescribed"],
+            "minimumMarks": "As prescribed by the institution and applicable authority"
+          },
+          "entranceExaminations": [
+            {
+              "name": "JEE Main",
+              "required": "institution_dependent",
+              "authority": "National Testing Agency"
+            },
+            {
+              "name": "JEE Advanced",
+              "required": "eligible_institutions_only",
+              "authority": "Relevant examination organizing authority"
+            }
+          ],
+          "admissionRoutes": ["National counselling", "State counselling", "Institutional admission"],
+          "regulatoryAuthorities": ["All India Council for Technical Education", "Relevant university"],
+          "careerOptions": ["Engineering", "Technology development", "Research", "Technical management"],
+          "specializations": ["Computer Science", "Mechanical", "Civil", "Electrical", "Electronics", "Chemical"],
+          "sourceRequired": true,
+          "status": "active"
+        },
+        {
+          "id": "computer-science",
+          "name": "Computer Science and Engineering",
+          "shortName": "CSE",
+          "level": "undergraduate",
+          "discipline": "computer-science",
+          "qualification": "Bachelor's engineering degree",
+          "duration": {
+            "value": 4,
+            "unit": "years"
+          },
+          "eligibility": {
+            "previousQualification": "10+2 or equivalent",
+            "requiredSubjects": ["Mathematics", "Physics", "Other prescribed subjects"],
+            "minimumMarks": "Institution dependent"
+          },
+          "entranceExaminations": [
+            {
+              "name": "JEE Main",
+              "required": "institution_dependent",
+              "authority": "National Testing Agency"
+            }
+          ],
+          "admissionRoutes": ["National counselling", "State counselling", "Institutional admission"],
+          "regulatoryAuthorities": ["Applicable technical education and university authorities"],
+          "careerOptions": ["Software development", "Systems engineering", "Data engineering", "Research"],
+          "sourceRequired": true,
+          "status": "active"
+        },
+        {
+          "id": "bca",
+          "name": "Bachelor of Computer Applications",
+          "shortName": "BCA",
+          "level": "undergraduate",
+          "discipline": "computer-applications",
+          "qualification": "Bachelor's degree",
+          "duration": {
+            "value": null,
+            "unit": "years",
+            "notes": "Duration depends on the applicable university curriculum."
+          },
+          "eligibility": {
+            "previousQualification": "10+2 or equivalent",
+            "requiredSubjects": ["As prescribed by the university"],
+            "minimumMarks": "Institution dependent"
+          },
+          "entranceExaminations": [],
+          "admissionRoutes": ["Merit-based admission", "Institutional admission", "Applicable entrance examination"],
+          "regulatoryAuthorities": ["Relevant university and applicable authorities"],
+          "careerOptions": ["Software development", "IT support", "Web development", "Application development"],
+          "sourceRequired": true,
+          "status": "active"
+        },
+        {
+          "id": "bsc-data-science",
+          "name": "Bachelor of Science in Data Science",
+          "shortName": "B.Sc Data Science",
+          "level": "undergraduate",
+          "discipline": "data-science",
+          "qualification": "Bachelor's degree",
+          "duration": {
+            "value": null,
+            "unit": "years",
+            "notes": "Programme duration and structure vary by university."
+          },
+          "eligibility": {
+            "previousQualification": "10+2 or equivalent",
+            "requiredSubjects": ["Mathematics where prescribed"],
+            "minimumMarks": "Institution dependent"
+          },
+          "entranceExaminations": [],
+          "admissionRoutes": ["Merit-based admission", "Institutional admission", "Applicable entrance examination"],
+          "regulatoryAuthorities": ["Relevant university"],
+          "careerOptions": ["Data analysis", "Data science", "Business analytics", "Research"],
+          "sourceRequired": true,
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "id": "management-commerce",
+      "name": "Management and Commerce",
+      "description": "Business, management, accounting and commerce programmes.",
+      "icon": "briefcase-business",
+      "pathways": [
+        {
+          "id": "bba",
+          "name": "Bachelor of Business Administration",
+          "shortName": "BBA",
+          "level": "undergraduate",
+          "discipline": "management",
+          "qualification": "Bachelor's degree",
+          "duration": {
+            "value": null,
+            "unit": "years",
+            "notes": "Check the university's approved programme structure."
+          },
+          "eligibility": {
+            "previousQualification": "10+2 or equivalent",
+            "requiredSubjects": ["As prescribed by the university"],
+            "minimumMarks": "Institution dependent"
+          },
+          "entranceExaminations": [],
+          "admissionRoutes": ["Merit-based admission", "Institutional admission", "Applicable entrance examination"],
+          "regulatoryAuthorities": ["Relevant university and applicable authorities"],
+          "careerOptions": ["Business administration", "Marketing", "Human resources", "Operations"],
+          "sourceRequired": true,
+          "status": "active"
+        },
+        {
+          "id": "bcom",
+          "name": "Bachelor of Commerce",
+          "shortName": "B.Com",
+          "level": "undergraduate",
+          "discipline": "commerce",
+          "qualification": "Bachelor's degree",
+          "duration": {
+            "value": null,
+            "unit": "years",
+            "notes": "Depends on the university and programme structure."
+          },
+          "eligibility": {
+            "previousQualification": "10+2 or equivalent",
+            "requiredSubjects": ["As prescribed by the university"],
+            "minimumMarks": "Institution dependent"
+          },
+          "entranceExaminations": [],
+          "admissionRoutes": ["Merit-based admission", "Institutional admission"],
+          "regulatoryAuthorities": ["Relevant university"],
+          "careerOptions": ["Accounting", "Finance", "Taxation", "Commerce", "Business operations"],
+          "sourceRequired": true,
+          "status": "active"
+        },
+        {
+          "id": "mba",
+          "name": "Master of Business Administration",
+          "shortName": "MBA",
+          "level": "postgraduate",
+          "discipline": "management",
+          "qualification": "Master's degree",
+          "duration": {
+            "value": 2,
+            "unit": "years",
+            "notes": "Programme structures can differ."
+          },
+          "eligibility": {
+            "previousQualification": "Recognized bachelor's degree",
+            "requiredSubjects": ["As prescribed by the institution"],
+            "minimumMarks": "Institution dependent"
+          },
+          "entranceExaminations": [
+            {
+              "name": "CAT",
+              "required": "institution_dependent",
+              "authority": "Indian Institutes of Management"
+            },
+            {
+              "name": "Other recognized management entrance examinations",
+              "required": "institution_dependent",
+              "authority": "Applicable examination authority"
+            }
+          ],
+          "admissionRoutes": ["Entrance examination", "Institutional selection", "Merit and interview"],
+          "regulatoryAuthorities": ["Relevant university and applicable authorities"],
+          "careerOptions": ["Management", "Consulting", "Finance", "Marketing", "Operations"],
+          "sourceRequired": true,
+          "status": "active"
+        },
+        {
+          "id": "mcom",
+          "name": "Master of Commerce",
+          "shortName": "M.Com",
+          "level": "postgraduate",
+          "discipline": "commerce",
+          "qualification": "Master's degree",
+          "duration": {
+            "value": null,
+            "unit": "years",
+            "notes": "Verify the applicable university programme structure."
+          },
+          "eligibility": {
+            "previousQualification": "Relevant bachelor's degree",
+            "requiredSubjects": ["As prescribed by the university"],
+            "minimumMarks": "Institution dependent"
+          },
+          "entranceExaminations": [],
+          "admissionRoutes": ["Merit-based admission", "Institutional admission", "Applicable entrance examination"],
+          "regulatoryAuthorities": ["Relevant university"],
+          "careerOptions": ["Accounting", "Finance", "Research", "Teaching subject to applicable qualifications"],
+          "sourceRequired": true,
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "id": "science-research",
+      "name": "Science and Research",
+      "description": "Science, mathematics and research-oriented education.",
+      "icon": "flask-conical",
+      "pathways": [
+        {
+          "id": "bsc",
+          "name": "Bachelor of Science",
+          "shortName": "B.Sc",
+          "level": "undergraduate",
+          "discipline": "science",
+          "qualification": "Bachelor's degree",
+          "duration": {
+            "value": null,
+            "unit": "years",
+            "notes": "Duration depends on the university and programme framework."
+          },
+          "eligibility": {
+            "previousQualification": "10+2 or equivalent",
+            "requiredSubjects": ["Programme dependent"],
+            "minimumMarks": "Institution dependent"
+          },
+          "entranceExaminations": [],
+          "admissionRoutes": ["Merit-based admission", "Institutional admission", "Applicable entrance examination"],
+          "regulatoryAuthorities": ["Relevant university"],
+          "careerOptions": ["Scientific research", "Laboratory services", "Further education", "Industry"],
+          "sourceRequired": true,
+          "status": "active"
+        },
+        {
+          "id": "msc",
+          "name": "Master of Science",
+          "shortName": "M.Sc",
+          "level": "postgraduate",
+          "discipline": "science",
+          "qualification": "Master's degree",
+          "duration": {
+            "value": null,
+            "unit": "years",
+            "notes": "Verify the university's current curriculum."
+          },
+          "eligibility": {
+            "previousQualification": "Relevant bachelor's degree",
+            "requiredSubjects": ["Subject-specific prerequisites"],
+            "minimumMarks": "Institution dependent"
+          },
+          "entranceExaminations": [],
+          "admissionRoutes": ["Merit-based admission", "Institutional admission", "Applicable entrance examination"],
+          "regulatoryAuthorities": ["Relevant university"],
+          "careerOptions": ["Research", "Scientific services", "Teaching subject to applicable qualifications", "Industry"],
+          "sourceRequired": true,
+          "status": "active"
+        },
+        {
+          "id": "phd",
+          "name": "Doctor of Philosophy",
+          "shortName": "Ph.D",
+          "level": "doctoral",
+          "discipline": "research",
+          "qualification": "Doctoral degree",
+          "duration": {
+            "value": null,
+            "unit": "years",
+            "notes": "Duration and minimum completion requirements are governed by applicable regulations and university rules."
+          },
+          "eligibility": {
+            "previousQualification": "Relevant postgraduate qualification or another recognized entry route",
+            "requiredSubjects": ["Research area dependent"],
+            "minimumMarks": "As prescribed by applicable regulations and university rules"
+          },
+          "entranceExaminations": [
+            {
+              "name": "University Ph.D entrance examination or applicable national eligibility route",
+              "required": "institution_dependent",
+              "authority": "Relevant university or examination authority"
+            }
+          ],
+          "admissionRoutes": ["Research entrance examination", "Interview", "Applicable exemption route"],
+          "regulatoryAuthorities": ["University Grants Commission", "Relevant university"],
+          "careerOptions": ["Academic research", "University teaching subject to applicable eligibility", "Research institutions", "Industry research"],
+          "sourceRequired": true,
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "id": "law",
+      "name": "Law and Legal Studies",
+      "description": "Undergraduate and postgraduate legal education.",
+      "icon": "scale",
+      "pathways": [
+        {
+          "id": "ba-llb",
+          "name": "Bachelor of Arts and Bachelor of Laws",
+          "shortName": "BA LL.B",
+          "level": "integrated-undergraduate",
+          "discipline": "law",
+          "qualification": "Integrated bachelor's degree",
+          "duration": {
+            "value": 5,
+            "unit": "years"
+          },
+          "eligibility": {
+            "previousQualification": "10+2 or equivalent",
+            "requiredSubjects": ["As prescribed by the institution"],
+            "minimumMarks": "As prescribed by applicable legal education rules and institution"
+          },
+          "entranceExaminations": [
+            {
+              "name": "CLAT",
+              "required": "participating_institutions",
+              "authority": "Consortium of National Law Universities"
+            }
+          ],
+          "admissionRoutes": ["CLAT or other applicable entrance examination", "Institutional admission"],
+          "regulatoryAuthorities": ["Bar Council of India", "Relevant university"],
+          "careerOptions": ["Legal practice subject to applicable enrolment", "Legal research", "Corporate legal services"],
+          "sourceRequired": true,
+          "status": "active"
+        },
+        {
+          "id": "llb",
+          "name": "Bachelor of Laws",
+          "shortName": "LL.B",
+          "level": "undergraduate-after-graduation",
+          "discipline": "law",
+          "qualification": "Professional law degree",
+          "duration": {
+            "value": null,
+            "unit": "years",
+            "notes": "Check the applicable recognized programme structure."
+          },
+          "eligibility": {
+            "previousQualification": "Recognized bachelor's degree",
+            "requiredSubjects": ["As prescribed by applicable rules"],
+            "minimumMarks": "As prescribed by applicable legal education rules and institution"
+          },
+          "entranceExaminations": [],
+          "admissionRoutes": ["Institutional admission", "Applicable entrance examination"],
+          "regulatoryAuthorities": ["Bar Council of India", "Relevant university"],
+          "careerOptions": ["Legal practice subject to applicable enrolment", "Legal services", "Legal research"],
+          "sourceRequired": true,
+          "status": "active"
+        },
+        {
+          "id": "llm",
+          "name": "Master of Laws",
+          "shortName": "LL.M",
+          "level": "postgraduate",
+          "discipline": "law",
+          "qualification": "Master's degree",
+          "duration": {
+            "value": null,
+            "unit": "years",
+            "notes": "Verify the current university programme structure."
+          },
+          "eligibility": {
+            "previousQualification": "Recognized law degree",
+            "requiredSubjects": ["Law"],
+            "minimumMarks": "Institution dependent"
+          },
+          "entranceExaminations": [],
+          "admissionRoutes": ["Institutional admission", "Applicable entrance examination"],
+          "regulatoryAuthorities": ["Relevant university and applicable legal education authority"],
+          "careerOptions": ["Legal research", "Specialized legal services", "Academic pathways"],
+          "sourceRequired": true,
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "id": "arts-humanities",
+      "name": "Arts and Humanities",
+      "description": "Humanities, languages, social sciences and related academic programmes.",
+      "icon": "book-open",
+      "pathways": [
+        {
+          "id": "ba",
+          "name": "Bachelor of Arts",
+          "shortName": "BA",
+          "level": "undergraduate",
+          "discipline": "arts-humanities",
+          "qualification": "Bachelor's degree",
+          "duration": {
+            "value": null,
+            "unit": "years",
+            "notes": "Depends on the applicable university curriculum."
+          },
+          "eligibility": {
+            "previousQualification": "10+2 or equivalent",
+            "requiredSubjects": ["Programme dependent"],
+            "minimumMarks": "Institution dependent"
+          },
+          "entranceExaminations": [],
+          "admissionRoutes": ["Merit-based admission", "CUET UG where applicable", "Institutional admission"],
+          "regulatoryAuthorities": ["Relevant university"],
+          "careerOptions": ["Public administration preparation", "Research", "Media", "Education subject to applicable qualifications", "Social services"],
+          "sourceRequired": true,
+          "status": "active"
+        },
+        {
+          "id": "ma",
+          "name": "Master of Arts",
+          "shortName": "MA",
+          "level": "postgraduate",
+          "discipline": "arts-humanities",
+          "qualification": "Master's degree",
+          "duration": {
+            "value": null,
+            "unit": "years",
+            "notes": "Verify the relevant university programme structure."
+          },
+          "eligibility": {
+            "previousQualification": "Relevant bachelor's degree",
+            "requiredSubjects": ["Subject dependent"],
+            "minimumMarks": "Institution dependent"
+          },
+          "entranceExaminations": [],
+          "admissionRoutes": ["Merit-based admission", "CUET PG where applicable", "Institutional admission"],
+          "regulatoryAuthorities": ["Relevant university"],
+          "careerOptions": ["Research", "Policy", "Media", "Teaching subject to applicable qualifications"],
+          "sourceRequired": true,
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "id": "education-teaching",
+      "name": "Education and Teaching",
+      "description": "Teacher education and professional education pathways.",
+      "icon": "graduation-cap",
+      "pathways": [
+        {
+          "id": "bed",
+          "name": "Bachelor of Education",
+          "shortName": "B.Ed",
+          "level": "professional",
+          "discipline": "education",
+          "qualification": "Professional education degree",
+          "duration": {
+            "value": null,
+            "unit": "years",
+            "notes": "Verify the applicable approved programme structure."
+          },
+          "eligibility": {
+            "previousQualification": "Qualification prescribed by applicable admission rules",
+            "requiredSubjects": ["As prescribed by the programme"],
+            "minimumMarks": "As prescribed by applicable regulations and institution"
+          },
+          "entranceExaminations": [],
+          "admissionRoutes": ["State entrance examination", "Institutional admission", "Merit-based process where applicable"],
+          "regulatoryAuthorities": ["National Council for Teacher Education", "Relevant university"],
+          "careerOptions": ["Teaching subject to applicable recruitment and eligibility requirements", "Education services"],
+          "sourceRequired": true,
+          "status": "active"
+        },
+        {
+          "id": "med",
+          "name": "Master of Education",
+          "shortName": "M.Ed",
+          "level": "postgraduate",
+          "discipline": "education",
+          "qualification": "Master's professional degree",
+          "duration": {
+            "value": null,
+            "unit": "years",
+            "notes": "Check the current approved programme structure."
+          },
+          "eligibility": {
+            "previousQualification": "Recognized education qualification",
+            "requiredSubjects": ["As prescribed by applicable regulations"],
+            "minimumMarks": "Institution and regulation dependent"
+          },
+          "entranceExaminations": [],
+          "admissionRoutes": ["Institutional admission", "Applicable entrance examination"],
+          "regulatoryAuthorities": ["National Council for Teacher Education", "Relevant university"],
+          "careerOptions": ["Education research", "Academic administration", "Further research"],
+          "sourceRequired": true,
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "id": "agriculture",
+      "name": "Agriculture and Allied Sciences",
+      "description": "Agricultural sciences, food systems and allied education.",
+      "icon": "sprout",
+      "pathways": [
+        {
+          "id": "bsc-agriculture",
+          "name": "Bachelor of Science in Agriculture",
+          "shortName": "B.Sc Agriculture",
+          "level": "undergraduate",
+          "discipline": "agriculture",
+          "qualification": "Bachelor's degree",
+          "duration": {
+            "value": null,
+            "unit": "years",
+            "notes": "Verify the applicable university curriculum and agricultural education requirements."
+          },
+          "eligibility": {
+            "previousQualification": "10+2 or equivalent",
+            "requiredSubjects": ["As prescribed by the university"],
+            "minimumMarks": "Institution dependent"
+          },
+          "entranceExaminations": [],
+          "admissionRoutes": ["Institutional admission", "State admission process", "Applicable entrance examination"],
+          "regulatoryAuthorities": ["Relevant university", "Applicable agricultural education authorities"],
+          "careerOptions": ["Agricultural services", "Agri-business", "Research", "Farm management"],
+          "sourceRequired": true,
+          "status": "active"
+        },
+        {
+          "id": "msc-agriculture",
+          "name": "Master of Science in Agriculture",
+          "shortName": "M.Sc Agriculture",
+          "level": "postgraduate",
+          "discipline": "agriculture",
+          "qualification": "Master's degree",
+          "duration": {
+            "value": null,
+            "unit": "years",
+            "notes": "University and specialization dependent."
+          },
+          "eligibility": {
+            "previousQualification": "Relevant agricultural bachelor's degree",
+            "requiredSubjects": ["Relevant agricultural discipline"],
+            "minimumMarks": "Institution dependent"
+          },
+          "entranceExaminations": [],
+          "admissionRoutes": ["Institutional admission", "Applicable agricultural entrance examination"],
+          "regulatoryAuthorities": ["Relevant university"],
+          "careerOptions": ["Agricultural research", "Agri-business", "Technical services"],
+          "sourceRequired": true,
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "id": "diploma-certificate",
+      "name": "Diploma and Certificate Programmes",
+      "description": "Shorter academic, technical and professional qualifications.",
+      "icon": "award",
+      "pathways": [
+        {
+          "id": "polytechnic-diploma",
+          "name": "Engineering Diploma",
+          "shortName": "Polytechnic Diploma",
+          "level": "diploma",
+          "discipline": "engineering",
+          "qualification": "Diploma",
+          "duration": {
+            "value": null,
+            "unit": "years",
+            "notes": "Duration and lateral-entry rules vary by programme and state."
+          },
+          "eligibility": {
+            "previousQualification": "As prescribed by the relevant diploma admission authority",
+            "requiredSubjects": ["Programme dependent"],
+            "minimumMarks": "Institution and state dependent"
+          },
+          "entranceExaminations": [],
+          "admissionRoutes": ["State polytechnic entrance process", "Merit-based admission", "Institutional admission"],
+          "regulatoryAuthorities": ["Applicable technical education authorities"],
+          "careerOptions": ["Technical services", "Engineering support", "Further technical education"],
+          "sourceRequired": true,
+          "status": "active"
+        },
+        {
+          "id": "professional-certificate",
+          "name": "Professional Certificate Programmes",
+          "shortName": "Certificate",
+          "level": "certificate",
+          "discipline": "professional-skills",
+          "qualification": "Certificate",
+          "duration": {
+            "value": null,
+            "unit": "varies",
+            "notes": "Provider and course dependent."
+          },
+          "eligibility": {
+            "previousQualification": "Provider dependent",
+            "requiredSubjects": ["Course dependent"],
+            "minimumMarks": "Provider dependent"
+          },
+          "entranceExaminations": [],
+          "admissionRoutes": ["Provider registration", "Institutional admission"],
+          "regulatoryAuthorities": ["Relevant awarding or certifying body"],
+          "careerOptions": ["Skill development", "Professional upskilling", "Further training"],
+          "sourceRequired": true,
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "levels": [
+    {
+      "id": "undergraduate",
+      "label": "Undergraduate",
+      "description": "First degree programmes generally entered after higher-secondary education."
+    },
+    {
+      "id": "integrated-undergraduate",
+      "label": "Integrated Undergraduate",
+      "description": "Integrated programmes combining undergraduate and professional or advanced study."
+    },
+    {
+      "id": "undergraduate-after-graduation",
+      "label": "Professional Degree After Graduation",
+      "description": "Professional programmes requiring a prior bachelor's degree."
+    },
+    {
+      "id": "postgraduate",
+      "label": "Postgraduate",
+      "description": "Advanced programmes requiring an applicable previous qualification."
+    },
+    {
+      "id": "doctoral",
+      "label": "Doctoral",
+      "description": "Research-based doctoral programmes."
+    },
+    {
+      "id": "professional",
+      "label": "Professional",
+      "description": "Profession-oriented qualifications governed by applicable programme requirements."
+    },
+    {
+      "id": "diploma",
+      "label": "Diploma",
+      "description": "Diploma-level academic or technical programmes."
+    },
+    {
+      "id": "certificate",
+      "label": "Certificate",
+      "description": "Short-duration or skill-focused learning programmes."
+    }
+  ],
+  "admissionRoutes": [
+    "National entrance examination",
+    "State entrance examination",
+    "National counselling",
+    "State counselling",
+    "Merit-based admission",
+    "Institutional admission",
+    "Research admission",
+    "International applicant admission"
+  ],
+  "sourcePolicy": {
+    "preferredSources": [
+      "Relevant statutory regulator",
+      "Official examination authority",
+      "Official counselling authority",
+      "Official university website",
+      "Official institution admission portal",
+      "Government education department"
     ],
-    "verify": [
-      "Relevant regulator",
-      "Entrance authority",
-      "Counselling body",
-      "Institution prospectus"
+    "verificationRequirements": [
+      "Verify eligibility for the correct academic session.",
+      "Verify programme duration with the current official curriculum.",
+      "Verify examination requirements for the selected institution.",
+      "Verify recognition and approval for the specific programme.",
+      "Verify admission routes and counselling authorities.",
+      "Do not treat a general course listing as proof of institutional approval.",
+      "Record the official source and date of verification."
     ]
   },
-  {
-    "id": "engineering-technology",
-    "title": "Engineering and technology",
-    "category": "technical",
-    "examples": [
-      "Engineering",
-      "Computing",
-      "Information technology",
-      "Data-related programmes"
-    ],
-    "verify": [
-      "Institution recognition",
-      "Programme approval where applicable",
-      "Entrance route",
-      "Current fee schedule"
-    ]
-  },
-  {
-    "id": "science-research",
-    "title": "Science and research",
-    "category": "academic",
-    "examples": [
-      "Physics",
-      "Chemistry",
-      "Biology",
-      "Mathematics",
-      "Research programmes"
-    ],
-    "verify": [
-      "Eligibility",
-      "Curriculum",
-      "Laboratory facilities",
-      "Research options"
-    ]
-  },
-  {
-    "id": "business-commerce",
-    "title": "Business and commerce",
-    "category": "professional",
-    "examples": [
-      "Business administration",
-      "Commerce",
-      "Finance",
-      "Economics"
-    ],
-    "verify": [
-      "Awarding institution",
-      "Entry criteria",
-      "Internships",
-      "Published outcomes"
-    ]
-  },
-  {
-    "id": "humanities-social-sciences",
-    "title": "Humanities and social sciences",
-    "category": "academic",
-    "examples": [
-      "Languages",
-      "History",
-      "Psychology",
-      "Sociology",
-      "Political science"
-    ],
-    "verify": [
-      "Subject combinations",
-      "Eligibility",
-      "Fieldwork",
-      "Progression routes"
-    ]
-  },
-  {
-    "id": "vocational-skills",
-    "title": "Vocational and skill-based learning",
-    "category": "skills",
-    "examples": [
-      "Technical certificates",
-      "Diplomas",
-      "Apprenticeship-linked learning"
-    ],
-    "verify": [
-      "Awarding body",
-      "Assessment standards",
-      "Practical training",
-      "Employer recognition"
+  "metadata": {
+    "maintainer": "MedOrbits Global",
+    "section": "Study in India",
+    "dataMode": "static_json",
+    "autoRefresh": false,
+    "requiresManualReview": true,
+    "intendedUse": [
+      "Course discovery",
+      "Academic pathway comparison",
+      "Admission guidance",
+      "Education counselling"
     ]
   }
-]
+}

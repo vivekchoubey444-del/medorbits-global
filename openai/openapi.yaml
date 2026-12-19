@@ -1,123 +1,292 @@
 openapi: 3.1.0
 
 info:
-  title: MedOrbits API
-  version: 3.0.1
-  summary: Medical education, admissions and student services API
+  title: MedOrbits OpenAI Integration API
+  version: 3.2.2
+  summary: Secure AI services for MedOrbits Global
   description: |
-    OpenAPI contract for the MedOrbits platform.
+    Server-side AI integration API for MedOrbits Global.
 
-    API modules include:
-      - Lead management
-      - Payment processing
-      - Payment provider webhooks
-      - Contact enquiries
-      - Health monitoring
-      - Secure document downloads
+    Provides controlled access to:
+    - AI assistant and conversational services.
+    - Chat completions.
+    - Text embeddings.
+    - Content moderation.
+    - Conversation management.
+    - Document analysis.
+    - AI usage information.
 
-    Authentication and authorization must be enforced by the
-    application server. Webhook signatures must be verified
-    independently of user authentication.
-
-    This specification documents the platform API. OpenAI
-    provider integration and internal AI service endpoints
-    must be documented separately.
+    Security requirements:
+    - Authentication is required for protected endpoints.
+    - Authorization is enforced by server-side permissions.
+    - API credentials must never be exposed to frontend clients.
+    - Requests are subject to validation and rate limiting.
+    - Sensitive student information must not be transmitted
+      without appropriate authorization and legal basis.
 
   contact:
     name: MedOrbits Support
     url: https://medorbits.in
 
   license:
-    name: Proprietary
-    identifier: LicenseRef-Proprietary
+    name: UNLICENSED
 
 servers:
-  - url: https://medorbits.in/api
+  - url: https://medorbits.in/api/ai
     description: Production API
 
-  - url: http://localhost:3000/api
-    description: Local development API
+  - url: http://localhost:3000/api/ai
+    description: Local development
 
 tags:
-  - name: Health
-    description: Service health and availability
-  - name: Leads
-    description: Student and admission enquiries
-  - name: Payments
-    description: Payment order creation and verification
-  - name: Webhooks
-    description: Payment provider event notifications
-  - name: Contact
-    description: Public contact enquiries
-  - name: Downloads
-    description: Controlled public file downloads
+  - name: Assistant
+    description: AI assistant operations.
+
+  - name: Chat
+    description: Conversational AI operations.
+
+  - name: Embeddings
+    description: Text embedding operations.
+
+  - name: Moderation
+    description: Content moderation operations.
+
+  - name: Conversations
+    description: Conversation and history management.
+
+  - name: Documents
+    description: AI document analysis.
+
+  - name: Usage
+    description: AI usage and quota information.
 
 security:
   - bearerAuth: []
 
 paths:
 
-  # ==========================================================
-  # HEALTH
-  # ==========================================================
+  # ===========================================================================
+  # ASSISTANT
+  # ===========================================================================
 
-  /health:
-    get:
-      tags:
-        - Health
-      summary: Check API health
-      operationId: getApiHealth
-      security: []
-      responses:
-        "200":
-          description: API is healthy
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/HealthResponse"
-        "503":
-          $ref: "#/components/responses/ServiceUnavailable"
-
-  # ==========================================================
-  # LEADS
-  # ==========================================================
-
-  /lead:
+  /assistant:
     post:
+      operationId: generateAssistantResponse
       tags:
-        - Leads
-      summary: Submit a student enquiry
-      operationId: createLead
-      security: []
+        - Assistant
+      summary: Generate an AI assistant response
+      description: |
+        Generates a response using the configured MedOrbits AI assistant.
+
+        The server selects the permitted model and applies configured
+        generation limits. Client-provided model identifiers are not
+        trusted unless explicitly allowlisted.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CreateLeadRequest"
+              $ref: '#/components/schemas/AssistantRequest'
+            examples:
+              admissionGuidance:
+                summary: MBBS admission guidance
+                value:
+                  prompt: Explain the MBBS admission process in India.
+                  conversationId: conv_123456
+                  parameters:
+                    temperature: 0.2
+                    maxOutputTokens: 2048
       responses:
-        "201":
-          description: Lead successfully created
+        '200':
+          description: Assistant response generated successfully.
+          headers:
+            X-AI-Request-ID:
+              $ref: '#/components/headers/RequestId'
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/LeadResponse"
-        "400":
-          $ref: "#/components/responses/ValidationError"
-        "409":
-          description: Duplicate enquiry
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
+                $ref: '#/components/schemas/AssistantResponse'
 
-    get:
+        '400':
+          $ref: '#/components/responses/ValidationError'
+
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  # ===========================================================================
+  # CHAT COMPLETIONS
+  # ===========================================================================
+
+  /chat/completions:
+    post:
+      operationId: createChatCompletion
       tags:
-        - Leads
-      summary: List student enquiries
-      operationId: listLeads
+        - Chat
+      summary: Create a chat completion
+      description: |
+        Generates an assistant response from a validated message sequence.
+
+        Only server-approved models and parameters may be used.
+        Tool execution is disabled by default.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatCompletionRequest'
+      responses:
+        '200':
+          description: Chat completion generated successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatCompletionResponse'
+
+        '400':
+          $ref: '#/components/responses/ValidationError'
+
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  # ===========================================================================
+  # EMBEDDINGS
+  # ===========================================================================
+
+  /embeddings:
+    post:
+      operationId: createEmbeddings
+      tags:
+        - Embeddings
+      summary: Generate text embeddings
+      description: |
+        Generates numerical vector representations for supplied text.
+
+        The embedding model is selected from the server-side allowlist.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmbeddingRequest'
+      responses:
+        '200':
+          description: Embeddings generated successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmbeddingResponse'
+
+        '400':
+          $ref: '#/components/responses/ValidationError'
+
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  # ===========================================================================
+  # MODERATION
+  # ===========================================================================
+
+  /moderations:
+    post:
+      operationId: moderateContent
+      tags:
+        - Moderation
+      summary: Moderate submitted content
+      description: |
+        Checks submitted content using the configured moderation model.
+
+        A moderation result is advisory and should be interpreted
+        according to the application's content safety policy.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModerationRequest'
+      responses:
+        '200':
+          description: Moderation completed successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModerationResponse'
+
+        '400':
+          $ref: '#/components/responses/ValidationError'
+
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  # ===========================================================================
+  # CONVERSATIONS
+  # ===========================================================================
+
+  /conversations:
+    get:
+      operationId: listConversations
+      tags:
+        - Conversations
+      summary: List user conversations
+      description: |
+        Returns conversations belonging to the authenticated user.
+        Administrative access must be explicitly authorized.
       security:
         - bearerAuth: []
       parameters:
@@ -136,124 +305,176 @@ paths:
             maximum: 100
             default: 20
 
-        - name: status
-          in: query
-          schema:
-            $ref: "#/components/schemas/LeadStatus"
-
-        - name: course
-          in: query
-          schema:
-            $ref: "#/components/schemas/Course"
-
-        - name: search
-          in: query
-          schema:
-            type: string
-            minLength: 1
-            maxLength: 150
-
       responses:
-        "200":
-          description: Lead records retrieved
+        '200':
+          description: Conversation list retrieved.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/LeadListResponse"
-        "400":
-          $ref: "#/components/responses/ValidationError"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
+                $ref: '#/components/schemas/ConversationListResponse'
 
-  /lead/{id}:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    post:
+      operationId: createConversation
+      tags:
+        - Conversations
+      summary: Create a conversation
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                title:
+                  type: string
+                  maxLength: 200
+
+                metadata:
+                  $ref: '#/components/schemas/Metadata'
+
+      responses:
+        '201':
+          description: Conversation created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationResponse'
+
+        '400':
+          $ref: '#/components/responses/ValidationError'
+
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /conversations/{conversationId}:
     parameters:
-      - $ref: "#/components/parameters/UUID"
+      - $ref: '#/components/parameters/ConversationId'
 
     get:
+      operationId: getConversation
       tags:
-        - Leads
-      summary: Retrieve a lead
-      operationId: getLead
+        - Conversations
+      summary: Retrieve a conversation
       security:
         - bearerAuth: []
-      description: |
-        The server must verify that the authenticated user
-        has permission to access the requested lead.
       responses:
-        "200":
-          description: Lead retrieved
+        '200':
+          description: Conversation retrieved.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/LeadResponse"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
+                $ref: '#/components/schemas/ConversationResponse'
 
-  /lead/{id}/status:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      operationId: deleteConversation
+      tags:
+        - Conversations
+      summary: Delete a conversation
+      description: |
+        Deletes a conversation belonging to the authenticated user.
+        The server must verify resource ownership before deletion.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Conversation deleted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /conversations/{conversationId}/messages:
     parameters:
-      - $ref: "#/components/parameters/UUID"
+      - $ref: '#/components/parameters/ConversationId'
 
-    patch:
+    get:
+      operationId: listConversationMessages
       tags:
-        - Leads
-      summary: Update lead status
-      operationId: updateLeadStatus
+        - Conversations
+      summary: Retrieve conversation messages
       security:
         - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: false
-              required:
-                - status
-              properties:
-                status:
-                  $ref: "#/components/schemas/LeadStatus"
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+
       responses:
-        "200":
-          description: Lead status updated
+        '200':
+          description: Messages retrieved.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/LeadResponse"
-        "400":
-          $ref: "#/components/responses/ValidationError"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
+                $ref: '#/components/schemas/MessageListResponse'
 
-  # ==========================================================
-  # PAYMENTS
-  # ==========================================================
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
-  /payment/create/razorpay:
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ===========================================================================
+  # DOCUMENT ANALYSIS
+  # ===========================================================================
+
+  /documents/analyze:
     post:
+      operationId: analyzeDocument
       tags:
-        - Payments
-      summary: Create Razorpay checkout order
-      operationId: createRazorpayOrder
+        - Documents
+      summary: Analyze an uploaded document
+      description: |
+        Analyzes a document uploaded through the application's
+        authorized document storage workflow.
+
+        The request uses a server-side document identifier rather
+        than accepting arbitrary storage paths.
+
+        File ownership, access permissions, file signatures,
+        malware scanning, and privacy requirements must be verified
+        before document content is processed.
       security:
         - bearerAuth: []
-      description: |
-        Creates a Razorpay order for an existing pending payment.
-
-        The authenticated user must own the payment record or
-        have explicit administrative authorization.
-
-        Amount and currency must come from the trusted
-        server-side payment record, not client-supplied values.
       requestBody:
         required: true
         content:
@@ -262,370 +483,91 @@ paths:
               type: object
               additionalProperties: false
               required:
-                - payment_reference
+                - documentId
               properties:
-                payment_reference:
+                documentId:
                   type: string
                   minLength: 1
-                  maxLength: 150
-      responses:
-        "200":
-          description: Razorpay order created
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/RazorpayOrderResponse"
-        "400":
-          $ref: "#/components/responses/ValidationError"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          description: Payment is not eligible for checkout
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
+                  maxLength: 128
 
-  /payment/verify/razorpay:
-    post:
-      tags:
-        - Payments
-      summary: Verify Razorpay payment
-      operationId: verifyRazorpayPayment
-      security:
-        - bearerAuth: []
-      description: |
-        Verifies a Razorpay payment signature and checks
-        the associated payment record.
-
-        The server must independently verify payment status
-        with the provider where required. A client-provided
-        success response is never sufficient proof of payment.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/RazorpayVerificationRequest"
-      responses:
-        "200":
-          description: Payment verification processed
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PaymentResponse"
-        "400":
-          $ref: "#/components/responses/ValidationError"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "409":
-          description: Payment verification conflict
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-
-  /payment/create/stripe:
-    post:
-      tags:
-        - Payments
-      summary: Create Stripe payment intent
-      operationId: createStripePaymentIntent
-      security:
-        - bearerAuth: []
-      description: |
-        Creates a Stripe PaymentIntent for an existing pending
-        payment record.
-
-        The authenticated user must own the payment record
-        or have explicit administrative authorization.
-
-        The server determines the amount and currency from
-        the trusted payment record.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: false
-              required:
-                - payment_reference
-              properties:
-                payment_reference:
+                instruction:
                   type: string
-                  minLength: 1
-                  maxLength: 150
+                  maxLength: 5000
+
+                conversationId:
+                  type: string
+                  maxLength: 128
+
       responses:
-        "200":
-          description: Stripe PaymentIntent created
+        '200':
+          description: Document analysis completed.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/StripeIntentResponse"
-        "400":
-          $ref: "#/components/responses/ValidationError"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          description: Payment is not eligible for checkout
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
+                $ref: '#/components/schemas/DocumentAnalysisResponse'
 
-  /payment/stripe/webhook:
-    post:
-      tags:
-        - Webhooks
-        - Payments
-      summary: Receive Stripe payment webhook events
-      operationId: receiveStripePaymentWebhook
-      security: []
-      description: |
-        Stripe payment webhook endpoint.
+        '400':
+          $ref: '#/components/responses/ValidationError'
 
-        Verify Stripe-Signature against the unmodified raw
-        request body using the configured webhook secret.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
-        Do not authenticate provider webhooks using user JWTs.
-        Do not trust client-side payment success notifications.
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
-        Processing must be idempotent.
-      parameters:
-        - name: Stripe-Signature
-          in: header
-          required: true
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: true
-      responses:
-        "200":
-          description: Webhook event accepted
-        "400":
-          description: Invalid webhook signature or payload
-        "500":
-          description: Webhook processing failure
+        '404':
+          $ref: '#/components/responses/NotFound'
 
-  # ==========================================================
-  # PROVIDER WEBHOOKS
-  # ==========================================================
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
 
-  /webhook/razorpay:
-    post:
-      tags:
-        - Webhooks
-      summary: Receive Razorpay webhook events
-      operationId: receiveRazorpayWebhook
-      security: []
-      description: |
-        Verify the Razorpay webhook signature using the raw
-        request body and configured webhook secret.
+        '429':
+          $ref: '#/components/responses/RateLimited'
 
-        Event processing must be idempotent.
-      parameters:
-        - name: X-Razorpay-Signature
-          in: header
-          required: true
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: true
-      responses:
-        "200":
-          description: Webhook event accepted
-        "400":
-          description: Invalid signature or payload
-        "500":
-          description: Webhook processing failure
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-  /webhook/stripe:
-    post:
-      tags:
-        - Webhooks
-      summary: Receive Stripe webhook events
-      operationId: receiveStripeWebhook
-      security: []
-      description: |
-        General Stripe webhook module endpoint.
+  # ===========================================================================
+  # USAGE
+  # ===========================================================================
 
-        This endpoint is distinct from
-        /payment/stripe/webhook.
-
-        Assign each path a single route owner. Do not process
-        the same provider event through multiple handlers
-        unless deliberate event routing and idempotency
-        controls are implemented.
-      parameters:
-        - name: Stripe-Signature
-          in: header
-          required: true
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: true
-      responses:
-        "200":
-          description: Webhook event accepted
-        "400":
-          description: Invalid signature or payload
-        "500":
-          description: Webhook processing failure
-
-  /webhook/health:
+  /usage:
     get:
+      operationId: getAIUsage
       tags:
-        - Webhooks
-      summary: Check webhook module availability
-      operationId: getWebhookHealth
-      security: []
-      responses:
-        "200":
-          description: Webhook module is available
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/HealthResponse"
-
-  # ==========================================================
-  # CONTACT
-  # ==========================================================
-
-  /contact:
-    post:
-      tags:
-        - Contact
-      summary: Submit a contact enquiry
-      operationId: createContactEnquiry
-      security: []
+        - Usage
+      summary: Retrieve AI usage information
       description: |
-        Public contact form endpoint.
-
-        Apply request validation, abuse prevention,
-        rate limiting, and appropriate spam protection.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ContactRequest"
+        Retrieves usage information for the authenticated account.
+        Administrative usage information requires additional permissions.
+      security:
+        - bearerAuth: []
       responses:
-        "200":
-          description: Enquiry accepted
+        '200':
+          description: Usage information retrieved.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ContactResponse"
-        "201":
-          description: Enquiry created
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ContactResponse"
-        "400":
-          $ref: "#/components/responses/ValidationError"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
+                $ref: '#/components/schemas/UsageResponse'
 
-  # ==========================================================
-  # PUBLIC DOWNLOADS
-  # ==========================================================
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
-  /download:
-    get:
-      tags:
-        - Downloads
-      summary: Download an approved public file
-      operationId: downloadFile
-      security: []
-      description: |
-        Downloads an approved public file identified by filename.
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
-        The server must enforce an explicit allowlist and prevent
-        path traversal.
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-        This endpoint must not expose private student documents,
-        identity documents, payment records, or application files.
-
-        Private documents require a separate authenticated
-        and authorized download endpoint.
-      parameters:
-        - name: file
-          in: query
-          required: true
-          schema:
-            type: string
-            minLength: 1
-            maxLength: 255
-            pattern: "^[A-Za-z0-9][A-Za-z0-9._-]*$"
-      responses:
-        "200":
-          description: File downloaded
-          headers:
-            Content-Disposition:
-              schema:
-                type: string
-            X-Content-Type-Options:
-              schema:
-                type: string
-                example: nosniff
-          content:
-            application/pdf:
-              schema:
-                type: string
-                format: binary
-            application/octet-stream:
-              schema:
-                type: string
-                format: binary
-            image/png:
-              schema:
-                type: string
-                format: binary
-            image/jpeg:
-              schema:
-                type: string
-                format: binary
-        "400":
-          description: Invalid filename
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "413":
-          description: File exceeds download size limit
-        "503":
-          $ref: "#/components/responses/ServiceUnavailable"
+# =============================================================================
+# COMPONENTS
+# =============================================================================
 
 components:
 
-  # ==========================================================
+  # ---------------------------------------------------------------------------
   # SECURITY
-  # ==========================================================
+  # ---------------------------------------------------------------------------
 
   securitySchemes:
     bearerAuth:
@@ -633,177 +575,305 @@ components:
       scheme: bearer
       bearerFormat: JWT
       description: |
-        Requires an access token issued by the MedOrbits
-        authentication system. Authorization is enforced
-        by the server.
+        Authentication token issued by the MedOrbits authentication system.
+        This token is not an OpenAI API key.
 
-  # ==========================================================
+  # ---------------------------------------------------------------------------
   # PARAMETERS
-  # ==========================================================
+  # ---------------------------------------------------------------------------
 
   parameters:
-    UUID:
-      name: id
-      in: path
-      required: true
-      description: Resource UUID
+    RequestId:
+      name: X-AI-Request-ID
+      in: header
+      required: false
+      description: Optional request correlation identifier.
       schema:
         type: string
-        format: uuid
+        maxLength: 128
 
-  # ==========================================================
+    ConversationId:
+      name: conversationId
+      in: path
+      required: true
+      description: Conversation identifier.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+        pattern: '^[a-zA-Z0-9_-]+$'
+
+  # ---------------------------------------------------------------------------
+  # HEADERS
+  # ---------------------------------------------------------------------------
+
+  headers:
+    RequestId:
+      description: Server-generated AI request identifier.
+      schema:
+        type: string
+
+    RetryAfter:
+      description: Seconds before another request may be attempted.
+      schema:
+        type: integer
+        minimum: 1
+
+  # ---------------------------------------------------------------------------
   # SCHEMAS
-  # ==========================================================
+  # ---------------------------------------------------------------------------
 
   schemas:
 
-    HealthResponse:
+    AssistantRequest:
       type: object
       additionalProperties: false
       required:
-        - status
-        - service
-        - timestamp
+        - prompt
       properties:
-        status:
-          type: string
-          enum:
-            - healthy
-        service:
+        prompt:
           type: string
           minLength: 1
-        timestamp:
+          maxLength: 100000
+
+        conversationId:
           type: string
-          format: date-time
+          maxLength: 128
 
-    Course:
-      type: string
-      enum:
-        - MBBS
-        - BDS
-        - BAMS
-        - BHMS
-        - BUMS
-        - BPT
-        - NURSING
-        - PARAMEDICAL
-        - ENGINEERING
-        - MANAGEMENT
-        - OTHER
+        parameters:
+          $ref: '#/components/schemas/GenerationParameters'
 
-    LeadStatus:
-      type: string
-      enum:
-        - new
-        - contacted
-        - qualified
-        - converted
-        - not_interested
-        - closed
+        metadata:
+          $ref: '#/components/schemas/Metadata'
 
-    CreateLeadRequest:
+    AssistantResponse:
       type: object
-      additionalProperties: false
       required:
-        - name
-        - email
-        - phone
-        - course
-        - consent
+        - success
+        - data
       properties:
-        name:
-          type: string
-          minLength: 2
-          maxLength: 150
-          pattern: "\\S"
-        email:
-          type: string
-          format: email
-          maxLength: 254
-        phone:
-          type: string
-          minLength: 7
-          maxLength: 30
-          pattern: "^[0-9+() .-]+$"
-        course:
-          $ref: "#/components/schemas/Course"
-        source:
-          type: string
-          enum:
-            - website
-            - instagram
-            - facebook
-            - youtube
-            - whatsapp
-            - referral
-            - advertisement
-            - other
-        city:
-          type: string
-          maxLength: 100
-        state:
-          type: string
-          maxLength: 100
-        message:
-          type: string
-          maxLength: 5000
-        consent:
+        success:
           type: boolean
           const: true
 
-    Lead:
+        data:
+          type: object
+          required:
+            - text
+          properties:
+            text:
+              type: string
+
+            conversationId:
+              type:
+                - string
+                - 'null'
+
+            responseId:
+              type:
+                - string
+                - 'null'
+
+            status:
+              type: string
+
+            usage:
+              $ref: '#/components/schemas/TokenUsage'
+
+    ChatCompletionRequest:
       type: object
       additionalProperties: false
       required:
-        - id
-        - name
-        - email
-        - phone
-        - course
-        - status
-        - created_at
-        - updated_at
+        - messages
+      properties:
+        messages:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/ChatMessage'
+
+        parameters:
+          $ref: '#/components/schemas/GenerationParameters'
+
+        conversationId:
+          type: string
+          maxLength: 128
+
+    ChatMessage:
+      type: object
+      additionalProperties: false
+      required:
+        - role
+        - content
+      properties:
+        role:
+          type: string
+          enum:
+            - user
+            - assistant
+
+        content:
+          type: string
+          minLength: 1
+          maxLength: 50000
+
+    ChatCompletionResponse:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          const: true
+
+        data:
+          type: object
+          properties:
+            text:
+              type: string
+
+            responseId:
+              type:
+                - string
+                - 'null'
+
+            usage:
+              $ref: '#/components/schemas/TokenUsage'
+
+    GenerationParameters:
+      type: object
+      additionalProperties: false
+      properties:
+        temperature:
+          type: number
+          minimum: 0
+          maximum: 2
+
+        maxOutputTokens:
+          type: integer
+          minimum: 1
+          maximum: 8192
+
+    EmbeddingRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - input
+      properties:
+        input:
+          oneOf:
+            - type: string
+              minLength: 1
+              maxLength: 100000
+            - type: array
+              minItems: 1
+              maxItems: 100
+              items:
+                type: string
+                minLength: 1
+                maxLength: 100000
+
+    EmbeddingResponse:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          const: true
+
+        data:
+          type: object
+          properties:
+            embeddings:
+              type: array
+              items:
+                type: array
+                items:
+                  type: number
+
+            model:
+              type: string
+
+            usage:
+              $ref: '#/components/schemas/TokenUsage'
+
+    ModerationRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - input
+      properties:
+        input:
+          oneOf:
+            - type: string
+              minLength: 1
+              maxLength: 100000
+            - type: array
+              minItems: 1
+              maxItems: 100
+              items:
+                type: string
+                minLength: 1
+                maxLength: 100000
+
+    ModerationResponse:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          const: true
+
+        data:
+          type: object
+          properties:
+            flagged:
+              type: boolean
+
+            categories:
+              type: object
+              additionalProperties:
+                type: boolean
+
+            categoryScores:
+              type: object
+              additionalProperties:
+                type: number
+
+    Conversation:
+      type: object
       properties:
         id:
           type: string
-          format: uuid
-        name:
-          type: string
-        email:
-          type: string
-          format: email
-        phone:
-          type: string
-        course:
-          $ref: "#/components/schemas/Course"
-        source:
+
+        title:
           type:
             - string
-            - "null"
-        city:
-          type:
-            - string
-            - "null"
-        state:
-          type:
-            - string
-            - "null"
-        message:
-          type:
-            - string
-            - "null"
+            - 'null'
+
         status:
-          $ref: "#/components/schemas/LeadStatus"
-        created_at:
           type: string
-          format: date-time
-        updated_at:
+          enum:
+            - active
+            - archived
+            - deleted
+
+        createdAt:
           type: string
           format: date-time
 
-    LeadResponse:
+        updatedAt:
+          type: string
+          format: date-time
+
+    ConversationResponse:
       type: object
-      additionalProperties: false
       required:
         - success
         - data
@@ -811,198 +881,183 @@ components:
         success:
           type: boolean
           const: true
+
         data:
-          $ref: "#/components/schemas/Lead"
+          $ref: '#/components/schemas/Conversation'
 
-    LeadListResponse:
+    ConversationListResponse:
       type: object
-      additionalProperties: false
       required:
         - success
         - data
-        - pagination
       properties:
         success:
           type: boolean
           const: true
+
         data:
           type: array
           items:
-            $ref: "#/components/schemas/Lead"
+            $ref: '#/components/schemas/Conversation'
+
         pagination:
-          type: object
-          additionalProperties: false
-          required:
-            - page
-            - limit
-            - total
-            - total_pages
-          properties:
-            page:
-              type: integer
-              minimum: 1
-            limit:
-              type: integer
-              minimum: 1
-              maximum: 100
-            total:
-              type: integer
-              minimum: 0
-            total_pages:
-              type: integer
-              minimum: 0
+          $ref: '#/components/schemas/Pagination'
 
-    RazorpayVerificationRequest:
+    Message:
       type: object
-      additionalProperties: false
-      required:
-        - razorpay_order_id
-        - razorpay_payment_id
-        - razorpay_signature
       properties:
-        razorpay_order_id:
+        id:
           type: string
-          minLength: 1
-        razorpay_payment_id:
-          type: string
-          minLength: 1
-        razorpay_signature:
-          type: string
-          minLength: 1
-          writeOnly: true
 
-    RazorpayOrderResponse:
-      type: object
-      additionalProperties: false
-      required:
-        - success
-        - order_id
-        - amount
-        - currency
-        - payment_reference
-        - key_id
-      properties:
-        success:
-          type: boolean
-          const: true
-        order_id:
-          type: string
-        amount:
-          type: integer
-          minimum: 1
-          description: Amount in provider minor units
-        currency:
-          type: string
-          pattern: "^[A-Z]{3}$"
-        payment_reference:
-          type: string
-        key_id:
-          type: string
-          description: Public provider key identifier, never a secret key
-
-    StripeIntentResponse:
-      type: object
-      additionalProperties: false
-      required:
-        - success
-        - payment_intent_id
-        - client_secret
-        - payment_reference
-        - amount
-        - currency
-      properties:
-        success:
-          type: boolean
-          const: true
-        payment_intent_id:
-          type: string
-        client_secret:
-          type: string
-          writeOnly: true
-        payment_reference:
-          type: string
-        amount:
-          type: integer
-          minimum: 1
-        currency:
-          type: string
-          pattern: "^[a-z]{3}$"
-
-    PaymentResponse:
-      type: object
-      additionalProperties: false
-      required:
-        - success
-        - payment_reference
-        - payment_status
-      properties:
-        success:
-          type: boolean
-          const: true
-        payment_reference:
-          type: string
-        payment_status:
+        role:
           type: string
           enum:
-            - pending
-            - authorized
-            - captured
-            - failed
-            - cancelled
-            - refunded
-            - partially_refunded
+            - user
+            - assistant
 
-    ContactRequest:
-      type: object
-      additionalProperties: false
-      required:
-        - name
-        - email
-        - message
-      properties:
-        name:
+        content:
           type: string
-          minLength: 2
-          maxLength: 150
-          pattern: "\\S"
-        email:
-          type: string
-          format: email
-          maxLength: 254
-        phone:
-          type:
-            - string
-            - "null"
-          maxLength: 30
-        subject:
-          type:
-            - string
-            - "null"
-          maxLength: 200
-        message:
-          type: string
-          minLength: 1
-          maxLength: 10000
-          pattern: "\\S"
 
-    ContactResponse:
+        createdAt:
+          type: string
+          format: date-time
+
+    MessageListResponse:
       type: object
-      additionalProperties: false
       required:
         - success
-        - message
+        - data
       properties:
         success:
           type: boolean
           const: true
+
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Message'
+
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+
+    DocumentAnalysisResponse:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          const: true
+
+        data:
+          type: object
+          properties:
+            documentId:
+              type: string
+
+            analysis:
+              type: string
+
+            status:
+              type: string
+              enum:
+                - completed
+                - pending
+                - failed
+
+            responseId:
+              type:
+                - string
+                - 'null'
+
+    UsageResponse:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          const: true
+
+        data:
+          type: object
+          properties:
+            requests:
+              type: integer
+              minimum: 0
+
+            inputTokens:
+              type: integer
+              minimum: 0
+
+            outputTokens:
+              type: integer
+              minimum: 0
+
+            totalTokens:
+              type: integer
+              minimum: 0
+
+            period:
+              type: string
+
+    TokenUsage:
+      type: object
+      properties:
+        inputTokens:
+          type: integer
+          minimum: 0
+
+        outputTokens:
+          type: integer
+          minimum: 0
+
+        totalTokens:
+          type: integer
+          minimum: 0
+
+    Metadata:
+      type: object
+      maxProperties: 30
+      additionalProperties:
+        type: string
+        maxLength: 1000
+
+    Pagination:
+      type: object
+      properties:
+        page:
+          type: integer
+          minimum: 1
+
+        limit:
+          type: integer
+          minimum: 1
+
+        total:
+          type: integer
+          minimum: 0
+
+        totalPages:
+          type: integer
+          minimum: 0
+
+    SuccessResponse:
+      type: object
+      required:
+        - success
+      properties:
+        success:
+          type: boolean
+          const: true
+
         message:
-          type: string
-        reference:
           type: string
 
     ErrorResponse:
       type: object
-      additionalProperties: false
       required:
         - success
         - error
@@ -1010,66 +1065,96 @@ components:
         success:
           type: boolean
           const: false
-        error:
-          type: string
-          minLength: 1
-        message:
-          type: string
-        code:
-          type: string
-        request_id:
-          type: string
 
-  # ==========================================================
-  # COMMON RESPONSES
-  # ==========================================================
+        error:
+          type: object
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+
+            message:
+              type: string
+
+            retryAfter:
+              type: integer
+
+            details:
+              type: object
+              additionalProperties: true
+
+  # ---------------------------------------------------------------------------
+  # STANDARD RESPONSES
+  # ---------------------------------------------------------------------------
 
   responses:
 
     ValidationError:
-      description: Request validation failed
+      description: Request validation failed.
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/ErrorResponse"
+            $ref: '#/components/schemas/ErrorResponse'
 
     Unauthorized:
-      description: Authentication required or token invalid
+      description: Authentication is required or invalid.
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/ErrorResponse"
+            $ref: '#/components/schemas/ErrorResponse'
 
     Forbidden:
-      description: Insufficient permissions
+      description: The user does not have the required permission.
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/ErrorResponse"
+            $ref: '#/components/schemas/ErrorResponse'
 
     NotFound:
-      description: Requested resource not found
+      description: The requested resource was not found.
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/ErrorResponse"
+            $ref: '#/components/schemas/ErrorResponse'
 
-    TooManyRequests:
-      description: Rate limit exceeded
+    PayloadTooLarge:
+      description: Request payload exceeds the permitted size.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    RateLimited:
+      description: Request rate limit exceeded.
       headers:
         Retry-After:
-          description: Number of seconds before retrying
+          $ref: '#/components/headers/RetryAfter'
+        RateLimit-Limit:
           schema:
             type: integer
-            minimum: 0
+        RateLimit-Remaining:
+          schema:
+            type: integer
+        RateLimit-Reset:
+          schema:
+            type: integer
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/ErrorResponse"
+            $ref: '#/components/schemas/ErrorResponse'
+
+    InternalError:
+      description: An unexpected server error occurred.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
 
     ServiceUnavailable:
-      description: Service temporarily unavailable
+      description: AI service is unavailable or not configured.
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/ErrorResponse"
+            $ref: '#/components/schemas/ErrorResponse'

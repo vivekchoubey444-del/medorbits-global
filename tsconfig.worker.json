@@ -1,4 +1,5 @@
 {
+  "$schema": "https://json.schemastore.org/tsconfig",
   "compilerOptions": {
     // ========================================================================
     // 01. LANGUAGE AND RUNTIME
@@ -7,8 +8,7 @@
     "target": "ES2022",
     "lib": [
       "ES2022",
-      "DOM",
-      "DOM.Iterable"
+      "WebWorker"
     ],
 
     // ========================================================================
@@ -27,6 +27,11 @@
 
     "allowJs": true,
     "checkJs": false,
+
+    // ========================================================================
+    // 04. STRICT TYPE CHECKING
+    // ========================================================================
+
     "strict": true,
     "noImplicitAny": true,
     "strictNullChecks": true,
@@ -34,23 +39,23 @@
     "strictBindCallApply": true,
     "noImplicitThis": true,
     "useUnknownInCatchVariables": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
     "forceConsistentCasingInFileNames": true,
 
     // ========================================================================
-    // 04. CLOUDFLARE WORKERS TYPES
+    // 05. CLOUDFLARE WORKERS TYPE DEFINITIONS
     // ========================================================================
 
     "types": [
       "@cloudflare/workers-types"
     ],
 
-    "typeRoots": [
-      "./node_modules/@types",
-      "./node_modules/@cloudflare"
-    ],
-
     // ========================================================================
-    // 05. MODULE RESOLUTION
+    // 06. MODULE RESOLUTION
     // ========================================================================
 
     "resolveJsonModule": true,
@@ -59,27 +64,26 @@
     "preserveSymlinks": false,
 
     // ========================================================================
-    // 06. TYPE VALIDATION
+    // 07. BUILD AND TYPE VALIDATION
     // ========================================================================
 
     "skipLibCheck": true,
     "noEmit": true,
-    "noFallthroughCasesInSwitch": true,
-    "noImplicitOverride": true,
-    "noPropertyAccessFromIndexSignature": true,
-
-    // ========================================================================
-    // 07. BUILD AND SOURCE MAP SETTINGS
-    // ========================================================================
-
-    "sourceMap": true,
-    "inlineSources": true,
     "declaration": false,
     "declarationMap": false,
-    "incremental": false,
+    "sourceMap": true,
+    "inlineSources": true,
 
     // ========================================================================
-    // 08. INTEROPERABILITY
+    // 08. PROJECT REFERENCES AND INCREMENTAL BUILD
+    // ========================================================================
+
+    "composite": true,
+    "incremental": true,
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.worker.tsbuildinfo",
+
+    // ========================================================================
+    // 09. INTEROPERABILITY
     // ========================================================================
 
     "experimentalDecorators": false,
@@ -88,7 +92,7 @@
   },
 
   // ==========================================================================
-  // 09. WORKER SOURCE FILES
+  // 10. WORKER SOURCE FILES
   // ==========================================================================
 
   "include": [
@@ -100,11 +104,12 @@
   ],
 
   // ==========================================================================
-  // 10. EXCLUDED FILES
+  // 11. EXCLUDED FILES
   // ==========================================================================
 
   "exclude": [
     "node_modules",
+    "**/node_modules/**",
     ".git",
     ".github",
     ".next",

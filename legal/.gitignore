@@ -1,38 +1,119 @@
-# IDE
-.idea/
-.vscode/
+# =============================================================================
+# MEDORBITS GLOBAL
+# File: /legal/.gitignore
+# Purpose: Legal directory ignore rules
+# =============================================================================
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Confidential legal review materials
+private/
+confidential/
+internal-review/
+legal-opinions/
+attorney-notes/
+signed-agreements/
+executed-contracts/
+
+# Unapproved local drafts
+*.draft.html
+*.draft.md
+*.unapproved.html
+*.review-copy.html
+*.working.html
+drafts/
+working/
+
+# Local policy overrides
+*.local.html
+*.local.json
+*.override.html
+*.override.json
+
+# Personal and confidential information
+*.pem
+*.key
+*.p12
+*.pfx
+*.credentials
+*.secret
+secrets/
+
+# Temporary files
+tmp/
+temp/
+.cache/
+*.tmp
+*.temp
+*.bak
+*.backup
 *.swp
 *.swo
 *~
 
-# OS
-.DS_Store
-Thumbs.db
+# Review and comparison artifacts
+*.diff
+*.patch
+*.redline
+*.tracked-changes.docx
+*.comments.docx
+review-reports/
 
-# Node
-node_modules/
-npm-debug.log
-*.tgz
-package-lock.json
+# Generated reports
+reports/generated/
+*.report.html
+*.report.json
+*.report.pdf
 
-# Python
-__pycache__/
-*.pyc
-*.pyo
-*.egg-info/
-.pytest_cache/
+# Exported legal documents
+exports/
+generated/
+*.generated.pdf
+*.generated.docx
 
-# Environment
-.env
-.env.local
-*.local
+# Logs
+logs/
+*.log
+*.log.*
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
 
-# Build
+# Test and coverage artifacts
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+
+# Build artifacts
 dist/
 build/
 out/
 
-# Temporary
-*.tmp
-*.log
-.cache/
+# Dependencies
+node_modules/
+
+# Editor and operating system files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Preserve public legal documents
+!.gitignore
+!README.md
+!index.html
+!*-policy.html
+!*-terms.html
+!*-statement.html
+!*-disclaimer.html
+!privacy-policy.html
+!terms.html
+!refund-policy.html
+!payment-terms.html
+!grievance-redressal.html
+!consent-preferences.html
+!data-deletion.html

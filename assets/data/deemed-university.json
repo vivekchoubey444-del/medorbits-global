@@ -1,1 +1,224 @@
-[]
+{
+  "$schema": "../../schemas/deemed-university.schema.json",
+  "schemaVersion": "1.0.0",
+  "datasetId": "MEDORBITS-DEEMED-UNIVERSITIES",
+  "datasetName": "Deemed-to-be Universities Catalogue",
+  "description": "Centralized catalogue of institutions declared as deemed-to-be universities in India, including recognition, academic programmes, admissions, campuses and institutional information.",
+  "version": "1.0.0",
+  "status": "draft",
+  "lastUpdated": null,
+  "generatedAt": null,
+  "defaultCountryCode": "IN",
+  "metadata": {
+    "owner": "MedOrbits Global",
+    "maintainer": "MedOrbits Higher Education Data Management",
+    "encoding": "UTF-8",
+    "format": "JSON",
+    "visibility": "public",
+    "dataClassification": "public-reference",
+    "verificationRequired": true,
+    "publicationRequiresApproval": true
+  },
+  "relatedDatasets": [
+    {
+      "dataset": "universities.json",
+      "path": "./universities.json",
+      "relationship": "Central university master catalogue"
+    },
+    {
+      "dataset": "colleges.json",
+      "path": "./colleges.json",
+      "relationship": "Constituent and affiliated college information"
+    },
+    {
+      "dataset": "courses.json",
+      "path": "./courses.json",
+      "relationship": "Academic programmes and course definitions"
+    },
+    {
+      "dataset": "admission-processes.json",
+      "path": "./admission-processes.json",
+      "relationship": "University and course admission procedures"
+    },
+    {
+      "dataset": "college-fees.json",
+      "path": "./college-fees.json",
+      "relationship": "College-wise and programme-wise fee structures"
+    },
+    {
+      "dataset": "entrance-exams.json",
+      "path": "./entrance-exams.json",
+      "relationship": "Applicable entrance examinations"
+    },
+    {
+      "dataset": "scholarships.json",
+      "path": "./scholarships.json",
+      "relationship": "Scholarships and financial assistance"
+    },
+    {
+      "dataset": "countries.json",
+      "path": "./countries.json",
+      "relationship": "Country reference information"
+    },
+    {
+      "dataset": "states.json",
+      "path": "./states.json",
+      "relationship": "Indian state and regional information"
+    }
+  ],
+  "filterConfiguration": {
+    "searchFields": [
+      "name",
+      "shortName",
+      "slug",
+      "location.state",
+      "location.city",
+      "courses.name",
+      "recognition.declarationReference"
+    ],
+    "filters": [
+      "stateCode",
+      "city",
+      "institutionCategory",
+      "ownership",
+      "academicLevels",
+      "courseCategories",
+      "recognitionStatus",
+      "medicalProgramAvailability",
+      "admissionStatus"
+    ],
+    "sortOptions": [
+      "name_ascending",
+      "name_descending",
+      "state_ascending",
+      "established_year_ascending"
+    ]
+  },
+  "institutionCategory": "deemed_to_be_university",
+  "ownershipTypes": [
+    "government",
+    "private",
+    "not_specified"
+  ],
+  "recognitionStandards": {
+    "primaryAuthority": "University Grants Commission",
+    "primaryAuthorityShortName": "UGC",
+    "legalTerminology": "Deemed-to-be University",
+    "recognitionEvidenceRequired": true,
+    "declarationOrderRequiredWhereAvailable": true,
+    "recognitionMustBeCheckedAgainstOfficialRecords": true
+  },
+  "academicCategories": [
+    "medical",
+    "dental",
+    "ayush",
+    "nursing",
+    "pharmacy",
+    "paramedical",
+    "allied_health_sciences",
+    "engineering",
+    "technology",
+    "management",
+    "science",
+    "arts",
+    "commerce",
+    "law",
+    "education",
+    "agriculture",
+    "architecture",
+    "other"
+  ],
+  "deemedUniversities": [],
+  "recordStructure": {
+    "requiredFields": [
+      "id",
+      "name",
+      "slug",
+      "countryCode",
+      "institutionCategory",
+      "location",
+      "officialWebsite",
+      "recognition",
+      "status",
+      "sources"
+    ],
+    "optionalFields": [
+      "shortName",
+      "description",
+      "establishedYear",
+      "ownership",
+      "declarationReference",
+      "headquarters",
+      "campuses",
+      "constituentColleges",
+      "courseIds",
+      "courses",
+      "academicLevels",
+      "admissionInformation",
+      "feeReferences",
+      "scholarshipReferences",
+      "accreditation",
+      "facilities",
+      "researchInformation",
+      "internationalInformation",
+      "contact",
+      "media",
+      "seo"
+    ]
+  },
+  "verificationPolicy": {
+    "allowedStatuses": [
+      "draft",
+      "pending_review",
+      "verified",
+      "published",
+      "archived",
+      "rejected"
+    ],
+    "publicationRequirements": [
+      "Institution identity confirmed",
+      "Deemed-to-be university status verified through UGC records",
+      "Declaration order or official reference checked where available",
+      "Official website verified",
+      "Campus locations reviewed",
+      "Academic programmes checked",
+      "Professional regulatory recognition checked where applicable",
+      "Admission information supported by official sources",
+      "Source references recorded",
+      "Schema validation completed",
+      "Publication approved"
+    ]
+  },
+  "dataQualityRules": {
+    "uniqueUniversityIds": true,
+    "uniqueUniversitySlugs": true,
+    "validateCountryCodes": true,
+    "validateStateCodes": true,
+    "validateCourseReferences": true,
+    "validateCollegeReferences": true,
+    "validateAdmissionReferences": true,
+    "requireUgcEvidenceForPublication": true,
+    "requireOfficialSourcesForPublication": true,
+    "preventUnsupportedRecognitionClaims": true,
+    "preventUnverifiedAccreditationClaims": true
+  },
+  "statistics": {
+    "totalDeemedUniversities": 0,
+    "publishedUniversities": 0,
+    "verifiedUniversities": 0,
+    "statesCovered": 0,
+    "coursesCovered": 0,
+    "lastCalculatedAt": null
+  },
+  "maintenance": {
+    "reviewFrequency": "periodic",
+    "reviewOnUgcNotification": true,
+    "reviewOnRecognitionChange": true,
+    "reviewOnCampusChange": true,
+    "reviewOnCourseChange": true,
+    "archiveInstitutionsWhenStatusChanges": true,
+    "preserveHistoricalRecords": true
+  },
+  "disclaimer": "Deemed-to-be university status is a legal recognition under the applicable Indian higher education framework. Institutional status, programme approvals, professional recognition, accreditation and admission eligibility are distinct matters and must be independently verified through the relevant official authorities."
+}
+

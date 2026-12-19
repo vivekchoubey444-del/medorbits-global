@@ -1,12 +1,10 @@
-
-'use strict';
-
 /**
  * MedOrbits -- CODEOWNERS Validation Tests
  *
  * File: tests/codeowners.test.js
- * Runtime: Node.js >= 20
+ * Runtime: Node.js >= 22.19
  * Test framework: Jest
+ * Module format: ES Modules
  *
  * Validates:
  * - CODEOWNERS existence, file type, UTF-8, size and line endings.
@@ -18,16 +16,20 @@
  * - Required rule ordering.
  *
  * Limitations:
- * - This is a structural and policy validator, not a complete
- *   implementation of GitHub's CODEOWNERS matching engine.
- * - It cannot verify GitHub usernames, team existence, repository
+ * - Structural and policy validation only.
+ * - Not a complete implementation of GitHub's CODEOWNERS engine.
+ * - Cannot verify GitHub usernames, team existence, repository
  *   permissions, branch protection, or review assignment.
- * - Actual behavior must be verified in GitHub.
+ * - Actual ownership behavior must be verified in GitHub.
  */
 
-const fs = require('node:fs');
-const path = require('node:path');
-const { TextDecoder } = require('node:util');
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { TextDecoder } from 'node:util';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const EXPECTED_OWNER = '@vivekchoubey444-del';
 
@@ -35,7 +37,7 @@ const CODEOWNERS_PATH = path.resolve(
   __dirname,
   '..',
   '.github',
-  'CODEOWNERS'
+  'CODEOWNERS',
 );
 
 const MAX_CODEOWNERS_BYTES = 1024 * 1024;
@@ -82,12 +84,13 @@ function decodeUtf8(buffer) {
  * Parse CODEOWNERS rules.
  *
  * Full-line comments and blank lines are ignored.
- * This parser deliberately does not claim to implement GitHub's
- * complete CODEOWNERS or gitignore pattern-matching semantics.
+ * This parser does not implement GitHub's complete matching engine.
  */
 function parseCodeownersRules(source) {
   if (typeof source !== 'string') {
-    throw new TypeError('CODEOWNERS source must be a string.');
+    throw new TypeError(
+      'CODEOWNERS source must be a string.',
+    );
   }
 
   return source
@@ -117,11 +120,12 @@ function parseCodeownersRules(source) {
 
 /**
  * Validate a GitHub-style owner reference syntactically.
- *
- * This does not establish whether the account or team exists.
  */
 function isValidOwner(owner) {
-  if (typeof owner !== 'string' || owner.length === 0) {
+  if (
+    typeof owner !== 'string' ||
+    owner.length === 0
+  ) {
     return false;
   }
 
@@ -139,7 +143,7 @@ function isValidOwner(owner) {
     }
 
     return parts.every((part) =>
-      OWNER_SEGMENT_PATTERN.test(part)
+      OWNER_SEGMENT_PATTERN.test(part),
     );
   }
 
@@ -147,14 +151,13 @@ function isValidOwner(owner) {
 }
 
 /**
- * Reject pattern constructs unsupported by GitHub CODEOWNERS.
- *
- * GitHub does not support negation or character ranges in CODEOWNERS
- * patterns. Backslash escaping is also not supported as it is in some
- * other pattern-matching contexts.
+ * Detect unsupported CODEOWNERS pattern constructs.
  */
 function hasUnsupportedPatternSyntax(pattern) {
-  if (typeof pattern !== 'string' || pattern.length === 0) {
+  if (
+    typeof pattern !== 'string' ||
+    pattern.length === 0
+  ) {
     return true;
   }
 
@@ -166,9 +169,7 @@ function hasUnsupportedPatternSyntax(pattern) {
 }
 
 /**
- * Validate the structure of a CODEOWNERS pattern.
- *
- * This is a conservative structural check, not a GitHub glob engine.
+ * Conservative structural pattern validation.
  */
 function isStructurallyValidPattern(pattern) {
   if (
@@ -185,8 +186,7 @@ function isStructurallyValidPattern(pattern) {
 }
 
 /**
- * Read the CODEOWNERS file without allowing a missing file or read error
- * to become a misleading empty successful test fixture.
+ * Read the CODEOWNERS file safely.
  */
 function readCodeownersFile() {
   const result = {
@@ -202,6 +202,7 @@ function readCodeownersFile() {
 
   try {
     const stats = fs.statSync(CODEOWNERS_PATH);
+
     result.exists = true;
     result.regularFile = stats.isFile();
 
@@ -211,8 +212,9 @@ function readCodeownersFile() {
 
     if (stats.size > MAX_CODEOWNERS_BYTES) {
       result.readError = new Error(
-        `CODEOWNERS exceeds ${MAX_CODEOWNERS_BYTES} bytes.`
+        `CODEOWNERS exceeds ${MAX_CODEOWNERS_BYTES} bytes.`,
       );
+
       return result;
     }
 
@@ -220,8 +222,9 @@ function readCodeownersFile() {
 
     if (result.buffer.length > MAX_CODEOWNERS_BYTES) {
       result.readError = new Error(
-        `CODEOWNERS exceeds ${MAX_CODEOWNERS_BYTES} bytes.`
+        `CODEOWNERS exceeds ${MAX_CODEOWNERS_BYTES} bytes.`,
       );
+
       return result;
     }
 
@@ -273,7 +276,7 @@ describe('MedOrbits CODEOWNERS', () => {
 
   function rulesForPattern(pattern) {
     return parsedRules.filter(
-      (rule) => rule.pattern === pattern
+      (rule) => rule.pattern === pattern,
     );
   }
 
@@ -285,11 +288,14 @@ describe('MedOrbits CODEOWNERS', () => {
       : undefined;
   }
 
-  function hasOwnerRule(pattern, owner = EXPECTED_OWNER) {
+  function hasOwnerRule(
+    pattern,
+    owner = EXPECTED_OWNER,
+  ) {
     return parsedRules.some(
       (rule) =>
         rule.pattern === pattern &&
-        rule.owners.includes(owner)
+        rule.owners.includes(owner),
     );
   }
 
@@ -347,7 +353,7 @@ describe('MedOrbits CODEOWNERS', () => {
 
     test('CODEOWNERS does not exceed the size limit', () => {
       expect(file.buffer.length).toBeLessThanOrEqual(
-        MAX_CODEOWNERS_BYTES
+        MAX_CODEOWNERS_BYTES,
       );
     });
 
@@ -367,7 +373,7 @@ describe('MedOrbits CODEOWNERS', () => {
       expect(path.basename(CODEOWNERS_PATH)).toBe('CODEOWNERS');
 
       expect(
-        path.basename(path.dirname(CODEOWNERS_PATH))
+        path.basename(path.dirname(CODEOWNERS_PATH)),
       ).toBe('.github');
     });
 
@@ -382,8 +388,8 @@ describe('MedOrbits CODEOWNERS', () => {
         parsedRules.some(
           (rule) =>
             rule.pattern === '*' &&
-            rule.owners.includes(EXPECTED_OWNER)
-        )
+            rule.owners.includes(EXPECTED_OWNER),
+        ),
       ).toBe(true);
     });
 
@@ -404,14 +410,14 @@ describe('MedOrbits CODEOWNERS', () => {
       expect(defaultRule).toBeDefined();
 
       for (const pattern of REQUIRED_RULES.filter(
-        (item) => item !== '*'
+        (item) => item !== '*',
       )) {
         const rule = lastRuleForPattern(pattern);
 
         expect(rule).toBeDefined();
 
         expect(rule.lineNumber).toBeGreaterThan(
-          defaultRule.lineNumber
+          defaultRule.lineNumber,
         );
       }
     });
@@ -422,21 +428,21 @@ describe('MedOrbits CODEOWNERS', () => {
       'contains exactly one required rule for %s',
       (pattern) => {
         expect(rulesForPattern(pattern)).toHaveLength(1);
-      }
+      },
     );
 
     test.each(REQUIRED_EXACT_RULES)(
       'assigns the required owner policy to %s',
       (pattern) => {
         expect(
-          requiredRuleHasExpectedPolicy(pattern)
+          requiredRuleHasExpectedPolicy(pattern),
         ).toBe(true);
-      }
+      },
     );
 
     test('all required exact rules exist', () => {
       const missing = REQUIRED_EXACT_RULES.filter(
-        (pattern) => rulesForPattern(pattern).length === 0
+        (pattern) => rulesForPattern(pattern).length === 0,
       );
 
       expect(missing).toEqual([]);
@@ -448,12 +454,12 @@ describe('MedOrbits CODEOWNERS', () => {
       'contains a rule for %s',
       (pattern) => {
         expect(hasOwnerRule(pattern)).toBe(true);
-      }
+      },
     );
 
     test('all security-sensitive rules have the required policy', () => {
       const violations = REQUIRED_SECURITY_RULES.filter(
-        (pattern) => !requiredRuleHasExpectedPolicy(pattern)
+        (pattern) => !requiredRuleHasExpectedPolicy(pattern),
       );
 
       expect(violations).toEqual([]);
@@ -470,7 +476,7 @@ describe('MedOrbits CODEOWNERS', () => {
         expect(rule).toBeDefined();
 
         expect(rule.lineNumber).toBeGreaterThan(
-          defaultRule.lineNumber
+          defaultRule.lineNumber,
         );
       }
     });
@@ -489,7 +495,7 @@ describe('MedOrbits CODEOWNERS', () => {
     test('every pattern has structurally supported syntax', () => {
       const invalid = parsedRules
         .filter(
-          (rule) => !isStructurallyValidPattern(rule.pattern)
+          (rule) => !isStructurallyValidPattern(rule.pattern),
         )
         .map((rule) => ({
           line: rule.lineNumber,
@@ -520,14 +526,14 @@ describe('MedOrbits CODEOWNERS', () => {
     test('owner references are unique within each rule', () => {
       for (const rule of parsedRules) {
         expect(new Set(rule.owners).size).toBe(
-          rule.owners.length
+          rule.owners.length,
         );
       }
     });
 
     test('there are no duplicate exact patterns', () => {
       const patterns = parsedRules.map(
-        (rule) => rule.pattern
+        (rule) => rule.pattern,
       );
 
       expect(new Set(patterns).size).toBe(patterns.length);
@@ -539,7 +545,7 @@ describe('MedOrbits CODEOWNERS', () => {
       }
     });
 
-    test('active rules contain no leading whitespace', () => {
+    test('active lines contain no leading whitespace', () => {
       for (const rule of parsedRules) {
         expect(rule.raw).not.toMatch(/^[ \t]+/);
       }
@@ -547,10 +553,12 @@ describe('MedOrbits CODEOWNERS', () => {
 
     test('active lines contain no duplicate normalized rules', () => {
       const normalized = parsedRules.map(
-        (rule) => rule.normalized
+        (rule) => rule.normalized,
       );
 
-      expect(new Set(normalized).size).toBe(normalized.length);
+      expect(new Set(normalized).size).toBe(
+        normalized.length,
+      );
     });
 
     test('every rule has a positive line number', () => {
@@ -564,7 +572,7 @@ describe('MedOrbits CODEOWNERS', () => {
   describe('Required ownership integrity', () => {
     test('all mandatory patterns are present', () => {
       const missing = REQUIRED_RULES.filter(
-        (pattern) => rulesForPattern(pattern).length === 0
+        (pattern) => rulesForPattern(pattern).length === 0,
       );
 
       expect(missing).toEqual([]);
@@ -572,7 +580,7 @@ describe('MedOrbits CODEOWNERS', () => {
 
     test('all mandatory patterns assign the expected owner', () => {
       const incorrect = REQUIRED_RULES.filter(
-        (pattern) => !hasOwnerRule(pattern)
+        (pattern) => !hasOwnerRule(pattern),
       );
 
       expect(incorrect).toEqual([]);
@@ -580,7 +588,7 @@ describe('MedOrbits CODEOWNERS', () => {
 
     test('all mandatory patterns follow the configured owner policy', () => {
       const violations = REQUIRED_RULES.filter(
-        (pattern) => !requiredRuleHasExpectedPolicy(pattern)
+        (pattern) => !requiredRuleHasExpectedPolicy(pattern),
       );
 
       expect(violations).toEqual([]);
@@ -588,13 +596,13 @@ describe('MedOrbits CODEOWNERS', () => {
 
     test('required rule configuration has no duplicate patterns', () => {
       expect(new Set(REQUIRED_RULES).size).toBe(
-        REQUIRED_RULES.length
+        REQUIRED_RULES.length,
       );
     });
 
     test('security rule configuration has no duplicate patterns', () => {
       expect(new Set(REQUIRED_SECURITY_RULES).size).toBe(
-        REQUIRED_SECURITY_RULES.length
+        REQUIRED_SECURITY_RULES.length,
       );
     });
 
@@ -606,7 +614,7 @@ describe('MedOrbits CODEOWNERS', () => {
   describe('Parser regression tests', () => {
     test('ignores full-line comments', () => {
       expect(
-        parseCodeownersRules('# comment\n').length
+        parseCodeownersRules('# comment\n').length,
       ).toBe(0);
     });
 
@@ -617,8 +625,9 @@ describe('MedOrbits CODEOWNERS', () => {
     });
 
     test('preserves pattern and owner tokens', () => {
-      const sample = '* @example-owner\n';
-      const parsed = parseCodeownersRules(sample);
+      const parsed = parseCodeownersRules(
+        '* @example-owner\n',
+      );
 
       expect(parsed).toHaveLength(1);
       expect(parsed[0].pattern).toBe('*');
@@ -627,7 +636,7 @@ describe('MedOrbits CODEOWNERS', () => {
 
     test('records accurate source line numbers', () => {
       const parsed = parseCodeownersRules(
-        '# heading\n\n* @example-owner\n/src/ @example-owner\n'
+        '# heading\n\n* @example-owner\n/src/ @example-owner\n',
       );
 
       expect(parsed.map((rule) => rule.lineNumber)).toEqual([

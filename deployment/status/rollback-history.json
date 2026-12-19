@@ -1,39 +1,403 @@
-
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "project": "MedOrbits",
-  "schemaVersion": "1.0.0",
-  "updatedAt": null,
-  "latestRollback": null,
+  "metadata": {
+    "project": "MedOrbits Global",
+    "file": "deployment/status/rollback-history.json",
+    "version": "1.0.0",
+    "recordType": "rollback-history-registry",
+    "createdAt": null,
+    "lastUpdatedAt": null,
+    "timezone": "UTC",
+    "status": "initialized",
+    "description": "Central audit registry for application, infrastructure, configuration, and database rollback operations."
+  },
   "summary": {
     "totalRollbacks": 0,
     "successfulRollbacks": 0,
     "failedRollbacks": 0,
-    "inProgressRollbacks": 0,
-    "databaseRestorations": 0,
-    "verifiedRollbacks": 0
+    "partialRollbacks": 0,
+    "pendingRollbacks": 0,
+    "cancelledRollbacks": 0,
+    "productionRollbacks": 0,
+    "stagingRollbacks": 0,
+    "developmentRollbacks": 0,
+    "databaseRollbacks": 0,
+    "securityRollbacks": 0,
+    "latestRollbackId": null,
+    "latestRollbackAt": null,
+    "lastSuccessfulRollbackAt": null,
+    "lastFailedRollbackAt": null,
+    "meanRollbackDurationMinutes": null
   },
   "rollbackPolicy": {
-    "requireUniqueRollbackId": true,
-    "requireSourceRelease": true,
-    "requireTargetRelease": true,
-    "requireRollbackReason": true,
-    "requireTimestamp": true,
+    "enabled": true,
+    "automaticRollback": false,
+    "requireAuthorization": true,
+    "requireIncidentReference": true,
+    "requireTargetReleaseVerification": true,
+    "requireRollbackPlan": true,
+    "requireBackupAssessment": true,
     "requirePostRollbackHealthCheck": true,
-    "requireDatabaseRecoveryVerification": true,
+    "requireAuditTrail": true,
+    "requireResolutionEvidence": true,
     "preserveRollbackHistory": true,
-    "neverStoreSecrets": true
+    "allowRecordDeletion": false,
+    "requireDatabaseCompatibilityAssessment": true,
+    "productionRollbackApprovalRequired": true,
+    "timestampFormat": "ISO-8601 UTC",
+    "rollbackIdFormat": "MO-RBK-YYYY-NNNN",
+    "retentionDays": 0,
+    "retentionPolicy": "Preserve rollback records unless an approved retention policy specifies otherwise."
   },
+  "rollbackTypes": [
+    "application",
+    "frontend",
+    "backend",
+    "full_release",
+    "configuration",
+    "infrastructure",
+    "database",
+    "migration",
+    "security",
+    "dependency",
+    "container",
+    "feature_flag",
+    "deployment",
+    "other"
+  ],
+  "rollbackStatuses": [
+    "requested",
+    "pending_approval",
+    "approved",
+    "rejected",
+    "assessing",
+    "preparing",
+    "in_progress",
+    "verifying",
+    "successful",
+    "partially_successful",
+    "failed",
+    "cancelled",
+    "recovery_required"
+  ],
+  "rollbackTriggers": [
+    "deployment_failure",
+    "health_check_failure",
+    "critical_application_error",
+    "database_migration_failure",
+    "security_vulnerability",
+    "data_integrity_issue",
+    "performance_degradation",
+    "service_unavailability",
+    "configuration_error",
+    "dependency_failure",
+    "manual_decision",
+    "other"
+  ],
+  "environments": [
+    {
+      "id": "development",
+      "name": "Development",
+      "status": "unknown"
+    },
+    {
+      "id": "staging",
+      "name": "Staging",
+      "status": "unknown"
+    },
+    {
+      "id": "production",
+      "name": "Production",
+      "status": "unknown"
+    }
+  ],
   "rollbacks": [],
-  "instructions": [
-    "Create a record only when an actual rollback operation is initiated.",
-    "Use unique IDs, for example MED-RBK-2026-0001.",
-    "Record timestamps in ISO 8601 UTC format.",
-    "Identify the release being rolled back and the target release using actual release IDs.",
-    "Document the rollback reason, operator, recovery steps, and verification results.",
-    "Record database restoration separately from application rollback.",
-    "Never claim database recovery unless restoration has been completed and verified.",
-    "Do not delete failed or incomplete rollback records.",
-    "Never store passwords, API keys, access tokens, database credentials, or personal student information."
-  ]
+  "rollbackTemplate": {
+    "rollbackId": "MO-RBK-YYYY-NNNN",
+    "title": "",
+    "description": "",
+    "rollbackType": "application",
+    "status": "requested",
+    "environment": "staging",
+    "trigger": "deployment_failure",
+    "priority": "high",
+    "timestamps": {
+      "requestedAt": null,
+      "approvedAt": null,
+      "assessmentStartedAt": null,
+      "preparationStartedAt": null,
+      "rollbackStartedAt": null,
+      "rollbackCompletedAt": null,
+      "verificationStartedAt": null,
+      "verifiedAt": null,
+      "failedAt": null,
+      "cancelledAt": null,
+      "lastUpdatedAt": null
+    },
+    "ownership": {
+      "requestedBy": null,
+      "approvedBy": null,
+      "rejectedBy": null,
+      "rollbackOperator": null,
+      "technicalOwner": null,
+      "verificationOwner": null,
+      "reviewer": null,
+      "team": null
+    },
+    "sourceRelease": {
+      "releaseId": null,
+      "version": null,
+      "commit": null,
+      "deploymentId": null,
+      "deployedAt": null,
+      "releaseReference": "deployment/status/release-history.json"
+    },
+    "targetRelease": {
+      "releaseId": null,
+      "version": null,
+      "commit": null,
+      "artifactReference": null,
+      "deploymentId": null,
+      "verified": false
+    },
+    "triggerDetails": {
+      "reason": "",
+      "description": "",
+      "triggeredAutomatically": false,
+      "relatedIncidentId": null,
+      "relatedHealthReport": "deployment/status/health-report.json",
+      "errorCodes": [],
+      "logReferences": [],
+      "monitoringReferences": []
+    },
+    "impactAssessment": {
+      "serviceImpact": "unknown",
+      "customerImpact": "unknown",
+      "businessImpact": "unknown",
+      "dataIntegrityRisk": "unknown",
+      "securityRisk": "unknown",
+      "affectedServices": [],
+      "affectedUsers": null,
+      "workaroundAvailable": false,
+      "workaroundDescription": null
+    },
+    "preRollbackChecks": {
+      "status": "not_run",
+      "targetArtifactAvailable": false,
+      "targetArtifactIntegrityVerified": false,
+      "previousConfigurationAvailable": false,
+      "databaseCompatibilityAssessed": false,
+      "backupAvailabilityVerified": false,
+      "rollbackPlanReviewed": false,
+      "approvalVerified": false,
+      "checks": []
+    },
+    "rollbackExecution": {
+      "method": null,
+      "strategy": null,
+      "deploymentProvider": null,
+      "region": null,
+      "startedAt": null,
+      "completedAt": null,
+      "durationMs": null,
+      "executionStatus": "not_started",
+      "steps": [],
+      "errorMessages": [],
+      "executionLogReference": null
+    },
+    "components": [
+      {
+        "name": "frontend",
+        "rollbackRequired": false,
+        "status": "not_assessed",
+        "sourceVersion": null,
+        "targetVersion": null,
+        "verified": false
+      },
+      {
+        "name": "backend",
+        "rollbackRequired": false,
+        "status": "not_assessed",
+        "sourceVersion": null,
+        "targetVersion": null,
+        "verified": false
+      },
+      {
+        "name": "database",
+        "rollbackRequired": false,
+        "status": "not_assessed",
+        "sourceVersion": null,
+        "targetVersion": null,
+        "verified": false
+      },
+      {
+        "name": "background-workers",
+        "rollbackRequired": false,
+        "status": "not_assessed",
+        "sourceVersion": null,
+        "targetVersion": null,
+        "verified": false
+      },
+      {
+        "name": "configuration",
+        "rollbackRequired": false,
+        "status": "not_assessed",
+        "sourceVersion": null,
+        "targetVersion": null,
+        "verified": false
+      },
+      {
+        "name": "infrastructure",
+        "rollbackRequired": false,
+        "status": "not_assessed",
+        "sourceVersion": null,
+        "targetVersion": null,
+        "verified": false
+      }
+    ],
+    "databaseRecovery": {
+      "required": false,
+      "databaseEngine": null,
+      "migrationRollbackRequired": false,
+      "migrationStatus": "not_assessed",
+      "backupReference": null,
+      "backupVerified": false,
+      "restoreRequired": false,
+      "restoreStatus": "not_started",
+      "schemaVersionBefore": null,
+      "schemaVersionAfter": null,
+      "dataIntegrityCheck": "not_run",
+      "reconciliationRequired": false,
+      "reconciliationStatus": "not_run",
+      "notes": []
+    },
+    "postRollbackVerification": {
+      "status": "not_run",
+      "healthReportReference": "deployment/status/health-report.json",
+      "applicationStatus": "unknown",
+      "frontendStatus": "unknown",
+      "backendStatus": "unknown",
+      "databaseStatus": "unknown",
+      "storageStatus": "unknown",
+      "authenticationStatus": "unknown",
+      "apiStatus": "unknown",
+      "integrationStatus": "unknown",
+      "smokeTests": "not_run",
+      "dataIntegrityTests": "not_run",
+      "securityChecks": "not_run",
+      "verifiedAt": null,
+      "verifiedBy": null,
+      "verificationEvidence": [],
+      "verificationNotes": []
+    },
+    "recovery": {
+      "serviceRestored": false,
+      "serviceRestoredAt": null,
+      "restorationVerified": false,
+      "residualIssues": [],
+      "additionalActionsRequired": [],
+      "recoveryOwner": null
+    },
+    "result": {
+      "outcome": "pending",
+      "success": false,
+      "partialSuccess": false,
+      "failureReason": null,
+      "summary": null,
+      "completedAt": null
+    },
+    "followUp": {
+      "incidentReference": null,
+      "postIncidentReviewRequired": true,
+      "reviewStatus": "pending",
+      "reviewDocument": null,
+      "rootCause": null,
+      "lessonsLearned": [],
+      "correctiveActions": [],
+      "preventiveActions": [],
+      "actionItems": []
+    },
+    "relatedRecords": {
+      "releaseHistory": "deployment/status/release-history.json",
+      "deploymentStatus": "deployment/status/deployment-status.json",
+      "healthReport": "deployment/status/health-report.json",
+      "incidentLog": "deployment/status/incident-log.json",
+      "backupRecoveryPolicy": "docs/security/backup-recovery.md",
+      "incidentResponsePolicy": "docs/security/incident-response.md"
+    },
+    "auditTrail": [],
+    "tags": []
+  },
+  "rollbackVerificationPolicy": {
+    "requireApplicationAvailability": true,
+    "requireApiReadiness": true,
+    "requireDatabaseConnectivity": true,
+    "requireDataIntegrityVerification": true,
+    "requireAuthenticationVerification": true,
+    "requireCriticalWorkflowTests": true,
+    "requireMonitoringReview": true,
+    "requireIncidentStatusReview": true,
+    "requireOperatorConfirmation": true
+  },
+  "databaseSafetyPolicy": {
+    "automaticDestructiveMigrationRollback": false,
+    "requireBackupBeforeRestore": true,
+    "requireRestorePointVerification": true,
+    "requireSchemaCompatibilityAssessment": true,
+    "requireDataLossAssessment": true,
+    "requireExplicitApprovalForDataRestore": true,
+    "preserveExistingDataByDefault": true,
+    "requirePostRestoreIntegrityChecks": true,
+    "description": "Application rollback and database rollback are separate operations. Reverting application code must not automatically reverse database changes or restore older data."
+  },
+  "escalationPolicy": {
+    "SEV-1": {
+      "immediateEscalation": true,
+      "managementNotification": true,
+      "securityTeamNotification": true
+    },
+    "SEV-2": {
+      "immediateEscalation": true,
+      "managementNotification": true,
+      "securityTeamNotification": "when_relevant"
+    },
+    "SEV-3": {
+      "technicalLeadNotification": true,
+      "managementNotification": false
+    },
+    "SEV-4": {
+      "technicalLeadNotification": false,
+      "managementNotification": false
+    }
+  },
+  "metrics": {
+    "rollbackSuccessRatePercent": null,
+    "rollbackFailureRatePercent": null,
+    "averageRollbackDurationMinutes": null,
+    "databaseRecoveryDurationMinutes": null,
+    "incidentsCausedByRollback": null,
+    "measurementPeriod": null,
+    "lastCalculatedAt": null
+  },
+  "security": {
+    "storeCredentials": false,
+    "storeAccessTokens": false,
+    "storePrivateKeys": false,
+    "storeDatabasePasswords": false,
+    "storeDeploymentSecrets": false,
+    "redactSensitiveLogs": true,
+    "requireRoleBasedAccess": true,
+    "requireApprovalAudit": true,
+    "restrictProductionRollbackRecords": true,
+    "requireEvidenceAccessControl": true
+  },
+  "maintenance": {
+    "automaticSummaryCalculation": false,
+    "automaticRollbackExecution": false,
+    "automaticHistoryDeletion": false,
+    "requireVerifiedExecutionEvidence": true,
+    "preserveFailedRollbackRecords": true,
+    "preservePartialRollbackRecords": true,
+    "preserveCancelledRollbackRecords": true,
+    "updateSummaryAfterEveryRollback": true
+  }
 }

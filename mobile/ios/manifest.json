@@ -1,24 +1,68 @@
 {
-  "manifestVersion": "1.0.0",
-  "package": {
-    "name": "medorbits-mobile-ios",
-    "version": "3.2.2",
-    "private": true,
-    "license": "MIT",
-    "engines": {
-      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
-      "npm": ">=10.9.0"
-    },
-    "packageManager": "npm",
-    "packageManagerVersion": "10.9.0"
-  },
-  "name": "medorbits-mobile-ios",
+  "$schema": "https://json.schemastore.org/manifest.json",
+  "name": "MedOrbits Global",
+  "short_name": "MedOrbits",
+  "description": "Medical education, admissions, student services and career guidance platform.",
   "version": "3.2.2",
-  "private": true,
+  "version_code": 1,
+  "platform": "ios",
+  "framework": "capacitor",
+  "framework_version": "7",
+  "package_name": "medorbits-mobile-ios",
+  "bundle_identifier": "com.medorbits.global",
+  "display_name": "MedOrbits",
+  "organization": "MedOrbits Global",
   "license": "MIT",
-  "engines": {
-    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
-    "npm": ">=10.9.0"
+  "deployment_target": "15.0",
+  "build": {
+    "configuration": "Release",
+    "scheme": "App",
+    "workspace": "App.xcworkspace",
+    "project": "App.xcodeproj",
+    "minimum_node_version": "22.19.0",
+    "minimum_npm_version": "10.9.0"
   },
-  "packageManager": "npm@10.9.0"
+  "assets": {
+    "web_directory": "../www",
+    "app_icon_directory": "App/App/Assets.xcassets/AppIcon.appiconset",
+    "launch_screen": "App/App/Base.lproj/LaunchScreen.storyboard"
+  },
+  "capabilities": {
+    "push_notifications": false,
+    "associated_domains": false,
+    "background_modes": [],
+    "keychain": true,
+    "camera": false,
+    "photo_library": false,
+    "location": false,
+    "microphone": false,
+    "biometrics": false
+  },
+  "security": {
+    "https_required": true,
+    "allow_arbitrary_loads": false,
+    "store_auth_tokens_in_keychain": true,
+    "avoid_sensitive_local_storage": true,
+    "disable_debug_logging_in_release": true
+  },
+  "privacy": {
+    "privacy_manifest_required": true,
+    "tracking_enabled": false,
+    "analytics_enabled": false,
+    "collects_personal_information": true,
+    "privacy_policy_required": true
+  },
+  "branding": {
+    "primary_color": "#162D25",
+    "secondary_color": "#203B30",
+    "accent_color": "#D6B779",
+    "background_color": "#F5EBD8",
+    "surface_color": "#E8DDC9"
+  },
+  "release": {
+    "initial_build_number": 1,
+    "app_store_distribution": true,
+    "testflight_distribution": true,
+    "code_signing_required": true
+  }
 }

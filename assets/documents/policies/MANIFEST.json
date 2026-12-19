@@ -1,0 +1,805 @@
+{
+  "$schema": "./manifest.schema.json",
+  "package": "medorbits-document-policies",
+  "manifestVersion": "1.0.0",
+  "schemaVersion": "1.0.0",
+  "schemaId": "https://medorbits.in/schemas/documents/policies/manifest.schema.json",
+  "directory": "assets/documents/policies",
+  "purpose": "Central registry for document governance, publication, privacy, security, editorial, compliance, and operational policies maintained by MedOrbits.",
+  "brand": {
+    "name": "MedOrbits",
+    "website": "https://medorbits.in",
+    "designSystem": {
+      "primary": "Royal Burgundy",
+      "secondary": "Champagne Gold"
+    }
+  },
+  "ownership": {
+    "maintainedBy": "MedOrbits",
+    "owner": null,
+    "approver": null,
+    "contact": null
+  },
+  "access": {
+    "defaultClassification": "internal",
+    "defaultVisibility": "restricted",
+    "publicFrontendAssetsAllowed": false,
+    "authenticationRequired": true,
+    "authorizationRequired": true,
+    "allowDirectDownload": false,
+    "publicPublicationRequiresApproval": true
+  },
+  "defaults": {
+    "language": "en",
+    "locale": "en-IN",
+    "timezone": "Asia/Kolkata",
+    "dateFormat": "YYYY-MM-DD",
+    "versionFormat": "MAJOR.MINOR.PATCH"
+  },
+  "classificationDefinitions": {
+    "public": "Approved policy documents intended for public distribution.",
+    "internal": "Operational policies intended for authorized personnel.",
+    "confidential": "Sensitive business, operational, or administrative policy documents.",
+    "restricted": "Documents requiring strict access control."
+  },
+  "statusDefinitions": {
+    "planned": "Registered for future creation. No document is available for distribution.",
+    "draft": "Document is being prepared and has not been approved.",
+    "in-review": "Document is undergoing formal review.",
+    "approved": "Required approval has been recorded, but publication checks may remain.",
+    "published": "Approved and released for its authorized audience.",
+    "under-revision": "An existing policy is being revised.",
+    "suspended": "Temporarily withdrawn from normal distribution or use.",
+    "retired": "No longer a current policy.",
+    "archived": "Retained for historical, legal, or audit purposes.",
+    "withdrawn": "Withdrawn from distribution."
+  },
+  "verificationDefinitions": {
+    "not-reviewed": "No formal review has been recorded.",
+    "content-reviewed": "Content has undergone a documented editorial or subject-matter review.",
+    "source-checked": "Relevant source material has been checked and recorded.",
+    "legal-reviewed": "Qualified legal review has been completed where required.",
+    "approved": "The designated approval process has been completed."
+  },
+  "documents": [
+    {
+      "id": "document-governance-policy",
+      "title": "Document Governance Policy",
+      "slug": "document-governance-policy",
+      "filename": "document-governance-policy.md",
+      "path": null,
+      "format": "md",
+      "category": "governance",
+      "description": "Defines governance responsibilities, document ownership, classification, approval, accountability, and policy lifecycle requirements.",
+      "status": "planned",
+      "classification": "internal",
+      "visibility": "restricted",
+      "version": "1.0.0",
+      "publication": {
+        "effectiveDate": null,
+        "publishedAt": null,
+        "reviewedAt": null,
+        "nextReviewAt": null,
+        "approvedBy": null
+      },
+      "verification": {
+        "status": "not-reviewed",
+        "verifiedAt": null,
+        "verifiedBy": null,
+        "reviewNotes": []
+      },
+      "owner": null,
+      "approver": null,
+      "relatedDocuments": [
+        "document-publication-policy",
+        "document-review-policy",
+        "change-management-policy"
+      ],
+      "tags": [
+        "governance",
+        "document-management",
+        "accountability"
+      ],
+      "notes": [
+        "Planned policy record. No approved document is asserted to exist."
+      ]
+    },
+    {
+      "id": "document-publication-policy",
+      "title": "Document Publication Policy",
+      "slug": "document-publication-policy",
+      "filename": "document-publication-policy.md",
+      "path": null,
+      "format": "md",
+      "category": "publication",
+      "description": "Defines requirements for document approval, release, public distribution, publication status, and withdrawal.",
+      "status": "planned",
+      "classification": "internal",
+      "visibility": "restricted",
+      "version": "1.0.0",
+      "publication": {
+        "effectiveDate": null,
+        "publishedAt": null,
+        "reviewedAt": null,
+        "nextReviewAt": null,
+        "approvedBy": null
+      },
+      "verification": {
+        "status": "not-reviewed",
+        "verifiedAt": null,
+        "verifiedBy": null,
+        "reviewNotes": []
+      },
+      "owner": null,
+      "approver": null,
+      "relatedDocuments": [
+        "document-governance-policy",
+        "content-verification-policy",
+        "access-control-policy"
+      ],
+      "tags": [
+        "publication",
+        "approval",
+        "distribution"
+      ],
+      "notes": [
+        "Planned policy record. Public release requires an approved publication process."
+      ]
+    },
+    {
+      "id": "content-verification-policy",
+      "title": "Content Verification Policy",
+      "slug": "content-verification-policy",
+      "filename": "content-verification-policy.md",
+      "path": null,
+      "format": "md",
+      "category": "verification",
+      "description": "Defines source verification, factual accuracy, evidence recording, review intervals, and correction requirements.",
+      "status": "planned",
+      "classification": "internal",
+      "visibility": "restricted",
+      "version": "1.0.0",
+      "publication": {
+        "effectiveDate": null,
+        "publishedAt": null,
+        "reviewedAt": null,
+        "nextReviewAt": null,
+        "approvedBy": null
+      },
+      "verification": {
+        "status": "not-reviewed",
+        "verifiedAt": null,
+        "verifiedBy": null,
+        "reviewNotes": []
+      },
+      "owner": null,
+      "approver": null,
+      "relatedDocuments": [
+        "editorial-policy",
+        "document-review-policy",
+        "document-publication-policy"
+      ],
+      "tags": [
+        "verification",
+        "accuracy",
+        "official-sources"
+      ],
+      "notes": []
+    },
+    {
+      "id": "privacy-policy",
+      "title": "Privacy Policy",
+      "slug": "privacy-policy",
+      "filename": "privacy-policy.md",
+      "path": null,
+      "format": "md",
+      "category": "privacy",
+      "description": "Defines privacy principles, personal information handling, transparency, user rights, and privacy responsibilities.",
+      "status": "planned",
+      "classification": "public",
+      "visibility": "public",
+      "version": "1.0.0",
+      "publication": {
+        "effectiveDate": null,
+        "publishedAt": null,
+        "reviewedAt": null,
+        "nextReviewAt": null,
+        "approvedBy": null
+      },
+      "verification": {
+        "status": "not-reviewed",
+        "verifiedAt": null,
+        "verifiedBy": null,
+        "reviewNotes": []
+      },
+      "owner": null,
+      "approver": null,
+      "relatedDocuments": [
+        "data-protection-policy",
+        "information-security-policy",
+        "incident-reporting-policy"
+      ],
+      "tags": [
+        "privacy",
+        "personal-data",
+        "transparency"
+      ],
+      "notes": [
+        "Public classification is intended for the final approved version only.",
+        "Legal review may be required before publication."
+      ]
+    },
+    {
+      "id": "data-protection-policy",
+      "title": "Data Protection Policy",
+      "slug": "data-protection-policy",
+      "filename": "data-protection-policy.md",
+      "path": null,
+      "format": "md",
+      "category": "data-protection",
+      "description": "Defines requirements for responsible personal data processing, data minimization, retention, security, and authorized disclosure.",
+      "status": "planned",
+      "classification": "internal",
+      "visibility": "restricted",
+      "version": "1.0.0",
+      "publication": {
+        "effectiveDate": null,
+        "publishedAt": null,
+        "reviewedAt": null,
+        "nextReviewAt": null,
+        "approvedBy": null
+      },
+      "verification": {
+        "status": "not-reviewed",
+        "verifiedAt": null,
+        "verifiedBy": null,
+        "reviewNotes": []
+      },
+      "owner": null,
+      "approver": null,
+      "relatedDocuments": [
+        "privacy-policy",
+        "information-security-policy",
+        "retention-and-archival-policy"
+      ],
+      "tags": [
+        "data-protection",
+        "personal-information",
+        "retention"
+      ],
+      "notes": [
+        "Requirements must be assessed against applicable jurisdictions and actual processing activities."
+      ]
+    },
+    {
+      "id": "information-security-policy",
+      "title": "Information Security Policy",
+      "slug": "information-security-policy",
+      "filename": "information-security-policy.md",
+      "path": null,
+      "format": "md",
+      "category": "security",
+      "description": "Defines information security principles, protection responsibilities, security controls, and risk-management expectations.",
+      "status": "planned",
+      "classification": "internal",
+      "visibility": "restricted",
+      "version": "1.0.0",
+      "publication": {
+        "effectiveDate": null,
+        "publishedAt": null,
+        "reviewedAt": null,
+        "nextReviewAt": null,
+        "approvedBy": null
+      },
+      "verification": {
+        "status": "not-reviewed",
+        "verifiedAt": null,
+        "verifiedBy": null,
+        "reviewNotes": []
+      },
+      "owner": null,
+      "approver": null,
+      "relatedDocuments": [
+        "access-control-policy",
+        "incident-reporting-policy",
+        "change-management-policy"
+      ],
+      "tags": [
+        "security",
+        "risk-management",
+        "information-protection"
+      ],
+      "notes": [
+        "A policy record does not demonstrate that security controls have been implemented."
+      ]
+    },
+    {
+      "id": "access-control-policy",
+      "title": "Access Control Policy",
+      "slug": "access-control-policy",
+      "filename": "access-control-policy.md",
+      "path": null,
+      "format": "md",
+      "category": "access-control",
+      "description": "Defines identity, authentication, authorization, least-privilege access, privileged access, and access-review requirements.",
+      "status": "planned",
+      "classification": "internal",
+      "visibility": "restricted",
+      "version": "1.0.0",
+      "publication": {
+        "effectiveDate": null,
+        "publishedAt": null,
+        "reviewedAt": null,
+        "nextReviewAt": null,
+        "approvedBy": null
+      },
+      "verification": {
+        "status": "not-reviewed",
+        "verifiedAt": null,
+        "verifiedBy": null,
+        "reviewNotes": []
+      },
+      "owner": null,
+      "approver": null,
+      "relatedDocuments": [
+        "information-security-policy",
+        "data-protection-policy",
+        "document-publication-policy"
+      ],
+      "tags": [
+        "authentication",
+        "authorization",
+        "least-privilege"
+      ],
+      "notes": []
+    },
+    {
+      "id": "copyright-and-licensing-policy",
+      "title": "Copyright and Licensing Policy",
+      "slug": "copyright-and-licensing-policy",
+      "filename": "copyright-and-licensing-policy.md",
+      "path": null,
+      "format": "md",
+      "category": "intellectual-property",
+      "description": "Defines copyright, attribution, licensing, redistribution, and third-party content requirements.",
+      "status": "planned",
+      "classification": "internal",
+      "visibility": "restricted",
+      "version": "1.0.0",
+      "publication": {
+        "effectiveDate": null,
+        "publishedAt": null,
+        "reviewedAt": null,
+        "nextReviewAt": null,
+        "approvedBy": null
+      },
+      "verification": {
+        "status": "not-reviewed",
+        "verifiedAt": null,
+        "verifiedBy": null,
+        "reviewNotes": []
+      },
+      "owner": null,
+      "approver": null,
+      "relatedDocuments": [
+        "document-publication-policy",
+        "editorial-policy"
+      ],
+      "tags": [
+        "copyright",
+        "licensing",
+        "intellectual-property"
+      ],
+      "notes": []
+    },
+    {
+      "id": "accessibility-policy",
+      "title": "Accessibility Policy",
+      "slug": "accessibility-policy",
+      "filename": "accessibility-policy.md",
+      "path": null,
+      "format": "md",
+      "category": "accessibility",
+      "description": "Defines accessibility expectations for digital documents, web content, downloadable resources, and user interfaces.",
+      "status": "planned",
+      "classification": "public",
+      "visibility": "public",
+      "version": "1.0.0",
+      "publication": {
+        "effectiveDate": null,
+        "publishedAt": null,
+        "reviewedAt": null,
+        "nextReviewAt": null,
+        "approvedBy": null
+      },
+      "verification": {
+        "status": "not-reviewed",
+        "verifiedAt": null,
+        "verifiedBy": null,
+        "reviewNotes": []
+      },
+      "owner": null,
+      "approver": null,
+      "relatedDocuments": [
+        "document-publication-policy",
+        "editorial-policy"
+      ],
+      "tags": [
+        "accessibility",
+        "inclusive-design",
+        "digital-documents"
+      ],
+      "notes": [
+        "Public classification is intended for the final approved version only."
+      ]
+    },
+    {
+      "id": "editorial-policy",
+      "title": "Editorial Policy",
+      "slug": "editorial-policy",
+      "filename": "editorial-policy.md",
+      "path": null,
+      "format": "md",
+      "category": "editorial",
+      "description": "Defines writing standards, editorial review, terminology, factual presentation, corrections, and content consistency.",
+      "status": "planned",
+      "classification": "internal",
+      "visibility": "restricted",
+      "version": "1.0.0",
+      "publication": {
+        "effectiveDate": null,
+        "publishedAt": null,
+        "reviewedAt": null,
+        "nextReviewAt": null,
+        "approvedBy": null
+      },
+      "verification": {
+        "status": "not-reviewed",
+        "verifiedAt": null,
+        "verifiedBy": null,
+        "reviewNotes": []
+      },
+      "owner": null,
+      "approver": null,
+      "relatedDocuments": [
+        "content-verification-policy",
+        "document-publication-policy"
+      ],
+      "tags": [
+        "editorial",
+        "writing",
+        "content-quality"
+      ],
+      "notes": []
+    },
+    {
+      "id": "disclaimer-policy",
+      "title": "Disclaimer Policy",
+      "slug": "disclaimer-policy",
+      "filename": "disclaimer-policy.md",
+      "path": null,
+      "format": "md",
+      "category": "disclaimers",
+      "description": "Defines how informational limitations, service boundaries, professional-advice limitations, and outcome disclaimers are presented.",
+      "status": "planned",
+      "classification": "public",
+      "visibility": "public",
+      "version": "1.0.0",
+      "publication": {
+        "effectiveDate": null,
+        "publishedAt": null,
+        "reviewedAt": null,
+        "nextReviewAt": null,
+        "approvedBy": null
+      },
+      "verification": {
+        "status": "not-reviewed",
+        "verifiedAt": null,
+        "verifiedBy": null,
+        "reviewNotes": []
+      },
+      "owner": null,
+      "approver": null,
+      "relatedDocuments": [
+        "privacy-policy",
+        "document-publication-policy",
+        "editorial-policy"
+      ],
+      "tags": [
+        "disclaimer",
+        "transparency",
+        "professional-boundaries"
+      ],
+      "notes": [
+        "Public classification is intended for the final approved version only."
+      ]
+    },
+    {
+      "id": "version-control-policy",
+      "title": "Version Control Policy",
+      "slug": "version-control-policy",
+      "filename": "version-control-policy.md",
+      "path": null,
+      "format": "md",
+      "category": "version-control",
+      "description": "Defines document version numbering, revision history, change records, and historical-version management.",
+      "status": "planned",
+      "classification": "internal",
+      "visibility": "restricted",
+      "version": "1.0.0",
+      "publication": {
+        "effectiveDate": null,
+        "publishedAt": null,
+        "reviewedAt": null,
+        "nextReviewAt": null,
+        "approvedBy": null
+      },
+      "verification": {
+        "status": "not-reviewed",
+        "verifiedAt": null,
+        "verifiedBy": null,
+        "reviewNotes": []
+      },
+      "owner": null,
+      "approver": null,
+      "relatedDocuments": [
+        "document-governance-policy",
+        "change-management-policy",
+        "retention-and-archival-policy"
+      ],
+      "tags": [
+        "version-control",
+        "revision-history",
+        "document-management"
+      ],
+      "notes": []
+    },
+    {
+      "id": "retention-and-archival-policy",
+      "title": "Retention and Archival Policy",
+      "slug": "retention-and-archival-policy",
+      "filename": "retention-and-archival-policy.md",
+      "path": null,
+      "format": "md",
+      "category": "retention",
+      "description": "Defines retention, archival, historical records, withdrawal, and secure disposal requirements.",
+      "status": "planned",
+      "classification": "internal",
+      "visibility": "restricted",
+      "version": "1.0.0",
+      "publication": {
+        "effectiveDate": null,
+        "publishedAt": null,
+        "reviewedAt": null,
+        "nextReviewAt": null,
+        "approvedBy": null
+      },
+      "verification": {
+        "status": "not-reviewed",
+        "verifiedAt": null,
+        "verifiedBy": null,
+        "reviewNotes": []
+      },
+      "owner": null,
+      "approver": null,
+      "relatedDocuments": [
+        "data-protection-policy",
+        "version-control-policy",
+        "document-governance-policy"
+      ],
+      "tags": [
+        "retention",
+        "archival",
+        "records-management"
+      ],
+      "notes": []
+    },
+    {
+      "id": "document-review-policy",
+      "title": "Document Review Policy",
+      "slug": "document-review-policy",
+      "filename": "document-review-policy.md",
+      "path": null,
+      "format": "md",
+      "category": "review",
+      "description": "Defines periodic review, review triggers, subject-matter review, approval recommendations, and review evidence.",
+      "status": "planned",
+      "classification": "internal",
+      "visibility": "restricted",
+      "version": "1.0.0",
+      "publication": {
+        "effectiveDate": null,
+        "publishedAt": null,
+        "reviewedAt": null,
+        "nextReviewAt": null,
+        "approvedBy": null
+      },
+      "verification": {
+        "status": "not-reviewed",
+        "verifiedAt": null,
+        "verifiedBy": null,
+        "reviewNotes": []
+      },
+      "owner": null,
+      "approver": null,
+      "relatedDocuments": [
+        "document-governance-policy",
+        "content-verification-policy",
+        "document-publication-policy"
+      ],
+      "tags": [
+        "review",
+        "quality-assurance",
+        "approval"
+      ],
+      "notes": []
+    },
+    {
+      "id": "incident-reporting-policy",
+      "title": "Incident Reporting Policy",
+      "slug": "incident-reporting-policy",
+      "filename": "incident-reporting-policy.md",
+      "path": null,
+      "format": "md",
+      "category": "incident-management",
+      "description": "Defines reporting, escalation, investigation, containment, evidence preservation, and corrective-action expectations.",
+      "status": "planned",
+      "classification": "internal",
+      "visibility": "restricted",
+      "version": "1.0.0",
+      "publication": {
+        "effectiveDate": null,
+        "publishedAt": null,
+        "reviewedAt": null,
+        "nextReviewAt": null,
+        "approvedBy": null
+      },
+      "verification": {
+        "status": "not-reviewed",
+        "verifiedAt": null,
+        "verifiedBy": null,
+        "reviewNotes": []
+      },
+      "owner": null,
+      "approver": null,
+      "relatedDocuments": [
+        "information-security-policy",
+        "data-protection-policy",
+        "access-control-policy"
+      ],
+      "tags": [
+        "incident-reporting",
+        "security",
+        "privacy"
+      ],
+      "notes": [
+        "Incident-specific confidential details must not be stored in public policy assets."
+      ]
+    },
+    {
+      "id": "change-management-policy",
+      "title": "Change Management Policy",
+      "slug": "change-management-policy",
+      "filename": "change-management-policy.md",
+      "path": null,
+      "format": "md",
+      "category": "change-management",
+      "description": "Defines controlled changes to policies, documents, systems, workflows, and related operational processes.",
+      "status": "planned",
+      "classification": "internal",
+      "visibility": "restricted",
+      "version": "1.0.0",
+      "publication": {
+        "effectiveDate": null,
+        "publishedAt": null,
+        "reviewedAt": null,
+        "nextReviewAt": null,
+        "approvedBy": null
+      },
+      "verification": {
+        "status": "not-reviewed",
+        "verifiedAt": null,
+        "verifiedBy": null,
+        "reviewNotes": []
+      },
+      "owner": null,
+      "approver": null,
+      "relatedDocuments": [
+        "document-governance-policy",
+        "version-control-policy",
+        "information-security-policy"
+      ],
+      "tags": [
+        "change-management",
+        "change-control",
+        "versioning"
+      ],
+      "notes": []
+    }
+  ],
+  "publicationPolicy": {
+    "publicDownloadStatuses": [
+      "published"
+    ],
+    "requireExistingFile": true,
+    "requireApproval": true,
+    "requireVerification": true,
+    "requirePrivacyReview": true,
+    "requireClassificationCheck": true,
+    "requireDeploymentCheck": true,
+    "restrictedDocumentsMustUseProtectedStorage": true,
+    "frontendVisibilityIsNotAccessControl": true
+  },
+  "sourcePolicy": {
+    "preferredSources": [
+      "official-government-publications",
+      "applicable-legislation",
+      "regulatory-authorities",
+      "official-institutional-policies",
+      "authoritative-licensing-documentation",
+      "qualified-professional-review"
+    ],
+    "recordSourceTitle": true,
+    "recordSourceUrl": true,
+    "recordVerificationDate": true,
+    "requireJurisdictionWhereApplicable": true,
+    "prohibitUnverifiedComplianceClaims": true
+  },
+  "securityPolicy": {
+    "prohibitCredentialsInDocuments": true,
+    "prohibitPrivateApplicantRecordsInPublicAssets": true,
+    "requireServerSideAuthorizationForRestrictedDocuments": true,
+    "requireAccessReview": true,
+    "requireIncidentEscalation": true
+  },
+  "maintenance": {
+    "reviewFrequency": "risk-based",
+    "reviewTriggers": [
+      "legal-or-regulatory-change",
+      "security-incident",
+      "privacy-incident",
+      "audit-finding",
+      "new-service-or-workflow",
+      "technology-change",
+      "organizational-change",
+      "stakeholder-feedback"
+    ],
+    "automaticApproval": false,
+    "automaticPublication": false,
+    "lastReviewedAt": null,
+    "nextReviewAt": null
+  },
+  "statistics": {
+    "totalDocuments": 16,
+    "planned": 16,
+    "draft": 0,
+    "inReview": 0,
+    "approved": 0,
+    "published": 0,
+    "underRevision": 0,
+    "suspended": 0,
+    "retired": 0,
+    "archived": 0,
+    "withdrawn": 0,
+    "public": 3,
+    "internal": 13,
+    "confidential": 0,
+    "restricted": 0,
+    "lastCalculatedAt": null,
+    "calculationMode": "derive-from-documents"
+  },
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-19",
+      "changes": [
+        "Created the MedOrbits document policies manifest.",
+        "Registered 16 planned policy documents.",
+        "Defined classification, publication, verification, and maintenance metadata.",
+        "Established public distribution and restricted-storage safeguards."
+      ],
+      "author": "MedOrbits",
+      "status": "initial"
+    }
+  ]
+}

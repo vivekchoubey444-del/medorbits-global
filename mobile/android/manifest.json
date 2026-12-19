@@ -1,24 +1,115 @@
 {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "manifestVersion": "1.0.0",
-  "package": {
-    "name": "medorbits-mobile-android",
+  "project": {
+    "name": "MedOrbits Global",
+    "packageName": "medorbits-mobile-android",
     "version": "3.2.2",
-    "private": true,
+    "description": "Native Android application for MedOrbits Global.",
     "license": "MIT",
-    "engines": {
-      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
-      "npm": ">=10.9.0"
-    },
-    "packageManager": "npm",
-    "packageManagerVersion": "10.9.0"
+    "status": "development"
   },
-  "name": "medorbits-mobile-android",
-  "version": "3.2.2",
-  "private": true,
-  "license": "MIT",
-  "engines": {
-    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
-    "npm": ">=10.9.0"
+  "platform": {
+    "name": "Android",
+    "identifier": "android",
+    "applicationId": "com.medorbits.global",
+    "namespace": "com.medorbits.global",
+    "applicationName": "MedOrbits Global",
+    "launcherActivity": "in.medorbits.app.MainActivity",
+    "applicationClass": null,
+    "versionCode": 1,
+    "versionName": "3.2.2"
   },
-  "packageManager": "npm@10.9.0"
+  "framework": {
+    "name": "Capacitor",
+    "majorVersion": 7,
+    "moduleSystem": "ESM",
+    "language": [
+      "Java",
+      "JavaScript"
+    ]
+  },
+  "build": {
+    "system": "Gradle",
+    "androidGradlePlugin": "8.7.2",
+    "gradleVersion": "8.11.1",
+    "javaVersion": 21,
+    "sourceCompatibility": 17,
+    "targetCompatibility": 17,
+    "compileSdk": 35,
+    "targetSdk": 35,
+    "minSdk": 23,
+    "buildTypes": [
+      "debug",
+      "release"
+    ],
+    "release": {
+      "minification": true,
+      "resourceShrinking": true,
+      "proguardRules": "app/proguard-rules.pro",
+      "signingRequired": true
+    }
+  },
+  "android": {
+    "androidX": true,
+    "jetifier": false,
+    "multiDexEnabled": true,
+    "cleartextTraffic": false,
+    "hardwareAcceleration": true,
+    "backupEnabled": false,
+    "supportsRtl": true
+  },
+  "resources": {
+    "applicationLabel": "app/src/main/res/values/strings.xml",
+    "applicationTheme": "app/src/main/res/values/styles.xml",
+    "launcherIcon": "app/src/main/res/drawable/ic_launcher.xml",
+    "proguardRules": "app/proguard-rules.pro"
+  },
+  "configuration": {
+    "gradleBuild": "build.gradle",
+    "gradleSettings": "settings.gradle",
+    "gradleProperties": "gradle.properties",
+    "applicationBuild": "app/build.gradle",
+    "androidManifest": "app/src/main/AndroidManifest.xml",
+    "packageMetadata": "package.json"
+  },
+  "testing": {
+    "unitTests": true,
+    "instrumentationTests": true,
+    "unitTestDirectory": "app/src/test",
+    "instrumentationTestDirectory": "app/src/androidTest",
+    "testFramework": "JUnit",
+    "uiTestFramework": "Espresso"
+  },
+  "permissions": {
+    "required": [
+      "android.permission.INTERNET",
+      "android.permission.ACCESS_NETWORK_STATE"
+    ],
+    "optional": []
+  },
+  "security": {
+    "httpsOnly": true,
+    "cleartextTrafficAllowed": false,
+    "backupEnabled": false,
+    "releaseObfuscation": true,
+    "secretsInSourceCode": false
+  },
+  "scripts": {
+    "sync": "npx cap sync android",
+    "debug": "./gradlew :app:assembleDebug",
+    "release": "./gradlew :app:assembleRelease",
+    "unitTests": "./gradlew :app:testDebugUnitTest",
+    "instrumentationTests": "./gradlew :app:connectedDebugAndroidTest",
+    "clean": "./gradlew clean"
+  },
+  "maintenance": {
+    "owner": "MedOrbits Global",
+    "documentation": "README.md",
+    "versionPolicy": "Keep Android and root project versions aligned.",
+    "generatedFiles": [
+      "capacitor.settings.gradle",
+      "capacitor.build.gradle"
+    ]
+  }
 }

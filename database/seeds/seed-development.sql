@@ -1,117 +1,116 @@
 -- =============================================================================
--- MedOrbits: Development Seed Orchestrator
+-- MedOrbits Global -- Development Seed Orchestrator
 -- File: database/seeds/seed-development.sql
 -- Database: MySQL 8.0.16+
 -- Engine: InnoDB
+-- Version: 1.0.0
 --
--- PURPOSE
---   Run baseline development seeds in a controlled sequence.
+-- Purpose:
+--   Coordinate baseline development seed scripts.
 --
--- REQUIRED SEED FILES
---   database/seeds/seed-roles.sql
---   database/seeds/seed-colleges.sql
+-- Executes:
+--   1. seed-roles.sql
+--   2. seed-courses.sql
+--   3. seed-colleges.sql
 --
--- EXECUTION
---   From the repository root, connect to a development/test database and run:
+-- Does not execute:
+--   seed-demo-data.sql
+--   Demo applicant provisioning must happen separately.
 --
---     SET @medorbits_allow_development_seed = 1;
---     SOURCE database/seeds/seed-development.sql;
---
--- SAFETY
---   Requires explicit session opt-in and a development/test database name.
---   Does not create user accounts or assign roles to users.
---   Individual seed scripts must retain their own validation.
---
--- IMPORTANT
---   SOURCE is a MySQL client command, not SQL understood by database drivers.
---   Use the MySQL CLI with --abort-source-on-error.
+-- SAFETY:
+--   Development/test databases only.
+--   Requires explicit session-level opt-in.
+--   Run using the MySQL command-line client.
 -- =============================================================================
--- ---------------------------------------------------------------------------
--- 1. Validate the execution environment before running any seed.
--- ---------------------------------------------------------------------------
-DROP PROCEDURE IF EXISTS assert_medorbits_development_seed_allowed;
+
 DELIMITER $$
-CREATE PROCEDURE assert_medorbits_development_seed_allowed()
+
+DROP PROCEDURE IF EXISTS seed_medorbits_development$$
+
+CREATE PROCEDURE seed_medorbits_development()
+SQL SECURITY INVOKER
+MODIFIES SQL DATA
 BEGIN
-    DECLARE v_database_name VARCHAR(255);
-    SET v_database_name = DATABASE();
-    IF v_database_name IS NULL OR v_database_name = '' THEN
+    DECLARE v_database VARCHAR(64);
+    DECLARE v_allow_seed INT DEFAULT 0;
+    DECLARE v_count INT DEFAULT 0;
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        RESIGNAL;
+    END;
+
+    -- Validate selected database.
+    SET v_database = DATABASE();
+
+    IF v_database IS NULL
+       OR v_database NOT REGEXP
+          '(^|_)(dev|development|test|testing)$' THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT =
-                'Development seed blocked: no database is selected';
+                'Development seed blocked: development/test database required.';
     END IF;
-    IF COALESCE(@medorbits_allow_development_seed, 0) <> 1 THEN
+
+    -- Validate explicit opt-in.
+    SET v_allow_seed = COALESCE(
+        @medorbits_allow_development_seed,
+        0
+    );
+
+    IF v_allow_seed <> 1 THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT =
-                'Development seed blocked: explicit session opt-in is required';
+                'Development seed blocked: session opt-in required.';
     END IF;
-    IF LOWER(v_database_name)
-       NOT REGEXP '(^|[_-])(dev|development|test|testing)([_-]|$)' THEN
+
+    -- Validate seed files are available to the MySQL client.
+    -- Actual SOURCE execution is performed outside this procedure.
+
+    SELECT COUNT(*)
+    INTO v_count
+    FROM information_schema.tables
+    WHERE table_schema = v_database
+      AND table_name IN (
+          'roles',
+          'permissions',
+          'role_permissions',
+          'user_roles',
+          'courses',
+          'universities',
+          'colleges'
+      )
+      AND engine = 'InnoDB'
+      AND table_type = 'BASE TABLE';
+
+    IF v_count <> 7 THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT =
-                'Development seed blocked: database name must identify development or testing';
+                'Development seed blocked: required InnoDB tables are missing.';
     END IF;
+
 END$$
+
 DELIMITER ;
-CALL assert_medorbits_development_seed_allowed();
-DROP PROCEDURE IF EXISTS assert_medorbits_development_seed_allowed;
--- ---------------------------------------------------------------------------
--- 2. Seed baseline roles and permissions.
--- ---------------------------------------------------------------------------
-SOURCE database/seeds/seed-roles.sql
--- ---------------------------------------------------------------------------
--- 3. Seed fictional universities and colleges.
--- ---------------------------------------------------------------------------
-SOURCE database/seeds/seed-colleges.sql
--- ---------------------------------------------------------------------------
--- 4. Verify seeded roles.
--- ---------------------------------------------------------------------------
-SELECT
-    name AS role_name,
-    display_name,
-    is_system,
-    is_active
-FROM roles
-WHERE name IN ('user', 'admin', 'counsellor', 'employer')
-ORDER BY name;
--- ---------------------------------------------------------------------------
--- 5. Verify fictional universities.
--- ---------------------------------------------------------------------------
-SELECT
-    slug,
-    name,
-    university_type,
-    is_active
-FROM universities
-WHERE slug IN (
-    'medorbits-demo-university',
-    'medorbits-sample-health-sciences-university'
-)
-ORDER BY slug;
--- ---------------------------------------------------------------------------
--- 6. Verify fictional colleges and their university relationships.
--- ---------------------------------------------------------------------------
-SELECT
-    c.slug AS college_slug,
-    c.name AS college_name,
-    u.slug AS university_slug,
-    u.name AS university_name,
-    c.is_active
-FROM colleges AS c
-INNER JOIN universities AS u
-    ON u.id = c.university_id
-WHERE c.slug IN (
-    'medorbits-demo-medical-college',
-    'medorbits-sample-dental-college'
-)
-ORDER BY c.slug;
--- ---------------------------------------------------------------------------
--- 7. Report completion only after all preceding commands have succeeded.
--- ---------------------------------------------------------------------------
-SELECT
-    DATABASE() AS database_name,
-    'development_seed_completed' AS seed_status,
-    CURRENT_TIMESTAMP AS completed_at;
+
 -- =============================================================================
--- END OF DEVELOPMENT SEED ORCHESTRATOR
+-- INITIAL VALIDATION
+-- =============================================================================
+
+CALL seed_medorbits_development();
+
+DROP PROCEDURE IF EXISTS seed_medorbits_development;
+
+-- =============================================================================
+-- EXECUTE BASELINE SEEDS
+-- =============================================================================
+-- SOURCE is a MySQL client directive, not SQL.
+-- These scripts execute in the same client session and retain the opt-in.
+-- =============================================================================
+
+SOURCE database/seeds/seed-roles.sql;
+SOURCE database/seeds/seed-courses.sql;
+SOURCE database/seeds/seed-colleges.sql;
+
+-- =============================================================================
+-- END
 -- =============================================================================

@@ -1,4 +1,3 @@
-
 """Security and rendering tests for local-agent/agent.py.
 
 Run from the repository root:

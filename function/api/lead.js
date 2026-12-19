@@ -1,861 +1,810 @@
-
 /**
- * MedOrbits -- Secure Lead & Download Notifications
- * File: functions/api/lead.js
+ * =============================================================================
+ * MEDORBITS GLOBAL
+ * File: function/api/lead.js
+ * Version: 2.0.0
  *
- * Runtime: Cloudflare Pages Functions (ES modules)
+ * Purpose:
+ *   Secure admission enquiry and lead submission handler.
  *
- * Required Cloudflare Pages environment variables:
- *   WHATSAPP_ACCESS_TOKEN       Secret
- *   WHATSAPP_PHONE_NUMBER_ID    WhatsApp Cloud API phone-number ID
- *   ADMIN_WHATSAPP              Recipient number, digits with country code
- *   WHATSAPP_TEMPLATE_NAME      Approved WhatsApp template name
- *   WHATSAPP_GRAPH_VERSION      Supported Graph API version, e.g. vXX.0
+ * Runtime:
+ *   Node.js 20+
  *
- * Optional:
- *   WHATSAPP_TEMPLATE_LANGUAGE  Defaults to en
- *   ALLOWED_ORIGINS             Comma-separated exact origins
- *   MAX_BODY_BYTES              Defaults to 12000; maximum 30000
- *   TURNSTILE_SECRET_KEY        Enables Cloudflare Turnstile verification
- *   MAX_MESSAGE_LENGTH          Defaults to 1500
+ * Handler contract:
+ *   Node.js request/response (Vercel-style).
  *
- * Optional Cloudflare binding:
- *   LEAD_RATE_LIMIT             Rate Limiting binding, if configured
+ * Features:
+ *   - POST-only submission endpoint.
+ *   - JSON request validation.
+ *   - Request-size enforcement.
+ *   - Field normalization and validation.
+ *   - Configurable origin restrictions.
+ *   - Optional Cloudflare Turnstile verification.
+ *   - Configured backend forwarding.
+ *   - Bounded upstream timeout.
+ *   - Safe error responses.
+ *   - Request correlation IDs.
  *
- * Accepted request:
- *   Lead:
- *     { eventType:"lead", name, phone, email?, interest?, message?,
- *       pageUrl?, consent:true, website:"", turnstileToken? }
+ * Required configuration:
+ *   LEAD_SUBMISSION_URL
  *
- *   Download:
- *     { eventType:"download", resource, pageUrl?,
- *       consent:true, website:"", turnstileToken? }
- *
- * Approved WhatsApp template:
- *   DOCUMENT header
- *   Four BODY text parameters:
- *     {{1}} event type
- *     {{2}} name or resource
- *     {{3}} phone/email or "Not provided"
- *     {{4}} interest/details/page
+ * Optional configuration:
+ *   LEAD_SUBMISSION_SECRET
+ *   ALLOWED_ORIGINS
+ *   MAX_BODY_BYTES
+ *   MAX_MESSAGE_LENGTH
+ *   TURNSTILE_SECRET_KEY
+ *   LEAD_UPSTREAM_TIMEOUT_MS
  *
  * IMPORTANT:
- * - Origin validation is not authentication.
- * - Configure Cloudflare WAF rate limiting for this endpoint.
- * - Turnstile is strongly recommended for public forms.
- * - This function does not persist submissions.
- * - Configure a durable queue/database if lead retention and retries
- *   are business requirements.
+ *   This handler does not store leads locally.
+ *   A configured backend endpoint must persist accepted submissions.
+ * =============================================================================
  */
 
-const MAX_DEFAULT = 12_000;
-const MAX_HARD_LIMIT = 30_000;
-const MAX_PDF_BYTES = 2_000_000;
-const MAX_PAGE_URL = 500;
-const MAX_TIMEOUT_MS = 12_000;
-const encoder = new TextEncoder();
+const DEFAULTS = Object.freeze({
+  MAX_BODY_BYTES: 20_000,
+  MAX_MESSAGE_LENGTH: 5_000,
+  MAX_NAME_LENGTH: 120,
+  MAX_EMAIL_LENGTH: 254,
+  MAX_PHONE_LENGTH: 30,
+  MAX_COURSE_LENGTH: 160,
+  MAX_SESSION_LENGTH: 40,
+  UPSTREAM_TIMEOUT_MS: 8_000,
+  TURNSTILE_TIMEOUT_MS: 5_000,
+  MAX_ORIGIN_LENGTH: 2_048,
+});
 
-const RESPONSE_HEADERS = {
-  "content-type": "application/json; charset=utf-8",
-  "cache-control": "no-store, max-age=0",
-  "x-content-type-options": "nosniff",
-  "referrer-policy": "no-referrer",
-};
+const ALLOWED_METHOD = 'POST';
 
-function json(body, status = 200, origin = "") {
-  const headers = new Headers(RESPONSE_HEADERS);
+const JSON_HEADERS = Object.freeze({
+  'Content-Type': 'application/json; charset=utf-8',
+  'Cache-Control': 'no-store',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+});
 
-  if (origin) {
-    headers.set("access-control-allow-origin", origin);
-    headers.set("vary", "Origin");
-  }
-
-  return new Response(JSON.stringify(body), { status, headers });
-}
-
-function clean(value, max = 500) {
-  if (typeof value !== "string") return "";
-
-  return value
-    .replace(/[\u0000-\u001f\u007f-\u009f]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, max);
-}
-
-function validEmail(value) {
-  if (!value) return true;
-
-  return value.length <= 150 &&
-    /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value);
-}
-
-function validPhone(value) {
-  if (!value || value.length > 25) return false;
-
-  const digits = value.replace(/\D/g, "");
-  return digits.length >= 7 && digits.length <= 15;
-}
-
-function validRecipient(value) {
-  const digits = clean(value, 20).replace(/\D/g, "");
-  return digits.length >= 7 && digits.length <= 15;
-}
-
-function normalizeOrigin(value) {
-  try {
-    const parsed = new URL(value);
-
-    if (
-      !["https:", "http:"].includes(parsed.protocol) ||
-      parsed.username ||
-      parsed.password ||
-      parsed.origin === "null"
-    ) {
-      return "";
-    }
-
-    return parsed.origin;
-  } catch {
-    return "";
+class LeadError extends Error {
+  constructor(message, statusCode, code) {
+    super(message);
+    this.name = 'LeadError';
+    this.statusCode = statusCode;
+    this.code = code;
   }
 }
 
-function getAllowedOrigins(env, requestUrl) {
-  const configured = clean(env.ALLOWED_ORIGINS || "", 2000);
-
-  const entries = configured
-    ? configured.split(",").map((item) => item.trim()).filter(Boolean)
-    : [requestUrl.origin];
-
-  return new Set(
-    entries.map(normalizeOrigin).filter(Boolean),
-  );
-}
-
-function validatePageUrl(value, requestUrl, allowedOrigins) {
-  if (!value) return requestUrl.origin;
-
-  try {
-    const parsed = new URL(value);
-
-    if (
-      !["https:", "http:"].includes(parsed.protocol) ||
-      parsed.username ||
-      parsed.password
-    ) {
-      return "";
-    }
-
-    // Only accept page URLs belonging to explicitly allowed site origins.
-    if (!allowedOrigins.has(parsed.origin)) return "";
-
-    // Remove fragments; they are unnecessary in an admin notification.
-    parsed.hash = "";
-
-    return parsed.href.slice(0, MAX_PAGE_URL);
-  } catch {
-    return "";
-  }
-}
-
-function splitLongWord(word, maxChars) {
-  const chunks = [];
-
-  for (let i = 0; i < word.length; i += maxChars) {
-    chunks.push(word.slice(i, i + maxChars));
-  }
-
-  return chunks;
-}
-
-function wrapText(value, maxChars = 84) {
-  const words = String(value || "").split(/\s+/).filter(Boolean);
-  const lines = [];
-  let line = "";
-
-  for (const originalWord of words) {
-    const chunks = splitLongWord(originalWord, maxChars);
-
-    for (const word of chunks) {
-      if (!line) {
-        line = word;
-      } else if ((line + " " + word).length <= maxChars) {
-        line += " " + word;
-      } else {
-        lines.push(line);
-        line = word;
-      }
-    }
-  }
-
-  if (line) lines.push(line);
-
-  return lines.length ? lines : [""];
-}
-
-function escapePdfText(value) {
-  // Use ASCII-only output with standard Helvetica to avoid encoding ambiguity.
-  return String(value)
-    .normalize("NFKD")
-    .replace(/[^\x20-\x7E]/g, "?")
-    .replace(/\\/g, "\\\\")
-    .replace(/\(/g, "\\(")
-    .replace(/\)/g, "\\)");
-}
-
-/**
- * Generate a multi-page, text-only PDF using built-in Helvetica.
- * All content is escaped, and long submissions are paginated.
+/* =============================================================================
+ * GENERAL UTILITIES
+ * =============================================================================
  */
-function createLeadPdf(record) {
-  const sourceLines = [
-    "MEDORBITS - WEBSITE NOTIFICATION",
-    "--------------------------------",
-    "",
-    `Event: ${record.eventType === "download" ? "Resource download" : "Website enquiry"}`,
-    `Received (UTC): ${record.receivedAt}`,
-    `Reference: ${record.reference}`,
-    `Name: ${record.name || "Not collected"}`,
-    `Phone: ${record.phone || "Not collected"}`,
-    `Email: ${record.email || "Not provided"}`,
-    `Interest: ${record.interest || "Not provided"}`,
-    `Resource: ${record.resource || "Not applicable"}`,
-    `Page: ${record.pageUrl || "Not provided"}`,
-    "",
-    "Message / details:",
-    ...wrapText(record.message || "No additional message provided.", 84),
-    "",
-    "Privacy note: Use this contact information only for the stated enquiry.",
-  ];
 
-  const maxLinesPerPage = 48;
-  const pages = [];
+function getEnv(name, fallback = '') {
+  const value = process.env[name];
 
-  for (let i = 0; i < sourceLines.length; i += maxLinesPerPage) {
-    pages.push(sourceLines.slice(i, i + maxLinesPerPage));
+  return typeof value === 'string' && value.trim()
+    ? value.trim()
+    : fallback;
+}
+
+function getPositiveInteger(name, fallback) {
+  const raw = getEnv(name);
+
+  if (!raw) return fallback;
+
+  const value = Number(raw);
+
+  if (!Number.isSafeInteger(value) || value <= 0) {
+    return fallback;
   }
 
-  if (!pages.length) pages.push(["MedOrbits notification"]);
+  return value;
+}
 
-  const objects = [];
-  const addObject = (body) => {
-    objects.push(body);
-    return objects.length;
-  };
+function createRequestId() {
+  if (globalThis.crypto?.randomUUID) {
+    return globalThis.crypto.randomUUID();
+  }
 
-  // Reserve object IDs for the catalog, pages tree and font.
-  const catalogId = addObject("");
-  const pagesId = addObject("");
-  const fontId = addObject(
-    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-  );
+  return `lead-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
 
-  const pageIds = [];
+function normalizeString(value) {
+  if (typeof value !== 'string') return '';
 
-  for (const lines of pages) {
-    const commands = [
-      "BT",
-      "/F1 10 Tf",
-      "50 790 Td",
-      "14 TL",
-    ];
+  return value.trim();
+}
 
-    lines.forEach((line, index) => {
-      if (index === 0 && pageIds.length === 0) {
-        commands.push("/F1 15 Tf");
-      } else if (index === 1 && pageIds.length === 0) {
-        commands.push("/F1 10 Tf");
+function isPlainObject(value) {
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+
+  const prototype = Object.getPrototypeOf(value);
+
+  return prototype === Object.prototype || prototype === null;
+}
+
+function setResponseHeader(res, name, value) {
+  if (typeof res.setHeader === 'function') {
+    res.setHeader(name, value);
+  }
+}
+
+function sendJson(res, statusCode, payload) {
+  for (const [name, value] of Object.entries(JSON_HEADERS)) {
+    setResponseHeader(res, name, value);
+  }
+
+  res.statusCode = statusCode;
+
+  if (typeof res.status === 'function') {
+    res.status(statusCode);
+  }
+
+  if (typeof res.json === 'function') {
+    return res.json(payload);
+  }
+
+  if (typeof res.end === 'function') {
+    return res.end(JSON.stringify(payload));
+  }
+
+  return undefined;
+}
+
+/* =============================================================================
+ * ORIGIN VALIDATION
+ * =============================================================================
+ */
+
+function getAllowedOrigins() {
+  return getEnv('ALLOWED_ORIGINS')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+}
+
+function isAllowedOrigin(origin) {
+  const allowedOrigins = getAllowedOrigins();
+
+  // No Origin header is common for non-browser clients.
+  // It must not be treated as authentication.
+  if (!origin) return true;
+
+  if (origin.length > DEFAULTS.MAX_ORIGIN_LENGTH) {
+    return false;
+  }
+
+  if (allowedOrigins.length === 0) {
+    return false;
+  }
+
+  try {
+    const parsed = new URL(origin);
+
+    if (!['http:', 'https:'].includes(parsed.protocol)) {
+      return false;
+    }
+
+    return allowedOrigins.some((allowed) => {
+      try {
+        return new URL(allowed).origin === parsed.origin;
+      } catch {
+        return false;
       }
-
-      commands.push(`(${escapePdfText(line)}) Tj`);
-      commands.push("T*");
     });
-
-    commands.push("ET");
-
-    const stream = commands.join("\n");
-    const streamLength = encoder.encode(stream).byteLength;
-
-    const streamId = addObject(
-      `<< /Length ${streamLength} >>\nstream\n${stream}\nendstream`,
-    );
-
-    const pageId = addObject(
-      `<< /Type /Page /Parent ${pagesId} 0 R ` +
-      `/MediaBox [0 0 595 842] ` +
-      `/Resources << /Font << /F1 ${fontId} 0 R >> >> ` +
-      `/Contents ${streamId} 0 R >>`,
-    );
-
-    pageIds.push(pageId);
+  } catch {
+    return false;
   }
-
-  objects[catalogId - 1] =
-    `<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
-
-  objects[pagesId - 1] =
-    `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] ` +
-    `/Count ${pageIds.length} >>`;
-
-  let pdf = "%PDF-1.4\n";
-  const offsets = [0];
-
-  for (let i = 0; i < objects.length; i++) {
-    offsets.push(encoder.encode(pdf).byteLength);
-    pdf += `${i + 1} 0 obj\n${objects[i]}\nendobj\n`;
-  }
-
-  const xrefOffset = encoder.encode(pdf).byteLength;
-
-  pdf += `xref\n0 ${objects.length + 1}\n`;
-  pdf += "0000000000 65535 f \n";
-
-  for (let i = 1; i < offsets.length; i++) {
-    pdf += `${String(offsets[i]).padStart(10, "0")} 00000 n \n`;
-  }
-
-  pdf +=
-    `trailer\n<< /Size ${objects.length + 1} /Root ${catalogId} 0 R >>\n` +
-    `startxref\n${xrefOffset}\n%%EOF`;
-
-  const bytes = encoder.encode(pdf);
-
-  if (bytes.byteLength > MAX_PDF_BYTES) {
-    throw new Error("pdf_too_large");
-  }
-
-  return bytes;
 }
 
-async function readJsonBodyLimited(request, maxBytes) {
-  const declaredLength = Number(request.headers.get("content-length") || 0);
+function applyCors(req, res) {
+  const origin = normalizeString(req.headers?.origin);
 
-  if (declaredLength > maxBytes) {
-    throw new Error("payload_too_large");
+  if (!origin) return;
+
+  if (!isAllowedOrigin(origin)) {
+    throw new LeadError(
+      'This origin is not permitted.',
+      403,
+      'ORIGIN_NOT_ALLOWED',
+    );
   }
 
-  if (!request.body) {
-    throw new Error("invalid_body");
+  setResponseHeader(res, 'Access-Control-Allow-Origin', origin);
+  setResponseHeader(res, 'Vary', 'Origin');
+  setResponseHeader(
+    res,
+    'Access-Control-Allow-Methods',
+    'POST, OPTIONS',
+  );
+  setResponseHeader(
+    res,
+    'Access-Control-Allow-Headers',
+    'Content-Type, X-Request-ID',
+  );
+}
+
+/* =============================================================================
+ * REQUEST SIZE AND BODY VALIDATION
+ * =============================================================================
+ */
+
+function validateContentLength(req) {
+  const rawLength = req.headers?.['content-length'];
+
+  if (rawLength === undefined) return;
+
+  const length = Number(rawLength);
+
+  if (!Number.isSafeInteger(length) || length < 0) {
+    throw new LeadError(
+      'Invalid request length.',
+      400,
+      'INVALID_CONTENT_LENGTH',
+    );
   }
 
-  const reader = request.body.getReader();
-  const chunks = [];
-  let total = 0;
+  const maximum = getPositiveInteger(
+    'MAX_BODY_BYTES',
+    DEFAULTS.MAX_BODY_BYTES,
+  );
 
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
+  if (length > maximum) {
+    throw new LeadError(
+      'Request body exceeds the allowed size.',
+      413,
+      'PAYLOAD_TOO_LARGE',
+    );
+  }
+}
 
-      if (done) break;
+function parseRequestBody(req) {
+  const body = req.body;
 
-      total += value.byteLength;
+  if (body === undefined || body === null) {
+    throw new LeadError(
+      'A JSON request body is required.',
+      400,
+      'MISSING_REQUEST_BODY',
+    );
+  }
 
-      if (total > maxBytes) {
-        await reader.cancel().catch(() => {});
-        throw new Error("payload_too_large");
+  if (typeof body === 'string') {
+    const maximum = getPositiveInteger(
+      'MAX_BODY_BYTES',
+      DEFAULTS.MAX_BODY_BYTES,
+    );
+
+    if (Buffer.byteLength(body, 'utf8') > maximum) {
+      throw new LeadError(
+        'Request body exceeds the allowed size.',
+        413,
+        'PAYLOAD_TOO_LARGE',
+      );
+    }
+
+    try {
+      const parsed = JSON.parse(body);
+
+      if (!isPlainObject(parsed)) {
+        throw new Error('Invalid JSON object.');
       }
 
-      chunks.push(value);
+      return parsed;
+    } catch {
+      throw new LeadError(
+        'Request body contains invalid JSON.',
+        400,
+        'INVALID_JSON',
+      );
     }
-  } finally {
-    reader.releaseLock();
   }
 
-  const bytes = new Uint8Array(total);
-  let offset = 0;
-
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
+  if (!isPlainObject(body)) {
+    throw new LeadError(
+      'Request body must be a JSON object.',
+      400,
+      'INVALID_REQUEST_BODY',
+    );
   }
 
-  try {
-    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-  } catch {
-    throw new Error("invalid_json");
-  }
+  return body;
 }
 
-async function fetchWithTimeout(url, options, timeoutMs = MAX_TIMEOUT_MS) {
+/* =============================================================================
+ * FIELD VALIDATION
+ * =============================================================================
+ */
+
+function requireString(value, field, maximumLength) {
+  const normalized = normalizeString(value);
+
+  if (!normalized) {
+    throw new LeadError(
+      `The ${field} field is required.`,
+      422,
+      'REQUIRED_FIELD',
+    );
+  }
+
+  if (normalized.length > maximumLength) {
+    throw new LeadError(
+      `The ${field} field exceeds the allowed length.`,
+      422,
+      'FIELD_TOO_LONG',
+    );
+  }
+
+  return normalized;
+}
+
+function optionalString(value, field, maximumLength) {
+  if (value === undefined || value === null || value === '') {
+    return '';
+  }
+
+  if (typeof value !== 'string') {
+    throw new LeadError(
+      `The ${field} field must be text.`,
+      422,
+      'INVALID_FIELD_TYPE',
+    );
+  }
+
+  const normalized = value.trim();
+
+  if (normalized.length > maximumLength) {
+    throw new LeadError(
+      `The ${field} field exceeds the allowed length.`,
+      422,
+      'FIELD_TOO_LONG',
+    );
+  }
+
+  return normalized;
+}
+
+function validateEmail(value) {
+  if (!value) return '';
+
+  const email = value.toLowerCase();
+
+  if (
+    email.length > DEFAULTS.MAX_EMAIL_LENGTH ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+  ) {
+    throw new LeadError(
+      'Please provide a valid email address.',
+      422,
+      'INVALID_EMAIL',
+    );
+  }
+
+  return email;
+}
+
+function validatePhone(value) {
+  if (!value) return '';
+
+  const phone = value.trim();
+
+  if (
+    phone.length > DEFAULTS.MAX_PHONE_LENGTH ||
+    !/^\+?[0-9\s().-]+$/.test(phone)
+  ) {
+    throw new LeadError(
+      'Please provide a valid phone number.',
+      422,
+      'INVALID_PHONE',
+    );
+  }
+
+  const digits = phone.replace(/\D/g, '');
+
+  if (digits.length < 7 || digits.length > 15) {
+    throw new LeadError(
+      'Phone number must contain between 7 and 15 digits.',
+      422,
+      'INVALID_PHONE_LENGTH',
+    );
+  }
+
+  return phone;
+}
+
+function validateConsent(value) {
+  if (value !== true) {
+    throw new LeadError(
+      'Please provide consent before submitting your enquiry.',
+      422,
+      'CONSENT_REQUIRED',
+    );
+  }
+
+  return true;
+}
+
+/* =============================================================================
+ * LEAD NORMALIZATION
+ * =============================================================================
+ */
+
+function normalizeLead(input) {
+  const name = requireString(
+    input.name ?? input.fullName,
+    'name',
+    DEFAULTS.MAX_NAME_LENGTH,
+  );
+
+  if (!/[\p{L}]/u.test(name)) {
+    throw new LeadError(
+      'Please provide a valid name.',
+      422,
+      'INVALID_NAME',
+    );
+  }
+
+  const email = validateEmail(
+    optionalString(
+      input.email,
+      'email',
+      DEFAULTS.MAX_EMAIL_LENGTH,
+    ),
+  );
+
+  const phone = validatePhone(
+    optionalString(
+      input.phone ?? input.mobile,
+      'phone',
+      DEFAULTS.MAX_PHONE_LENGTH,
+    ),
+  );
+
+  if (!email && !phone) {
+    throw new LeadError(
+      'Provide at least one contact method: email or phone.',
+      422,
+      'CONTACT_REQUIRED',
+    );
+  }
+
+  const course = optionalString(
+    input.course ?? input.courseName,
+    'course',
+    DEFAULTS.MAX_COURSE_LENGTH,
+  );
+
+  const session = optionalString(
+    input.session ?? input.admissionSession,
+    'session',
+    DEFAULTS.MAX_SESSION_LENGTH,
+  );
+
+  const message = optionalString(
+    input.message ?? input.enquiry ?? input.notes,
+    'message',
+    getPositiveInteger(
+      'MAX_MESSAGE_LENGTH',
+      DEFAULTS.MAX_MESSAGE_LENGTH,
+    ),
+  );
+
+  const source = optionalString(
+    input.source,
+    'source',
+    100,
+  );
+
+  const consent = validateConsent(
+    input.consent ?? input.consentGiven,
+  );
+
+  return Object.freeze({
+    name,
+    email,
+    phone,
+    course,
+    session,
+    message,
+    source: source || 'website',
+    consent,
+    submittedAt: new Date().toISOString(),
+  });
+}
+
+/* =============================================================================
+ * OPTIONAL CLOUDFLARE TURNSTILE VERIFICATION
+ * =============================================================================
+ */
+
+async function verifyTurnstile(token, remoteIp) {
+  const secret = getEnv('TURNSTILE_SECRET_KEY');
+
+  // Turnstile is optional until configured.
+  if (!secret) return;
+
+  if (typeof token !== 'string' || !token.trim()) {
+    throw new LeadError(
+      'Bot verification is required.',
+      422,
+      'BOT_VERIFICATION_REQUIRED',
+    );
+  }
+
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  const timer = setTimeout(
+    () => controller.abort(),
+    DEFAULTS.TURNSTILE_TIMEOUT_MS,
+  );
 
   try {
-    return await fetch(url, {
-      ...options,
-      signal: controller.signal,
+    const form = new URLSearchParams({
+      secret,
+      response: token.trim(),
     });
-  } catch (error) {
-    if (error?.name === "AbortError") {
-      throw new Error("provider_timeout");
+
+    if (remoteIp) {
+      form.set('remoteip', remoteIp);
     }
 
-    throw new Error("provider_network_error");
+    const response = await fetch(
+      'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: form,
+        signal: controller.signal,
+      },
+    );
+
+    if (!response.ok) {
+      throw new LeadError(
+        'Bot verification service is unavailable.',
+        503,
+        'BOT_VERIFICATION_UNAVAILABLE',
+      );
+    }
+
+    const result = await response.json();
+
+    if (result.success !== true) {
+      throw new LeadError(
+        'Bot verification failed. Please try again.',
+        422,
+        'BOT_VERIFICATION_FAILED',
+      );
+    }
+  } catch (error) {
+    if (error instanceof LeadError) throw error;
+
+    throw new LeadError(
+      'Bot verification could not be completed.',
+      503,
+      'BOT_VERIFICATION_UNAVAILABLE',
+    );
   } finally {
     clearTimeout(timer);
   }
 }
 
-async function providerJson(response) {
+/* =============================================================================
+ * BACKEND FORWARDING
+ * =============================================================================
+ */
+
+function getSubmissionUrl() {
+  const configuredUrl = getEnv('LEAD_SUBMISSION_URL');
+
+  if (!configuredUrl) {
+    throw new LeadError(
+      'Lead submission service is not configured.',
+      503,
+      'LEAD_SERVICE_NOT_CONFIGURED',
+    );
+  }
+
+  let parsed;
+
   try {
-    return await response.json();
+    parsed = new URL(configuredUrl);
   } catch {
-    return {};
-  }
-}
-
-function validateConfiguration(env) {
-  const required = [
-    env.WHATSAPP_ACCESS_TOKEN,
-    env.WHATSAPP_PHONE_NUMBER_ID,
-    env.ADMIN_WHATSAPP,
-    env.WHATSAPP_TEMPLATE_NAME,
-    env.WHATSAPP_GRAPH_VERSION,
-  ];
-
-  if (required.some((value) => typeof value !== "string" || !value.trim())) {
-    throw new Error("notification_service_not_configured");
-  }
-
-  const graphVersion = clean(env.WHATSAPP_GRAPH_VERSION, 20);
-  const phoneNumberId = clean(env.WHATSAPP_PHONE_NUMBER_ID, 100);
-  const templateName = clean(env.WHATSAPP_TEMPLATE_NAME, 100);
-  const templateLanguage = clean(env.WHATSAPP_TEMPLATE_LANGUAGE || "en", 20);
-
-  if (!/^v\d+\.\d+$/.test(graphVersion)) {
-    throw new Error("invalid_graph_api_version");
-  }
-
-  if (!/^\d{5,30}$/.test(phoneNumberId)) {
-    throw new Error("invalid_phone_number_id");
-  }
-
-  if (!/^[a-zA-Z0-9_]{1,100}$/.test(templateName)) {
-    throw new Error("invalid_template_name");
-  }
-
-  if (!/^[a-zA-Z0-9_-]{2,20}$/.test(templateLanguage)) {
-    throw new Error("invalid_template_language");
-  }
-
-  if (!validRecipient(env.ADMIN_WHATSAPP)) {
-    throw new Error("invalid_admin_whatsapp");
-  }
-
-  return { graphVersion, phoneNumberId, templateName, templateLanguage };
-}
-
-async function verifyTurnstile({ token, request, env }) {
-  // Turnstile remains optional until the secret is configured.
-  if (!env.TURNSTILE_SECRET_KEY) return;
-
-  if (typeof token !== "string" || token.length < 10 || token.length > 2048) {
-    throw new Error("turnstile_required");
-  }
-
-  const form = new FormData();
-  form.append("secret", env.TURNSTILE_SECRET_KEY);
-  form.append("response", token);
-
-  const remoteIp = request.headers.get("CF-Connecting-IP");
-  if (remoteIp) form.append("remoteip", remoteIp);
-
-  const response = await fetchWithTimeout(
-    "https://challenges.cloudflare.com/turnstile/v0/siteverify",
-    { method: "POST", body: form },
-  );
-
-  const result = await providerJson(response);
-
-  if (!response.ok || result.success !== true) {
-    throw new Error("turnstile_verification_failed");
-  }
-}
-
-async function uploadPdf({ bytes, env, config }) {
-  const form = new FormData();
-
-  form.append("messaging_product", "whatsapp");
-  form.append("type", "application/pdf");
-  form.append(
-    "file",
-    new Blob([bytes], { type: "application/pdf" }),
-    "medorbits-notification.pdf",
-  );
-
-  const response = await fetchWithTimeout(
-    `https://graph.facebook.com/${config.graphVersion}/${config.phoneNumberId}/media`,
-    {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${env.WHATSAPP_ACCESS_TOKEN}`,
-      },
-      body: form,
-    },
-  );
-
-  const result = await providerJson(response);
-
-  if (!response.ok || typeof result.id !== "string" || !result.id) {
-    console.error(
-      "WhatsApp media upload failed",
-      response.status,
-      result?.error?.code || "unknown",
+    throw new LeadError(
+      'Lead submission service configuration is invalid.',
+      503,
+      'INVALID_LEAD_SERVICE_CONFIGURATION',
     );
-
-    throw new Error("whatsapp_media_upload_failed");
-  }
-
-  return result.id;
-}
-
-async function sendDocumentTemplate({ env, config, mediaId, record }) {
-  const recipient = clean(env.ADMIN_WHATSAPP, 20).replace(/\D/g, "");
-
-  const subject = record.eventType === "download"
-    ? record.resource || "Resource download"
-    : record.name || "Website enquiry";
-
-  const contact = record.eventType === "download"
-    ? "Not collected"
-    : [record.phone, record.email].filter(Boolean).join(" / ") || "Not provided";
-
-  const details = record.eventType === "download"
-    ? record.pageUrl
-    : [record.interest, record.message, record.pageUrl]
-        .filter(Boolean)
-        .join(" | ")
-        .slice(0, 900);
-
-  const payload = {
-    messaging_product: "whatsapp",
-    recipient_type: "individual",
-    to: recipient,
-    type: "template",
-    template: {
-      name: config.templateName,
-      language: { code: config.templateLanguage },
-      components: [
-        {
-          type: "header",
-          parameters: [
-            {
-              type: "document",
-              document: {
-                id: mediaId,
-                filename:
-                  `MedOrbits-${record.eventType}-${record.receivedAt.slice(0, 10)}.pdf`,
-              },
-            },
-          ],
-        },
-        {
-          type: "body",
-          parameters: [
-            {
-              type: "text",
-              text: clean(record.kind, 100) || "Website event",
-            },
-            {
-              type: "text",
-              text: clean(subject, 100) || "Not provided",
-            },
-            {
-              type: "text",
-              text: clean(contact, 150) || "Not provided",
-            },
-            {
-              type: "text",
-              text: clean(details, 900) || "Not provided",
-            },
-          ],
-        },
-      ],
-    },
-  };
-
-  const response = await fetchWithTimeout(
-    `https://graph.facebook.com/${config.graphVersion}/${config.phoneNumberId}/messages`,
-    {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${env.WHATSAPP_ACCESS_TOKEN}`,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify(payload),
-    },
-  );
-
-  const result = await providerJson(response);
-  const messageId = result?.messages?.[0]?.id;
-
-  if (!response.ok || typeof messageId !== "string" || !messageId) {
-    console.error(
-      "WhatsApp document send failed",
-      response.status,
-      result?.error?.code || "unknown",
-    );
-
-    throw new Error("whatsapp_document_send_failed");
-  }
-
-  // Meta acceptance does not confirm delivery to the recipient's handset.
-  return messageId;
-}
-
-function mapPublicError(error) {
-  const known = new Set([
-    "notification_service_not_configured",
-    "invalid_graph_api_version",
-    "invalid_phone_number_id",
-    "invalid_template_name",
-    "invalid_template_language",
-    "invalid_admin_whatsapp",
-    "whatsapp_media_upload_failed",
-    "whatsapp_document_send_failed",
-    "turnstile_required",
-    "turnstile_verification_failed",
-    "provider_timeout",
-    "provider_network_error",
-    "pdf_too_large",
-  ]);
-
-  return known.has(error) ? error : "notification_failed";
-}
-
-export async function onRequestOptions({ request, env }) {
-  const requestUrl = new URL(request.url);
-  const originHeader = request.headers.get("Origin");
-
-  if (!originHeader) {
-    return new Response(null, {
-      status: 204,
-      headers: {
-        "cache-control": "no-store",
-        "allow": "POST, OPTIONS",
-      },
-    });
-  }
-
-  const origin = normalizeOrigin(originHeader);
-  const allowedOrigins = getAllowedOrigins(env, requestUrl);
-
-  if (!origin || !allowedOrigins.has(origin)) {
-    return json({ ok: false, error: "origin_not_allowed" }, 403);
-  }
-
-  return new Response(null, {
-    status: 204,
-    headers: {
-      "access-control-allow-origin": origin,
-      "access-control-allow-methods": "POST, OPTIONS",
-      "access-control-allow-headers": "Content-Type",
-      "access-control-max-age": "600",
-      "cache-control": "no-store",
-      "vary": "Origin",
-    },
-  });
-}
-
-export async function onRequestPost({ request, env }) {
-  const requestUrl = new URL(request.url);
-  const originHeader = request.headers.get("Origin");
-  let responseOrigin = "";
-
-  const allowedOrigins = getAllowedOrigins(env, requestUrl);
-
-  if (originHeader) {
-    const origin = normalizeOrigin(originHeader);
-
-    if (!origin || !allowedOrigins.has(origin)) {
-      return json({ ok: false, error: "origin_not_allowed" }, 403);
-    }
-
-    responseOrigin = origin;
   }
 
   if (
-    !(request.headers.get("content-type") || "")
-      .toLowerCase()
-      .includes("application/json")
+    !['https:', 'http:'].includes(parsed.protocol) ||
+    (process.env.NODE_ENV === 'production' && parsed.protocol !== 'https:')
   ) {
-    return json({ ok: false, error: "json_required" }, 415, responseOrigin);
-  }
-
-  const configuredMax = Number(env.MAX_BODY_BYTES);
-  const maxBytes = Number.isFinite(configuredMax) && configuredMax > 0
-    ? Math.max(1_000, Math.min(configuredMax, MAX_HARD_LIMIT))
-    : MAX_DEFAULT;
-
-  let input;
-
-  try {
-    input = await readJsonBodyLimited(request, maxBytes);
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : "";
-
-    if (reason === "payload_too_large") {
-      return json({ ok: false, error: reason }, 413, responseOrigin);
-    }
-
-    return json(
-      { ok: false, error: reason === "invalid_json" ? reason : "invalid_body" },
-      400,
-      responseOrigin,
+    throw new LeadError(
+      'Lead submission service configuration is invalid.',
+      503,
+      'INVALID_LEAD_SERVICE_CONFIGURATION',
     );
   }
 
-  if (!input || typeof input !== "object" || Array.isArray(input)) {
-    return json({ ok: false, error: "invalid_payload" }, 400, responseOrigin);
-  }
+  return parsed.toString();
+}
 
-  // Honeypot: silently accept likely automated submissions.
-  if (clean(input.website, 200)) {
-    return json({ ok: true, accepted: true }, 202, responseOrigin);
-  }
+async function submitToBackend(lead, requestId) {
+  const url = getSubmissionUrl();
 
-  if (!["lead", "download"].includes(input.eventType)) {
-    return json({ ok: false, error: "invalid_event_type" }, 400, responseOrigin);
-  }
-
-  if (input.consent !== true) {
-    return json({ ok: false, error: "consent_required" }, 400, responseOrigin);
-  }
-
-  const eventType = input.eventType;
-  const name = clean(input.name, 100);
-  const phone = clean(input.phone, 25);
-  const email = clean(input.email, 150);
-  const interest = clean(input.interest, 100);
-  const configuredMessageLength = Number(env.MAX_MESSAGE_LENGTH);
-  const maxMessageLength =
-    Number.isFinite(configuredMessageLength) && configuredMessageLength > 0
-      ? Math.min(configuredMessageLength, 3000)
-      : 1500;
-  const message = clean(input.message, maxMessageLength);
-  const resource = clean(input.resource, 250);
-  const pageUrl = validatePageUrl(
-    clean(input.pageUrl, 1000),
-    requestUrl,
-    allowedOrigins,
+  const timeout = getPositiveInteger(
+    'LEAD_UPSTREAM_TIMEOUT_MS',
+    DEFAULTS.UPSTREAM_TIMEOUT_MS,
   );
 
-  if (!pageUrl) {
-    return json({ ok: false, error: "invalid_page_url" }, 400, responseOrigin);
-  }
+  const controller = new AbortController();
 
-  if (email && !validEmail(email)) {
-    return json({ ok: false, error: "invalid_email" }, 400, responseOrigin);
-  }
+  const timer = setTimeout(
+    () => controller.abort(),
+    timeout,
+  );
 
-  if (eventType === "lead") {
-    if (name.length < 2) {
-      return json({ ok: false, error: "valid_name_required" }, 400, responseOrigin);
-    }
-
-    if (!validPhone(phone)) {
-      return json({ ok: false, error: "valid_phone_required" }, 400, responseOrigin);
-    }
-  } else if (!resource) {
-    return json({ ok: false, error: "resource_required" }, 400, responseOrigin);
-  }
-
-  let config;
-
-  try {
-    config = validateConfiguration(env);
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : "";
-    console.error("MedOrbits notification configuration error", mapPublicError(reason));
-
-    return json(
-      { ok: false, error: mapPublicError(reason) },
-      503,
-      responseOrigin,
-    );
-  }
-
-  try {
-    await verifyTurnstile({
-      token: input.turnstileToken,
-      request,
-      env,
-    });
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : "";
-    const publicError = mapPublicError(reason);
-
-    console.warn("MedOrbits request verification rejected", publicError);
-
-    return json(
-      {
-        ok: false,
-        error: publicError === "notification_failed"
-          ? "request_verification_failed"
-          : publicError,
-      },
-      403,
-      responseOrigin,
-    );
-  }
-
-  const record = {
-    eventType,
-    kind: clean(
-      input.kind ||
-        (eventType === "download" ? "Resource download" : "Website enquiry"),
-      100,
-    ),
-    name,
-    phone,
-    email,
-    interest,
-    message,
-    resource,
-    pageUrl,
-    receivedAt: new Date().toISOString(),
-    // Short reference for the generated PDF, not an idempotency key.
-    reference: crypto.randomUUID(),
+  const headers = {
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+    'X-Request-ID': requestId,
   };
 
+  const secret = getEnv('LEAD_SUBMISSION_SECRET');
+
+  if (secret) {
+    headers.Authorization = `Bearer ${secret}`;
+  }
+
   try {
-    const pdfBytes = createLeadPdf(record);
-    const mediaId = await uploadPdf({ bytes: pdfBytes, env, config });
-    const messageId = await sendDocumentTemplate({
-      env,
-      config,
-      mediaId,
-      record,
+    const response = await fetch(url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(lead),
+      signal: controller.signal,
     });
 
-    return json(
-      {
-        ok: true,
-        accepted: true,
-        whatsappAcceptedByMeta: true,
-        eventType,
-        reference: messageId,
-        note: "Meta accepted the message; handset delivery is not confirmed.",
-      },
-      202,
-      responseOrigin,
-    );
+    if (!response.ok) {
+      throw new LeadError(
+        'Your enquiry could not be submitted at this time.',
+        response.status === 429 ? 429 : 502,
+        response.status === 429
+          ? 'LEAD_SERVICE_RATE_LIMITED'
+          : 'LEAD_SERVICE_FAILURE',
+      );
+    }
+
+    let result = null;
+
+    const contentType = response.headers.get('content-type') || '';
+
+    if (contentType.includes('application/json')) {
+      result = await response.json();
+    }
+
+    return {
+      accepted: true,
+      reference: typeof result?.reference === 'string'
+        ? result.reference
+        : null,
+    };
   } catch (error) {
-    const reason = error instanceof Error ? error.message : "notification_failed";
-    const publicError = mapPublicError(reason);
+    if (error instanceof LeadError) throw error;
 
-    // Never log the submitted form, personal data, tokens, or provider payloads.
-    console.error("MedOrbits notification processing failed", publicError);
+    if (error.name === 'AbortError') {
+      throw new LeadError(
+        'Lead submission service timed out.',
+        504,
+        'LEAD_SERVICE_TIMEOUT',
+      );
+    }
 
-    return json(
-      {
-        ok: false,
-        accepted: false,
-        error: publicError,
-      },
-      502,
-      responseOrigin,
+    throw new LeadError(
+      'Lead submission service is temporarily unavailable.',
+      503,
+      'LEAD_SERVICE_UNAVAILABLE',
     );
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/* =============================================================================
+ * MAIN HANDLER
+ * =============================================================================
+ */
+
+export default async function leadHandler(req, res) {
+  const requestId = createRequestId();
+
+  setResponseHeader(res, 'X-Request-ID', requestId);
+
+  try {
+    applyCors(req, res);
+
+    if (req.method === 'OPTIONS') {
+      res.statusCode = 204;
+
+      if (typeof res.status === 'function') {
+        return res.status(204).end();
+      }
+
+      return res.end();
+    }
+
+    if (req.method !== ALLOWED_METHOD) {
+      setResponseHeader(res, 'Allow', 'POST, OPTIONS');
+
+      return sendJson(res, 405, {
+        success: false,
+        error: 'method_not_allowed',
+        message: 'Only POST requests are supported.',
+        requestId,
+      });
+    }
+
+    const contentType = normalizeString(
+      req.headers?.['content-type'],
+    ).toLowerCase();
+
+    if (!contentType.startsWith('application/json')) {
+      return sendJson(res, 415, {
+        success: false,
+        error: 'unsupported_media_type',
+        message: 'Content-Type must be application/json.',
+        requestId,
+      });
+    }
+
+    validateContentLength(req);
+
+    const input = parseRequestBody(req);
+
+    const lead = normalizeLead(input);
+
+    await verifyTurnstile(
+      input.turnstileToken ?? input['cf-turnstile-response'],
+      req.headers?.['x-forwarded-for']?.split(',')[0]?.trim(),
+    );
+
+    const submission = await submitToBackend(lead, requestId);
+
+    return sendJson(res, 201, {
+      success: true,
+      message: 'Your enquiry has been received.',
+      data: {
+        accepted: submission.accepted,
+        reference: submission.reference,
+      },
+      requestId,
+    });
+  } catch (error) {
+    if (error instanceof LeadError) {
+      return sendJson(res, error.statusCode, {
+        success: false,
+        error: error.code,
+        message: error.message,
+        requestId,
+      });
+    }
+
+    // Do not log submitted personal information or request bodies.
+    console.error('[MedOrbits Lead API]', {
+      requestId,
+      error: error instanceof Error
+        ? error.message
+        : 'Unknown internal error',
+    });
+
+    return sendJson(res, 500, {
+      success: false,
+      error: 'internal_server_error',
+      message: 'An unexpected error occurred. Please try again later.',
+      requestId,
+    });
   }
 }

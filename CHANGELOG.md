@@ -1,16 +1,15 @@
-
 # MedOrbits — Changelog
 
 **Project:** MedOrbits  
 **Website:** https://medorbits.in  
-**File:** `CHANGELOG.md`  
+**Repository File:** `CHANGELOG.md`  
 **Document Version:** 2.0.0  
-**Format:** Keep a Changelog–inspired  
-**Versioning:** Semantic Versioning where applicable  
+**Changelog Convention:** Keep a Changelog–inspired  
+**Versioning Standard:** Semantic Versioning (SemVer), where applicable  
 **Date Standard:** ISO 8601 (`YYYY-MM-DD`)  
 **Current Documented Release:** No release history verified  
-**Maintenance:** Update for significant accepted changes and releases  
-**Verification Policy:** Evidence-based; no unverified release claims
+**Maintenance Policy:** Updated for significant accepted changes and formal releases  
+**Verification Standard:** Evidence-based documentation; no unsupported release claims  
 
 —
 
@@ -46,106 +45,122 @@
 
 ## 1. Purpose and Scope
 
-This changelog records significant, user-visible and operationally relevant changes to MedOrbits.
+This changelog serves as the authoritative, human-readable record of significant changes to the MedOrbits platform.
 
-It provides a structured history of features, improvements, fixes, security and privacy changes, compatibility updates, content corrections, deprecations, removals and releases.
+It documents material changes affecting application functionality, website behavior, educational content, admissions workflows, integrations, infrastructure, security, privacy, compatibility and project maintenance.
 
-The changelog complements Git history, code reviews, test reports, release records, deployment evidence and technical documentation. It does not replace them.
+The changelog provides a traceable overview of the evolution of MedOrbits. It complements, but does not replace, Git history, code reviews, automated test reports, release records, deployment evidence, migration documentation and technical specifications.
 
-### 1.1 Intended audience
+### 1.1 Intended Audience
 
-| Audience | Primary purpose |
+| Audience | Purpose |
 |—|—|
-| Website users | Understand meaningful functionality and user-experience changes |
+| Website users | Understand significant functionality and user-experience changes |
 | Applicants and learners | Identify relevant changes to educational information and application workflows |
-| Contributors | Understand project conventions and development history |
+| Contributors | Understand development conventions and project evolution |
 | Developers | Review API, runtime, dependency and configuration changes |
-| Administrators | Understand operational and access-control changes |
+| Administrators | Understand operational functionality and access-control changes |
 | Security reviewers | Review publicly disclosable security improvements |
-| Release managers | Prepare accurate release notes and verify release readiness |
-| Future maintainers | Understand behavioral changes and technical rationale |
+| Release managers | Prepare release notes and verify release readiness |
+| Future maintainers | Understand historical changes, compatibility decisions and technical rationale |
 
-### 1.2 Scope
+### 1.2 Scope of Documentation
 
-Record changes when they materially affect:
+Record changes that materially affect:
 
-- Application functionality and supported workflows.
+- Application functionality and supported user workflows.
 - Website pages, navigation, accessibility and responsive behavior.
 - APIs, integrations, authentication and authorization.
 - Database schemas, migrations and data validation.
-- Educational, admissions, career and institutional information.
+- Education, admissions, careers and institutional information.
 - Applicant documents, application processing and privacy safeguards.
-- Dependencies, runtimes, build tools and development workflows.
-- Deployment, monitoring, recovery and operational procedures.
+- Runtime environments, dependencies, build tools and development workflows.
+- Deployment, monitoring, backup, recovery and operational procedures.
 - Security controls, vulnerability remediation and privacy practices.
 - Project documentation, policies and contribution requirements.
 
-Routine formatting-only changes may be omitted unless they affect maintenance, compatibility, reliability or governance.
+Routine formatting-only changes may be omitted unless they materially affect maintainability, compatibility, reliability or governance.
 
-### 1.3 Evidence requirement
+### 1.3 Evidence and Verification Requirements
 
-| Available evidence | Appropriate description |
+Every changelog statement must accurately represent the implementation and verification status of the underlying change.
+
+| Evidence available | Permitted description |
 |—|—|
-| Proposal or design | Proposed; not completed |
-| Local implementation | Implemented locally; not necessarily merged or released |
-| Reviewed change | Reviewed; not necessarily merged |
-| Merged change | Merged; not necessarily deployed |
+| Proposal or design | Proposed; implementation not confirmed |
+| Local implementation | Implemented locally; merge and release not confirmed |
+| Review record | Reviewed; merge not necessarily confirmed |
+| Merge record | Merged into the identified branch |
 | Automated test result | Tests passed for the recorded scope and environment |
 | Build artifact | Build completed for the recorded configuration |
-| Verified deployment record | Deployed to the identified environment |
-| Published release record | Released under the verified identifier |
-| Security remediation evidence | Remediation verified to the documented extent |
+| Deployment record | Deployed to the identified environment |
+| Published release record | Released under the verified version identifier |
+| Security verification | Remediation verified to the documented extent |
 
-A changelog entry is not, by itself, proof that a feature is deployed, tests have passed, a vulnerability has been eliminated or a release is available in production.
+A changelog entry does not independently establish that a feature is deployed, tests have passed, a vulnerability has been eliminated or a release is available in production.
 
 —
 
 ## 2. Objectives and Principles
 
-MedOrbits maintains this changelog to provide transparency, traceability, compatibility awareness and historical integrity.
+The MedOrbits changelog is maintained to support transparency, traceability, compatibility management, release accountability and historical integrity.
 
-### 2.1 Documentation principles
+### 2.1 Documentation Principles
 
-- Document changes that have actually occurred at the status claimed.
-- Distinguish implemented, reviewed, merged, tested, deployed and released states.
-- Do not claim production readiness solely because source code exists.
-- Do not invent dates, version identifiers, test results, links or issue references.
-- Describe the practical impact of changes rather than only listing modified files.
-- Record important limitations and unresolved issues when relevant.
-- Correct material inaccuracies transparently.
-- Keep entries concise, relevant and verifiable.
+All entries must follow these principles:
+
+1. **Accuracy:** Document only changes supported by available evidence.
+2. **Traceability:** Associate significant changes with verifiable project records where practical.
+3. **Clarity:** Explain the practical impact rather than merely listing modified files.
+4. **Consistency:** Apply uniform terminology, classification and date conventions.
+5. **Transparency:** Distinguish implementation, review, merge, testing, release and deployment states.
+6. **Compatibility:** Clearly identify breaking changes and required upgrade actions.
+7. **Security:** Exclude credentials, confidential vulnerability details and sensitive personal information.
+8. **Maintainability:** Preserve historical entries and correct material inaccuracies transparently.
+9. **Relevance:** Record changes that meaningfully affect users, developers or operations.
+10. **Verification:** Never invent dates, versions, test results, links, issue references or deployment claims.
 
 ### 2.2 Traceability
 
-Where practical, associate significant changes with verified:
+Where applicable, significant changes should reference verified:
 
-- Git commits and tags.
+- Git commits and release tags.
 - Pull requests and code reviews.
 - Issue tracker records.
 - Automated test and build results.
-- Migration scripts and instructions.
-- Deployment records.
-- Security advisories.
-- Authoritative education and admissions sources.
+- Database migration scripts and upgrade instructions.
+- Deployment and operational records.
+- Public security advisories.
+- Authoritative education and admissions publications.
 
-Do not expose confidential information merely to make a changelog entry appear complete.
+References must be valid and must not disclose confidential information.
 
-### 2.3 Security and privacy
+### 2.3 Security and Privacy
 
-Never include passwords, API keys, access tokens, private keys, database credentials, sensitive applicant records, confidential incident details or unapproved vulnerability information.
+Changelog entries must never contain:
 
-Security and privacy entries must follow applicable disclosure procedures and obligations.
+- Passwords or authentication credentials.
+- API keys, access tokens or private keys.
+- Database connection strings.
+- Sensitive applicant or user records.
+- Confidential vulnerability reports.
+- Unredacted personal information.
+- Restricted operational or incident-response details.
+
+Security and privacy disclosures must comply with the project’s security policy and applicable legal obligations.
 
 —
 
 ## 3. Change Classification
 
-Use only categories that meaningfully apply to each change. Omit empty categories in finalized release entries.
+Changes must be classified according to their primary purpose and practical impact.
 
-| Category | Purpose |
+Only applicable categories should appear in finalized release entries. Empty categories should be omitted.
+
+| Category | Description |
 |—|—|
 | Added | New functionality, pages, APIs or workflows |
-| Changed | Changes to existing behavior, configuration or interfaces |
+| Changed | Modifications to existing behavior, interfaces or configuration |
 | Improved | Usability, accessibility, reliability or maintainability improvements |
 | Fixed | Corrections to defective or incorrect behavior |
 | Security | Substantiated security-related changes |
@@ -154,72 +169,84 @@ Use only categories that meaningfully apply to each change. Omit empty categorie
 | Removed | Removed functionality or unsupported configuration |
 | Compatibility | Runtime, dependency, API or environment changes |
 | Data and Content | Dataset updates and verified informational corrections |
-| Migration | Required application, database or configuration upgrade steps |
-| Performance | Substantiated performance improvements |
+| Migration | Application, database or configuration upgrade requirements |
+| Performance | Measured or otherwise substantiated performance improvements |
 | Accessibility | Accessibility-specific improvements |
 | Infrastructure | Hosting, CI/CD, monitoring and deployment changes |
 | Documentation | Material documentation and policy changes |
-| Developer Experience | Testing, linting, formatting and development workflow changes |
+| Developer Experience | Testing, linting, formatting and development workflow improvements |
 
-### Classification rules
+### 3.1 Classification Rules
 
-1. Select the category that best describes the principal impact.
-2. Use multiple categories only when a change has distinct impacts.
-3. Do not claim performance gains without appropriate evidence.
-4. Use Security only for substantiated security changes.
-5. Document breaking changes and required migrations explicitly.
-6. Avoid repeating identical descriptions across multiple categories.
-7. Do not imply external availability when a change exists only in a development branch.
+- Select the category that best represents the primary impact.
+- Use multiple categories only when a change has distinct material effects.
+- Do not claim performance improvements without supporting measurements or appropriate evidence.
+- Use the Security category only for substantiated security-related changes.
+- Document breaking changes and migration requirements explicitly.
+- Avoid duplicating identical descriptions across categories.
+- Do not imply production availability when a change exists only in a development branch.
 
 —
 
 ## 4. Versioning and Release Identification
 
-MedOrbits uses Semantic Versioning where applicable and where the project has an appropriate versioned release policy.
+MedOrbits follows Semantic Versioning (SemVer) where applicable and where the project maintains an appropriate versioned release policy.
 
-The standard format is `MAJOR.MINOR.PATCH`.
+The standard version format is:
 
-| Component | Typical increment |
+`MAJOR.MINOR.PATCH`
+
+| Version component | Increment criteria |
 |—|—|
-| MAJOR | An incompatible change to a stable public interface or supported workflow |
-| MINOR | Backward-compatible functionality added |
-| PATCH | Backward-compatible fixes |
+| MAJOR | Incompatible changes to a stable public interface or supported workflow |
+| MINOR | Backward-compatible functionality additions |
+| PATCH | Backward-compatible bug fixes and corrective changes |
 
-Examples such as `2.0.0`, `1.4.0` and `1.3.2` explain version syntax only; they do not establish that those MedOrbits releases exist.
+Examples such as `2.0.0`, `1.4.0` and `1.3.2` illustrate version syntax only. They do not establish the existence of corresponding MedOrbits releases.
 
-### 4.1 Version consistency
+### 4.1 Version Consistency
 
 | Artifact | Verification requirement |
 |—|—|
-| `package.json` | Verify the declared package version |
-| `package-lock.json` | Verify root package version and lockfile consistency |
-| Git tag | Verify that the tag exists and points to the intended commit |
-| Release record | Verify the published version and date |
-| Changelog | Verify version, date and descriptions |
-| Deployment record | Verify environment and deployment status before claiming deployment |
+| `package.json` | Verify the declared application or package version |
+| `package-lock.json` | Verify root package metadata and lockfile consistency |
+| Git tag | Confirm that the tag exists and identifies the intended commit |
+| GitHub release | Verify the published version and release date |
+| `CHANGELOG.md` | Confirm version, date and documented changes |
+| Deployment record | Verify the target environment and deployment status |
 
-A version number, Git tag or deployment must not be treated as verified until supporting evidence is available.
+Version metadata, Git tags, published releases and deployments must not be represented as verified without supporting evidence.
+
+### 4.2 Versioning Consistency
+
+The application version, package version, document version and release version serve different purposes.
+
+They must not be treated as interchangeable.
+
+The changelog document version identifies the revision of this documentation standard. It does not identify a MedOrbits software release.
 
 —
 
 ## 5. Release Status and Evidence
 
-| Status | Meaning | Can be described as released? |
+Release-related statements must distinguish the actual state of a change.
+
+| Status | Definition | May be described as released? |
 |—|—|—|
 | Proposed | Suggested but not implemented | No |
-| In development | Work is in progress | No |
-| Implemented | Source or content change exists | No |
-| Reviewed | Review has occurred | No |
+| In Development | Implementation is in progress | No |
+| Implemented | Source or content changes exist | No |
+| Reviewed | A review has been completed | No |
 | Merged | Accepted into the relevant branch | No |
-| Tested | Tests were run for a defined scope | Not by itself |
-| Release candidate | Prepared for release evaluation | No |
-| Released | Formal release verified | Yes |
-| Deployed | Deployment to a specified environment verified | Only if release status is independently verified |
-| Withdrawn | Release withdrawn or superseded | State explicitly |
+| Tested | Tests were executed for a defined scope | Not by itself |
+| Release Candidate | Prepared for release evaluation | No |
+| Released | Formal release has been verified | Yes |
+| Deployed | Deployment to a specified environment has been verified | Only when release status is independently established |
+| Withdrawn | Release withdrawn or superseded | Must be explicitly identified |
 
-### 5.1 Evidence record
+### 5.1 Internal Evidence Record
 
-For significant changes, maintain an internal record containing relevant details:
+Significant changes should have an associated internal verification record where appropriate.
 
 | Field | Description |
 |—|—|
@@ -230,10 +257,10 @@ For significant changes, maintain an internal record containing relevant details
 | Environment | Local, test, staging or production |
 | Result | Pass, fail, partial, blocked or not run |
 | Reviewer | Authorized reviewer, where applicable |
-| Release association | Verified version or deployment identifier |
+| Release association | Verified release or deployment identifier |
 | Limitations | Outstanding defects, exclusions or known risks |
 
-Internal records should support public statements without disclosing confidential information.
+Internal records should substantiate public changelog statements without exposing confidential information.
 
 —
 
@@ -241,13 +268,13 @@ Internal records should support public statements without disclosing confidentia
 
 ### Unreleased
 
-**Status:** Release pending verification  
+**Release status:** Pending verification  
 **Release date:** Not applicable  
 **Documented release history:** No release history verified
 
 This section is reserved for accepted changes intended for a future release.
 
-No completed feature, fix, security remediation or deployment is asserted by the placeholders below.
+The entries below are placeholders. They do not assert that any feature, fix, security remediation, migration or deployment has been completed.
 
 #### Added
 
@@ -305,22 +332,24 @@ No completed feature, fix, security remediation or deployment is asserted by the
 
 - No verified entries recorded.
 
-**Historical integrity note:** These placeholders mean that no verified entries have been supplied for this document. They do not establish that no changes have occurred in the repository.
+**Historical integrity statement:** The absence of verified entries in this document does not establish that no changes have occurred in the repository. It indicates only that no release history has been supplied and verified for this document.
 
-When historical releases are verified, add their entries below the Unreleased section, ordered from newest to oldest.
+When historical releases are confirmed, add their entries below the Unreleased section in reverse chronological order.
 
 —
 
 ## 7. Release Entry Template
 
-Use this template for a confirmed release. Remove irrelevant sections and replace every placeholder before publication.
+Use the following template when preparing a verified formal release.
+
+Remove irrelevant categories and replace all placeholders before publication.
 
 ```markdown
 ## [X.Y.Z] — YYYY-MM-DD
 
-**Release status:** Released  
-**Compatibility impact:** Compatible / Breaking changes / Not applicable  
-**Release reference:** [Verified URL or identifier]
+**Release Status:** Released  
+**Compatibility Impact:** Compatible / Breaking Changes / Not Applicable  
+**Release Reference:** [Verified release URL or identifier]
 
 ### Summary
 
@@ -328,7 +357,7 @@ Use this template for a confirmed release. Remove irrelevant sections and replac
 
 ### Added
 
-- [New functionality and its impact.]
+- [New functionality and its user or operational impact.]
 
 ### Changed
 
@@ -336,11 +365,11 @@ Use this template for a confirmed release. Remove irrelevant sections and replac
 
 ### Improved
 
-- [Verified reliability, usability, accessibility or maintenance improvements.]
+- [Verified reliability, usability, accessibility or maintainability improvements.]
 
 ### Fixed
 
-- [Defect corrected and behavior affected.]
+- [Defect corrected and affected behavior.]
 
 ### Security
 
@@ -368,11 +397,11 @@ Use this template for a confirmed release. Remove irrelevant sections and replac
 
 ### Migration
 
-- [Required upgrade steps and verification instructions.]
+- [Required upgrade steps and validation instructions.]
 
 ### Performance and Accessibility
 
-- [Verified changes and relevant evidence.]
+- [Verified changes and supporting evidence.]
 
 ### Infrastructure
 
@@ -385,13 +414,20 @@ Use this template for a confirmed release. Remove irrelevant sections and replac
 ### References
 
 - Issues: [Verified references]
-- Pull requests: [Verified references]
+- Pull Requests: [Verified references]
 - Commits: [Verified references]
-- Advisories: [Verified public references, if applicable]
-- Migration guide: [Verified link, if applicable]
+- Security Advisories: [Verified public references, if applicable]
+- Migration Guide: [Verified link, if applicable]
 ```
 
-A finalized entry must identify the release unambiguously, state verified metadata, explain compatibility and migration effects, and avoid confidential information or unsupported claims.
+A finalized release entry must:
+
+- Identify the release unambiguously.
+- Use a verified version identifier and release date.
+- Describe the practical impact of significant changes.
+- Identify compatibility and migration implications.
+- Include appropriate references where available.
+- Exclude confidential information and unsupported claims.
 
 —
 
@@ -399,107 +435,109 @@ A finalized entry must identify the release unambiguously, state verified metada
 
 A breaking change invalidates a previously supported interface, workflow, configuration, data format or compatibility assumption.
 
-A change can be breaking even if it does not cause an obvious runtime error. Stricter validation may reject previously accepted requests, while changed permissions may prevent an existing integration from accessing a resource.
+A change may be breaking even when it does not produce an immediate runtime error.
 
-### 8.1 Impact matrix
+For example, stricter validation may reject previously accepted requests, while revised authorization rules may prevent an existing integration from accessing a resource.
 
-| Area | Potential breaking change | Documentation required |
+### 8.1 Compatibility Impact Matrix
+
+| Area | Potential breaking change | Required documentation |
 |—|—|—|
-| Website routes | URL removed or behavior changed | Affected URL, replacement and redirect behavior |
-| API | Endpoint, field or response contract changed | Old and new contract and affected clients |
-| Authentication | Session or token behavior changed | Reauthentication and integration steps |
-| Authorization | Permission requirements changed | New roles and access rules |
-| Database | Schema or constraint changed | Migration sequence, backup and validation |
-| Configuration | Environment variable renamed or removed | Replacement variable and deployment steps |
-| Runtime | Minimum supported version changed | Required runtime and upgrade instructions |
-| Dependencies | Major upgrade changes behavior | Compatibility and installation notes |
+| Website Routes | URL removed or behavior changed | Affected URL, replacement and redirect behavior |
+| API | Endpoint, field or response contract changed | Previous and revised contract; affected clients |
+| Authentication | Session or token behavior changed | Reauthentication and integration requirements |
+| Authorization | Permission requirements changed | Updated roles and access rules |
+| Database | Schema, constraint or data type changed | Migration sequence, backup and validation |
+| Configuration | Environment variable renamed or removed | Replacement variable and deployment instructions |
+| Runtime | Minimum supported version changed | Required runtime and upgrade procedure |
+| Dependencies | Major upgrade changes behavior | Compatibility and installation requirements |
 | Documents | Access, format or retention workflow changed | User impact and required actions |
-| Education data | Schema or interpretation changed | Source, transformation and consumer impact |
+| Education Data | Schema or interpretation changed | Source, transformation and consumer impact |
 
-### 8.2 Required explanation
+### 8.2 Required Breaking-Change Information
 
 For each significant breaking change, document:
 
-1. **What changed:** Identify the affected interface or behavior.
-2. **Who is affected:** Identify users, maintainers, administrators or integrations.
-3. **Why it changed:** Explain the rationale when useful.
-4. **Required action:** Describe configuration, code, migration or workflow changes.
-5. **Removed behavior:** State what is no longer supported.
-6. **Verification:** Provide checks for a successful upgrade.
-7. **Rollback:** Explain material rollback constraints where relevant.
+1. **Change description:** Identify the affected interface or behavior.
+2. **Affected parties:** Identify users, administrators, maintainers or integrations.
+3. **Rationale:** Explain the reason for the change where appropriate.
+4. **Required action:** Describe necessary code, configuration, migration or workflow updates.
+5. **Removed behavior:** Identify functionality that is no longer supported.
+6. **Verification:** Provide checks for validating the upgrade.
+7. **Rollback considerations:** Document material rollback limitations and recovery requirements.
 
-Do not describe a change as backward-compatible without considering existing clients, stored data and deployment assumptions.
+Backward compatibility must not be claimed without considering existing clients, stored data and deployment assumptions.
 
 —
 
 ## 9. Migration and Upgrade Documentation
 
-Changes involving databases, application data, storage, environment variables or externally consumed APIs require particular care.
+Changes affecting databases, application data, storage, environment variables or externally consumed APIs require appropriate migration documentation.
 
-### 9.1 Migration record
+### 9.1 Migration Record
 
-| Field | What to document |
+| Field | Required information |
 |—|—|
-| Migration identifier | Verified filename or identifier |
-| Affected version | Version or schema state requiring migration |
-| Target version | Version or schema state after migration |
-| Prerequisites | Runtime, backup, permissions or configuration |
-| Execution order | Required migration sequence |
-| Data impact | Records or structures affected |
-| Downtime | Expected downtime only when assessed |
-| Validation | Queries, tests or checks used |
+| Migration Identifier | Verified filename or migration identifier |
+| Affected Version | Application or schema version requiring migration |
+| Target Version | Intended application or schema version |
+| Prerequisites | Runtime, backup, permissions and configuration requirements |
+| Execution Order | Required migration sequence |
+| Data Impact | Records and structures affected |
+| Downtime | Expected downtime, only when assessed |
+| Validation | Queries, tests and verification procedures |
 | Rollback | Available rollback procedure and limitations |
-| Recovery | Steps if migration fails |
+| Recovery | Recovery steps in case of failure |
 | Owner | Responsible maintenance role, where applicable |
 
-### 9.2 Migration policy
+### 9.2 Migration Policy
 
-- Do not claim a migration is reversible unless rollback has been evaluated.
-- Document suitable backups before risky schema or data transformations.
-- Identify migrations that must finish before application deployment.
-- Document configuration changes alongside the code requiring them.
-- Provide instructions for validating the upgraded application.
-- Record incompatibilities between old and new application versions.
-- Do not publish sensitive records or database contents in migration examples.
+- Do not claim that a migration is reversible unless rollback has been evaluated.
+- Document suitable backups before potentially destructive transformations.
+- Identify migrations that must complete before application deployment.
+- Document configuration changes alongside the code that requires them.
+- Provide procedures for validating the upgraded application.
+- Record incompatibilities between previous and updated application versions.
+- Exclude sensitive database records and personal information from public examples.
 
-Substantial migration procedures should have a dedicated guide.
+Substantial migration procedures should be maintained in dedicated technical documentation.
 
 —
 
 ## 10. Security and Privacy Reporting
 
-Security and privacy changes must be recorded accurately and at an appropriate level of disclosure.
+Security and privacy changes must be documented accurately and at an appropriate disclosure level.
 
-### 10.1 Security reporting requirements
+### 10.1 Security Reporting Requirements
 
-| Requirement | Practice |
+| Requirement | Documentation practice |
 |—|—|
-| Accuracy | State what changed and what was verified |
+| Accuracy | Describe the change and its verified status |
 | Disclosure | Follow the project’s vulnerability disclosure procedure |
 | Confidentiality | Exclude secrets, private reports and unnecessary exploit details |
-| Remediation | Identify relevant upgrades or configuration actions |
+| Remediation | Identify applicable fixes, upgrades or configuration actions |
 | Verification | Distinguish implementation from confirmed remediation |
 | Traceability | Reference a verified public advisory when authorized |
-| Scope | Avoid claiming broader protection than the change provides |
+| Scope | Avoid claiming protection beyond the verified change |
 
-Potentially relevant areas include authentication, session management, authorization, input validation, rate limiting, document access, file uploads, database access, dependencies, secrets, audit logging and administrative controls.
+Relevant security areas may include authentication, session management, authorization, input validation, rate limiting, document access, file uploads, database access, dependencies, secrets, audit logging and administrative controls.
 
-### 10.2 Example wording
+### 10.2 Approved Example Wording
 
-The following are examples, not claims that these changes have occurred:
+The following statements illustrate appropriate reporting language. They are examples only and do not assert that these changes have occurred.
 
-- Implemented, testing incomplete: “Implemented a proposed correction to the affected access-control path; validation remains pending.”
-- Tested in a defined environment: “Updated access-control checks and verified the affected test cases in the documented test environment.”
-- Dependency updated: “Updated the affected dependency; compatibility and vulnerability status should be assessed against the resolved package version.”
-- Advisory published: “Addressed the issue described in [verified advisory reference], with the required upgrade documented.”
+- **Implemented; testing pending:** “Implemented a proposed correction to the affected access-control path; validation remains pending.”
+- **Tested in a defined environment:** “Updated access-control checks and verified the affected test cases in the documented test environment.”
+- **Dependency updated:** “Updated the affected dependency; compatibility and vulnerability status must be assessed against the resolved package version.”
+- **Public advisory available:** “Addressed the issue described in the verified security advisory, with the required upgrade instructions documented.”
 
-### 10.3 Privacy reporting
+### 10.3 Privacy Change Reporting
 
-Document material changes to:
+Document material changes involving:
 
 - Personal-data collection and minimization.
 - Data access and authorization.
-- Document storage and sharing.
+- Document storage, access and sharing.
 - Retention, deletion and archival behavior.
 - Audit logging and disclosure controls.
 - User-facing privacy notices.
@@ -507,150 +545,200 @@ Document material changes to:
 
 Do not disclose personal information or claim legal compliance solely because a code change or checklist has been completed.
 
-This changelog does not replace security reporting, incident records, privacy notices or legally required notifications.
+This changelog does not replace security reports, incident records, privacy notices or legally required notifications.
 
 —
 
 ## 11. Dependencies and Runtime
 
-Record dependency changes when they materially affect security, supported environments, installation, compatibility, builds or runtime behavior.
+Document dependency changes when they materially affect security, supported environments, installation, compatibility, build processes or runtime behavior.
 
 Relevant areas include:
 
 - Node.js and Python runtime versions.
 - npm dependencies and lockfiles.
-- Python packages and development dependencies.
+- Python runtime and development dependencies.
 - Frameworks, SDKs and external service clients.
 - Testing frameworks and test plugins.
 - Linters, formatters, type checkers and build tools.
-- Asset pipelines and deployment tooling.
+- Asset processing and deployment tooling.
 
-For material changes, document the package or runtime, previous and new versions when verified, reason for the change, compatibility implications, relevant advisories, installation changes and tests performed.
+For significant dependency changes, document:
 
-A version constraint update is not proof that the application has been tested on every permitted version. An updated package is not proof that a vulnerability has been fully resolved.
+- Package or runtime name.
+- Previous and updated versions, where verified.
+- Reason for the change.
+- Compatibility implications.
+- Relevant security advisories.
+- Installation or configuration changes.
+- Tests and validation actually performed.
+
+A dependency version constraint does not prove that the application has been tested against every permitted version.
+
+Likewise, updating a dependency does not independently prove that a vulnerability has been completely remediated.
 
 —
 
 ## 12. Education and Admissions Content
 
-MedOrbits includes education-related information and may present admissions, examinations, careers, recruitment and application guidance. Changes to this information must be distinguished from changes to the software that displays it.
+MedOrbits includes education-related information and may provide admissions, examination, career, recruitment and application guidance.
 
-### 12.1 Content change records
+Changes to this information must be distinguished from changes to the software responsible for presenting it.
 
-| Change type | Example | Evidence |
+### 12.1 Content Change Records
+
+| Change type | Example | Required evidence |
 |—|—|—|
-| New content | Addition of an education resource | Content record and review status |
-| Correction | Correction of inaccurate explanatory text | Source and rationale |
-| Official requirement update | Eligibility or application requirement changed | Relevant official source and effective date |
-| Deadline update | Examination or application date changed | Authoritative publication |
-| Fee update | Published fee changed | Official fee schedule or authority |
-| Schema update | Dataset field added or renamed | Schema change and affected consumers |
-| Source replacement | Outdated source replaced | Old and new source references |
-| Content withdrawal | Obsolete guidance removed | Reason and impact assessment |
+| New Content | Addition of an educational resource | Content record and review status |
+| Correction | Correction of inaccurate explanatory information | Source and correction rationale |
+| Official Requirement Update | Change to eligibility or application requirements | Authoritative source and effective date |
+| Deadline Update | Examination or application deadline change | Official publication |
+| Fee Update | Change to published fees | Official fee schedule or issuing authority |
+| Schema Update | Addition or renaming of a dataset field | Schema change and affected consumers |
+| Source Replacement | Replacement of outdated information | Previous and updated source references |
+| Content Withdrawal | Removal of obsolete guidance | Reason and impact assessment |
 
-### 12.2 Verification requirements
+### 12.2 Verification Requirements
 
 Where applicable, record:
 
-- The institution, authority or official publication.
-- The date the source was checked.
-- The effective date of the requirement, if specified.
-- Whether the change is confirmed, provisional or awaiting clarification.
-- The affected pages, datasets or workflows.
-- Whether cached or previously published information must be refreshed.
+- Institution, authority or official publication.
+- Date the source was checked.
+- Effective date of the requirement, if specified.
+- Verification status: confirmed, provisional or awaiting clarification.
+- Affected pages, datasets or workflows.
+- Whether previously published or cached information requires updating.
 
-Do not present an informational correction as an official institutional announcement unless the institution issued or authorized it.
+Informational corrections must not be presented as official institutional announcements unless issued or authorized by the relevant institution.
 
-Do not include personal applicant information or confidential documents in public release notes.
+Personal applicant information and confidential documents must not be included in public release notes.
 
 —
 
 ## 13. APIs and Integrations
 
-API and integration changes can affect websites, administrative tools, mobile clients, automated processes and third-party consumers.
+API and integration changes may affect websites, administrative tools, mobile clients, automated processes and third-party consumers.
 
-| Change | Compatibility concern | Recommended detail |
+| Change | Compatibility concern | Recommended documentation |
 |—|—|—|
-| New endpoint | Existing clients may not know about it | Purpose, access requirements and availability |
-| Removed endpoint | Integrations may fail | Retirement status and replacement |
-| Request field changed | Old clients may send invalid payloads | Required and optional fields |
-| Response field changed | Consumer parsing may break | Old and new behavior |
-| Authentication change | Sessions or credentials may stop working | Required client action |
-| Permission change | Previously permitted operations may be denied | New role requirements |
-| Validation change | Previously accepted payloads may be rejected | Updated validation rules |
-| Rate-limit change | Clients may encounter more rejections | Verified limits and retry guidance |
-| Error-format change | Clients may fail to parse responses | Updated error contract |
-| External provider change | Integration behavior may differ | Provider, affected operation and upgrade steps |
+| New Endpoint | Existing clients may not recognize it | Purpose, access requirements and availability |
+| Removed Endpoint | Existing integrations may fail | Retirement status and replacement |
+| Request Field Changed | Existing clients may send invalid payloads | Required and optional fields |
+| Response Field Changed | Consumer parsing may fail | Previous and revised response behavior |
+| Authentication Change | Existing sessions or credentials may stop working | Required client actions |
+| Permission Change | Previously permitted operations may be denied | Updated role requirements |
+| Validation Change | Previously accepted payloads may be rejected | Revised validation rules |
+| Rate-Limit Change | Clients may receive additional rejections | Verified limits and retry guidance |
+| Error-Format Change | Clients may fail to parse responses | Updated error contract |
+| External Provider Change | Integration behavior may change | Provider, affected operation and upgrade steps |
 
-Where applicable, verify request and response schemas, authentication, error handling, timeout and retry behavior, supported consumers, rate limiting, provider configuration and integration tests.
+Where applicable, validate:
 
-Adding a client dependency or configuration does not prove an external integration works.
+- Request and response schemas.
+- Authentication and authorization.
+- Error handling.
+- Timeout and retry behavior.
+- Supported consumers.
+- Rate limiting.
+- Provider configuration.
+- Integration and regression tests.
+
+Adding a client dependency or configuration does not establish that an external integration is operational.
 
 —
 
 ## 14. Website and User Experience
 
-Document significant changes to website pages, navigation, accessibility, responsive layouts, forms and user workflows.
+Document significant changes affecting website pages, navigation, accessibility, responsive layouts, forms and user workflows.
 
-| Area | Changes worth recording |
+| Area | Changes worth documenting |
 |—|—|
 | Navigation | Route changes, menus and information architecture |
-| Responsive design | Material mobile, tablet or desktop behavior |
-| Accessibility | Keyboard navigation, focus behavior and semantic structure |
+| Responsive Design | Material mobile, tablet and desktop behavior |
+| Accessibility | Keyboard navigation, focus management and semantic structure |
 | Forms | Validation, required fields and submission workflows |
 | Search | Search behavior, filters and result presentation |
-| Content presentation | Material changes to education or career information |
+| Content Presentation | Material changes to educational or career information |
 | Authentication | Sign-in, sign-out, session and account workflows |
 | Administration | Management interfaces and administrative capabilities |
-| Error handling | User-facing validation and recovery messages |
+| Error Handling | User-facing validation and recovery messages |
 | Performance | Measured loading or interaction improvements |
-| Browser support | Changes to supported browser capabilities |
-| Localization | Language, translation or regional-format changes |
+| Browser Support | Changes to supported browser capabilities |
+| Localization | Language, translation and regional-format changes |
 
-Do not describe a page as fully accessible, responsive or production-ready without appropriate verification. Record browsers, devices, test methods or performance measurements when useful.
+Do not describe a page as fully accessible, responsive or production-ready without appropriate verification.
+
+Where useful, record the browsers, devices, test methods and performance measurements used.
 
 —
 
 ## 15. Database and Data Migrations
 
-Record database changes that affect schema compatibility, data integrity, application behavior, operational safety or recovery.
+Database changes must be documented when they affect schema compatibility, data integrity, application behavior, operational safety or recovery.
 
-Relevant changes include tables, columns, indexes, constraints, data types, defaults, relationships, migration scripts, data transformations, queries, audit records, retention, backup and restoration procedures, database drivers and environment configuration.
+Relevant changes include:
 
-### Required considerations
+- Tables, columns, indexes and constraints.
+- Data types, defaults and relationships.
+- Migration scripts and data transformations.
+- Queries and database access patterns.
+- Audit records and retention behavior.
+- Backup and restoration procedures.
+- Database drivers and connection configuration.
+
+### 15.1 Required Verification Considerations
 
 | Consideration | Verification question |
 |—|—|
-| Schema compatibility | Can the intended application version operate with the resulting schema? |
-| Data integrity | Are existing records preserved or transformed as intended? |
-| Migration ordering | Must one migration finish before another? |
+| Schema Compatibility | Can the intended application version operate with the resulting schema? |
+| Data Integrity | Are existing records preserved or transformed as intended? |
+| Migration Ordering | Must one migration complete before another? |
 | Backups | Is a suitable backup required before execution? |
-| Downtime | Is downtime necessary and has its impact been assessed? |
+| Downtime | Is downtime necessary, and has its impact been assessed? |
 | Rollback | Can schema and data safely be restored? |
-| Concurrency | Could writes during migration cause inconsistency? |
+| Concurrency | Could concurrent writes cause inconsistencies? |
 | Permissions | Are migration credentials appropriately scoped? |
 | Testing | Has the migration been tested against representative data? |
 | Monitoring | Are failures and unexpected results observable? |
 
-Record only checks actually performed. Do not imply that a migration has been tested against production-like data if it has not.
+Only checks actually performed may be reported as completed.
+
+Do not imply that a migration has been tested against production-like data when it has not.
 
 —
 
 ## 16. Infrastructure and Deployment
 
-Infrastructure changes can affect availability, configuration, reliability, recovery and release operations.
+Infrastructure changes may affect availability, configuration, reliability, recovery and release operations.
 
-Relevant areas include hosting, CI/CD, environment configuration, networking, CORS, database operations, monitoring, logging, secret injection, build artifacts, recovery and graceful shutdown.
+Relevant areas include:
 
-### Deployment claims
+- Hosting and deployment platforms.
+- Continuous integration and continuous delivery.
+- Environment configuration.
+- Networking and CORS.
+- Database operations.
+- Monitoring and logging.
+- Secret management and injection.
+- Build artifacts.
+- Backup and recovery.
+- Graceful shutdown and operational procedures.
 
-- **Deployment configuration updated:** Configuration changed.
-- **Build completed:** The recorded build succeeded.
-- **Deployed to staging:** A staging deployment was verified.
-- **Released:** Formal release status was verified.
-- **Available in production:** Evidence confirms that the intended production environment is serving the release.
+### 16.1 Deployment Terminology
 
-A successful build does not establish a successful deployment, and a successful deployment does not establish complete operational verification.
+Use precise wording when describing operational changes.
+
+| Statement | Meaning |
+|—|—|
+| Deployment Configuration Updated | Deployment-related configuration was modified |
+| Build Completed | The recorded build succeeded |
+| Deployed to Staging | A staging deployment was verified |
+| Released | Formal release status was verified |
+| Available in Production | Evidence confirms the intended production environment is serving the release |
+
+A successful build does not establish a successful deployment.
+
+A successful deployment does not independently establish complete operational verification.
 
 —
 
@@ -664,57 +752,64 @@ Document material improvements to development, testing, setup, maintenance and p
 | `CHANGELOG.md` | Release history and change descriptions |
 | `CONTRIBUTING.md` | Contribution workflow |
 | `CODE_OF_CONDUCT.md` | Community standards and reporting arrangements |
-| `SECURITY.md` | Security reporting and response guidance |
+| `SECURITY.md` | Vulnerability reporting and response guidance |
 | `LICENSE` | Applicable licensing terms |
 | `pytest.ini` | Python test discovery and execution policy |
 | `requirements-dev.txt` | Python development dependencies |
 | `mypy.ini` | Python type-checking configuration |
 | `package.json` | npm metadata, scripts and dependencies |
 | `package-lock.json` | Resolved npm dependency tree |
-| API specifications | Endpoint and contract documentation |
-| Migration guides | Database and application upgrade procedures |
-| CI workflows | Automated validation and release processes |
+| API Specifications | Endpoint and contract documentation |
+| Migration Guides | Database and application upgrade procedures |
+| CI Workflows | Automated validation and release processes |
 
-These are reference examples, not confirmation that every file exists in the repository.
+The listed resources are reference examples, not confirmation that every file exists in the repository.
 
-Meaningful developer-experience changes may include improved test discovery, better local setup, stronger validation, clearer architecture documentation, more reproducible builds or improved CI reporting.
+Material developer-experience improvements may include:
 
-Verify referenced links, contact details, scripts and workflows before claiming that a process is operational.
+- Improved test discovery and reporting.
+- Simplified local development setup.
+- Stronger syntax and configuration validation.
+- Clearer architecture and integration documentation.
+- More reproducible builds.
+- Improved CI reporting and automated quality checks.
+
+Verify referenced links, contact details, scripts and workflows before claiming that a documented process is operational.
 
 —
 
 ## 18. Release Readiness Checklist
 
-Complete applicable checks before declaring a formal release.
+Complete all applicable checks before declaring a formal release.
 
-### Source and review
+### 18.1 Source and Review
 
-- [ ] Confirm the intended changes are included.
+- [ ] Confirm that the intended changes are included.
 - [ ] Review the relevant diff and commit history.
-- [ ] Check for unintended temporary files.
-- [ ] Check for exposed secrets and confidential data.
+- [ ] Check for unintended temporary or generated files.
+- [ ] Check for exposed secrets and confidential information.
 - [ ] Review material configuration and dependency changes.
-- [ ] Confirm changelog statements match the implementation.
+- [ ] Confirm that changelog statements match the implementation.
 
-### Testing and quality
+### 18.2 Testing and Quality Assurance
 
-- [ ] Run applicable automated tests.
+- [ ] Execute applicable automated tests.
 - [ ] Review test failures and skipped tests.
 - [ ] Run syntax and data-validation checks.
 - [ ] Run linting, formatting and type checking where configured.
 - [ ] Verify important regression and compatibility paths.
 - [ ] Record known limitations and unresolved high-impact defects.
 
-### Security and privacy
+### 18.3 Security and Privacy
 
-- [ ] Review relevant access-control changes.
+- [ ] Review relevant authentication and access-control changes.
 - [ ] Inspect material dependency security findings.
 - [ ] Verify secret handling and environment configuration.
 - [ ] Review document and personal-data access where affected.
-- [ ] Follow applicable disclosure procedures.
-- [ ] Avoid unsupported security or compliance claims.
+- [ ] Follow applicable vulnerability disclosure procedures.
+- [ ] Avoid unsupported security and compliance claims.
 
-### Compatibility and migration
+### 18.4 Compatibility and Migration
 
 - [ ] Verify package version and lockfile consistency where applicable.
 - [ ] Document breaking changes.
@@ -723,17 +818,17 @@ Complete applicable checks before declaring a formal release.
 - [ ] Verify environment configuration changes.
 - [ ] Document required actions for users and integration owners.
 
-### Release and deployment
+### 18.5 Release and Deployment
 
 - [ ] Confirm the intended release identifier.
 - [ ] Verify the release date.
-- [ ] Verify release references and tags.
+- [ ] Verify release references and Git tags.
 - [ ] Confirm the build result for the recorded environment.
 - [ ] Verify deployment status before claiming deployment.
 - [ ] Review monitoring and recovery requirements.
-- [ ] Finalize the changelog entry.
+- [ ] Finalize and review the changelog entry.
 
-### Publication
+### 18.6 Publication
 
 - [ ] Remove unresolved template placeholders.
 - [ ] Remove irrelevant empty sections.
@@ -742,73 +837,79 @@ Complete applicable checks before declaring a formal release.
 - [ ] Preserve previous release history.
 - [ ] Publish only statements supported by evidence.
 
-This checklist defines a recommended process. Its presence does not mean that any check has been completed.
+This checklist defines the recommended release process. Its inclusion does not mean that any check has been completed.
 
 —
 
 ## 19. Verification Matrix
 
-| Release claim | Evidence to seek | Status if unavailable |
-|—|—|—|
-| Feature implemented | Relevant source or content change | Unverified |
-| Change reviewed | Review record or approved pull request | Unverified |
-| Change merged | Relevant branch or merge record | Unverified |
-| Tests passed | Output from the identified test run | Unverified |
-| Build passed | Build result for the relevant configuration | Unverified |
-| Dependency updated | Resolved dependency metadata or lockfile diff | Unverified |
-| Migration completed | Execution and verification evidence | Unverified |
-| Security issue remediated | Relevant fix and appropriate verification | Unverified |
-| Release published | Verified release record or equivalent | Unverified |
-| Deployment completed | Deployment record for the identified environment | Unverified |
-| Production availability confirmed | Appropriate production verification | Unverified |
-| Official content corrected | Authoritative source and review record | Unverified |
-| Rollback tested | Evidence of an actual rollback test | Unverified |
+The following matrix establishes the minimum evidence expected for common release claims.
 
-The required depth of evidence depends on risk. Security-sensitive, destructive and data-migration changes warrant stronger verification than routine documentation edits.
+| Release Claim | Evidence Required | Status if Evidence Is Unavailable |
+|—|—|—|
+| Feature Implemented | Relevant source or content change | Unverified |
+| Change Reviewed | Review record or approved pull request | Unverified |
+| Change Merged | Relevant branch or merge record | Unverified |
+| Tests Passed | Output from the identified test run | Unverified |
+| Build Passed | Build result for the relevant configuration | Unverified |
+| Dependency Updated | Resolved dependency metadata or lockfile diff | Unverified |
+| Migration Completed | Execution and verification evidence | Unverified |
+| Security Issue Remediated | Relevant fix and appropriate verification | Unverified |
+| Release Published | Verified release record or equivalent | Unverified |
+| Deployment Completed | Deployment record for the identified environment | Unverified |
+| Production Availability Confirmed | Appropriate production verification | Unverified |
+| Official Content Corrected | Authoritative source and review record | Unverified |
+| Rollback Tested | Evidence of an actual rollback test | Unverified |
+
+Verification depth must be proportionate to risk.
+
+Security-sensitive changes, destructive operations and database migrations require stronger evidence than routine documentation updates.
 
 —
 
 ## 20. Maintenance and Governance
 
-The changelog should be maintained as part of the normal development and release workflow.
+The changelog must be maintained as part of the project’s normal development and release workflow.
 
-### 20.1 Responsibilities
+### 20.1 Recommended Responsibilities
 
 | Role | Responsibility |
 |—|—|
 | Contributor | Propose accurate entries for significant changes |
-| Reviewer | Check clarity, impact and factual accuracy |
-| Maintainer | Ensure entries match accepted changes |
-| Release manager | Consolidate entries and verify release metadata |
-| Security owner | Review security-related disclosure where applicable |
-| Content reviewer | Verify authoritative information where relevant |
-| Operations owner | Confirm operational and deployment claims |
-| Project owner | Approve publication according to project governance |
+| Reviewer | Assess clarity, impact and factual accuracy |
+| Maintainer | Ensure entries reflect accepted changes |
+| Release Manager | Consolidate entries and verify release metadata |
+| Security Owner | Review security-related disclosures where applicable |
+| Content Reviewer | Verify authoritative educational information where relevant |
+| Operations Owner | Confirm operational and deployment statements |
+| Project Owner | Approve publication under project governance |
 
-These are recommended responsibilities, not confirmed staffing arrangements.
+These are recommended responsibilities and do not establish that corresponding personnel or appointments currently exist.
 
-### 20.2 Update frequency
+### 20.2 Maintenance Schedule
 
-| Event | Expected action |
+| Event | Required action |
 |—|—|
-| Significant change accepted | Add or update the relevant Unreleased entry |
-| Breaking change introduced | Document impact and migration requirements |
-| Material dependency update | Record compatibility, installation or security implications |
-| Security fix prepared | Coordinate an appropriately scoped entry |
-| Release candidate prepared | Review and consolidate pending entries |
-| Formal release published | Create the dated version section |
-| Release withdrawn or superseded | Record the status and relevant implications |
-| Historical error discovered | Correct it transparently |
+| Significant Change Accepted | Add or update the relevant Unreleased entry |
+| Breaking Change Introduced | Document compatibility impact and migration requirements |
+| Material Dependency Update | Record compatibility, installation or security implications |
+| Security Fix Prepared | Coordinate an appropriately scoped entry |
+| Release Candidate Prepared | Review and consolidate pending entries |
+| Formal Release Published | Create the dated version section |
+| Release Withdrawn or Superseded | Record its status and relevant implications |
+| Historical Error Discovered | Correct it transparently |
 
-Review the changelog during change review, release preparation, material corrections, compatibility incidents and updates to release conventions.
+Review the changelog during change reviews, release preparation, material corrections, compatibility incidents and updates to release conventions.
 
 —
 
 ## 21. Historical Integrity
 
+The changelog must preserve an accurate and understandable historical record.
+
 ### 21.1 Corrections
 
-If an entry is inaccurate:
+When an existing entry is found to be inaccurate:
 
 1. Identify the inaccurate statement.
 2. Verify the correct information against available evidence.
@@ -817,16 +918,16 @@ If an entry is inaccurate:
 5. Preserve relevant historical context.
 6. Review associated documentation and references.
 
-### 21.2 Withdrawn and superseded releases
+### 21.2 Withdrawn and Superseded Releases
 
-When a release is withdrawn, superseded or found to contain a serious defect:
+When a release is withdrawn, superseded or identified as containing a serious defect:
 
-- Preserve the original version and date where verified.
-- Clearly identify its withdrawal or supersession status.
+- Preserve the original version and release date where verified.
+- Clearly identify its withdrawn or superseded status.
 - Explain the impact at an appropriate level.
 - Reference a replacement release only when verified.
 - Include required upgrade or mitigation guidance.
-- Do not silently delete material release history.
+- Do not silently remove material release history.
 
 Sensitive security or incident details should remain in appropriate restricted systems where necessary.
 
@@ -834,63 +935,71 @@ Sensitive security or incident details should remain in appropriate restricted s
 
 ## 22. Automation and Continuous Integration
 
-Automation can improve consistency but must not replace evidence or human review.
+Automation may improve changelog consistency, validation and release traceability. It must not replace evidence or human review.
+
+### 22.1 Recommended Automation
 
 | Automation | Purpose | Limitation |
 |—|—|—|
-| Changelog presence check | Detect missing entries | Cannot establish factual accuracy |
-| Markdown linting | Identify formatting problems | Does not validate release facts |
-| Link checking | Identify broken references | Does not prove the claim is correct |
-| Version consistency check | Compare package and release versions | Does not prove publication |
-| Release-tag validation | Check tag and commit associations | Does not prove deployment |
-| Test-report collection | Preserve test outcomes | Applies only to the recorded run and scope |
-| Dependency review | Identify version and security changes | Does not prove all findings are resolved |
-| Placeholder detection | Identify unfinished release entries | Requires human review |
-| Release-note generation | Summarize commits or pull requests | Generated descriptions need validation |
+| Changelog Presence Check | Detect missing changelog entries | Cannot establish factual accuracy |
+| Markdown Linting | Identify formatting problems | Does not validate release claims |
+| Link Checking | Identify broken references | Does not prove claims are correct |
+| Version Consistency Check | Compare package and release versions | Does not prove publication |
+| Release-Tag Validation | Verify tag and commit associations | Does not prove deployment |
+| Test-Report Collection | Preserve test execution results | Applies only to the recorded run and scope |
+| Dependency Review | Identify version and security changes | Does not prove all findings are resolved |
+| Placeholder Detection | Identify unfinished release entries | Requires human review |
+| Release-Note Generation | Summarize commits or pull requests | Generated descriptions require validation |
 
-### Suggested release workflow
+### 22.2 Recommended Release Workflow
 
 1. Collect accepted changes.
 2. Review and consolidate the Unreleased section.
 3. Identify breaking changes and migration requirements.
-4. Run applicable quality and security checks.
+4. Execute applicable quality and security checks.
 5. Verify the release identifier and date.
 6. Prepare and review the release entry.
-7. Publish through the project’s actual release process.
+7. Publish through the project’s authorized release process.
 8. Verify the published release record.
-9. Record deployment status separately when applicable.
-10. Preserve test, build and release evidence.
+9. Record deployment status separately where applicable.
+10. Preserve relevant test, build and release evidence.
+
+Automation must not independently fabricate release history, approve security claims or deploy unreviewed changes.
 
 —
 
 ## 23. Related Records
 
+The following resources support changelog maintenance and release verification.
+
 | Resource | Purpose |
 |—|—|
-| `README.md` | Project overview and setup |
+| `README.md` | Project overview and setup instructions |
 | `CONTRIBUTING.md` | Contribution workflow |
-| `SECURITY.md` | Vulnerability reporting |
-| `LICENSE` | Licensing terms |
-| API documentation | Current endpoint behavior and contracts |
-| Migration guides | Upgrade procedures |
-| Test reports | Test execution evidence |
-| CI/CD records | Build and deployment evidence |
-| Git history | Commit-level traceability |
-| Release records | Published release metadata |
-| Official education sources | Authoritative admissions requirements |
-| Incident records | Restricted security or operational investigations |
+| `SECURITY.md` | Vulnerability reporting and security policy |
+| `LICENSE` | Project licensing terms |
+| API Documentation | Current endpoint behavior and contracts |
+| Migration Guides | Database and application upgrade procedures |
+| Test Reports | Automated and manual test evidence |
+| CI/CD Records | Build and deployment evidence |
+| Git History | Commit-level change traceability |
+| Release Records | Published release metadata |
+| Official Education Sources | Authoritative admissions requirements |
+| Incident Records | Restricted security and operational investigations |
 
-Only include links verified in the repository or an authoritative source. Listed paths are suggested resource names, not confirmation that those files exist.
+Only include links verified in the repository or from authoritative sources.
+
+Listed filenames and resources are references, not confirmation that corresponding files or systems currently exist.
 
 —
 
 ## 24. Limitations and Disclaimer
 
-This changelog records changes known to project maintainers and documented with the evidence available to them.
+This changelog records changes known to project maintainers and documented using the evidence available to them.
 
 It does not guarantee that every internal modification, defect, security issue, incident, deployment event or operational change is recorded.
 
-It does not replace:
+This document does not replace:
 
 - Git history and code review.
 - Automated testing and release verification.
@@ -900,9 +1009,11 @@ It does not replace:
 - Privacy notices and applicable legal obligations.
 - Formal release approval and deployment records.
 
-The absence of an entry does not prove that a change did not occur. The presence of an entry does not prove that a feature is currently available or that an outcome has been independently validated.
+The absence of an entry does not establish that a change did not occur.
 
-Consult the relevant source, test, release, deployment or authoritative-content records when stronger verification is required.
+The presence of an entry does not establish that a feature is currently available or that an outcome has been independently validated.
+
+Consult the relevant source, test, release, deployment or authoritative-content records whenever stronger verification is required.
 
 —
 
@@ -911,25 +1022,42 @@ Consult the relevant source, test, release, deployment or authoritative-content 
 | Field | Value |
 |—|—|
 | Project | MedOrbits |
-| Document title | MedOrbits — Changelog |
-| Repository path | `CHANGELOG.md` |
-| Format | Markdown |
-| Document version | 2.0.0 |
-| Changelog convention | Keep a Changelog–inspired |
-| Versioning policy | Semantic Versioning where applicable |
-| Date format | ISO 8601 (`YYYY-MM-DD`) |
-| Maintenance owner | Authorized MedOrbits project maintainers |
-| Update trigger | Significant accepted changes and relevant releases |
-| Verification standard | Claims supported by appropriate evidence |
-| Current documented release | No release history verified |
-| Publication status | Requires review against actual repository and release records |
+| Document Title | MedOrbits — Changelog |
+| Repository Path | `CHANGELOG.md` |
+| Document Format | Markdown |
+| Document Version | 2.0.0 |
+| Changelog Convention | Keep a Changelog–inspired |
+| Versioning Standard | Semantic Versioning, where applicable |
+| Date Standard | ISO 8601 (`YYYY-MM-DD`) |
+| Maintenance Owner | Authorized MedOrbits project maintainers |
+| Update Trigger | Significant accepted changes and relevant releases |
+| Verification Standard | Claims supported by appropriate evidence |
+| Current Documented Release | No release history verified |
+| Publication Status | Requires review against actual repository and release records |
 
-### Final maintenance requirement
+### Final Maintenance Requirement
 
-Before publishing this document, verify it against the actual MedOrbits repository. Add only confirmed release history, replace placeholders when supporting evidence becomes available, and ensure every published release entry accurately represents the change and its verified status.
+Before publication, verify this document against the actual MedOrbits repository and available release records.
 
-Keep the Unreleased section at the top and move verified entries into dated version sections when preparing formal releases. Pay particular attention to API compatibility, applicant-document handling, security changes, database migrations and official admissions information because these areas can have significant user or operational consequences.
+Add only confirmed release history, replace placeholders when supporting evidence becomes available, and ensure that every published entry accurately represents the change and its verified status.
+
+Maintain the Unreleased section at the top and move confirmed entries into dated version sections when preparing formal releases.
+
+Particular attention should be given to:
+
+- API compatibility and integration contracts.
+- Applicant-document handling and personal-data protection.
+- Security changes and vulnerability remediation.
+- Database migrations and data integrity.
+- Official education and admissions information.
+- Runtime and dependency compatibility.
+- Production deployment and release verification.
 
 —
 
-**End of MedOrbits Changelog.**
+**MedOrbits**  
+*Education · Admissions · Careers · Recruitment*
+
+**Study · Work · Grow**
+
+*End of Document*

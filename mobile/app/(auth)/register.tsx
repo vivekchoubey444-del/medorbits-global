@@ -1,17 +1,36 @@
-import { useMemo, useState } from "react";
+import React, { useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
+  TouchableOpacity,
   View,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+} from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { router } from 'expo-router';
+
+const COLORS = {
+  forest: '#162D25',
+  forestLight: '#203B30',
+  gold: '#D6B779',
+  cream: '#F5EBD8',
+  sand: '#E8DDC9',
+  muted: '#857E70',
+  danger: '#A63D40',
+  success: '#397653',
+  input: '#FBF6ED',
+};
+
+const API_BASE_URL =
+  process.env.EXPO_PUBLIC_API_BASE_URL ?? 'https://medorbits.in/api';
+
+const REGISTER_ENDPOINT =
+  process.env.EXPO_PUBLIC_REGISTER_ENDPOINT ?? '/auth/register';
 
 type RegistrationForm = {
   fullName: string;
@@ -21,547 +40,701 @@ type RegistrationForm = {
   confirmPassword: string;
 };
 
-const INITIAL_FORM: RegistrationForm = {
-  fullName: "",
-  email: "",
-  phone: "",
-  password: "",
-  confirmPassword: "",
+type FormErrors = Partial<Record<keyof RegistrationForm, string>> & {
+  terms?: string;
 };
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE_PATTERN = /^\+?[0-9]{10,15}$/;
+const INITIAL_FORM: RegistrationForm = {
+  fullName: '',
+  email: '',
+  phone: '',
+  password: '',
+  confirmPassword: '',
+};
 
 export default function RegisterScreen() {
-  const router = useRouter();
-
   const [form, setForm] = useState<RegistrationForm>(INITIAL_FORM);
-  const [consent, setConsent] = useState(false);
-  const [passwordVisible, setPasswordVisible] = useState(false);
-  const [confirmPasswordVisible, setConfirmPasswordVisible] =
-    useState(false);
+  const [errors, setErrors] = useState<FormErrors>({});
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
 
-  const [errors, setErrors] = useState<
-    Partial<Record<keyof RegistrationForm | "consent", string>>
-  >({});
+  const updateField = (
+    field: keyof RegistrationForm,
+    value: string
+  ) => {
+    setForm((previous) => ({
+      ...previous,
+      [field]: value,
+    }));
 
-  const [submitting, setSubmitting] = useState(false);
-
-  const updateField = (field: keyof RegistrationForm, value: string) => {
-    setForm((current) => ({ ...current, [field]: value }));
-
-    setErrors((current) => {
-      const next = { ...current };
-      delete next[field];
-      return next;
-    });
+    setErrors((previous) => ({
+      ...previous,
+      [field]: undefined,
+    }));
   };
 
-  const passwordChecks = useMemo(
-    () => ({
-      length: form.password.length >= 8,
-      uppercase: /[A-Z]/.test(form.password),
-      lowercase: /[a-z]/.test(form.password),
-      number: /\d/.test(form.password),
-    }),
-    [form.password],
-  );
+  const validateForm = (): boolean => {
+    const nextErrors: FormErrors = {};
 
-  const validateForm = () => {
-    const nextErrors: typeof errors = {};
+    const name = form.fullName.trim();
+    const email = form.email.trim().toLowerCase();
+    const phone = form.phone.trim();
+    const password = form.password;
 
-    if (form.fullName.trim().length < 2) {
-      nextErrors.fullName = "Enter your full name.";
+    if (!name) {
+      nextErrors.fullName = 'Please enter your full name.';
+    } else if (name.length < 2 || name.length > 100) {
+      nextErrors.fullName = 'Name must contain 2–100 characters.';
     }
 
-    if (!EMAIL_PATTERN.test(form.email.trim())) {
-      nextErrors.email = "Enter a valid email address.";
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!email) {
+      nextErrors.email = 'Please enter your email address.';
+    } else if (!emailPattern.test(email)) {
+      nextErrors.email = 'Please enter a valid email address.';
     }
 
-    const normalizedPhone = form.phone.replace(/[\s()-]/g, "");
-    if (!PHONE_PATTERN.test(normalizedPhone)) {
-      nextErrors.phone = "Enter a valid phone number with country code if needed.";
+    if (phone && !/^\+?[0-9\s()-]{7,20}$/.test(phone)) {
+      nextErrors.phone = 'Please enter a valid phone number.';
     }
 
-    if (
-      !passwordChecks.length ||
-      !passwordChecks.uppercase ||
-      !passwordChecks.lowercase ||
-      !passwordChecks.number
-    ) {
-      nextErrors.password =
-        "Use at least 8 characters with uppercase, lowercase, and a number.";
+    if (!password) {
+      nextErrors.password = 'Please create a password.';
+    } else if (password.length < 8) {
+      nextErrors.password = 'Password must contain at least 8 characters.';
+    } else if (!/[A-Z]/.test(password)) {
+      nextErrors.password = 'Include at least one uppercase letter.';
+    } else if (!/[a-z]/.test(password)) {
+      nextErrors.password = 'Include at least one lowercase letter.';
+    } else if (!/[0-9]/.test(password)) {
+      nextErrors.password = 'Include at least one number.';
     }
 
-    if (form.confirmPassword !== form.password) {
-      nextErrors.confirmPassword = "Passwords do not match.";
+    if (!form.confirmPassword) {
+      nextErrors.confirmPassword = 'Please confirm your password.';
+    } else if (password !== form.confirmPassword) {
+      nextErrors.confirmPassword = 'Passwords do not match.';
     }
 
-    if (!consent) {
-      nextErrors.consent = "Please accept the required terms to continue.";
+    if (!acceptedTerms) {
+      nextErrors.terms = 'Please accept the terms to continue.';
     }
 
     setErrors(nextErrors);
+
     return Object.keys(nextErrors).length === 0;
   };
 
-  const handleRegister = () => {
-    if (submitting || !validateForm()) return;
+  const handleRegister = async () => {
+    if (loading || !validateForm()) return;
 
-    // Backend integration required before account creation:
-    // 1. Send registration data over HTTPS.
-    // 2. Validate all fields and consent on the server.
-    // 3. Apply rate limiting, abuse detection, and bot protection.
-    // 4. Hash passwords using a secure password-hashing algorithm.
-    // 5. Verify email/phone ownership before activating the account.
-    // 6. Return generic responses that do not expose existing accounts.
+    setLoading(true);
 
-    Alert.alert(
-      "Registration unavailable",
-      "Account creation is not connected yet. Your information has not been submitted.",
-    );
+    try {
+      const baseUrl = API_BASE_URL.replace(/\/+$/, '');
+      const endpoint = REGISTER_ENDPOINT.startsWith('/')
+        ? REGISTER_ENDPOINT
+        : `/${REGISTER_ENDPOINT}`;
+
+      const response = await fetch(`${baseUrl}${endpoint}`, {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          fullName: form.fullName.trim(),
+          email: form.email.trim().toLowerCase(),
+          phone: form.phone.trim() || undefined,
+          password: form.password,
+          acceptedTerms: true,
+        }),
+      });
+
+      const result = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        const message =
+          typeof result?.message === 'string'
+            ? result.message
+            : 'Registration could not be completed. Please try again.';
+
+        throw new Error(message);
+      }
+
+      setSubmitted(true);
+    } catch (error) {
+      Alert.alert(
+        'Registration unsuccessful',
+        error instanceof Error
+          ? error.message
+          : 'Something went wrong. Please try again.'
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const renderInput = (
-    label: string,
-    field: keyof RegistrationForm,
-    options: {
-      placeholder: string;
-      keyboardType?: "default" | "email-address" | "phone-pad";
-      autoCapitalize?: "none" | "sentences" | "words";
-      secureTextEntry?: boolean;
-      visible?: boolean;
-      toggleVisibility?: () => void;
-      autoComplete?: "name" | "email" | "tel" | "new-password" | "off";
-    } = { placeholder: "" },
-  ) => (
-    <View style={styles.field}>
-      <Text style={styles.label}>{label}</Text>
+  const goToLogin = () => {
+    router.replace('/(auth)/login');
+  };
 
-      <View style={styles.inputContainer}>
-        <TextInput
-          accessibilityLabel={label}
-          style={styles.input}
-          value={form[field]}
-          onChangeText={(value) => updateField(field, value)}
-          placeholder={options.placeholder}
-          placeholderTextColor="#9B8D8F"
-          keyboardType={options.keyboardType ?? "default"}
-          autoCapitalize={options.autoCapitalize ?? "sentences"}
-          autoCorrect={false}
-          secureTextEntry={
-            options.secureTextEntry && !options.visible
-          }
-          autoComplete={options.autoComplete ?? "off"}
-          textContentType={
-            field === "password" || field === "confirmPassword"
-              ? "newPassword"
-              : "none"
-          }
-          editable={!submitting}
-          returnKeyType="next"
-        />
+  if (submitted) {
+    return (
+      <View style={styles.container}>
+        <StatusBar style="light" />
 
-        {options.toggleVisibility ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={
-              options.visible ? "Hide password" : "Show password"
-            }
-            onPress={options.toggleVisibility}
-            style={styles.visibilityButton}
-          >
-            <Text style={styles.visibilityText}>
-              {options.visible ? "Hide" : "Show"}
+        <View style={styles.topSection}>
+          <View style={styles.brandMark}>
+            <Text style={styles.brandInitial}>M</Text>
+          </View>
+          <Text style={styles.brandName}>MedOrbits</Text>
+          <Text style={styles.brandSubtitle}>
+            GLOBAL EDUCATION PLATFORM
+          </Text>
+        </View>
+
+        <View style={styles.successContainer}>
+          <View style={styles.successCard}>
+            <View style={styles.successIcon}>
+              <Text style={styles.successCheck}>✓</Text>
+            </View>
+
+            <Text style={styles.heading}>Registration received</Text>
+
+            <Text style={styles.description}>
+              Your registration request has been received. Follow any
+              verification instructions sent to your registered email
+              address.
             </Text>
-          </Pressable>
-        ) : null}
-      </View>
 
-      {errors[field] ? (
-        <Text accessibilityRole="alert" style={styles.errorText}>
-          {errors[field]}
-        </Text>
-      ) : null}
-    </View>
-  );
+            <TouchableOpacity
+              style={styles.submitButton}
+              onPress={goToLogin}
+              accessibilityRole="button"
+            >
+              <Text style={styles.submitButtonText}>Continue to login</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    );
+  }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <View style={styles.container}>
+      <StatusBar style="light" />
+
+      <View style={styles.topSection}>
+        <View style={styles.brandMark}>
+          <Text style={styles.brandInitial}>M</Text>
+        </View>
+
+        <Text style={styles.brandName}>MedOrbits</Text>
+        <Text style={styles.brandSubtitle}>
+          GLOBAL EDUCATION PLATFORM
+        </Text>
+      </View>
+
       <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        style={styles.keyboardArea}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.header}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Back to login"
-              onPress={() => router.replace("/(auth)/login")}
-              style={styles.backButton}
-            >
-              <Text style={styles.backButtonText}>‹</Text>
-            </Pressable>
-
-            <View style={styles.brandMark}>
-              <Text style={styles.brandMarkText}>M</Text>
-            </View>
-
-            <Text style={styles.eyebrow}>MEDORBITS ACCOUNT</Text>
-            <Text accessibilityRole="header" style={styles.title}>
-              Create your account
-            </Text>
-            <Text style={styles.subtitle}>
-              Register to access admissions guidance, college information,
-              applications, and career resources.
-            </Text>
-          </View>
-
           <View style={styles.card}>
-            {renderInput("Full name", "fullName", {
-              placeholder: "Enter your full name",
-              autoComplete: "name",
-            })}
+            <Text style={styles.heading}>Create your account</Text>
 
-            {renderInput("Email address", "email", {
-              placeholder: "you@example.com",
-              keyboardType: "email-address",
-              autoCapitalize: "none",
-              autoComplete: "email",
-            })}
+            <Text style={styles.description}>
+              Join MedOrbits to explore educational opportunities,
+              admissions guidance and career services.
+            </Text>
 
-            {renderInput("Phone number", "phone", {
-              placeholder: "Enter your phone number",
-              keyboardType: "phone-pad",
-              autoComplete: "tel",
-            })}
+            <Text style={styles.label}>Full name *</Text>
+            <TextInput
+              value={form.fullName}
+              onChangeText={(value) => updateField('fullName', value)}
+              placeholder="Enter your full name"
+              placeholderTextColor={COLORS.muted}
+              autoCapitalize="words"
+              autoCorrect={false}
+              editable={!loading}
+              returnKeyType="next"
+              accessibilityLabel="Full name"
+              style={[
+                styles.input,
+                errors.fullName ? styles.inputError : null,
+              ]}
+            />
+            {errors.fullName ? (
+              <Text style={styles.errorText}>{errors.fullName}</Text>
+            ) : null}
 
-            {renderInput("Password", "password", {
-              placeholder: "Create a strong password",
-              secureTextEntry: true,
-              visible: passwordVisible,
-              toggleVisibility: () =>
-                setPasswordVisible((visible) => !visible),
-              autoComplete: "new-password",
-            })}
+            <Text style={styles.label}>Email address *</Text>
+            <TextInput
+              value={form.email}
+              onChangeText={(value) => updateField('email', value)}
+              placeholder="Enter your email address"
+              placeholderTextColor={COLORS.muted}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="email"
+              textContentType="emailAddress"
+              editable={!loading}
+              returnKeyType="next"
+              accessibilityLabel="Email address"
+              style={[
+                styles.input,
+                errors.email ? styles.inputError : null,
+              ]}
+            />
+            {errors.email ? (
+              <Text style={styles.errorText}>{errors.email}</Text>
+            ) : null}
 
-            <View style={styles.passwordRules}>
-              <Text style={styles.passwordRulesTitle}>
-                Password requirements
-              </Text>
-              {[
-                ["At least 8 characters", passwordChecks.length],
-                ["One uppercase letter", passwordChecks.uppercase],
-                ["One lowercase letter", passwordChecks.lowercase],
-                ["One number", passwordChecks.number],
-              ].map(([label, passed]) => (
-                <Text
-                  key={String(label)}
-                  style={[
-                    styles.passwordRule,
-                    passed ? styles.passwordRulePassed : undefined,
-                  ]}
-                >
-                  {passed ? "✓" : "○"} {String(label)}
+            <Text style={styles.label}>Phone number</Text>
+            <TextInput
+              value={form.phone}
+              onChangeText={(value) => updateField('phone', value)}
+              placeholder="Enter your phone number (optional)"
+              placeholderTextColor={COLORS.muted}
+              keyboardType="phone-pad"
+              autoComplete="tel"
+              textContentType="telephoneNumber"
+              editable={!loading}
+              returnKeyType="next"
+              accessibilityLabel="Phone number, optional"
+              style={[
+                styles.input,
+                errors.phone ? styles.inputError : null,
+              ]}
+            />
+            {errors.phone ? (
+              <Text style={styles.errorText}>{errors.phone}</Text>
+            ) : null}
+
+            <Text style={styles.label}>Password *</Text>
+            <View style={styles.passwordContainer}>
+              <TextInput
+                value={form.password}
+                onChangeText={(value) => updateField('password', value)}
+                placeholder="Create a password"
+                placeholderTextColor={COLORS.muted}
+                secureTextEntry={!showPassword}
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="new-password"
+                textContentType="newPassword"
+                editable={!loading}
+                returnKeyType="next"
+                accessibilityLabel="Password"
+                style={styles.passwordInput}
+              />
+
+              <TouchableOpacity
+                onPress={() => setShowPassword((value) => !value)}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  showPassword ? 'Hide password' : 'Show password'
+                }
+                style={styles.visibilityButton}
+              >
+                <Text style={styles.visibilityText}>
+                  {showPassword ? 'Hide' : 'Show'}
                 </Text>
-              ))}
+              </TouchableOpacity>
             </View>
-
-            {renderInput("Confirm password", "confirmPassword", {
-              placeholder: "Re-enter your password",
-              secureTextEntry: true,
-              visible: confirmPasswordVisible,
-              toggleVisibility: () =>
-                setConfirmPasswordVisible((visible) => !visible),
-              autoComplete: "new-password",
-            })}
-
-            <Pressable
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: consent }}
-              onPress={() => {
-                setConsent((value) => !value);
-                setErrors((current) => {
-                  const next = { ...current };
-                  delete next.consent;
-                  return next;
-                });
-              }}
-              style={styles.consentRow}
-            >
-              <View style={[styles.checkbox, consent && styles.checkboxChecked]}>
-                {consent ? <Text style={styles.checkmark}>✓</Text> : null}
-              </View>
-
-              <Text style={styles.consentText}>
-                I agree to the Terms of Service and Privacy Policy and consent
-                to the processing of my information for account-related
-                services.
+            {errors.password ? (
+              <Text style={styles.errorText}>{errors.password}</Text>
+            ) : (
+              <Text style={styles.helperText}>
+                Minimum 8 characters, including uppercase, lowercase and a number.
               </Text>
-            </Pressable>
+            )}
 
-            {errors.consent ? (
-              <Text accessibilityRole="alert" style={styles.errorText}>
-                {errors.consent}
+            <Text style={styles.label}>Confirm password *</Text>
+            <View style={styles.passwordContainer}>
+              <TextInput
+                value={form.confirmPassword}
+                onChangeText={(value) =>
+                  updateField('confirmPassword', value)
+                }
+                placeholder="Re-enter your password"
+                placeholderTextColor={COLORS.muted}
+                secureTextEntry={!showConfirmPassword}
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="new-password"
+                textContentType="newPassword"
+                editable={!loading}
+                returnKeyType="done"
+                onSubmitEditing={handleRegister}
+                accessibilityLabel="Confirm password"
+                style={styles.passwordInput}
+              />
+
+              <TouchableOpacity
+                onPress={() =>
+                  setShowConfirmPassword((value) => !value)
+                }
+                accessibilityRole="button"
+                accessibilityLabel={
+                  showConfirmPassword
+                    ? 'Hide confirmation password'
+                    : 'Show confirmation password'
+                }
+                style={styles.visibilityButton}
+              >
+                <Text style={styles.visibilityText}>
+                  {showConfirmPassword ? 'Hide' : 'Show'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+            {errors.confirmPassword ? (
+              <Text style={styles.errorText}>
+                {errors.confirmPassword}
               </Text>
             ) : null}
 
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: submitting }}
-              disabled={submitting}
-              onPress={handleRegister}
-              style={({ pressed }) => [
-                styles.submitButton,
-                pressed && styles.submitButtonPressed,
-                submitting && styles.submitButtonDisabled,
-              ]}
+            <TouchableOpacity
+              style={styles.termsRow}
+              onPress={() => setAcceptedTerms((value) => !value)}
+              disabled={loading}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: acceptedTerms }}
+              accessibilityLabel="Accept terms and privacy policy"
             >
-              <Text style={styles.submitButtonText}>
-                {submitting ? "Please wait..." : "Create account"}
+              <View
+                style={[
+                  styles.checkbox,
+                  acceptedTerms ? styles.checkboxSelected : null,
+                ]}
+              >
+                {acceptedTerms ? (
+                  <Text style={styles.checkboxTick}>✓</Text>
+                ) : null}
+              </View>
+
+              <Text style={styles.termsText}>
+                I agree to the{' '}
+                <Text style={styles.termsHighlight}>Terms of Service</Text>
+                {' '}and{' '}
+                <Text style={styles.termsHighlight}>Privacy Policy</Text>.
               </Text>
-            </Pressable>
+            </TouchableOpacity>
 
-            <Text style={styles.securityNote}>
-              Your account must be verified before activation. Never share
-              your password or verification code.
-            </Text>
-          </View>
+            {errors.terms ? (
+              <Text style={styles.errorText}>{errors.terms}</Text>
+            ) : null}
 
-          <View style={styles.loginRow}>
-            <Text style={styles.loginText}>Already have an account?</Text>
-            <Pressable
-              accessibilityRole="link"
-              onPress={() => router.replace("/(auth)/login")}
+            <TouchableOpacity
+              style={[
+                styles.submitButton,
+                loading ? styles.buttonDisabled : null,
+              ]}
+              onPress={handleRegister}
+              disabled={loading}
+              accessibilityRole="button"
+              accessibilityLabel="Create MedOrbits account"
             >
-              <Text style={styles.loginLink}> Sign in</Text>
-            </Pressable>
+              {loading ? (
+                <ActivityIndicator color={COLORS.forest} />
+              ) : (
+                <Text style={styles.submitButtonText}>
+                  Create account
+                </Text>
+              )}
+            </TouchableOpacity>
+
+            <View style={styles.loginRow}>
+              <Text style={styles.loginText}>
+                Already have an account?
+              </Text>
+              <TouchableOpacity
+                onPress={goToLogin}
+                disabled={loading}
+                accessibilityRole="button"
+              >
+                <Text style={styles.loginLink}> Sign in</Text>
+              </TouchableOpacity>
+            </View>
           </View>
 
           <Text style={styles.footer}>
-            © {new Date().getFullYear()} MedOrbits. All rights reserved.
+            Secure registration · MedOrbits Global
           </Text>
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: {
+  container: {
     flex: 1,
+    backgroundColor: COLORS.forest,
   },
-  safeArea: {
-    flex: 1,
-    backgroundColor: "#F7F1EF",
+
+  topSection: {
+    alignItems: 'center',
+    paddingTop: Platform.OS === 'ios' ? 55 : 38,
+    paddingBottom: 22,
   },
-  scrollContent: {
-    flexGrow: 1,
-    paddingHorizontal: 22,
-    paddingTop: 14,
-    paddingBottom: 32,
-  },
-  header: {
-    alignItems: "center",
-    paddingTop: 12,
-    paddingBottom: 24,
-  },
-  backButton: {
-    alignSelf: "flex-start",
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    backgroundColor: "#EFE3E3",
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 22,
-  },
-  backButtonText: {
-    color: "#762E42",
-    fontSize: 30,
-    lineHeight: 34,
-  },
+
   brandMark: {
-    width: 54,
-    height: 54,
-    borderRadius: 18,
-    backgroundColor: "#762E42",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 14,
-  },
-  brandMarkText: {
-    color: "#FFFFFF",
-    fontSize: 28,
-    fontWeight: "800",
-  },
-  eyebrow: {
-    color: "#946D76",
-    fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 2,
+    width: 48,
+    height: 48,
+    borderRadius: 15,
+    backgroundColor: COLORS.gold,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: 8,
   },
-  title: {
-    color: "#35252A",
-    fontSize: 28,
-    fontWeight: "800",
-    textAlign: "center",
+
+  brandInitial: {
+    color: COLORS.forest,
+    fontSize: 27,
+    fontWeight: '900',
   },
-  subtitle: {
-    color: "#786B6E",
-    fontSize: 14,
-    lineHeight: 21,
-    textAlign: "center",
-    marginTop: 9,
-    maxWidth: 330,
+
+  brandName: {
+    color: COLORS.cream,
+    fontSize: 23,
+    fontWeight: '800',
+    letterSpacing: 0.5,
   },
+
+  brandSubtitle: {
+    color: COLORS.gold,
+    fontSize: 9,
+    fontWeight: '700',
+    letterSpacing: 2,
+    marginTop: 4,
+  },
+
+  keyboardArea: {
+    flex: 1,
+  },
+
+  scrollContent: {
+    flexGrow: 1,
+    paddingHorizontal: 18,
+    paddingBottom: 24,
+  },
+
   card: {
-    backgroundColor: "#FFF9F6",
+    backgroundColor: COLORS.cream,
     borderRadius: 24,
+    paddingHorizontal: 21,
+    paddingVertical: 27,
     borderWidth: 1,
-    borderColor: "#EADBD9",
-    padding: 20,
-    gap: 17,
+    borderColor: COLORS.gold,
   },
-  field: {
-    gap: 8,
+
+  heading: {
+    color: COLORS.forest,
+    fontSize: 25,
+    fontWeight: '800',
+    textAlign: 'center',
+    marginBottom: 10,
   },
+
+  description: {
+    color: COLORS.muted,
+    fontSize: 13,
+    lineHeight: 21,
+    textAlign: 'center',
+    marginBottom: 23,
+  },
+
   label: {
-    color: "#49363B",
+    color: COLORS.forest,
     fontSize: 13,
-    fontWeight: "700",
+    fontWeight: '700',
+    marginBottom: 8,
+    marginTop: 15,
   },
-  inputContainer: {
-    minHeight: 52,
-    flexDirection: "row",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "#E3D3D2",
-    borderRadius: 13,
-    backgroundColor: "#FBF5F2",
-    paddingHorizontal: 14,
-  },
+
   input: {
-    flex: 1,
-    minHeight: 50,
-    color: "#35252A",
+    minHeight: 51,
+    borderWidth: 1,
+    borderColor: COLORS.sand,
+    borderRadius: 11,
+    paddingHorizontal: 13,
+    color: COLORS.forest,
+    backgroundColor: COLORS.input,
     fontSize: 14,
-    paddingVertical: 10,
   },
-  visibilityButton: {
-    paddingVertical: 8,
-    paddingLeft: 10,
+
+  inputError: {
+    borderColor: COLORS.danger,
   },
-  visibilityText: {
-    color: "#762E42",
-    fontSize: 12,
-    fontWeight: "700",
+
+  passwordContainer: {
+    minHeight: 51,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: COLORS.sand,
+    borderRadius: 11,
+    backgroundColor: COLORS.input,
   },
-  errorText: {
-    color: "#B42332",
-    fontSize: 12,
-    lineHeight: 17,
-  },
-  passwordRules: {
-    backgroundColor: "#F5EBE8",
-    borderRadius: 12,
-    padding: 12,
-    gap: 6,
-    marginTop: -7,
-  },
-  passwordRulesTitle: {
-    color: "#49363B",
-    fontSize: 12,
-    fontWeight: "700",
-    marginBottom: 2,
-  },
-  passwordRule: {
-    color: "#88777A",
-    fontSize: 11,
-  },
-  passwordRulePassed: {
-    color: "#28734F",
-  },
-  consentRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 10,
-    marginTop: 2,
-  },
-  checkbox: {
-    width: 20,
-    height: 20,
-    borderWidth: 1.5,
-    borderColor: "#B99DA2",
-    borderRadius: 5,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 1,
-  },
-  checkboxChecked: {
-    backgroundColor: "#762E42",
-    borderColor: "#762E42",
-  },
-  checkmark: {
-    color: "#FFFFFF",
-    fontSize: 13,
-    fontWeight: "800",
-  },
-  consentText: {
+
+  passwordInput: {
     flex: 1,
-    color: "#75676B",
+    minHeight: 49,
+    paddingHorizontal: 13,
+    color: COLORS.forest,
+    fontSize: 14,
+  },
+
+  visibilityButton: {
+    paddingHorizontal: 13,
+    paddingVertical: 12,
+  },
+
+  visibilityText: {
+    color: COLORS.forestLight,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+
+  helperText: {
+    color: COLORS.muted,
     fontSize: 11,
     lineHeight: 17,
+    marginTop: 7,
   },
+
+  errorText: {
+    color: COLORS.danger,
+    fontSize: 11,
+    lineHeight: 17,
+    marginTop: 6,
+  },
+
+  termsRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginTop: 23,
+  },
+
+  checkbox: {
+    width: 21,
+    height: 21,
+    borderRadius: 5,
+    borderWidth: 1.5,
+    borderColor: COLORS.forestLight,
+    marginRight: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  checkboxSelected: {
+    backgroundColor: COLORS.forest,
+    borderColor: COLORS.forest,
+  },
+
+  checkboxTick: {
+    color: COLORS.cream,
+    fontSize: 14,
+    fontWeight: '800',
+  },
+
+  termsText: {
+    flex: 1,
+    color: COLORS.muted,
+    fontSize: 12,
+    lineHeight: 19,
+  },
+
+  termsHighlight: {
+    color: COLORS.forest,
+    fontWeight: '800',
+  },
+
   submitButton: {
-    minHeight: 52,
-    borderRadius: 14,
-    backgroundColor: "#762E42",
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 2,
+    minHeight: 53,
+    borderRadius: 12,
+    backgroundColor: COLORS.gold,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 24,
   },
-  submitButtonPressed: {
-    opacity: 0.88,
+
+  buttonDisabled: {
+    opacity: 0.65,
   },
-  submitButtonDisabled: {
-    opacity: 0.6,
-  },
+
   submitButtonText: {
-    color: "#FFFFFF",
-    fontSize: 15,
-    fontWeight: "800",
+    color: COLORS.forest,
+    fontSize: 14,
+    fontWeight: '800',
   },
-  securityNote: {
-    color: "#958589",
-    fontSize: 10,
-    lineHeight: 15,
-    textAlign: "center",
-  },
+
   loginRow: {
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    marginTop: 24,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    marginTop: 21,
   },
+
   loginText: {
-    color: "#786B6E",
-    fontSize: 13,
+    color: COLORS.muted,
+    fontSize: 12,
   },
+
   loginLink: {
-    color: "#762E42",
-    fontSize: 13,
-    fontWeight: "800",
+    color: COLORS.forest,
+    fontSize: 12,
+    fontWeight: '800',
   },
+
   footer: {
-    color: "#A18F93",
-    fontSize: 10,
-    textAlign: "center",
-    marginTop: 24,
+    color: COLORS.gold,
+    textAlign: 'center',
+    fontSize: 11,
+    marginTop: 20,
+  },
+
+  successContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: 22,
+    paddingBottom: 30,
+  },
+
+  successCard: {
+    backgroundColor: COLORS.cream,
+    borderRadius: 24,
+    padding: 25,
+    borderWidth: 1,
+    borderColor: COLORS.gold,
+  },
+
+  successIcon: {
+    width: 65,
+    height: 65,
+    borderRadius: 22,
+    backgroundColor: '#E5EEDF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
+    marginBottom: 20,
+  },
+
+  successCheck: {
+    color: COLORS.success,
+    fontSize: 35,
+    fontWeight: '800',
   },
 });

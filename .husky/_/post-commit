@@ -1,6 +1,17 @@
 #!/usr/bin/env sh
-# MedOrbits - Husky post-commit hook
-# Managed by Husky. Do not edit manually.
+# ============================================================
+# MEDORBITS GLOBAL
+# File: /.husky/_/post-commit
+# Version: 1.0.0
+#
+# Purpose:
+#   Husky internal Git hook bootstrap.
+#
+# Hook:
+#   post-commit
+#
+# Description:
+#   Loads the configured Husky hook environment.
+# ============================================================
 
 . "$(dirname "$0")/h"
-

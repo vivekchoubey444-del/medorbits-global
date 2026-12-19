@@ -1,10 +1,11 @@
 # ============================================================
-# MEDORBITS -- LOCAL AGENT
+# MEDORBITS GLOBAL -- LOCAL AGENT
 # File: /local-agent/requirements.txt
-# Version: 1.2.0
+# Version: 1.3.0
 #
 # Purpose:
-#   Runtime dependencies for the MedOrbits Local Agent.
+#   Runtime and currently retained tooling dependencies for
+#   the MedOrbits Local Agent.
 #
 # Runtime:
 #   Python >= 3.12
@@ -15,7 +16,10 @@
 # Dependency policy:
 #   - Bounded major-version ranges.
 #   - No unbounded dependency upgrades.
-#   - Development tools are managed separately.
+#   - Preserve existing dependency compatibility.
+#   - Pin exact versions in a generated lock file for
+#     reproducible production installations.
+#   - Review security advisories before upgrading.
 # ============================================================
 
 
@@ -65,8 +69,16 @@ structlog>=24.1.0,<26.0
 # Retry utilities for transient failures and resilient operations.
 tenacity>=8.2.3,<10.0
 
-# Linting and formatting
+
+# ------------------------------------------------------------
+# CODE QUALITY AND FORMATTING
+# ------------------------------------------------------------
+
+# Retained from the existing requirements for compatibility.
+# Prefer moving this dependency to requirements-dev.txt
+# when development dependencies are fully separated.
 ruff>=0.17.3,<1.0
+
 
 # ------------------------------------------------------------
 # SECURITY AND CREDENTIAL HANDLING
@@ -74,3 +86,8 @@ ruff>=0.17.3,<1.0
 
 # Password hashing and verification utilities.
 bcrypt>=4.1.2,<6.0
+
+
+# ============================================================
+# END OF REQUIREMENTS
+# ============================================================

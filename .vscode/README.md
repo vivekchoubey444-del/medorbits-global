@@ -1,17 +1,17 @@
-MEDORBITS
+#MEDORBITS GLOBAL
 
-Visual Studio Code Workspace Configuration & Developer Environment
+#Visual Studio Code Workspace Configuration & Developer Environment
 
-Document Attribute	Details
-Document ID	MO-DEV-VSCODE-README-001
-Version	6.1.0
-Status	Maintained
-Category	Developer Experience / Engineering Standards
-Project	MedOrbits
-Website	https://medorbits.in
-Repository	https://github.com/vivekchoubey444-del/MedOrbits
-Configuration Directory	.vscode/
-Last Updated	15 December 2026
+**Document Attribute	Details**
+**Document ID**  MO-DEV-VSCODE-README-001
+**Version	** 6.1.0
+**Status**	Maintained
+**Category**	Developer Experience / Engineering Standards
+**Project**	MedOrbits
+**Website**	https://medorbits.in
+**Repository**	https://github.com/vivekchoubey444-del/MedOrbits
+**Configuration Directory**	.vscode/
+**Last Updated**	15 December 2026
 
 ⸻
 

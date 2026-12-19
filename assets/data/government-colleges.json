@@ -1,1 +1,258 @@
-[]
+{
+  "$schema": "../../schemas/government-colleges.schema.json",
+  "schemaVersion": "1.0.0",
+  "datasetId": "MEDORBITS-GOVERNMENT-COLLEGES",
+  "datasetName": "Government Colleges Catalogue",
+  "description": "Centralized catalogue of government-owned, government-funded and government-aided educational institutions in India and other supported countries.",
+  "version": "1.0.0",
+  "status": "draft",
+  "lastUpdated": null,
+  "generatedAt": null,
+  "defaultCountryCode": "IN",
+  "defaultCurrency": "INR",
+  "metadata": {
+    "owner": "MedOrbits Global",
+    "maintainer": "MedOrbits Government Education Data Management",
+    "encoding": "UTF-8",
+    "format": "JSON",
+    "visibility": "public",
+    "dataClassification": "public-reference",
+    "verificationRequired": true,
+    "publicationRequiresApproval": true
+  },
+  "relatedDatasets": [
+    {
+      "dataset": "colleges.json",
+      "path": "./colleges.json",
+      "relationship": "Master college records and institutional identifiers"
+    },
+    {
+      "dataset": "universities.json",
+      "path": "./universities.json",
+      "relationship": "University affiliations and institutional records"
+    },
+    {
+      "dataset": "deemed-university.json",
+      "path": "./deemed-university.json",
+      "relationship": "Deemed-to-be university information"
+    },
+    {
+      "dataset": "engineering-colleges.json",
+      "path": "./engineering-colleges.json",
+      "relationship": "Government engineering college specialization"
+    },
+    {
+      "dataset": "courses.json",
+      "path": "./courses.json",
+      "relationship": "Courses and academic programmes"
+    },
+    {
+      "dataset": "admission-processes.json",
+      "path": "./admission-processes.json",
+      "relationship": "Government college admission procedures"
+    },
+    {
+      "dataset": "entrance-exams.json",
+      "path": "./entrance-exams.json",
+      "relationship": "Entrance examination requirements"
+    },
+    {
+      "dataset": "college-fees.json",
+      "path": "./college-fees.json",
+      "relationship": "Government college fee structures"
+    },
+    {
+      "dataset": "scholarships.json",
+      "path": "./scholarships.json",
+      "relationship": "Government scholarships and financial assistance"
+    },
+    {
+      "dataset": "hostels.json",
+      "path": "./hostels.json",
+      "relationship": "Government college hostel facilities"
+    },
+    {
+      "dataset": "countries.json",
+      "path": "./countries.json",
+      "relationship": "Country reference information"
+    },
+    {
+      "dataset": "states.json",
+      "path": "./states.json",
+      "relationship": "State and regional information"
+    }
+  ],
+  "filterConfiguration": {
+    "searchFields": [
+      "name",
+      "shortName",
+      "slug",
+      "location.city",
+      "location.state",
+      "universityName",
+      "courses.name"
+    ],
+    "filters": [
+      "countryCode",
+      "stateCode",
+      "city",
+      "institutionType",
+      "ownership",
+      "fundingAuthority",
+      "courseCategories",
+      "educationLevels",
+      "admissionMode",
+      "recognitionStatus",
+      "hostelAvailability"
+    ],
+    "sortOptions": [
+      "name_ascending",
+      "name_descending",
+      "state_ascending",
+      "established_year_ascending"
+    ]
+  },
+  "institutionTypes": [
+    "central_government_college",
+    "state_government_college",
+    "government_medical_college",
+    "government_dental_college",
+    "government_engineering_college",
+    "government_nursing_college",
+    "government_pharmacy_college",
+    "government_law_college",
+    "government_management_college",
+    "government_arts_science_college",
+    "government_agricultural_college",
+    "government_polytechnic",
+    "government_vocational_institute",
+    "autonomous_government_institute",
+    "other"
+  ],
+  "ownershipTypes": [
+    "central_government",
+    "state_government",
+    "union_territory_administration",
+    "local_authority",
+    "government_aided",
+    "public_private_partnership",
+    "other"
+  ],
+  "fundingAuthorities": [
+    "central_government",
+    "state_government",
+    "union_territory",
+    "ministry",
+    "statutory_body",
+    "public_university",
+    "local_authority",
+    "other"
+  ],
+  "governmentColleges": [],
+  "recordStructure": {
+    "requiredFields": [
+      "id",
+      "collegeId",
+      "name",
+      "slug",
+      "countryCode",
+      "institutionType",
+      "ownership",
+      "location",
+      "fundingAuthority",
+      "officialWebsite",
+      "status",
+      "sources"
+    ],
+    "optionalFields": [
+      "shortName",
+      "description",
+      "establishedYear",
+      "universityId",
+      "universityName",
+      "administrativeMinistry",
+      "governingDepartment",
+      "courseIds",
+      "courses",
+      "entranceExamIds",
+      "admissionProcessIds",
+      "feeReferences",
+      "recognition",
+      "accreditation",
+      "facilities",
+      "hostelInformation",
+      "scholarshipReferences",
+      "researchInformation",
+      "placementInformation",
+      "contact",
+      "media",
+      "seo"
+    ]
+  },
+  "governmentClassificationPolicy": {
+    "ownershipMustBeExplicit": true,
+    "fundingAuthorityMustBeIdentified": true,
+    "governmentAidedMustBeDistinguished": true,
+    "privateInstitutionsMustNotBeClassifiedAsGovernment": true,
+    "publicPrivatePartnershipMustBeSeparatelyIdentified": true,
+    "autonomousStatusDoesNotAutomaticallyMeanGovernmentOwnership": true
+  },
+  "verificationPolicy": {
+    "allowedStatuses": [
+      "draft",
+      "pending_review",
+      "verified",
+      "published",
+      "archived",
+      "rejected"
+    ],
+    "publicationRequirements": [
+      "Institution identity confirmed",
+      "Government ownership or funding status verified",
+      "Funding authority identified",
+      "Official institutional website checked",
+      "University affiliation reviewed",
+      "Course availability confirmed",
+      "Applicable regulatory recognition reviewed",
+      "Admission information checked",
+      "Fee information supported by official sources",
+      "Source references recorded",
+      "Schema validation completed",
+      "Publication approved"
+    ]
+  },
+  "dataQualityRules": {
+    "uniqueGovernmentCollegeIds": true,
+    "uniqueCollegeReferences": true,
+    "uniqueSlugs": true,
+    "validateMasterCollegeReferences": true,
+    "validateUniversityReferences": true,
+    "validateCourseReferences": true,
+    "validateAdmissionReferences": true,
+    "validateFeeReferences": true,
+    "requireGovernmentOwnershipEvidence": true,
+    "requireOfficialSourcesForPublication": true,
+    "preventUnsupportedRecognitionClaims": true
+  },
+  "statistics": {
+    "totalGovernmentColleges": 0,
+    "publishedColleges": 0,
+    "verifiedColleges": 0,
+    "centralGovernmentColleges": 0,
+    "stateGovernmentColleges": 0,
+    "governmentAidedColleges": 0,
+    "statesCovered": 0,
+    "courseCategoriesCovered": 0,
+    "lastCalculatedAt": null
+  },
+  "maintenance": {
+    "reviewFrequency": "periodic",
+    "reviewOnOwnershipChange": true,
+    "reviewOnFundingChange": true,
+    "reviewOnAffiliationChange": true,
+    "reviewOnRecognitionChange": true,
+    "archiveClosedInstitutions": true,
+    "preserveHistoricalRecords": true
+  },
+  "disclaimer": "Government ownership, funding status, institutional autonomy, recognition and programme approval are distinct attributes. Applicants should verify the current status of each institution and its programmes through official government, university and regulatory authority records."
+}

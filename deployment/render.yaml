@@ -1,558 +1,151 @@
 # =============================================================================
 # MEDORBITS GLOBAL
-# RENDER PRODUCTION DEPLOYMENT BLUEPRINT
+# RENDER DEPLOYMENT BLUEPRINT
+# =============================================================================
 #
-# File: deployment/render.yaml
-# Version: 4.0.0
+# File:       deployment/render.yaml
+# Version:    1.0.0
+# Platform:   Render
+# Runtime:    Docker
+# Dockerfile: deployment/Dockerfile
+# Context:    Repository root
 #
-# PLATFORM
-#   Provider       : Render
-#   Runtime        : Docker
-#   Node.js        : >=22
-#   Application    : MedOrbits
-#   Database       : Managed PostgreSQL 16
-#   Region         : Singapore
+# Deployment:
+#   Connect the repository to Render and use this Blueprint.
 #
-# ARCHITECTURE
-#
-#   GitHub Repository
-#          |
-#          v
-#   Render Deployment Pipeline
-#          |
-#          v
-#   Repository Validation / CI Checks
-#          |
-#          v
-#   Docker Build
-#          |
-#          v
-#   Database Migration
-#          |
-#          v
-#   MedOrbits Application
-#          |
-#          +---- Web Application
-#          |
-#          +---- API Routes
-#          |
-#          +---- Authentication
-#          |
-#          +---- Payment Integrations
-#          |
-#          +---- AI Integrations
-#          |
-#          v
-#   Managed PostgreSQL
-#
-# DEPLOYMENT POLICY
-#   - Automatic deployment after successful checks.
-#   - Docker-based application deployment.
-#   - Managed PostgreSQL provisioning.
-#   - Generated application secrets.
-#   - Explicit external integration configuration.
-#   - Health monitoring.
-#   - Graceful application shutdown.
-#   - Manual preview environment generation.
+# IMPORTANT:
+#   - Configure secrets in the Render Dashboard.
+#   - Do not commit production credentials.
+#   - Verify the application health endpoint before deployment.
+#   - Select the appropriate instance plan in Render.
 #
 # =============================================================================
 
-
-# =============================================================================
-# 01. PREVIEW ENVIRONMENTS
-# =============================================================================
-
-previews:
-
-  # Preview environments are created manually.
-  # This avoids accidental creation of additional services
-  # and databases for every pull request.
-
-  generation: manual
-
-
-# =============================================================================
-# 02. APPLICATION SERVICES
-# =============================================================================
 
 services:
 
-
   # ===========================================================================
-  # SERVICE 01: MEDORBITS WEB APPLICATION
+  # MEDORBITS BACKEND WEB SERVICE
   # ===========================================================================
 
   - type: web
 
-    name: medorbits-web
+    name: medorbits-api
 
     runtime: docker
 
-
-    # -------------------------------------------------------------------------
-    # REPOSITORY CONFIGURATION
-    # -------------------------------------------------------------------------
-
-    rootDir: .
+    # -----------------------------------------------------------------------
+    # Docker configuration
+    # -----------------------------------------------------------------------
 
     dockerfilePath: ./deployment/Dockerfile
 
     dockerContext: .
 
+    # -----------------------------------------------------------------------
+    # Deployment configuration
+    # -----------------------------------------------------------------------
 
-    # -------------------------------------------------------------------------
-    # DEPLOYMENT REGION AND PLAN
-    # -------------------------------------------------------------------------
+    # Set the branch in the Render Dashboard if it differs from the
+    # repository's default branch.
 
-    region: singapore
+    autoDeploy: false
 
-    plan: starter
+    # -----------------------------------------------------------------------
+    # Health monitoring
+    # -----------------------------------------------------------------------
 
+    healthCheckPath: /api/health
 
-    # -------------------------------------------------------------------------
-    # SOURCE CONTROL
-    # -------------------------------------------------------------------------
-
-    branch: main
-
-    autoDeployTrigger: checksPass
-
-
-    # -------------------------------------------------------------------------
-    # DEPLOYMENT LIFECYCLE
-    # -------------------------------------------------------------------------
-
-    # Application must expose this endpoint.
-    # Return HTTP 200 when the application is ready.
-
-    healthCheckPath: /health
-
-
-    # Allow application processes to finish during shutdown.
-
-    maxShutdownDelaySeconds: 120
-
-
-    # -------------------------------------------------------------------------
-    # DATABASE MIGRATIONS
-    # -------------------------------------------------------------------------
-
-    # Runs before a new deployment becomes live.
-    #
-    # Requirements:
-    #   - npm run db:migrate must exist.
-    #   - Migration tooling must be installed in the Docker image.
-    #   - DATABASE_URL must be available to the migration process.
-    #
-    # Requires a Render plan supporting pre-deploy commands.
-
-    preDeployCommand: npm run db:migrate
-
-
-    # -------------------------------------------------------------------------
-    # DOCKER STARTUP
-    # -------------------------------------------------------------------------
-
-    # Dockerfile / entrypoint.sh controls application startup.
-    # Do not override dockerCommand unless required.
-
-
-    # -------------------------------------------------------------------------
-    # ENVIRONMENT VARIABLES
-    # -------------------------------------------------------------------------
+    # -----------------------------------------------------------------------
+    # Environment variables
+    # -----------------------------------------------------------------------
 
     envVars:
-
-
-      # =======================================================================
-      # APPLICATION IDENTITY
-      # =======================================================================
-
-      - key: APP_NAME
-        value: MedOrbits
-
-      - key: APP_ENV
-        value: production
 
       - key: NODE_ENV
         value: production
 
-      - key: NODE_VERSION
-        value: "22"
+      - key: APP_NAME
+        value: MedOrbits Global
 
-      - key: PORT
-        value: "10000"
+      - key: APP_ENV
+        value: production
+
+      - key: APP_VERSION
+        value: 1.0.0
 
       - key: HOST
         value: 0.0.0.0
 
+      # Render supplies PORT automatically.
+      # The Dockerfile default is 3000.
+
+      - key: HEALTHCHECK_PATH
+        value: /api/health
+
+      - key: APP_TIMEZONE
+        value: UTC
+
       - key: LOG_LEVEL
         value: info
 
-      - key: TRUST_PROXY_HOPS
-        value: "1"
-
-
-      # =======================================================================
-      # APPLICATION URLS
-      # =======================================================================
-
-      - key: APP_URL
-        value: https://medorbits.in
-
-      - key: FRONTEND_URL
-        value: https://medorbits.in
-
-      - key: API_URL
-        value: https://medorbits.in/api
-
-      - key: PUBLIC_URL
-        value: https://medorbits.in
-
-
-      # =======================================================================
-      # DATABASE CONNECTION
-      # =======================================================================
-
-      - key: DATABASE_URL
-
-        fromDatabase:
-          name: medorbits-db
-          property: connectionString
-
-
-      # Database SSL configuration.
-      # Retain PGSSL if the application uses this custom variable.
-
-      - key: PGSSL
-        value: require
-
-
-      # =======================================================================
-      # AUTHENTICATION AND SESSION MANAGEMENT
-      # =======================================================================
-
-      - key: SESSION_SECRET
-        generateValue: true
-
-      - key: JWT_SECRET
-        generateValue: true
-
-      - key: ADMIN_TOKEN
-        generateValue: true
-
-
-      # =======================================================================
-      # CORS AND ORIGIN MANAGEMENT
-      # =======================================================================
-
-      - key: CORS_ORIGINS
-        value: https://medorbits.in,https://www.medorbits.in
-
-      - key: ALLOWED_ORIGINS
-        value: https://medorbits.in,https://www.medorbits.in
-
-      - key: CORS_CREDENTIALS
+      - key: DATABASE_SSL
         value: "true"
 
-
-      # =======================================================================
-      # AI INTEGRATION
-      # =======================================================================
-
-      - key: AI_API_KEY
-        sync: false
-
-      - key: AI_API_URL
-        sync: false
-
-      - key: AI_MODEL
-        sync: false
-
-
-      # =======================================================================
-      # EMAIL AND SMTP
-      # =======================================================================
-
-      - key: SMTP_HOST
-        sync: false
-
-      - key: SMTP_PORT
-        value: "587"
-
-      - key: SMTP_SECURE
+      - key: DATABASE_MIGRATIONS_ENABLED
         value: "false"
 
-      - key: SMTP_USER
-        sync: false
-
-      - key: SMTP_PASSWORD
-        sync: false
-
-      - key: EMAIL_FROM
-        sync: false
-
-      - key: EMAIL_REPLY_TO
-        sync: false
-
-
-      # =======================================================================
-      # RAZORPAY PAYMENT GATEWAY
-      # =======================================================================
-
-      - key: RAZORPAY_KEY_ID
-        sync: false
-
-      - key: RAZORPAY_KEY_SECRET
-        sync: false
-
-      - key: RAZORPAY_WEBHOOK_SECRET
-        sync: false
-
-
-      # =======================================================================
-      # STRIPE PAYMENT GATEWAY
-      # =======================================================================
-
-      - key: STRIPE_SECRET_KEY
-        sync: false
-
-      - key: STRIPE_PUBLISHABLE_KEY
-        sync: false
-
-      - key: STRIPE_WEBHOOK_SECRET
-        sync: false
-
-
-      # =======================================================================
-      # STORAGE AND FILE MANAGEMENT
-      # =======================================================================
-
-      - key: STORAGE_PROVIDER
-        value: local
-
-      - key: STORAGE_BUCKET
-        sync: false
-
-      - key: STORAGE_REGION
-        sync: false
-
-      - key: STORAGE_ACCESS_KEY
-        sync: false
-
-      - key: STORAGE_SECRET_KEY
-        sync: false
-
-      - key: STORAGE_ENDPOINT
-        sync: false
-
-
-      # =======================================================================
-      # REDIS AND CACHE INTEGRATION
-      # =======================================================================
-
-      - key: REDIS_URL
-        sync: false
-
-      - key: REDIS_ENABLED
+      - key: DOCUMENT_STORAGE_PUBLIC
         value: "false"
-
-
-      # =======================================================================
-      # APPLICATION FEATURE CONTROLS
-      # =======================================================================
-
-      - key: ENABLE_LEGACY_ROUTES
-        value: "false"
-
-      - key: ENABLE_REGISTRATION
-        value: "true"
-
-      - key: ENABLE_EMAIL_VERIFICATION
-        value: "true"
-
-      - key: ENABLE_PAYMENT_GATEWAY
-        value: "true"
-
-      - key: ENABLE_AI
-        value: "false"
-
-      - key: ENABLE_MAINTENANCE_MODE
-        value: "false"
-
-
-      # =======================================================================
-      # SECURITY CONFIGURATION
-      # =======================================================================
-
-      - key: RATE_LIMIT_ENABLED
-        value: "true"
-
-      - key: SESSION_COOKIE_SECURE
-        value: "true"
-
-      - key: SESSION_COOKIE_HTTP_ONLY
-        value: "true"
-
-      - key: SESSION_COOKIE_SAME_SITE
-        value: lax
-
-
-      # =======================================================================
-      # APPLICATION OPERATIONS
-      # =======================================================================
-
-      - key: SHUTDOWN_TIMEOUT
-        value: "120000"
 
       - key: HEALTH_CHECK_ENABLED
         value: "true"
 
-      - key: METRICS_ENABLED
+      - key: HEALTH_PUBLIC_DETAILS
         value: "false"
 
-      - key: TELEMETRY_ENABLED
+      - key: INCIDENT_AUTO_CREATE
+        value: "false"
+
+      - key: RELEASE_AUTO_REGISTER
+        value: "false"
+
+      - key: ROLLBACK_AUTO_EXECUTE
+        value: "false"
+
+      - key: BACKUP_ENABLED
+        value: "false"
+
+      - key: HTTPS_REQUIRED
+        value: "true"
+
+      - key: SECURE_COOKIES
+        value: "true"
+
+      - key: SECURITY_HEADERS_ENABLED
+        value: "true"
+
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
+
+      - key: LOG_REDACT_SECRETS
+        value: "true"
+
+      - key: LOG_REDACT_PERSONAL_DATA
+        value: "true"
+
+      - key: DISABLE_DEBUG_ENDPOINTS
+        value: "true"
+
+      - key: EXPOSE_STACK_TRACES
+        value: "false"
+
+      - key: ALLOW_INSECURE_HTTP
         value: "false"
 
 
 # =============================================================================
-# 03. MANAGED POSTGRESQL DATABASE
-# =============================================================================
-
-databases:
-
-
-  # ===========================================================================
-  # DATABASE 01: MEDORBITS PRODUCTION
-  # ===========================================================================
-
-  - name: medorbits-db
-
-    databaseName: medorbits
-
-    user: medorbits_app
-
-
-    # -------------------------------------------------------------------------
-    # DATABASE LOCATION
-    # -------------------------------------------------------------------------
-
-    region: singapore
-
-
-    # -------------------------------------------------------------------------
-    # DATABASE PLAN
-    # -------------------------------------------------------------------------
-
-    # Existing basic-256mb plan retained.
-    # Review capacity before production traffic increases.
-
-    plan: basic-256mb
-
-
-    # -------------------------------------------------------------------------
-    # POSTGRESQL VERSION
-    # -------------------------------------------------------------------------
-
-    postgresMajorVersion: "16"
-
-
-    # -------------------------------------------------------------------------
-    # DATABASE MANAGEMENT
-    # -------------------------------------------------------------------------
-
-    # Configure backup frequency and retention in the Render Dashboard.
-    # Verify the database plan supports the desired backup policy.
-    #
-    # Avoid deleting or replacing the production database during
-    # routine application deployments.
-
-
-# =============================================================================
-# 04. DEPLOYMENT OPERATING POLICY
-# =============================================================================
-#
-# SOURCE CONTROL
-#
-#   Branch:
-#     main
-#
-#   Deployment:
-#     checksPass
-#
-#   Meaning:
-#     Deploy only after configured repository checks pass.
-#
-#
-# DOCKER
-#
-#   Dockerfile:
-#     deployment/Dockerfile
-#
-#   Entrypoint:
-#     deployment/entrypoint.sh
-#
-#   Startup:
-#     Defined by Dockerfile.
-#
-#
-# DATABASE
-#
-#   Provider:
-#     Render PostgreSQL
-#
-#   Migration:
-#     npm run db:migrate
-#
-#   Connection:
-#     DATABASE_URL
-#
-#
-# HEALTH MONITORING
-#
-#   Endpoint:
-#     /health
-#
-#   Expected:
-#     HTTP 200
-#
-#
-# SECRETS
-#
-#   Generated:
-#     SESSION_SECRET
-#     JWT_SECRET
-#     ADMIN_TOKEN
-#
-#   Manually configured:
-#     SMTP_PASSWORD
-#     AI_API_KEY
-#     RAZORPAY_KEY_SECRET
-#     STRIPE_SECRET_KEY
-#
-#
-# =============================================================================
-# 05. REQUIRED APPLICATION CONTRACT
-# =============================================================================
-#
-# The application must implement:
-#
-#   GET /health
-#       Returns application health.
-#
-#   GET /api/health
-#       Returns API health, if API health monitoring is enabled.
-#
-#   npm run db:migrate
-#       Executes production database migrations.
-#
-#   npm start
-#       Starts the application through the configured entrypoint.
-#
-#   Graceful shutdown
-#       Handles SIGTERM and closes HTTP and database connections.
-#
-#
-# =============================================================================
-# END OF MEDORBITS RENDER BLUEPRINT
+# END OF FILE
+# MEDORBITS GLOBAL -- RENDER BLUEPRINT
 # =============================================================================

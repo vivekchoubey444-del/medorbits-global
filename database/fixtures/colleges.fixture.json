@@ -1,158 +1,568 @@
-
 {
-  "$schema": "../../schemas/college-fixture.schema.json",
-  "description": "Synthetic MedOrbits college fixtures for development and automated tests only. These are fictional test records, not verified institution listings, and must never be presented as real colleges.",
+  "fixtureVersion": "1.0.0",
+  "description": "Synthetic college and institution fixtures for MedOrbits Global.",
+  "metadata": {
+    "name": "colleges",
+    "entity": "colleges",
+    "environment": "development",
+    "syntheticData": true,
+    "containsPersonalData": false,
+    "generatedFor": "MedOrbits Global",
+    "notes": [
+      "These records are illustrative test data.",
+      "Institution names and identifiers are not verified official records.",
+      "Do not use fixture fees, seats, rankings or admission criteria for counselling decisions.",
+      "Replace illustrative information with verified institutional data before production use."
+    ]
+  },
   "colleges": [
     {
-      "id": "COLLEGE-TEST-0001",
-      "name": "MedOrbits Test Medical College",
-      "slug": "medorbits-demo-medical-college",
-      "code": "MOT-MED-001",
-      "institutionType": "medical",
-      "courses": [
-        {
-          "courseId": "COURSE-TEST-MBBS-001",
-          "courseSlug": "mbbs",
-          "name": "Bachelor of Medicine and Bachelor of Surgery",
-          "code": "MBBS",
-          "level": "undergraduate",
-          "durationYears": 5.5
-        }
-      ],
-      "location": {
-        "city": "Noida",
-        "state": "Uttar Pradesh",
-        "country": "India",
-        "pincode": "000000"
-      },
-      "ownership": "private",
+      "id": "COL-FIX-0001",
+      "collegeCode": "MO-MED-001",
+      "slug": "demo-government-medical-college-assam",
+      "name": "Demo Government Medical College",
+      "shortName": "DGMC",
+      "institutionType": "government",
+      "ownership": "government",
       "status": "active",
-      "admission": {
-        "entranceExam": "NEET-UG",
-        "requiresCounselling": true
-      },
-      "contact": {
-        "email": "medical-college@example.invalid",
-        "phone": null,
-        "website": null
-      },
-      "metadata": {
-        "source": "fixture",
-        "testCase": "medical_college",
-        "synthetic": true,
-        "verified": false
-      }
-    },
-    {
-      "id": "COLLEGE-TEST-0002",
-      "name": "MedOrbits Test Dental College",
-      "slug": "medorbits-sample-dental-college",
-      "code": "MOT-DEN-001",
-      "institutionType": "dental",
-      "courses": [
-        {
-          "courseId": "COURSE-TEST-BDS-001",
-          "courseSlug": "bds",
-          "name": "Bachelor of Dental Surgery",
-          "code": "BDS",
-          "level": "undergraduate",
-          "durationYears": 5
-        }
-      ],
+      "description": "Illustrative government medical college record for testing institution discovery and admission workflows.",
       "location": {
-        "city": "Lucknow",
-        "state": "Uttar Pradesh",
+        "addressLine1": "Demo Medical Campus",
+        "addressLine2": null,
+        "city": "Guwahati",
+        "district": "Kamrup Metropolitan",
+        "state": "Assam",
         "country": "India",
-        "pincode": "000000"
-      },
-      "ownership": "private",
-      "status": "active",
-      "admission": {
-        "entranceExam": "NEET-UG",
-        "requiresCounselling": true
+        "postalCode": "781000",
+        "latitude": null,
+        "longitude": null
       },
       "contact": {
-        "email": "dental-college@example.invalid",
-        "phone": null,
-        "website": null
-      },
-      "metadata": {
-        "source": "fixture",
-        "testCase": "dental_college",
-        "synthetic": true,
-        "verified": false
-      }
-    },
-    {
-      "id": "COLLEGE-TEST-0003",
-      "name": "MedOrbits Test Pharmacy College",
-      "slug": "medorbits-test-pharmacy-college",
-      "code": "MOT-PHA-001",
-      "institutionType": "pharmacy",
-      "courses": [
-        {
-          "courseId": "COURSE-TEST-PHARMACY-001",
-          "courseSlug": "b-pharm",
-          "name": "Bachelor of Pharmacy",
-          "code": "BPHARM",
-          "level": "undergraduate",
-          "durationYears": 4
-        }
-      ],
-      "location": {
-        "city": "Kanpur",
-        "state": "Uttar Pradesh",
-        "country": "India",
-        "pincode": "000000"
-      },
-      "ownership": "private",
-      "status": "active",
-      "admission": {
-        "entranceExam": null,
-        "requiresCounselling": false
-      },
-      "contact": {
-        "email": "pharmacy-college@example.invalid",
-        "phone": null,
-        "website": null
-      },
-      "metadata": {
-        "source": "fixture",
-        "testCase": "pharmacy_college",
-        "synthetic": true,
-        "verified": false
-      }
-    },
-    {
-      "id": "COLLEGE-TEST-0004",
-      "name": "MedOrbits Test Inactive College",
-      "slug": "medorbits-test-inactive-college",
-      "code": "MOT-INACTIVE-001",
-      "institutionType": "medical",
-      "courses": [],
-      "location": {
-        "city": "Delhi",
-        "state": "Delhi",
-        "country": "India",
-        "pincode": "000000"
-      },
-      "ownership": "public",
-      "status": "inactive",
-      "admission": {
-        "entranceExam": null,
-        "requiresCounselling": false
-      },
-      "contact": {
+        "website": null,
         "email": null,
         "phone": null,
-        "website": null
+        "admissionEmail": null,
+        "admissionPhone": null
       },
-      "metadata": {
-        "source": "fixture",
-        "testCase": "inactive_college",
-        "synthetic": true,
-        "verified": false
-      }
+      "academics": {
+        "institutionCategory": "medical",
+        "courses": [
+          {
+            "courseId": "COURSE-MBBS-001",
+            "courseName": "MBBS",
+            "level": "undergraduate",
+            "durationYears": 5.5,
+            "entranceExam": "NEET-UG",
+            "academicSession": "2026-27",
+            "status": "active"
+          }
+        ],
+        "affiliations": [],
+        "recognitions": [],
+        "accreditations": []
+      },
+      "admission": {
+        "admissionMode": "centralized_counselling",
+        "counsellingAuthority": null,
+        "entranceExams": [
+          "NEET-UG"
+        ],
+        "eligibilityReference": null,
+        "officialNotificationUrl": null
+      },
+      "seatInformation": {
+        "academicSession": "2026-27",
+        "totalSeats": null,
+        "seatMatrixVerified": false,
+        "categories": []
+      },
+      "fees": {
+        "currency": "INR",
+        "academicSession": "2026-27",
+        "tuitionFee": null,
+        "hostelFee": null,
+        "otherFees": null,
+        "totalEstimatedFee": null,
+        "verified": false,
+        "sourceUrl": null
+      },
+      "facilities": {
+        "hospital": true,
+        "hostel": null,
+        "library": null,
+        "laboratories": null,
+        "transport": null,
+        "sports": null,
+        "wifi": null
+      },
+      "media": {
+        "logoUrl": null,
+        "coverImageUrl": null,
+        "gallery": []
+      },
+      "verification": {
+        "status": "unverified",
+        "verifiedBy": null,
+        "verifiedAt": null,
+        "sourceUrls": [],
+        "remarks": "Synthetic fixture. Not an official institution record."
+      },
+      "seo": {
+        "title": "Demo Government Medical College",
+        "description": "Illustrative medical college listing for MedOrbits testing.",
+        "keywords": [
+          "medical college",
+          "MBBS",
+          "Assam",
+          "NEET UG"
+        ]
+      },
+      "createdAt": "2026-12-01T09:00:00.000Z",
+      "updatedAt": "2026-12-01T09:00:00.000Z"
+    },
+    {
+      "id": "COL-FIX-0002",
+      "collegeCode": "MO-MED-002",
+      "slug": "demo-private-medical-college-west-bengal",
+      "name": "Demo Private Medical College",
+      "shortName": "DPMC",
+      "institutionType": "private",
+      "ownership": "private",
+      "status": "active",
+      "description": "Illustrative private medical college record for testing institutional comparisons and counselling interfaces.",
+      "location": {
+        "addressLine1": "Demo Education Road",
+        "addressLine2": null,
+        "city": "Kolkata",
+        "district": "Kolkata",
+        "state": "West Bengal",
+        "country": "India",
+        "postalCode": "700000",
+        "latitude": null,
+        "longitude": null
+      },
+      "contact": {
+        "website": null,
+        "email": null,
+        "phone": null,
+        "admissionEmail": null,
+        "admissionPhone": null
+      },
+      "academics": {
+        "institutionCategory": "medical",
+        "courses": [
+          {
+            "courseId": "COURSE-MBBS-001",
+            "courseName": "MBBS",
+            "level": "undergraduate",
+            "durationYears": 5.5,
+            "entranceExam": "NEET-UG",
+            "academicSession": "2026-27",
+            "status": "active"
+          }
+        ],
+        "affiliations": [],
+        "recognitions": [],
+        "accreditations": []
+      },
+      "admission": {
+        "admissionMode": "centralized_counselling",
+        "counsellingAuthority": null,
+        "entranceExams": [
+          "NEET-UG"
+        ],
+        "eligibilityReference": null,
+        "officialNotificationUrl": null
+      },
+      "seatInformation": {
+        "academicSession": "2026-27",
+        "totalSeats": null,
+        "seatMatrixVerified": false,
+        "categories": []
+      },
+      "fees": {
+        "currency": "INR",
+        "academicSession": "2026-27",
+        "tuitionFee": null,
+        "hostelFee": null,
+        "otherFees": null,
+        "totalEstimatedFee": null,
+        "verified": false,
+        "sourceUrl": null
+      },
+      "facilities": {
+        "hospital": true,
+        "hostel": null,
+        "library": null,
+        "laboratories": null,
+        "transport": null,
+        "sports": null,
+        "wifi": null
+      },
+      "media": {
+        "logoUrl": null,
+        "coverImageUrl": null,
+        "gallery": []
+      },
+      "verification": {
+        "status": "unverified",
+        "verifiedBy": null,
+        "verifiedAt": null,
+        "sourceUrls": [],
+        "remarks": "Synthetic fixture. Not an official institution record."
+      },
+      "seo": {
+        "title": "Demo Private Medical College",
+        "description": "Illustrative private medical college listing for MedOrbits testing.",
+        "keywords": [
+          "private medical college",
+          "MBBS",
+          "West Bengal",
+          "NEET UG"
+        ]
+      },
+      "createdAt": "2026-12-02T10:00:00.000Z",
+      "updatedAt": "2026-12-02T10:00:00.000Z"
+    },
+    {
+      "id": "COL-FIX-0003",
+      "collegeCode": "MO-DEN-001",
+      "slug": "demo-dental-college-uttar-pradesh",
+      "name": "Demo Dental College",
+      "shortName": "DDC",
+      "institutionType": "private",
+      "ownership": "private",
+      "status": "active",
+      "description": "Illustrative dental institution record for BDS admission and college-search testing.",
+      "location": {
+        "addressLine1": "Demo Dental Campus",
+        "addressLine2": null,
+        "city": "Noida",
+        "district": "Gautam Buddha Nagar",
+        "state": "Uttar Pradesh",
+        "country": "India",
+        "postalCode": "201000",
+        "latitude": null,
+        "longitude": null
+      },
+      "contact": {
+        "website": null,
+        "email": null,
+        "phone": null,
+        "admissionEmail": null,
+        "admissionPhone": null
+      },
+      "academics": {
+        "institutionCategory": "dental",
+        "courses": [
+          {
+            "courseId": "COURSE-BDS-001",
+            "courseName": "BDS",
+            "level": "undergraduate",
+            "durationYears": 5,
+            "entranceExam": "NEET-UG",
+            "academicSession": "2026-27",
+            "status": "active"
+          }
+        ],
+        "affiliations": [],
+        "recognitions": [],
+        "accreditations": []
+      },
+      "admission": {
+        "admissionMode": "centralized_counselling",
+        "counsellingAuthority": null,
+        "entranceExams": [
+          "NEET-UG"
+        ],
+        "eligibilityReference": null,
+        "officialNotificationUrl": null
+      },
+      "seatInformation": {
+        "academicSession": "2026-27",
+        "totalSeats": null,
+        "seatMatrixVerified": false,
+        "categories": []
+      },
+      "fees": {
+        "currency": "INR",
+        "academicSession": "2026-27",
+        "tuitionFee": null,
+        "hostelFee": null,
+        "otherFees": null,
+        "totalEstimatedFee": null,
+        "verified": false,
+        "sourceUrl": null
+      },
+      "facilities": {
+        "hospital": true,
+        "hostel": null,
+        "library": null,
+        "laboratories": null,
+        "transport": null,
+        "sports": null,
+        "wifi": null
+      },
+      "media": {
+        "logoUrl": null,
+        "coverImageUrl": null,
+        "gallery": []
+      },
+      "verification": {
+        "status": "unverified",
+        "verifiedBy": null,
+        "verifiedAt": null,
+        "sourceUrls": [],
+        "remarks": "Synthetic fixture. Not an official institution record."
+      },
+      "seo": {
+        "title": "Demo Dental College",
+        "description": "Illustrative BDS college listing for MedOrbits testing.",
+        "keywords": [
+          "dental college",
+          "BDS",
+          "Uttar Pradesh",
+          "NEET UG"
+        ]
+      },
+      "createdAt": "2026-12-03T11:00:00.000Z",
+      "updatedAt": "2026-12-03T11:00:00.000Z"
+    },
+    {
+      "id": "COL-FIX-0004",
+      "collegeCode": "MO-AYU-001",
+      "slug": "demo-ayush-college-delhi",
+      "name": "Demo AYUSH College",
+      "shortName": "DAC",
+      "institutionType": "private",
+      "ownership": "private",
+      "status": "active",
+      "description": "Illustrative AYUSH institution record for BAMS and BUMS admission workflow testing.",
+      "location": {
+        "addressLine1": "Demo AYUSH Campus",
+        "addressLine2": null,
+        "city": "New Delhi",
+        "district": "New Delhi",
+        "state": "Delhi",
+        "country": "India",
+        "postalCode": "110000",
+        "latitude": null,
+        "longitude": null
+      },
+      "contact": {
+        "website": null,
+        "email": null,
+        "phone": null,
+        "admissionEmail": null,
+        "admissionPhone": null
+      },
+      "academics": {
+        "institutionCategory": "ayush",
+        "courses": [
+          {
+            "courseId": "COURSE-BAMS-001",
+            "courseName": "BAMS",
+            "level": "undergraduate",
+            "durationYears": null,
+            "entranceExam": "NEET-UG",
+            "academicSession": "2026-27",
+            "status": "active"
+          },
+          {
+            "courseId": "COURSE-BUMS-001",
+            "courseName": "BUMS",
+            "level": "undergraduate",
+            "durationYears": null,
+            "entranceExam": "NEET-UG",
+            "academicSession": "2026-27",
+            "status": "active"
+          }
+        ],
+        "affiliations": [],
+        "recognitions": [],
+        "accreditations": []
+      },
+      "admission": {
+        "admissionMode": "centralized_counselling",
+        "counsellingAuthority": null,
+        "entranceExams": [
+          "NEET-UG"
+        ],
+        "eligibilityReference": null,
+        "officialNotificationUrl": null
+      },
+      "seatInformation": {
+        "academicSession": "2026-27",
+        "totalSeats": null,
+        "seatMatrixVerified": false,
+        "categories": []
+      },
+      "fees": {
+        "currency": "INR",
+        "academicSession": "2026-27",
+        "tuitionFee": null,
+        "hostelFee": null,
+        "otherFees": null,
+        "totalEstimatedFee": null,
+        "verified": false,
+        "sourceUrl": null
+      },
+      "facilities": {
+        "hospital": null,
+        "hostel": null,
+        "library": null,
+        "laboratories": null,
+        "transport": null,
+        "sports": null,
+        "wifi": null
+      },
+      "media": {
+        "logoUrl": null,
+        "coverImageUrl": null,
+        "gallery": []
+      },
+      "verification": {
+        "status": "unverified",
+        "verifiedBy": null,
+        "verifiedAt": null,
+        "sourceUrls": [],
+        "remarks": "Synthetic fixture. Not an official institution record."
+      },
+      "seo": {
+        "title": "Demo AYUSH College",
+        "description": "Illustrative AYUSH college listing for MedOrbits testing.",
+        "keywords": [
+          "AYUSH college",
+          "BAMS",
+          "BUMS",
+          "NEET UG"
+        ]
+      },
+      "createdAt": "2026-12-04T12:00:00.000Z",
+      "updatedAt": "2026-12-04T12:00:00.000Z"
+    },
+    {
+      "id": "COL-FIX-0005",
+      "collegeCode": "MO-PAR-001",
+      "slug": "demo-paramedical-institute-maharashtra",
+      "name": "Demo Paramedical Institute",
+      "shortName": "DPI",
+      "institutionType": "private",
+      "ownership": "private",
+      "status": "active",
+      "description": "Illustrative paramedical institution record for allied health course discovery.",
+      "location": {
+        "addressLine1": "Demo Allied Health Campus",
+        "addressLine2": null,
+        "city": "Pune",
+        "district": "Pune",
+        "state": "Maharashtra",
+        "country": "India",
+        "postalCode": "411000",
+        "latitude": null,
+        "longitude": null
+      },
+      "contact": {
+        "website": null,
+        "email": null,
+        "phone": null,
+        "admissionEmail": null,
+        "admissionPhone": null
+      },
+      "academics": {
+        "institutionCategory": "paramedical",
+        "courses": [
+          {
+            "courseId": "COURSE-PARAMEDICAL-001",
+            "courseName": "BSc Medical Laboratory Technology",
+            "level": "undergraduate",
+            "durationYears": null,
+            "entranceExam": null,
+            "academicSession": "2026-27",
+            "status": "active"
+          }
+        ],
+        "affiliations": [],
+        "recognitions": [],
+        "accreditations": []
+      },
+      "admission": {
+        "admissionMode": "institutional",
+        "counsellingAuthority": null,
+        "entranceExams": [],
+        "eligibilityReference": null,
+        "officialNotificationUrl": null
+      },
+      "seatInformation": {
+        "academicSession": "2026-27",
+        "totalSeats": null,
+        "seatMatrixVerified": false,
+        "categories": []
+      },
+      "fees": {
+        "currency": "INR",
+        "academicSession": "2026-27",
+        "tuitionFee": null,
+        "hostelFee": null,
+        "otherFees": null,
+        "totalEstimatedFee": null,
+        "verified": false,
+        "sourceUrl": null
+      },
+      "facilities": {
+        "hospital": null,
+        "hostel": null,
+        "library": null,
+        "laboratories": null,
+        "transport": null,
+        "sports": null,
+        "wifi": null
+      },
+      "media": {
+        "logoUrl": null,
+        "coverImageUrl": null,
+        "gallery": []
+      },
+      "verification": {
+        "status": "unverified",
+        "verifiedBy": null,
+        "verifiedAt": null,
+        "sourceUrls": [],
+        "remarks": "Synthetic fixture. Not an official institution record."
+      },
+      "seo": {
+        "title": "Demo Paramedical Institute",
+        "description": "Illustrative paramedical institution listing for MedOrbits testing.",
+        "keywords": [
+          "paramedical college",
+          "allied health",
+          "medical laboratory technology"
+        ]
+      },
+      "createdAt": "2026-12-05T13:00:00.000Z",
+      "updatedAt": "2026-12-05T13:00:00.000Z"
     }
-  ]
+  ],
+  "institutionTypeDefinitions": {
+    "government": "Government-owned institution.",
+    "private": "Privately owned institution.",
+    "deemed": "Deemed-to-be university institution.",
+    "autonomous": "Autonomous institution.",
+    "other": "Other institution classification."
+  },
+  "institutionCategoryDefinitions": {
+    "medical": "Medical education institution.",
+    "dental": "Dental education institution.",
+    "ayush": "AYUSH education institution.",
+    "paramedical": "Paramedical and allied health education institution.",
+    "nursing": "Nursing education institution.",
+    "pharmacy": "Pharmacy education institution.",
+    "other": "Other education institution."
+  },
+  "verificationStatusDefinitions": {
+    "unverified": "Institution details have not been independently verified.",
+    "pending": "Institution verification is pending.",
+    "verified": "Institution details have been checked against approved sources.",
+    "rejected": "Institution information failed verification."
+  }
 }

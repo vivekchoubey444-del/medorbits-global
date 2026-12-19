@@ -1,10 +1,9 @@
-<!-- /official-document.html -->
 <!doctype html>
-<html lang="en" class="theme-royal" data-royal="official">
+<html lang="en" class="theme-royal" data-royal="true">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#05060a">
+  <meta name="theme-color" content="#050914">
   <meta name="description" content="Explore official education documents, admission forms, academic certificates, identity documents, verification guidance and application checklists with MedOrbits.">
   <meta name="robots" content="index, follow">
   <meta name="author" content="MedOrbits">
@@ -18,6 +17,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://images.unsplash.com">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Official Documents & Application Checklist | MedOrbits">
+  <meta property="og:description" content="Organise academic, identity, admission and career documents with MedOrbits.">
+  <meta property="og:url" content="https://medorbits.in/official-document.html">
+  <meta property="og:site_name" content="MedOrbits">
+  <meta property="og:image" content="https://medorbits.in/assets/images/logo/medorbits-logo.png">
+  <meta name="twitter:card" content="summary_large_image">
 
   <script type="application/ld+json">
   {
@@ -43,22 +50,21 @@
 
   <style>
     :root {
-      color-scheme: dark;
+      color-scheme:dark;
       --bg:#050914;
       --deep:#02040a;
       --surface:#0b1730;
-      --surface-2:#10244a;
+      --surface2:#10244a;
       --blue:#3569d4;
       --blue-light:#91baff;
-      --blue-bright:#d7e6ff;
       --gold:#d8ad50;
-      --gold-bright:#ffe3a0;
+      --gold-light:#ffe3a0;
       --cream:#f7edda;
       --text:#f3f6ff;
       --soft:#d1dbee;
       --muted:#9eacc6;
       --border:rgba(145,186,255,.19);
-      --border-gold:rgba(216,173,80,.36);
+      --gold-border:rgba(216,173,80,.36);
       --container:1200px;
       --radius:21px;
       --shadow:0 25px 70px rgba(0,0,0,.44);
@@ -86,13 +92,13 @@
 
     img { display:block;max-width:100%; }
     a { color:inherit;text-decoration:none; }
-    button,input,select,textarea { color:inherit;font:inherit; }
+    button,input { color:inherit;font:inherit; }
     button,a { -webkit-tap-highlight-color:transparent; }
     [hidden] { display:none!important; }
     ::selection { background:var(--gold);color:#080d19; }
 
     a:focus-visible,button:focus-visible,input:focus-visible {
-      outline:2px solid var(--gold-bright);
+      outline:2px solid var(--gold-light);
       outline-offset:4px;
     }
 
@@ -108,7 +114,7 @@
       z-index:10000;
       padding:10px 15px;
       border-radius:8px;
-      background:var(--gold-bright);
+      background:var(--gold-light);
       color:var(--deep);
       font-weight:800;
     }
@@ -176,7 +182,7 @@
       flex-wrap:wrap;
       gap:9px;
       padding:8px 14px;
-      border-bottom:1px solid var(--border-gold);
+      border-bottom:1px solid var(--gold-border);
       background:#03060e;
       color:#e9d9b7;
       font-size:9px;
@@ -186,13 +192,7 @@
       text-transform:uppercase;
     }
 
-    .announcement .symbol { color:var(--gold-bright); }
-    .announcement .glow { animation:gold-glow 4s ease-in-out infinite; }
-
-    @keyframes gold-glow {
-      0%,100% { color:#e9d9b7; }
-      50% { color:var(--gold-bright);text-shadow:0 0 15px rgba(216,173,80,.4); }
-    }
+    .announcement .symbol { color:var(--gold-light); }
 
     .site-header {
       position:sticky;
@@ -230,12 +230,11 @@
       flex:0 0 48px;
       object-fit:contain;
       filter:drop-shadow(0 0 10px rgba(216,173,80,.22));
-      animation:logo-pulse 4.5s ease-in-out infinite;
     }
 
     .brand strong {
       display:block;
-      color:var(--gold-bright);
+      color:var(--gold-light);
       font-size:15px;
       font-weight:800;
       letter-spacing:.13em;
@@ -248,11 +247,6 @@
       font-size:8px;
       letter-spacing:.08em;
       text-transform:uppercase;
-    }
-
-    @keyframes logo-pulse {
-      0%,100% { transform:scale(1); }
-      50% { transform:scale(1.06); }
     }
 
     .menu-toggle {
@@ -278,7 +272,7 @@
     }
 
     .main-nav>a,.nav-trigger { color:var(--soft); }
-    .main-nav>a:hover,.nav-trigger:hover { color:var(--gold-bright); }
+    .main-nav>a:hover,.nav-trigger:hover { color:var(--gold-light); }
     .nav-group { position:relative; }
 
     .nav-trigger {
@@ -298,7 +292,7 @@
       display:none;
       width:245px;
       padding:9px;
-      border:1px solid var(--border-gold);
+      border:1px solid var(--gold-border);
       border-radius:12px;
       background:#070c18;
       box-shadow:var(--shadow);
@@ -314,7 +308,10 @@
       font-size:11px;
     }
 
-    .dropdown a:hover { background:var(--surface);color:var(--gold-bright); }
+    .dropdown a:hover {
+      background:var(--surface);
+      color:var(--gold-light);
+    }
 
     .btn {
       display:inline-flex;
@@ -340,7 +337,7 @@
     .btn-outline {
       border-color:rgba(145,186,255,.4);
       background:transparent;
-      color:var(--blue-bright)!important;
+      color:var(--blue-light)!important;
       box-shadow:none;
     }
 
@@ -350,7 +347,7 @@
       display:inline-flex;
       align-items:center;
       gap:10px;
-      color:var(--gold-bright);
+      color:var(--gold-light);
       font-size:10px;
       font-weight:800;
       letter-spacing:.16em;
@@ -366,7 +363,7 @@
     }
 
     .gradient-text {
-      color:var(--gold-bright);
+      color:var(--gold-light);
       background:linear-gradient(100deg,#fff0c7,#d8ad50,#a8c9ff,#ffe3a0,#f6f0df);
       background-size:250% auto;
       -webkit-background-clip:text;
@@ -441,7 +438,7 @@
       font-size:11px;
     }
 
-    .breadcrumbs a { color:var(--gold-bright); }
+    .breadcrumbs a { color:var(--gold-light); }
 
     .hero-layout {
       display:grid;
@@ -487,7 +484,7 @@
       font-size:10px;
     }
 
-    .hero-note span:first-child { color:var(--gold-bright);font-size:16px; }
+    .hero-note span:first-child { color:var(--gold-light);font-size:16px; }
 
     .hero-badges {
       display:flex;
@@ -503,12 +500,11 @@
       place-items:center;
       min-width:0;
       min-height:425px;
-      border:1px solid var(--border-gold);
+      border:1px solid var(--gold-border);
       border-radius:30px;
       background:#080d19;
       box-shadow:0 30px 80px rgba(0,0,0,.42);
       overflow:hidden;
-      animation:panel-breathe 8s ease-in-out infinite;
     }
 
     .hero-photo {
@@ -540,7 +536,6 @@
       opacity:.42;
       filter:blur(55px);
       transform:translate(-50%,-50%);
-      animation:core-glow 6s ease-in-out infinite;
     }
 
     .orbit {
@@ -555,7 +550,6 @@
     .orbit.one {
       width:205px;height:205px;
       transform:translate(-50%,-50%);
-      animation:orbit-spin 24s linear infinite;
     }
 
     .orbit.two {
@@ -563,14 +557,12 @@
       border-style:dashed;
       border-color:rgba(145,186,255,.36);
       transform:translate(-50%,-50%);
-      animation:orbit-reverse 34s linear infinite;
     }
 
     .orbit.three {
       width:350px;height:350px;
       border-color:rgba(216,173,80,.26);
       transform:translate(-50%,-50%);
-      animation:orbit-spin 45s linear infinite;
     }
 
     .hero-symbol {
@@ -603,24 +595,14 @@
       align-items:center;
       gap:9px;
       padding:9px 15px;
-      border:1px solid var(--border-gold);
+      border:1px solid var(--gold-border);
       border-radius:100px;
       background:#050914;
-      color:var(--gold-bright);
+      color:var(--gold-light);
       font-size:9px;
       font-weight:800;
       letter-spacing:.1em;
       text-transform:uppercase;
-    }
-
-    @keyframes orbit-spin {
-      from { transform:translate(-50%,-50%) rotate(0); }
-      to { transform:translate(-50%,-50%) rotate(360deg); }
-    }
-
-    @keyframes orbit-reverse {
-      from { transform:translate(-50%,-50%) rotate(360deg); }
-      to { transform:translate(-50%,-50%) rotate(0); }
     }
 
     @keyframes hero-float {
@@ -631,16 +613,6 @@
     @keyframes emoji-bob {
       0%,100% { transform:translateY(0) rotate(-5deg); }
       50% { transform:translateY(-10px) rotate(5deg); }
-    }
-
-    @keyframes panel-breathe {
-      0%,100% { border-color:rgba(216,173,80,.3); }
-      50% { border-color:rgba(145,186,255,.65); }
-    }
-
-    @keyframes core-glow {
-      0%,100% { opacity:.3;transform:translate(-50%,-50%) scale(.88); }
-      50% { opacity:.65;transform:translate(-50%,-50%) scale(1.08); }
     }
 
     .section {
@@ -675,7 +647,7 @@
       width:43px;
       height:43px;
       margin-bottom:13px;
-      border:1px solid var(--border-gold);
+      border:1px solid var(--gold-border);
       border-radius:13px;
       background:#142447;
       font-size:22px;
@@ -697,7 +669,7 @@
 
     .resource-panel {
       padding:clamp(21px,4vw,38px);
-      border:1px solid var(--border-gold);
+      border:1px solid var(--gold-border);
       border-radius:23px;
       background:
         radial-gradient(ellipse at 100% 0,rgba(53,105,212,.17),transparent 44%),
@@ -760,14 +732,14 @@
     }
 
     .resource-chip:hover {
-      border-color:var(--border-gold);
-      color:var(--gold-bright);
+      border-color:var(--gold-border);
+      color:var(--gold-light);
     }
 
     .search-feedback {
       min-height:22px;
       margin-top:12px;
-      color:var(--gold-bright);
+      color:var(--gold-light);
       font-size:11px;
     }
 
@@ -798,9 +770,9 @@
     }
 
     .filter-button[aria-pressed="true"] {
-      border-color:var(--border-gold);
+      border-color:var(--gold-border);
       background:#302514;
-      color:var(--gold-bright);
+      color:var(--gold-light);
     }
 
     .catalog-count {
@@ -829,7 +801,7 @@
 
     .catalog-card:hover {
       transform:translateY(-4px);
-      border-color:var(--border-gold);
+      border-color:var(--gold-border);
     }
 
     .catalog-image-wrap {
@@ -869,7 +841,7 @@
       place-items:center;
       width:46px;
       height:46px;
-      border:1px solid var(--border-gold);
+      border:1px solid var(--gold-border);
       border-radius:14px;
       background:#050914;
       font-size:25px;
@@ -910,16 +882,16 @@
       gap:7px;
       margin-top:auto;
       padding-top:17px;
-      color:var(--gold-bright);
+      color:var(--gold-light);
       font-size:10px;
       font-weight:800;
     }
 
-    .catalog-link:hover { color:var(--blue-bright); }
+    .catalog-link:hover { color:var(--blue-light); }
 
     .empty-state {
       padding:28px;
-      border:1px dashed var(--border-gold);
+      border:1px dashed var(--gold-border);
       border-radius:17px;
       color:var(--muted);
       text-align:center;
@@ -927,7 +899,7 @@
 
     .notice-panel {
       padding:18px 20px;
-      border:1px solid var(--border-gold);
+      border:1px solid var(--gold-border);
       border-radius:15px;
       background:linear-gradient(140deg,#161f32,#0a1326);
       color:var(--soft);
@@ -935,73 +907,7 @@
       line-height:1.9;
     }
 
-    .notice-panel strong { color:var(--gold-bright); }
-
-    .featured-panel {
-      display:grid;
-      grid-template-columns:minmax(0,1fr) minmax(0,.9fr);
-      align-items:center;
-      gap:30px;
-      padding:clamp(23px,4vw,42px);
-      border:1px solid var(--border-gold);
-      border-radius:25px;
-      background:
-        radial-gradient(ellipse at 85% 15%,rgba(53,105,212,.17),transparent 45%),
-        linear-gradient(130deg,#0d1b36,#080d19);
-      overflow:hidden;
-    }
-
-    .featured-copy { min-width:0; }
-
-    .featured-copy h2 {
-      margin:15px 0;
-      font-family:"Playfair Display",Georgia,serif;
-      font-size:clamp(28px,4vw,43px);
-      line-height:1.2;
-      letter-spacing:-.03em;
-    }
-
-    .featured-copy p {
-      margin:0;
-      color:var(--soft);
-      font-size:12px;
-      line-height:2;
-    }
-
-    .featured-visual {
-      position:relative;
-      display:grid;
-      place-items:center;
-      min-height:270px;
-      border:1px solid var(--border);
-      border-radius:20px;
-      background:rgba(2,4,10,.42);
-      overflow:hidden;
-    }
-
-    .featured-visual img {
-      position:absolute;
-      inset:0;
-      width:100%;
-      height:100%;
-      object-fit:cover;
-      opacity:.36;
-    }
-
-    .featured-visual::after {
-      position:absolute;
-      inset:0;
-      background:linear-gradient(145deg,rgba(5,9,20,.1),rgba(5,9,20,.88));
-      content:"";
-    }
-
-    .featured-icon {
-      position:relative;
-      z-index:2;
-      font-size:clamp(75px,10vw,110px);
-      filter:drop-shadow(0 12px 20px rgba(0,0,0,.5));
-      animation:hero-float 5s ease-in-out infinite;
-    }
+    .notice-panel strong { color:var(--gold-light); }
 
     .steps-grid {
       display:grid;
@@ -1025,27 +931,17 @@
       width:38px;
       height:38px;
       margin-bottom:16px;
-      border:1px solid var(--border-gold);
+      border:1px solid var(--gold-border);
       border-radius:12px;
       background:#192746;
-      color:var(--gold-bright);
+      color:var(--gold-light);
       font-size:12px;
       font-weight:800;
       content:"0" counter(steps);
     }
 
-    .step-card h3 {
-      margin:0 0 8px;
-      font-size:13px;
-      line-height:1.5;
-    }
-
-    .step-card p {
-      margin:0;
-      color:var(--muted);
-      font-size:10px;
-      line-height:1.9;
-    }
+    .step-card h3 { margin:0 0 8px;font-size:13px;line-height:1.5; }
+    .step-card p { margin:0;color:var(--muted);font-size:10px;line-height:1.9; }
 
     .checklist-panel {
       padding:clamp(20px,4vw,32px);
@@ -1098,9 +994,9 @@
     }
 
     .check-item:has(input:checked) {
-      border-color:var(--border-gold);
+      border-color:var(--gold-border);
       background:#171a24;
-      color:var(--gold-bright);
+      color:var(--gold-light);
     }
 
     .checklist-progress {
@@ -1128,6 +1024,20 @@
       margin-top:10px;
       color:var(--muted);
       font-size:10px;
+    }
+
+    .checklist-actions {
+      display:flex;
+      flex-wrap:wrap;
+      gap:9px;
+      margin-top:18px;
+    }
+
+    .checklist-save-note {
+      margin-top:12px;
+      color:var(--muted);
+      font-size:10px;
+      line-height:1.7;
     }
 
     .faq-list {
@@ -1160,7 +1070,7 @@
       position:absolute;
       top:50%;
       right:16px;
-      color:var(--gold-bright);
+      color:var(--gold-light);
       font-size:19px;
       content:"+";
       transform:translateY(-50%);
@@ -1176,7 +1086,7 @@
     }
 
     .faq-answer a {
-      color:var(--gold-bright);
+      color:var(--gold-light);
       text-decoration:underline;
       text-underline-offset:3px;
     }
@@ -1187,7 +1097,7 @@
       align-items:center;
       gap:25px;
       padding:clamp(27px,5vw,48px);
-      border:1px solid var(--border-gold);
+      border:1px solid var(--gold-border);
       border-radius:24px;
       background:
         radial-gradient(ellipse at 85% 15%,rgba(53,105,212,.2),transparent 45%),
@@ -1248,7 +1158,7 @@
       margin:0 0 12px;
       padding-bottom:9px;
       border-bottom:1px solid var(--border);
-      color:var(--gold-bright);
+      color:var(--gold-light);
       font-size:9px;
       font-weight:800;
       letter-spacing:.12em;
@@ -1264,7 +1174,7 @@
       transition:color .2s ease;
     }
 
-    .footer-links a:hover { color:var(--gold-bright); }
+    .footer-links a:hover { color:var(--gold-light); }
 
     .footer-disclaimer {
       margin:0 0 15px;
@@ -1287,6 +1197,14 @@
       color:var(--muted);
       font-size:9px;
     }
+
+    .image-fallback {
+      background:
+        radial-gradient(circle at 50% 40%,rgba(53,105,212,.3),transparent 55%),
+        linear-gradient(145deg,#142447,#050914);
+    }
+
+    .image-fallback img { display:none; }
 
     @media (max-width:1100px) {
       .menu-toggle { display:inline-flex; }
@@ -1326,8 +1244,6 @@
       .hero-layout { grid-template-columns:minmax(0,1fr);gap:26px; }
       .hero-art { order:-1;min-height:320px; }
       .hero-symbol { font-size:clamp(125px,27vw,160px); }
-      .featured-panel { grid-template-columns:minmax(0,1fr); }
-      .featured-visual { min-height:220px; }
       .cta-panel { grid-template-columns:minmax(0,1fr); }
       .cta-emoji { display:none; }
     }
@@ -1341,7 +1257,6 @@
       .brand strong { font-size:13px; }
       .brand small { font-size:7px;letter-spacing:.04em; }
       .menu-toggle { min-height:39px;padding:8px 10px;font-size:10px; }
-
       .hero-art { min-height:250px;border-radius:23px; }
       .hero-symbol { font-size:clamp(105px,29vw,140px); }
       .orbit.one { width:155px;height:155px; }
@@ -1352,10 +1267,8 @@
       .hero-copy>p { font-size:12px; }
       .hero-actions,.cta-actions { flex-direction:column; }
       .hero-actions .btn,.cta-actions .btn { width:100%; }
-
       .section { padding:46px 0; }
       .section-title { font-size:30px; }
-
       .catalog-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:9px; }
       .catalog-card { min-height:340px;border-radius:15px; }
       .catalog-image-wrap { height:120px;flex-basis:120px; }
@@ -1366,30 +1279,21 @@
       .catalog-content .badge { padding:5px 7px;font-size:8px; }
       .catalog-meta { gap:5px; }
       .catalog-link { gap:4px;font-size:9px;overflow-wrap:anywhere; }
-
       .catalog-toolbar { align-items:flex-start; }
       .catalog-filters { gap:6px; }
       .filter-button { padding:8px 10px;font-size:9px; }
-
       .stats-grid { gap:9px; }
       .stat-card { padding:13px; }
       .stat-card h3 { font-size:16px; }
       .stat-card p { font-size:9px; }
-
-      .featured-panel { gap:18px;padding:19px;border-radius:19px; }
-      .featured-copy h2 { font-size:29px; }
-      .featured-visual { min-height:185px; }
-
       .steps-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:9px; }
       .step-card { padding:13px; }
       .step-card h3 { font-size:12px; }
       .step-card p { font-size:10px; }
-
       .resource-search { grid-template-columns:minmax(0,1fr); }
       .resource-search .btn { width:100%; }
       .checklist-grid,.faq-list { grid-template-columns:minmax(0,1fr); }
       .faq-item summary { font-size:11px; }
-
       .footer-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:21px 15px; }
       .footer-brand { grid-column:1/-1; }
       .footer-bottom { flex-direction:column; }
@@ -1427,12 +1331,79 @@
     }
 
     @media (forced-colors:active) {
-      .gradient-text { color:CanvasText;background:none;-webkit-text-fill-color:currentColor; }
-      .badge,.btn,.btn-outline,.catalog-card { border:1px solid ButtonText; }
+      .gradient-text {
+        color:CanvasText;
+        background:none;
+        -webkit-text-fill-color:currentColor;
+      }
+
+      .badge,.btn,.btn-outline,.catalog-card {
+        border:1px solid ButtonText;
+      }
+    }
+
+    @media print {
+      body.printing-checklist {
+        display:block;
+        background:#fff!important;
+        color:#111!important;
+      }
+
+      body.printing-checklist * {
+        visibility:hidden!important;
+      }
+
+      body.printing-checklist #documentChecklist,
+      body.printing-checklist #documentChecklist * {
+        visibility:visible!important;
+      }
+
+      body.printing-checklist #documentChecklist {
+        position:absolute;
+        inset:0;
+        width:100%;
+        padding:0;
+        background:#fff!important;
+        color:#111!important;
+      }
+
+      body.printing-checklist #documentChecklist .container {
+        width:100%;
+      }
+
+      body.printing-checklist #documentChecklist .section-heading,
+      body.printing-checklist #documentChecklist .checklist-panel {
+        border:0;
+        background:#fff!important;
+        color:#111!important;
+        box-shadow:none!important;
+      }
+
+      body.printing-checklist #documentChecklist h2,
+      body.printing-checklist #documentChecklist h3,
+      body.printing-checklist #documentChecklist p,
+      body.printing-checklist #documentChecklist label,
+      body.printing-checklist #documentChecklist span {
+        color:#111!important;
+        -webkit-text-fill-color:#111!important;
+      }
+
+      body.printing-checklist #documentChecklist .check-item {
+        border:1px solid #aaa;
+        background:#fff!important;
+        color:#111!important;
+        break-inside:avoid;
+      }
+
+      body.printing-checklist #documentChecklist .checklist-actions,
+      body.printing-checklist #documentChecklist .checklist-progress {
+        display:none!important;
+      }
     }
   </style>
+
   <link rel="stylesheet" href="/assets/css/global-enhancements.css">
-<link rel="stylesheet" href="/assets/css/royal-theme.css">
+  <link rel="stylesheet" href="/assets/css/royal-theme.css">
 </head>
 
 <body>
@@ -1445,9 +1416,9 @@
   </div>
 
   <div class="announcement">
-    <span class="glow">Prepare</span>
+    <span>Prepare</span>
     <span class="symbol" aria-hidden="true">✦</span>
-    <span class="glow">Organise</span>
+    <span>Organise</span>
     <span class="symbol" aria-hidden="true">✦</span>
     <span>Documents for your next opportunity</span>
     <span aria-hidden="true">📂</span>
@@ -1523,7 +1494,7 @@
           </button>
           <div class="dropdown" id="helpDropdown">
             <a href="/pages/support.html">Support centre</a>
-            <a href="/pages/official-documents.html" aria-current="page">Official documents</a>
+            <a href="/official-document.html" aria-current="page">Official documents</a>
             <a href="/pages/contact.html">Contact MedOrbits</a>
           </div>
         </div>
@@ -1892,8 +1863,9 @@
           </h2>
           <p class="section-intro">
             Use this local checklist to track common preparation tasks.
-            Tick items as you complete them. Your selections remain in this
-            page session and are not uploaded to MedOrbits.
+            Tick items as you complete them. Your selections are saved locally
+            in this browser when storage is available; they are not uploaded
+            to MedOrbits.
           </p>
         </div>
 
@@ -1943,7 +1915,9 @@
             </label>
           </div>
 
-          <div class="checklist-progress" role="progressbar" id="checklistProgress" aria-label="Checklist completion" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0">
+          <div class="checklist-progress" role="progressbar"
+            id="checklistProgress" aria-label="Checklist completion"
+            aria-valuemin="0" aria-valuemax="8" aria-valuenow="0">
             <span id="checklistProgressBar"></span>
           </div>
 
@@ -1951,6 +1925,17 @@
             <span id="checklistStatus" role="status" aria-live="polite">0 of 8 tasks completed</span>
             <button class="resource-chip" id="resetChecklist" type="button">Reset checklist ↺</button>
           </div>
+
+          <div class="checklist-actions" aria-label="Checklist actions">
+            <button class="btn" id="downloadChecklist" type="button">Download checklist ↓</button>
+            <button class="btn btn-outline" id="printChecklist" type="button">Print checklist ↗</button>
+          </div>
+
+          <p class="checklist-save-note">
+            Checklist selections are stored in your browser's local storage when available.
+            They are not uploaded to MedOrbits. Clear browser data or use another browser
+            and the saved checklist may no longer be available. Download a copy for backup.
+          </p>
         </div>
       </div>
     </section>
@@ -2104,9 +2089,9 @@
           <details class="faq-item">
             <summary>Does this page store my checklist or documents?</summary>
             <div class="faq-answer">
-              The checklist on this page operates in your browser session.
-              It does not upload documents or save checklist selections to a
-              MedOrbits account. No document-upload service is provided here.
+              The checklist can be saved locally in your browser. It does not
+              upload documents or save checklist selections to a MedOrbits
+              account. No document-upload service is provided here.
             </div>
           </details>
 
@@ -2219,7 +2204,7 @@
         <div class="footer-links">
           <h2>Help & Policies</h2>
           <a href="/pages/support.html">Support centre</a>
-          <a href="/pages/official-documents.html" aria-current="page">Official documents</a>
+          <a href="/official-document.html" aria-current="page">Official documents</a>
           <a href="/legal/privacy-policy.html">Privacy policy</a>
           <a href="/legal/terms.html">Terms and conditions</a>
           <a href="/legal/refund-policy.html">Refund policy</a>
@@ -2243,57 +2228,122 @@
   </footer>
 
   <script>
-    (() => {
-      "use strict";
+  (() => {
+    "use strict";
 
-      const header = document.getElementById("siteHeader");
-      const menuToggle = document.getElementById("menuToggle");
-      const menuLabel = menuToggle.querySelector(".menu-label");
-      const menuSymbol = menuToggle.querySelector(".menu-symbol");
-      const mainNav = document.getElementById("mainNav");
-      const navGroups = [...document.querySelectorAll(".nav-group")];
-      const desktopQuery = window.matchMedia("(min-width: 1101px)");
+    const $ = (selector, root = document) =>
+      root.querySelector(selector);
 
-      document.getElementById("currentYear").textContent =
-        String(new Date().getFullYear());
+    const $$ = (selector, root = document) =>
+      Array.from(root.querySelectorAll(selector));
 
-      function setMenuState(isOpen) {
-        mainNav.classList.toggle("open", isOpen);
-        menuToggle.setAttribute("aria-expanded", String(isOpen));
-        menuToggle.setAttribute(
-          "aria-label",
-          isOpen ? "Close navigation menu" : "Open navigation menu"
-        );
-        menuLabel.textContent = isOpen ? "CLOSE" : "MENU";
-        menuSymbol.textContent = isOpen ? "×" : "☰";
+    const STORAGE_KEY = "medorbits.officialDocuments.checklist.v2";
+
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    );
+
+    /* Safe local storage */
+
+    const storage = {
+      get(key) {
+        try {
+          return localStorage.getItem(key);
+        } catch {
+          return null;
+        }
+      },
+
+      set(key, value) {
+        try {
+          localStorage.setItem(key, value);
+          return true;
+        } catch {
+          return false;
+        }
+      },
+
+      remove(key) {
+        try {
+          localStorage.removeItem(key);
+        } catch {
+          // Browser storage may be disabled.
+        }
+      }
+    };
+
+    /* Footer year */
+
+    const year = $("#currentYear");
+
+    if (year) {
+      year.textContent = String(new Date().getFullYear());
+    }
+
+    /* Header and navigation */
+
+    const header = $("#siteHeader");
+    const menuToggle = $("#menuToggle");
+    const mainNav = $("#mainNav");
+    const menuLabel = $(".menu-label");
+    const menuSymbol = $(".menu-symbol");
+    const navGroups = $$(".nav-group");
+    const desktopQuery = window.matchMedia("(min-width: 1101px)");
+
+    function setMenuState(open) {
+      if (!menuToggle || !mainNav) return;
+
+      mainNav.classList.toggle("open", open);
+
+      menuToggle.setAttribute("aria-expanded", String(open));
+      menuToggle.setAttribute(
+        "aria-label",
+        open ? "Close navigation menu" : "Open navigation menu"
+      );
+
+      if (menuLabel) {
+        menuLabel.textContent = open ? "CLOSE" : "MENU";
       }
 
-      function closeDropdowns(exceptGroup = null) {
-        navGroups.forEach(group => {
-          if (group === exceptGroup) return;
-          group.classList.remove("open");
-          group.querySelector(".nav-trigger")
-            .setAttribute("aria-expanded", "false");
-        });
+      if (menuSymbol) {
+        menuSymbol.textContent = open ? "×" : "☰";
       }
+    }
 
-      function closeNavigation() {
-        setMenuState(false);
-        closeDropdowns();
-      }
+    function closeDropdowns(except = null) {
+      navGroups.forEach(group => {
+        if (group === except) return;
 
+        group.classList.remove("open");
+
+        const trigger = $(".nav-trigger", group);
+
+        if (trigger) {
+          trigger.setAttribute("aria-expanded", "false");
+        }
+      });
+    }
+
+    function closeNavigation() {
+      setMenuState(false);
+      closeDropdowns();
+    }
+
+    if (menuToggle && mainNav) {
       menuToggle.addEventListener("click", () => {
-        const open = !mainNav.classList.contains("open");
-        setMenuState(open);
-        if (!open) closeDropdowns();
+        setMenuState(!mainNav.classList.contains("open"));
       });
 
       navGroups.forEach(group => {
-        const trigger = group.querySelector(".nav-trigger");
+        const trigger = $(".nav-trigger", group);
+
+        if (!trigger) return;
 
         trigger.addEventListener("click", event => {
           event.stopPropagation();
+
           const shouldOpen = !group.classList.contains("open");
+
           closeDropdowns();
 
           if (shouldOpen) {
@@ -2303,195 +2353,534 @@
         });
       });
 
-      mainNav.querySelectorAll("a").forEach(link => {
+      $$("a", mainNav).forEach(link => {
         link.addEventListener("click", closeNavigation);
       });
 
       document.addEventListener("click", event => {
-        if (!(event.target instanceof Element)) return;
+        const target = event.target;
 
-        if (!event.target.closest(".nav-group")) closeDropdowns();
+        if (!(target instanceof Element)) return;
+
+        if (!target.closest(".nav-group")) {
+          closeDropdowns();
+        }
 
         if (
           mainNav.classList.contains("open") &&
-          !event.target.closest("#mainNav") &&
-          !event.target.closest("#menuToggle")
+          !target.closest("#mainNav") &&
+          !target.closest("#menuToggle")
         ) {
           closeNavigation();
         }
       });
 
       document.addEventListener("keydown", event => {
-        if (event.key === "Escape") closeNavigation();
+        if (event.key === "Escape") {
+          closeNavigation();
+        }
+      });
+    }
+
+    function updateHeader() {
+      if (!header) return;
+
+      header.classList.toggle(
+        "scrolled",
+        window.scrollY > 20
+      );
+    }
+
+    window.addEventListener("scroll", updateHeader, {
+      passive: true
+    });
+
+    updateHeader();
+
+    function handleBreakpoint(event) {
+      if (event.matches) closeNavigation();
+    }
+
+    if (typeof desktopQuery.addEventListener === "function") {
+      desktopQuery.addEventListener("change", handleBreakpoint);
+    } else {
+      desktopQuery.addListener(handleBreakpoint);
+    }
+
+    /* Document catalog */
+
+    const filterButtons = $$(".filter-button");
+    const catalogCards = $$(".catalog-card[data-category]");
+    const catalogCount = $("#catalogCount");
+    const catalogEmpty = $("#catalogEmpty");
+
+    const resourceSearch = $("#resourceSearch");
+    const resourceQuery = $("#resourceQuery");
+    const searchFeedback = $("#searchFeedback");
+
+    let activeFilter = "all";
+    let activeTerms = [];
+
+    function normaliseText(value) {
+      return String(value || "")
+        .normalize("NFKD")
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}\s-]/gu, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function getSearchTerms(value) {
+      return normaliseText(value)
+        .split(" ")
+        .filter(Boolean)
+        .slice(0, 12);
+    }
+
+    function cardMatches(card) {
+      const category = normaliseText(card.dataset.category);
+
+      const searchable = normaliseText(
+        (card.dataset.search || "") + " " + card.textContent
+      );
+
+      const matchesCategory =
+        activeFilter === "all" || category === activeFilter;
+
+      const matchesTerms = activeTerms.every(term =>
+        searchable.includes(term)
+      );
+
+      return matchesCategory && matchesTerms;
+    }
+
+    function updateCatalog() {
+      let visible = 0;
+
+      catalogCards.forEach(card => {
+        const show = cardMatches(card);
+
+        card.hidden = !show;
+
+        if (show) visible++;
       });
 
-      function updateHeader() {
-        header.classList.toggle("scrolled", window.scrollY > 20);
-      }
-
-      window.addEventListener("scroll", updateHeader, { passive:true });
-      updateHeader();
-
-      function handleDesktopChange(event) {
-        if (event.matches) closeNavigation();
-      }
-
-      if (typeof desktopQuery.addEventListener === "function") {
-        desktopQuery.addEventListener("change", handleDesktopChange);
-      } else {
-        desktopQuery.addListener(handleDesktopChange);
-      }
-
-      /* Document category filtering */
-
-      const filterButtons = [...document.querySelectorAll(".filter-button")];
-      const catalogCards = [...document.querySelectorAll(".catalog-card")];
-      const catalogCount = document.getElementById("catalogCount");
-      const catalogEmpty = document.getElementById("catalogEmpty");
-      const resourceSearch = document.getElementById("resourceSearch");
-      const resourceQuery = document.getElementById("resourceQuery");
-      const searchFeedback = document.getElementById("searchFeedback");
-
-      let activeFilter = "all";
-      let activeQuery = "";
-
-      function updateCatalog() {
-        let visible = 0;
-
-        catalogCards.forEach(card => {
-          const category = card.dataset.category || "";
-          const searchText = (
-            (card.dataset.search || "") + " " +
-            card.textContent
-          ).toLowerCase();
-
-          const matchesFilter =
-            activeFilter === "all" || category === activeFilter;
-
-          const matchesQuery =
-            !activeQuery || searchText.includes(activeQuery);
-
-          const show = matchesFilter && matchesQuery;
-          card.hidden = !show;
-
-          if (show) visible += 1;
-        });
-
+      if (catalogCount) {
         catalogCount.textContent =
           visible + (visible === 1 ? " category" : " categories");
+      }
 
+      if (catalogEmpty) {
         catalogEmpty.hidden = visible !== 0;
       }
 
+      return visible;
+    }
+
+    function updateFilterButtons(selected) {
       filterButtons.forEach(button => {
-        button.addEventListener("click", () => {
-          activeFilter = button.dataset.filter || "all";
-
-          filterButtons.forEach(item => {
-            item.setAttribute("aria-pressed", String(item === button));
-          });
-
-          updateCatalog();
-        });
+        button.setAttribute(
+          "aria-pressed",
+          String(button === selected)
+        );
       });
+    }
 
-      resourceQuery.addEventListener("input", () => {
-        activeQuery = resourceQuery.value.trim().toLowerCase();
+    function updateSearchUrl() {
+      try {
+        const url = new URL(window.location.href);
+        const query = resourceQuery?.value.trim() || "";
+
+        if (query) {
+          url.searchParams.set("q", query);
+        } else {
+          url.searchParams.delete("q");
+        }
+
+        if (activeFilter !== "all") {
+          url.searchParams.set("category", activeFilter);
+        } else {
+          url.searchParams.delete("category");
+        }
+
+        window.history.replaceState({}, "", url);
+      } catch {
+        // Search remains functional if URL changes are unavailable.
+      }
+    }
+
+    function updateSearchFeedback() {
+      if (!searchFeedback) return;
+
+      const query = resourceQuery?.value.trim() || "";
+
+      if (!query && activeFilter === "all") {
+        searchFeedback.textContent = "";
+        return;
+      }
+
+      const visible = catalogCards.filter(
+        card => !card.hidden
+      ).length;
+
+      searchFeedback.textContent = visible
+        ? visible + (
+            visible === 1
+              ? " matching document category found."
+              : " matching document categories found."
+          )
+        : "No matching categories found. Try different keywords or select All documents.";
+    }
+
+    function applySearch(value, options = {}) {
+      activeTerms = getSearchTerms(value);
+
+      const visible = updateCatalog();
+
+      updateSearchFeedback();
+
+      if (options.updateUrl !== false) {
+        updateSearchUrl();
+      }
+
+      return visible;
+    }
+
+    filterButtons.forEach(button => {
+      button.addEventListener("click", () => {
+        activeFilter = button.dataset.filter || "all";
+
+        updateFilterButtons(button);
         updateCatalog();
+        updateSearchFeedback();
+        updateSearchUrl();
+      });
+    });
 
-        searchFeedback.textContent = !activeQuery
-          ? ""
-          : catalogCards.some(card => !card.hidden)
-            ? "Matching document categories are shown below."
-            : "No categories match this search. Try another keyword.";
+    if (resourceQuery && resourceSearch) {
+      resourceQuery.addEventListener("input", () => {
+        applySearch(resourceQuery.value);
       });
 
       resourceSearch.addEventListener("submit", event => {
         event.preventDefault();
-        activeQuery = resourceQuery.value.trim().toLowerCase();
-        updateCatalog();
 
-        if (!activeQuery) {
-          searchFeedback.textContent = "Enter a document or topic to search.";
+        const query = resourceQuery.value.trim();
+
+        if (!query) {
+          searchFeedback.textContent =
+            "Enter a document name or topic to search.";
+
           resourceQuery.focus();
           return;
         }
 
-        const visible = catalogCards.filter(card => !card.hidden).length;
+        applySearch(query);
 
-        searchFeedback.textContent = visible
-          ? "Found " + visible + (visible === 1
-              ? " matching category."
-              : " matching categories.") + " Browse the results below."
-          : "No matching categories found. Try academic, identity, admission, income, domicile, passport or scholarship.";
-
-        document.getElementById("documentCatalog").scrollIntoView({
-          behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches
-            ? "auto"
-            : "smooth",
-          block:"start"
+        $("#documentCatalog")?.scrollIntoView({
+          behavior: reducedMotion.matches ? "auto" : "smooth",
+          block: "start"
         });
       });
+    }
 
-      document.querySelectorAll(".resource-chip").forEach(chip => {
-        chip.addEventListener("click", () => {
-          resourceQuery.value = chip.dataset.query || "";
-          activeQuery = resourceQuery.value.trim().toLowerCase();
-          updateCatalog();
+    /* Only search chips are selected. The reset button is excluded. */
 
-          const visible = catalogCards.filter(card => !card.hidden).length;
+    $$(".resource-chips .resource-chip[data-query]").forEach(chip => {
+      chip.addEventListener("click", () => {
+        const query = chip.dataset.query || "";
 
-          searchFeedback.textContent = visible
-            ? "Matching document categories are shown below."
-            : "No matching categories found. Try a broader keyword.";
+        if (resourceQuery) {
+          resourceQuery.value = query;
+        }
 
-          document.getElementById("documentCatalog").scrollIntoView({
-            behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches
-              ? "auto"
-              : "smooth",
-            block:"start"
-          });
+        applySearch(query);
+
+        $("#documentCatalog")?.scrollIntoView({
+          behavior: reducedMotion.matches ? "auto" : "smooth",
+          block: "start"
         });
       });
+    });
 
-      /* Checklist progress */
+    /* Restore shareable search state from URL */
 
-      const checklistItems = [
-        ...document.querySelectorAll('#checklistItems input[type="checkbox"]')
-      ];
-      const checklistStatus = document.getElementById("checklistStatus");
-      const checklistProgress = document.getElementById("checklistProgress");
-      const checklistProgressBar = document.getElementById("checklistProgressBar");
-      const resetChecklist = document.getElementById("resetChecklist");
+    function restoreSearchFromUrl() {
+      try {
+        const params = new URLSearchParams(window.location.search);
 
-      function updateChecklist() {
-        const completed = checklistItems.filter(item => item.checked).length;
-        const total = checklistItems.length;
-        const percentage = total ? (completed / total) * 100 : 0;
+        const query = params.get("q") || "";
+        const category = params.get("category") || "all";
 
-        checklistStatus.textContent =
-          completed + " of " + total + " tasks completed";
+        const allowed = [
+          "all",
+          "academic",
+          "identity",
+          "admission",
+          "certificates",
+          "career"
+        ];
 
-        checklistProgress.setAttribute("aria-valuenow", String(completed));
-        checklistProgress.setAttribute("aria-valuemax", String(total));
-        checklistProgressBar.style.width = percentage + "%";
+        activeFilter = allowed.includes(category)
+          ? category
+          : "all";
+
+        if (resourceQuery) {
+          resourceQuery.value = query;
+        }
+
+        const selected = filterButtons.find(
+          button => button.dataset.filter === activeFilter
+        );
+
+        if (selected) {
+          updateFilterButtons(selected);
+        }
+
+        applySearch(query, { updateUrl: false });
+      } catch {
+        updateCatalog();
       }
+    }
+
+    restoreSearchFromUrl();
+
+    /* Checklist */
+
+    const checklistContainer = $("#checklistItems");
+
+    const checklistItems = checklistContainer
+      ? $$('input[type="checkbox"]', checklistContainer)
+      : [];
+
+    const checklistStatus = $("#checklistStatus");
+    const checklistProgress = $("#checklistProgress");
+    const checklistProgressBar = $("#checklistProgressBar");
+    const resetChecklist = $("#resetChecklist");
+
+    function readChecklist() {
+      const raw = storage.get(STORAGE_KEY);
+
+      if (!raw) return {};
+
+      try {
+        const value = JSON.parse(raw);
+
+        if (
+          !value ||
+          typeof value !== "object" ||
+          Array.isArray(value)
+        ) {
+          return {};
+        }
+
+        return value;
+      } catch {
+        return {};
+      }
+    }
+
+    function saveChecklist() {
+      const state = {};
 
       checklistItems.forEach(item => {
-        item.addEventListener("change", updateChecklist);
+        state[item.value] = item.checked;
       });
 
+      return storage.set(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function updateChecklist() {
+      const completed = checklistItems.filter(
+        item => item.checked
+      ).length;
+
+      const total = checklistItems.length;
+
+      const percentage = total
+        ? Math.round((completed / total) * 100)
+        : 0;
+
+      if (checklistStatus) {
+        checklistStatus.textContent =
+          completed + " of " + total + " tasks completed";
+      }
+
+      if (checklistProgress) {
+        checklistProgress.setAttribute(
+          "aria-valuenow",
+          String(completed)
+        );
+
+        checklistProgress.setAttribute(
+          "aria-valuemax",
+          String(total)
+        );
+      }
+
+      if (checklistProgressBar) {
+        checklistProgressBar.style.width =
+          percentage + "%";
+      }
+    }
+
+    function restoreChecklist() {
+      const saved = readChecklist();
+
+      checklistItems.forEach(item => {
+        if (
+          Object.prototype.hasOwnProperty.call(
+            saved,
+            item.value
+          )
+        ) {
+          item.checked = saved[item.value] === true;
+        }
+      });
+
+      updateChecklist();
+    }
+
+    checklistItems.forEach(item => {
+      item.addEventListener("change", () => {
+        updateChecklist();
+        saveChecklist();
+      });
+    });
+
+    if (resetChecklist) {
       resetChecklist.addEventListener("click", () => {
+        const confirmed = window.confirm(
+          "Reset all completed checklist tasks?"
+        );
+
+        if (!confirmed) return;
+
         checklistItems.forEach(item => {
           item.checked = false;
         });
+
+        storage.remove(STORAGE_KEY);
         updateChecklist();
       });
+    }
 
-      updateCatalog();
-      updateChecklist();
-    })();
+    /* Checklist export */
+
+    function createChecklistText() {
+      const lines = [
+        "MEDORBITS -- APPLICATION READINESS CHECKLIST",
+        "Generated: " + new Date().toLocaleString(),
+        "",
+        "CHECKLIST"
+      ];
+
+      checklistItems.forEach(item => {
+        const label = item.closest(".check-item");
+
+        const description =
+          label?.querySelector("span")?.textContent.trim()
+          || item.value;
+
+        lines.push(
+          (item.checked ? "[x] " : "[ ] ") + description
+        );
+      });
+
+      const completed = checklistItems.filter(
+        item => item.checked
+      ).length;
+
+      lines.push("");
+      lines.push(
+        "Completed: " + completed + " of " + checklistItems.length
+      );
+
+      lines.push("");
+      lines.push(
+        "Note: This is a personal preparation checklist. Verify all requirements with the relevant official authority."
+      );
+
+      return lines.join("\n");
+    }
+
+    function downloadChecklist() {
+      const blob = new Blob(
+        [createChecklistText()],
+        { type: "text/plain;charset=utf-8" }
+      );
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = "medorbits-document-checklist.txt";
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      window.setTimeout(() => {
+        URL.revokeObjectURL(url);
+      }, 1000);
+    }
+
+    $("#downloadChecklist")?.addEventListener(
+      "click",
+      downloadChecklist
+    );
+
+    /* Checklist-only printing */
+
+    const printButton = $("#printChecklist");
+
+    if (printButton) {
+      printButton.addEventListener("click", () => {
+        const cleanup = () => {
+          document.body.classList.remove("printing-checklist");
+          window.removeEventListener("afterprint", cleanup);
+        };
+
+        document.body.classList.add("printing-checklist");
+
+        window.addEventListener("afterprint", cleanup);
+
+        window.print();
+
+        window.setTimeout(cleanup, 1500);
+      });
+    }
+
+    restoreChecklist();
+
+    /* Broken image fallback */
+
+    function handleBrokenImage(image) {
+      if (!(image instanceof HTMLImageElement)) return;
+
+      const wrapper = image.closest(
+        ".catalog-image-wrap, .hero-art, .featured-visual"
+      );
+
+      if (!wrapper) return;
+
+      wrapper.classList.add("image-fallback");
+      image.setAttribute("aria-hidden", "true");
+    }
+
+    $$("img").forEach(image => {
+      image.addEventListener("error", () => {
+        handleBrokenImage(image);
+      });
+
+      if (image.complete && image.naturalWidth === 0) {
+        handleBrokenImage(image);
+      }
+    });
+
+  })();
   </script>
+
   <script src="/assets/js/global-enhancements.js" defer></script>
 </body>
 </html>

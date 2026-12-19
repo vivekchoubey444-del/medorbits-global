@@ -1,38 +1,310 @@
-# IDE
-.idea/
-.vscode/
+# =============================================================================
+# MEDORBITS GLOBAL
+# Infrastructure Git Ignore Policy
+# File: infrastructure/.gitignore
+# Version: 1.0.0
+#
+# Purpose:
+#   Protect infrastructure secrets, local state, backups, logs,
+#   temporary artifacts and sensitive operational records.
+#
+# IMPORTANT:
+#   Public documentation and reviewed infrastructure configuration
+#   must remain version-controlled.
+# =============================================================================
+
+
+# -----------------------------------------------------------------------------
+# ENVIRONMENT VARIABLES AND SECRETS
+# -----------------------------------------------------------------------------
+
+.env
+.env.*
+!.env.example
+!.env.template
+
+*.secret
+*.secrets
+*.credentials
+*.credential
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+
+secrets/
+private/
+credentials/
+
+# Preserve non-secret templates and documentation.
+!**/.env.example
+!**/.env.template
+
+
+# -----------------------------------------------------------------------------
+# LOCAL INFRASTRUCTURE CONFIGURATION
+# -----------------------------------------------------------------------------
+
+*.local
+*.local.*
+*.override
+*.override.*
+local-config/
+local-secrets/
+private-config/
+
+# Preserve approved example configurations.
+!**/*.example
+!**/*.template
+
+
+# -----------------------------------------------------------------------------
+# DATABASE BACKUPS AND EXPORTS
+# -----------------------------------------------------------------------------
+
+backups/
+backup-output/
+backup-temp/
+restore-temp/
+database-dumps/
+db-dumps/
+exports/
+
+*.sql
+*.sql.gz
+*.sql.zip
+*.dump
+*.dump.gz
+*.bak
+*.backup
+*.ibd
+*.ibdata
+*.ibd.tmp
+*.frm
+*.MYD
+*.MYI
+
+# Preserve backup scripts and documentation.
+!**/*.sh
+!**/README.md
+!**/*.md
+
+
+# -----------------------------------------------------------------------------
+# DATABASE TEMPORARY FILES
+# -----------------------------------------------------------------------------
+
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+mysql-temp/
+database-temp/
+migration-temp/
+
+
+# -----------------------------------------------------------------------------
+# LOGS AND DIAGNOSTICS
+# -----------------------------------------------------------------------------
+
+logs/
+log/
+diagnostics/
+diagnostic-output/
+crash-dumps/
+
+*.log
+*.log.*
+*.jsonl
+*.trace
+*.stackdump
+*.core
+
+# Preserve documented log configuration examples.
+!**/logging.example.*
+!**/logging.template.*
+
+
+# -----------------------------------------------------------------------------
+# MONITORING GENERATED DATA
+# -----------------------------------------------------------------------------
+
+monitoring-data/
+metrics-data/
+telemetry-data/
+trace-data/
+alert-history/
+alert-exports/
+dashboard-exports/
+
+*.prom
+*.metrics
+*.telemetry
+
+
+# -----------------------------------------------------------------------------
+# QUEUE AND WORKER TEMPORARY DATA
+# -----------------------------------------------------------------------------
+
+queue-data/
+worker-data/
+worker-temp/
+dead-letter-exports/
+failed-job-exports/
+retry-exports/
+
+*.jobdump
+*.queuedump
+
+
+# -----------------------------------------------------------------------------
+# CLOUDFLARE LOCAL STATE
+# -----------------------------------------------------------------------------
+
+.wrangler/
+.wrangler-state/
+.dev.vars
+.dev.vars.*
+wrangler.local.toml
+
+# Preserve the committed shared configuration.
+!cloudflare/wrangler.toml
+!cloudflare/*.example.toml
+
+
+# -----------------------------------------------------------------------------
+# RENDER AND DEPLOYMENT LOCAL STATE
+# -----------------------------------------------------------------------------
+
+.render/
+.render-local/
+deployment-cache/
+deployment-temp/
+release-temp/
+release-artifacts/
+
+*.deploy.log
+*.deployment.json
+*.release.local.json
+
+
+# -----------------------------------------------------------------------------
+# GENERATED REPORTS AND EVIDENCE
+# -----------------------------------------------------------------------------
+
+generated/
+generated-reports/
+generated-artifacts/
+private-reports/
+sensitive-reports/
+operational-exports/
+incident-evidence-private/
+
+*.private.pdf
+*.confidential.pdf
+*.sensitive.csv
+*.sensitive.xlsx
+
+
+# -----------------------------------------------------------------------------
+# CERTIFICATES AND TLS MATERIAL
+# -----------------------------------------------------------------------------
+
+certificates/
+tls/
+ssl/
+private-keys/
+
+# Do not commit private certificate material.
+# Public CA certificates may be committed only after review.
+
+
+# -----------------------------------------------------------------------------
+# TEMPORARY FILES
+# -----------------------------------------------------------------------------
+
+tmp/
+temp/
+.cache/
+.cache-*/
+*.tmp
+*.temp
 *.swp
 *.swo
+*.orig
+*.rej
 *~
 
-# OS
 .DS_Store
 Thumbs.db
+desktop.ini
 
-# Node
-node_modules/
-npm-debug.log
-*.tgz
-package-lock.json
 
-# Python
+# -----------------------------------------------------------------------------
+# LOCAL DEVELOPMENT ENVIRONMENT
+# -----------------------------------------------------------------------------
+
+.vscode/
+.idea/
+*.code-workspace
+
+# Preserve shared editor configuration if intentionally committed.
+!.vscode/extensions.json
+!.vscode/settings.json
+
+
+# -----------------------------------------------------------------------------
+# PYTHON GENERATED FILES
+# -----------------------------------------------------------------------------
+
 __pycache__/
-*.pyc
-*.pyo
-*.egg-info/
+*.py[cod]
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
 
-# Environment
-.env
-.env.local
-*.local
+# Preserve Python source and requirements files.
+!**/*.py
+!**/requirements*.txt
 
-# Build
-dist/
-build/
-out/
 
-# Temporary
-*.tmp
-*.log
-.cache/
+# -----------------------------------------------------------------------------
+# NODE.JS GENERATED FILES
+# -----------------------------------------------------------------------------
+
+node_modules/
+.npm/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Preserve package manifests and lockfiles.
+!**/package.json
+!**/package-lock.json
+
+
+# -----------------------------------------------------------------------------
+# OPERATING SYSTEM AND EDITOR ARTIFACTS
+# -----------------------------------------------------------------------------
+
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon?
+._*
+
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# =============================================================================
+# END OF INFRASTRUCTURE GITIGNORE
+# =============================================================================

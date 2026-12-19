@@ -1,4 +1,3 @@
-
 # MedOrbits Accessibility Tests
 
 **Directory:** `tests/accessibility/`  

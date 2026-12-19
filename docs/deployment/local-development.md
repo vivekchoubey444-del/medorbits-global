@@ -1,356 +1,772 @@
+# MedOrbits Global — Local Development Guide
 
-# Local Development
+**Document:** `docs/deployment/local-development.md`  
+**Project:** MedOrbits Global  
+**Version:** 1.0.0  
+**Classification:** Internal Developer Documentation  
+**Status:** Development setup reference  
+**Owner:** Engineering Team
 
-**Project:** MedOrbits  
-**Purpose:** Establish a consistent, secure, and reproducible workflow for configuring, running, testing, and troubleshooting MedOrbits in a local development environment.
+—
 
-> **Implementation note:** This document describes the recommended workflow. Confirm commands, scripts, environment variables, database requirements, and directory paths against the current repository before using them. Examples are conditional and do not establish that a particular feature is implemented.
+## 1. Purpose
 
-## 1. Prerequisites
+This document explains how to configure and run MedOrbits Global in a local development environment.
 
-Before starting, ensure the following requirements are satisfied:
+It provides instructions for:
 
-- **Node.js:** Use the version specified in `.nvmrc`, if present, or the runtime requirement documented in `package.json`.
-- **Package manager:** Use the package manager and lockfile committed to the repository.
-- **Git:** Required to clone the repository and manage changes.
-- **Database:** MySQL is required only if the current implementation uses it. Confirm the configured database driver and connection settings.
-- **Environment configuration:** Use `.env.example`, if present, as the reference for local environment variables.
-- **Development tools:** Install any additional tools required by the repository’s scripts, tests, database migrations, or asset-processing workflows.
+- Preparing the development workstation.
+- Cloning the repository.
+- Installing dependencies.
+- Configuring environment variables.
+- Starting the backend.
+- Starting the frontend.
+- Connecting the database.
+- Running tests and builds.
+- Debugging application errors.
+- Managing local development data.
+- Maintaining secure development practices.
 
-Check `package.json`, the lockfile, and the project’s setup documentation before assuming a particular command is available.
+**Important:** This guide describes the intended development workflow. Actual commands, ports, scripts, and configuration must be checked against the current repository files before execution.
 
-## 2. Initial Setup
+## 2. Development Environment
 
-### Step 1 — Clone the Repository
+### 2.1 Recommended Software
 
-Clone the MedOrbits repository and enter its root directory:
+| Software | Requirement | Purpose |
+|—|—|—|
+| Node.js | 20 or later | JavaScript runtime |
+| npm | Compatible with project lockfile | Dependency management |
+| Git | Recent stable version | Source control |
+| Visual Studio Code | Recent stable version | Development editor |
+| Database server | Confirm project engine | Data persistence |
+| Modern browser | Current stable version | Frontend testing |
+| Python | Optional | Data scripts and utilities |
 
-```bash
-git clone <repository-url>
-cd <repository-directory>
+Use the Node.js version specified by the repository configuration when it differs from this general recommendation.
+
+### 2.2 Recommended VS Code Extensions
+
+- ESLint.
+- Prettier.
+- EditorConfig.
+- GitLens.
+- Error Lens.
+- SQLTools or a database-specific extension.
+- REST Client.
+- YAML.
+- Markdown All in One.
+
+Only install extensions from trusted publishers.
+
+## 3. Repository Structure
+
+The following is a conceptual representation of the MedOrbits Global repository.
+
+```text
+MedOrbits/
+├── apps/
+│   └── web/
+├── assets/
+├── config/
+├── database/
+├── data/
+├── docs/
+│   ├── architecture/
+│   ├── api/
+│   ├── database/
+│   ├── deployment/
+│   └── security/
+├── education/
+├── function/
+├── public/
+├── routes/
+├── src/
+├── tests/
+├── tools/
+├── .editorconfig
+├── .gitignore
+├── package.json
+├── package-lock.json
+└── server.js
 ```
 
-Replace the placeholders with the actual repository URL and directory name.
+This structure is illustrative. Use the actual repository tree as the source of truth.
 
-### Step 2 — Select the Supported Node.js Version
+The project may contain separate frontend and backend applications, so identify their respective package manifests before installing dependencies.
 
-Check `.nvmrc`, if present, and the runtime requirements in `package.json`.
+## 4. Clone the Repository
 
-If the project uses Node Version Manager (NVM) and provides a compatible `.nvmrc`:
+Open a terminal and navigate to the directory where you keep development projects.
 
 ```bash
-nvm install
-nvm use
+git clone https://github.com/vivekchoubey366-dot/Ghar.git
+```
+
+**Important:** This URL is the previously referenced Ghar repository, not a verified MedOrbits repository URL. Replace it with the canonical MedOrbits repository address before cloning.
+
+Navigate into the actual project directory:
+
+```bash
+cd MedOrbits
+```
+
+Check the current branch and working tree:
+
+```bash
+git status
+git branch —show-current
+```
+
+## 5. Verify the Runtime
+
+Check installed versions:
+
+```bash
 node —version
 npm —version
+git —version
 ```
 
-If `.nvmrc` is absent, use the Node.js version specified by the project documentation and `package.json`.
+Confirm compatibility with:
 
-Do not upgrade the runtime solely to resolve an installation error without first checking compatibility.
+- `package.json`
+- `.nvmrc`, if present
+- `.node-version`, if present
+- CI workflow configuration
+- Deployment runtime configuration
 
-### Step 3 — Install Dependencies
+If the project uses Node.js version 20 or later, ensure that the local runtime meets that requirement.
 
-For an npm project with a committed `package-lock.json`:
+## 6. Install Dependencies
+
+### 6.1 Root Application
+
+If the root directory contains `package.json` and `package-lock.json`:
 
 ```bash
 npm ci
 ```
 
-This installs dependencies using the committed npm lockfile. If the repository uses another package manager, follow the equivalent lockfile-based installation workflow.
+`npm ci` installs dependencies from the lockfile and is preferred for reproducible installations.
 
-If installation fails, inspect the error and verify the runtime and lockfile before modifying dependency versions.
+### 6.2 Frontend Application
 
-### Step 4 — Configure Environment Variables
+If the frontend is located at `apps/web`:
 
-If `.env.example` exists, create a local environment file from it.
+```bash
+cd apps/web
+npm ci
+```
 
-macOS/Linux:
+Return to the repository root when required:
+
+```bash
+cd ../..
+```
+
+### 6.3 Dependency Installation Rules
+
+- Do not delete the lockfile to resolve installation errors.
+- Do not install packages globally unless necessary.
+- Keep dependency versions controlled.
+- Review package changes before committing.
+- Avoid force-upgrading dependencies without testing.
+
+## 7. Environment Configuration
+
+Environment variables must be configured separately for each application.
+
+### 7.1 Root Environment
+
+If the backend provides an `.env.example`:
 
 ```bash
 cp .env.example .env
 ```
 
-Windows PowerShell:
+### 7.2 Frontend Environment
 
-```powershell
-Copy-Item .env.example .env
+If `apps/web/.env.example` exists:
+
+```bash
+cp apps/web/.env.example apps/web/.env
 ```
 
-Configure the values required by the actual implementation, which may include:
+If the frontend uses Vite, only variables intended for browser exposure should use the configured public prefix, commonly `VITE_`.
 
-- Application environment and port.
-- Database connection settings.
-- Session configuration and signing secrets.
-- Authentication and email-service settings.
-- File-storage locations.
-- Payment-provider sandbox credentials.
-- External API configuration.
+Never expose server-side credentials through frontend environment variables.
 
-Use generated local secrets and sandbox credentials where applicable. Never copy production secrets into the local environment.
+### 7.3 Example Backend Configuration
 
-Keep `.env` and other secret-bearing files out of version control. Verify `.gitignore` and check whether any sensitive files are already tracked; adding a path to `.gitignore` does not untrack an existing file.
+```env
+NODE_ENV=development
+PORT=3000
 
-Do not invent environment-variable names. Use those referenced by the application configuration and `.env.example`.
+DATABASE_URL=replace_with_local_database_url
 
-### Step 5 — Prepare the Development Database
+SESSION_SECRET=replace_with_a_long_random_secret
 
-Perform this step only if the current application requires a database.
+API_BASE_URL=http://localhost:3000/api
+```
 
-1. Start a local database instance or provision an isolated development database.
-2. Create a dedicated database and user with only the privileges required for development.
-3. Configure the connection using the variables expected by the application.
-4. Review the schema and migration documentation.
-5. Identify the migration tool and supported migration command.
-6. Apply migrations using the repository’s documented workflow.
-7. Verify the resulting schema and migration state.
+These names are illustrative. Use the actual variable names required by the backend configuration.
 
-Do not assume that a command such as `npm run migrate` exists. Inspect `package.json`, migration scripts, and database documentation first.
+### 7.4 Example Vite Configuration
 
-Use synthetic development data rather than private production records.
+```env
+VITE_API_BASE_URL=http://localhost:3000/api
+```
 
-### Step 6 — Validate the Environment
+Only use this variable if the frontend code reads `import.meta.env.VITE_API_BASE_URL`.
 
-Run the repository’s configuration-validation or environment-check commands, if available.
+### 7.5 Environment Security
 
-Confirm that:
+- Never commit `.env` files.
+- Keep `.env.example` free of real secrets.
+- Use different credentials for local and production environments.
+- Never copy production database credentials into local development.
+- Generate strong local session secrets.
+- Rotate any credential that has been accidentally exposed.
 
-- Required environment variables are present.
-- The application can connect to its database, if required.
-- The database schema is compatible with the application.
-- External services use sandbox or development configuration.
-- Required upload and temporary-storage directories exist and have appropriate permissions.
-- Writable paths do not expose private files through unrestricted public directories.
-- Required local services are available.
+## 8. Database Setup
 
-Never print passwords, session secrets, API keys, tokens, or other sensitive configuration values to the terminal or logs.
+The actual database engine must be confirmed from the project configuration.
 
-### Step 7 — Start the Application
+Possible choices include:
 
-Inspect the available scripts in `package.json`:
+- MySQL.
+- PostgreSQL.
+
+Do not configure both unless the application intentionally supports both.
+
+### 8.1 Database Preparation
+
+Before running the application:
+
+1. Install or start the selected database server.
+2. Create a dedicated local development database.
+3. Create an application database user.
+4. Grant only the required permissions.
+5. Configure the connection settings.
+6. Verify database connectivity.
+
+Use a dedicated local database instead of a production database.
+
+### 8.2 Database Migrations
+
+Review:
+
+`docs/database/migrations.md`
+
+After confirming the project’s migration framework, run its configured migration command.
+
+Do not assume that a command such as `npm run migrate` exists until it appears in `package.json`.
+
+### 8.3 Seed Data
+
+If the project has seed scripts:
+
+- Use synthetic development data.
+- Avoid real applicant records.
+- Avoid real identity documents.
+- Avoid production credentials.
+- Keep seed operations repeatable where possible.
+
+## 9. Start the Backend
+
+Identify the backend entry point and available npm scripts.
+
+Inspect:
 
 ```bash
 npm run
 ```
 
-Use the documented development command if one exists. For example, if `dev` is defined:
+If the root package defines a development script:
 
 ```bash
 npm run dev
 ```
 
-If the project instead documents a production-style start command for local use and defines `start`:
+If the application defines only a start script:
 
 ```bash
 npm start
 ```
 
-These commands are examples, not confirmation that either script exists.
+The actual command depends on the root `package.json`.
 
-Review the startup output for configuration errors, missing modules, database failures, and port conflicts. Confirm the actual local URL and port from the application configuration or startup logs.
+Expected local address, if the application uses port 3000:
 
-### Step 8 — Run Automated Tests
+```text
+http://localhost:3000
+```
 
-Inspect the available test scripts:
+Do not assume the server is healthy merely because the terminal reports that it started.
+
+Check the application logs and health endpoint if one is configured.
+
+## 10. Start the Frontend
+
+If the frontend is a Vite application located in `apps/web`:
+
+```bash
+cd apps/web
+npm run dev
+```
+
+Vite commonly serves the development application at:
+
+```text
+http://localhost:5173
+```
+
+The actual port may differ if configured in `vite.config.ts` or if the default port is already occupied.
+
+Keep the frontend and backend running in separate terminal sessions unless the repository provides a combined development command.
+
+## 11. Verify Frontend and Backend Connectivity
+
+Confirm that:
+
+- The frontend uses the correct API base URL.
+- The backend listens on the expected port.
+- CORS permits the local frontend origin.
+- Required environment variables are loaded.
+- API routes are mounted correctly.
+- Authentication requests use the correct session or token mechanism.
+
+Example API base URL:
+
+```text
+http://localhost:3000/api
+```
+
+This is an example, not a verified endpoint configuration.
+
+Use the actual API paths defined in the backend.
+
+## 12. Running Tests
+
+Inspect available scripts:
 
 ```bash
 npm run
 ```
 
-If the repository defines a test script:
+Common commands, only when configured:
 
 ```bash
 npm test
+npm run lint
+npm run build
 ```
 
-Run additional checks when supported, such as:
-
-- Unit tests.
-- Integration tests.
-- Security tests.
-- API contract validation.
-- Linting and formatting.
-- Database migration checks.
-- Production build validation.
-
-Use the test commands documented by the repository. Tests must not depend on production databases, live payment accounts, or uncontrolled external services.
-
-Record known failures accurately; do not report a test suite as passing unless it has actually completed successfully.
-
-## 3. Daily Development Workflow
-
-For routine changes:
-
-1. Check the current branch and working-tree status.
-2. Update the branch from the appropriate upstream branch according to the team’s workflow.
-3. Install dependencies if the package configuration or lockfile has changed.
-4. Review the affected modules, interfaces, and dependencies.
-5. Make the smallest coherent change that addresses the requirement.
-6. Add or update tests for changed behavior.
-7. Run relevant tests, validation scripts, and build checks.
-8. Inspect logs for errors, unexpected behavior, and sensitive-data exposure.
-9. Update documentation when configuration, API behavior, architecture, or operational procedures change.
-10. Review the final diff before committing.
-
-Useful Git checks include:
+For a separate frontend application:
 
 ```bash
-git status —short
-git diff —check
+cd apps/web
+npm test
+npm run lint
+npm run build
+```
+
+Do not assume every package defines all these scripts.
+
+### 12.1 Recommended Test Coverage
+
+- Backend unit tests.
+- API integration tests.
+- Repository tests.
+- Database migration tests.
+- Frontend component tests.
+- Authentication tests.
+- Authorization tests.
+- Form validation tests.
+- Accessibility checks.
+- End-to-end application workflows.
+
+Use isolated test databases and synthetic data.
+
+## 13. Code Quality and Formatting
+
+Before committing changes, run the quality checks configured by the project.
+
+Recommended checks:
+
+- ESLint.
+- Prettier.
+- TypeScript compilation.
+- Unit tests.
+- Integration tests.
+- Build validation.
+- Dependency vulnerability review.
+
+Do not automatically fix every lint or audit warning without understanding the consequences.
+
+## 14. Working with Local Data
+
+MedOrbits may use JSON-based education and admissions datasets.
+
+Examples of possible data categories:
+
+- Courses.
+- Colleges.
+- Universities.
+- Entrance examinations.
+- Scholarships.
+- Admission processes.
+- Eligibility criteria.
+- Fees.
+- Important dates.
+- Official notifications.
+
+When editing JSON files:
+
+1. Preserve valid JSON syntax.
+2. Maintain existing property naming conventions.
+3. Validate required fields.
+4. Avoid duplicate identifiers.
+5. Keep source references where applicable.
+6. Distinguish sample information from verified official information.
+7. Do not include private applicant information.
+
+For current admission information, verify dates, eligibility, fees, seat matrices, and official notices against authoritative sources before publication.
+
+## 15. Frontend Development Guidelines
+
+Follow the project’s shared design system and accessibility standards.
+
+Recommended practices:
+
+- Use reusable components.
+- Maintain responsive layouts.
+- Avoid horizontal overflow.
+- Preserve readable typography.
+- Use semantic HTML.
+- Provide accessible form labels.
+- Support keyboard navigation.
+- Display clear loading and error states.
+- Avoid exposing internal API errors.
+- Use consistent spacing and design tokens.
+
+For MedOrbits public-facing pages, follow the established premium visual direction:
+
+- Forest green.
+- Champagne gold.
+- Warm cream.
+- Sand.
+- Sage.
+- Soft blue-grey.
+- Lavender and peach accents where appropriate.
+
+Avoid pure-white or transparent sections where the established design system requires a visible tinted background.
+
+## 16. Backend Development Guidelines
+
+Follow the project’s established backend architecture.
+
+Recommended separation:
+
+```text
+src/
+├── routes/
+├── controllers/
+├── services/
+├── repositories/
+├── middleware/
+├── validators/
+├── models/
+├── integrations/
+├── config/
+└── utils/
+```
+
+Responsibilities:
+
+| Layer | Responsibility |
+|—|—|
+| Routes | HTTP endpoint registration |
+| Controllers | Request and response handling |
+| Services | Business logic |
+| Repositories | Database access |
+| Middleware | Authentication and request processing |
+| Validators | Input validation |
+| Models | Data structures and domain representation |
+| Integrations | External service communication |
+| Config | Environment and application configuration |
+| Utils | Shared utilities |
+
+Use the actual repository architecture if it differs from this example.
+
+## 17. File Upload Development
+
+For document-upload workflows:
+
+- Validate file size.
+- Validate file content.
+- Restrict permitted file types.
+- Generate safe storage identifiers.
+- Store private files outside public web roots.
+- Avoid trusting client-provided filenames.
+- Apply malware scanning where supported.
+- Enforce user ownership and authorization.
+- Avoid committing uploaded test documents.
+
+Use synthetic documents for local development.
+
+## 18. Security During Local Development
+
+Local development must follow the same fundamental security principles as production.
+
+### Required Practices
+
+- Use separate development credentials.
+- Keep secrets outside version control.
+- Use local-only database accounts.
+- Avoid public exposure of development servers.
+- Protect session configuration.
+- Validate all user input.
+- Enforce authorization in backend services.
+- Avoid logging personal information.
+- Keep dependencies updated.
+- Use synthetic development data.
+
+### Prohibited Practices
+
+- Disabling authentication to make testing easier.
+- Using production user credentials locally.
+- Publishing `.env` files.
+- Storing real applicant documents in Git.
+- Exposing database ports publicly without a clear requirement.
+- Returning stack traces to public clients.
+
+## 19. Git Workflow
+
+Before starting work:
+
+```bash
+git status
+git pull
+```
+
+Create a feature branch:
+
+```bash
+git switch -c feature/short-description
+```
+
+After making changes:
+
+```bash
+git status
 git diff
 ```
 
-Commit lockfile changes when they result from an intentional dependency update. Do not regenerate or replace a lockfile merely to suppress an installation warning.
+Run relevant tests and quality checks before committing.
 
-## 4. Database and Migration Safety
+Example commit:
 
-Database changes must follow the repository’s migration process.
+```bash
+git add .
+git commit -m “feat: improve admission application workflow”
+```
 
-- Use an isolated development database.
-- Review SQL and migration scripts before execution.
-- Test migrations against a fresh database.
-- Test upgrades from a representative previous schema when applicable.
-- Verify data preservation and constraints after migration.
-- Use synthetic data for development and testing.
-- Avoid manual schema changes that bypass migration history.
-- Do not run production migrations from an unreviewed local environment.
-- Review destructive operations and recovery procedures before execution.
-- Confirm whether the migration tool supports transactional execution and rollback for the specific operation.
+Push the branch:
 
-Do not assume all MySQL DDL operations can be rolled back transactionally. Behavior depends on the operation, server version, and migration strategy.
+```bash
+git push -u origin feature/short-description
+```
 
-For detailed procedures, consult `docs/database/migrations.md`, if present.
+Use the repository’s approved branching and pull-request policy.
 
-## 5. External Services and Integrations
+Do not commit generated secrets, private documents, local database files, or temporary build artifacts.
 
-Use sandbox credentials and test endpoints for payment providers, email services, authentication providers, and other external integrations whenever available.
+## 20. Common Local Development Problems
 
-Before testing an integration, confirm:
+### 20.1 Port Already in Use
 
-- Required configuration variables are present.
-- Sandbox and production endpoints are clearly distinguished.
-- Authentication and webhook signature verification follow the provider’s documented protocol.
-- Timeout, retry, and failure behavior are understood.
-- Duplicate webhook delivery and repeated requests are handled safely where applicable.
-- The test cannot unintentionally create real charges, send real messages, or modify production records.
+Symptoms:
 
-Use mocked or locally simulated integrations for unit tests whenever practical.
+```text
+EADDRINUSE
+```
 
-Do not run tests against production services unless the operation has been explicitly approved, is necessary, and has appropriate safeguards.
+Check which process is using the configured port and stop only the process you own or are authorized to stop.
 
-## 6. Security Requirements
+Alternatively, configure a different local development port.
 
-- Never commit `.env`, credentials, API keys, private keys, or session secrets.
-- Never copy production secrets into local configuration.
-- Do not use private production user records for ordinary development.
-- Restrict database privileges to the minimum required.
-- Keep private uploads outside unrestricted public directories.
-- Do not expose a local development server publicly without appropriate access controls.
-- Use synthetic accounts and test credentials.
-- Avoid logging authentication tokens, passwords, payment data, or sensitive personal information.
-- Do not disable authentication, authorization, CSRF protections, input validation, or security middleware merely to make local development easier.
-- Remove temporary files and test data when no longer needed.
-- Rotate any secret that has been accidentally exposed and follow the project’s incident-response procedure.
+### 20.2 Missing Environment Variable
 
-Local development settings must not silently become production defaults.
+Check:
 
-## 7. Troubleshooting
+- Correct `.env` location.
+- Environment variable spelling.
+- Application startup order.
+- Configuration loader.
+- Frontend versus backend variable prefix.
+- Whether the process was restarted.
 
-### Dependency Installation Fails
+Never solve missing configuration by embedding real secrets in source code.
 
-1. Confirm the supported Node.js and package-manager versions.
-2. Verify that the correct lockfile is present.
-3. Review the complete installation error.
-4. Check network access and registry configuration.
-5. Inspect dependency compatibility before changing versions.
-6. Avoid deleting or regenerating the lockfile as the first troubleshooting step.
+### 20.3 Database Connection Refused
 
-### Application Startup Fails
+Check:
 
-1. Review the startup output and stack trace.
-2. Confirm that required environment variables are configured.
-3. Verify that the configured port is available.
-4. Check module paths, exports, and installed dependencies.
-5. Confirm that required databases and external services are reachable.
-6. Check for missing configuration files and initialization failures.
+- Database server status.
+- Hostname.
+- Port.
+- Database name.
+- User permissions.
+- Network configuration.
+- Environment settings.
 
-### Database Connection Fails
+### 20.4 CORS Failure
 
-1. Verify that the configured database service is running.
-2. Check the host, port, database name, username, and password without exposing the password.
-3. Confirm that the development database exists.
-4. Verify that the database user has the required privileges.
-5. Check whether the expected migrations have been applied.
-6. Review database logs for connection, authentication, and schema errors.
-7. Confirm that the application is using the intended local environment configuration.
+Check:
 
-### Tests Fail
+- Actual frontend origin.
+- Backend allowed-origin configuration.
+- Preflight `OPTIONS` handling.
+- Credential settings.
+- Cookie configuration.
+- HTTP versus HTTPS.
 
-1. Reproduce the failure using the documented test command.
-2. Identify the failing test and inspect the complete error.
-3. Check test-specific environment variables and database setup.
-4. Ensure tests use isolated fixtures and do not modify production resources.
-5. Check for order-dependent tests, shared state, timing assumptions, and external-service dependencies.
-6. Determine whether the failure is caused by the change, configuration, or an existing issue.
-7. Re-run the relevant tests after the fix.
+Do not use unrestricted wildcard CORS for authenticated production APIs.
 
-Do not suppress a failing test or weaken an assertion merely to obtain a passing result without establishing why the original failure occurred.
+### 20.5 Missing Route Handler
 
-### Port Already in Use
+Example:
 
-1. Check the port configured for the application.
-2. Identify the process using that port with the appropriate operating-system tool.
-3. Stop the conflicting process only if it is safe to do so, or select a supported alternative port.
-4. Confirm that the application and any local clients use the same configured port.
+```text
+Route.get() requires a callback function
+but got a [object Undefined]
+```
 
-Avoid terminating unrelated processes.
+Check:
 
-## 8. Before Submitting Changes
+- Controller exports.
+- Import paths.
+- Function names.
+- Route registration.
+- Circular dependencies.
 
-- [ ] The supported runtime and package manager are being used.
-- [ ] Dependencies were installed using the committed lockfile.
-- [ ] Local configuration is complete and secrets remain uncommitted.
-- [ ] Required database migrations were reviewed and applied locally.
-- [ ] Relevant tests and validation checks were run.
-- [ ] Tests do not use production data or uncontrolled live services.
-- [ ] No production credentials or sensitive records were introduced.
-- [ ] Security-sensitive behavior was reviewed where applicable.
-- [ ] Documentation was updated where necessary.
-- [ ] `git diff —check` completed successfully.
-- [ ] The final diff contains only intended changes.
-- [ ] Test failures and unresolved issues are documented accurately.
+### 20.6 Invalid Wildcard Route
 
-## 9. Related Documentation
+Example:
 
-Check which files exist in the current repository before relying on these references.
+```text
+PathError [TypeError]: Missing parameter name
+```
 
-- `.nvmrc` — Node.js version selection, if present.
-- `package.json` — Runtime requirements and available scripts.
-- `package-lock.json` — npm dependency lockfile, if used.
-- `.env.example` — Environment-variable reference, if present.
-- `docs/database/README.md` — Database documentation entry point, if present.
-- `docs/database/schema.md` — Database schema overview, if present.
-- `docs/database/migrations.md` — Database migration procedures, if present.
-- `docs/database-migrations.md` — Alternative or legacy migration guide, if present.
-- `docs/architecture/system-architecture.md` — System architecture, if present.
-- `docs/architecture/application-data-flow.md` — Request and data-processing flows, if present.
-- `docs/api/README.md` — API documentation standards, if present.
-- `docs/api/openapi.yaml` — OpenAPI specification, if present.
+Review route patterns against the installed Express and `path-to-regexp` versions.
 
-If multiple documents cover the same procedure, identify a canonical source and update cross-references to avoid conflicting instructions.
+Do not blindly change every wildcard route.
 
-## 10. Definition of Done
+### 20.7 Frontend Cannot Reach Backend
 
-Local development setup is considered complete when:
+Check:
 
-1. The supported runtime and package manager are configured.
-2. Dependencies install reproducibly from the committed lockfile.
-3. Required environment variables are configured without exposing secrets.
-4. Required local services and the development database are available.
-5. Database migrations complete successfully where applicable.
-6. The application starts using a documented command.
-7. Relevant automated tests and validation checks have been run.
-8. The developer can identify the local application URL and diagnose common startup failures.
-9. No production data, live credentials, or unintended external side effects are introduced.
+- API base URL.
+- Backend status.
+- CORS.
+- Local ports.
+- Browser Network panel.
+- Proxy configuration.
+- Request path.
 
-**Accuracy rule:** The current repository, its configuration, migration history, and actual runtime behavior are authoritative. This document describes the intended workflow and must be updated whenever verified project procedures change.
+### 20.8 Dependency Installation Failure
+
+Check:
+
+```bash
+node —version
+npm —version
+npm ls
+```
+
+If a lockfile is available and valid:
+
+```bash
+npm ci
+```
+
+Do not delete the lockfile as a routine troubleshooting step.
+
+## 21. Development Completion Checklist
+
+Before considering a local development task complete:
+
+### Environment
+
+- [ ] Correct Node.js version.
+- [ ] Dependencies installed.
+- [ ] Environment variables configured.
+- [ ] Database connection verified.
+- [ ] No production credentials used.
+
+### Application
+
+- [ ] Backend starts successfully.
+- [ ] Frontend starts successfully.
+- [ ] API communication verified.
+- [ ] Relevant routes tested.
+- [ ] Error handling reviewed.
+
+### Quality
+
+- [ ] Lint checks pass where configured.
+- [ ] Tests pass where configured.
+- [ ] Build succeeds where configured.
+- [ ] No unexpected console errors.
+- [ ] No unintended generated files.
+
+### Security
+
+- [ ] No secrets committed.
+- [ ] No private user data used.
+- [ ] Authentication and authorization preserved.
+- [ ] Uploaded test files handled safely.
+- [ ] Dependencies reviewed.
+
+### Git
+
+- [ ] Changes reviewed.
+- [ ] Correct branch selected.
+- [ ] Commit message meaningful.
+- [ ] Unrelated files excluded.
+
+## 22. Related Documentation
+
+| Document | Purpose |
+|—|—|
+| `docs/deployment/README.md` | Deployment documentation index |
+| `docs/architecture/README.md` | Architecture documentation |
+| `docs/architecture/overview.md` | System architecture |
+| `docs/database/README.md` | Database documentation |
+| `docs/database/schema.md` | Database schema |
+| `docs/database/migrations.md` | Migration standards |
+| `docs/api/README.md` | API documentation |
+| `docs/security/README.md` | Security documentation |
+| `docs/security/troubleshooting.md` | Technical troubleshooting |
+| `docs/security/incident-response.md` | Incident response |
+
+## 23. Definition of Done
+
+A local development environment is considered ready when:
+
+1. Required runtime versions are installed.
+2. Dependencies install successfully.
+3. Environment configuration is complete.
+4. The local database is available where required.
+5. Backend startup succeeds.
+6. Frontend startup succeeds.
+7. Frontend and backend communicate correctly.
+8. Relevant tests pass.
+9. No production credentials or private data are used.
+10. Development instructions match the actual repository.
+
+—
+
+**Development principle:** Maintain a reproducible, isolated, secure local environment that mirrors the relevant application behavior without exposing production data or credentials.

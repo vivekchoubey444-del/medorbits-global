@@ -1,4 +1,3 @@
-
 # MedOrbits Local Agent — Architecture Decision Records
 
 **File:** `/local-agent/docs/DECISIONS.md`  

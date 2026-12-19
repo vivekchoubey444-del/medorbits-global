@@ -1,126 +1,363 @@
-
 {
-  "description": "Synthetic MedOrbits document fixtures for local development and automated testing only. These records do not contain real identity documents or personal information.",
+  "fixtureVersion": "1.0.0",
+  "description": "Synthetic document metadata fixtures for MedOrbits Global application and document management workflows.",
+  "metadata": {
+    "name": "documents",
+    "entity": "documents",
+    "environment": "development",
+    "syntheticData": true,
+    "containsPersonalData": false,
+    "generatedFor": "MedOrbits Global",
+    "notes": [
+      "All document records are synthetic.",
+      "No real identity documents or personal files are included.",
+      "Storage paths are illustrative and must not be treated as existing files.",
+      "Never store document contents, passwords or sensitive credentials in fixture JSON.",
+      "Document verification must be performed by authorized application workflows."
+    ]
+  },
   "documents": [
     {
-      "id": "DOC-TEST-0001",
-      "userId": "USR-TEST-0001",
-      "applicationId": "APP-TEST-0001",
-      "type": "identity_proof",
-      "title": "Synthetic Identity Proof",
-      "fileName": "identity-proof-test.pdf",
+      "id": "DOC-FIX-0001",
+      "documentNumber": "MO-DOC-2026-0001",
+      "applicationId": "APP-FIX-0001",
+      "userId": "USER-FIX-0001",
+      "documentType": "class_10_marksheet",
+      "category": "academic",
+      "title": "Class 10 Marksheet",
+      "description": "Synthetic Class 10 academic marksheet document record.",
+      "originalFileName": "class-10-marksheet.pdf",
+      "storedFileName": "DOC-FIX-0001.pdf",
       "mimeType": "application/pdf",
-      "sizeBytes": 1024,
-      "storageProvider": "fixture",
-      "storageKey": "fixtures/documents/identity-proof-test.pdf",
-      "status": "pending_review",
-      "uploadedAt": "2026-10-15T09:00:00.000Z",
-      "reviewedAt": null,
-      "reviewedBy": null,
-      "rejectionReason": null,
-      "expiresAt": null,
-      "metadata": {
-        "source": "fixture",
-        "testCase": "document_pending_review",
-        "synthetic": true,
-        "verified": false
-      }
+      "extension": ".pdf",
+      "fileSizeBytes": 245760,
+      "checksum": null,
+      "storage": {
+        "provider": "local",
+        "disk": "private",
+        "path": "applications/APP-FIX-0001/documents/DOC-FIX-0001.pdf",
+        "visibility": "private"
+      },
+      "access": {
+        "ownerUserId": "USER-FIX-0001",
+        "allowedRoles": [
+          "applicant",
+          "admission_staff",
+          "admin"
+        ],
+        "downloadAllowed": true,
+        "publicAccess": false
+      },
+      "verification": {
+        "status": "pending",
+        "verifiedBy": null,
+        "verifiedAt": null,
+        "rejectionReason": null,
+        "remarks": null
+      },
+      "status": "uploaded",
+      "version": 1,
+      "isLatestVersion": true,
+      "uploadedAt": "2026-12-01T09:15:00.000Z",
+      "updatedAt": "2026-12-01T09:15:00.000Z",
+      "deletedAt": null
     },
     {
-      "id": "DOC-TEST-0002",
-      "userId": "USR-TEST-0002",
-      "applicationId": "APP-TEST-0002",
-      "type": "academic_transcript",
-      "title": "Synthetic Academic Transcript",
-      "fileName": "academic-transcript-test.pdf",
+      "id": "DOC-FIX-0002",
+      "documentNumber": "MO-DOC-2026-0002",
+      "applicationId": "APP-FIX-0001",
+      "userId": "USER-FIX-0001",
+      "documentType": "class_12_marksheet",
+      "category": "academic",
+      "title": "Class 12 Marksheet",
+      "description": "Synthetic Class 12 academic marksheet document record.",
+      "originalFileName": "class-12-marksheet.pdf",
+      "storedFileName": "DOC-FIX-0002.pdf",
       "mimeType": "application/pdf",
-      "sizeBytes": 2048,
-      "storageProvider": "fixture",
-      "storageKey": "fixtures/documents/academic-transcript-test.pdf",
-      "status": "approved",
-      "uploadedAt": "2026-10-16T09:15:00.000Z",
-      "reviewedAt": "2026-10-17T10:00:00.000Z",
-      "reviewedBy": "USR-TEST-0005",
-      "rejectionReason": null,
-      "expiresAt": null,
-      "metadata": {
-        "source": "fixture",
-        "testCase": "document_approved",
-        "synthetic": true,
-        "verified": false
-      }
+      "extension": ".pdf",
+      "fileSizeBytes": 312000,
+      "checksum": null,
+      "storage": {
+        "provider": "local",
+        "disk": "private",
+        "path": "applications/APP-FIX-0001/documents/DOC-FIX-0002.pdf",
+        "visibility": "private"
+      },
+      "access": {
+        "ownerUserId": "USER-FIX-0001",
+        "allowedRoles": [
+          "applicant",
+          "admission_staff",
+          "admin"
+        ],
+        "downloadAllowed": true,
+        "publicAccess": false
+      },
+      "verification": {
+        "status": "pending",
+        "verifiedBy": null,
+        "verifiedAt": null,
+        "rejectionReason": null,
+        "remarks": null
+      },
+      "status": "uploaded",
+      "version": 1,
+      "isLatestVersion": true,
+      "uploadedAt": "2026-12-01T09:20:00.000Z",
+      "updatedAt": "2026-12-01T09:20:00.000Z",
+      "deletedAt": null
     },
     {
-      "id": "DOC-TEST-0003",
-      "userId": "USR-TEST-0002",
-      "applicationId": "APP-TEST-0002",
-      "type": "address_proof",
-      "title": "Synthetic Address Proof",
-      "fileName": "address-proof-test.pdf",
+      "id": "DOC-FIX-0003",
+      "documentNumber": "MO-DOC-2026-0003",
+      "applicationId": "APP-FIX-0001",
+      "userId": "USER-FIX-0001",
+      "documentType": "neet_scorecard",
+      "category": "entrance_exam",
+      "title": "NEET UG Scorecard",
+      "description": "Synthetic entrance examination scorecard document record.",
+      "originalFileName": "neet-scorecard.pdf",
+      "storedFileName": "DOC-FIX-0003.pdf",
       "mimeType": "application/pdf",
-      "sizeBytes": 1536,
-      "storageProvider": "fixture",
-      "storageKey": "fixtures/documents/address-proof-test.pdf",
+      "extension": ".pdf",
+      "fileSizeBytes": 198400,
+      "checksum": null,
+      "storage": {
+        "provider": "local",
+        "disk": "private",
+        "path": "applications/APP-FIX-0001/documents/DOC-FIX-0003.pdf",
+        "visibility": "private"
+      },
+      "access": {
+        "ownerUserId": "USER-FIX-0001",
+        "allowedRoles": [
+          "applicant",
+          "admission_staff",
+          "admin"
+        ],
+        "downloadAllowed": true,
+        "publicAccess": false
+      },
+      "verification": {
+        "status": "verified",
+        "verifiedBy": "STAFF-FIX-0001",
+        "verifiedAt": "2026-12-02T10:30:00.000Z",
+        "rejectionReason": null,
+        "remarks": "Synthetic verification result for testing."
+      },
+      "status": "verified",
+      "version": 1,
+      "isLatestVersion": true,
+      "uploadedAt": "2026-12-01T09:25:00.000Z",
+      "updatedAt": "2026-12-02T10:30:00.000Z",
+      "deletedAt": null
+    },
+    {
+      "id": "DOC-FIX-0004",
+      "documentNumber": "MO-DOC-2026-0004",
+      "applicationId": "APP-FIX-0002",
+      "userId": "USER-FIX-0002",
+      "documentType": "identity_proof",
+      "category": "identity",
+      "title": "Identity Proof",
+      "description": "Synthetic identity document metadata record. No actual identity document is included.",
+      "originalFileName": "identity-proof.pdf",
+      "storedFileName": "DOC-FIX-0004.pdf",
+      "mimeType": "application/pdf",
+      "extension": ".pdf",
+      "fileSizeBytes": 180000,
+      "checksum": null,
+      "storage": {
+        "provider": "local",
+        "disk": "private",
+        "path": "applications/APP-FIX-0002/documents/DOC-FIX-0004.pdf",
+        "visibility": "private"
+      },
+      "access": {
+        "ownerUserId": "USER-FIX-0002",
+        "allowedRoles": [
+          "applicant",
+          "admission_staff",
+          "admin"
+        ],
+        "downloadAllowed": true,
+        "publicAccess": false
+      },
+      "verification": {
+        "status": "in_review",
+        "verifiedBy": null,
+        "verifiedAt": null,
+        "rejectionReason": null,
+        "remarks": "Awaiting authorized review."
+      },
+      "status": "uploaded",
+      "version": 1,
+      "isLatestVersion": true,
+      "uploadedAt": "2026-12-03T11:00:00.000Z",
+      "updatedAt": "2026-12-03T11:00:00.000Z",
+      "deletedAt": null
+    },
+    {
+      "id": "DOC-FIX-0005",
+      "documentNumber": "MO-DOC-2026-0005",
+      "applicationId": "APP-FIX-0002",
+      "userId": "USER-FIX-0002",
+      "documentType": "domicile_certificate",
+      "category": "reservation_and_category",
+      "title": "Domicile Certificate",
+      "description": "Synthetic domicile certificate metadata record.",
+      "originalFileName": "domicile-certificate.pdf",
+      "storedFileName": "DOC-FIX-0005.pdf",
+      "mimeType": "application/pdf",
+      "extension": ".pdf",
+      "fileSizeBytes": 225000,
+      "checksum": null,
+      "storage": {
+        "provider": "local",
+        "disk": "private",
+        "path": "applications/APP-FIX-0002/documents/DOC-FIX-0005.pdf",
+        "visibility": "private"
+      },
+      "access": {
+        "ownerUserId": "USER-FIX-0002",
+        "allowedRoles": [
+          "applicant",
+          "admission_staff",
+          "admin"
+        ],
+        "downloadAllowed": true,
+        "publicAccess": false
+      },
+      "verification": {
+        "status": "rejected",
+        "verifiedBy": "STAFF-FIX-0002",
+        "verifiedAt": "2026-12-04T14:00:00.000Z",
+        "rejectionReason": "Document requires a clearer copy.",
+        "remarks": "Synthetic rejection scenario for testing."
+      },
       "status": "rejected",
-      "uploadedAt": "2026-10-16T09:30:00.000Z",
-      "reviewedAt": "2026-10-17T11:00:00.000Z",
-      "reviewedBy": "USR-TEST-0005",
-      "rejectionReason": "Synthetic test case: document requires correction.",
-      "expiresAt": null,
-      "metadata": {
-        "source": "fixture",
-        "testCase": "document_rejected",
-        "synthetic": true,
-        "verified": false
-      }
+      "version": 1,
+      "isLatestVersion": true,
+      "uploadedAt": "2026-12-03T11:10:00.000Z",
+      "updatedAt": "2026-12-04T14:00:00.000Z",
+      "deletedAt": null
     },
     {
-      "id": "DOC-TEST-0004",
-      "userId": "USR-TEST-0003",
-      "applicationId": "APP-TEST-0003",
-      "type": "entrance_exam_scorecard",
-      "title": "Synthetic Entrance Exam Scorecard",
-      "fileName": "entrance-scorecard-test.pdf",
+      "id": "DOC-FIX-0006",
+      "documentNumber": "MO-DOC-2026-0006",
+      "applicationId": "APP-FIX-0004",
+      "userId": "USER-FIX-0004",
+      "documentType": "migration_certificate",
+      "category": "academic",
+      "title": "Migration Certificate",
+      "description": "Synthetic migration certificate metadata record.",
+      "originalFileName": "migration-certificate.pdf",
+      "storedFileName": "DOC-FIX-0006.pdf",
       "mimeType": "application/pdf",
-      "sizeBytes": 3072,
-      "storageProvider": "fixture",
-      "storageKey": "fixtures/documents/entrance-scorecard-test.pdf",
-      "status": "pending_review",
-      "uploadedAt": "2026-10-17T12:00:00.000Z",
-      "reviewedAt": null,
-      "reviewedBy": null,
-      "rejectionReason": null,
-      "expiresAt": null,
-      "metadata": {
-        "source": "fixture",
-        "testCase": "entrance_scorecard_pending",
-        "synthetic": true,
-        "verified": false
-      }
-    },
-    {
-      "id": "DOC-TEST-0005",
-      "userId": "USR-TEST-0004",
-      "applicationId": "APP-TEST-0004",
-      "type": "other",
-      "title": "Synthetic Supporting Document",
-      "fileName": "supporting-document-test.pdf",
-      "mimeType": "application/pdf",
-      "sizeBytes": 512,
-      "storageProvider": "fixture",
-      "storageKey": "fixtures/documents/supporting-document-test.pdf",
-      "status": "expired",
-      "uploadedAt": "2026-07-01T08:00:00.000Z",
-      "reviewedAt": "2026-07-02T08:00:00.000Z",
-      "reviewedBy": "USR-TEST-0005",
-      "rejectionReason": null,
-      "expiresAt": "2026-10-01T00:00:00.000Z",
-      "metadata": {
-        "source": "fixture",
-        "testCase": "document_expired",
-        "synthetic": true,
-        "verified": false
-      }
+      "extension": ".pdf",
+      "fileSizeBytes": 160000,
+      "checksum": null,
+      "storage": {
+        "provider": "local",
+        "disk": "private",
+        "path": "applications/APP-FIX-0004/documents/DOC-FIX-0006.pdf",
+        "visibility": "private"
+      },
+      "access": {
+        "ownerUserId": "USER-FIX-0004",
+        "allowedRoles": [
+          "applicant",
+          "admission_staff",
+          "admin"
+        ],
+        "downloadAllowed": true,
+        "publicAccess": false
+      },
+      "verification": {
+        "status": "verified",
+        "verifiedBy": "STAFF-FIX-0002",
+        "verifiedAt": "2026-12-06T12:00:00.000Z",
+        "rejectionReason": null,
+        "remarks": "Synthetic verification result for testing."
+      },
+      "status": "verified",
+      "version": 1,
+      "isLatestVersion": true,
+      "uploadedAt": "2026-12-05T10:00:00.000Z",
+      "updatedAt": "2026-12-06T12:00:00.000Z",
+      "deletedAt": null
     }
-  ]
+  ],
+  "documentTypeDefinitions": {
+    "class_10_marksheet": "Class 10 academic marksheet.",
+    "class_12_marksheet": "Class 12 academic marksheet.",
+    "neet_scorecard": "NEET entrance examination scorecard.",
+    "identity_proof": "Accepted identity document.",
+    "domicile_certificate": "Domicile or residence certificate.",
+    "category_certificate": "Applicable reservation category certificate.",
+    "income_certificate": "Income certificate, where required.",
+    "migration_certificate": "Academic migration certificate.",
+    "transfer_certificate": "Institution transfer certificate.",
+    "character_certificate": "Character certificate.",
+    "passport_photo": "Applicant passport-size photograph.",
+    "signature": "Applicant signature image.",
+    "allotment_letter": "Counselling seat allotment letter.",
+    "admission_receipt": "Institution admission payment receipt.",
+    "medical_certificate": "Medical fitness certificate, where required.",
+    "other": "Other supporting document."
+  },
+  "documentCategoryDefinitions": {
+    "academic": "Academic marksheets and certificates.",
+    "entrance_exam": "Entrance examination records.",
+    "identity": "Identity verification documents.",
+    "reservation_and_category": "Domicile, category and reservation documents.",
+    "financial": "Financial and income-related documents.",
+    "admission": "Counselling and admission records.",
+    "medical": "Medical certificates and fitness records.",
+    "other": "Other supporting documents."
+  },
+  "documentStatusDefinitions": {
+    "pending": "Document upload has not been completed.",
+    "uploaded": "Document has been uploaded.",
+    "under_review": "Document is awaiting or undergoing review.",
+    "verified": "Document has passed verification.",
+    "rejected": "Document has failed verification.",
+    "expired": "Document is no longer valid for the intended workflow.",
+    "deleted": "Document has been removed according to retention policy."
+  },
+  "verificationStatusDefinitions": {
+    "not_started": "Verification has not started.",
+    "pending": "Verification is awaiting processing.",
+    "in_review": "Document is being reviewed.",
+    "verified": "Document has been verified by an authorized reviewer.",
+    "rejected": "Document has been rejected.",
+    "requires_resubmission": "Applicant must submit a replacement document."
+  },
+  "storageProviderDefinitions": {
+    "local": "Private application-managed local storage.",
+    "s3": "S3-compatible object storage.",
+    "azure_blob": "Azure Blob Storage.",
+    "google_cloud_storage": "Google Cloud Storage."
+  },
+  "securityPolicy": {
+    "publicAccessAllowed": false,
+    "directPublicFileUrlsAllowed": false,
+    "requireAuthenticatedDownload": true,
+    "requireAuthorizationCheck": true,
+    "requireFileTypeValidation": true,
+    "requireFileSizeValidation": true,
+    "requireMalwareScanning": true,
+    "requireAuditLogging": true,
+    "storeFileContentsInDatabase": false,
+    "storeSecretsInFixtures": false,
+    "recommendations": [
+      "Use private storage for admission documents.",
+      "Generate short-lived signed download URLs only after authorization.",
+      "Validate actual file signatures rather than trusting file extensions.",
+      "Apply upload size limits and malware scanning.",
+      "Record upload, review, download and deletion events.",
+      "Prevent applicants from accessing another applicant's documents.",
+      "Apply retention and deletion policies to personal documents."
+    ]
+  }
 }

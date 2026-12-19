@@ -1,273 +1,460 @@
-
 #!/usr/bin/env bash
-# ============================================================
-# MedOrbits MySQL Restore Utility
-# File: infrastructure/backup/restore-mysql.sh
+# =============================================================================
+# MEDORBITS GLOBAL
+# File: infrastructure/backup/mysql-backup.sh
+# Version: 1.0.0
 #
 # Purpose:
-#   Validate and optionally restore a MySQL/MariaDB SQL backup.
-#
-# Commands:
-#   --check FILE       Validate backup readability and SQL markers
-#   --execute FILE     Restore after explicit confirmation
-#   --help             Display usage
-#
-# Safety:
-#   - Defaults to non-destructive validation.
-#   - Never drops or recreates a database.
-#   - Never runs DROP DATABASE or CREATE DATABASE.
-#   - Requires explicit --execute for database imports.
-#   - Requires confirmation of the target database.
-#   - Rejects compressed/encrypted files unless decompressed first.
-#   - Does not print database passwords.
-#   - Does not change application source files.
+#   Secure, compressed MySQL database backups with integrity verification,
+#   atomic publication, retention management, and concurrent-run protection.
 #
 # Requirements:
-#   Bash 4+, mysql client, optionally gzip and sha256sum.
+#   - Bash 4+
+#   - MySQL client utilities (mysqldump)
+#   - gzip
+#   - sha256sum
+#   - flock (util-linux)
 #
-# Configuration via environment:
-#   MYSQL_HOST       Default: 127.0.0.1
-#   MYSQL_PORT       Default: 3306
-#   MYSQL_USER       Required for restore
-#   MYSQL_DATABASE   Required for restore
-#   MYSQL_PWD        Optional; avoid shell history or command-line secrets
+# Environment:
+#   DB_HOST             Database host (default: 127.0.0.1)
+#   DB_PORT             Database port (default: 3306)
+#   DB_NAME             Database name (required)
+#   DB_USER             Database username (required)
+#   DB_PASSWORD         Database password (required)
+#   BACKUP_DIR          Backup destination directory
+#   BACKUP_RETENTION_DAYS  Retention period (default: 14)
+#   MYSQLDUMP_BIN       mysqldump executable (default: mysqldump)
 #
 # Usage:
-#   ./infrastructure/backup/restore-mysql.sh --check backup.sql
-#   ./infrastructure/backup/restore-mysql.sh --execute backup.sql
-# ============================================================
+#   export DB_HOST DB_PORT DB_NAME DB_USER DB_PASSWORD
+#   bash infrastructure/backup/mysql-backup.sh
+#
+# Security:
+#   - Does not source .env files.
+#   - Does not place credentials in command-line arguments.
+#   - Uses a private temporary MySQL option file.
+#   - Restricts backup file permissions.
+#   - Does not delete backups until a new backup is verified.
+# =============================================================================
+
 set -Eeuo pipefail
 IFS=$'\n\t'
 umask 077
-readonly SCRIPT_NAME="restore-mysql.sh"
-MODE="check"
-BACKUP_FILE=""
-MYSQL_HOST="${MYSQL_HOST:-127.0.0.1}"
-MYSQL_PORT="${MYSQL_PORT:-3306}"
-MYSQL_USER="${MYSQL_USER:-}"
-MYSQL_DATABASE="${MYSQL_DATABASE:-}"
-CONFIRM_DATABASE=""
-ALLOW_DEFINER=0
+
+readonly SCRIPT_NAME="mysql-backup"
+readonly SCRIPT_VERSION="1.0.0"
+
+# -----------------------------------------------------------------------------
+# Resolve paths
+# -----------------------------------------------------------------------------
+
+SCRIPT_DIR="$(
+    cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &&
+    pwd
+)"
+
+PROJECT_ROOT="$(
+    cd -- "${SCRIPT_DIR}/../.." &&
+    pwd
+)"
+
+# -----------------------------------------------------------------------------
+# Configuration
+# -----------------------------------------------------------------------------
+
+DB_HOST="${DB_HOST:-127.0.0.1}"
+DB_PORT="${DB_PORT:-3306}"
+DB_NAME="${DB_NAME:-}"
+DB_USER="${DB_USER:-}"
+DB_PASSWORD="${DB_PASSWORD:-}"
+
+MYSQLDUMP_BIN="${MYSQLDUMP_BIN:-mysqldump}"
+
+BACKUP_DIR="${BACKUP_DIR:-${PROJECT_ROOT}/backups/mysql}"
+RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-14}"
+
+CONNECT_TIMEOUT="${DB_CONNECT_TIMEOUT:-15}"
+
+# -----------------------------------------------------------------------------
+# Runtime state
+# -----------------------------------------------------------------------------
+
+TEMP_CREDENTIALS=""
+TEMP_BACKUP=""
+TEMP_CHECKSUM=""
+LOCK_FD=""
+BACKUP_COMPLETED=false
+
+# -----------------------------------------------------------------------------
+# Logging
+# -----------------------------------------------------------------------------
+
 log() {
-    printf '[MYSQL-RESTORE] %s\n' "$*"
+    printf '[%s] [%s] %s\n' \
+        "$(date -u '+%Y-%m-%dT%H:%M:%SZ')" \
+        "$SCRIPT_NAME" \
+        "$*" >&2
 }
-warn() {
-    printf '[WARN] %s\n' "$*" >&2
-}
-die() {
-    printf '[ERROR] %s\n' "$*" >&2
+
+fail() {
+    log "ERROR: $*"
     exit 1
 }
-usage() {
-    cat <<'USAGE'
-MedOrbits MySQL Restore Utility
-Usage:
-  restore-mysql.sh --check BACKUP.sql
-  restore-mysql.sh --execute BACKUP.sql
-  restore-mysql.sh --help
-Environment variables:
-  MYSQL_HOST       MySQL server hostname (default: 127.0.0.1)
-  MYSQL_PORT       MySQL server port (default: 3306)
-  MYSQL_USER       Database username
-  MYSQL_DATABASE   Existing target database
-  MYSQL_PWD        Optional client password (use secure secret management)
-Modes:
-  --check FILE       Validate file readability and inspect SQL safety.
-                     Does not connect to the database or import data.
-  --execute FILE     Import into the specified existing database.
-                     Requires interactive confirmation.
-Safety:
-  - No database creation, deletion, or replacement.
-  - SQL is imported into an existing database only.
-  - The script refuses obvious DROP DATABASE and CREATE DATABASE
-    statements in the backup.
-  - SQL routines, triggers, views, and DEFINER clauses may require
-    extra privileges or manual review.
-  - A restore can overwrite tables and data inside the target database.
-  - Always back up the target database before importing.
-USAGE
+
+# -----------------------------------------------------------------------------
+# Cleanup
+# -----------------------------------------------------------------------------
+
+cleanup() {
+    local exit_code=$?
+
+    if [[ -n "${TEMP_CREDENTIALS}" && -f "${TEMP_CREDENTIALS}" ]]; then
+        rm -f -- "${TEMP_CREDENTIALS}"
+    fi
+
+    if [[ -n "${TEMP_BACKUP}" && -f "${TEMP_BACKUP}" ]]; then
+        rm -f -- "${TEMP_BACKUP}"
+    fi
+
+    if [[ -n "${TEMP_CHECKSUM}" && -f "${TEMP_CHECKSUM}" ]]; then
+        rm -f -- "${TEMP_CHECKSUM}"
+    fi
+
+    if [[ "${BACKUP_COMPLETED}" != true && "${exit_code}" -ne 0 ]]; then
+        log "Backup operation failed with exit code ${exit_code}."
+    fi
+
+    return "${exit_code}"
 }
-parse_args() {
-    (($# > 0)) || {
-        usage
-        exit 0
-    }
-    while (($#)); do
-        case "$1" in
-            --check)
-                MODE="check"
-                shift
-                (($# > 0)) || die "--check requires a backup file."
-                BACKUP_FILE="$1"
-                shift
-                ;;
-            --execute)
-                MODE="execute"
-                shift
-                (($# > 0)) || die "--execute requires a backup file."
-                BACKUP_FILE="$1"
-                shift
-                ;;
-            --help|-h)
-                usage
-                exit 0
-                ;;
-            *)
-                die "Unknown argument: $1"
-                ;;
-        esac
+
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+# -----------------------------------------------------------------------------
+# Input validation
+# -----------------------------------------------------------------------------
+
+validate_configuration() {
+    [[ -n "${DB_NAME}" ]] ||
+        fail "DB_NAME is required."
+
+    [[ -n "${DB_USER}" ]] ||
+        fail "DB_USER is required."
+
+    [[ -n "${DB_PASSWORD}" ]] ||
+        fail "DB_PASSWORD is required."
+
+    [[ "${DB_NAME}" =~ ^[A-Za-z0-9_.-]+$ ]] ||
+        fail "DB_NAME contains unsupported characters."
+
+    [[ "${DB_PORT}" =~ ^[0-9]+$ ]] ||
+        fail "DB_PORT must be numeric."
+
+    (( DB_PORT >= 1 && DB_PORT <= 65535 )) ||
+        fail "DB_PORT must be between 1 and 65535."
+
+    [[ "${RETENTION_DAYS}" =~ ^[0-9]+$ ]] ||
+        fail "BACKUP_RETENTION_DAYS must be a non-negative integer."
+
+    [[ "${CONNECT_TIMEOUT}" =~ ^[0-9]+$ ]] ||
+        fail "DB_CONNECT_TIMEOUT must be numeric."
+
+    (( CONNECT_TIMEOUT >= 1 )) ||
+        fail "DB_CONNECT_TIMEOUT must be greater than zero."
+
+    [[ -n "${BACKUP_DIR}" ]] ||
+        fail "BACKUP_DIR cannot be empty."
+}
+
+# -----------------------------------------------------------------------------
+# Dependency checks
+# -----------------------------------------------------------------------------
+
+check_dependencies() {
+    local dependency
+
+    for dependency in \
+        "$MYSQLDUMP_BIN" \
+        gzip \
+        sha256sum \
+        flock \
+        mktemp \
+        find \
+        date
+    do
+        command -v "${dependency}" >/dev/null 2>&1 ||
+            fail "Required command not found: ${dependency}"
     done
 }
-require_command() {
-    command -v "$1" >/dev/null 2>&1 || die "Required command not found: $1"
+
+# -----------------------------------------------------------------------------
+# MySQL option-file escaping
+# -----------------------------------------------------------------------------
+
+escape_mysql_option() {
+    local value="$1"
+
+    value="${value//\\/\\\\}"
+    value="${value//\"/\\\"}"
+    value="${value//$'\n'/\\n}"
+    value="${value//$'\r'/\\r}"
+
+    printf '%s' "${value}"
 }
-validate_file() {
-    [[ -n "$BACKUP_FILE" ]] || die "No backup file supplied."
-    [[ -f "$BACKUP_FILE" ]] || die "Backup file does not exist."
-    [[ -r "$BACKUP_FILE" ]] || die "Backup file is not readable."
-    [[ -s "$BACKUP_FILE" ]] || die "Backup file is empty."
-    case "$BACKUP_FILE" in
-        *.gz|*.gzip|*.zip|*.7z|*.enc|*.gpg)
-            die "Compressed or encrypted backups are not accepted directly. Decompress/decrypt and validate the SQL file first."
-            ;;
-    esac
-    BACKUP_FILE="$(cd -- "$(dirname -- "$BACKUP_FILE")" && pwd -P)/$(basename -- "$BACKUP_FILE")"
-    log "Backup file: $BACKUP_FILE"
-    log "File size: $(wc -c < "$BACKUP_FILE" | tr -d ' ') bytes"
-    if command -v sha256sum >/dev/null 2>&1; then
-        sha256sum -- "$BACKUP_FILE"
-    elif command -v shasum >/dev/null 2>&1; then
-        shasum -a 256 "$BACKUP_FILE"
+
+# -----------------------------------------------------------------------------
+# Temporary credential configuration
+# -----------------------------------------------------------------------------
+
+create_credentials_file() {
+    local escaped_host
+    local escaped_user
+    local escaped_password
+
+    TEMP_CREDENTIALS="$(
+        mktemp "${TMPDIR:-/tmp}/medorbits-mysql-credentials.XXXXXX"
+    )" || fail "Unable to create temporary credentials file."
+
+    chmod 600 "${TEMP_CREDENTIALS}"
+
+    escaped_host="$(escape_mysql_option "${DB_HOST}")"
+    escaped_user="$(escape_mysql_option "${DB_USER}")"
+    escaped_password="$(escape_mysql_option "${DB_PASSWORD}")"
+
+    {
+        printf '[client]\n'
+        printf 'host="%s"\n' "${escaped_host}"
+        printf 'port=%s\n' "${DB_PORT}"
+        printf 'user="%s"\n' "${escaped_user}"
+        printf 'password="%s"\n' "${escaped_password}"
+        printf 'protocol=tcp\n'
+        printf 'default-character-set=utf8mb4\n'
+    } > "${TEMP_CREDENTIALS}"
+
+    chmod 600 "${TEMP_CREDENTIALS}"
+}
+
+# -----------------------------------------------------------------------------
+# Backup directory and locking
+# -----------------------------------------------------------------------------
+
+prepare_backup_directory() {
+    mkdir -p -- "${BACKUP_DIR}" ||
+        fail "Unable to create backup directory."
+
+    chmod 700 "${BACKUP_DIR}" ||
+        fail "Unable to secure backup directory permissions."
+
+    [[ -d "${BACKUP_DIR}" && -w "${BACKUP_DIR}" ]] ||
+        fail "Backup directory is not writable."
+}
+
+acquire_backup_lock() {
+    local lock_file="${BACKUP_DIR}/.mysql-backup.lock"
+
+    exec {LOCK_FD}>"${lock_file}" ||
+        fail "Unable to open backup lock."
+
+    if ! flock -n "${LOCK_FD}"; then
+        fail "Another MySQL backup process is already running."
     fi
 }
-inspect_sql() {
-    log "Inspecting SQL backup..."
-    # Reject database-level destructive statements. This is a safety
-    # heuristic, not a full SQL parser; manually inspect the backup too.
-    if grep -Ein \
-        '^[[:space:]]*(DROP[[:space:]]+DATABASE|CREATE[[:space:]]+DATABASE|DROP[[:space:]]+SCHEMA|CREATE[[:space:]]+SCHEMA)\b' \
-        "$BACKUP_FILE" >/dev/null 2>&1; then
-        die "Backup contains database-level CREATE/DROP statements. Review and sanitize it manually before proceeding."
-    fi
-    if grep -Ein \
-        '^[[:space:]]*USE[[:space:]]+' \
-        "$BACKUP_FILE" >/dev/null 2>&1; then
-        warn "Backup contains USE statements. These may switch the target database during import."
-        if [[ "$MODE" == "execute" ]]; then
-            die "Refusing to import a backup containing USE statements."
-        fi
-    fi
-    if grep -Ein \
-        '^[[:space:]]*SOURCE[[:space:]]+' \
-        "$BACKUP_FILE" >/dev/null 2>&1; then
-        die "Backup contains SOURCE directives, which can load additional files."
-    fi
-    if grep -Ein \
-        'DEFINER[[:space:]]*=' \
-        "$BACKUP_FILE" >/dev/null 2>&1; then
-        warn "Backup includes DEFINER clauses. Review privilege and ownership requirements."
-    fi
-    if grep -Ein \
-        'LOAD_FILE[[:space:]]*\(|INTO[[:space:]]+OUTFILE|INTO[[:space:]]+DUMPFILE' \
-        "$BACKUP_FILE" >/dev/null 2>&1; then
-        warn "Backup contains file-access SQL constructs. Inspect the SQL before importing."
-        if [[ "$MODE" == "execute" ]]; then
-            die "Refusing automatic import of a backup with file-access SQL constructs."
-        fi
-    fi
-    if ! grep -Eq \
-        '(^|[[:space:]])(CREATE[[:space:]]+TABLE|INSERT[[:space:]]+INTO|CREATE[[:space:]]+VIEW|ALTER[[:space:]]+TABLE|LOCK[[:space:]]+TABLES)' \
-        "$BACKUP_FILE"; then
-        warn "Common table/data statements were not detected. Confirm this is a valid SQL dump."
-    fi
-    log "Basic SQL inspection completed."
-    log "Note: static inspection cannot prove that a SQL dump is safe or restorable."
+
+# -----------------------------------------------------------------------------
+# Database connectivity
+# -----------------------------------------------------------------------------
+
+check_database_connection() {
+    log "Checking database connectivity."
+
+    "${MYSQLDUMP_BIN}" \
+        --defaults-extra-file="${TEMP_CREDENTIALS}" \
+        --connect-timeout="${CONNECT_TIMEOUT}" \
+        --no-data \
+        --skip-comments \
+        "${DB_NAME}" \
+        >/dev/null ||
+        fail "Unable to connect to database or inspect its schema."
+
+    log "Database connectivity verified."
 }
-validate_mysql_settings() {
-    [[ -n "$MYSQL_USER" ]] || die "MYSQL_USER is required for execution."
-    [[ -n "$MYSQL_DATABASE" ]] || die "MYSQL_DATABASE is required for execution."
-    [[ "$MYSQL_PORT" =~ ^[0-9]{1,5}$ ]] ||
-        die "MYSQL_PORT must be a numeric TCP port."
-    ((MYSQL_PORT >= 1 && MYSQL_PORT <= 65535)) ||
-        die "MYSQL_PORT is outside the valid TCP port range."
-    [[ "$MYSQL_DATABASE" =~ ^[A-Za-z0-9_$-]+$ ]] ||
-        die "MYSQL_DATABASE contains unsupported characters."
-    [[ "$MYSQL_USER" != -* ]] ||
-        die "MYSQL_USER must not begin with a dash."
-    [[ "$MYSQL_HOST" != -* ]] ||
-        die "MYSQL_HOST must not begin with a dash."
+
+# -----------------------------------------------------------------------------
+# Backup filename
+# -----------------------------------------------------------------------------
+
+create_backup_filename() {
+    local timestamp
+
+    timestamp="$(date -u '+%Y%m%dT%H%M%SZ')"
+
+    printf '%s_%s.sql.gz' "${DB_NAME}" "${timestamp}"
 }
-mysql_client() {
-    # MYSQL_PWD is inherited by the client when configured, so the
-    # password is not embedded in the command-line arguments.
-    mysql \
-        --protocol=TCP \
-        --host="$MYSQL_HOST" \
-        --port="$MYSQL_PORT" \
-        --user="$MYSQL_USER" \
+
+# -----------------------------------------------------------------------------
+# Database dump
+# -----------------------------------------------------------------------------
+
+create_database_backup() {
+    local output_file="$1"
+
+    log "Starting database dump for ${DB_NAME}."
+
+    TEMP_BACKUP="$(
+        mktemp "${BACKUP_DIR}/.mysql-backup.XXXXXX"
+    )" || fail "Unable to create temporary backup file."
+
+    chmod 600 "${TEMP_BACKUP}"
+
+    "${MYSQLDUMP_BIN}" \
+        --defaults-extra-file="${TEMP_CREDENTIALS}" \
+        --connect-timeout="${CONNECT_TIMEOUT}" \
+        --single-transaction \
+        --quick \
+        --routines \
+        --triggers \
+        --events \
+        --hex-blob \
         --default-character-set=utf8mb4 \
-        --batch \
-        --skip-column-names \
-        "$@"
+        --set-gtid-purged=OFF \
+        --databases "${DB_NAME}" |
+        gzip -c > "${TEMP_BACKUP}" ||
+        fail "MySQL dump or compression failed."
+
+    [[ -s "${TEMP_BACKUP}" ]] ||
+        fail "Generated backup is empty."
+
+    log "Compressed database dump created."
 }
-check_connection_and_database() {
-    log "Checking MySQL connectivity..."
-    if ! mysql_client --execute='SELECT 1' >/dev/null; then
-        die "Could not connect to MySQL. Verify credentials, host, port, and server status."
+
+# -----------------------------------------------------------------------------
+# Integrity verification
+# -----------------------------------------------------------------------------
+
+verify_backup() {
+    local backup_file="$1"
+
+    log "Verifying compressed backup."
+
+    gzip -t "${backup_file}" ||
+        fail "Backup gzip integrity verification failed."
+
+    sha256sum "${backup_file}" >/dev/null ||
+        fail "Unable to calculate backup checksum."
+
+    log "Backup integrity verified."
+}
+
+# -----------------------------------------------------------------------------
+# Atomic backup publication
+# -----------------------------------------------------------------------------
+
+publish_backup() {
+    local filename="$1"
+    local final_path="${BACKUP_DIR}/${filename}"
+    local checksum_path="${final_path}.sha256"
+
+    [[ ! -e "${final_path}" ]] ||
+        fail "Backup filename already exists: ${filename}"
+
+    [[ ! -e "${checksum_path}" ]] ||
+        fail "Checksum filename already exists: ${checksum_path}"
+
+    # Publish the verified compressed backup.
+    mv -- "${TEMP_BACKUP}" "${final_path}" ||
+        fail "Unable to publish backup."
+
+    TEMP_BACKUP=""
+
+    chmod 600 "${final_path}"
+
+    # Create checksum metadata through a temporary file.
+    TEMP_CHECKSUM="$(
+        mktemp "${BACKUP_DIR}/.mysql-checksum.XXXXXX"
+    )" || fail "Unable to create checksum metadata file."
+
+    (
+        cd -- "${BACKUP_DIR}" &&
+        sha256sum -- "${filename}"
+    ) > "${TEMP_CHECKSUM}" ||
+        fail "Unable to write checksum metadata."
+
+    chmod 600 "${TEMP_CHECKSUM}"
+
+    mv -- "${TEMP_CHECKSUM}" "${checksum_path}" ||
+        fail "Unable to publish checksum metadata."
+
+    TEMP_CHECKSUM=""
+
+    log "Backup published: ${final_path}"
+    log "Checksum published: ${checksum_path}"
+}
+
+# -----------------------------------------------------------------------------
+# Retention management
+# -----------------------------------------------------------------------------
+
+apply_retention_policy() {
+    local prefix="${DB_NAME}_"
+
+    if (( RETENTION_DAYS == 0 )); then
+        log "Retention cleanup disabled (retention days is zero)."
+        return 0
     fi
-    local database_exists
-    database_exists="$(
-        mysql_client --execute="
-            SELECT COUNT(*)
-            FROM information_schema.SCHEMATA
-            WHERE SCHEMA_NAME = '${MYSQL_DATABASE}';
-        "
-    )"
-    [[ "$database_exists" == "1" ]] ||
-        die "Target database does not exist. This utility will not create it."
-    log "MySQL connection verified."
-    log "Target database exists: $MYSQL_DATABASE"
+
+    log "Applying backup retention policy: ${RETENTION_DAYS} days."
+
+    find "${BACKUP_DIR}" \
+        -maxdepth 1 \
+        -type f \
+        -name "${prefix}*.sql.gz" \
+        -mtime "+${RETENTION_DAYS}" \
+        -print0 |
+    while IFS= read -r -d '' backup_file; do
+        local checksum_file="${backup_file}.sha256"
+
+        log "Removing expired backup: $(basename "${backup_file}")"
+
+        rm -f -- "${backup_file}" ||
+            fail "Unable to remove expired backup."
+
+        if [[ -f "${checksum_file}" ]]; then
+            rm -f -- "${checksum_file}" ||
+                fail "Unable to remove expired checksum."
+        fi
+    done
 }
-confirm_restore() {
-    [[ -t 0 ]] ||
-        die "Interactive confirmation is required. Run from a terminal."
-    printf '\n'
-    warn "IMPORTING SQL CAN OVERWRITE TABLES AND DATA IN THE TARGET DATABASE."
-    printf 'Server:   %s:%s\n' "$MYSQL_HOST" "$MYSQL_PORT"
-    printf 'Database: %s\n' "$MYSQL_DATABASE"
-    printf 'Backup:   %s\n' "$BACKUP_FILE"
-    printf '\nType the exact database name to authorize import: '
-    local answer
-    IFS= read -r answer
-    [[ "$answer" == "$MYSQL_DATABASE" ]] ||
-        die "Database confirmation did not match. Restore cancelled."
-}
-execute_restore() {
-    require_command mysql
-    validate_mysql_settings
-    check_connection_and_database
-    confirm_restore
-    log "Starting import into the existing database..."
-    warn "Keep this terminal open until the import completes."
-    # Explicit database selection; no DROP/CREATE database command is issued.
-    # MySQL errors stop the pipeline, and output is not redirected to /dev/null.
-    if mysql_client "$MYSQL_DATABASE" < "$BACKUP_FILE"; then
-        log "SQL import completed successfully."
-        log "Perform application-level verification before resuming service."
-    else
-        die "Import failed. The database may be partially restored; inspect logs and recover from a verified pre-restore backup."
-    fi
-}
+
+# -----------------------------------------------------------------------------
+# Main
+# -----------------------------------------------------------------------------
+
 main() {
-    parse_args "$@"
-    require_command grep
-    require_command wc
-    validate_file
-    inspect_sql
-    if [[ "$MODE" == "check" ]]; then
-        log "Validation mode only. No database connection or import was attempted."
-        exit 0
-    fi
-    execute_restore
+    local backup_filename
+
+    log "Starting MySQL backup version ${SCRIPT_VERSION}."
+
+    validate_configuration
+    check_dependencies
+    prepare_backup_directory
+    acquire_backup_lock
+    create_credentials_file
+
+    check_database_connection
+
+    backup_filename="$(create_backup_filename)"
+
+    create_database_backup "${backup_filename}"
+    verify_backup "${TEMP_BACKUP}"
+    publish_backup "${backup_filename}"
+
+    apply_retention_policy
+
+    BACKUP_COMPLETED=true
+
+    log "MySQL backup completed successfully."
+    log "Destination: ${BACKUP_DIR}/${backup_filename}"
 }
+
 main "$@"

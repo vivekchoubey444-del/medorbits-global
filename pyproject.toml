@@ -1,12 +1,15 @@
 # ============================================================
 # MEDORBITS | PYTHON PROJECT CONFIGURATION
 # File: /pyproject.toml
-# Version: 3.0.7 | Python >= 3.12
+# Version: 4.0.0 | Python >= 3.12
 # Policy: PEP 517, 518, 621, 639, 660
 # ============================================================
 
 [build-system]
-requires = ["setuptools>=77.0.3", "wheel>=0.44.0"]
+requires = [
+    "setuptools>=77.0.3",
+    "wheel>=0.44.0",
+]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -23,7 +26,7 @@ keywords = [
     "medical-admissions",
     "college-admissions",
     "education-platform",
-    "career-guidance"
+    "career-guidance",
 ]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -37,7 +40,7 @@ classifiers = [
     "Programming Language :: Python :: 3.14",
     "Topic :: Education",
     "Topic :: Internet :: WWW/HTTP",
-    "Typing :: Typed"
+    "Typing :: Typed",
 ]
 dependencies = []
 
@@ -46,21 +49,23 @@ test = [
     "pytest>=9.0",
     "pytest-asyncio>=1.0.0",
     "pytest-cov>=6.0.0",
-    "coverage[toml]>=7.6.0"
+    "coverage[toml]>=7.6.0",
 ]
-lint = ["ruff>=0.11.0"]
+lint = [
+    "ruff>=0.11.0",
+]
 typecheck = [
     "mypy>=1.15.0",
-    "typing-extensions>=4.12.0"
+    "typing-extensions>=4.12.0",
 ]
 security = [
     "bandit[toml]>=1.8.0",
-    "pip-audit>=2.7.0"
+    "pip-audit>=2.7.0",
 ]
 build = [
     "build>=1.2.0",
     "twine>=6.0.0",
-    "check-wheel-contents>=0.6.0"
+    "check-wheel-contents>=0.6.0",
 ]
 dev = [
     "pytest>=9.0",
@@ -74,27 +79,44 @@ dev = [
     "pip-audit>=2.7.0",
     "build>=1.2.0",
     "twine>=6.0.0",
-    "check-wheel-contents>=0.6.0"
+    "check-wheel-contents>=0.6.0",
 ]
 
-# Package discovery
+# ------------------------------------------------------------
+# Setuptools package discovery
+# ------------------------------------------------------------
+
 [tool.setuptools]
 package-dir = {"" = "src/python"}
+include-package-data = true
 
 [tool.setuptools.packages.find]
 where = ["src/python"]
 include = ["medorbits*"]
 namespaces = false
 
-# Ruff
+# ------------------------------------------------------------
+# Ruff: linting, import sorting, and formatting
+# ------------------------------------------------------------
+
 [tool.ruff]
 target-version = "py312"
 line-length = 100
 indent-width = 4
-src = ["src/python", ".github/scripts", "scripts", "tools", "tests"]
+src = [
+    "src/python",
+    ".github/scripts",
+    "scripts",
+    "tools",
+    "tests",
+]
 respect-gitignore = true
 force-exclude = true
-include = ["*.py", "*.pyi", "pyproject.toml"]
+include = [
+    "*.py",
+    "*.pyi",
+    "pyproject.toml",
+]
 exclude = [
     ".git",
     ".venv",
@@ -114,17 +136,28 @@ exclude = [
     "vendor",
     "third_party",
     "generated",
-    "migrations"
+    "migrations",
 ]
 
 [tool.ruff.lint]
 select = [
-    "E", "F", "W", "I", "B", "UP",
-    "SIM", "PIE", "PERF", "S"
+    "E",
+    "F",
+    "W",
+    "I",
+    "B",
+    "UP",
+    "SIM",
+    "PIE",
+    "PERF",
+    "S",
 ]
 ignore = ["E501"]
 fixable = ["ALL"]
-unfixable = ["F401", "F841"]
+unfixable = [
+    "F401",
+    "F841",
+]
 preview = false
 
 [tool.ruff.lint.per-file-ignores]
@@ -139,7 +172,11 @@ force-single-line = false
 combine-as-imports = true
 force-sort-within-sections = true
 split-on-trailing-comma = true
-known-first-party = ["medorbits", "scripts", "tools"]
+known-first-party = [
+    "medorbits",
+    "scripts",
+    "tools",
+]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -149,7 +186,10 @@ docstring-code-format = true
 docstring-code-line-length = 88
 skip-magic-trailing-comma = false
 
+# ------------------------------------------------------------
 # Pytest
+# ------------------------------------------------------------
+
 [tool.pytest.ini_options]
 minversion = "9.0"
 pythonpath = ["src/python"]
@@ -157,27 +197,45 @@ testpaths = [
     "tests",
     ".github/scripts/tests",
     "scripts/tests",
-    "tools/tests"
+    "tools/tests",
 ]
-python_files = ["test_*.py", "*_test.py"]
+python_files = [
+    "test_*.py",
+    "*_test.py",
+]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
 norecursedirs = [
-    ".git", ".venv", "venv", "env",
-    "node_modules", "build", "dist",
-    "coverage", "htmlcov", ".pytest_cache",
-    ".mypy_cache", ".ruff_cache", "__pycache__",
-    ".tox", ".nox", "vendor", "third_party", "generated"
+    ".git",
+    ".venv",
+    "venv",
+    "env",
+    "node_modules",
+    "build",
+    "dist",
+    "coverage",
+    "htmlcov",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    "__pycache__",
+    ".tox",
+    ".nox",
+    "vendor",
+    "third_party",
+    "generated",
 ]
 addopts = [
     "-ra",
     "--strict-config",
     "--strict-markers",
-    "--tb=short"
+    "--tb=short",
 ]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
-required_plugins = ["pytest-asyncio>=1.0.0"]
+required_plugins = [
+    "pytest-asyncio>=1.0.0",
+]
 xfail_strict = true
 junit_family = "xunit2"
 empty_parameter_set_mark = "fail_at_collect"
@@ -190,9 +248,12 @@ log_auto_indent = true
 cache_dir = ".pytest_cache"
 filterwarnings = [
     "error",
-    "ignore::DeprecationWarning:pkg_resources"
+    "ignore::DeprecationWarning:pkg_resources",
 ]
-doctest_optionflags = ["ELLIPSIS", "NORMALIZE_WHITESPACE"]
+doctest_optionflags = [
+    "ELLIPSIS",
+    "NORMALIZE_WHITESPACE",
+]
 markers = [
     "unit: isolated unit tests",
     "integration: integration tests",
@@ -215,10 +276,13 @@ markers = [
     "accessibility: accessibility and usability tests",
     "compatibility: runtime and platform compatibility tests",
     "migration: database migration tests",
-    "contract: API and service contract tests"
+    "contract: API and service contract tests",
 ]
 
+# ------------------------------------------------------------
 # Coverage
+# ------------------------------------------------------------
+
 [tool.coverage.run]
 branch = true
 parallel = true
@@ -232,7 +296,7 @@ omit = [
     "*/venv/*",
     "*/site-packages/*",
     "*/migrations/*",
-    "*/generated/*"
+    "*/generated/*",
 ]
 
 [tool.coverage.report]
@@ -246,7 +310,7 @@ exclude_lines = [
     "if TYPE_CHECKING:",
     "if __name__ == .__main__.:",
     "raise NotImplementedError",
-    "except ImportError:"
+    "except ImportError:",
 ]
 
 [tool.coverage.html]
@@ -256,10 +320,14 @@ title = "MedOrbits Python Test Coverage"
 [tool.coverage.xml]
 output = "coverage.xml"
 
+# ------------------------------------------------------------
 # Mypy
+# ------------------------------------------------------------
+
 [tool.mypy]
 python_version = "3.12"
 mypy_path = "src/python"
+files = ["src/python"]
 warn_return_any = true
 warn_unused_configs = true
 warn_redundant_casts = true
@@ -279,10 +347,13 @@ exclude = [
     "^build/",
     "^dist/",
     "^node_modules/",
-    "^tests/fixtures/"
+    "^tests/fixtures/",
 ]
 
+# ------------------------------------------------------------
 # Bandit
+# ------------------------------------------------------------
+
 [tool.bandit]
 exclude_dirs = [
     ".venv",
@@ -290,18 +361,24 @@ exclude_dirs = [
     "build",
     "dist",
     "node_modules",
-    "vendor"
+    "vendor",
 ]
 skips = []
 
+# ------------------------------------------------------------
 # Wheel validation
+# ------------------------------------------------------------
+
 [tool.check-wheel-contents]
 toplevel = ["medorbits"]
 
+# ------------------------------------------------------------
 # MedOrbits project policy
+# ------------------------------------------------------------
+
 [tool.medorbits]
 application = "MedOrbits"
-configuration-version = "3.0.7"
+configuration-version = "4.0.0"
 minimum-python = "3.12"
 line-ending = "LF"
 encoding = "UTF-8"
@@ -309,6 +386,7 @@ security-scanning = true
 type-checking = true
 coverage-required = true
 minimum-coverage = 80
+package-source = "src/python"
 
 # ============================================================
 # END MEDORBITS PYTHON PROJECT CONFIGURATION

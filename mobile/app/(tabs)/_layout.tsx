@@ -1,141 +1,239 @@
-import { Tabs } from "expo-router";
-import { Platform, StyleSheet, Text, View } from "react-native";
+import React from 'react';
+import {
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { Tabs } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+const COLORS = {
+  forest: '#162D25',
+  forestLight: '#203B30',
+  gold: '#D6B779',
+  cream: '#F5EBD8',
+  sand: '#E8DDC9',
+  muted: '#857E70',
+};
 
 type TabIconProps = {
   symbol: string;
-  color: string;
   focused: boolean;
 };
 
-function TabIcon({ symbol, color, focused }: TabIconProps) {
+function TabIcon({ symbol, focused }: TabIconProps) {
   return (
-    <View style={[styles.iconContainer, focused && styles.iconFocused]}>
-      <Text style={[styles.iconText, { color }]}>{symbol}</Text>
+    <View
+      style={[
+        styles.iconContainer,
+        focused && styles.iconContainerActive,
+      ]}
+    >
+      <Text
+        style={[
+          styles.iconText,
+          focused && styles.iconTextActive,
+        ]}
+      >
+        {symbol}
+      </Text>
     </View>
+  );
+}
+
+function TabLabel({
+  title,
+  focused,
+}: {
+  title: string;
+  focused: boolean;
+}) {
+  return (
+    <Text
+      style={[
+        styles.tabLabel,
+        focused && styles.tabLabelActive,
+      ]}
+    >
+      {title}
+    </Text>
   );
 }
 
 export default function TabsLayout() {
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: "#762E42",
-        tabBarInactiveTintColor: "#9B8D8F",
-        tabBarHideOnKeyboard: true,
-        tabBarLabelStyle: styles.tabLabel,
-        tabBarStyle: styles.tabBar,
-        tabBarItemStyle: styles.tabItem,
-        tabBarBackground: () => <View style={styles.tabBackground} />,
-      }}
+    <SafeAreaView
+      style={styles.safeArea}
+      edges={['bottom']}
     >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: "Home",
-          tabBarLabel: "Home",
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon symbol="⌂" color={color} focused={focused} />
-          ),
-          tabBarAccessibilityLabel: "Home tab",
+      <Tabs
+        initialRouteName="index"
+        screenOptions={{
+          headerShown: false,
+          tabBarActiveTintColor: COLORS.gold,
+          tabBarInactiveTintColor: COLORS.muted,
+          tabBarHideOnKeyboard: true,
+          tabBarShowLabel: true,
+          tabBarLabelPosition: 'below-icon',
+          tabBarStyle: styles.tabBar,
+          tabBarItemStyle: styles.tabBarItem,
+          tabBarLabelStyle: styles.tabBarLabel,
+          sceneStyle: styles.scene,
+          animation: 'shift',
         }}
-      />
+      >
+        <Tabs.Screen
+          name="index"
+          options={{
+            title: 'Home',
+            tabBarLabel: ({ focused }) => (
+              <TabLabel title="Home" focused={focused} />
+            ),
+            tabBarIcon: ({ focused }) => (
+              <TabIcon symbol="⌂" focused={focused} />
+            ),
+          }}
+        />
 
-      <Tabs.Screen
-        name="colleges"
-        options={{
-          title: "Colleges",
-          tabBarLabel: "Colleges",
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon symbol="▤" color={color} focused={focused} />
-          ),
-          tabBarAccessibilityLabel: "Colleges tab",
-        }}
-      />
+        <Tabs.Screen
+          name="courses"
+          options={{
+            title: 'Courses',
+            tabBarLabel: ({ focused }) => (
+              <TabLabel title="Courses" focused={focused} />
+            ),
+            tabBarIcon: ({ focused }) => (
+              <TabIcon symbol="▤" focused={focused} />
+            ),
+          }}
+        />
 
-      <Tabs.Screen
-        name="admissions"
-        options={{
-          title: "Admissions",
-          tabBarLabel: "Admissions",
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon symbol="▣" color={color} focused={focused} />
-          ),
-          tabBarAccessibilityLabel: "Admissions tab",
-        }}
-      />
+        <Tabs.Screen
+          name="admissions"
+          options={{
+            title: 'Admissions',
+            tabBarLabel: ({ focused }) => (
+              <TabLabel title="Admissions" focused={focused} />
+            ),
+            tabBarIcon: ({ focused }) => (
+              <TabIcon symbol="✚" focused={focused} />
+            ),
+          }}
+        />
 
-      <Tabs.Screen
-        name="careers"
-        options={{
-          title: "Careers",
-          tabBarLabel: "Careers",
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon symbol="▥" color={color} focused={focused} />
-          ),
-          tabBarAccessibilityLabel: "Careers tab",
-        }}
-      />
+        <Tabs.Screen
+          name="applications"
+          options={{
+            title: 'Applications',
+            tabBarLabel: ({ focused }) => (
+              <TabLabel title="Applications" focused={focused} />
+            ),
+            tabBarIcon: ({ focused }) => (
+              <TabIcon symbol="▣" focused={focused} />
+            ),
+          }}
+        />
 
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: "Profile",
-          tabBarLabel: "Profile",
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon symbol="◉" color={color} focused={focused} />
-          ),
-          tabBarAccessibilityLabel: "Profile tab",
-        }}
-      />
-    </Tabs>
+        <Tabs.Screen
+          name="careers"
+          options={{
+            title: 'Careers',
+            tabBarLabel: ({ focused }) => (
+              <TabLabel title="Careers" focused={focused} />
+            ),
+            tabBarIcon: ({ focused }) => (
+              <TabIcon symbol="◇" focused={focused} />
+            ),
+          }}
+        />
+
+        <Tabs.Screen
+          name="profile"
+          options={{
+            title: 'Profile',
+            tabBarLabel: ({ focused }) => (
+              <TabLabel title="Profile" focused={focused} />
+            ),
+            tabBarIcon: ({ focused }) => (
+              <TabIcon symbol="◎" focused={focused} />
+            ),
+          }}
+        />
+      </Tabs>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: COLORS.forest,
+  },
+
+  scene: {
+    backgroundColor: COLORS.cream,
+  },
+
   tabBar: {
-    position: "absolute",
-    height: Platform.OS === "ios" ? 86 : 70,
-    paddingTop: 9,
-    paddingBottom: Platform.OS === "ios" ? 23 : 9,
-    paddingHorizontal: 5,
-    backgroundColor: "transparent",
-    borderTopWidth: 1,
-    borderTopColor: "#EADBD9",
-    elevation: 0,
-    shadowColor: "#35252A",
+    backgroundColor: COLORS.forest,
+    borderTopColor: `${COLORS.gold}45`,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    height: Platform.OS === 'ios' ? 82 : 66,
+    paddingTop: 7,
+    paddingBottom: Platform.OS === 'ios' ? 19 : 7,
+    elevation: 12,
+    shadowColor: '#000000',
     shadowOffset: {
       width: 0,
-      height: -4,
+      height: -3,
     },
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
   },
-  tabBackground: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "#FFF9F6",
+
+  tabBarItem: {
+    paddingVertical: 1,
   },
-  tabItem: {
-    paddingVertical: 2,
-  },
-  tabLabel: {
-    fontSize: 10,
-    fontWeight: "700",
+
+  tabBarLabel: {
+    fontSize: 9,
+    fontWeight: '700',
     marginTop: 2,
   },
+
   iconContainer: {
     width: 34,
     height: 29,
     borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  iconFocused: {
-    backgroundColor: "#F0E1E3",
+
+  iconContainerActive: {
+    backgroundColor: COLORS.forestLight,
+    borderWidth: 1,
+    borderColor: `${COLORS.gold}65`,
   },
+
   iconText: {
-    fontSize: 21,
-    fontWeight: "700",
-    lineHeight: 25,
+    color: COLORS.muted,
+    fontSize: 19,
+    fontWeight: '800',
+  },
+
+  iconTextActive: {
+    color: COLORS.gold,
+  },
+
+  tabLabel: {
+    color: COLORS.muted,
+    fontSize: 9,
+    fontWeight: '700',
+  },
+
+  tabLabelActive: {
+    color: COLORS.gold,
+    fontWeight: '900',
   },
 });

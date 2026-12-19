@@ -1,353 +1,689 @@
 {
+  "$schema": "../../schemas/homepage-sections.schema.json",
   "metadata": {
-    "schemaVersion": "1.0.0",
-    "dataset": "medorbits-homepage-sections",
-    "generatedOn": "2026-10-25",
-    "defaultCountryCode": "IN",
-    "language": "en-IN",
-    "imageBasePath": "/assets/images/home/",
-    "iconBasePath": "/assets/icons/",
-    "description": "Structured homepage content for MedOrbits, covering education discovery, admission guidance, career development, recruitment resources, international education and application preparation.",
-    "contentOwner": "MedOrbits",
-    "contentType": "homepage-sections",
-    "verificationPolicy": "Verify admission rules, eligibility criteria, entrance examinations, counselling procedures, fees, scholarships, employment opportunities, application deadlines, visa requirements and regulatory information with the relevant official institution, employer, examination authority, regulator or government source before relying on or publishing time-sensitive claims.",
-    "dataPolicy": {
-      "externalClaims": "Do not present unverified eligibility, admission, employment, financial or regulatory information as confirmed.",
-      "availability": "Do not imply that a course, vacancy, scholarship, service or application is currently available unless its availability has been verified.",
-      "outcomes": "Do not guarantee admission, employment, recruitment, visa approval, scholarships or other outcomes.",
-      "navigation": "All internal destinations must be verified against the deployed website structure.",
-      "images": "Use approved image assets whose filenames match the configured homepage image directory.",
-      "accessibility": "Use concise headings, descriptive text, meaningful link labels and appropriate image alternative text."
+    "datasetId": "MEDORBITS-HOMEPAGE-SECTIONS",
+    "datasetName": "Homepage Sections Configuration",
+    "description": "Configurable homepage content, section ordering, visibility, navigation, promotional content and calls to action for MedOrbits Global.",
+    "version": "1.0.0",
+    "status": "draft",
+    "language": "en",
+    "defaultLocale": "en",
+    "supportedLocales": [
+      "en",
+      "hi",
+      "bn",
+      "as",
+      "ne",
+      "mr",
+      "gu",
+      "pa",
+      "ur",
+      "or",
+      "fr",
+      "de",
+      "es"
+    ],
+    "lastUpdated": null,
+    "generatedAt": null,
+    "maintainedBy": "MedOrbits Global",
+    "license": null
+  },
+  "site": {
+    "name": "MedOrbits Global",
+    "tagline": null,
+    "description": null,
+    "homepageUrl": "/",
+    "defaultTheme": "premium-light",
+    "defaultLocale": "en"
+  },
+  "configuration": {
+    "renderMode": "data-driven",
+    "allowSectionReordering": true,
+    "allowSectionVisibilityControl": true,
+    "allowScheduledPublishing": true,
+    "allowLocaleOverrides": true,
+    "allowAudienceTargeting": true,
+    "allowDeviceTargeting": true,
+    "allowPersonalization": false,
+    "lazyLoadBelowFold": true,
+    "respectReducedMotion": true,
+    "cacheable": true
+  },
+  "sectionTypes": [
+    "announcement_bar",
+    "hero",
+    "trust_indicators",
+    "quick_search",
+    "featured_services",
+    "course_categories",
+    "featured_courses",
+    "medical_admissions",
+    "study_abroad",
+    "featured_universities",
+    "featured_colleges",
+    "admission_guidance",
+    "scholarships",
+    "career_services",
+    "job_assistance",
+    "internships",
+    "recruitment_services",
+    "how_it_works",
+    "statistics",
+    "success_stories",
+    "testimonials",
+    "latest_news",
+    "important_updates",
+    "faqs",
+    "lead_capture",
+    "call_to_action",
+    "contact_information",
+    "custom"
+  ],
+  "sections": [],
+  "defaultSectionStructure": {
+    "id": "HOME-SECTION-001",
+    "key": "hero",
+    "type": "hero",
+    "name": "Homepage Hero",
+    "enabled": true,
+    "visible": true,
+    "order": 1,
+    "priority": "high",
+    "content": {
+      "heading": null,
+      "subheading": null,
+      "description": null,
+      "eyebrow": null,
+      "image": null,
+      "mobileImage": null,
+      "video": null,
+      "altText": null
+    },
+    "actions": [],
+    "layout": {
+      "container": "wide",
+      "alignment": "center",
+      "columns": 1,
+      "background": "champagne",
+      "theme": "premium-light",
+      "spacing": "large",
+      "borderRadius": "large",
+      "fullWidth": true
+    },
+    "display": {
+      "desktop": true,
+      "tablet": true,
+      "mobile": true,
+      "hideOnSmallScreens": false
+    },
+    "audience": {
+      "enabled": false,
+      "segments": []
+    },
+    "localization": {},
+    "dataSource": {
+      "type": "static",
+      "dataset": null,
+      "reference": null,
+      "limit": null,
+      "sortBy": null,
+      "filters": {}
+    },
+    "schedule": {
+      "startAt": null,
+      "endAt": null,
+      "timezone": "Asia/Kolkata"
+    },
+    "seo": {
+      "headingLevel": "h2",
+      "indexable": true
+    },
+    "analytics": {
+      "enabled": true,
+      "eventName": null,
+      "trackingId": null
+    },
+    "createdAt": null,
+    "updatedAt": null
+  },
+  "defaultActions": {
+    "structure": {
+      "id": "HOME-ACTION-001",
+      "label": null,
+      "type": "internal_link",
+      "url": null,
+      "target": "_self",
+      "style": "primary",
+      "icon": null,
+      "enabled": true,
+      "trackingEvent": null
+    },
+    "allowedTypes": [
+      "internal_link",
+      "external_link",
+      "scroll_to_section",
+      "contact",
+      "phone",
+      "email",
+      "form",
+      "download"
+    ],
+    "allowedTargets": [
+      "_self",
+      "_blank"
+    ]
+  },
+  "designSystem": {
+    "theme": "premium-light",
+    "designPrinciples": [
+      "Premium visual hierarchy",
+      "Responsive layouts",
+      "Accessible contrast",
+      "Consistent spacing",
+      "Clear calls to action",
+      "No horizontal overflow",
+      "No broken word wrapping",
+      "Reduced-motion support"
+    ],
+    "backgroundPolicy": {
+      "allowPureWhiteSections": false,
+      "allowTransparentSections": false,
+      "requireVisibleSectionBackground": true,
+      "preferredBackgrounds": [
+        "champagne",
+        "sand",
+        "warm-grey",
+        "sage",
+        "soft-blue-grey",
+        "lavender",
+        "peach",
+        "light-maroon"
+      ],
+      "backgroundTransitionSeconds": 15,
+      "animatedBackgroundsRespectReducedMotion": true
+    },
+    "typography": {
+      "headingHierarchy": [
+        "h1",
+        "h2",
+        "h3",
+        "h4"
+      ],
+      "bodyTextResponsive": true,
+      "preventWordBreak": true
+    },
+    "accessibility": {
+      "requireImageAltText": true,
+      "keyboardAccessible": true,
+      "visibleFocusIndicators": true,
+      "semanticHeadings": true,
+      "accessibleContrastRequired": true
     }
   },
-  "sections": [
-    {
-      "id": "approach",
-      "eyebrow": "A clearer direction",
-      "title": "Start with a plan.",
-      "highlight": "Move with purpose.",
-      "description": "Turn your education or career ambitions into a practical plan. Explore relevant information, compare available pathways, understand the requirements and identify next steps that align with your qualifications, priorities, budget and circumstances.",
-      "cards": [
-        {
-          "number": "01",
-          "icon": "target",
-          "image": "understand-goals.webp",
-          "title": "Define your goals",
-          "description": "Clarify your interests, qualifications, budget, preferred destinations and priorities before selecting an education or career pathway.",
-          "link": "/pages/enquiry-cum-popup-form.html",
-          "linkText": "Discuss your goals",
-          "interest": "Personalised Guidance",
-          "keywords": [
-            "goals",
-            "planning",
-            "personalised guidance",
-            "education planning",
-            "career planning",
-            "budget",
-            "priorities"
-          ]
+  "navigation": {
+    "primaryLinks": [],
+    "quickLinks": [],
+    "footerLinks": [],
+    "showBreadcrumbs": false
+  },
+  "homepageDefaults": {
+    "sections": [
+      {
+        "id": "HOME-001",
+        "key": "announcement",
+        "type": "announcement_bar",
+        "name": "Announcement Bar",
+        "enabled": true,
+        "visible": true,
+        "order": 1,
+        "priority": "high",
+        "content": {
+          "heading": null,
+          "message": null,
+          "image": null
         },
-        {
-          "number": "02",
-          "icon": "compass",
-          "image": "explore-options.webp",
-          "title": "Explore your options",
-          "description": "Compare courses, colleges, universities, study destinations and professional opportunities using relevant information and official resources.",
-          "link": "/education/index.html",
-          "linkText": "Explore catalogues",
-          "keywords": [
+        "actions": [],
+        "layout": {
+          "background": "sage",
+          "alignment": "center",
+          "spacing": "compact"
+        }
+      },
+      {
+        "id": "HOME-002",
+        "key": "hero",
+        "type": "hero",
+        "name": "Main Hero",
+        "enabled": true,
+        "visible": true,
+        "order": 2,
+        "priority": "high",
+        "content": {
+          "eyebrow": null,
+          "heading": "Your Education Journey Starts Here",
+          "subheading": null,
+          "description": "Explore education opportunities, admissions guidance and career pathways.",
+          "image": null,
+          "mobileImage": null,
+          "altText": null
+        },
+        "actions": [
+          {
+            "id": "HERO-CTA-001",
+            "label": "Explore Courses",
+            "type": "internal_link",
+            "url": "/courses",
+            "target": "_self",
+            "style": "primary",
+            "enabled": true
+          },
+          {
+            "id": "HERO-CTA-002",
+            "label": "Get Admission Guidance",
+            "type": "internal_link",
+            "url": "/request-guidance",
+            "target": "_self",
+            "style": "secondary",
+            "enabled": true
+          }
+        ],
+        "layout": {
+          "container": "wide",
+          "alignment": "left",
+          "columns": 2,
+          "background": "champagne",
+          "theme": "premium-light",
+          "spacing": "large"
+        }
+      },
+      {
+        "id": "HOME-003",
+        "key": "trust-indicators",
+        "type": "trust_indicators",
+        "name": "Trust Indicators",
+        "enabled": true,
+        "visible": true,
+        "order": 3,
+        "priority": "high",
+        "content": {
+          "heading": null,
+          "description": null,
+          "items": []
+        },
+        "dataSource": {
+          "type": "static",
+          "dataset": null,
+          "reference": null
+        },
+        "layout": {
+          "columns": 4,
+          "background": "warm-grey"
+        }
+      },
+      {
+        "id": "HOME-004",
+        "key": "quick-search",
+        "type": "quick_search",
+        "name": "Education Search",
+        "enabled": true,
+        "visible": true,
+        "order": 4,
+        "priority": "high",
+        "content": {
+          "heading": "Find Your Education Pathway",
+          "description": null,
+          "placeholder": "Search courses, colleges and universities",
+          "searchCategories": [
             "courses",
             "colleges",
             "universities",
-            "education catalogues",
-            "study destinations",
-            "career options",
-            "opportunity discovery"
+            "exams",
+            "scholarships"
           ]
         },
-        {
-          "number": "03",
-          "icon": "file-check",
-          "image": "prepare-documents.webp",
-          "title": "Prepare your applications",
-          "description": "Organise application documents, review eligibility criteria, understand procedural requirements and track relevant deadlines using official sources.",
-          "link": "/career/application-preparation/index.html",
-          "linkText": "View preparation resources",
-          "keywords": [
-            "documents",
-            "application preparation",
-            "eligibility",
-            "application checklist",
-            "deadlines",
-            "document preparation",
-            "application planning"
-          ]
-        },
-        {
-          "number": "04",
-          "icon": "arrow-up-right",
-          "image": "next-step.webp",
-          "title": "Take your next step",
-          "description": "Compare alternatives, identify practical actions and organise your next steps with a clearer understanding of the available information and requirements.",
-          "link": "/pages/enquiry-cum-popup-form.html",
-          "linkText": "Request guidance",
-          "interest": "Guidance Request",
-          "keywords": [
-            "next steps",
-            "decision making",
-            "guidance request",
-            "consultancy",
-            "action plan",
-            "education decisions",
-            "career decisions"
-          ]
+        "actions": [],
+        "layout": {
+          "background": "soft-blue-grey",
+          "alignment": "center"
         }
-      ]
+      },
+      {
+        "id": "HOME-005",
+        "key": "featured-services",
+        "type": "featured_services",
+        "name": "Our Services",
+        "enabled": true,
+        "visible": true,
+        "order": 5,
+        "priority": "high",
+        "content": {
+          "heading": "Explore Our Services",
+          "description": null,
+          "items": []
+        },
+        "dataSource": {
+          "type": "static",
+          "dataset": "./services.json",
+          "reference": null,
+          "limit": 6
+        },
+        "layout": {
+          "columns": 3,
+          "background": "sage"
+        }
+      },
+      {
+        "id": "HOME-006",
+        "key": "course-categories",
+        "type": "course_categories",
+        "name": "Course Categories",
+        "enabled": true,
+        "visible": true,
+        "order": 6,
+        "priority": "high",
+        "content": {
+          "heading": "Explore Courses",
+          "description": null,
+          "items": []
+        },
+        "dataSource": {
+          "type": "dataset",
+          "dataset": "./courses.json",
+          "reference": null,
+          "limit": 8
+        },
+        "layout": {
+          "columns": 4,
+          "background": "lavender"
+        }
+      },
+      {
+        "id": "HOME-007",
+        "key": "medical-admissions",
+        "type": "medical_admissions",
+        "name": "Medical Admissions",
+        "enabled": true,
+        "visible": true,
+        "order": 7,
+        "priority": "high",
+        "content": {
+          "heading": "Medical Education and Admissions",
+          "description": null,
+          "items": []
+        },
+        "dataSource": {
+          "type": "dataset",
+          "dataset": "./courses.json",
+          "reference": null,
+          "limit": 6,
+          "filters": {
+            "category": "medical"
+          }
+        },
+        "layout": {
+          "columns": 3,
+          "background": "peach"
+        }
+      },
+      {
+        "id": "HOME-008",
+        "key": "study-abroad",
+        "type": "study_abroad",
+        "name": "Study Abroad",
+        "enabled": true,
+        "visible": true,
+        "order": 8,
+        "priority": "medium",
+        "content": {
+          "heading": "Explore International Education",
+          "description": null,
+          "items": []
+        },
+        "dataSource": {
+          "type": "dataset",
+          "dataset": "./abroad-university.json",
+          "reference": null,
+          "limit": 6
+        },
+        "layout": {
+          "columns": 3,
+          "background": "soft-blue-grey"
+        }
+      },
+      {
+        "id": "HOME-009",
+        "key": "scholarships",
+        "type": "scholarships",
+        "name": "Scholarships and Financial Support",
+        "enabled": true,
+        "visible": true,
+        "order": 9,
+        "priority": "medium",
+        "content": {
+          "heading": "Discover Scholarship Opportunities",
+          "description": null,
+          "items": []
+        },
+        "dataSource": {
+          "type": "dataset",
+          "dataset": "./scholarships.json",
+          "reference": null,
+          "limit": 6
+        },
+        "layout": {
+          "columns": 3,
+          "background": "champagne"
+        }
+      },
+      {
+        "id": "HOME-010",
+        "key": "career-services",
+        "type": "career_services",
+        "name": "Career and Employment Support",
+        "enabled": true,
+        "visible": true,
+        "order": 10,
+        "priority": "high",
+        "content": {
+          "heading": "Build Your Career with Confidence",
+          "description": "Explore career guidance, job assistance, internships and recruitment support.",
+          "items": []
+        },
+        "dataSource": {
+          "type": "static",
+          "dataset": "./services.json",
+          "reference": null,
+          "limit": 6
+        },
+        "layout": {
+          "columns": 3,
+          "background": "light-maroon"
+        },
+        "actions": [
+          {
+            "id": "CAREER-CTA-001",
+            "label": "Explore Career Services",
+            "type": "internal_link",
+            "url": "/careers",
+            "target": "_self",
+            "style": "primary",
+            "enabled": true
+          }
+        ]
+      },
+      {
+        "id": "HOME-011",
+        "key": "how-it-works",
+        "type": "how_it_works",
+        "name": "How It Works",
+        "enabled": true,
+        "visible": true,
+        "order": 11,
+        "priority": "medium",
+        "content": {
+          "heading": "How MedOrbits Works",
+          "description": null,
+          "steps": []
+        },
+        "layout": {
+          "columns": 4,
+          "background": "warm-grey"
+        }
+      },
+      {
+        "id": "HOME-012",
+        "key": "success-stories",
+        "type": "success_stories",
+        "name": "Success Stories",
+        "enabled": true,
+        "visible": true,
+        "order": 12,
+        "priority": "medium",
+        "content": {
+          "heading": "Student Journeys and Experiences",
+          "description": null,
+          "items": []
+        },
+        "dataSource": {
+          "type": "dataset",
+          "dataset": "./testimonials.json",
+          "reference": null,
+          "limit": 6
+        },
+        "layout": {
+          "columns": 3,
+          "background": "sage"
+        }
+      },
+      {
+        "id": "HOME-013",
+        "key": "latest-updates",
+        "type": "important_updates",
+        "name": "Latest Updates",
+        "enabled": true,
+        "visible": true,
+        "order": 13,
+        "priority": "medium",
+        "content": {
+          "heading": "Latest Education Updates",
+          "description": null,
+          "items": []
+        },
+        "dataSource": {
+          "type": "dataset",
+          "dataset": "./news.json",
+          "reference": null,
+          "limit": 6
+        },
+        "layout": {
+          "columns": 3,
+          "background": "lavender"
+        }
+      },
+      {
+        "id": "HOME-014",
+        "key": "faqs",
+        "type": "faqs",
+        "name": "Frequently Asked Questions",
+        "enabled": true,
+        "visible": true,
+        "order": 14,
+        "priority": "medium",
+        "content": {
+          "heading": "Frequently Asked Questions",
+          "description": null,
+          "items": []
+        },
+        "dataSource": {
+          "type": "dataset",
+          "dataset": "./faqs.json",
+          "reference": null,
+          "limit": 8
+        },
+        "layout": {
+          "columns": 1,
+          "background": "peach"
+        }
+      },
+      {
+        "id": "HOME-015",
+        "key": "final-cta",
+        "type": "call_to_action",
+        "name": "Final Guidance CTA",
+        "enabled": true,
+        "visible": true,
+        "order": 15,
+        "priority": "high",
+        "content": {
+          "heading": "Need Help Planning Your Next Step?",
+          "description": "Connect with the MedOrbits team for education and career guidance.",
+          "image": null
+        },
+        "actions": [
+          {
+            "id": "FINAL-CTA-001",
+            "label": "Request Guidance",
+            "type": "internal_link",
+            "url": "/request-guidance",
+            "target": "_self",
+            "style": "primary",
+            "enabled": true
+          },
+          {
+            "id": "FINAL-CTA-002",
+            "label": "Contact Us",
+            "type": "internal_link",
+            "url": "/contact",
+            "target": "_self",
+            "style": "secondary",
+            "enabled": true
+          }
+        ],
+        "layout": {
+          "columns": 1,
+          "background": "champagne",
+          "alignment": "center"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": null,
+    "description": null,
+    "canonicalUrl": "/",
+    "robots": "index,follow",
+    "openGraph": {
+      "title": null,
+      "description": null,
+      "image": null,
+      "type": "website"
     },
-    {
-      "id": "services",
-      "eyebrow": "The MedOrbits approach",
-      "title": "Support built around",
-      "highlight": "your next step.",
-      "description": "Explore education resources, admission information, career opportunities and international study pathways. Use relevant information and official sources to assess your options and plan your next move.",
-      "cards": [
-        {
-          "number": "01",
-          "icon": "graduation-cap",
-          "image": "education-discovery.webp",
-          "title": "Education discovery",
-          "description": "Discover courses, colleges, universities, scholarships and educational resources to compare study pathways, understand entry requirements and identify relevant opportunities.",
-          "link": "/education/index.html",
-          "linkText": "Explore education",
-          "keywords": [
-            "education",
-            "courses",
-            "colleges",
-            "universities",
-            "scholarships",
-            "study pathways",
-            "education resources"
-          ]
-        },
-        {
-          "number": "02",
-          "icon": "clipboard-check",
-          "image": "admission-guidance.webp",
-          "title": "Admission guidance",
-          "description": "Understand admission procedures, eligibility criteria, entrance examinations, counselling processes and documentation requirements using current information from the relevant authorities.",
-          "link": "/education/admissions/index.html",
-          "linkText": "Understand admissions",
-          "keywords": [
-            "admission guidance",
-            "eligibility criteria",
-            "entrance exams",
-            "counselling",
-            "application requirements",
-            "admission procedures",
-            "student guidance"
-          ]
-        },
-        {
-          "number": "03",
-          "icon": "briefcase-business",
-          "image": "career-opportunities.webp",
-          "title": "Career opportunities",
-          "description": "Explore employment opportunities, internships, career-development resources, recruitment services and employer-focused support to identify relevant professional pathways.",
-          "link": "/career/index.html",
-          "linkText": "Explore careers",
-          "keywords": [
-            "careers",
-            "jobs",
-            "internships",
-            "recruitment",
-            "employment opportunities",
-            "career development",
-            "employer services"
-          ]
-        },
-        {
-          "number": "04",
-          "icon": "globe",
-          "image": "study-abroad.webp",
-          "title": "Study abroad",
-          "description": "Compare international study destinations, programmes, admission requirements and documentation. Consult the relevant official institutions and government authorities for current visa and regulatory requirements.",
-          "link": "/education/study-abroad/index.html",
-          "linkText": "Explore destinations",
-          "keywords": [
-            "study abroad",
-            "international education",
-            "foreign universities",
-            "study destinations",
-            "international admissions",
-            "programme requirements",
-            "overseas education"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "career-services",
-      "eyebrow": "Build your professional future",
-      "title": "From preparation to",
-      "highlight": "opportunity.",
-      "description": "Explore job discovery, application preparation, recruitment resources and career guidance to support informed professional decisions. Review each opportunity's eligibility criteria, responsibilities and application requirements before applying.",
-      "cards": [
-        {
-          "number": "01",
-          "icon": "search",
-          "image": "find-opportunities.webp",
-          "title": "Discover opportunities",
-          "description": "Search for job and internship opportunities by industry, location, qualifications, experience and role requirements.",
-          "link": "/career/jobs.html",
-          "linkText": "Search jobs",
-          "keywords": [
-            "job search",
-            "employment",
-            "vacancies",
-            "job opportunities",
-            "industry",
-            "internships",
-            "qualification requirements"
-          ]
-        },
-        {
-          "number": "02",
-          "icon": "file-text",
-          "image": "prepare-applications.webp",
-          "title": "Prepare your applications",
-          "description": "Organise your educational background, work experience, skills, CV or résumé and supporting documents for relevant employment and professional applications.",
-          "link": "/career/application-preparation/index.html",
-          "linkText": "Prepare documents",
-          "keywords": [
-            "resume",
-            "CV preparation",
-            "job applications",
-            "application documents",
-            "work experience",
-            "professional profile",
-            "document checklist"
-          ]
-        },
-        {
-          "number": "03",
-          "icon": "users",
-          "image": "recruitment-services.webp",
-          "title": "Recruitment services",
-          "description": "Explore recruitment support, candidate discovery and employer resources designed to help organisations assess workforce needs and plan their hiring activities.",
-          "link": "/career/recruitment-services.html",
-          "linkText": "Explore recruitment",
-          "keywords": [
-            "recruitment",
-            "employers",
-            "hiring",
-            "candidate sourcing",
-            "workforce planning",
-            "recruitment support",
-            "employer resources"
-          ]
-        },
-        {
-          "number": "04",
-          "icon": "route",
-          "image": "career-guidance.webp",
-          "title": "Plan your career",
-          "description": "Explore professional pathways, qualification requirements, transferable skills and development options relevant to your interests and long-term career objectives.",
-          "link": "/career/career-guidance.html",
-          "linkText": "Explore guidance",
-          "keywords": [
-            "career planning",
-            "career guidance",
-            "qualifications",
-            "professional development",
-            "skills development",
-            "career pathways",
-            "career change"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "process",
-      "eyebrow": "How it works",
-      "title": "Four steps to",
-      "highlight": "get started.",
-      "description": "Move from an initial idea to an informed next step through a straightforward process: define your goal, explore relevant pathways, verify requirements and organise your actions.",
-      "cards": [
-        {
-          "number": "01",
-          "icon": "message-circle",
-          "image": "tell-us-goal.webp",
-          "title": "Share your goals",
-          "description": "Describe your education or career interests, current circumstances and priorities through the MedOrbits enquiry form.",
-          "link": "/pages/enquiry-cum-popup-form.html",
-          "linkText": "Get started",
-          "interest": "Tell Us Your Goal",
-          "keywords": [
-            "enquiry",
-            "goals",
-            "initial consultation",
-            "education interests",
-            "career interests",
-            "guidance request",
-            "get started"
-          ]
-        },
-        {
-          "number": "02",
-          "icon": "compass",
-          "image": "explore-pathways.webp",
-          "title": "Explore pathways",
-          "description": "Compare relevant courses, institutions, study destinations and career opportunities against your interests, qualifications and practical requirements.",
-          "link": "/education/index.html",
-          "linkText": "Browse catalogues",
-          "keywords": [
-            "pathways",
-            "courses",
-            "career options",
-            "education choices",
-            "institution comparison",
-            "study destinations",
-            "opportunities"
-          ]
-        },
-        {
-          "number": "03",
-          "icon": "clipboard-list",
-          "image": "review-requirements.webp",
-          "title": "Verify requirements",
-          "description": "Check eligibility criteria, required documents, application procedures, deadlines and applicable fees against the latest information published by the relevant official authorities.",
-          "link": "/official-documents/index.html",
-          "linkText": "Review resources",
-          "keywords": [
-            "requirements",
-            "eligibility",
-            "documents",
-            "application procedures",
-            "official information",
-            "deadlines",
-            "fees"
-          ]
-        },
-        {
-          "number": "04",
-          "icon": "arrow-up-right",
-          "image": "plan-next-move.webp",
-          "title": "Plan your next move",
-          "description": "Turn your research into a practical action plan, identify the next steps and request additional guidance where appropriate.",
-          "link": "/pages/enquiry-cum-popup-form.html",
-          "linkText": "Plan with MedOrbits",
-          "interest": "Next Step Planning",
-          "keywords": [
-            "planning",
-            "guidance",
-            "next steps",
-            "action plan",
-            "decision support",
-            "education planning",
-            "career planning"
-          ]
-        }
-      ]
+    "structuredData": {
+      "enabled": true,
+      "type": "Organization"
     }
-  ]
+  },
+  "analytics": {
+    "enabled": true,
+    "pageName": "homepage",
+    "trackSectionVisibility": true,
+    "trackActionClicks": true,
+    "trackSearchUsage": true
+  },
+  "publication": {
+    "status": "draft",
+    "publishedAt": null,
+    "publishedBy": null,
+    "scheduledAt": null,
+    "timezone": "Asia/Kolkata"
+  },
+  "maintenance": {
+    "changeLog": [],
+    "reviewFrequency": "As homepage content changes",
+    "maintainer": "MedOrbits Global Web Team"
+  },
+  "disclaimer": {
+    "message": "Homepage content, promotional statements, statistics, testimonials and admission information must be reviewed and verified before publication. Do not display unverified claims or fabricated performance statistics.",
+    "officialVerificationRequired": true
+  }
 }

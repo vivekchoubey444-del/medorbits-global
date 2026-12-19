@@ -5,6 +5,7 @@
   "name": "@medorbits/shell",
   "displayName": "MedOrbits Shell",
   "version": "3.0.8",
+  "description": "MedOrbits Global shell command-line utilities, administrative tools, development launchers, filesystem utilities, environment management, deployment operations, PostgreSQL backup and restore utilities, and automated shell tests.",
   "project": {
     "name": "MedOrbits",
     "version": "3.0.8",
@@ -14,7 +15,6 @@
     "license": "MIT",
     "private": true
   },
-  "description": "MedOrbits Global shell command-line utilities, administrative tools, development launchers, filesystem utilities, environment management, deployment operations, PostgreSQL backup and restore utilities, and automated shell tests.",
   "package": {
     "manifestFile": "manifest.json",
     "packageFile": "package.json",
@@ -22,18 +22,6 @@
     "packageManagerVersion": "10.9.0",
     "packageType": "private",
     "moduleType": "bash-shell",
-    "runtimeDependencies": [],
-    "developmentDependencies": [],
-    "externalShellDependencies": [
-      "bash"
-    ],
-    "optionalExternalDependencies": [
-      "git",
-      "pg_isready",
-      "pg_dump",
-      "pg_restore",
-      "psql"
-    ],
     "name": "@medorbits/shell",
     "version": "3.0.8",
     "private": true,
@@ -47,7 +35,19 @@
       "type": "git",
       "url": "https://github.com/vivekchoubey366-dot/MedOrbits-global.git",
       "directory": "shell"
-    }
+    },
+    "runtimeDependencies": [],
+    "developmentDependencies": [],
+    "externalShellDependencies": [
+      "bash"
+    ],
+    "optionalExternalDependencies": [
+      "git",
+      "pg_isready",
+      "pg_dump",
+      "pg_restore",
+      "psql"
+    ]
   },
   "runtime": {
     "shell": {
@@ -173,7 +173,11 @@
       "purpose": "Reusable shell utility functions",
       "files": [
         "colors.sh",
-        "filesystem.sh"
+        "filesystem.sh",
+        "logging.sh",
+        "validation.sh",
+        "git.sh",
+        "network.sh"
       ]
     },
     "lib": {
@@ -219,6 +223,10 @@
       "config/commands.config.sh",
       "config/shell.config.sh",
       "functions/colors.sh",
+      "functions/logging.sh",
+      "functions/validation.sh",
+      "functions/git.sh",
+      "functions/network.sh",
       "functions/filesystem.sh"
     ],
     "projectRootVariable": "MEDORBITS_PROJECT_ROOT",
@@ -377,8 +385,8 @@
     },
     "test": {
       "path": "scripts/test.sh",
-      "purpose": "Centralized shell test execution",
-      "command": "npm run test"
+      "purpose": "Standalone test runner; npm test uses the test:all orchestration",
+      "command": "bash scripts/test.sh"
     }
   },
   "utilities": {
@@ -393,6 +401,22 @@
       "purpose": "Filesystem validation, path handling, permissions, temporary files, and controlled file operations",
       "followsSymbolicLinks": false,
       "automaticRecursiveDeletion": false
+    },
+    "logging": {
+      "path": "functions/logging.sh",
+      "purpose": "Structured logging, severity levels, file logging, JSONL output and log rotation"
+    },
+    "validation": {
+      "path": "functions/validation.sh",
+      "purpose": "Environment, runtime, project structure, input and dependency validation"
+    },
+    "git": {
+      "path": "functions/git.sh",
+      "purpose": "Git status, staging, commit, branch, synchronization and push operations"
+    },
+    "network": {
+      "path": "functions/network.sh",
+      "purpose": "Network connectivity, HTTP requests, DNS checks, downloads and uploads"
     }
   },
   "security": {
@@ -585,17 +609,5 @@
     "versionSource": "package.json",
     "manifestVersionSource": "manifest.json",
     "breakingChangesRequireVersionUpdate": true
-  },
-  "private": true,
-  "license": "MIT",
-  "engines": {
-    "node": ">=22.13.0",
-    "npm": ">=10.8.0"
-  },
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/vivekchoubey366-dot/MedOrbits-global.git",
-    "directory": "shell"
-  },
-  "packageManager": "npm@10.9.0"
+  }
 }

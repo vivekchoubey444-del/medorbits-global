@@ -1,295 +1,353 @@
+# MedOrbits Global — Security Documentation
 
-# Operations Documentation
+**Directory:** `docs/security/`  
+**Project:** MedOrbits Global  
+**Version:** 1.0.0  
+**Classification:** Internal Technical Documentation  
+**Status:** Security documentation index  
+**Owner:** Security / Platform Operations Team
 
-**Project:** MedOrbits  
-**Purpose:** Provide a central reference for operational runbooks, service reliability, incident handling, backup and recovery, troubleshooting, and operational readiness.
+—
 
-## 1. Overview
+## 1. Purpose
 
-This documentation provides practical procedures for diagnosing operational problems, responding to incidents, restoring services, and maintaining the reliability and security of MedOrbits.
+This directory contains the security policies, operational procedures, and technical guidance for protecting MedOrbits Global.
 
-Operational documentation must reflect the actual application implementation, deployed infrastructure, configured integrations, and available recovery mechanisms.
+It provides a centralized reference for:
 
-This document serves as the index for operational procedures. Detailed instructions should reside in their respective runbooks to avoid duplicated or conflicting guidance.
+- Application and infrastructure security.
+- Data protection and privacy.
+- Incident response.
+- Backup and disaster recovery.
+- Security troubleshooting.
+- Access control and credential management.
+- Security monitoring and operational readiness.
 
-**Accuracy requirement:** Examples and recommended practices must not be interpreted as confirmation that a particular tool, service, monitoring platform, recovery mechanism, or operational capability is already configured.
+The documentation supports developers, administrators, security reviewers, and technical operations personnel.
 
-## 2. Runbook Index
+**Important:** Documented security requirements are not proof that the corresponding controls have been implemented. Each control must be verified against the actual application and infrastructure.
 
-| Document | Purpose |
-|—|—|
-| `incident-response.md` | Incident detection, severity assessment, containment, communication, recovery, and post-incident review. |
-| `backup-and-recovery.md` | Backup requirements, retention, restoration procedures, recovery validation, and restore drills. |
-| `troubleshooting.md` | Diagnostic procedures for application startup, database connectivity, APIs, uploads, payments, and other supported workflows. |
-
-Recommended directory structure:
+## 2. Directory Structure
 
 ```text
 docs/
-└── operations/
+└── security/
     ├── README.md
+    ├── backup-recovery.md
     ├── incident-response.md
-    ├── backup-and-recovery.md
     └── troubleshooting.md
 ```
 
-This is a recommended structure, not a verified inventory of the current repository. Confirm the actual filenames and locations before adopting these links.
+## 3. Documentation Index
 
-## 3. Operational Standards
+### 3.1 Backup and Recovery
 
-All operational procedures should follow these principles.
+**File:** `docs/security/backup-recovery.md`
 
-### 3.1 Clear Ownership
+Defines the requirements for protecting critical application data and restoring services after data loss or infrastructure failure.
 
-- Assign an owner for each critical procedure.
-- Identify the authorized decision-maker for high-risk operations.
-- Maintain an escalation path for incidents and service disruptions.
-- Document responsibilities shared with hosting or third-party providers.
-- Ensure authorized responders can access the necessary records during an incident.
+Topics include:
 
-### 3.2 Safe Execution
+- Database backups.
+- Document and file backups.
+- Source-code recovery.
+- Configuration and secrets.
+- Backup scheduling.
+- Retention policies.
+- Encryption.
+- Backup verification.
+- Recovery Point Objective (RPO).
+- Recovery Time Objective (RTO).
+- Restoration procedures.
+- Disaster-recovery testing.
 
-- Prefer non-destructive diagnostic steps before making changes.
-- Assess the potential impact of each mitigation or recovery action.
-- Follow approval requirements for production changes.
-- Avoid unreviewed database modifications, destructive commands, or credential changes.
-- Confirm the target environment before executing operational commands.
-- Document recovery limitations and prerequisites.
+Use this document when configuring backups, reviewing recovery readiness, or responding to data-loss events.
 
-### 3.3 Evidence Preservation
+### 3.2 Incident Response
 
-- Retain relevant logs, timestamps, error messages, and deployment identifiers.
-- Preserve evidence required for incident investigation.
-- Restrict access to sensitive operational records.
-- Redact credentials, tokens, and unnecessary personal information.
-- Avoid destructive troubleshooting steps that could eliminate useful evidence.
+**File:** `docs/security/incident-response.md`
 
-### 3.4 Verified Recovery
+Defines the process for identifying, reporting, containing, investigating, and resolving security incidents.
 
-Before declaring a recovery complete:
+Topics include:
 
-- Confirm the affected service is operating.
-- Verify critical user workflows.
-- Check database integrity where relevant.
-- Confirm access controls remain effective.
-- Validate dependent services and integrations.
-- Monitor for recurrence.
-- Record unresolved risks and follow-up actions.
+- Incident classification.
+- Detection and reporting.
+- Incident ownership.
+- Escalation procedures.
+- Account compromise.
+- Credential exposure.
+- Database compromise.
+- Document exposure.
+- Evidence preservation.
+- Eradication and recovery.
+- External communication.
+- Privacy and regulatory assessment.
+- Post-incident reviews.
+- Corrective-action tracking.
 
-A successful process restart alone does not establish that the underlying problem has been resolved.
+Use this document when a suspected or confirmed security incident occurs.
 
-### 3.5 Documented Decisions
+### 3.3 Troubleshooting
 
-Record significant operational decisions, including:
+**File:** `docs/security/troubleshooting.md`
 
-- Incident severity and impact.
-- Mitigation and recovery actions.
-- Approvals for high-risk operations.
-- Deployment and configuration changes.
-- Data-integrity findings.
-- Service-restoration verification.
-- Known limitations and outstanding issues.
+Provides diagnostic procedures for common application, infrastructure, and security problems.
 
-### 3.6 Continuous Improvement
+Topics include:
 
-Update operational procedures after:
+- Application startup failures.
+- Node.js and dependency issues.
+- Express routing errors.
+- API failures.
+- Database connectivity.
+- Authentication and authorization.
+- File upload and download problems.
+- Frontend failures.
+- Environment configuration.
+- Build and deployment problems.
+- Security alerts.
+- Backup and recovery troubleshooting.
+- Diagnostic commands.
+- Troubleshooting records.
 
-- Significant incidents.
-- Failed deployments or recovery attempts.
-- Backup and restoration exercises.
-- Changes to infrastructure or application architecture.
-- Changes to security controls or external integrations.
-- Identification of outdated, ambiguous, or unsafe instructions.
+Use this document when investigating technical problems or identifying the appropriate escalation path.
 
-## 4. Ownership and Escalation
+## 4. Security Documentation Relationships
 
-Maintain responsible owners, escalation contacts, and incident communication channels in the team’s approved operational records.
-
-The operational directory should identify, where applicable:
-
-- Incident coordination responsibility.
-- Application and infrastructure ownership.
-- Database and recovery responsibility.
-- Security and privacy escalation.
-- External provider support contacts.
-- Production deployment authorization.
-- Backup and recovery ownership.
-
-Do not publish private contact details, credentials, access tokens, or sensitive infrastructure information in public documentation.
-
-Ensure authorized responders can access operational records even when the primary application or communication service is unavailable.
-
-Do not assume that an on-call rota, dedicated security team, or formal incident-management platform exists unless verified.
-
-## 5. Monitoring and Service Reliability
-
-Where monitoring capabilities are configured, operational procedures should explain how to interpret relevant indicators, including:
-
-- Application availability and error rates.
-- Request latency and timeout rates.
-- Database connectivity and resource utilization.
-- Deployment and startup failures.
-- Background-job failures and queue depth, if applicable.
-- External-service availability.
-- Storage capacity and upload failures.
-- Authentication anomalies and security alerts.
-
-Document the location of monitoring dashboards, log sources, alert rules, and diagnostic tools only after confirming they exist and are accessible to authorized responders.
-
-Define service-level objectives and alert thresholds through an approved process. Do not publish numerical availability or recovery commitments without evidence that the organization has approved them and can measure them.
-
-When monitoring is unavailable, identify an appropriate alternative method for determining service health.
-
-## 6. Backup and Recovery Readiness
-
-Operational recovery must account for application state, database state, persistent files, and external-system side effects.
-
-Ensure the relevant runbooks address:
-
-- Backup scheduling and failure detection.
-- Backup retention and access controls.
-- Restoration prerequisites and procedures.
-- Database and file-storage consistency.
-- Data-integrity verification.
-- Recovery-point and recovery-time objectives.
-- Application-version and schema compatibility.
-- External transaction reconciliation.
-- Recovery approval and traffic switching.
-- Periodic restoration drills.
-
-A backup is not considered reliable solely because it exists. Its restoration must be tested.
-
-Production restoration and other destructive operations must follow the approved authorization and recovery process.
-
-Refer to `backup-and-recovery.md` for the detailed procedure.
-
-## 7. Incident Management
-
-Incidents should follow a consistent lifecycle:
-
-1. Detect and acknowledge the incident.
-2. Assign an incident owner.
-3. Assess severity, scope, and potential impact.
-4. Preserve relevant evidence.
-5. Contain the incident and stabilize affected services.
-6. Communicate confirmed information to appropriate stakeholders.
-7. Restore service using the approved recovery procedure.
-8. Verify functionality, security controls, and data integrity.
-9. Record the outcome and close the incident when the criteria are met.
-10. Complete a post-incident review when required.
-
-Security incidents may require additional evidence-handling, access-revocation, investigation, and notification procedures.
-
-Do not close an incident solely because the immediate symptom disappears. Assess whether the underlying cause and remaining risks have been addressed.
-
-Refer to `incident-response.md` for the detailed procedure.
-
-## 8. Troubleshooting Standards
-
-Troubleshooting procedures should use a consistent structure:
-
-1. **Symptoms:** Describe the observable failure.
-2. **Scope:** Identify affected services, users, and environments.
-3. **Prerequisites:** Identify required permissions and tools.
-4. **Diagnostics:** Provide safe steps to gather evidence.
-5. **Likely causes:** List evidence-based possibilities.
-6. **Mitigation:** Describe approved corrective actions.
-7. **Verification:** Define how to confirm resolution.
-8. **Escalation:** Specify when to stop and involve the responsible owner.
-9. **Recovery:** Link to the relevant incident or recovery procedure.
-
-Troubleshooting must not encourage responders to disable authentication, authorization, validation, or other security controls as a routine workaround.
-
-Commands must match the actual operating environment and should clearly distinguish read-only diagnostics from commands that modify data or infrastructure.
-
-Refer to `troubleshooting.md` for detailed diagnostic procedures.
-
-## 9. Production Change Safety
-
-Before performing a significant production operation:
-
-- Confirm the target environment and affected resources.
-- Verify authorization and approval requirements.
-- Review the proposed change and its expected impact.
-- Identify dependencies and compatibility constraints.
-- Confirm the available recovery procedure.
-- Determine whether a backup or recovery point is required.
-- Preserve relevant operational evidence.
-- Define the verification criteria.
-- Record the operation and its outcome.
-
-After execution, confirm the actual system state rather than relying solely on a successful command exit code.
-
-Do not assume an application rollback will reverse database migrations, external transactions, or other side effects.
-
-## 10. Review and Testing
-
-Review operational documentation periodically and whenever significant changes affect:
-
-- Application architecture or deployment.
-- Database schemas, migrations, backups, or restoration.
-- Authentication and access controls.
-- External integrations and payment processing.
-- File storage and document access.
-- Monitoring, alerting, or background processing.
-- Incident escalation and recovery responsibilities.
-- Hosting configuration and runtime requirements.
-
-Test operational procedures in a safe, non-production environment wherever possible.
-
-For each exercise, record:
-
-- Procedure and scenario tested.
-- Date and environment.
-- Responsible operator.
-- Expected outcome.
-- Actual outcome.
-- Failures and limitations.
-- Corrective actions, owners, and target dates.
-
-Production recovery and destructive operations must follow the appropriate approval process.
-
-## 11. Documentation Maintenance
-
-When updating an operational procedure:
-
-1. Verify the current implementation and deployment configuration.
-2. Update the relevant runbook.
-3. Review references to related documents.
-4. Confirm that commands and recovery steps match the supported environment.
-5. Identify unverified capabilities, assumptions, and prerequisites.
-6. Check for conflicting or duplicated instructions.
-7. Record the review outcome according to the team’s documentation process.
-
-Use canonical documents for detailed procedures and link to them from this index.
-
-Update the documentation index whenever files are moved, renamed, added, or retired.
-
-## 12. Related Documentation
-
-Verify all paths against the current repository.
-
-- `docs/architecture/system-architecture.md` — System architecture, if present.
-- `docs/architecture/application-data-flow.md` — Request and processing flows, if present.
-- `docs/database/README.md` — Database documentation, if present.
-- `docs/database/schema.md` — Database schema overview, if present.
-- `docs/database/migrations.md` — Migration safeguards, if present.
-- `docs/deployment/README.md` — Deployment documentation, if present.
-- `docs/deployment/staging.md` — Staging validation, if present.
-- `docs/deployment/production.md` — Production deployment, if present.
+```mermaid
+flowchart TD
+    A[“Security README”] —> B[“Backup and Recovery”]
+    A —> C[“Incident Response”]
+    A —> D[“Troubleshooting”]
+
+    C —> B
+    D —> C
+    D —> B
+
+    E[“Architecture Documentation”] -.-> A
+    F[“API Documentation”] -.-> A
+```
+
+The documents have complementary responsibilities:
+
+| Document | Primary responsibility |
+|—|—|
+| `backup-recovery.md` | Protect and restore data |
+| `incident-response.md` | Manage security incidents |
+| `troubleshooting.md` | Diagnose and resolve technical problems |
+
+A security incident involving data loss may require all three procedures.
+
+## 5. Security Principles
+
+MedOrbits Global should follow these security principles.
+
+### 5.1 Confidentiality
+
+- Restrict access to private user information.
+- Protect applicant and student documents.
+- Encrypt sensitive information where appropriate.
+- Prevent unauthorized disclosure.
+- Avoid exposing sensitive data in logs and error messages.
+
+### 5.2 Integrity
+
+- Validate application input.
+- Restrict unauthorized database changes.
+- Protect backups from modification.
+- Maintain appropriate audit records.
+- Verify restored data.
+
+### 5.3 Availability
+
+- Maintain recoverable backups.
+- Monitor critical services.
+- Establish recovery procedures.
+- Protect application infrastructure.
+- Test restoration and disaster-recovery processes.
+
+### 5.4 Least Privilege
+
+- Grant only required permissions.
+- Separate administrative and ordinary user access.
+- Restrict production database access.
+- Protect backup credentials.
+- Review privileged accounts periodically.
+
+### 5.5 Defense in Depth
+
+Use multiple security layers, including:
+
+- Secure authentication.
+- Authorization checks.
+- Input validation.
+- Secure session management.
+- Rate limiting.
+- Network restrictions.
+- Encryption.
+- Logging and monitoring.
+- Backup and recovery controls.
+
+## 6. Security Scope
+
+Security controls should cover the following areas.
+
+| Area | Security responsibility |
+|—|—|
+| Frontend | Secure interactions and safe handling of user input |
+| Backend | Validation, authorization, and business-rule enforcement |
+| API | Authentication, access control, and request protection |
+| Database | Restricted access and data integrity |
+| File storage | Private document protection |
+| Authentication | Account and session security |
+| Administration | Privileged access protection |
+| Payments | Secure transaction and webhook handling |
+| Infrastructure | Hosting, networking, and deployment security |
+| Source code | Secret protection and dependency security |
+| Backups | Data recovery and backup confidentiality |
+| Monitoring | Detection and investigation |
+
+## 7. Security Documentation Standards
+
+All documents in this directory must:
+
+1. Use canonical repository paths.
+2. Clearly identify their purpose and scope.
+3. Distinguish implemented controls from recommendations.
+4. Avoid exposing real credentials or personal information.
+5. Use consistent terminology.
+6. Include practical verification procedures.
+7. Reference related architecture and API documents.
+8. Be updated when security-related implementation changes.
+9. Be version-controlled.
+10. Receive appropriate technical review.
+
+## 8. Security Maintenance Checklist
+
+### Application Security
+
+- [ ] Authentication controls reviewed.
+- [ ] Authorization rules reviewed.
+- [ ] Input validation implemented.
+- [ ] Error responses sanitized.
+- [ ] Security-sensitive operations logged.
+- [ ] API access restrictions reviewed.
+
+### Infrastructure Security
+
+- [ ] Production access restricted.
+- [ ] Environment secrets protected.
+- [ ] Deployment permissions reviewed.
+- [ ] Network exposure reviewed.
+- [ ] Dependency vulnerabilities assessed.
+- [ ] Monitoring and alerting configured.
+
+### Data Protection
+
+- [ ] Sensitive data classified.
+- [ ] Private document access restricted.
+- [ ] Database access controlled.
+- [ ] Backup encryption configured.
+- [ ] Retention requirements reviewed.
+- [ ] Data restoration tested.
+
+### Incident Readiness
+
+- [ ] Incident response roles assigned.
+- [ ] Reporting channel established.
+- [ ] Escalation contacts available.
+- [ ] Evidence preservation process defined.
+- [ ] Credential rotation procedure documented.
+- [ ] Recovery exercises scheduled.
+
+## 9. Incident Escalation
+
+Use the following routing guidance:
+
+| Problem | Primary document |
+|—|—|
+| Suspected account compromise | `incident-response.md` |
+| Exposed API key or password | `incident-response.md` |
+| Private document exposure | `incident-response.md` |
+| Database connection failure | `troubleshooting.md` |
+| Database corruption | `backup-recovery.md` |
+| Failed backup job | `backup-recovery.md` |
+| Application startup failure | `troubleshooting.md` |
+| Production deployment compromise | `incident-response.md` |
+| Failed restoration | `backup-recovery.md` |
+| Suspicious API traffic | `incident-response.md` |
+
+When an issue involves possible unauthorized access, data exposure, or malicious activity, prioritize incident response over ordinary troubleshooting.
+
+## 10. Related Documentation
+
+### Architecture
+
+- `docs/architecture/README.md`
+- `docs/architecture/overview.md`
+- `docs/architecture/folder-structure.md`
+- `docs/architecture/data-flow.md`
+
+### API
+
+- `docs/api/README.md`
+- `docs/api/openapi.yaml`
+
+### Security
+
+- `docs/security/README.md`
+- `docs/security/backup-recovery.md`
+- `docs/security/incident-response.md`
+- `docs/security/troubleshooting.md`
+
+## 11. Recommended Future Security Documents
+
+The following documents may be added as the corresponding controls and requirements are defined.
+
+| Suggested file | Purpose |
+|—|—|
+| `access-control.md` | Roles, permissions, and resource ownership |
+| `authentication.md` | Login, sessions, tokens, and account security |
+| `data-protection.md` | Personal-data handling and protection |
+| `security-hardening.md` | Application and infrastructure hardening |
+| `vulnerability-management.md` | Vulnerability identification and remediation |
+| `secure-development.md` | Secure coding and development standards |
+| `secrets-management.md` | Credential storage and rotation |
+| `logging-monitoring.md` | Security logging, monitoring, and alerting |
+| `privacy-and-retention.md` | Privacy, retention, and deletion requirements |
+
+These are proposed future documents, not verified existing files.
+
+## 12. Review and Change Management
+
+Review security documentation:
+
+- At least annually.
+- After significant security incidents.
+- After major application architecture changes.
+- After infrastructure or hosting changes.
+- After authentication or authorization changes.
+- After changes to applicable privacy requirements.
+- After backup or disaster-recovery exercises.
+
+Every significant security change should be reflected in the relevant documentation and reviewed by the responsible technical owner.
 
 ## 13. Definition of Done
 
-Operational documentation is ready for use when:
+The security documentation set is considered maintained when:
 
-- [ ] The index matches the actual repository structure.
-- [ ] Critical procedures have identified owners and escalation paths.
-- [ ] Diagnostic and recovery instructions reflect verified capabilities.
-- [ ] Production-changing operations include appropriate safeguards.
-- [ ] Evidence preservation and sensitive-data protection are addressed.
-- [ ] Recovery verification requirements are documented.
-- [ ] Related links and references have been checked.
-- [ ] Operational exercises and identified gaps are recorded.
-- [ ] Unverified tools, services, and capabilities are clearly identified.
+1. All listed documents exist.
+2. Each document has a clear scope.
+3. Cross-references use canonical paths.
+4. Security requirements match verified implementation or are marked as proposed.
+5. Incident response responsibilities are assigned.
+6. Backup and restoration procedures are tested.
+7. Troubleshooting and escalation procedures are documented.
+8. Sensitive information is excluded from examples.
+9. Reviews and updates are version-controlled.
+10. Operational owners approve applicable policies.
 
-**Accuracy rule:** Operational documentation must describe verified procedures and clearly distinguish implemented capabilities from recommendations or planned improvements. The actual application, deployment configuration, and tested recovery procedures remain the authoritative sources of operational truth.
+—
+
+**Security principle:** Protect confidentiality, integrity, and availability through layered controls, documented procedures, restricted access, continuous verification, and tested recovery capabilities.

@@ -1,4 +1,3 @@
-Copy the following complete content into /assets/documents/metadata/README.md.
 # MedOrbits — Document Metadata Directory
 **Directory:** `/assets/documents/metadata/`
 **Project:** MedOrbits

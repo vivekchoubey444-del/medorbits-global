@@ -1,4 +1,3 @@
-
 # MedOrbits AI Integration
 
 **Directory:** `src/integrations/ai/`  

@@ -1,104 +1,172 @@
 #!/usr/bin/env sh
 # =============================================================================
-# MEDORBITS -- PRE-COMMIT VALIDATION
+# MEDORBITS GLOBAL
 # File: /.husky/pre-commit
-# Version: 2.0.0 | POSIX Shell | Node.js >= 22
+# Version: 2.0.0
 #
-# Validates staged changes, sensitive files, conflict markers and quality checks.
+# Purpose:
+#   Enforce repository validation before every Git commit.
+#
+# Validation:
+#   1. Repository and configuration integrity.
+#   2. Staged-file validation.
+#   3. JSON and YAML validation.
+#   4. Secret and credential scanning.
+#   5. File integrity and permissions.
+#   6. Formatting and lint checks when configured.
+#
+# Policy:
+#   - Validate staged changes.
+#   - Never expose secret values.
+#   - Stop commits when required checks fail.
+#   - Do not modify unstaged changes.
+#   - Use centralized MedOrbits configuration.
 # =============================================================================
 
 set -eu
 
-PROJECT="MedOrbits"
-VERBOSE="${MEDORBITS_HOOK_VERBOSE:-0}"
-RUN_NPM="${MEDORBITS_HOOK_RUN_NPM:-0}"
-ERRORS=0
+# -----------------------------------------------------------------------------
+# 01. Resolve repository paths
+# -----------------------------------------------------------------------------
 
-# 01. Helpers
-info()  { printf '[%s] %s\n' "$PROJECT" "$1"; }
-error() {
-    printf '[%s] ERROR: %s\n' "$PROJECT" "$1" >&2
-    ERRORS=$((ERRORS + 1))
-}
+HOOK_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 
-# 02. Validate repository
-git rev-parse --is-inside-work-tree >/dev/null 2>&1 || {
-    error "Not inside a Git working tree."
+if ! PROJECT_ROOT="$(git -C "$HOOK_DIR" rev-parse --show-toplevel 2>/dev/null)"; then
+    echo "ERROR: Unable to resolve MedOrbits repository root." >&2
     exit 1
-}
+fi
 
-ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || {
-    error "Unable to determine repository root."
-    exit 1
-}
+cd "$PROJECT_ROOT"
 
-cd "$ROOT"
+# -----------------------------------------------------------------------------
+# 02. Resolve centralized configuration
+# -----------------------------------------------------------------------------
 
-# 03. Check staged changes
-git diff --cached --quiet && {
-    info "No staged changes detected."
-    exit 0
-}
+HOOKS_CONFIG=".husky/config/hooks.json"
+VALIDATION_CONFIG=".husky/config/validation-rules.json"
+SECURITY_CONFIG=".husky/config/security-rules.json"
+BRANCH_CONFIG=".husky/config/branch-rules.json"
+COMMIT_CONFIG=".husky/config/commit-rules.json"
 
-info "Validating staged changes..."
-
-# 04. Check whitespace
-git diff --cached --check || error "Staged whitespace errors detected."
-
-# 05. Detect sensitive files
-PATTERN='(^|/)(\.env(\..*)?|id_rsa|id_ed25519|id_ecdsa|credentials(\.json)?|service-account\.json|secrets\.json|private-key(\.pem)?|server\.key)$'
-
-git diff --cached --name-only --diff-filter=ACMR |
-while IFS= read -r FILE; do
-    [ -n "$FILE" ] || continue
-
-    if printf '%s\n' "$FILE" | grep -Eiq "$PATTERN"; then
-        printf '[%s] ERROR: Sensitive file staged: %s\n' "$PROJECT" "$FILE" >&2
+for CONFIG in \
+    "$HOOKS_CONFIG" \
+    "$VALIDATION_CONFIG" \
+    "$SECURITY_CONFIG" \
+    "$BRANCH_CONFIG" \
+    "$COMMIT_CONFIG"
+do
+    if [ ! -f "$CONFIG" ]; then
+        echo "ERROR: Required configuration is missing: $CONFIG" >&2
+        exit 1
     fi
-
-    case "$FILE" in
-        *.pem|*.p12|*.pfx|*.key|*.keystore)
-            printf '[%s] ERROR: Private key or certificate staged: %s\n' "$PROJECT" "$FILE" >&2
-            ;;
-    esac
 done
 
-# 06. Detect conflict markers in added staged lines
-if git diff --cached --no-ext-diff --unified=0 --no-color |
-    grep -E '^\+([^+].*)?(<<<<<<< |=======|>>>>>>> )' >/dev/null; then
-    error "Potential merge-conflict markers detected."
-fi
+# -----------------------------------------------------------------------------
+# 03. Verify runtime dependencies
+# -----------------------------------------------------------------------------
 
-# 07. Optional NPM checks
-if [ "$RUN_NPM" = "1" ]; then
-    if [ ! -f "$ROOT/package.json" ] || ! command -v npm >/dev/null 2>&1; then
-        error "package.json or npm is unavailable."
-    else
-        info "Running npm lint..."
-        npm run lint --if-present || error "NPM lint failed."
-
-        info "Running npm typecheck..."
-        npm run typecheck --if-present || error "NPM typecheck failed."
-    fi
-fi
-
-# 08. Optional diagnostics
-if [ "$VERBOSE" = "1" ]; then
-    info "Repository: $ROOT"
-    info "Staged changes:"
-    git diff --cached --stat || :
-    git diff --cached --name-only || :
-fi
-
-# 09. Final result
-if [ "$ERRORS" -gt 0 ]; then
-    info "Pre-commit validation FAILED. Errors: $ERRORS"
+if ! command -v git >/dev/null 2>&1; then
+    echo "ERROR: Git is required." >&2
     exit 1
 fi
 
-info "Pre-commit validation PASSED."
+if ! command -v node >/dev/null 2>&1; then
+    echo "ERROR: Node.js 22 or later is required." >&2
+    exit 1
+fi
+
+NODE_MAJOR="$(node -p 'process.versions.node.split(".")[0]')"
+
+if [ "$NODE_MAJOR" -lt 22 ]; then
+    echo "ERROR: MedOrbits requires Node.js 22 or later." >&2
+    exit 1
+fi
+
+# -----------------------------------------------------------------------------
+# 04. Verify staged changes
+# -----------------------------------------------------------------------------
+
+if ! git diff --cached --quiet --exit-code; then
+    echo "MedOrbits: Staged changes detected."
+else
+    echo "WARNING: No staged changes detected."
+fi
+
+# -----------------------------------------------------------------------------
+# 05. Validate centralized JSON configuration
+# -----------------------------------------------------------------------------
+
+echo "MedOrbits: Validating hook configuration..."
+
+node - "$HOOKS_CONFIG" "$VALIDATION_CONFIG" \
+    "$SECURITY_CONFIG" "$BRANCH_CONFIG" "$COMMIT_CONFIG" <<'NODE'
+'use strict';
+
+const fs = require('node:fs');
+
+const files = process.argv.slice(2);
+
+for (const file of files) {
+    try {
+        const content = fs.readFileSync(file, 'utf8');
+        JSON.parse(content);
+    } catch (error) {
+        console.error(`ERROR: Invalid configuration: ${file}`);
+        process.exit(1);
+    }
+}
+
+console.log('MedOrbits: Configuration validation passed.');
+NODE
+
+# -----------------------------------------------------------------------------
+# 06. Resolve validation runner
+# -----------------------------------------------------------------------------
+
+VALIDATION_RUNNER="scripts/git/run-hook-validation.js"
+
+if [ ! -f "$VALIDATION_RUNNER" ]; then
+    echo "ERROR: Central validation runner is missing:" >&2
+    echo "       $VALIDATION_RUNNER" >&2
+    exit 1
+fi
+
+# -----------------------------------------------------------------------------
+# 07. Execute staged-file validation
+# -----------------------------------------------------------------------------
+
+echo ""
+echo "============================================================"
+echo "MEDORBITS PRE-COMMIT VALIDATION"
+echo "============================================================"
+
+node "$VALIDATION_RUNNER" \
+    --stage pre-commit \
+    --hooks-config "$HOOKS_CONFIG" \
+    --validation-config "$VALIDATION_CONFIG" \
+    --security-config "$SECURITY_CONFIG" \
+    --staged-only
+
+# -----------------------------------------------------------------------------
+# 08. Final staged-change verification
+# -----------------------------------------------------------------------------
+
+if ! git diff --cached --check; then
+    echo "ERROR: Staged changes contain whitespace errors or conflict markers." >&2
+    exit 1
+fi
+
+# -----------------------------------------------------------------------------
+# 09. Completion
+# -----------------------------------------------------------------------------
+
+echo ""
+echo "============================================================"
+echo "MEDORBITS PRE-COMMIT VALIDATION PASSED"
+echo "============================================================"
+
 exit 0
 
 # =============================================================================
-# END OF MEDORBITS PRE-COMMIT VALIDATION
+# END OF MEDORBITS PRE-COMMIT HOOK
 # =============================================================================

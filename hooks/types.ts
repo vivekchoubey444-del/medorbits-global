@@ -1,99 +1,104 @@
 /**
- * MedOrbits Global
- * File: hooks/types.ts
+ * =============================================================================
+ * MEDORBITS GLOBAL
+ * File: /hooks/types.ts
+ * Version: 1.0.0
  *
  * Purpose:
- * Centralized shared contracts for React application hooks.
+ *   Shared type definitions for frontend hooks.
+ *
+ * Guidelines:
+ *   - Keep hook contracts reusable.
+ *   - Avoid framework-specific dependencies.
+ *   - Keep API response types explicit.
+ *   - Avoid using `any`.
+ * =============================================================================
  */
 
-export type ID = string;
+/* -------------------------------------------------------------------------- */
+/* COMMON PRIMITIVES                                                          */
+/* -------------------------------------------------------------------------- */
+
+export type Identifier = string;
 
 export type Nullable<T> = T | null;
 
+export type Optional<T> = T | undefined;
+
+export type Primitive =
+  | string
+  | number
+  | boolean
+  | null;
+
+/* -------------------------------------------------------------------------- */
+/* REQUEST AND ASYNC STATE                                                    */
+/* -------------------------------------------------------------------------- */
+
 export type AsyncStatus =
-  | "idle"
-  | "loading"
-  | "success"
-  | "error";
-
-export type ConnectionStatus =
-  | "idle"
-  | "connecting"
-  | "connected"
-  | "reconnecting"
-  | "disconnected"
-  | "error";
-
-export type UserRole =
-  | "super_admin"
-  | "admin"
-  | "counsellor"
-  | "student"
-  | "parent"
-  | "institution"
-  | "recruiter"
-  | "guest";
-
-export type WorkflowStatus =
-  | "pending"
-  | "queued"
-  | "running"
-  | "paused"
-  | "completed"
-  | "failed"
-  | "cancelled";
-
-export type AdmissionStatus =
-  | "draft"
-  | "submitted"
-  | "under_review"
-  | "documents_pending"
-  | "approved"
-  | "rejected"
-  | "allotted"
-  | "admitted"
-  | "cancelled";
-
-export interface ApiError {
-  message: string;
-  code?: string;
-  status?: number;
-  details?: unknown;
-  timestamp?: string;
-}
-
-export interface ApiResponse<T> {
-  success: boolean;
-  data: T | null;
-  message?: string;
-  error?: ApiError | null;
-  metadata?: ResponseMetadata;
-}
-
-export interface ResponseMetadata {
-  page?: number;
-  limit?: number;
-  total?: number;
-  totalPages?: number;
-  hasNextPage?: boolean;
-  hasPreviousPage?: boolean;
-  requestId?: string;
-}
+  | 'idle'
+  | 'loading'
+  | 'success'
+  | 'error';
 
 export interface AsyncState<T> {
-  data: T | null;
+  data: Nullable<T>;
   status: AsyncStatus;
-  loading: boolean;
-  error: ApiError | null;
+  error: Nullable<HookError>;
+  isLoading: boolean;
+  isSuccess: boolean;
+  isError: boolean;
 }
+
+export interface HookError {
+  name?: string;
+  message: string;
+  code?: string | number;
+  status?: number;
+  details?: unknown;
+}
+
+/* -------------------------------------------------------------------------- */
+/* API REQUEST TYPES                                                          */
+/* -------------------------------------------------------------------------- */
+
+export interface RequestOptions {
+  signal?: AbortSignal;
+  timeoutMs?: number;
+  headers?: Record<string, string>;
+}
+
+export interface ApiErrorResponse {
+  success?: false;
+  message?: string;
+  error?: string;
+  code?: string;
+  details?: unknown;
+}
+
+export interface ApiSuccessResponse<T> {
+  success: true;
+  message?: string;
+  data: T;
+}
+
+export type ApiResponse<T> =
+  | ApiSuccessResponse<T>
+  | ApiErrorResponse;
+
+/* -------------------------------------------------------------------------- */
+/* PAGINATION                                                                 */
+/* -------------------------------------------------------------------------- */
 
 export interface PaginationParams {
-  page: number;
-  limit: number;
+  page?: number;
+  limit?: number;
+  search?: string;
+  sortBy?: string;
+  sortOrder?: SortOrder;
 }
 
-export interface PaginatedResult<T> {
-  items: T[];
+export interface PaginationMeta {
   page: number;
   limit: number;
   total: number;
@@ -102,126 +107,162 @@ export interface PaginatedResult<T> {
   hasPreviousPage: boolean;
 }
 
-export interface SelectOption<T = string> {
-  label: string;
-  value: T;
-  disabled?: boolean;
+export interface PaginatedResponse<T> {
+  items: T[];
+  pagination: PaginationMeta;
 }
 
-export interface UserIdentity {
-  id: ID;
-  email: string;
-  name?: string;
-  role: UserRole;
-  isActive: boolean;
-  emailVerified?: boolean;
-  phoneVerified?: boolean;
+/* -------------------------------------------------------------------------- */
+/* SORTING                                                                    */
+/* -------------------------------------------------------------------------- */
+
+export type SortOrder = 'asc' | 'desc';
+
+export interface SortConfig {
+  field: string;
+  order: SortOrder;
 }
 
-export interface AuthState {
-  user: UserIdentity | null;
-  authenticated: boolean;
-  loading: boolean;
-  error: ApiError | null;
+/* -------------------------------------------------------------------------- */
+/* FILTERING                                                                   */
+/* -------------------------------------------------------------------------- */
+
+export type FilterValue =
+  | Primitive
+  | string[]
+  | number[]
+  | boolean[];
+
+export type FilterParams = Record<string, FilterValue>;
+
+export interface FilterState {
+  filters: FilterParams;
+  activeFilterCount: number;
+  hasActiveFilters: boolean;
 }
 
-export interface WorkflowEvent<T = unknown> {
-  id?: ID;
-  type: string;
-  workflowId: ID;
-  executionId?: ID;
-  timestamp: string;
-  sequence?: number;
-  payload?: T;
+/* -------------------------------------------------------------------------- */
+/* SEARCH                                                                     */
+/* -------------------------------------------------------------------------- */
+
+export interface SearchOptions {
+  query: string;
+  debounceMs?: number;
+  minLength?: number;
+  limit?: number;
 }
 
-export interface WorkflowExecution {
-  id: ID;
-  workflowId: ID;
-  status: WorkflowStatus;
-  progress: number;
-  startedAt?: string;
-  completedAt?: string;
-  error?: ApiError | null;
+export interface SearchResult<T> {
+  items: T[];
+  query: string;
+  total: number;
 }
 
-export interface WorkflowState {
-  execution: WorkflowExecution | null;
-  status: WorkflowStatus;
-  progress: number;
-  loading: boolean;
-  error: ApiError | null;
-}
+/* -------------------------------------------------------------------------- */
+/* FORM STATE                                                                 */
+/* -------------------------------------------------------------------------- */
 
-export interface AdmissionApplication {
-  id: ID;
-  applicationNumber?: string;
-  applicantId: ID;
-  course: string;
-  academicYear: string;
-  status: AdmissionStatus;
-  submittedAt?: string;
-  updatedAt?: string;
-}
+export type FormValues = Record<string, unknown>;
 
-export interface AdmissionEligibility {
-  eligible: boolean | null;
-  reasons: string[];
-  warnings: string[];
-  verificationStatus:
-    | "verified"
-    | "unverified"
-    | "pending";
-}
+export type FormErrors = Record<string, string>;
 
-export interface CollegeSummary {
-  id: ID;
-  name: string;
-  state: string;
-  district?: string;
-  institutionType?: string;
-  courses?: string[];
-  verified?: boolean;
-}
-
-export interface SeatMatrixEntry {
-  id: ID;
-  institutionId: ID;
-  course: string;
-  academicYear: string;
-  quota: string;
-  category: string;
-  totalSeats: number | null;
-  availableSeats: number | null;
-  verificationStatus:
-    | "verified"
-    | "unverified"
-    | "pending";
-}
-
-export interface FormState<T> {
+export interface FormState<T extends FormValues = FormValues> {
   values: T;
-  errors: Partial<Record<keyof T, string>>;
-  touched: Partial<Record<keyof T, boolean>>;
+  errors: FormErrors;
   isDirty: boolean;
   isValid: boolean;
   isSubmitting: boolean;
+  isSubmitted: boolean;
 }
 
-export interface FileMetadata {
-  id: ID;
-  name: string;
-  mimeType: string;
-  size: number;
-  uploadedAt?: string;
-  status?:
-    | "pending"
-    | "uploading"
-    | "uploaded"
-    | "verified"
-    | "rejected"
-    | "failed";
+export interface FieldState<T = unknown> {
+  value: T;
+  error?: string;
+  touched: boolean;
+  dirty: boolean;
 }
+
+/* -------------------------------------------------------------------------- */
+/* WORKFLOW                                                                   */
+/* -------------------------------------------------------------------------- */
+
+export type WorkflowStatus =
+  | 'draft'
+  | 'pending'
+  | 'submitted'
+  | 'under_review'
+  | 'verified'
+  | 'approved'
+  | 'rejected'
+  | 'needs_correction'
+  | 'completed'
+  | 'cancelled';
+
+export interface WorkflowItem {
+  id: Identifier;
+  status: WorkflowStatus;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface WorkflowTransition {
+  from: WorkflowStatus;
+  to: WorkflowStatus;
+  allowed: boolean;
+  reason?: string;
+}
+
+/* -------------------------------------------------------------------------- */
+/* AUTHENTICATION                                                             */
+/* -------------------------------------------------------------------------- */
+
+export interface AuthUser {
+  id: Identifier;
+  name?: string;
+  email?: string;
+  role?: string;
+}
+
+export interface AuthState {
+  user: Nullable<AuthUser>;
+  isAuthenticated: boolean;
+  isLoading: boolean;
+}
+
+/* -------------------------------------------------------------------------- */
+/* REAL-TIME / WEBSOCKET                                                      */
+/* -------------------------------------------------------------------------- */
+
+export type ConnectionStatus =
+  | 'disconnected'
+  | 'connecting'
+  | 'connected'
+  | 'reconnecting'
+  | 'error';
+
+export interface RealtimeState {
+  status: ConnectionStatus;
+  isConnected: boolean;
+  reconnectAttempts: number;
+  error: Nullable<HookError>;
+}
+
+export interface RealtimeMessage<T = unknown> {
+  event: string;
+  data: T;
+  timestamp?: string;
+}
+
+/* -------------------------------------------------------------------------- */
+/* FILE UPLOAD                                                                */
+/* -------------------------------------------------------------------------- */
+
+export type UploadStatus =
+  | 'idle'
+  | 'uploading'
+  | 'completed'
+  | 'failed'
+  | 'cancelled';
 
 export interface UploadProgress {
   loaded: number;
@@ -229,105 +270,84 @@ export interface UploadProgress {
   percentage: number;
 }
 
-export interface PaymentRecord {
-  id: ID;
-  referenceId?: string;
-  amount: number;
-  currency: string;
-  status:
-    | "pending"
-    | "processing"
-    | "completed"
-    | "failed"
-    | "refunded";
-  createdAt: string;
+export interface UploadState {
+  status: UploadStatus;
+  progress: UploadProgress;
+  error: Nullable<HookError>;
 }
 
-export interface NotificationRecord {
-  id: ID;
+export interface UploadedFile {
+  id: Identifier;
+  name: string;
+  mimeType: string;
+  size: number;
+  url?: string;
+}
+
+/* -------------------------------------------------------------------------- */
+/* NOTIFICATIONS                                                              */
+/* -------------------------------------------------------------------------- */
+
+export type NotificationType =
+  | 'info'
+  | 'success'
+  | 'warning'
+  | 'error';
+
+export interface HookNotification {
+  id: Identifier;
+  type: NotificationType;
   title: string;
-  message: string;
-  type:
-    | "info"
-    | "success"
-    | "warning"
-    | "error";
-  read: boolean;
-  createdAt: string;
-  metadata?: Record<string, unknown>;
-}
-
-export interface WebSocketMessage<T = unknown> {
-  id?: ID;
-  type: string;
-  timestamp?: string;
-  payload?: T;
-  workflowId?: ID;
-  correlationId?: ID;
-}
-
-export interface HookError {
-  message: string;
-  code?: string;
-  cause?: unknown;
-  timestamp: string;
-}
-
-export interface HookOptions {
-  enabled?: boolean;
-  debug?: boolean;
-}
-
-export interface RetryOptions {
-  retries?: number;
-  delay?: number;
-  maxDelay?: number;
-  exponential?: boolean;
-}
-
-export interface SearchParams {
-  query?: string;
-  page?: number;
-  limit?: number;
-  sortBy?: string;
-  sortOrder?: "asc" | "desc";
-  filters?: Record<string, unknown>;
-}
-
-export interface FilterOption {
-  field: string;
-  value: unknown;
-  operator?:
-    | "equals"
-    | "contains"
-    | "startsWith"
-    | "greaterThan"
-    | "lessThan"
-    | "in"
-    | "between";
-}
-
-export interface SortOption {
-  field: string;
-  direction: "asc" | "desc";
-}
-
-export interface Timestamped {
+  message?: string;
   createdAt?: string;
-  updatedAt?: string;
+  read?: boolean;
 }
 
-export interface Identifiable {
-  id: ID;
+/* -------------------------------------------------------------------------- */
+/* DEBOUNCE AND THROTTLE                                                      */
+/* -------------------------------------------------------------------------- */
+
+export interface DebounceOptions {
+  delayMs?: number;
+  leading?: boolean;
+  trailing?: boolean;
 }
+
+export interface ThrottleOptions {
+  intervalMs?: number;
+  leading?: boolean;
+  trailing?: boolean;
+}
+
+/* -------------------------------------------------------------------------- */
+/* QUERY AND CACHE                                                            */
+/* -------------------------------------------------------------------------- */
+
+export interface QueryOptions {
+  enabled?: boolean;
+  staleTimeMs?: number;
+  cacheTimeMs?: number;
+  retryCount?: number;
+}
+
+export interface QueryState<T> extends AsyncState<T> {
+  isFetching: boolean;
+  isStale: boolean;
+}
+
+/* -------------------------------------------------------------------------- */
+/* EVENT HANDLERS                                                              */
+/* -------------------------------------------------------------------------- */
 
 export type Unsubscribe = () => void;
 
-export type EventListener<T = unknown> = (
-  event: T
-) => void;
+export type StateUpdater<T> =
+  | T
+  | ((previous: T) => T);
 
-export type AsyncFunction<
-  TArgs extends unknown[] = unknown[],
-  TResult = unknown
-> = (...args: TArgs) => Promise<TResult>;
+export type AsyncCallback<T = void> =
+  () => Promise<T>;
+
+/* -------------------------------------------------------------------------- */
+/* END OF FILE                                                                */
+/* -------------------------------------------------------------------------- */

@@ -1,19 +1,81 @@
-# Database files
+# =============================================================================
+# MEDORBITS GLOBAL
+# File: database/.gitignore
+# Purpose: Protect database credentials, backups and temporary artifacts.
+# =============================================================================
+
+# Environment and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.secret
+credentials.json
+
+# Database backups and dumps
+*.sql.gz
+*.dump
+*.backup
+*.bak
 *.db
 *.sqlite
 *.sqlite3
-*.backup
-*.sql.gz
-*.dump
 
-# Logs
+# Temporary exports
+*.csv.tmp
+*.json.tmp
+*.sql.tmp
+*.export
+exports/
+temp/
+tmp/
+
+# Database logs
 *.log
 logs/
 
-# IDE
-.idea/
-.vscode/
-*.swp
+# Local database state
+.migration-state
+.migration-state.json
+*.lock
 
-# OS
+# MongoDB temporary files
+mongod.lock
+WiredTiger*
+diagnostic.data/
+
+# PostgreSQL temporary files
+postmaster.pid
+postmaster.opts
+
+# MySQL temporary files
+mysql.sock
+mysql.sock.lock
+
+# Test-generated data
+test-results/
+coverage/
+*.test-output
+
+# Editor and operating system files
 .DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# =============================================================================
+# KEEP TRACKED
+# =============================================================================
+# Do not ignore:
+# - SQL migrations
+# - JavaScript migration scripts
+# - README documentation
+# - JSON fixtures
+# - SQL queries
+# - Schema definitions
+# - Approved seed scripts
+# =============================================================================

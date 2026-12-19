@@ -1,10 +1,10 @@
-MedOrbits Background Images
+#MedOrbits Background Images
 
-Directory: assets/images/backgrounds/
-Project: MedOrbits
-Category: Background Textures, Gradients, and Decorative Patterns
-Brand Theme: Royal Burgundy and Champagne Gold
-Documentation Version: 1.1.0
+**Directory**: assets/images/backgrounds/
+**Project**: MedOrbits
+**Category**: Background Textures, Gradients, and Decorative Patterns
+**Brand Theme**: Royal Burgundy and Champagne Gold
+**Documentation Version**: 1.1.0
 
 ⸻
 

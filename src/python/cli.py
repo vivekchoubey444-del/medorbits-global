@@ -1,678 +1,741 @@
-# src/python/cli.py
-#!/usr/bin/env python3
-"""MedOrbits command-line interface.
+“””
+MedOrbits Global
+File: src/python/cli.py
+Version: 3.2.2
+
+Purpose:
+    - Provide a centralized Python CLI.
+    - Run data import previews.
+    - Validate JSON and CSV datasets.
+    - Inspect import file metadata.
+    - Generate structured reports.
+    - Support future maintenance commands.
 
 Usage:
-    python src/python/cli.py --help
-    python src/python/cli.py version
-    python src/python/cli.py config-check
-    python src/python/cli.py validate-email user@example.com
-    python src/python/cli.py validate-application application.json
-    python src/python/cli.py validate-job job.json
-    python src/python/cli.py import-data records.json --format json
-    python src/python/cli.py export-data records.json --format csv --output records.csv
-    python src/python/cli.py health
+    python -m medorbits.cli —help
 
-Uses the Python standard library and the local medorbits package.
-No web server is started. Commands should not connect to external services
-unless their explicitly imported local implementation does so.
-"""
+    python -m medorbits.cli data-import colleges.csv
+    python -m medorbits.cli data-validate colleges.csv
+    python -m medorbits.cli file-info colleges.csv
+
+Dependencies:
+    Python standard library and MedOrbits modules.
+“””
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import logging
 import os
 import sys
-import tempfile
-from collections.abc import Mapping, Sequence
+
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional, Sequence
 
-_PACKAGE_ROOT = Path(__file__).resolve().parent
-if str(_PACKAGE_ROOT) not in sys.path:
-    sys.path.insert(0, str(_PACKAGE_ROOT))
 
-from medorbits import __version__  # noqa: E402
-from medorbits.logging_config import configure_logging, get_logger  # noqa: E402
-from medorbits.validators import (  # noqa: E402
-    ValidationError,
-    validate_application_payload,
-    validate_email,
-    validate_job_payload,
+__version__ = “3.2.2”
+
+LOGGER = logging.getLogger(“medorbits.cli”)
+
+
+# ============================================================================
+# PATHS AND CONFIGURATION
+# ============================================================================
+
+PACKAGE_DIR = Path(__file__).resolve().parent
+
+PROJECT_ROOT = PACKAGE_DIR.parents[2]
+
+DEFAULT_IMPORT_DIRECTORY = PROJECT_ROOT / “data” / “staging”
+
+DEFAULT_REPORT_DIRECTORY = (
+    PROJECT_ROOT / “data” / “reports”
 )
 
-LOGGER = get_logger("medorbits.cli")
-
-EXIT_OK = 0
+EXIT_SUCCESS = 0
 EXIT_ERROR = 1
-EXIT_USAGE = 2
-EXIT_VALIDATION = 3
-
-DEFAULT_MAX_BYTES = 5_000_000
-MAX_CONFIGURABLE_BYTES = 100_000_000
-SUPPORTED_FORMATS = ("csv", "json", "jsonl")
+EXIT_INVALID_ARGUMENT = 2
+EXIT_VALIDATION_FAILED = 3
 
 
-# ---------------------------------------------------------------------------
-# Output helpers
-# ---------------------------------------------------------------------------
+# ============================================================================
+# OUTPUT UTILITIES
+# ============================================================================
 
-def _write_json(value: Any, *, stream: Any = None) -> None:
-    """Write strict JSON without emitting non-standard numeric values."""
-    if stream is None:
-        stream = sys.stdout
+def utc_now() -> str:
+    “””Return an ISO-8601 UTC timestamp.”””
+
+    return datetime.now(timezone.utc).isoformat()
+
+
+def emit_json(
+    payload: Any,
+    *,
+    pretty: bool = True,
+) -> None:
+    “””Print structured JSON output.”””
 
     print(
         json.dumps(
-            value,
+            payload,
             ensure_ascii=False,
-            indent=2,
-            allow_nan=False,
+            indent=2 if pretty else None,
             default=str,
-        ),
-        file=stream,
-    )
-
-
-def _error(message: str, *, code: str = "cli_error") -> int:
-    """Write a consistent JSON error to stderr."""
-    _write_json(
-        {
-            "success": False,
-            "error": {
-                "code": code,
-                "message": message,
-            },
-        },
-        stream=sys.stderr,
-    )
-    return EXIT_ERROR
-
-
-def _validation_error(exc: ValidationError) -> int:
-    """Write validation errors without echoing submitted values."""
-    try:
-        details = exc.to_dict()
-        if not isinstance(details, Mapping):
-            raise TypeError("Invalid validation error structure.")
-        details = dict(details)
-    except Exception:
-        details = {
-            "code": "validation_error",
-            "message": "Input validation failed.",
-        }
-
-    _write_json(
-        {"success": False, "error": details},
-        stream=sys.stderr,
-    )
-    return EXIT_VALIDATION
-
-
-def _safe_error_message(exc: Exception, fallback: str) -> str:
-    """Return controlled error messages without arbitrary exception text."""
-    if isinstance(exc, FileNotFoundError):
-        return "Input file was not found."
-    if isinstance(exc, PermissionError):
-        return "Insufficient permissions to access the requested file."
-    if isinstance(exc, IsADirectoryError):
-        return "The specified path is a directory, not a file."
-    if isinstance(exc, UnicodeDecodeError):
-        return "Input file must contain valid UTF-8 text."
-    if isinstance(exc, json.JSONDecodeError):
-        return f"Invalid JSON at line {exc.lineno}, column {exc.colno}."
-    if isinstance(exc, ValueError):
-        return "Input data or configuration is invalid."
-    if isinstance(exc, TypeError):
-        return "Input has an unsupported data type."
-    if isinstance(exc, OSError):
-        return "A file-system operation failed."
-    return fallback
-
-
-# ---------------------------------------------------------------------------
-# File handling
-# ---------------------------------------------------------------------------
-
-def _validate_max_bytes(max_bytes: int) -> int:
-    """Validate a file-size limit."""
-    if isinstance(max_bytes, bool) or not isinstance(max_bytes, int):
-        raise ValueError("Maximum file size must be an integer.")
-
-    if not 1 <= max_bytes <= MAX_CONFIGURABLE_BYTES:
-        raise ValueError(
-            f"Maximum file size must be between 1 and "
-            f"{MAX_CONFIGURABLE_BYTES} bytes."
         )
+    )
 
-    return max_bytes
 
-
-def _read_bytes_file(
-    path: Path,
+def emit_message(
+    message: str,
     *,
-    max_bytes: int = DEFAULT_MAX_BYTES,
-) -> bytes:
-    """Read a bounded file and reject oversized input."""
-    max_bytes = _validate_max_bytes(max_bytes)
-    path = Path(path)
+    error: bool = False,
+) -> None:
+    “””Print a human-readable message.”””
 
-    with path.open("rb") as file:
-        data = file.read(max_bytes + 1)
+    stream = sys.stderr if error else sys.stdout
 
-    if len(data) > max_bytes:
-        raise ValueError(f"Input file exceeds the {max_bytes}-byte limit.")
-
-    return data
+    print(message, file=stream)
 
 
-def _reject_json_constant(value: str) -> None:
-    """Reject non-standard JSON values such as NaN and Infinity."""
-    raise ValueError(f"Invalid JSON constant: {value}.")
+def configure_logging(
+    level: str = “WARNING”,
+) -> None:
+    “””Configure application logging.”””
+
+    normalized = level.upper()
+
+    if normalized not in {
+        “DEBUG”,
+        “INFO”,
+        “WARNING”,
+        “ERROR”,
+        “CRITICAL”,
+    }:
+        raise ValueError(“Invalid logging level.”)
+
+    logging.basicConfig(
+        level=getattr(logging, normalized),
+        format=(
+            “%(asctime)s “
+            “%(levelname)s “
+            “%(name)s: %(message)s”
+        ),
+    )
 
 
-def _read_json_file(
-    path: Path,
-    *,
-    max_bytes: int = DEFAULT_MAX_BYTES,
-) -> Any:
-    """Parse a bounded UTF-8 JSON document."""
-    raw = _read_bytes_file(path, max_bytes=max_bytes)
+# ============================================================================
+# FILE UTILITIES
+# ============================================================================
+
+def resolve_file(
+    source: str | Path,
+    allowed_directory: str | Path,
+) -> Path:
+    “””
+    Resolve a file while restricting access to a directory.
+
+    Symbolic links resolving outside the permitted directory
+    are rejected.
+    “””
 
     try:
-        text = raw.decode("utf-8-sig")
-    except UnicodeDecodeError as exc:
-        raise ValueError("Input file must be valid UTF-8.") from exc
+        base = Path(allowed_directory).resolve(strict=True)
 
-    try:
-        return json.loads(text, parse_constant=_reject_json_constant)
-    except json.JSONDecodeError as exc:
+        candidate = Path(source)
+
+        if not candidate.is_absolute():
+            candidate = base / candidate
+
+        resolved = candidate.resolve(strict=True)
+
+        resolved.relative_to(base)
+
+    except (OSError, RuntimeError, ValueError) as exc:
         raise ValueError(
-            f"Invalid JSON at line {exc.lineno}, column {exc.colno}."
+            “File is missing or outside the permitted directory.”
         ) from exc
 
+    if not base.is_dir() or not resolved.is_file():
+        raise ValueError(“Invalid file or import directory.”)
 
-def _write_text_file(path: Path, content: str) -> None:
-    """Atomically write text without following an existing symlink.
-
-    The destination directory must already exist. A temporary file is
-    created in that directory so os.replace remains on the same filesystem.
-    """
-    path = Path(path)
-
-    if not isinstance(content, str):
-        raise TypeError("Output content must be text.")
-
-    parent = path.parent
-    if not parent.is_dir():
-        raise ValueError("Output directory does not exist.")
-
-    # Reject symlinks and directories before writing. Atomic replacement
-    # prevents partial output, although filesystem permissions remain vital.
-    if path.is_symlink():
-        raise ValueError("Symbolic-link output paths are not supported.")
-    if path.exists() and path.is_dir():
-        raise ValueError("Output path points to a directory.")
-
-    temporary_path: Path | None = None
-
-    try:
-        with tempfile.NamedTemporaryFile(
-            mode="w",
-            encoding="utf-8",
-            newline="",
-            dir=parent,
-            prefix=".medorbits-",
-            suffix=".tmp",
-            delete=False,
-        ) as file:
-            temporary_path = Path(file.name)
-            file.write(content)
-            file.flush()
-            os.fsync(file.fileno())
-
-        # Recheck the destination before replacement. For hostile,
-        # concurrently writable directories, use OS-specific no-follow
-        # operations and restrictive directory permissions as well.
-        if path.is_symlink():
-            raise ValueError("Symbolic-link output paths are not supported.")
-        if path.exists() and path.is_dir():
-            raise ValueError("Output path points to a directory.")
-
-        os.replace(temporary_path, path)
-        temporary_path = None
-
-    finally:
-        if temporary_path is not None:
-            try:
-                temporary_path.unlink(missing_ok=True)
-            except OSError:
-                LOGGER.warning("Unable to clean temporary output file")
+    return resolved
 
 
-def _validate_input_file(path: Path) -> None:
-    """Require an existing regular input file."""
-    if not Path(path).is_file():
-        raise ValueError("Input path is not a regular file.")
+def calculate_sha256(path: Path) -> str:
+    “””Calculate SHA-256 for a file.”””
 
+    digest = hashlib.sha256()
 
-# ---------------------------------------------------------------------------
-# Commands
-# ---------------------------------------------------------------------------
-
-def command_version(_: argparse.Namespace) -> int:
-    """Display package and Python runtime versions."""
-    _write_json(
-        {
-            "success": True,
-            "name": "medorbits",
-            "version": __version__,
-            "python_version": sys.version.split()[0],
-        }
-    )
-    return EXIT_OK
-
-
-def command_config_check(_: argparse.Namespace) -> int:
-    """Validate configuration without displaying secrets."""
-    try:
-        from medorbits.config import get_settings
-
-        settings = get_settings()
-        safe_fields = (
-            "environment",
-            "debug",
-            "host",
-            "port",
-            "api_prefix",
-            "log_level",
-            "db_engine",
-            "queue_enabled",
-            "email_enabled",
-            "payments_enabled",
-            "storage_driver",
-            "ai_enabled",
-        )
-
-        safe_settings: dict[str, str | int | float | bool] = {}
-        for key in safe_fields:
-            value = getattr(settings, key, None)
-            if isinstance(value, (str, int, float, bool)) and not isinstance(
-                value, complex
-            ):
-                safe_settings[key] = value
-
-        _write_json(
-            {
-                "success": True,
-                "message": "Configuration loaded successfully.",
-                "settings": safe_settings,
-            }
-        )
-        return EXIT_OK
-
-    except Exception as exc:
-        LOGGER.error(
-            "Configuration validation failed",
-            extra={"exception_type": type(exc).__name__},
-        )
-        return _error(
-            "Configuration validation failed. Review required environment "
-            "variables and configuration rules.",
-            code="configuration_error",
-        )
-
-
-def command_validate_email(args: argparse.Namespace) -> int:
-    """Validate email syntax."""
-    try:
-        result = validate_email(args.email)
-        _write_json(
-            {
-                "success": True,
-                "valid": True,
-                "normalized_email": result.normalized,
-            }
-        )
-        return EXIT_OK
-    except ValidationError as exc:
-        return _validation_error(exc)
-
-
-def command_validate_application(args: argparse.Namespace) -> int:
-    """Validate an application JSON payload."""
-    try:
-        payload = _read_json_file(args.input, max_bytes=args.max_bytes)
-        result = validate_application_payload(
-            payload,
-            reject_unknown_fields=not args.allow_unknown_fields,
-        )
-        _write_json(
-            {"success": True, "valid": True, "application": result}
-        )
-        return EXIT_OK
-    except ValidationError as exc:
-        return _validation_error(exc)
-    except (OSError, ValueError, TypeError) as exc:
-        return _error(
-            _safe_error_message(exc, "Unable to read application input."),
-            code="input_file_error",
-        )
-
-
-def command_validate_job(args: argparse.Namespace) -> int:
-    """Validate a job JSON payload."""
-    try:
-        payload = _read_json_file(args.input, max_bytes=args.max_bytes)
-        result = validate_job_payload(
-            payload,
-            reject_unknown_fields=not args.allow_unknown_fields,
-        )
-        _write_json({"success": True, "valid": True, "job": result})
-        return EXIT_OK
-    except ValidationError as exc:
-        return _validation_error(exc)
-    except (OSError, ValueError, TypeError) as exc:
-        return _error(
-            _safe_error_message(exc, "Unable to read job input."),
-            code="input_file_error",
-        )
-
-
-def command_import_data(args: argparse.Namespace) -> int:
-    """Import CSV, JSON, or JSONL using the local import service."""
-    try:
-        from medorbits.data_import import ImportOptions, import_records
-
-        raw = _read_bytes_file(args.input, max_bytes=args.max_bytes)
-        records = import_records(raw, options=ImportOptions(format=args.format))
-
-        if not isinstance(records, Sequence) or isinstance(
-            records, (str, bytes, bytearray)
+    with path.open(“rb”) as file:
+        for chunk in iter(
+            lambda: file.read(1024 * 1024),
+            b””,
         ):
-            raise ValueError("Importer returned an unsupported records structure.")
+            digest.update(chunk)
 
-        _write_json(
-            {
-                "success": True,
-                "format": args.format,
-                "record_count": len(records),
-                "records": records if args.print_records else None,
-            }
-        )
-        return EXIT_OK
-
-    except ValidationError as exc:
-        return _validation_error(exc)
-    except (ImportError, OSError, ValueError, TypeError) as exc:
-        return _error(
-            _safe_error_message(exc, "Unable to import input file."),
-            code="import_error",
-        )
+    return digest.hexdigest()
 
 
-def _load_export_records(value: Any) -> list[Mapping[str, Any]]:
-    """Require a JSON array of object records."""
-    if not isinstance(value, list):
-        raise ValueError("Export input must be a JSON array.")
+def get_file_info(
+    source: str | Path,
+    allowed_directory: str | Path,
+) -> dict[str, Any]:
+    “””Return safe metadata about an import file.”””
 
-    if not all(isinstance(item, Mapping) for item in value):
-        raise ValueError("Every export record must be a JSON object.")
+    path = resolve_file(
+        source,
+        allowed_directory,
+    )
 
-    return value
+    stat = path.stat()
+
+    return {
+        “name”: path.name,
+        “extension”: path.suffix.lower(),
+        “size_bytes”: stat.st_size,
+        “size_kb”: round(stat.st_size / 1024, 2),
+        “modified_at”: datetime.fromtimestamp(
+            stat.st_mtime,
+            timezone.utc,
+        ).isoformat(),
+        “sha256”: calculate_sha256(path),
+    }
 
 
-def command_export_data(args: argparse.Namespace) -> int:
-    """Export a JSON array to CSV, JSON, or JSONL."""
+# ============================================================================
+# IMPORT MODULE LOADER
+# ============================================================================
+
+def load_import_module():
+    “””
+    Import the MedOrbits data import module.
+
+    Supports package execution and direct module execution.
+    “””
+
     try:
-        from medorbits.data_export import ExportOptions, export_records
-
-        payload = _read_json_file(args.input, max_bytes=args.max_bytes)
-        records = _load_export_records(payload)
-        exported = export_records(
-            records,
-            options=ExportOptions(format=args.format),
+        from .data_import import (
+            DataImporter,
+            ImportConfig,
+            ImportFileError,
+            ImportValidationError,
         )
 
-        if isinstance(exported, bytes):
-            content = exported.decode("utf-8")
-        elif isinstance(exported, str):
-            content = exported
-        else:
-            raise TypeError("Exporter must return text or UTF-8 bytes.")
-
-        if args.output:
-            _write_text_file(args.output, content)
-            _write_json(
-                {
-                    "success": True,
-                    "format": args.format,
-                    "record_count": len(records),
-                    "output": str(args.output),
-                }
+    except ImportError:
+        try:
+            from medorbits.data_import import (
+                DataImporter,
+                ImportConfig,
+                ImportFileError,
+                ImportValidationError,
             )
-        else:
-            sys.stdout.write(content)
-            if content and not content.endswith("\n"):
-                sys.stdout.write("\n")
 
-        return EXIT_OK
+        except ImportError as exc:
+            raise RuntimeError(
+                “Unable to load medorbits.data_import.”
+            ) from exc
 
-    except (
-        ImportError,
-        OSError,
-        ValueError,
-        TypeError,
-        UnicodeDecodeError,
-    ) as exc:
-        return _error(
-            _safe_error_message(exc, "Unable to export records."),
-            code="export_error",
+    return (
+        DataImporter,
+        ImportConfig,
+        ImportFileError,
+        ImportValidationError,
+    )
+
+
+# ============================================================================
+# COMMAND HANDLERS
+# ============================================================================
+
+def command_data_import(args: argparse.Namespace) -> int:
+    “””Run a structured data import preview.”””
+
+    (
+        DataImporter,
+        ImportConfig,
+        _,
+        _,
+    ) = load_import_module()
+
+    config = ImportConfig(
+        batch_size=args.batch_size,
+        max_records=args.max_records,
+        max_file_size_bytes=args.max_file_size,
+    )
+
+    importer = DataImporter(
+        allowed_directory=args.import_dir,
+        config=config,
+    )
+
+    report = importer.import_file(
+        args.source,
+        dry_run=True,
+        stop_on_error=args.stop_on_error,
+        remove_duplicates=not args.keep_duplicates,
+    )
+
+    payload = report.to_dict()
+
+    if args.json:
+        emit_json(payload)
+    else:
+        emit_message(“MedOrbits Data Import”)
+        emit_message(“-———————“)
+        emit_message(f”Source: {report.source}”)
+        emit_message(f”Format: {report.format}”)
+        emit_message(f”Total: {report.total_records}”)
+        emit_message(f”Valid: {report.valid_records}”)
+        emit_message(f”Invalid: {report.invalid_records}”)
+        emit_message(f”Duplicates: {report.duplicate_records}”)
+        emit_message(f”Dry run: {report.dry_run}”)
+        emit_message(f”Success: {report.success}”)
+
+    if args.report:
+        from .data_import import export_import_report
+
+        export_import_report(
+            report,
+            args.report,
         )
 
+    return (
+        EXIT_SUCCESS
+        if report.success
+        else EXIT_VALIDATION_FAILED
+    )
 
-def command_health(_: argparse.Namespace) -> int:
-    """Run a local liveness check without probing external services."""
-    try:
-        from medorbits.healthcheck import liveness_report
 
-        report = liveness_report()
+def command_data_validate(args: argparse.Namespace) -> int:
+    “””Validate a dataset without persistence.”””
 
-        if isinstance(report, Mapping):
-            result = dict(report)
-        elif callable(getattr(report, "to_dict", None)):
-            result = report.to_dict()
-            if not isinstance(result, Mapping):
-                raise TypeError("Health report to_dict() must return a mapping.")
-            result = dict(result)
-        else:
-            raise TypeError("Health report must be a mapping.")
+    (
+        DataImporter,
+        ImportConfig,
+        _,
+        _,
+    ) = load_import_module()
 
-        _write_json(
-            {
-                "success": True,
-                "service": "medorbits-python",
-                "health": result,
-            }
+    importer = DataImporter(
+        allowed_directory=args.import_dir,
+        config=ImportConfig(
+            max_records=args.max_records,
+            max_file_size_bytes=args.max_file_size,
+        ),
+    )
+
+    report = importer.import_file(
+        args.source,
+        dry_run=True,
+        stop_on_error=False,
+        remove_duplicates=False,
+    )
+
+    if args.json:
+        emit_json(report.to_dict())
+    else:
+        emit_message(
+            “Validation passed.”
+            if report.success
+            else “Validation failed.”,
+            error=not report.success,
         )
-        return EXIT_OK
 
-    except Exception as exc:
-        LOGGER.error(
-            "Local health check failed",
-            extra={"exception_type": type(exc).__name__},
+        emit_message(
+            f”Valid records: {report.valid_records}”
         )
-        return _error("Local health check failed.", code="health_check_error")
 
-
-# ---------------------------------------------------------------------------
-# Parser
-# ---------------------------------------------------------------------------
-
-def _positive_int(value: str) -> int:
-    """Parse a positive integer used for file-size limits."""
-    try:
-        parsed = int(value)
-    except (TypeError, ValueError) as exc:
-        raise argparse.ArgumentTypeError("Value must be an integer.") from exc
-
-    if not 1 <= parsed <= MAX_CONFIGURABLE_BYTES:
-        raise argparse.ArgumentTypeError(
-            f"Value must be between 1 and {MAX_CONFIGURABLE_BYTES}."
+        emit_message(
+            f”Invalid records: {report.invalid_records}”
         )
-    return parsed
+
+        for error in report.errors[:20]:
+            emit_message(
+                f”Record {error.record_number}: {error.message}”,
+                error=True,
+            )
+
+    return (
+        EXIT_SUCCESS
+        if report.success
+        else EXIT_VALIDATION_FAILED
+    )
+
+
+def command_file_info(args: argparse.Namespace) -> int:
+    “””Display import file metadata.”””
+
+    info = get_file_info(
+        args.source,
+        args.import_dir,
+    )
+
+    if args.json:
+        emit_json(info)
+    else:
+        for key, value in info.items():
+            emit_message(f”{key}: {value}”)
+
+    return EXIT_SUCCESS
+
+
+def command_version(args: argparse.Namespace) -> int:
+    “””Display CLI version information.”””
+
+    payload = {
+        “application”: “MedOrbits Global”,
+        “version”: __version__,
+        “python”: sys.version.split()[0],
+        “platform”: sys.platform,
+    }
+
+    if args.json:
+        emit_json(payload)
+    else:
+        emit_message(
+            f”MedOrbits CLI {__version__}”
+        )
+
+        emit_message(
+            f”Python {payload[‘python’]}”
+        )
+
+    return EXIT_SUCCESS
+
+
+def command_health(args: argparse.Namespace) -> int:
+    “””Check local Python runtime readiness.”””
+
+    checks = {
+        “python_version”: sys.version_info >= (3, 10),
+        “project_root_exists”: PROJECT_ROOT.is_dir(),
+        “package_directory_exists”: PACKAGE_DIR.is_dir(),
+        “import_directory_exists”: DEFAULT_IMPORT_DIRECTORY.is_dir(),
+    }
+
+    payload = {
+        “status”: (
+            “healthy”
+            if all(checks.values())
+            else “degraded”
+        ),
+        “timestamp”: utc_now(),
+        “checks”: checks,
+    }
+
+    if args.json:
+        emit_json(payload)
+    else:
+        emit_message(
+            f”Status: {payload[‘status’]}”
+        )
+
+        for name, passed in checks.items():
+            emit_message(
+                f”{name}: {‘OK’ if passed else ‘NOT READY’}”
+            )
+
+    return (
+        EXIT_SUCCESS
+        if all(checks.values())
+        else EXIT_ERROR
+    )
+
+
+# ============================================================================
+# ARGUMENT PARSER
+# ============================================================================
+
+def add_common_arguments(
+    parser: argparse.ArgumentParser,
+) -> None:
+    “””Add common command arguments.”””
+
+    parser.add_argument(
+        “—import-dir”,
+        type=Path,
+        default=DEFAULT_IMPORT_DIRECTORY,
+        help=“Permitted import directory.”,
+    )
+
+    parser.add_argument(
+        “—json”,
+        action=“store_true”,
+        help=“Output machine-readable JSON.”,
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Build the CLI argument parser."""
+    “””Build the MedOrbits CLI parser.”””
+
     parser = argparse.ArgumentParser(
-        prog="medorbits",
-        description="MedOrbits Python package command-line utilities.",
-        epilog=(
-            "Examples: medorbits version; medorbits config-check; "
-            "medorbits validate-email user@example.com"
+        prog=“medorbits”,
+        description=(
+            “MedOrbits Global Python utilities.”
         ),
     )
 
     parser.add_argument(
-        "--log-level",
-        default=os.getenv("LOG_LEVEL", "WARNING").upper(),
-        choices=("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"),
-        help="Logging level (default: WARNING).",
+        “—version”,
+        action=“version”,
+        version=f”%(prog)s {__version__}”,
     )
+
     parser.add_argument(
-        "--log-format",
-        default=os.getenv("LOG_FORMAT", "text").lower(),
-        choices=("text", "json"),
-        help="Logging format (default: text).",
+        “—log-level”,
+        default=“WARNING”,
+        choices=[
+            “DEBUG”,
+            “INFO”,
+            “WARNING”,
+            “ERROR”,
+            “CRITICAL”,
+        ],
+        help=“Logging verbosity.”,
     )
 
     subparsers = parser.add_subparsers(
-        dest="command",
+        dest=“command”,
         required=True,
-        title="commands",
     )
 
-    version_parser = subparsers.add_parser(
-        "version", help="Display package version information."
-    )
-    version_parser.set_defaults(handler=command_version)
-
-    config_parser = subparsers.add_parser(
-        "config-check", help="Load and validate environment configuration."
-    )
-    config_parser.set_defaults(handler=command_config_check)
-
-    email_parser = subparsers.add_parser(
-        "validate-email", help="Validate email address syntax."
-    )
-    email_parser.add_argument("email", help="Email address to validate.")
-    email_parser.set_defaults(handler=command_validate_email)
-
-    for command_name, help_text, handler in (
-        (
-            "validate-application",
-            "Validate an application JSON file.",
-            command_validate_application,
-        ),
-        ("validate-job", "Validate a job JSON file.", command_validate_job),
-    ):
-        item_parser = subparsers.add_parser(command_name, help=help_text)
-        item_parser.add_argument("input", type=Path, help="Input JSON file.")
-        item_parser.add_argument(
-            "--allow-unknown-fields",
-            action="store_true",
-            help="Allow fields outside the current schema allowlist.",
-        )
-        item_parser.add_argument(
-            "--max-bytes",
-            type=_positive_int,
-            default=DEFAULT_MAX_BYTES,
-            help="Maximum input size in bytes.",
-        )
-        item_parser.set_defaults(handler=handler)
+    # ————————————————————————
+    # data-import
+    # ————————————————————————
 
     import_parser = subparsers.add_parser(
-        "import-data", help="Import CSV, JSON, or JSONL records."
+        “data-import”,
+        help=“Preview a structured data import.”,
     )
-    import_parser.add_argument("input", type=Path, help="Input data file.")
-    import_parser.add_argument(
-        "--format", choices=SUPPORTED_FORMATS, required=True, help="Input format."
-    )
-    import_parser.add_argument(
-        "--max-bytes",
-        type=_positive_int,
-        default=DEFAULT_MAX_BYTES,
-        help="Maximum input size in bytes.",
-    )
-    import_parser.add_argument(
-        "--print-records",
-        action="store_true",
-        help="Include imported records in JSON output.",
-    )
-    import_parser.set_defaults(handler=command_import_data)
 
-    export_parser = subparsers.add_parser(
-        "export-data", help="Export a JSON array to CSV, JSON, or JSONL."
+    add_common_arguments(import_parser)
+
+    import_parser.add_argument(
+        “source”,
+        help=“CSV or JSON file.”,
     )
-    export_parser.add_argument("input", type=Path, help="JSON array of records.")
-    export_parser.add_argument(
-        "--format", choices=SUPPORTED_FORMATS, required=True, help="Output format."
+
+    import_parser.add_argument(
+        “—batch-size”,
+        type=int,
+        default=500,
     )
-    export_parser.add_argument(
-        "--output", type=Path, help="Output file; stdout is used if omitted."
+
+    import_parser.add_argument(
+        “—max-records”,
+        type=int,
+        default=100_000,
     )
-    export_parser.add_argument(
-        "--max-bytes",
-        type=_positive_int,
-        default=DEFAULT_MAX_BYTES,
-        help="Maximum input size in bytes.",
+
+    import_parser.add_argument(
+        “—max-file-size”,
+        type=int,
+        default=50 * 1024 * 1024,
     )
-    export_parser.set_defaults(handler=command_export_data)
+
+    import_parser.add_argument(
+        “—report”,
+        type=Path,
+        default=None,
+    )
+
+    import_parser.add_argument(
+        “—stop-on-error”,
+        action=“store_true”,
+    )
+
+    import_parser.add_argument(
+        “—keep-duplicates”,
+        action=“store_true”,
+    )
+
+    import_parser.set_defaults(
+        handler=command_data_import,
+    )
+
+    # ————————————————————————
+    # data-validate
+    # ————————————————————————
+
+    validate_parser = subparsers.add_parser(
+        “data-validate”,
+        help=“Validate a CSV or JSON dataset.”,
+    )
+
+    add_common_arguments(validate_parser)
+
+    validate_parser.add_argument(
+        “source”,
+        help=“CSV or JSON file.”,
+    )
+
+    validate_parser.add_argument(
+        “—max-records”,
+        type=int,
+        default=100_000,
+    )
+
+    validate_parser.add_argument(
+        “—max-file-size”,
+        type=int,
+        default=50 * 1024 * 1024,
+    )
+
+    validate_parser.set_defaults(
+        handler=command_data_validate,
+    )
+
+    # ————————————————————————
+    # file-info
+    # ————————————————————————
+
+    info_parser = subparsers.add_parser(
+        “file-info”,
+        help=“Inspect an import file.”,
+    )
+
+    add_common_arguments(info_parser)
+
+    info_parser.add_argument(
+        “source”,
+        help=“File to inspect.”,
+    )
+
+    info_parser.set_defaults(
+        handler=command_file_info,
+    )
+
+    # ————————————————————————
+    # health
+    # ————————————————————————
 
     health_parser = subparsers.add_parser(
-        "health", help="Run a local liveness check."
+        “health”,
+        help=“Check local Python runtime readiness.”,
     )
-    health_parser.set_defaults(handler=command_health)
+
+    health_parser.add_argument(
+        “—json”,
+        action=“store_true”,
+    )
+
+    health_parser.set_defaults(
+        handler=command_health,
+    )
+
+    # ————————————————————————
+    # version
+    # ————————————————————————
+
+    version_parser = subparsers.add_parser(
+        “version”,
+        help=“Display version information.”,
+    )
+
+    version_parser.add_argument(
+        “—json”,
+        action=“store_true”,
+    )
+
+    version_parser.set_defaults(
+        handler=command_version,
+    )
 
     return parser
 
 
-# ---------------------------------------------------------------------------
-# Entry point
-# ---------------------------------------------------------------------------
+# ============================================================================
+# CLI ENTRY POINT
+# ============================================================================
 
-def main(argv: Sequence[str] | None = None) -> int:
-    """Execute a CLI command and return its process exit code."""
+def main(
+    argv: Optional[Sequence[str]] = None,
+) -> int:
+    “””Execute the selected CLI command.”””
+
     parser = build_parser()
-    args = parser.parse_args(argv)
 
     try:
-        configure_logging(
-            level=args.log_level,
-            json_logs=args.log_format == "json",
+        args = parser.parse_args(argv)
+
+        configure_logging(args.log_level)
+
+        handler = getattr(
+            args,
+            “handler”,
+            None,
         )
-        return int(args.handler(args))
+
+        if handler is None:
+            parser.print_help()
+            return EXIT_INVALID_ARGUMENT
+
+        return handler(args)
 
     except KeyboardInterrupt:
-        print("Operation interrupted.", file=sys.stderr)
+        emit_message(
+            “Operation cancelled.”,
+            error=True,
+        )
         return 130
 
-    except Exception as exc:
+    except (
+        ValueError,
+        OSError,
+        RuntimeError,
+    ) as exc:
         LOGGER.error(
-            "CLI command failed",
-            extra={
-                "command": args.command,
-                "exception_type": type(exc).__name__,
-            },
-        )
-        return _error(
-            "Command failed. Review configuration and input files.",
-            code="unexpected_error",
+            “CLI operation failed: %s”,
+            type(exc).__name__,
         )
 
+        emit_message(
+            str(exc),
+            error=True,
+        )
 
-if __name__ == "__main__":
-    raise SystemExit(main())
+        return EXIT_ERROR
+
+    except Exception:
+        LOGGER.exception(
+            “Unexpected CLI failure.”
+        )
+
+        emit_message(
+            “An unexpected error occurred.”,
+            error=True,
+        )
+
+        return EXIT_ERROR
+
+
+# ============================================================================
+# PUBLIC API
+# ============================================================================
+
+__all__ = [
+    “PROJECT_ROOT”,
+    “PACKAGE_DIR”,
+    “DEFAULT_IMPORT_DIRECTORY”,
+    “DEFAULT_REPORT_DIRECTORY”,
+    “EXIT_SUCCESS”,
+    “EXIT_ERROR”,
+    “EXIT_INVALID_ARGUMENT”,
+    “EXIT_VALIDATION_FAILED”,
+    “utc_now”,
+    “emit_json”,
+    “emit_message”,
+    “configure_logging”,
+    “resolve_file”,
+    “calculate_sha256”,
+    “get_file_info”,
+    “build_parser”,
+    “main”,
+]
+
+
+if __name__ == “__main__”:
+    sys.exit(main())

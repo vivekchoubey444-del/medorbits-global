@@ -1,171 +1,64 @@
 #!/usr/bin/env sh
-
 # =============================================================================
-# MEDORBITS -- APPLY PATCH COMMIT MESSAGE VALIDATOR
+# MEDORBITS GLOBAL
 # File: /.husky/applypatch-msg
-# Version: 2.0.0
-# Runtime: POSIX Shell
+# Version: 1.0.0
 #
 # Purpose:
-#   1. Validate commit messages generated through git am.
-#   2. Enforce Conventional Commit structure.
-#   3. Validate supported commit types and scopes.
-#   4. Enforce subject and message size limits.
-#   5. Reject malformed, empty or comment-only subjects.
-#   6. Validate subject whitespace.
-#   7. Preserve standard Git patch-message formatting.
+#   Validate commit messages created through git am.
 #
-# Git arguments:
-#   $1 = Commit message file
-#
-# Supported types:
-#   feat, fix, docs, style, refactor, perf,
-#   test, build, ci, chore, revert, security
+# Policy:
+#   - Enforce Conventional Commits.
+#   - Reuse centralized commit validation rules.
+#   - Reject invalid commit messages.
+#   - Avoid exposing sensitive information.
 # =============================================================================
 
 set -eu
 
-PROJECT_NAME="MedOrbits"
+HOOK_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+PROJECT_ROOT="$(git -C "$HOOK_DIR" rev-parse --show-toplevel)"
 
-MAX_SUBJECT_LENGTH=100
-MAX_MESSAGE_SIZE=10000
+COMMIT_MSG_FILE="${1:-}"
 
-# -----------------------------------------------------------------------------
-# 01. ARGUMENT VALIDATION
-# -----------------------------------------------------------------------------
-
-if [ "$#" -ne 1 ]; then
-    echo "$PROJECT_NAME: Invalid applypatch-msg hook arguments."
+if [ -z "$COMMIT_MSG_FILE" ]; then
+    echo "ERROR: Commit message file argument is missing." >&2
     exit 1
 fi
 
-COMMIT_MSG_FILE=$1
-
-if [ ! -f "$COMMIT_MSG_FILE" ] || [ ! -r "$COMMIT_MSG_FILE" ]; then
-    echo "$PROJECT_NAME: Commit message file is missing or unreadable."
-    exit 1
-fi
-
-# -----------------------------------------------------------------------------
-# 02. MESSAGE SIZE VALIDATION
-# -----------------------------------------------------------------------------
-
-MESSAGE_SIZE=$(wc -c < "$COMMIT_MSG_FILE" | tr -d '[:space:]')
-
-case "$MESSAGE_SIZE" in
-    ''|*[!0-9]*)
-        echo "$PROJECT_NAME: Unable to determine message size."
-        exit 1
+case "$COMMIT_MSG_FILE" in
+    /*)
+        ;;
+    *)
+        COMMIT_MSG_FILE="$PROJECT_ROOT/$COMMIT_MSG_FILE"
         ;;
 esac
 
-if [ "$MESSAGE_SIZE" -gt "$MAX_MESSAGE_SIZE" ]; then
-    echo "$PROJECT_NAME: Commit message exceeds ${MAX_MESSAGE_SIZE} bytes."
+if [ ! -f "$COMMIT_MSG_FILE" ]; then
+    echo "ERROR: Commit message file does not exist." >&2
     exit 1
 fi
 
-# -----------------------------------------------------------------------------
-# 03. SUBJECT EXTRACTION
-# -----------------------------------------------------------------------------
+VALIDATOR="$PROJECT_ROOT/scripts/git/validate-commit-message.js"
+RULES="$PROJECT_ROOT/.husky/config/commit-rules.json"
 
-SUBJECT=$(sed -n '1p' "$COMMIT_MSG_FILE")
-
-if [ -z "$SUBJECT" ]; then
-    echo "$PROJECT_NAME: Commit subject cannot be empty."
+if [ ! -f "$RULES" ]; then
+    echo "ERROR: MedOrbits commit rules configuration is missing." >&2
     exit 1
 fi
 
-case "$SUBJECT" in
-    \#*)
-        echo "$PROJECT_NAME: Commit subject cannot be a Git comment."
-        exit 1
-        ;;
-esac
-
-# -----------------------------------------------------------------------------
-# 04. SUBJECT LENGTH VALIDATION
-# -----------------------------------------------------------------------------
-
-SUBJECT_LENGTH=$(printf '%s' "$SUBJECT" | wc -c | tr -d '[:space:]')
-
-case "$SUBJECT_LENGTH" in
-    ''|*[!0-9]*)
-        echo "$PROJECT_NAME: Unable to determine subject length."
-        exit 1
-        ;;
-esac
-
-if [ "$SUBJECT_LENGTH" -gt "$MAX_SUBJECT_LENGTH" ]; then
-    echo "$PROJECT_NAME: Subject exceeds ${MAX_SUBJECT_LENGTH} bytes."
+if [ ! -f "$VALIDATOR" ]; then
+    echo "ERROR: Commit message validator is missing." >&2
     exit 1
 fi
 
-# -----------------------------------------------------------------------------
-# 05. CONVENTIONAL COMMIT FORMAT
-# -----------------------------------------------------------------------------
-
-COMMIT_PATTERN='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert|security)(\([a-zA-Z0-9._/-]+\))?!?: .+'
-
-if ! printf '%s\n' "$SUBJECT" | grep -Eq "$COMMIT_PATTERN"; then
-    echo ""
-    echo "$PROJECT_NAME: Invalid apply-patch commit message."
-    echo ""
-    echo "Required format:"
-    echo "  type(scope): description"
-    echo ""
-    echo "Allowed commit types:"
-    echo "  feat       New functionality"
-    echo "  fix        Bug fixes"
-    echo "  docs       Documentation"
-    echo "  style      Formatting and style"
-    echo "  refactor   Code restructuring"
-    echo "  perf       Performance improvements"
-    echo "  test       Tests"
-    echo "  build      Build system"
-    echo "  ci         CI/CD configuration"
-    echo "  chore      Maintenance"
-    echo "  revert     Revert changes"
-    echo "  security   Security improvements"
-    echo ""
-    echo "Valid examples:"
-    echo "  feat(auth): add registration"
-    echo "  fix(api): resolve validation error"
-    echo "  security(core): harden access controls"
-    echo "  docs(readme): update setup instructions"
-    echo ""
+if ! command -v node >/dev/null 2>&1; then
+    echo "ERROR: Node.js is required for commit validation." >&2
     exit 1
 fi
 
-# -----------------------------------------------------------------------------
-# 06. SUBJECT WHITESPACE VALIDATION
-# -----------------------------------------------------------------------------
+node "$VALIDATOR" \
+    --message-file "$COMMIT_MSG_FILE" \
+    --rules "$RULES"
 
-TRIMMED_SUBJECT=$(printf '%s' "$SUBJECT" | sed 's/[[:space:]]*$//')
-
-if [ "$SUBJECT" != "$TRIMMED_SUBJECT" ]; then
-    echo "$PROJECT_NAME: Subject must not end with whitespace."
-    exit 1
-fi
-
-# -----------------------------------------------------------------------------
-# 07. PATCH MESSAGE BODY VALIDATION
-# -----------------------------------------------------------------------------
-
-SECOND_LINE=$(sed -n '2p' "$COMMIT_MSG_FILE")
-
-if [ -n "$SECOND_LINE" ]; then
-    echo "$PROJECT_NAME: Add a blank line between subject and body."
-    exit 1
-fi
-
-# -----------------------------------------------------------------------------
-# 08. SUCCESS
-# -----------------------------------------------------------------------------
-
-echo "$PROJECT_NAME: Apply-patch commit message validation passed."
-
-exit 0
-
-# =============================================================================
-# END OF MEDORBITS APPLY PATCH COMMIT MESSAGE VALIDATOR
-# =============================================================================
+echo "MedOrbits applypatch-msg validation passed."

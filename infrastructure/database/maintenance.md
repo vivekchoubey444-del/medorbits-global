@@ -1,259 +1,771 @@
+# MedOrbits Global — Database Maintenance Runbook
 
-# MedOrbits — Database Maintenance
-
-**Directory:** `infrastructure/database/`  
-**Scope:** Routine MySQL maintenance, schema changes, data integrity, security, and operational readiness  
-**Status:** Operational guidance — verify procedures against the deployed environment before production use
-
-## 1. Purpose
-
-This document defines maintenance practices for keeping the MedOrbits database reliable, secure, consistent, and operationally healthy.
-
-Maintenance activities must be planned, reviewed, documented, and tested according to their potential impact on application availability, data integrity, security, and recoverability.
-
-**Implementation note:** These procedures describe expected maintenance practices. Confirm actual monitoring, scheduled jobs, migration tooling, backup automation, and database configuration against the deployed environment.
-
-## 2. Routine Maintenance Checks
-
-Review the following during scheduled maintenance and whenever database performance or availability degrades.
-
-### 2.1 Availability and Performance
-
-- Review database availability, error logs, and relevant server metrics.
-- Monitor slow queries, query latency, and connection usage.
-- Check CPU, memory, disk utilization, and available storage.
-- Investigate long-running transactions, lock waits, and deadlocks.
-- Inspect query execution plans and indexes when performance degrades.
-- Review application errors associated with database operations.
-- Investigate unexpected changes in transaction volume or workload.
-- Check for storage pressure caused by data growth, logs, temporary files, or index operations.
-- Confirm that database connections are released correctly by application services.
-
-### 2.2 Jobs and Migrations
-
-- Verify that scheduled database migrations completed successfully.
-- Review the status of scheduled jobs and background processing.
-- Investigate failed, delayed, or repeatedly retried operations.
-- Confirm that database changes remain compatible with deployed application versions.
-- Check for incomplete data backfills or interrupted batch operations.
-- Confirm that migration records accurately reflect applied changes.
-- Investigate jobs that may have partially modified data before failing.
-
-### 2.3 Security and Access
-
-- Review database users, roles, and assigned privileges.
-- Remove obsolete accounts and unnecessary permissions through an approved change process.
-- Confirm that credentials are managed securely and are not embedded in application code.
-- Review available access logs and investigate suspicious database activity.
-- Verify that application accounts use least-privilege permissions.
-- Apply security updates through a reviewed and tested change process.
-- Confirm that database access is restricted to approved services and administrative operators.
-- Review credential rotation and access-revocation requirements.
-
-### 2.4 Backup and Recovery
-
-- Review recent backup results and investigate failures.
-- Confirm that retention policies are being followed.
-- Check available backup storage and off-host copy status where configured.
-- Verify backup archive integrity according to the approved procedure.
-- Review restore-drill results and outstanding remediation tasks.
-- Confirm that recovery procedures remain appropriate for the current database configuration.
-- Validate that backups can be accessed by authorized recovery operators.
-- Review encryption and access controls for backup files and exported data.
-
-A successful backup command or archive-integrity check does not prove that the database can be restored successfully. Recovery confidence requires periodic restoration and validation.
-
-## 3. Schema Change Procedure
-
-Database schema changes must be reviewed and tested before production deployment.
-
-### Step 1 — Prepare the Migration
-
-- Create a version-controlled migration using the project’s established migration conventions.
-- Document the purpose, affected tables, expected impact, and dependencies.
-- Review compatibility with the application versions involved in deployment.
-- Identify destructive operations and limitations on rollback.
-- Determine whether the migration changes existing data or requires a backfill.
-- Ensure that migration execution is appropriately controlled and duplicate execution is handled safely where required.
-- Identify any manual steps that cannot be safely automated.
-
-### Step 2 — Assess Operational Risk
-
-Evaluate:
-
-- Table size and expected migration duration.
-- Locking behavior and potential blocking.
-- Disk space and temporary storage requirements.
-- Index creation or rebuilding costs.
-- Foreign-key and constraint implications.
-- Data transformation requirements.
-- Replication impact, where applicable.
-- Application compatibility during deployment.
-- Whether the operation is transactional in the relevant MySQL version and storage engine.
-- Recovery options if the migration fails or partially completes.
-
-Do not assume that every MySQL schema operation is transactional or can be rolled back reliably.
-
-### Step 3 — Test in Staging
-
-- Apply the migration to a representative staging environment.
-- Test existing application functionality and affected database operations.
-- Validate data integrity and constraints.
-- Measure runtime and observe locking behavior.
-- Check resource consumption and temporary storage requirements.
-- Test rollback or recovery procedures where feasible.
-- Verify behavior when the migration encounters an error.
-- Confirm that application versions deployed during the transition remain compatible.
-
-Staging tests reduce risk but do not guarantee identical production behavior. Differences in data volume, workload, configuration, and database version may change the outcome.
-
-### Step 4 — Prepare for Production
-
-- Obtain the required review and approval.
-- Confirm backup availability before high-risk changes.
-- Verify that the backup and recovery approach is suitable for the affected data.
-- Define the deployment sequence and responsible owner.
-- Establish monitoring and rollback or recovery criteria.
-- Confirm the maintenance window and stakeholder communications, where required.
-- Verify sufficient storage, connection capacity, and operational headroom.
-- Prepare a plan for interrupted migrations and partial data transformations.
-
-A backup is not a substitute for a migration-specific recovery plan. Restoring a full database backup may discard legitimate writes made after the backup was created.
-
-### Step 5 — Deploy and Monitor
-
-- Apply the migration using the approved deployment process.
-- Monitor database errors, application latency, locks, and resource utilization.
-- Validate the resulting schema and relevant application behavior.
-- Confirm that any required backfill or data transformation completed correctly.
-- Stop or escalate the rollout if defined safety thresholds are exceeded.
-- Record partial failures and avoid blindly rerunning operations that may not be idempotent.
-- Verify that the deployed application and resulting schema remain compatible.
-
-### Step 6 — Document Completion
-
-Record:
-
-- Migration identifier and version.
-- Execution date and time, including timezone.
-- Responsible operator and approval reference.
-- Execution result and observed duration.
-- Validation performed and its outcome.
-- Errors, deviations, and recovery actions.
-- Outstanding remediation tasks and their owners.
-
-## 4. Backward-Compatible Schema Changes
-
-When multiple application versions may run concurrently, prefer an **expand-and-contract** approach.
-
-1. **Expand:** Add compatible schema elements without immediately removing existing structures.
-2. **Deploy:** Release application code that can operate with the transitional schema.
-3. **Migrate:** Backfill or transform data in a controlled, observable, and validated manner.
-4. **Verify:** Confirm that the new application behavior is correct and that required data has been migrated.
-5. **Contract:** Remove obsolete schema elements only after dependent code and older application versions no longer require them.
-
-The exact sequence depends on the migration. Destructive changes, large data transformations, and irreversible operations require additional review and a specific recovery plan.
-
-Before removing a column, table, index, or constraint, verify that no active application version, background worker, reporting job, integration, or operational process still depends on it.
-
-## 5. Data Integrity and Security
-
-- Use database transactions where appropriate to keep related changes consistent.
-- Enforce suitable primary keys, foreign keys, unique constraints, and validation rules.
-- Validate imported data before relying on it in application workflows.
-- Use parameterized queries through the application’s established database access layer.
-- Avoid logging passwords, credentials, authentication tokens, or unnecessary sensitive personal data.
-- Restrict database access according to least-privilege principles.
-- Protect backups and exported data with appropriate access controls and encryption.
-- Apply database and dependency security updates through a reviewed and tested process.
-- Investigate unexpected changes, integrity violations, or suspicious access before continuing affected operations.
-- Validate referential integrity after migrations, imports, and data transformations.
-- Use controlled batch processing for large data updates where appropriate.
-- Define reconciliation checks for operations that affect related tables or financial records.
-- Avoid running destructive cleanup operations without a reviewed selection criterion and recovery plan.
-
-Where sensitive records are involved, ensure maintenance procedures follow applicable privacy, retention, and access-control requirements.
-
-## 6. Maintenance Windows
-
-Schedule disruptive maintenance during an approved low-traffic window whenever practical.
-
-### 6.1 Before Maintenance
-
-- Identify affected services, database objects, and expected user impact.
-- Notify relevant stakeholders.
-- Assign a responsible operator and escalation contact.
-- Confirm backup availability and the recovery procedure.
-- Verify disk space, database health, and required permissions.
-- Define success criteria, monitoring requirements, and abort conditions.
-- Prepare a rollback or recovery plan.
-- Confirm that external integrations and background jobs will behave safely during maintenance.
-- Check whether the operation requires a maintenance page, traffic reduction, or temporary job suspension.
-
-### 6.2 During Maintenance
-
-- Follow the approved sequence of operations.
-- Monitor database and application health.
-- Record significant actions and unexpected results.
-- Avoid unrelated production changes while investigating an incident.
-- Stop or escalate if the operation exceeds approved risk or impact limits.
-- Preserve relevant diagnostic information without exposing secrets.
-- Assess partial completion before deciding whether to retry or roll back.
-
-### 6.3 After Maintenance
-
-- Validate database integrity and application functionality.
-- Confirm that affected services are healthy.
-- Check relevant logs, query latency, and error rates.
-- Verify that scheduled jobs and background workers resume correctly.
-- Communicate completion or continuing issues.
-- Document outcomes, recovery actions, and outstanding remediation.
-- Continue monitoring for delayed effects where the change warrants it.
-
-## 7. Maintenance Record
-
-Record significant maintenance activities using the following fields.
-
-| Field | Details |
-|—|—|
-| Activity date | Date and time, including timezone. |
-| Environment | Development, staging, or production. |
-| Activity | Migration, index change, security update, or other maintenance. |
-| Responsible owner | Operator or responsible team. |
-| Approval | Required approval or change reference. |
-| Backup status | Relevant backup reference and verification status. |
-| Expected impact | Services, tables, and users affected. |
-| Execution result | Success, failure, or partial completion. |
-| Validation | Integrity and application checks performed. |
-| Recovery action | Rollback or recovery performed, if any. |
-| Follow-up | Outstanding tasks and assigned owners. |
-
-Do not include passwords, tokens, or unnecessary personal data in maintenance records.
-
-## 8. Maintenance Checklist
-
-- [ ] Database availability and error logs reviewed.
-- [ ] Slow queries, connections, and storage checked.
-- [ ] Long-running transactions, lock waits, and deadlocks reviewed.
-- [ ] Scheduled jobs and migrations verified.
-- [ ] Database users and privileges reviewed.
-- [ ] Backup status and retention checked.
-- [ ] Restore-drill results and remediation tasks reviewed.
-- [ ] Schema changes reviewed and tested.
-- [ ] Data transformations and integrity constraints validated.
-- [ ] Recovery plan prepared for high-risk changes.
-- [ ] Production monitoring and escalation arrangements confirmed.
-- [ ] Post-maintenance application and database validation completed.
-- [ ] Maintenance records updated.
-
-## 9. Maintenance Policy
-
-Review this document whenever the database schema, migration tooling, hosting environment, backup procedures, security requirements, or operational processes change.
-
-Document actual operational capabilities accurately. Do not claim that automated monitoring, scheduled maintenance, backup verification, or alerting is active unless it has been configured and tested.
-
-All production maintenance must follow the applicable approval process, preserve data integrity, and include a recovery strategy appropriate to the risk of the operation.
+**File:** `infrastructure/database/maintenance.md`  
+**Version:** 1.0.0  
+**Database Engine:** MySQL / InnoDB  
+**Classification:** Internal Infrastructure Documentation  
+**Status:** Operational baseline
 
 —
 
-**MedOrbits — Reliable Data, Secure Operations**
+## 1. Purpose
+
+This document defines the maintenance procedures for MedOrbits Global database infrastructure.
+
+The objectives are to:
+
+- Maintain database availability.
+- Preserve data integrity.
+- Prevent performance degradation.
+- Control storage consumption.
+- Maintain index efficiency.
+- Monitor database health.
+- Reduce operational risks.
+- Verify backup integrity.
+- Support disaster recovery.
+- Maintain database security.
+
+All maintenance activities must be documented and performed according to the environment’s risk level.
+
+## 2. Scope
+
+This runbook covers the following database workloads:
+
+| Module | Maintenance focus |
+|—|—|
+| Authentication | Account and session consistency |
+| Users | Profile integrity |
+| Admissions | Application consistency |
+| Counselling | Allocation integrity |
+| Documents | Metadata and access records |
+| Payments | Transaction consistency |
+| Recruitment | Candidate and employer records |
+| Jobs | Listing and application records |
+| Notifications | Delivery and cleanup |
+| Analytics | Aggregation and retention |
+| Administration | Audit and operational records |
+
+The procedures apply to development, staging, and production environments.
+
+Production maintenance requires additional approval and change control.
+
+## 3. Maintenance Principles
+
+1. Back up before high-risk changes.
+2. Test database changes in staging.
+3. Avoid unnecessary production downtime.
+4. Use least-privilege database accounts.
+5. Preserve transactional consistency.
+6. Monitor resource consumption.
+7. Avoid destructive SQL without approval.
+8. Record every production maintenance activity.
+9. Verify results after each operation.
+10. Maintain a tested recovery procedure.
+
+## 4. Maintenance Schedule
+
+| Activity | Frequency | Environment |
+|—|—|—|
+| Database availability check | Daily | All |
+| Backup verification | Daily | All persistent environments |
+| Connection review | Weekly | Staging / Production |
+| Slow query review | Weekly | Staging / Production |
+| Storage review | Weekly | All |
+| Index review | Monthly | Staging / Production |
+| Table health review | Monthly or as needed | Staging / Production |
+| User privilege review | Monthly | All |
+| Restore drill | Monthly | Isolated environment |
+| Capacity review | Monthly | Production |
+| Major version review | Quarterly | All |
+| Disaster recovery review | Quarterly | Production |
+
+Adjust the schedule according to actual workload, provider capabilities, and operational requirements.
+
+## 5. Daily Maintenance
+
+### 5.1 Database availability
+
+Verify database availability using the configured MySQL client.
+
+```bash
+mysqladmin ping \
+  —host=“${DB_HOST}” \
+  —port=“${DB_PORT:-3306}” \
+  —user=“${DB_USER}” \
+  —connect-timeout=10
+```
+
+Supply credentials through a secure mechanism such as a protected MySQL option file or approved secret manager.
+
+Do not put passwords directly into command-line arguments.
+
+### 5.2 Connection health
+
+Check connection utilization:
+
+```sql
+SHOW GLOBAL STATUS LIKE ‘Threads_connected’;
+
+SHOW GLOBAL STATUS LIKE ‘Threads_running’;
+
+SHOW GLOBAL VARIABLES LIKE ‘max_connections’;
+```
+
+Review:
+
+- Active connections.
+- Running threads.
+- Connection exhaustion.
+- Connection acquisition timeouts.
+- Unexpected connection spikes.
+
+### 5.3 Backup verification
+
+Confirm that the latest scheduled backup completed successfully.
+
+Verify:
+
+- Backup file exists.
+- File size is plausible.
+- Compression integrity passes.
+- Checksum matches.
+- Backup timestamp is recent.
+- Backup is stored in an approved location.
+
+Example:
+
+```bash
+gzip -t /path/to/backup.sql.gz
+
+sha256sum -c /path/to/backup.sql.gz.sha256
+```
+
+Use the actual checksum filename produced by the backup process.
+
+A successful compression test does not prove that the SQL dump can be restored. Restore testing remains necessary.
+
+## 6. Weekly Maintenance
+
+### 6.1 Slow query review
+
+Review slow query logs and identify:
+
+- Repeated expensive queries.
+- Full table scans.
+- Missing indexes.
+- Inefficient joins.
+- Unbounded queries.
+- Large sorting operations.
+- Excessive temporary table creation.
+
+Prioritize queries by cumulative execution time, frequency, and business impact.
+
+### 6.2 Query execution plans
+
+Use:
+
+```sql
+EXPLAIN
+SELECT id, status, created_at
+FROM applications
+WHERE status = ‘pending’
+ORDER BY created_at DESC
+LIMIT 50;
+```
+
+This is an illustrative query. Verify that the table and columns exist before using it.
+
+Review:
+
+- Access type.
+- Selected indexes.
+- Estimated rows.
+- Join order.
+- Temporary table usage.
+- Sorting behavior.
+
+Use `EXPLAIN ANALYZE` only when supported by the deployed MySQL version and when executing the query is safe.
+
+### 6.3 Storage review
+
+Identify large tables:
+
+```sql
+SELECT
+    TABLE_SCHEMA,
+    TABLE_NAME,
+    ENGINE,
+    TABLE_ROWS,
+    ROUND(DATA_LENGTH / 1024 / 1024, 2) AS DATA_MB,
+    ROUND(INDEX_LENGTH / 1024 / 1024, 2) AS INDEX_MB,
+    ROUND(
+        (DATA_LENGTH + INDEX_LENGTH) / 1024 / 1024,
+        2
+    ) AS TOTAL_MB
+FROM information_schema.TABLES
+WHERE TABLE_SCHEMA = DATABASE()
+ORDER BY DATA_LENGTH + INDEX_LENGTH DESC;
+```
+
+Note that `TABLE_ROWS` may be an estimate for InnoDB tables.
+
+Investigate unexpected storage growth before deleting records.
+
+## 7. Monthly Maintenance
+
+### 7.1 Index review
+
+Review:
+
+- Missing indexes.
+- Duplicate indexes.
+- Redundant composite indexes.
+- Unused indexes.
+- Index size.
+- Query performance before and after changes.
+
+Do not remove indexes solely because they appear unused in a short monitoring window.
+
+Some indexes may support infrequent but critical operations.
+
+### 7.2 Table health
+
+Inspect table definitions:
+
+```sql
+SHOW TABLE STATUS;
+```
+
+For an individual table:
+
+```sql
+SHOW TABLE STATUS LIKE ‘applications’;
+```
+
+Use `CHECK TABLE` selectively when investigating suspected table problems or when recommended by the database provider.
+
+```sql
+CHECK TABLE applications;
+```
+
+Important:
+
+- Confirm the table exists.
+- Check the engine and provider limitations.
+- Avoid unnecessary checks on large production tables.
+- Do not assume `CHECK TABLE` is a complete InnoDB integrity verification process.
+
+### 7.3 Database user review
+
+Inspect database accounts and privileges using an authorized administrative account.
+
+```sql
+SELECT
+    User,
+    Host
+FROM mysql.user
+ORDER BY User, Host;
+```
+
+Review:
+
+- Unused accounts.
+- Excessive privileges.
+- Old credentials.
+- Unexpected hosts.
+- Application accounts with administrative privileges.
+
+Restrict access according to least privilege.
+
+Do not expose account metadata to application users.
+
+### 7.4 Database growth review
+
+Compare:
+
+- Current database size.
+- Previous month’s size.
+- Table growth.
+- Index growth.
+- Binary log usage.
+- Backup storage.
+- Available disk capacity.
+
+Update:
+
+`infrastructure/database/capacity-planning.md`
+
+## 8. Index Maintenance
+
+Indexes should be maintained based on query evidence.
+
+### Recommended procedure
+
+1. Identify a slow query.
+2. Capture its execution plan.
+3. Review existing indexes.
+4. Design the smallest suitable index.
+5. Estimate write and storage overhead.
+6. Apply the change in staging.
+7. Run representative tests.
+8. Schedule production deployment.
+9. Measure performance after deployment.
+
+Example:
+
+```sql
+CREATE INDEX idx_applications_status_created
+ON applications (status, created_at);
+```
+
+Only apply this if the table and columns exist and the index is justified by real queries.
+
+### Index removal
+
+Before removing an index:
+
+- Confirm it is not required by critical queries.
+- Check constraints and foreign-key dependencies.
+- Review production query history.
+- Test the change in staging.
+- Prepare a rollback migration.
+
+Never remove primary keys or required unique indexes as routine cleanup.
+
+## 9. Table Optimization
+
+`OPTIMIZE TABLE` may rebuild or reorganize tables depending on the storage engine and MySQL version.
+
+Do not run it automatically against every production table.
+
+Potential use cases:
+
+- Significant table fragmentation.
+- Large deletion operations.
+- Verified storage reclamation requirements.
+- Provider-recommended maintenance.
+
+Example:
+
+```sql
+OPTIMIZE TABLE applications;
+```
+
+Before execution:
+
+- Confirm the table exists.
+- Review table size.
+- Check available disk space.
+- Review locking and online DDL behavior.
+- Confirm provider support.
+- Assess replication impact.
+- Schedule an appropriate maintenance window.
+
+Do not use optimization as a substitute for fixing poor query design.
+
+## 10. Transaction and Lock Maintenance
+
+Monitor transaction activity and locking issues.
+
+Useful commands:
+
+```sql
+SHOW ENGINE INNODB STATUS;
+```
+
+Inspect active transactions:
+
+```sql
+SELECT
+    trx_id,
+    trx_state,
+    trx_started,
+    trx_mysql_thread_id,
+    trx_query
+FROM information_schema.innodb_trx
+ORDER BY trx_started;
+```
+
+Investigate:
+
+- Long-running transactions.
+- Deadlocks.
+- Lock waits.
+- Unexpected transaction growth.
+- Idle transactions.
+- Excessive row locking.
+
+Do not terminate database sessions without understanding their transaction and business impact.
+
+For payment, counselling, and application workflows, verify whether an operation is safe to retry before intervening.
+
+## 11. Database Cleanup and Retention
+
+Cleanup must follow approved retention policies.
+
+Potential cleanup candidates:
+
+- Expired temporary records.
+- Obsolete application sessions.
+- Expired temporary tokens.
+- Old transient notification records.
+- Temporary processing metadata.
+- Eligible technical logs.
+
+Before deleting records:
+
+1. Confirm retention requirements.
+2. Confirm legal and operational obligations.
+3. Check foreign-key relationships.
+4. Check audit requirements.
+5. Confirm backup availability.
+6. Estimate affected rows.
+7. Use bounded batches.
+8. Record the operation.
+9. Verify the result.
+
+### Example: bounded deletion
+
+```sql
+DELETE FROM temporary_sessions
+WHERE expires_at < UTC_TIMESTAMP()
+LIMIT 1000;
+```
+
+This is an example only. Confirm the table and column exist and verify that the records are eligible for deletion.
+
+For large cleanup operations, use a controlled batch process with monitoring and appropriate transaction boundaries.
+
+### Protected records
+
+Never apply generic cleanup rules to:
+
+- Payment transactions.
+- Financial reconciliation records.
+- Admission decisions.
+- Counselling allocations.
+- Identity verification evidence.
+- Required audit trails.
+- Records under legal or administrative hold.
+
+Follow the approved data retention and deletion policies.
+
+## 12. Backup and Recovery Maintenance
+
+The backup workflow is documented under:
+
+```text
+infrastructure/backup/
+├── README.md
+├── mysql-backup.sh
+├── restore-mysql.sh
+└── restore-drill.md
+```
+
+### Backup maintenance
+
+- Verify scheduled execution.
+- Review backup errors.
+- Monitor backup size.
+- Verify checksums.
+- Protect backup permissions.
+- Review retention cleanup.
+- Confirm backup destination availability.
+
+### Restore maintenance
+
+Perform restore drills in an isolated environment.
+
+Validate:
+
+- SQL import completion.
+- Table availability.
+- Critical record counts.
+- Application connectivity.
+- Referential consistency.
+- Essential business workflows.
+- Measured recovery time.
+
+Do not use production as the target for routine restore drills.
+
+The existing restore workflow has limitations regarding alternate-database restoration. Follow the restore runbook and do not assume that it safely redirects a dump containing an embedded database name.
+
+## 13. Security Maintenance
+
+### 13.1 Credential management
+
+- Rotate credentials according to policy.
+- Use separate application and administrative accounts.
+- Avoid shared database accounts.
+- Store secrets outside source control.
+- Restrict access to production credentials.
+- Revoke compromised credentials promptly.
+
+### 13.2 Network access
+
+- Restrict database exposure.
+- Use private networking where available.
+- Allow only authorized application hosts.
+- Require encrypted connections where supported.
+- Review firewall and security-group rules.
+
+### 13.3 Database permissions
+
+Application accounts should receive only the permissions required for their workloads.
+
+Avoid granting:
+
+- Global administrative privileges.
+- Unnecessary schema modification privileges.
+- Unrestricted user-management permissions.
+- Access to unrelated databases.
+
+Separate migration permissions from ordinary runtime permissions where practical.
+
+### 13.4 Sensitive information
+
+Never log:
+
+- Passwords.
+- Authentication tokens.
+- Full payment credentials.
+- Private identity documents.
+- Unnecessary personal information.
+- Database connection strings.
+
+## 14. Database Version Maintenance
+
+Before upgrading MySQL:
+
+1. Identify the current version.
+2. Review the target version’s compatibility.
+3. Review deprecated features.
+4. Review driver compatibility.
+5. Review SQL mode changes.
+6. Test migrations.
+7. Validate backup recovery.
+8. Test application behavior.
+9. Schedule deployment.
+10. Monitor after upgrade.
+
+Check the current version:
+
+```sql
+SELECT VERSION();
+```
+
+Do not upgrade production directly without a tested compatibility and recovery plan.
+
+## 15. Maintenance Windows
+
+Production maintenance should use a documented change process.
+
+Every planned maintenance event should include:
+
+- Change description.
+- Business justification.
+- Affected services.
+- Risk assessment.
+- Backup confirmation.
+- Expected downtime.
+- Responsible operator.
+- Start and end time.
+- Validation steps.
+- Rollback plan.
+
+Avoid performing disruptive maintenance during important admission, counselling, payment, or application deadlines unless required for urgent remediation.
+
+## 16. Maintenance Automation
+
+Automation may be used for:
+
+- Database health checks.
+- Backup verification.
+- Storage monitoring.
+- Connection monitoring.
+- Slow query collection.
+- Retention checks.
+- Alert generation.
+
+Automated jobs must:
+
+- Use dedicated credentials.
+- Have limited privileges.
+- Produce auditable logs.
+- Fail visibly.
+- Avoid destructive defaults.
+- Prevent overlapping executions.
+- Support safe interruption.
+
+Do not automate production table rebuilding or broad deletion without explicit operational approval.
+
+## 17. Incident Response
+
+### 17.1 Database unavailable
+
+1. Confirm the database provider’s service status.
+2. Check network connectivity.
+3. Check credentials and authentication.
+4. Inspect database service health.
+5. Review recent configuration changes.
+6. Check storage exhaustion.
+7. Escalate to the database provider when required.
+8. Verify application recovery.
+
+### 17.2 Connection exhaustion
+
+1. Inspect active connections.
+2. Identify connection consumers.
+3. Review application pool configuration.
+4. Check for connection leaks.
+5. Review worker concurrency.
+6. Reduce unnecessary background workload.
+7. Restore service using controlled changes.
+8. Verify connection recovery.
+
+Do not increase `max_connections` without reviewing memory and server capacity.
+
+### 17.3 Slow database performance
+
+1. Review CPU, memory, and storage.
+2. Inspect active queries.
+3. Review slow query logs.
+4. Check lock waits and deadlocks.
+5. Inspect execution plans.
+6. Identify recent workload changes.
+7. Apply tested optimization.
+8. Monitor performance after remediation.
+
+### 17.4 Storage exhaustion
+
+1. Confirm available storage.
+2. Identify large tables and logs.
+3. Check backup staging files.
+4. Review binary log retention.
+5. Expand storage where necessary.
+6. Perform only approved cleanup.
+7. Verify database health.
+
+Do not delete database files manually to recover space.
+
+### 17.5 Suspected data corruption
+
+1. Stop unsafe write operations if necessary.
+2. Preserve diagnostic evidence.
+3. Notify the responsible operator.
+4. Check provider health information.
+5. Verify available backups.
+6. Follow the recovery plan.
+7. Validate restored data.
+8. Document the incident.
+
+Never attempt ad hoc file-level repair of a production InnoDB database.
+
+## 18. Maintenance Execution Log
+
+Record each production maintenance activity.
+
+```text
+MEDORBITS GLOBAL
+DATABASE MAINTENANCE LOG
+
+Maintenance ID:
+Date:
+Environment:
+Database:
+Operator:
+Approver:
+
+Activity:
+Reason:
+Affected tables:
+Affected services:
+
+Backup reference:
+Start time:
+End time:
+
+Pre-maintenance status:
+Execution result:
+Post-maintenance validation:
+
+Issues:
+Rollback required:
+Rollback result:
+
+Approval reference:
+Evidence location:
+Follow-up actions:
+```
+
+Do not include passwords, tokens, or unnecessary personal information in maintenance logs.
+
+## 19. Production Maintenance Checklist
+
+### Before maintenance
+
+- [ ] Change approved.
+- [ ] Scope documented.
+- [ ] Database health checked.
+- [ ] Backup verified.
+- [ ] Recovery procedure available.
+- [ ] Application impact assessed.
+- [ ] Maintenance window confirmed.
+- [ ] Monitoring available.
+
+### During maintenance
+
+- [ ] Commands reviewed.
+- [ ] Correct environment verified.
+- [ ] Database impact monitored.
+- [ ] Errors recorded.
+- [ ] Destructive operations approved.
+- [ ] Rollback conditions monitored.
+
+### After maintenance
+
+- [ ] Database connectivity verified.
+- [ ] Critical tables checked.
+- [ ] Application health verified.
+- [ ] Query performance reviewed.
+- [ ] Backup status confirmed.
+- [ ] Monitoring reviewed.
+- [ ] Maintenance log completed.
+- [ ] Follow-up actions assigned.
+
+## 20. Related Documentation
+
+| Document | Purpose |
+|—|—|
+| `capacity-planning.md` | Database sizing and scaling |
+| `../backup/README.md` | Backup architecture |
+| `../backup/mysql-backup.sh` | MySQL backup script |
+| `../backup/restore-mysql.sh` | MySQL restore script |
+| `../backup/restore-drill.md` | Recovery testing |
+| `../queues/retry-policy.md` | Background job retry policy |
+| `../queues/worker-scaling.md` | Worker concurrency and scaling |
+| `../../docs/ERROR_CODES.md` | Application error references |
+
+## 21. Implementation Status
+
+This document defines maintenance procedures and recommended operational controls.
+
+It does not confirm that:
+
+- All maintenance tasks are automated.
+- Database monitoring is active.
+- Index optimization has been performed.
+- Production cleanup jobs exist.
+- MySQL upgrades are scheduled.
+- All retention policies are implemented.
+- Restore drills have passed.
+- Production recovery objectives have been achieved.
+
+Mark a control as implemented only after verifying the corresponding infrastructure or operational evidence.
+
+—
+
+**Owner:** MedOrbits Global Engineering  
+**Database Engine:** MySQL / InnoDB  
+**Review Frequency:** Monthly  
+**Document Classification:** Internal

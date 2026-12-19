@@ -1,4 +1,5 @@
 {
+  "$schema": "https://json.schemastore.org/tsconfig",
   "compilerOptions": {
     // ========================================================================
     // 01. NODE.JS LANGUAGE TARGET
@@ -29,10 +30,6 @@
       "node"
     ],
 
-    "typeRoots": [
-      "./node_modules/@types"
-    ],
-
     // ========================================================================
     // 04. STRICT TYPE CHECKING
     // ========================================================================
@@ -48,13 +45,12 @@
     "noImplicitOverride": true,
 
     // ========================================================================
-    // 05. MODULE AND IMPORT VALIDATION
+    // 05. JAVASCRIPT AND TYPESCRIPT SUPPORT
     // ========================================================================
 
     "allowJs": true,
     "checkJs": false,
     "isolatedModules": true,
-    "verbatimModuleSyntax": true,
     "preserveSymlinks": false,
 
     // ========================================================================
@@ -67,6 +63,7 @@
     "noUnusedParameters": false,
     "noPropertyAccessFromIndexSignature": true,
     "exactOptionalPropertyTypes": true,
+    "noUncheckedIndexedAccess": true,
 
     // ========================================================================
     // 07. BUILD BEHAVIOR
@@ -77,11 +74,12 @@
     "declarationMap": false,
     "sourceMap": true,
     "inlineSources": true,
-    "incremental": false,
+    "incremental": true,
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
     "skipLibCheck": true,
 
     // ========================================================================
-    // 08. INTEROPERABILITY
+    // 08. IMPORT AND DECORATOR RULES
     // ========================================================================
 
     "allowImportingTsExtensions": true,
@@ -96,6 +94,7 @@
 
   "include": [
     "vite.config.ts",
+    "vitest.config.ts",
     "vitest.config.js",
     "next.config.js",
     "eslint.config.js",
@@ -122,6 +121,7 @@
 
   "exclude": [
     "node_modules",
+    "**/node_modules/**",
     ".git",
     ".next",
     ".vercel",

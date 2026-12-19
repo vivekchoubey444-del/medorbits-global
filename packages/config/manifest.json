@@ -1,23 +1,259 @@
 {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "manifestVersion": "1.0.0",
   "package": {
     "name": "@medorbits/config",
-    "version": "3.2.0",
+    "displayName": "MedOrbits Global Configuration",
+    "version": "1.0.0",
+    "description": "Centralized configuration, environment management, database connectivity, security policies and application logging.",
     "private": true,
-    "license": "UNLICENSED",
-    "description": "MedOrbits centralized runtime configuration, environment profiles, validation schemas, security policies, database settings, logging configuration, constants, and shared configuration utilities.",
-    "engines": {
-      "node": ">=22.13.0",
-      "npm": ">=10.8.0"
+    "moduleSystem": "esm",
+    "runtime": {
+      "node": ">=20.0.0",
+      "npm": ">=10.0.0"
+    },
+    "license": "UNLICENSED"
+  },
+  "entrypoints": {
+    "default": "./index.js",
+    "constants": "./constants.js",
+    "loader": "./config-loader.js",
+    "resolver": "./config-resolver.js",
+    "validator": "./config-validator.js",
+    "environment": "./environment.js",
+    "environmentSchema": "./env.schema.js",
+    "database": "./database.js",
+    "logger": "./logger.js"
+  },
+  "modules": [
+    {
+      "name": "constants",
+      "path": "./constants.js",
+      "purpose": "Shared configuration constants, defaults and supported values.",
+      "required": true
+    },
+    {
+      "name": "config-loader",
+      "path": "./config-loader.js",
+      "purpose": "Loads environment-specific configuration files.",
+      "required": true
+    },
+    {
+      "name": "config-resolver",
+      "path": "./config-resolver.js",
+      "purpose": "Merges configuration, resolves environment references and applies overrides.",
+      "required": true
+    },
+    {
+      "name": "config-validator",
+      "path": "./config-validator.js",
+      "purpose": "Validates resolved configuration against the application schema.",
+      "required": true
+    },
+    {
+      "name": "environment",
+      "path": "./environment.js",
+      "purpose": "Detects and manages application runtime environments.",
+      "required": true
+    },
+    {
+      "name": "environment-schema",
+      "path": "./env.schema.js",
+      "purpose": "Validates flat process environment variables.",
+      "required": true
+    },
+    {
+      "name": "database",
+      "path": "./database.js",
+      "purpose": "Provides PostgreSQL and MySQL connection pools and transaction utilities.",
+      "required": true
+    },
+    {
+      "name": "logger",
+      "path": "./logger.js",
+      "purpose": "Provides structured logging, request correlation and sensitive-field redaction.",
+      "required": true
+    }
+  ],
+  "configurationProfiles": [
+    {
+      "name": "development",
+      "path": "./development.json",
+      "environment": "development",
+      "purpose": "Local development configuration."
+    },
+    {
+      "name": "production",
+      "path": "./production.json",
+      "environment": "production",
+      "purpose": "Production deployment configuration."
+    },
+    {
+      "name": "testing",
+      "path": "./testing.json",
+      "environment": "test",
+      "purpose": "Automated testing configuration."
+    },
+    {
+      "name": "runtime",
+      "path": "./runtime.json",
+      "environment": "shared",
+      "purpose": "Process lifecycle, workers, health checks and resource management."
+    },
+    {
+      "name": "security",
+      "path": "./security.json",
+      "environment": "shared",
+      "purpose": "Application-wide security policies."
+    },
+    {
+      "name": "defaults",
+      "path": "./config-defaults.json",
+      "environment": "shared",
+      "purpose": "Common baseline configuration values."
+    }
+  ],
+  "schemas": [
+    {
+      "name": "application-config",
+      "path": "./config-schema.json",
+      "format": "json-schema",
+      "draft": "2020-12",
+      "purpose": "Validates resolved application configuration."
+    },
+    {
+      "name": "environment-variables",
+      "path": "./env.schema.json",
+      "format": "json-schema",
+      "draft": "2020-12",
+      "purpose": "Documents and validates flat environment variable configuration."
+    },
+    {
+      "name": "environment-runtime",
+      "path": "./env.schema.js",
+      "format": "zod",
+      "purpose": "Runtime validation and coercion of environment variables."
+    }
+  ],
+  "supportedEnvironments": [
+    "development",
+    "production",
+    "test"
+  ],
+  "database": {
+    "supportedDrivers": [
+      "postgres",
+      "postgresql",
+      "mysql",
+      "mariadb"
+    ],
+    "defaultDriver": "postgres",
+    "features": [
+      "connection-pooling",
+      "ssl",
+      "connection-validation",
+      "transactions",
+      "graceful-shutdown",
+      "parameterized-queries"
+    ],
+    "environmentVariables": [
+      "DB_CLIENT",
+      "DB_DRIVER",
+      "DB_HOST",
+      "DB_PORT",
+      "DB_NAME",
+      "DB_USER",
+      "DB_PASSWORD",
+      "DATABASE_URL",
+      "TEST_DATABASE_URL",
+      "DB_SSL"
+    ]
+  },
+  "security": {
+    "features": [
+      "environment-validation",
+      "secret-reference-resolution",
+      "sensitive-log-redaction",
+      "secure-session-configuration",
+      "jwt-configuration",
+      "cors-policy",
+      "csrf-policy",
+      "rate-limiting-policy",
+      "upload-validation-policy",
+      "audit-logging-policy"
+    ],
+    "secretStorage": "environment-variables",
+    "allowHardcodedProductionSecrets": false,
+    "requireHttpsInProduction": true,
+    "requireDatabaseTlsInProduction": true,
+    "requireSecureCookiesInProduction": true
+  },
+  "logging": {
+    "supportedLevels": [
+      "fatal",
+      "error",
+      "warn",
+      "info",
+      "debug",
+      "trace",
+      "silent"
+    ],
+    "supportedFormats": [
+      "json",
+      "pretty"
+    ],
+    "features": [
+      "structured-logging",
+      "child-loggers",
+      "request-correlation",
+      "error-serialization",
+      "sensitive-field-redaction"
+    ]
+  },
+  "dependencies": {
+    "runtime": {
+      "ajv": "^8.17.1",
+      "ajv-formats": "^3.0.1",
+      "zod": "^3.25.76"
+    },
+    "optional": {
+      "pg": "^8.16.0",
+      "mysql2": "^3.14.0"
     }
   },
-  "name": "@medorbits/config",
-  "version": "3.2.0",
-  "private": true,
-  "license": "UNLICENSED",
-  "description": "MedOrbits centralized runtime configuration, environment profiles, validation schemas, security policies, database settings, logging configuration, constants, and shared configuration utilities.",
-  "engines": {
-    "node": ">=22.13.0",
-    "npm": ">=10.8.0"
+  "validation": {
+    "configurationSchema": true,
+    "environmentSchema": true,
+    "environmentSpecificRules": true,
+    "productionSecurityChecks": true,
+    "databaseDriverValidation": true,
+    "testEnvironmentIsolation": true
+  },
+  "scripts": {
+    "check": "npm run check",
+    "test": "npm test",
+    "coverage": "npm run test:coverage",
+    "lint": "npm run lint",
+    "validateConfiguration": "npm run validate:config",
+    "validateSchemas": "npm run validate:schemas"
+  },
+  "directories": {
+    "profiles": "./environments",
+    "tests": "./tests",
+    "scripts": "./scripts"
+  },
+  "integration": {
+    "applicationBootstrap": true,
+    "nodeExpress": true,
+    "npmWorkspaces": true,
+    "typescriptDeclarations": "./index.d.ts"
+  },
+  "maintenance": {
+    "status": "active",
+    "owner": "MedOrbits Global",
+    "versioning": "semantic",
+    "backwardCompatibility": true,
+    "documentationRequired": true,
+    "schemaUpdatesRequiredWithConfigChanges": true
   }
 }

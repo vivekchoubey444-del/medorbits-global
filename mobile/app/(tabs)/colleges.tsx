@@ -1,72 +1,222 @@
-import { useMemo, useState } from "react";
+import React, { useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
+  FlatList,
   Pressable,
+  RefreshControl,
+  SafeAreaView,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   TextInput,
   View,
-} from "react-native";
+} from 'react-native';
+import { router } from 'expo-router';
 
-type CollegeType = "All" | "Government" | "Private" | "Deemed";
+const COLORS = {
+  forest: '#162D25',
+  deepGreen: '#203B30',
+  gold: '#D6B779',
+  cream: '#F5EBD8',
+  sand: '#E8DDC9',
+  sage: '#DCE6D8',
+  muted: '#77766C',
+  text: '#26352E',
+  border: '#E2D7C4',
+  peach: '#F2DFD1',
+  lavender: '#E8E1F0',
+  blueGrey: '#DFE8EB',
+  whiteTint: '#FBF7EF',
+  error: '#A94D42',
+};
 
 type College = {
   id: string;
   name: string;
+  shortName: string;
   city: string;
   state: string;
-  type: Exclude<CollegeType, "All">;
+  type: 'Government' | 'Private' | 'Deemed';
   courses: string[];
-  description?: string;
+  category: string;
+  description: string;
+  featured?: boolean;
 };
 
-const COLLEGE_TYPES: CollegeType[] = [
-  "All",
-  "Government",
-  "Private",
-  "Deemed",
+const COLLEGES: College[] = [
+  {
+    id: 'college-001',
+    name: 'All India Institute of Medical Sciences, New Delhi',
+    shortName: 'AIIMS Delhi',
+    city: 'New Delhi',
+    state: 'Delhi',
+    type: 'Government',
+    courses: ['MBBS', 'MD', 'MS'],
+    category: 'Medical',
+    description: 'A leading medical education and research institution.',
+    featured: true,
+  },
+  {
+    id: 'college-002',
+    name: 'Maulana Azad Medical College',
+    shortName: 'MAMC',
+    city: 'New Delhi',
+    state: 'Delhi',
+    type: 'Government',
+    courses: ['MBBS', 'MD', 'MS'],
+    category: 'Medical',
+    description: 'Government medical college affiliated with the University of Delhi.',
+  },
+  {
+    id: 'college-003',
+    name: 'Christian Medical College',
+    shortName: 'CMC Vellore',
+    city: 'Vellore',
+    state: 'Tamil Nadu',
+    type: 'Private',
+    courses: ['MBBS', 'Nursing', 'Allied Health'],
+    category: 'Medical',
+    description: 'Medical education, healthcare and research institution.',
+    featured: true,
+  },
+  {
+    id: 'college-004',
+    name: 'Kolkata Medical College',
+    shortName: 'MCH Kolkata',
+    city: 'Kolkata',
+    state: 'West Bengal',
+    type: 'Government',
+    courses: ['MBBS', 'MD', 'MS'],
+    category: 'Medical',
+    description: 'A government medical college in West Bengal.',
+  },
+  {
+    id: 'college-005',
+    name: 'Regional Institute of Medical Sciences',
+    shortName: 'RIMS Imphal',
+    city: 'Imphal',
+    state: 'Manipur',
+    type: 'Government',
+    courses: ['MBBS', 'MD', 'MS'],
+    category: 'Medical',
+    description: 'A medical institute serving the North Eastern region.',
+  },
+  {
+    id: 'college-006',
+    name: 'Gauhati Medical College and Hospital',
+    shortName: 'GMCH',
+    city: 'Guwahati',
+    state: 'Assam',
+    type: 'Government',
+    courses: ['MBBS', 'MD', 'MS'],
+    category: 'Medical',
+    description: 'A major government medical institution in Assam.',
+  },
+  {
+    id: 'college-007',
+    name: 'National Institute of Technology, Silchar',
+    shortName: 'NIT Silchar',
+    city: 'Silchar',
+    state: 'Assam',
+    type: 'Government',
+    courses: ['BTech', 'MTech', 'PhD'],
+    category: 'Engineering',
+    description: 'An institute of national importance for technical education.',
+  },
+  {
+    id: 'college-008',
+    name: 'University of Delhi',
+    shortName: 'Delhi University',
+    city: 'New Delhi',
+    state: 'Delhi',
+    type: 'Government',
+    courses: ['BA', 'BSc', 'BCom', 'MA'],
+    category: 'General',
+    description: 'A central university offering undergraduate and postgraduate programmes.',
+  },
 ];
 
-// Populate this collection from the verified MedOrbits college API.
-// Do not add unverified rankings, accreditation claims, fees, or seat data.
-const COLLEGES: College[] = [];
-
-const DISCOVERY_CATEGORIES = [
-  {
-    id: "government",
-    title: "Government Colleges",
-    description: "Explore government medical institutions.",
-    icon: "▤",
-    type: "Government" as CollegeType,
-  },
-  {
-    id: "private",
-    title: "Private Colleges",
-    description: "Explore private medical institutions.",
-    icon: "▣",
-    type: "Private" as CollegeType,
-  },
-  {
-    id: "deemed",
-    title: "Deemed Universities",
-    description: "Explore deemed university options.",
-    icon: "▥",
-    type: "Deemed" as CollegeType,
-  },
+const FILTERS = [
+  'All',
+  'Medical',
+  'Engineering',
+  'General',
 ];
+
+const TYPES = [
+  'All',
+  'Government',
+  'Private',
+  'Deemed',
+];
+
+function CollegeCard({
+  college,
+  onPress,
+}: {
+  college: College;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.collegeCard,
+        pressed && styles.pressed,
+      ]}
+    >
+      <View style={styles.cardTop}>
+        <View style={styles.collegeIcon}>
+          <Text style={styles.collegeIconText}>
+            {college.category === 'Medical' ? '✚' :
+              college.category === 'Engineering' ? '⌘' : '▤'}
+          </Text>
+        </View>
+
+        <View style={styles.cardTitleArea}>
+          <Text style={styles.collegeName}>{college.name}</Text>
+          <Text style={styles.shortName}>{college.shortName}</Text>
+        </View>
+
+        <Text style={styles.arrow}>›</Text>
+      </View>
+
+      <View style={styles.locationRow}>
+        <Text style={styles.locationText}>
+          📍 {college.city}, {college.state}
+        </Text>
+        {college.featured ? (
+          <View style={styles.featuredBadge}>
+            <Text style={styles.featuredText}>FEATURED</Text>
+          </View>
+        ) : null}
+      </View>
+
+      <Text style={styles.description}>{college.description}</Text>
+
+      <View style={styles.cardBottom}>
+        <View style={styles.typeBadge}>
+          <Text style={styles.typeText}>{college.type}</Text>
+        </View>
+
+        <View style={styles.courseTags}>
+          {college.courses.slice(0, 3).map((course) => (
+            <View key={course} style={styles.courseTag}>
+              <Text style={styles.courseTagText}>{course}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+    </Pressable>
+  );
+}
 
 export default function CollegesScreen() {
-  const [search, setSearch] = useState("");
-  const [activeType, setActiveType] = useState<CollegeType>("All");
-  const [selectedState, setSelectedState] = useState("All");
-
-  const availableStates = useMemo(() => {
-    const states = Array.from(
-      new Set(COLLEGES.map((college) => college.state).filter(Boolean)),
-    ).sort((a, b) => a.localeCompare(b));
-
-    return ["All", ...states];
-  }, []);
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('All');
+  const [collegeType, setCollegeType] = useState('All');
+  const [refreshing, setRefreshing] = useState(false);
 
   const filteredColleges = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -75,820 +225,634 @@ export default function CollegesScreen() {
       const matchesSearch =
         !query ||
         college.name.toLowerCase().includes(query) ||
+        college.shortName.toLowerCase().includes(query) ||
         college.city.toLowerCase().includes(query) ||
         college.state.toLowerCase().includes(query) ||
         college.courses.some((course) =>
-          course.toLowerCase().includes(query),
+          course.toLowerCase().includes(query)
         );
 
+      const matchesCategory =
+        category === 'All' || college.category === category;
+
       const matchesType =
-        activeType === "All" || college.type === activeType;
+        collegeType === 'All' || college.type === collegeType;
 
-      const matchesState =
-        selectedState === "All" || college.state === selectedState;
-
-      return matchesSearch && matchesType && matchesState;
+      return matchesSearch && matchesCategory && matchesType;
     });
-  }, [search, activeType, selectedState]);
+  }, [search, category, collegeType]);
 
-  const resetFilters = () => {
-    setSearch("");
-    setActiveType("All");
-    setSelectedState("All");
+  const onRefresh = async () => {
+    setRefreshing(true);
+
+    // Replace this local refresh with the colleges API request
+    // when the backend endpoint is available.
+
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    setRefreshing(false);
   };
 
+  const openCollege = (college: College) => {
+    router.push({
+      pathname: '/colleges/[id]',
+      params: {
+        id: college.id,
+        name: college.shortName,
+      },
+    });
+  };
+
+  const renderCollege = ({ item }: { item: College }) => (
+    <CollegeCard
+      college={item}
+      onPress={() => openCollege(item)}
+    />
+  );
+
   return (
-    <View style={styles.screen}>
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        <View style={styles.header}>
-          <View style={styles.headerText}>
-            <Text style={styles.eyebrow}>MEDORBITS • INSTITUTION DIRECTORY</Text>
-            <Text accessibilityRole="header" style={styles.title}>
-              Colleges
-            </Text>
-            <Text style={styles.subtitle}>
-              Discover institutions and explore your education options.
-            </Text>
-          </View>
+    <SafeAreaView style={styles.safeArea}>
+      <StatusBar
+        barStyle="light-content"
+        backgroundColor={COLORS.forest}
+      />
 
-          <View style={styles.headerIcon}>
-            <Text style={styles.headerIconText}>▤</Text>
-          </View>
-        </View>
-
-        <View style={styles.heroCard}>
-          <Text style={styles.heroEyebrow}>FIND YOUR INSTITUTION</Text>
-          <Text style={styles.heroTitle}>
-            Explore colleges with greater clarity.
-          </Text>
-          <Text style={styles.heroDescription}>
-            Search by institution, location, course, and college category.
-            Compare verified information before making decisions.
-          </Text>
-
-          <View style={styles.heroFooter}>
-            <View style={styles.heroCheck}>
-              <Text style={styles.heroCheckText}>✓</Text>
-            </View>
-            <Text style={styles.heroFooterText}>
-              Institution discovery and admission information
-            </Text>
-          </View>
-        </View>
-
-        <View style={styles.sectionHeader}>
+      <View style={styles.header}>
+        <View style={styles.headerTop}>
           <View>
-            <Text style={styles.sectionTitle}>Discover by institution type</Text>
-            <Text style={styles.sectionSubtitle}>
-              Start with the category you want to explore.
-            </Text>
-          </View>
-        </View>
-
-        <View style={styles.discoveryGrid}>
-          {DISCOVERY_CATEGORIES.map((category) => {
-            const selected = activeType === category.type;
-
-            return (
-              <Pressable
-                key={category.id}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                onPress={() => setActiveType(selected ? "All" : category.type)}
-                style={[
-                  styles.discoveryCard,
-                  selected && styles.discoveryCardSelected,
-                ]}
-              >
-                <View style={styles.discoveryIcon}>
-                  <Text style={styles.discoveryIconText}>
-                    {category.icon}
-                  </Text>
-                </View>
-
-                <Text style={styles.discoveryTitle}>{category.title}</Text>
-                <Text style={styles.discoveryDescription}>
-                  {category.description}
-                </Text>
-
-                <Text style={styles.discoveryAction}>
-                  {selected ? "Selected ✓" : "Explore →"}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        <View style={styles.sectionHeader}>
-          <View>
-            <Text style={styles.sectionTitle}>Search colleges</Text>
-            <Text style={styles.sectionSubtitle}>
-              Find institutions using available details.
-            </Text>
+            <Text style={styles.headerEyebrow}>MEDORBITS GLOBAL</Text>
+            <Text style={styles.headerTitle}>Explore Colleges</Text>
           </View>
 
-          <Text style={styles.resultCount}>
-            {filteredColleges.length} results
-          </Text>
+          <Pressable
+            style={styles.headerAction}
+            onPress={() => router.push('/support')}
+          >
+            <Text style={styles.headerActionText}>Help</Text>
+          </Pressable>
         </View>
+
+        <Text style={styles.headerSubtitle}>
+          Discover institutions and explore your admission opportunities.
+        </Text>
 
         <View style={styles.searchBox}>
           <Text style={styles.searchIcon}>⌕</Text>
           <TextInput
-            accessibilityLabel="Search colleges by name, city, state or course"
-            style={styles.searchInput}
             value={search}
             onChangeText={setSearch}
-            placeholder="College, city, state or course"
-            placeholderTextColor="#A29496"
-            autoCapitalize="none"
-            autoCorrect={false}
+            placeholder="Search college, city or course..."
+            placeholderTextColor="#89877D"
+            style={styles.searchInput}
             returnKeyType="search"
+            clearButtonMode="while-editing"
           />
-
-          {search.length > 0 ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Clear search"
-              onPress={() => setSearch("")}
-              style={styles.clearButton}
-            >
-              <Text style={styles.clearButtonText}>×</Text>
-            </Pressable>
-          ) : null}
         </View>
+      </View>
 
-        <Text style={styles.filterLabel}>INSTITUTION TYPE</Text>
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterRow}
-        >
-          {COLLEGE_TYPES.map((type) => {
-            const selected = activeType === type;
-
-            return (
-              <Pressable
-                key={type}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                onPress={() => setActiveType(type)}
-                style={[
-                  styles.filterChip,
-                  selected && styles.filterChipActive,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.filterText,
-                    selected && styles.filterTextActive,
-                  ]}
-                >
-                  {type}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-
-        <Text style={styles.filterLabel}>STATE / REGION</Text>
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterRow}
-        >
-          {availableStates.map((state) => {
-            const selected = selectedState === state;
-
-            return (
-              <Pressable
-                key={state}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                onPress={() => setSelectedState(state)}
-                style={[
-                  styles.locationChip,
-                  selected && styles.locationChipActive,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.locationText,
-                    selected && styles.locationTextActive,
-                  ]}
-                >
-                  {state}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-
-        <View style={styles.resultsHeader}>
+      <FlatList
+        data={filteredColleges}
+        keyExtractor={(item) => item.id}
+        renderItem={renderCollege}
+        contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={COLORS.forest}
+          />
+        }
+        ListHeaderComponent={
           <View>
-            <Text style={styles.sectionTitle}>College directory</Text>
-            <Text style={styles.sectionSubtitle}>
-              Institution information from verified records.
-            </Text>
-          </View>
+            <View style={styles.statsRow}>
+              <View style={styles.statCard}>
+                <Text style={styles.statNumber}>
+                  {COLLEGES.length}+
+                </Text>
+                <Text style={styles.statLabel}>Sample colleges</Text>
+              </View>
 
-          <Pressable
-            accessibilityRole="button"
-            onPress={resetFilters}
-            style={styles.resetButton}
-          >
-            <Text style={styles.resetButtonText}>Reset</Text>
-          </Pressable>
-        </View>
+              <View style={styles.statCard}>
+                <Text style={styles.statNumber}>3</Text>
+                <Text style={styles.statLabel}>Institution types</Text>
+              </View>
 
-        {filteredColleges.length === 0 ? (
-          <View style={styles.emptyState}>
-            <View style={styles.emptyIconContainer}>
-              <Text style={styles.emptyIcon}>▤</Text>
+              <View style={styles.statCard}>
+                <Text style={styles.statNumber}>4</Text>
+                <Text style={styles.statLabel}>Study categories</Text>
+              </View>
             </View>
 
-            <Text style={styles.emptyTitle}>
-              {COLLEGES.length === 0
-                ? "College directory is being prepared"
-                : "No matching colleges found"}
-            </Text>
-
-            <Text style={styles.emptyDescription}>
-              {COLLEGES.length === 0
-                ? "Verified institution records will appear here when the MedOrbits college database is connected."
-                : "Try another college name, course, location, or institution type."}
-            </Text>
-
-            {(search.length > 0 ||
-              activeType !== "All" ||
-              selectedState !== "All") && (
-              <Pressable
-                accessibilityRole="button"
-                onPress={resetFilters}
-                style={styles.emptyAction}
-              >
-                <Text style={styles.emptyActionText}>Clear all filters</Text>
-              </Pressable>
-            )}
-          </View>
-        ) : (
-          <View style={styles.collegeList}>
-            {filteredColleges.map((college) => (
-              <View key={college.id} style={styles.collegeCard}>
-                <View style={styles.collegeTopRow}>
-                  <View style={styles.collegeIcon}>
-                    <Text style={styles.collegeIconText}>▤</Text>
-                  </View>
-
-                  <View style={styles.collegeInfo}>
-                    <Text style={styles.collegeName}>{college.name}</Text>
-                    <Text style={styles.collegeLocation}>
-                      {college.city}, {college.state}
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={styles.collegeMetadata}>
-                  <View style={styles.metadataPill}>
-                    <Text style={styles.metadataText}>{college.type}</Text>
-                  </View>
-
-                  {college.courses.map((course) => (
-                    <View key={course} style={styles.metadataPill}>
-                      <Text style={styles.metadataText}>{course}</Text>
-                    </View>
-                  ))}
-                </View>
-
-                {college.description ? (
-                  <Text style={styles.collegeDescription}>
-                    {college.description}
-                  </Text>
-                ) : null}
-
-                <Text style={styles.collegeDetailNote}>
-                  Verified institution details should be reviewed before
-                  applying.
+            <View style={styles.sectionHeading}>
+              <View>
+                <Text style={styles.sectionTitle}>Browse by category</Text>
+                <Text style={styles.sectionSubtitle}>
+                  Choose your preferred field of study.
                 </Text>
               </View>
-            ))}
-          </View>
-        )}
+            </View>
 
-        <View style={styles.guidanceCard}>
-          <View style={styles.guidanceIcon}>
-            <Text style={styles.guidanceIconText}>✦</Text>
-          </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.filterRow}
+            >
+              {FILTERS.map((filter) => {
+                const active = category === filter;
 
-          <View style={styles.guidanceContent}>
-            <Text style={styles.guidanceTitle}>
-              Need help choosing a college?
-            </Text>
-            <Text style={styles.guidanceDescription}>
-              Review your course preferences, admission route, location, and
-              eligibility requirements before shortlisting institutions.
+                return (
+                  <Pressable
+                    key={filter}
+                    onPress={() => setCategory(filter)}
+                    style={[
+                      styles.filterChip,
+                      active && styles.activeFilterChip,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.filterText,
+                        active && styles.activeFilterText,
+                      ]}
+                    >
+                      {filter}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+
+            <View style={styles.sectionHeading}>
+              <View>
+                <Text style={styles.sectionTitle}>Institution type</Text>
+              </View>
+            </View>
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.filterRow}
+            >
+              {TYPES.map((type) => {
+                const active = collegeType === type;
+
+                return (
+                  <Pressable
+                    key={type}
+                    onPress={() => setCollegeType(type)}
+                    style={[
+                      styles.typeFilter,
+                      active && styles.activeTypeFilter,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.typeFilterText,
+                        active && styles.activeTypeFilterText,
+                      ]}
+                    >
+                      {type}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+
+            <View style={styles.resultsHeading}>
+              <View>
+                <Text style={styles.sectionTitle}>Colleges directory</Text>
+                <Text style={styles.sectionSubtitle}>
+                  Institutions matching your selection.
+                </Text>
+              </View>
+
+              <Text style={styles.resultCount}>
+                {filteredColleges.length} results
+              </Text>
+            </View>
+          </View>
+        }
+        ListEmptyComponent={
+          <View style={styles.emptyState}>
+            <Text style={styles.emptyIcon}>⌕</Text>
+            <Text style={styles.emptyTitle}>No colleges found</Text>
+            <Text style={styles.emptyText}>
+              Try another search term or change your filters.
             </Text>
 
             <Pressable
-              accessibilityRole="button"
+              style={styles.resetButton}
               onPress={() => {
-                // Connect to the verified MedOrbits college-guidance workflow.
+                setSearch('');
+                setCategory('All');
+                setCollegeType('All');
               }}
-              style={styles.guidanceButton}
             >
-              <Text style={styles.guidanceButtonText}>
-                Request college guidance →
-              </Text>
+              <Text style={styles.resetButtonText}>Reset filters</Text>
             </Pressable>
           </View>
-        </View>
+        }
+        ListFooterComponent={
+          <View style={styles.footerCard}>
+            <Text style={styles.footerEyebrow}>NEED ADMISSION GUIDANCE?</Text>
+            <Text style={styles.footerTitle}>
+              Find the right college for your future.
+            </Text>
+            <Text style={styles.footerDescription}>
+              Get assistance with eligibility, entrance exams, counselling
+              and admission documentation.
+            </Text>
 
-        <View style={styles.noticeCard}>
-          <Text style={styles.noticeTitle}>Important verification notice</Text>
-          <Text style={styles.noticeText}>
-            College recognition, course approval, seat intake, fees, rankings,
-            and admission eligibility may change. Verify details through the
-            relevant regulator, counselling authority, and institution before
-            making an admission decision.
-          </Text>
-        </View>
+            <Pressable
+              style={styles.footerButton}
+              onPress={() => router.push('/support')}
+            >
+              <Text style={styles.footerButtonText}>
+                Request counselling →
+              </Text>
+            </Pressable>
 
-        <Text style={styles.footer}>
-          MEDORBITS · College Discovery & Admission Guidance
-        </Text>
-      </ScrollView>
-    </View>
+            <Text style={styles.disclaimer}>
+              College information shown here is illustrative sample data.
+              Verify courses, recognition, fees, seat availability and
+              admission rules through official institutional sources.
+            </Text>
+          </View>
+        }
+      />
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
+  safeArea: {
     flex: 1,
-    backgroundColor: "#F7F1EF",
-  },
-  scrollContent: {
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 116,
+    backgroundColor: COLORS.cream,
   },
   header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 23,
+    backgroundColor: COLORS.forest,
+    paddingHorizontal: 20,
+    paddingTop: 18,
+    paddingBottom: 24,
+    borderBottomLeftRadius: 25,
+    borderBottomRightRadius: 25,
   },
-  headerText: {
-    flex: 1,
-    paddingRight: 12,
+  headerTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
-  eyebrow: {
-    color: "#956E77",
-    fontSize: 9,
-    fontWeight: "800",
-    letterSpacing: 1.4,
-    marginBottom: 8,
+  headerEyebrow: {
+    color: COLORS.gold,
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 2,
+    marginBottom: 7,
   },
-  title: {
-    color: "#35252A",
-    fontSize: 29,
-    fontWeight: "800",
-  },
-  subtitle: {
-    color: "#807174",
-    fontSize: 12,
-    lineHeight: 18,
-    marginTop: 6,
-  },
-  headerIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    backgroundColor: "#EFE1E2",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  headerIconText: {
-    color: "#762E42",
+  headerTitle: {
+    color: COLORS.cream,
     fontSize: 25,
-    fontWeight: "800",
+    fontWeight: '800',
   },
-  heroCard: {
-    backgroundColor: "#762E42",
-    borderRadius: 23,
-    padding: 21,
-    marginBottom: 27,
+  headerSubtitle: {
+    color: '#D9DDCE',
+    fontSize: 13,
+    lineHeight: 20,
+    marginTop: 9,
+    maxWidth: 310,
   },
-  heroEyebrow: {
-    color: "#E8C7CF",
-    fontSize: 9,
-    fontWeight: "800",
-    letterSpacing: 1.5,
-    marginBottom: 12,
-  },
-  heroTitle: {
-    color: "#FFFFFF",
-    fontSize: 23,
-    fontWeight: "800",
-    lineHeight: 30,
-    maxWidth: 300,
-  },
-  heroDescription: {
-    color: "#F0DDE1",
-    fontSize: 12,
-    lineHeight: 19,
-    marginTop: 10,
-  },
-  heroFooter: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderTopWidth: 1,
-    borderTopColor: "#925566",
-    paddingTop: 14,
-    marginTop: 19,
-    gap: 9,
-  },
-  heroCheck: {
-    width: 21,
-    height: 21,
-    borderRadius: 11,
-    backgroundColor: "#F0DDE1",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  heroCheckText: {
-    color: "#762E42",
-    fontSize: 12,
-    fontWeight: "900",
-  },
-  heroFooterText: {
-    color: "#F5E7E9",
-    fontSize: 10,
-    fontWeight: "600",
-  },
-  sectionHeader: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-    justifyContent: "space-between",
-    marginBottom: 14,
-  },
-  sectionTitle: {
-    color: "#35252A",
-    fontSize: 17,
-    fontWeight: "800",
-  },
-  sectionSubtitle: {
-    color: "#8A7A7D",
-    fontSize: 11,
-    lineHeight: 16,
-    marginTop: 5,
-  },
-  discoveryGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 10,
-    marginBottom: 28,
-  },
-  discoveryCard: {
-    width: "48%",
-    flexGrow: 1,
-    minHeight: 151,
-    backgroundColor: "#FFF9F6",
-    borderRadius: 16,
+  headerAction: {
+    backgroundColor: '#294438',
+    borderColor: '#496253',
     borderWidth: 1,
-    borderColor: "#EADBD9",
-    padding: 13,
+    borderRadius: 20,
+    paddingHorizontal: 15,
+    paddingVertical: 9,
   },
-  discoveryCardSelected: {
-    borderColor: "#762E42",
-    backgroundColor: "#F5E9E9",
-  },
-  discoveryIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 11,
-    backgroundColor: "#F1E5E4",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 10,
-  },
-  discoveryIconText: {
-    color: "#762E42",
-    fontSize: 19,
-    fontWeight: "700",
-  },
-  discoveryTitle: {
-    color: "#49363B",
+  headerActionText: {
+    color: COLORS.cream,
+    fontWeight: '700',
     fontSize: 12,
-    fontWeight: "800",
-  },
-  discoveryDescription: {
-    color: "#88797C",
-    fontSize: 9,
-    lineHeight: 14,
-    marginTop: 5,
-  },
-  discoveryAction: {
-    color: "#762E42",
-    fontSize: 9,
-    fontWeight: "800",
-    marginTop: 10,
-  },
-  resultCount: {
-    color: "#946D76",
-    fontSize: 10,
-    fontWeight: "700",
   },
   searchBox: {
-    minHeight: 49,
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#FFF9F6",
-    borderWidth: 1,
-    borderColor: "#E9DAD7",
-    borderRadius: 14,
-    paddingHorizontal: 13,
+    height: 50,
+    backgroundColor: COLORS.whiteTint,
+    borderRadius: 13,
+    marginTop: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
   },
   searchIcon: {
-    color: "#946D76",
     fontSize: 25,
+    color: COLORS.forest,
     marginRight: 9,
   },
   searchInput: {
     flex: 1,
-    minHeight: 47,
-    color: "#35252A",
+    color: COLORS.text,
     fontSize: 13,
+    paddingVertical: 0,
   },
-  clearButton: {
-    width: 28,
-    height: 28,
-    alignItems: "center",
-    justifyContent: "center",
+  listContent: {
+    paddingHorizontal: 17,
+    paddingTop: 18,
+    paddingBottom: 35,
   },
-  clearButtonText: {
-    color: "#762E42",
-    fontSize: 23,
+  statsRow: {
+    flexDirection: 'row',
+    gap: 9,
+    marginBottom: 25,
   },
-  filterLabel: {
-    color: "#967A80",
+  statCard: {
+    flex: 1,
+    backgroundColor: COLORS.sand,
+    borderRadius: 13,
+    paddingVertical: 13,
+    paddingHorizontal: 8,
+    alignItems: 'center',
+  },
+  statNumber: {
+    color: COLORS.forest,
+    fontSize: 19,
+    fontWeight: '800',
+  },
+  statLabel: {
+    color: COLORS.muted,
     fontSize: 9,
-    fontWeight: "800",
-    letterSpacing: 1,
-    marginTop: 16,
-    marginBottom: 9,
+    fontWeight: '600',
+    marginTop: 5,
+    textAlign: 'center',
+  },
+  sectionHeading: {
+    marginBottom: 12,
+  },
+  sectionTitle: {
+    color: COLORS.forest,
+    fontSize: 17,
+    fontWeight: '800',
+  },
+  sectionSubtitle: {
+    color: COLORS.muted,
+    fontSize: 11,
+    marginTop: 4,
   },
   filterRow: {
     gap: 8,
-    paddingBottom: 3,
+    paddingBottom: 20,
   },
   filterChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 9,
+    backgroundColor: COLORS.sand,
     borderRadius: 20,
-    backgroundColor: "#EFE5E2",
+    paddingHorizontal: 17,
+    paddingVertical: 10,
     borderWidth: 1,
-    borderColor: "#E7D8D5",
+    borderColor: COLORS.border,
   },
-  filterChipActive: {
-    backgroundColor: "#762E42",
-    borderColor: "#762E42",
+  activeFilterChip: {
+    backgroundColor: COLORS.forest,
+    borderColor: COLORS.forest,
   },
   filterText: {
-    color: "#78676B",
-    fontSize: 10,
-    fontWeight: "700",
+    color: COLORS.text,
+    fontSize: 12,
+    fontWeight: '700',
   },
-  filterTextActive: {
-    color: "#FFFFFF",
+  activeFilterText: {
+    color: COLORS.cream,
   },
-  locationChip: {
-    paddingHorizontal: 13,
-    paddingVertical: 8,
-    borderRadius: 10,
-    backgroundColor: "#FFF9F6",
+  typeFilter: {
     borderWidth: 1,
-    borderColor: "#E9DAD7",
-  },
-  locationChipActive: {
-    backgroundColor: "#F0E1E3",
-    borderColor: "#C9A9B0",
-  },
-  locationText: {
-    color: "#806F73",
-    fontSize: 10,
-    fontWeight: "600",
-  },
-  locationTextActive: {
-    color: "#762E42",
-    fontWeight: "800",
-  },
-  resultsHeader: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-    justifyContent: "space-between",
-    marginTop: 25,
-    marginBottom: 13,
-  },
-  resetButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    backgroundColor: "#EFE1E2",
-    borderRadius: 9,
-  },
-  resetButtonText: {
-    color: "#762E42",
-    fontSize: 10,
-    fontWeight: "800",
-  },
-  emptyState: {
-    alignItems: "center",
-    backgroundColor: "#FFF9F6",
-    borderRadius: 19,
-    borderWidth: 1,
-    borderColor: "#EADBD9",
-    paddingHorizontal: 22,
-    paddingVertical: 27,
-  },
-  emptyIconContainer: {
-    width: 53,
-    height: 53,
-    borderRadius: 17,
-    backgroundColor: "#F1E5E4",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 13,
-  },
-  emptyIcon: {
-    color: "#762E42",
-    fontSize: 27,
-  },
-  emptyTitle: {
-    color: "#49363B",
-    fontSize: 14,
-    fontWeight: "800",
-    textAlign: "center",
-  },
-  emptyDescription: {
-    color: "#88797C",
-    fontSize: 11,
-    lineHeight: 17,
-    textAlign: "center",
-    marginTop: 8,
-  },
-  emptyAction: {
-    backgroundColor: "#762E42",
+    borderColor: COLORS.border,
     borderRadius: 10,
-    paddingHorizontal: 15,
+    paddingHorizontal: 14,
     paddingVertical: 9,
-    marginTop: 15,
+    backgroundColor: COLORS.whiteTint,
   },
-  emptyActionText: {
-    color: "#FFFFFF",
-    fontSize: 10,
-    fontWeight: "800",
+  activeTypeFilter: {
+    backgroundColor: COLORS.deepGreen,
+    borderColor: COLORS.deepGreen,
   },
-  collegeList: {
-    gap: 11,
+  typeFilterText: {
+    color: COLORS.text,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  activeTypeFilterText: {
+    color: COLORS.cream,
+  },
+  resultsHeading: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 3,
+    marginBottom: 13,
+  },
+  resultCount: {
+    color: COLORS.deepGreen,
+    fontSize: 11,
+    fontWeight: '800',
+    backgroundColor: COLORS.sage,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 12,
   },
   collegeCard: {
-    backgroundColor: "#FFF9F6",
+    backgroundColor: COLORS.whiteTint,
     borderRadius: 17,
     borderWidth: 1,
-    borderColor: "#EADBD9",
+    borderColor: COLORS.border,
     padding: 15,
+    marginBottom: 12,
   },
-  collegeTopRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 11,
+  pressed: {
+    opacity: 0.82,
+  },
+  cardTop: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
   },
   collegeIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 13,
-    backgroundColor: "#F1E5E4",
-    alignItems: "center",
-    justifyContent: "center",
+    height: 43,
+    width: 43,
+    borderRadius: 12,
+    backgroundColor: COLORS.sage,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 11,
   },
   collegeIconText: {
-    color: "#762E42",
+    color: COLORS.forest,
     fontSize: 21,
+    fontWeight: '800',
   },
-  collegeInfo: {
+  cardTitleArea: {
     flex: 1,
   },
   collegeName: {
-    color: "#49363B",
+    color: COLORS.forest,
     fontSize: 13,
-    fontWeight: "800",
+    lineHeight: 19,
+    fontWeight: '800',
   },
-  collegeLocation: {
-    color: "#88797C",
-    fontSize: 10,
-    marginTop: 5,
+  shortName: {
+    color: COLORS.muted,
+    fontSize: 11,
+    marginTop: 3,
+    fontWeight: '600',
   },
-  collegeMetadata: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
-    marginTop: 13,
+  arrow: {
+    color: COLORS.forest,
+    fontSize: 25,
+    marginLeft: 5,
   },
-  metadataPill: {
-    backgroundColor: "#F1E7E4",
-    borderRadius: 7,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
+  locationRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 12,
+    flexWrap: 'wrap',
+    gap: 7,
   },
-  metadataText: {
-    color: "#88636D",
-    fontSize: 9,
-    fontWeight: "700",
+  locationText: {
+    color: COLORS.muted,
+    fontSize: 11,
+    fontWeight: '600',
   },
-  collegeDescription: {
-    color: "#786B6E",
+  featuredBadge: {
+    backgroundColor: COLORS.peach,
+    borderRadius: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 4,
+  },
+  featuredText: {
+    color: '#885A3D',
+    fontSize: 8,
+    fontWeight: '900',
+    letterSpacing: 0.7,
+  },
+  description: {
+    color: '#696B61',
     fontSize: 11,
     lineHeight: 17,
-    marginTop: 11,
-  },
-  collegeDetailNote: {
-    color: "#A08C90",
-    fontSize: 9,
-    marginTop: 11,
-  },
-  guidanceCard: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    backgroundColor: "#F0E5E1",
-    borderRadius: 18,
-    padding: 16,
-    marginTop: 24,
-    gap: 12,
-  },
-  guidanceIcon: {
-    width: 39,
-    height: 39,
-    borderRadius: 13,
-    backgroundColor: "#E5D3D2",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  guidanceIconText: {
-    color: "#762E42",
-    fontSize: 21,
-  },
-  guidanceContent: {
-    flex: 1,
-  },
-  guidanceTitle: {
-    color: "#49363B",
-    fontSize: 13,
-    fontWeight: "800",
-  },
-  guidanceDescription: {
-    color: "#806E72",
-    fontSize: 10,
-    lineHeight: 16,
-    marginTop: 6,
-  },
-  guidanceButton: {
-    alignSelf: "flex-start",
     marginTop: 10,
+  },
+  cardBottom: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+    marginTop: 13,
+    paddingTop: 11,
+  },
+  typeBadge: {
+    backgroundColor: COLORS.lavender,
+    borderRadius: 7,
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+  },
+  typeText: {
+    color: '#5B4C6D',
+    fontSize: 9,
+    fontWeight: '800',
+  },
+  courseTags: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 5,
+  },
+  courseTag: {
+    backgroundColor: COLORS.blueGrey,
+    borderRadius: 6,
+    paddingHorizontal: 7,
     paddingVertical: 5,
   },
-  guidanceButtonText: {
-    color: "#762E42",
-    fontSize: 10,
-    fontWeight: "800",
-  },
-  noticeCard: {
-    backgroundColor: "#F8EEDC",
-    borderRadius: 15,
-    padding: 15,
-    marginTop: 16,
-    borderWidth: 1,
-    borderColor: "#EDE0C8",
-  },
-  noticeTitle: {
-    color: "#705A36",
-    fontSize: 12,
-    fontWeight: "800",
-    marginBottom: 6,
-  },
-  noticeText: {
-    color: "#806F56",
-    fontSize: 10,
-    lineHeight: 16,
-  },
-  footer: {
-    color: "#A18F93",
+  courseTagText: {
+    color: '#405861',
     fontSize: 9,
-    textAlign: "center",
-    marginTop: 25,
+    fontWeight: '700',
+  },
+  emptyState: {
+    backgroundColor: COLORS.sand,
+    padding: 25,
+    borderRadius: 16,
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  emptyIcon: {
+    color: COLORS.forest,
+    fontSize: 35,
+  },
+  emptyTitle: {
+    color: COLORS.forest,
+    fontSize: 16,
+    fontWeight: '800',
+    marginTop: 8,
+  },
+  emptyText: {
+    color: COLORS.muted,
+    fontSize: 12,
+    textAlign: 'center',
+    lineHeight: 19,
+    marginTop: 6,
+  },
+  resetButton: {
+    backgroundColor: COLORS.forest,
+    borderRadius: 10,
+    paddingHorizontal: 17,
+    paddingVertical: 10,
+    marginTop: 15,
+  },
+  resetButtonText: {
+    color: COLORS.cream,
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  footerCard: {
+    backgroundColor: COLORS.deepGreen,
+    borderRadius: 18,
+    padding: 19,
+    marginTop: 12,
+  },
+  footerEyebrow: {
+    color: COLORS.gold,
+    fontSize: 9,
+    fontWeight: '900',
+    letterSpacing: 1.5,
+  },
+  footerTitle: {
+    color: COLORS.cream,
+    fontSize: 19,
+    fontWeight: '800',
+    lineHeight: 26,
+    marginTop: 10,
+  },
+  footerDescription: {
+    color: '#D5DCCF',
+    fontSize: 12,
+    lineHeight: 19,
+    marginTop: 8,
+  },
+  footerButton: {
+    backgroundColor: COLORS.gold,
+    alignSelf: 'flex-start',
+    borderRadius: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    marginTop: 16,
+  },
+  footerButtonText: {
+    color: COLORS.forest,
+    fontSize: 11,
+    fontWeight: '900',
+  },
+  disclaimer: {
+    color: '#C3CFC3',
+    fontSize: 9,
+    lineHeight: 15,
+    marginTop: 17,
   },
 });

@@ -1,47 +1,74 @@
 # =============================================================================
 # MEDORBITS GLOBAL
-# File: apps/web/public/robots.txt
+# File: /apps/web/public/robots.txt
 # Version: 1.0.0
 #
 # Purpose:
-#   Search engine crawler access and indexing policy.
-# Website:
-#   https://medorbits.in
+#   Search-engine crawling and indexing policy for the public website.
+#
+# Important:
+#   robots.txt is not an access-control mechanism.
+#   Protect private routes and resources through server-side authorization.
 # =============================================================================
 
 User-agent: *
 
-# Allow public website content
+# Public website access
 Allow: /
 
-# Restrict private application areas
-Disallow: /dashboard/
-Disallow: /admin/
+# Authentication and account areas
+Disallow: /login
+Disallow: /register
+Disallow: /signup
+Disallow: /logout
 Disallow: /account/
 Disallow: /profile/
-Disallow: /settings/
-Disallow: /applications/private/
-Disallow: /documents/private/
-Disallow: /api/
-Disallow: /auth/
-Disallow: /login/
-Disallow: /register/
+Disallow: /dashboard/
+Disallow: /sessions/
+Disallow: /password/
+Disallow: /reset-password/
+Disallow: /verify-email/
+Disallow: /verify-phone/
 
-# Restrict internal search and temporary resources
-Disallow: /search?*
-Disallow: /preview/
+# Administrative and internal areas
+Disallow: /admin/
+Disallow: /internal/
+Disallow: /private/
+Disallow: /system/
+Disallow: /debug/
+
+# Application and personal data areas
+Disallow: /applications/
+Disallow: /my-applications/
+Disallow: /my-documents/
+Disallow: /documents/private/
+Disallow: /payments/
+Disallow: /transactions/
+Disallow: /notifications/private/
+
+# Internal API endpoints
+Disallow: /api/
+Disallow: /api/v1/
+
+# Internal development and diagnostic resources
+Disallow: /logs/
 Disallow: /tmp/
 Disallow: /cache/
-Disallow: /internal/
+Disallow: /staging/
+Disallow: /test/
+Disallow: /tests/
 
 # Allow essential public assets
 Allow: /assets/
 Allow: /images/
-Allow: /favicon.png
+Allow: /fonts/
+Allow: /icons/
+Allow: /favicon.ico
+Allow: /manifest.json
 
 # Sitemap
 Sitemap: https://medorbits.in/sitemap.xml
 
 # =============================================================================
-# END OF ROBOTS POLICY
+# END OF FILE
 # =============================================================================

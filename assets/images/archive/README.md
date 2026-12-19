@@ -1,10 +1,10 @@
-MedOrbits Archived Assets
+#MedOrbits Archived Assets
 
-Canonical directory: /assets/images/archive/
-Project: MedOrbits
-Document version: 1.0.0
-Last updated: 2026-10-24
-Purpose: Governance and maintenance standards for retired website assets.
+**Canonical directory**: /assets/images/archive/
+**Project**: MedOrbits
+**Document version**: 1.0.0
+**Last updated**: 2026-10-24
+**Purpose**: Governance and maintenance standards for retired website assets.
 
 1. Purpose
 

@@ -1,4 +1,3 @@
-
 /**
  * ============================================================================
  * MEDORBITS GLOBAL | CODEQL JAVASCRIPT PROTOTYPE POLLUTION DETECTION

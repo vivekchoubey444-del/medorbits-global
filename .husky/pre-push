@@ -1,182 +1,199 @@
 #!/usr/bin/env sh
 # =============================================================================
-# MEDORBITS -- PRE-PUSH VALIDATION
+# MEDORBITS GLOBAL
 # File: /.husky/pre-push
-# Version: 2.0.0 | POSIX Shell | Node.js >= 22
+# Version: 2.0.0
 #
-# Validates push references, branch deletions, fast-forward updates
-# and optional project quality checks. Never modifies remote history.
+# Purpose:
+#   Enforce repository quality and security checks before Git push.
+#
+# Git arguments:
+#   $1 = Remote name
+#   $2 = Remote URL
+#
+# Standard input:
+#   Local ref, local SHA, remote ref and remote SHA per line.
+#
+# Validation:
+#   1. Repository integrity.
+#   2. Branch naming and protection policies.
+#   3. Commit and push reference validation.
+#   4. Unit and integration tests.
+#   5. TypeScript and Python type checking.
+#   6. Dependency security auditing.
+#   7. Production build validation.
+#
+# Policy:
+#   - Fail closed on required validation failures.
+#   - Never expose secrets or credentials.
+#   - Never modify Git history.
+#   - Never modify staged or unstaged files.
+#   - Preserve Git pre-push standard input.
 # =============================================================================
 
 set -eu
 
-PROJECT="MedOrbits"
-VERBOSE="${MEDORBITS_HOOK_VERBOSE:-0}"
-RUN_NPM="${MEDORBITS_HOOK_RUN_NPM:-0}"
-ALLOW_FORCE="${MEDORBITS_ALLOW_FORCE_PUSH:-0}"
-ALLOW_DELETE="${MEDORBITS_ALLOW_BRANCH_DELETE:-0}"
+# -----------------------------------------------------------------------------
+# 01. Resolve repository paths
+# -----------------------------------------------------------------------------
 
-ERRORS=0
-CHECKED=0
+HOOK_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 
-# 01. Helpers
-info()  { printf '[%s] %s\n' "$PROJECT" "$1"; }
-error() {
-    printf '[%s] ERROR: %s\n' "$PROJECT" "$1" >&2
-    ERRORS=$((ERRORS + 1))
-}
-
-is_zero_sha() {
-    case "$1" in
-        ''|*[!0]*) return 1 ;;
-        *) return 0 ;;
-    esac
-}
-
-# 02. Validate repository
-git rev-parse --is-inside-work-tree >/dev/null 2>&1 || {
-    error "Not inside a Git working tree."
+if ! PROJECT_ROOT="$(git -C "$HOOK_DIR" rev-parse --show-toplevel 2>/dev/null)"; then
+    echo "ERROR: Unable to resolve MedOrbits repository root." >&2
     exit 1
-}
+fi
 
-ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || {
-    error "Unable to determine repository root."
+cd "$PROJECT_ROOT"
+
+# -----------------------------------------------------------------------------
+# 02. Read Git remote arguments
+# -----------------------------------------------------------------------------
+
+REMOTE_NAME="${1:-}"
+REMOTE_URL="${2:-}"
+
+if [ -z "$REMOTE_NAME" ] || [ -z "$REMOTE_URL" ]; then
+    echo "ERROR: Git remote information is missing." >&2
     exit 1
-}
+fi
 
-cd "$ROOT"
+# -----------------------------------------------------------------------------
+# 03. Resolve centralized configuration
+# -----------------------------------------------------------------------------
 
-# 03. Remote information
-REMOTE="${1:-unknown}"
+HOOKS_CONFIG=".husky/config/hooks.json"
+VALIDATION_CONFIG=".husky/config/validation-rules.json"
+SECURITY_CONFIG=".husky/config/security-rules.json"
+BRANCH_CONFIG=".husky/config/branch-rules.json"
+COMMIT_CONFIG=".husky/config/commit-rules.json"
 
-info "Preparing push validation."
-printf 'Remote: %s\n' "$REMOTE"
-
-# 04. Validate push references from Git stdin
-while IFS=' ' read -r LOCAL_REF LOCAL_SHA REMOTE_REF REMOTE_SHA EXTRA ||
-    [ -n "${LOCAL_REF:-}" ]; do
-
-    [ -n "${LOCAL_REF:-}" ] || continue
-
-    if [ -z "${LOCAL_SHA:-}" ] ||
-       [ -z "${REMOTE_REF:-}" ] ||
-       [ -z "${REMOTE_SHA:-}" ] ||
-       [ -n "${EXTRA:-}" ]; then
-        error "Malformed push reference."
-        continue
+for CONFIG in \
+    "$HOOKS_CONFIG" \
+    "$VALIDATION_CONFIG" \
+    "$SECURITY_CONFIG" \
+    "$BRANCH_CONFIG" \
+    "$COMMIT_CONFIG"
+do
+    if [ ! -f "$CONFIG" ]; then
+        echo "ERROR: Required configuration is missing: $CONFIG" >&2
+        exit 1
     fi
-
-    CHECKED=$((CHECKED + 1))
-
-    if [ "$VERBOSE" = "1" ]; then
-        printf '\nLocal:  %s\nRemote: %s\n' "$LOCAL_REF" "$REMOTE_REF"
-    fi
-
-    # 04A. Validate reference types
-    case "$LOCAL_REF:$REMOTE_REF" in
-        refs/heads/*:refs/heads/*|refs/tags/*:refs/tags/*)
-            ;;
-        *)
-            error "Unsupported reference update: $LOCAL_REF -> $REMOTE_REF"
-            continue
-            ;;
-    esac
-
-    # 04B. Prevent branch deletion
-    if is_zero_sha "$LOCAL_SHA"; then
-        if [ "$ALLOW_DELETE" = "1" ] && [ "$REMOTE_REF" != "refs/tags/"* ]; then
-            info "Branch deletion explicitly permitted: $REMOTE_REF"
-        else
-            error "Remote deletion rejected: $REMOTE_REF"
-        fi
-        continue
-    fi
-
-    # 04C. Validate local object
-    if ! git cat-file -e "${LOCAL_SHA}^{object}" 2>/dev/null; then
-        error "Local Git object unavailable: $LOCAL_REF"
-        continue
-    fi
-
-    if [ "$LOCAL_REF" != "refs/tags/"* ] &&
-       ! git cat-file -e "${LOCAL_SHA}^{commit}" 2>/dev/null; then
-        error "Local branch target is not a valid commit: $LOCAL_REF"
-        continue
-    fi
-
-    # 04D. Validate branch fast-forward updates
-    if [ "$REMOTE_REF" != "refs/heads/"* ]; then
-        continue
-    fi
-
-    if is_zero_sha "$REMOTE_SHA"; then
-        info "New remote branch: $REMOTE_REF"
-        continue
-    fi
-
-    if ! git cat-file -e "${REMOTE_SHA}^{commit}" 2>/dev/null; then
-        error "Remote commit unavailable locally: $REMOTE_REF"
-        continue
-    fi
-
-    if ! git merge-base --is-ancestor \
-        "$REMOTE_SHA" "$LOCAL_SHA" 2>/dev/null; then
-
-        if [ "$ALLOW_FORCE" = "1" ]; then
-            info "Non-fast-forward update explicitly permitted: $REMOTE_REF"
-        else
-            error "Non-fast-forward push rejected: $REMOTE_REF"
-            error "Integrate remote changes before pushing."
-        fi
-    fi
-
 done
 
-# 05. Require push references
-[ "$CHECKED" -gt 0 ] || error "No push references received from Git."
+# -----------------------------------------------------------------------------
+# 04. Verify runtime dependencies
+# -----------------------------------------------------------------------------
 
-# 06. Optional NPM checks
-if [ "$RUN_NPM" = "1" ]; then
-    if [ ! -f "$ROOT/package.json" ] || ! command -v npm >/dev/null 2>&1; then
-        error "package.json or npm is unavailable."
-    else
-        info "Running tests..."
-        npm run test --if-present || error "NPM tests failed."
-
-        info "Running lint..."
-        npm run lint --if-present || error "NPM lint failed."
-
-        info "Running typecheck..."
-        npm run typecheck --if-present || error "NPM typecheck failed."
-    fi
-fi
-
-# 07. Optional diagnostics
-if [ "$VERBOSE" = "1" ]; then
-    info "Repository: $ROOT"
-
-    printf '\nCurrent branch:\n'
-    git branch --show-current || :
-
-    printf '\nWorking tree:\n'
-    git status --short || :
-fi
-
-# 08. Final result
-printf '\n'
-
-if [ "$ERRORS" -gt 0 ]; then
-    info "PRE-PUSH VALIDATION FAILED."
-    printf 'Errors: %s\n' "$ERRORS"
+if ! command -v git >/dev/null 2>&1; then
+    echo "ERROR: Git is required." >&2
     exit 1
 fi
 
-info "PRE-PUSH VALIDATION PASSED."
-printf 'References checked: %s\n' "$CHECKED"
-info "MedOrbits is ready for remote push."
+if ! command -v node >/dev/null 2>&1; then
+    echo "ERROR: Node.js 22 or later is required." >&2
+    exit 1
+fi
+
+NODE_MAJOR="$(node -p 'process.versions.node.split(".")[0]')"
+
+if [ "$NODE_MAJOR" -lt 22 ]; then
+    echo "ERROR: MedOrbits requires Node.js 22 or later." >&2
+    exit 1
+fi
+
+# -----------------------------------------------------------------------------
+# 05. Validate centralized JSON configurations
+# -----------------------------------------------------------------------------
+
+echo "MedOrbits: Validating repository configuration..."
+
+node - "$HOOKS_CONFIG" "$VALIDATION_CONFIG" \
+    "$SECURITY_CONFIG" "$BRANCH_CONFIG" "$COMMIT_CONFIG" <<'NODE'
+'use strict';
+
+const fs = require('node:fs');
+
+for (const file of process.argv.slice(2)) {
+    try {
+        JSON.parse(fs.readFileSync(file, 'utf8'));
+    } catch {
+        console.error(`ERROR: Invalid configuration: ${file}`);
+        process.exit(1);
+    }
+}
+
+console.log('MedOrbits: Configuration validation passed.');
+NODE
+
+# -----------------------------------------------------------------------------
+# 06. Resolve central validation runner
+# -----------------------------------------------------------------------------
+
+VALIDATION_RUNNER="scripts/git/run-hook-validation.js"
+
+if [ ! -f "$VALIDATION_RUNNER" ]; then
+    echo "ERROR: Central validation runner is missing:" >&2
+    echo "       $VALIDATION_RUNNER" >&2
+    exit 1
+fi
+
+# -----------------------------------------------------------------------------
+# 07. Export remote context
+# -----------------------------------------------------------------------------
+
+export MEDORBITS_GIT_REMOTE_NAME="$REMOTE_NAME"
+export MEDORBITS_GIT_REMOTE_URL="$REMOTE_URL"
+export MEDORBITS_GIT_HOOK="pre-push"
+
+# -----------------------------------------------------------------------------
+# 08. Execute pre-push validation
+# -----------------------------------------------------------------------------
+
+echo ""
+echo "============================================================"
+echo "MEDORBITS PRE-PUSH VALIDATION"
+echo "============================================================"
+
+echo "Remote: $REMOTE_NAME"
+
+# The runner receives Git's pre-push reference information
+# through standard input. It must consume this input if it
+# needs to validate outgoing references.
+
+node "$VALIDATION_RUNNER" \
+    --stage pre-push \
+    --hooks-config "$HOOKS_CONFIG" \
+    --validation-config "$VALIDATION_CONFIG" \
+    --security-config "$SECURITY_CONFIG" \
+    --branch-config "$BRANCH_CONFIG" \
+    --commit-config "$COMMIT_CONFIG" \
+    --remote "$REMOTE_NAME" \
+    --pre-push-stdin
+
+# -----------------------------------------------------------------------------
+# 09. Final repository verification
+# -----------------------------------------------------------------------------
+
+if ! git rev-parse --verify HEAD >/dev/null 2>&1; then
+    echo "ERROR: Unable to verify current Git HEAD." >&2
+    exit 1
+fi
+
+# -----------------------------------------------------------------------------
+# 10. Completion
+# -----------------------------------------------------------------------------
+
+echo ""
+echo "============================================================"
+echo "MEDORBITS PRE-PUSH VALIDATION PASSED"
+echo "============================================================"
+
+echo "Remote: $REMOTE_NAME"
+echo "All required pre-push checks completed."
 
 exit 0
 
 # =============================================================================
-# END OF MEDORBITS PRE-PUSH VALIDATION
+# END OF MEDORBITS PRE-PUSH HOOK
 # =============================================================================

@@ -1,4 +1,3 @@
-
 # MedOrbits Global — CodeQL Security Framework
 
 **Version:** 1.0.0  

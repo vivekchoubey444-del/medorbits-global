@@ -1,26 +1,72 @@
 {
-  "manifestVersion": "1.0.0",
-  "package": {
-    "name": "@medorbits/web",
-    "version": "3.2.2",
-    "private": true,
-    "license": "UNLICENSED",
-    "description": "MedOrbits Global - Medical Education, Admissions, Student Services and Career Guidance Frontend",
-    "engines": {
-      "node": ">=22.0.0",
-      "npm": ">=10.8.0"
+  "$schema": "https://json.schemastore.org/web-manifest-combined.json",
+  "id": "/",
+  "name": "MedOrbits Global",
+  "short_name": "MedOrbits",
+  "description": "MedOrbits Global -- Education, Medical Admissions, Student Services, Career Guidance and Recruitment.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui",
+    "browser"
+  ],
+  "orientation": "any",
+  "categories": [
+    "education",
+    "business",
+    "productivity"
+  ],
+  "theme_color": "#162D25",
+  "background_color": "#F3EEE5",
+  "icons": [
+    {
+      "src": "/assets/images/icons/medorbits-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
     },
-    "packageManager": "npm",
-    "packageManagerVersion": "10.9.0"
-  },
-  "name": "@medorbits/web",
-  "version": "3.2.2",
-  "private": true,
-  "license": "UNLICENSED",
-  "description": "MedOrbits Global - Medical Education, Admissions, Student Services and Career Guidance Frontend",
-  "engines": {
-    "node": ">=22.0.0",
-    "npm": ">=10.8.0"
-  },
-  "packageManager": "npm@10.9.0"
+    {
+      "src": "/assets/images/icons/medorbits-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/images/icons/medorbits-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Explore Courses",
+      "short_name": "Courses",
+      "description": "Browse educational courses and programmes.",
+      "url": "/courses/"
+    },
+    {
+      "name": "Find Colleges",
+      "short_name": "Colleges",
+      "description": "Explore colleges and universities.",
+      "url": "/colleges/"
+    },
+    {
+      "name": "Admissions",
+      "short_name": "Admissions",
+      "description": "Explore admission guidance and information.",
+      "url": "/admissions/"
+    },
+    {
+      "name": "Career Opportunities",
+      "short_name": "Careers",
+      "description": "Explore career guidance and job opportunities.",
+      "url": "/careers/"
+    }
+  ],
+  "prefer_related_applications": false
 }

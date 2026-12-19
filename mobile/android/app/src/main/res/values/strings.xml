@@ -1,7 +1,191 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+=============================================================================
+MEDORBITS GLOBAL -- ANDROID STRING RESOURCES
+
+File: mobile/android/app/src/main/res/values/strings.xml
+Version: 3.2.2
+Locale: English (Default)
+
+Purpose:
+- Application branding.
+- Launcher and activity labels.
+- Accessibility descriptions.
+- Native navigation labels.
+- Common application messages.
+=============================================================================
+-->
+
 <resources>
-    <string name="app_name">MedOrbits</string>
-    <string name="title_activity_main">MedOrbits</string>
-    <string name="package_name">in.medorbits.app</string>
-    <string name="custom_url_scheme">in.medorbits.app</string>
+
+    <!-- ============================================================= -->
+    <!-- APPLICATION BRANDING                                          -->
+    <!-- ============================================================= -->
+
+    <string name="app_name">MedOrbits Global</string>
+    <string name="app_short_name">MedOrbits</string>
+    <string name="app_tagline">Medical Education. Admissions. Careers.</string>
+    <string name="app_description">Your global platform for medical education, admissions, student services and career guidance.</string>
+
+    <!-- ============================================================= -->
+    <!-- APPLICATION IDENTITY                                          -->
+    <!-- ============================================================= -->
+
+    <string name="application_version">3.2.2</string>
+    <string name="application_company">MedOrbits Global</string>
+    <string name="application_website">https://medorbits.in</string>
+
+    <!-- ============================================================= -->
+    <!-- NAVIGATION                                                     -->
+    <!-- ============================================================= -->
+
+    <string name="navigation_home">Home</string>
+    <string name="navigation_courses">Courses</string>
+    <string name="navigation_colleges">Colleges</string>
+    <string name="navigation_admissions">Admissions</string>
+    <string name="navigation_services">Services</string>
+    <string name="navigation_careers">Careers</string>
+    <string name="navigation_profile">My Profile</string>
+    <string name="navigation_settings">Settings</string>
+    <string name="navigation_notifications">Notifications</string>
+    <string name="navigation_help">Help Centre</string>
+
+    <!-- ============================================================= -->
+    <!-- AUTHENTICATION                                                 -->
+    <!-- ============================================================= -->
+
+    <string name="login_title">Welcome Back</string>
+    <string name="login_subtitle">Sign in to your MedOrbits account.</string>
+    <string name="login_button">Sign In</string>
+    <string name="logout_button">Sign Out</string>
+    <string name="register_button">Create Account</string>
+    <string name="forgot_password">Forgot Password?</string>
+    <string name="email_address">Email Address</string>
+    <string name="phone_number">Phone Number</string>
+    <string name="password">Password</string>
+    <string name="confirm_password">Confirm Password</string>
+
+    <!-- ============================================================= -->
+    <!-- EDUCATION AND ADMISSIONS                                       -->
+    <!-- ============================================================= -->
+
+    <string name="medical_education">Medical Education</string>
+    <string name="mbbs_admissions">MBBS Admissions</string>
+    <string name="bds_admissions">BDS Admissions</string>
+    <string name="bams_admissions">BAMS Admissions</string>
+    <string name="bums_admissions">BUMS Admissions</string>
+    <string name="paramedical_courses">Paramedical Courses</string>
+    <string name="neet_ug">NEET UG</string>
+    <string name="college_search">Find Colleges</string>
+    <string name="university_search">Find Universities</string>
+    <string name="admission_guidance">Admission Guidance</string>
+    <string name="fee_structure">Fee Structure</string>
+    <string name="scholarships">Scholarships</string>
+
+    <!-- ============================================================= -->
+    <!-- STUDENT SERVICES                                               -->
+    <!-- ============================================================= -->
+
+    <string name="student_support">Student Support</string>
+    <string name="document_assistance">Document Assistance</string>
+    <string name="application_tracking">Application Tracking</string>
+    <string name="career_guidance">Career Guidance</string>
+    <string name="job_assistance">Job Assistance</string>
+    <string name="internship_opportunities">Internship Opportunities</string>
+    <string name="recruitment_services">Recruitment Services</string>
+
+    <!-- ============================================================= -->
+    <!-- COMMON ACTIONS                                                 -->
+    <!-- ============================================================= -->
+
+    <string name="action_continue">Continue</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_submit">Submit</string>
+    <string name="action_save">Save</string>
+    <string name="action_update">Update</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_search">Search</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_retry">Try Again</string>
+    <string name="action_close">Close</string>
+    <string name="action_back">Back</string>
+    <string name="action_next">Next</string>
+    <string name="action_learn_more">Learn More</string>
+    <string name="action_view_all">View All</string>
+    <string name="action_download">Download</string>
+    <string name="action_share">Share</string>
+
+    <!-- ============================================================= -->
+    <!-- APPLICATION STATUS                                             -->
+    <!-- ============================================================= -->
+
+    <string name="status_loading">Loading...</string>
+    <string name="status_success">Operation completed successfully.</string>
+    <string name="status_error">Something went wrong.</string>
+    <string name="status_offline">You are currently offline.</string>
+    <string name="status_no_results">No results found.</string>
+    <string name="status_connection_error">Unable to connect. Please try again.</string>
+    <string name="status_maintenance">MedOrbits is temporarily unavailable for maintenance.</string>
+
+    <!-- ============================================================= -->
+    <!-- PERMISSIONS AND PRIVACY                                         -->
+    <!-- ============================================================= -->
+
+    <string name="permission_camera_title">Camera Access</string>
+    <string name="permission_camera_message">Camera access is required when you choose to capture a document or profile image.</string>
+
+    <string name="permission_location_title">Location Access</string>
+    <string name="permission_location_message">Location access is used only for features that require your location and with your permission.</string>
+
+    <string name="privacy_policy">Privacy Policy</string>
+    <string name="terms_conditions">Terms and Conditions</string>
+    <string name="consent_message">By continuing, you agree to our Terms and Conditions and Privacy Policy.</string>
+
+    <!-- ============================================================= -->
+    <!-- ACCESSIBILITY                                                   -->
+    <!-- ============================================================= -->
+
+    <string name="accessibility_app_logo">MedOrbits Global application logo</string>
+    <string name="accessibility_open_navigation">Open navigation menu</string>
+    <string name="accessibility_close_navigation">Close navigation menu</string>
+    <string name="accessibility_back">Navigate back</string>
+    <string name="accessibility_search">Search MedOrbits</string>
+    <string name="accessibility_notifications">Open notifications</string>
+    <string name="accessibility_profile">Open user profile</string>
+
+    <!-- ============================================================= -->
+    <!-- NOTIFICATIONS                                                   -->
+    <!-- ============================================================= -->
+
+    <string name="notification_channel_general">General Notifications</string>
+    <string name="notification_channel_admissions">Admission Updates</string>
+    <string name="notification_channel_applications">Application Updates</string>
+    <string name="notification_channel_security">Security Notifications</string>
+
+    <string name="notification_channel_general_description">General MedOrbits announcements and updates.</string>
+    <string name="notification_channel_admissions_description">Important admission and counselling updates.</string>
+    <string name="notification_channel_applications_description">Updates about your applications and requests.</string>
+    <string name="notification_channel_security_description">Account security and authentication notifications.</string>
+
+    <!-- ============================================================= -->
+    <!-- ERRORS                                                          -->
+    <!-- ============================================================= -->
+
+    <string name="error_invalid_email">Enter a valid email address.</string>
+    <string name="error_invalid_phone">Enter a valid phone number.</string>
+    <string name="error_required_field">This field is required.</string>
+    <string name="error_session_expired">Your session has expired. Please sign in again.</string>
+    <string name="error_permission_denied">Permission denied.</string>
+    <string name="error_file_upload">Unable to upload the selected file.</string>
+    <string name="error_file_download">Unable to download the requested file.</string>
+
+    <!-- ============================================================= -->
+    <!-- FOOTER                                                          -->
+    <!-- ============================================================= -->
+
+    <string name="footer_copyright">© 2026 MedOrbits Global. All rights reserved.</string>
+    <string name="footer_contact">Contact Us</string>
+    <string name="footer_support">Support</string>
+
 </resources>

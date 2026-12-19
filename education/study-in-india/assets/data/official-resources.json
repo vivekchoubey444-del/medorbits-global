@@ -1,52 +1,646 @@
-[
-  {
-    "name": "Ministry of Education",
-    "url": "https://www.education.gov.in",
-    "purpose": "Official ministry policies, notices and programmes"
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "dataset": "medorbits.study-in-india.official-resources",
+  "version": "2.0.0",
+  "title": "Official Education Resources -- India",
+  "description": "Directory of official Indian government education portals, examination authorities, regulatory bodies, scholarship platforms and international student resources.",
+  "country": "India",
+  "language": "en",
+  "lastReviewed": "2026-12-19",
+  "verificationStatus": "partially_verified",
+  "disclaimer": "This directory is a navigation aid, not an official government publication. Applicants must verify current admission rules, eligibility, fees, deadlines and regulatory requirements directly with the relevant authority.",
+  "categories": [
+    {
+      "id": "government-education",
+      "title": "Government Education Authorities",
+      "description": "National education policy, administration and official education information.",
+      "resources": [
+        {
+          "id": "ministry-of-education",
+          "name": "Ministry of Education",
+          "shortName": "MoE",
+          "url": "https://www.education.gov.in/",
+          "type": "government_ministry",
+          "scope": "national",
+          "description": "Government of India ministry responsible for education policy and administration.",
+          "useCases": [
+            "National education policy",
+            "Higher education programmes",
+            "Government education initiatives",
+            "Education-related notifications"
+          ],
+          "official": true,
+          "verificationStatus": "listed"
+        },
+        {
+          "id": "ugc",
+          "name": "University Grants Commission",
+          "shortName": "UGC",
+          "url": "https://www.ugc.gov.in/",
+          "type": "statutory_regulator",
+          "scope": "national",
+          "description": "Higher education coordination, standards, regulations and university-related information.",
+          "useCases": [
+            "University information",
+            "Higher education regulations",
+            "Student resources",
+            "Scholarships and fellowships",
+            "Institution verification"
+          ],
+          "relatedUrls": [
+            {
+              "label": "UGC Student Corner",
+              "url": "https://www.ugc.gov.in/Home/student_Corner"
+            },
+            {
+              "label": "UGC Professional Councils",
+              "url": "https://www.ugc.gov.in/UGCofficials/Professional_Councils"
+            }
+          ],
+          "official": true,
+          "verificationStatus": "verified"
+        },
+        {
+          "id": "ncert",
+          "name": "National Council of Educational Research and Training",
+          "shortName": "NCERT",
+          "url": "https://ncert.nic.in/",
+          "type": "national_education_institution",
+          "scope": "national",
+          "description": "National education research, curriculum and educational resource institution.",
+          "useCases": [
+            "Curriculum resources",
+            "Textbooks",
+            "Educational research",
+            "Academic reference materials"
+          ],
+          "official": true,
+          "verificationStatus": "listed"
+        },
+        {
+          "id": "cbse",
+          "name": "Central Board of Secondary Education",
+          "shortName": "CBSE",
+          "url": "https://www.cbse.gov.in/",
+          "type": "education_board",
+          "scope": "national",
+          "description": "Official CBSE board information, examinations, results and affiliated-school resources.",
+          "useCases": [
+            "Board examinations",
+            "Results",
+            "Academic notices",
+            "Affiliated school information"
+          ],
+          "official": true,
+          "verificationStatus": "listed"
+        }
+      ]
+    },
+    {
+      "id": "examinations",
+      "title": "National Entrance Examinations",
+      "description": "Official examination authorities and examination information.",
+      "resources": [
+        {
+          "id": "nta",
+          "name": "National Testing Agency",
+          "shortName": "NTA",
+          "url": "https://nta.ac.in/",
+          "type": "examination_authority",
+          "scope": "national",
+          "description": "National examination agency responsible for conducting designated entrance and eligibility examinations.",
+          "useCases": [
+            "NEET UG",
+            "JEE Main",
+            "CUET UG",
+            "CUET PG",
+            "UGC NET",
+            "Examination notifications",
+            "Admit cards and results"
+          ],
+          "official": true,
+          "verificationStatus": "listed"
+        },
+        {
+          "id": "nta-exams",
+          "name": "NTA Examination Portal",
+          "shortName": "NTA Exams",
+          "url": "https://exams.nta.ac.in/",
+          "type": "examination_portal",
+          "scope": "national",
+          "description": "Examination-specific portals operated by the National Testing Agency.",
+          "useCases": [
+            "Online examination services",
+            "Application forms",
+            "Admit cards",
+            "Results",
+            "Exam notices"
+          ],
+          "official": true,
+          "verificationStatus": "listed"
+        },
+        {
+          "id": "gate",
+          "name": "Graduate Aptitude Test in Engineering",
+          "shortName": "GATE",
+          "url": "https://gate2026.iitg.ac.in/",
+          "type": "entrance_examination",
+          "scope": "national",
+          "description": "GATE examination information. The applicable organizing institute and examination-year website should be checked for the relevant session.",
+          "useCases": [
+            "Postgraduate engineering admissions",
+            "Research admissions",
+            "Examination information"
+          ],
+          "official": true,
+          "verificationStatus": "session_dependent"
+        },
+        {
+          "id": "clat",
+          "name": "Common Law Admission Test",
+          "shortName": "CLAT",
+          "url": "https://consortiumofnlus.ac.in/",
+          "type": "entrance_examination",
+          "scope": "national",
+          "description": "Official Consortium of National Law Universities portal for CLAT information.",
+          "useCases": [
+            "Law entrance examination",
+            "Application information",
+            "Admission notices",
+            "Examination results"
+          ],
+          "official": true,
+          "verificationStatus": "listed"
+        }
+      ]
+    },
+    {
+      "id": "professional-regulators",
+      "title": "Professional and Course Regulators",
+      "description": "Official bodies relevant to regulated professional education in India.",
+      "resources": [
+        {
+          "id": "nmc",
+          "name": "National Medical Commission",
+          "shortName": "NMC",
+          "url": "https://www.nmc.org.in/",
+          "type": "statutory_regulator",
+          "scope": "national",
+          "description": "Medical education and professional regulatory information.",
+          "useCases": [
+            "Medical education regulations",
+            "Medical college information",
+            "Medical qualifications",
+            "Professional standards"
+          ],
+          "official": true,
+          "verificationStatus": "listed"
+        },
+        {
+          "id": "aicte",
+          "name": "All India Council for Technical Education",
+          "shortName": "AICTE",
+          "url": "https://www.aicte-india.org/",
+          "type": "statutory_regulator",
+          "scope": "national",
+          "description": "Technical education development, standards and applicable institutional approval information.",
+          "useCases": [
+            "Technical education",
+            "Institution approval information",
+            "Technical programme information",
+            "Scholarship schemes"
+          ],
+          "relatedUrls": [
+            {
+              "label": "AICTE Scholarship Schemes",
+              "url": "https://www.aicte-india.org/bureaus/rifd/Scholarship-Schemes"
+            }
+          ],
+          "official": true,
+          "verificationStatus": "listed"
+        },
+        {
+          "id": "dci",
+          "name": "Dental Council of India",
+          "shortName": "DCI",
+          "url": "https://dciindia.gov.in/",
+          "type": "professional_regulator",
+          "scope": "national",
+          "description": "Dental education and professional regulatory information.",
+          "useCases": [
+            "Dental education",
+            "Dental qualification information",
+            "Professional standards"
+          ],
+          "official": true,
+          "verificationStatus": "listed"
+        },
+        {
+          "id": "pci",
+          "name": "Pharmacy Council of India",
+          "shortName": "PCI",
+          "url": "https://pci.nic.in/",
+          "type": "professional_regulator",
+          "scope": "national",
+          "description": "Pharmacy education and professional regulatory information.",
+          "useCases": [
+            "Pharmacy education",
+            "Approved qualifications",
+            "Institution information",
+            "Professional standards"
+          ],
+          "official": true,
+          "verificationStatus": "listed"
+        },
+        {
+          "id": "ncism",
+          "name": "National Commission for Indian System of Medicine",
+          "shortName": "NCISM",
+          "url": "https://ncismindia.org/",
+          "type": "professional_regulator",
+          "scope": "national",
+          "description": "Regulatory information for Indian systems of medicine.",
+          "useCases": [
+            "Ayurveda education",
+            "Unani education",
+            "Siddha education",
+            "Related professional standards"
+          ],
+          "official": true,
+          "verificationStatus": "listed"
+        },
+        {
+          "id": "nch",
+          "name": "National Commission for Homoeopathy",
+          "shortName": "NCH",
+          "url": "https://nch.org.in/",
+          "type": "professional_regulator",
+          "scope": "national",
+          "description": "Regulatory information for homoeopathic education and professional standards.",
+          "useCases": [
+            "Homoeopathy education",
+            "Institution information",
+            "Professional standards"
+          ],
+          "official": true,
+          "verificationStatus": "listed"
+        },
+        {
+          "id": "ncte",
+          "name": "National Council for Teacher Education",
+          "shortName": "NCTE",
+          "url": "https://ncte.gov.in/",
+          "type": "statutory_regulator",
+          "scope": "national",
+          "description": "Teacher education standards and regulatory information.",
+          "useCases": [
+            "Teacher education",
+            "Recognized institutions",
+            "Programme recognition",
+            "Regulations"
+          ],
+          "official": true,
+          "verificationStatus": "listed"
+        },
+        {
+          "id": "inc",
+          "name": "Indian Nursing Council",
+          "shortName": "INC",
+          "url": "https://indiannursingcouncil.org/",
+          "type": "professional_regulator",
+          "scope": "national",
+          "description": "Nursing education and professional standards information.",
+          "useCases": [
+            "Nursing education",
+            "Nursing qualifications",
+            "Institution information",
+            "Professional standards"
+          ],
+          "official": true,
+          "verificationStatus": "listed"
+        },
+        {
+          "id": "bci",
+          "name": "Bar Council of India",
+          "shortName": "BCI",
+          "url": "https://www.barcouncilofindia.org/",
+          "type": "professional_regulator",
+          "scope": "national",
+          "description": "Legal education and professional standards information.",
+          "useCases": [
+            "Legal education",
+            "Law institution information",
+            "Professional standards"
+          ],
+          "official": true,
+          "verificationStatus": "listed"
+        },
+        {
+          "id": "icar",
+          "name": "Indian Council of Agricultural Research",
+          "shortName": "ICAR",
+          "url": "https://icar.org.in/",
+          "type": "national_research_and_education_body",
+          "scope": "national",
+          "description": "Agricultural education, research and related institutional information.",
+          "useCases": [
+            "Agricultural education",
+            "Agricultural research",
+            "Institution information",
+            "Academic resources"
+          ],
+          "official": true,
+          "verificationStatus": "listed"
+        }
+      ]
+    },
+    {
+      "id": "scholarships-and-financial-aid",
+      "title": "Scholarships and Financial Assistance",
+      "description": "Official scholarship and education funding resources.",
+      "resources": [
+        {
+          "id": "national-scholarship-portal",
+          "name": "National Scholarship Portal",
+          "shortName": "NSP",
+          "url": "https://scholarships.gov.in/",
+          "type": "government_scholarship_portal",
+          "scope": "national",
+          "description": "Government scholarship platform for participating schemes and eligible applicants.",
+          "useCases": [
+            "Scholarship discovery",
+            "Student registration",
+            "Scholarship applications",
+            "Application status",
+            "Scheme information"
+          ],
+          "official": true,
+          "verificationStatus": "verified"
+        },
+        {
+          "id": "education-scholarships",
+          "name": "Ministry of Education Scholarships",
+          "shortName": "MoE Scholarships",
+          "url": "https://www.education.gov.in/scholarships-education-loan-0",
+          "type": "government_scholarship_information",
+          "scope": "national",
+          "description": "Education ministry information on scholarship and education-loan schemes.",
+          "useCases": [
+            "Scholarship schemes",
+            "Education funding information",
+            "Government support programmes"
+          ],
+          "official": true,
+          "verificationStatus": "listed"
+        },
+        {
+          "id": "social-justice-scholarships",
+          "name": "Ministry of Social Justice and Empowerment",
+          "shortName": "Social Justice",
+          "url": "https://socialjustice.gov.in/scheme-cat",
+          "type": "government_scheme_portal",
+          "scope": "national",
+          "description": "Government schemes and assistance information under the Ministry of Social Justice and Empowerment.",
+          "useCases": [
+            "Scholarship-related schemes",
+            "Education assistance",
+            "Social welfare schemes"
+          ],
+          "official": true,
+          "verificationStatus": "listed"
+        },
+        {
+          "id": "tribal-scholarships",
+          "name": "Ministry of Tribal Affairs",
+          "shortName": "MoTA",
+          "url": "https://tribal.nic.in/",
+          "type": "government_ministry",
+          "scope": "national",
+          "description": "Government information and schemes concerning tribal affairs, including relevant education support.",
+          "useCases": [
+            "Tribal student support",
+            "Scholarship information",
+            "Education schemes"
+          ],
+          "official": true,
+          "verificationStatus": "listed"
+        },
+        {
+          "id": "aicte-scholarships",
+          "name": "AICTE Scholarship Schemes",
+          "shortName": "AICTE Scholarships",
+          "url": "https://www.aicte-india.org/bureaus/rifd/Scholarship-Schemes",
+          "type": "technical_education_scholarship",
+          "scope": "national",
+          "description": "Scholarship scheme information published by AICTE.",
+          "useCases": [
+            "Technical education funding",
+            "Eligible student schemes",
+            "Scholarship guidance"
+          ],
+          "official": true,
+          "verificationStatus": "listed"
+        }
+      ]
+    },
+    {
+      "id": "academic-digital-services",
+      "title": "Academic Digital Services",
+      "description": "Official digital learning, academic credit and student services.",
+      "resources": [
+        {
+          "id": "swayam",
+          "name": "SWAYAM",
+          "url": "https://swayam.gov.in/",
+          "type": "digital_learning_platform",
+          "scope": "national",
+          "description": "Government-supported online learning platform.",
+          "useCases": [
+            "Online courses",
+            "Learning resources",
+            "Course discovery"
+          ],
+          "official": true,
+          "verificationStatus": "listed"
+        },
+        {
+          "id": "abc",
+          "name": "Academic Bank of Credits",
+          "shortName": "ABC",
+          "url": "https://www.abc.gov.in/",
+          "type": "academic_credit_service",
+          "scope": "national",
+          "description": "Academic credit-related digital service.",
+          "useCases": [
+            "Academic credit records",
+            "Credit transfer information",
+            "Academic mobility"
+          ],
+          "official": true,
+          "verificationStatus": "listed"
+        },
+        {
+          "id": "nad",
+          "name": "National Academic Depository",
+          "shortName": "NAD",
+          "url": "https://nad.gov.in/",
+          "type": "academic_document_service",
+          "scope": "national",
+          "description": "Digital academic award and certificate repository services.",
+          "useCases": [
+            "Academic awards",
+            "Digital academic records",
+            "Certificate verification"
+          ],
+          "official": true,
+          "verificationStatus": "listed"
+        },
+        {
+          "id": "anti-ragging",
+          "name": "National Anti-Ragging Portal",
+          "url": "https://www.antiragging.in/",
+          "type": "student_safety_service",
+          "scope": "national",
+          "description": "Anti-ragging information and reporting resources for higher education.",
+          "useCases": [
+            "Anti-ragging guidance",
+            "Student safety",
+            "Complaint information"
+          ],
+          "official": true,
+          "verificationStatus": "listed"
+        }
+      ]
+    },
+    {
+      "id": "international-students",
+      "title": "International Student Resources",
+      "description": "Official resources relevant to international applicants planning to study in India.",
+      "resources": [
+        {
+          "id": "study-in-india",
+          "name": "Study in India",
+          "url": "https://studyinindia.gov.in/",
+          "type": "international_student_information",
+          "scope": "national",
+          "description": "Government Study in India initiative and international student information.",
+          "useCases": [
+            "Study destination information",
+            "International student guidance",
+            "Participating institution information",
+            "Application guidance"
+          ],
+          "official": true,
+          "verificationStatus": "listed"
+        },
+        {
+          "id": "indian-visa",
+          "name": "Indian Visa Online",
+          "url": "https://indianvisaonline.gov.in/",
+          "type": "government_immigration_portal",
+          "scope": "national",
+          "description": "Official Indian visa information and online visa services.",
+          "useCases": [
+            "Visa information",
+            "Visa applications",
+            "Immigration requirements"
+          ],
+          "official": true,
+          "verificationStatus": "listed"
+        },
+        {
+          "id": "mea",
+          "name": "Ministry of External Affairs",
+          "shortName": "MEA",
+          "url": "https://www.mea.gov.in/",
+          "type": "government_ministry",
+          "scope": "national",
+          "description": "Foreign affairs information, consular services and official government guidance.",
+          "useCases": [
+            "Consular information",
+            "International student-related guidance",
+            "Indian missions abroad"
+          ],
+          "official": true,
+          "verificationStatus": "listed"
+        }
+      ]
+    },
+    {
+      "id": "state-education-portals",
+      "title": "State and Union Territory Education Resources",
+      "description": "State-level education departments, counselling authorities and admission portals.",
+      "resources": [
+        {
+          "id": "state-portals-directory",
+          "name": "State Education and Counselling Portals",
+          "url": "https://www.education.gov.in/",
+          "type": "state_resource_directory",
+          "scope": "state_and_union_territory",
+          "description": "Starting point for locating relevant state education departments and official admission authorities.",
+          "useCases": [
+            "State admission notifications",
+            "State counselling",
+            "Domicile requirements",
+            "State scholarship schemes"
+          ],
+          "notes": "This is not a complete state portal directory. Add individual state authority URLs only after verifying their official ownership and current operation.",
+          "official": true,
+          "verificationStatus": "directory_incomplete"
+        }
+      ]
+    }
+  ],
+  "resourceTypes": [
+    "government_ministry",
+    "statutory_regulator",
+    "professional_regulator",
+    "education_board",
+    "examination_authority",
+    "examination_portal",
+    "entrance_examination",
+    "government_scholarship_portal",
+    "government_scholarship_information",
+    "government_scheme_portal",
+    "government_ministry",
+    "digital_learning_platform",
+    "academic_credit_service",
+    "academic_document_service",
+    "student_safety_service",
+    "international_student_information",
+    "government_immigration_portal",
+    "state_resource_directory"
+  ],
+  "verificationPolicy": {
+    "rules": [
+      "Only list a resource as official when it is operated by or clearly linked to the relevant government authority or statutory body.",
+      "Check the destination URL before publishing it.",
+      "Prefer HTTPS websites.",
+      "Do not invent examination application URLs or session-specific portals.",
+      "Verify academic-year-specific examination websites separately.",
+      "Review scholarship deadlines and eligibility on the scheme provider website.",
+      "Verify course-specific regulatory requirements with the relevant professional regulator.",
+      "Do not treat an institution's presence in a directory as proof that every course is approved.",
+      "Keep state counselling portals separate from national examination portals.",
+      "Record the date and result of each manual verification."
+    ],
+    "verificationStatuses": [
+      "verified",
+      "listed",
+      "partially_verified",
+      "session_dependent",
+      "directory_incomplete",
+      "pending",
+      "inactive"
+    ],
+    "recommendedReviewIntervalDays": 90
   },
-  {
-    "name": "University Grants Commission",
-    "url": "https://www.ugc.gov.in",
-    "purpose": "University-related recognition information and notices"
-  },
-  {
-    "name": "All India Council for Technical Education",
-    "url": "https://www.aicte-india.org",
-    "purpose": "Technical education information and applicable approvals"
-  },
-  {
-    "name": "National Medical Commission",
-    "url": "https://www.nmc.org.in",
-    "purpose": "Medical education regulation and official notices"
-  },
-  {
-    "name": "National Testing Agency",
-    "url": "https://nta.ac.in",
-    "purpose": "Examination notices and services for examinations it administers"
-  },
-  {
-    "name": "National Scholarship Portal",
-    "url": "https://scholarships.gov.in",
-    "purpose": "Government scholarship scheme information and applications"
-  },
-  {
-    "name": "Study in India",
-    "url": "https://studyinindia.gov.in",
-    "purpose": "Official Study in India programme information"
-  },
-  {
-    "name": "JoSAA",
-    "url": "https://josaa.nic.in",
-    "purpose": "Counselling for programmes and seats administered by JoSAA"
-  },
-  {
-    "name": "Medical Counselling Committee",
-    "url": "https://mcc.nic.in",
-    "purpose": "Medical counselling for seats and rounds administered by MCC"
-  },
-  {
-    "name": "National Institutional Ranking Framework",
-    "url": "https://www.nirfindia.org",
-    "purpose": "Published institutional ranking information; not a substitute for recognition checks"
+  "metadata": {
+    "maintainer": "MedOrbits Global",
+    "section": "Study in India",
+    "filePurpose": "Official resource directory",
+    "dataMode": "static_json",
+    "autoRefresh": false,
+    "requiresManualReview": true
   }
-]
+}

@@ -1,0 +1,9 @@
+# =============================================================================
+# MEDORBITS GLOBAL
+# File: .github/codeql/packs/javascript/codeql-pack.lock.yml
+# Purpose: Reproducible dependency lock for the JavaScript CodeQL query pack.
+#
+# IMPORTANT:
+# This file is generated and maintained by the CodeQL CLI.
+# Do not manually invent dependency versions or package identifiers.
+# =============================================================================

@@ -1,679 +1,520 @@
-import express from "express";
-import mongoose from "mongoose";
-import jwt from "jsonwebtoken";
+'use strict';
 
-import PublishingContent from "../../models/publishing/content.js";
-import PublishingAudit from "../../models/publishing/audit.js";
+/**
+ * =============================================================================
+ * MEDORBITS GLOBAL
+ * File: /models/publishing/routes.js
+ * Module: Publishing Routes
+ * Version: 1.0.0
+ * Runtime: Node.js >= 22
+ *
+ * PURPOSE
+ *   - Register publishing content API endpoints.
+ *   - Delegate HTTP requests to the publishing controller.
+ *   - Apply authentication and permission middleware.
+ *   - Support content lifecycle operations.
+ *   - Keep routing separate from business and database logic.
+ *
+ * ARCHITECTURE
+ *   Express Router
+ *       ↓
+ *   Authentication Middleware
+ *       ↓
+ *   Permission Middleware
+ *       ↓
+ *   Publishing Controller
+ *       ↓
+ *   Publishing Service
+ *       ↓
+ *   Publishing Model
+ *       ↓
+ *   PostgreSQL
+ *
+ * IMPORTANT
+ *   - Controller and middleware dependencies are injected.
+ *   - Authentication is required by default.
+ *   - Do not expose administrative publishing operations publicly.
+ *   - This file does not implement authorization by itself.
+ * =============================================================================
+ */
 
-const router = express.Router();
+import express from 'express';
 
-const MAX_PAGE_SIZE = 50;
-const MAX_REVISIONS = 50;
-const ALLOWED_ROLES = new Set(["admin", "editor"]);
+// =============================================================================
+// CONSTANTS
+// =============================================================================
 
-function getJwtSecret() {
-  return process.env.PUBLISHING_JWT_SECRET || process.env.JWT_SECRET;
-}
+const ROUTE_PREFIX = '/publishing';
 
-function getActorId(payload) {
-  const value = payload?.sub ?? payload?.id ?? payload?._id ?? payload?.user?.id;
+const DEFAULT_PERMISSIONS = Object.freeze({
+  read: 'publishing.read',
+  create: 'publishing.create',
+  update: 'publishing.update',
+  delete: 'publishing.delete',
+  publish: 'publishing.publish',
+  schedule: 'publishing.schedule',
+  archive: 'publishing.archive',
+  restore: 'publishing.restore'
+});
 
-  return typeof value === "string" && value.trim()
-    ? value.trim()
-    : null;
-}
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-function getRole(payload) {
-  const role = payload?.role ?? payload?.user?.role;
+// =============================================================================
+// ROUTE ERROR
+// =============================================================================
 
-  return typeof role === "string" ? role.toLowerCase().trim() : "";
-}
+export class PublishingRouteError extends Error {
+  constructor(message, options = {}) {
+    super(message);
 
-function authenticate(req, res, next) {
-  const secret = getJwtSecret();
-
-  if (!secret) {
-    return res.status(503).json({
-      success: false,
-      message: "Publishing authentication is not configured."
-    });
+    this.name = 'PublishingRouteError';
+    this.code = options.code || 'PUBLISHING_ROUTE_ERROR';
+    this.statusCode = options.statusCode || 500;
   }
-
-  const authorization = req.headers.authorization || "";
-  const [scheme, token] = authorization.split(" ");
-
-  if (scheme?.toLowerCase() !== "bearer" || !token) {
-    return res.status(401).json({
-      success: false,
-      message: "Authentication is required."
-    });
-  }
-
-  try {
-    const payload = jwt.verify(token, secret, {
-      algorithms: ["HS256"]
-    });
-
-    const actorId = getActorId(payload);
-    const role = getRole(payload);
-
-    if (!actorId || !ALLOWED_ROLES.has(role)) {
-      return res.status(403).json({
-        success: false,
-        message: "You do not have publishing permissions."
-      });
-    }
-
-    req.publishingUser = { id: actorId, role };
-    return next();
-  } catch {
-    return res.status(401).json({
-      success: false,
-      message: "Invalid or expired authentication token."
-    });
-  }
 }
 
-function requireDatabase(req, res, next) {
-  if (mongoose.connection.readyState !== 1) {
-    return res.status(503).json({
+// =============================================================================
+// VALIDATION MIDDLEWARE
+// =============================================================================
+
+function validateContentId(req, res, next) {
+  const { id } = req.params;
+
+  if (
+    typeof id !== 'string' ||
+    !UUID_PATTERN.test(id)
+  ) {
+    return res.status(400).json({
       success: false,
-      message: "Publishing database is unavailable."
+      error: {
+        code: 'INVALID_CONTENT_ID',
+        message: 'A valid content UUID is required.'
+      }
     });
   }
 
   return next();
 }
 
-function normalizeText(value, maxLength) {
-  if (typeof value !== "string") return null;
-  return value.trim().slice(0, maxLength);
-}
+function validateSlug(req, res, next) {
+  const { slug } = req.params;
 
-function makeSlug(value) {
-  return value
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 190);
-}
-
-function normalizeTags(value) {
-  if (value === undefined) return undefined;
-  if (!Array.isArray(value)) return null;
-
-  const tags = value
-    .filter((tag) => typeof tag === "string")
-    .map((tag) => tag.trim().slice(0, 40))
-    .filter(Boolean);
-
-  return [...new Set(tags)].slice(0, 20);
-}
-
-function pagination(query) {
-  const page = Math.max(1, Number.parseInt(query.page, 10) || 1);
-  const requestedLimit = Number.parseInt(query.limit, 10) || 10;
-  const limit = Math.min(MAX_PAGE_SIZE, Math.max(1, requestedLimit));
-
-  return {
-    page,
-    limit,
-    skip: (page - 1) * limit
-  };
-}
-
-function canEdit(document, user) {
-  return user.role === "admin" || document.authorId === user.id;
-}
-
-function setNoStore(res) {
-  res.setHeader("Cache-Control", "no-store");
-  res.setHeader("Pragma", "no-cache");
-}
-
-async function writeAudit(req, content, action, previousStatus) {
-  await PublishingAudit.create({
-    contentId: content._id,
-    actorId: req.publishingUser.id,
-    action,
-    previousStatus: previousStatus ?? null,
-    newStatus: content.status,
-    requestId: req.id || req.headers["x-request-id"] || null
-  });
-}
-
-function handleDatabaseError(error, res) {
-  if (error?.code === 11000) {
-    return res.status(409).json({
-      success: false,
-      message: "That slug is already in use. Choose another title or slug."
-    });
-  }
-
-  if (error?.name === "VersionError") {
-    return res.status(409).json({
-      success: false,
-      message: "This content was changed by another editor. Reload and try again."
-    });
-  }
-
-  if (error?.name === "ValidationError" || error?.name === "CastError") {
+  if (
+    typeof slug !== 'string' ||
+    !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)
+  ) {
     return res.status(400).json({
       success: false,
-      message: "The submitted content is invalid."
+      error: {
+        code: 'INVALID_CONTENT_SLUG',
+        message: 'A valid content slug is required.'
+      }
     });
   }
 
-  return res.status(500).json({
-    success: false,
-    message: "The publishing operation could not be completed."
-  });
+  return next();
 }
 
-/*
- * PUBLIC CONTENT
- * Only published content is exposed.
+function validatePagination(req, res, next) {
+  const { limit, offset } = req.query;
+
+  if (limit !== undefined) {
+    const parsedLimit = Number(limit);
+
+    if (
+      !Number.isInteger(parsedLimit) ||
+      parsedLimit < 1 ||
+      parsedLimit > 100
+    ) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'INVALID_LIMIT',
+          message: 'limit must be an integer between 1 and 100.'
+        }
+      });
+    }
+  }
+
+  if (offset !== undefined) {
+    const parsedOffset = Number(offset);
+
+    if (
+      !Number.isSafeInteger(parsedOffset) ||
+      parsedOffset < 0
+    ) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'INVALID_OFFSET',
+          message: 'offset must be a non-negative integer.'
+        }
+      });
+    }
+  }
+
+  return next();
+}
+
+function validateRequestBody(req, res, next) {
+  if (
+    !req.body ||
+    typeof req.body !== 'object' ||
+    Array.isArray(req.body)
+  ) {
+    return res.status(400).json({
+      success: false,
+      error: {
+        code: 'INVALID_REQUEST_BODY',
+        message: 'A valid JSON object is required.'
+      }
+    });
+  }
+
+  return next();
+}
+
+// =============================================================================
+// CONTROLLER VALIDATION
+// =============================================================================
+
+function validateController(controller) {
+  const requiredMethods = [
+    'list',
+    'create',
+    'getById',
+    'getBySlug',
+    'update',
+    'publish',
+    'schedule',
+    'archive',
+    'restore',
+    'remove'
+  ];
+
+  for (const method of requiredMethods) {
+    if (typeof controller?.[method] !== 'function') {
+      throw new PublishingRouteError(
+        `Publishing controller method "${method}" is required.`,
+        {
+          code: 'PUBLISHING_CONTROLLER_METHOD_MISSING'
+        }
+      );
+    }
+  }
+}
+
+// =============================================================================
+// MIDDLEWARE HELPERS
+// =============================================================================
+
+function createPermissionMiddleware(
+  requirePermission,
+  permission
+) {
+  if (typeof requirePermission !== 'function') {
+    return null;
+  }
+
+  return requirePermission(permission);
+}
+
+function getRouteMiddleware({
+  authenticate,
+  requirePermission,
+  permission,
+  customMiddleware = []
+}) {
+  const middleware = [];
+
+  if (authenticate) {
+    middleware.push(authenticate);
+  }
+
+  const permissionMiddleware = createPermissionMiddleware(
+    requirePermission,
+    permission
+  );
+
+  if (permissionMiddleware) {
+    middleware.push(permissionMiddleware);
+  }
+
+  middleware.push(...customMiddleware);
+
+  return middleware;
+}
+
+// =============================================================================
+// ROUTER FACTORY
+// =============================================================================
+
+/**
+ * Create the publishing Express router.
+ *
+ * @param {object} options
+ * @param {object} options.controller Publishing controller.
+ * @param {Function} options.authenticate Authentication middleware.
+ * @param {Function} options.requirePermission Permission middleware factory.
+ * @param {object} options.permissions Optional permission overrides.
+ * @param {object} options.middleware Optional route middleware.
+ * @returns {import('express').Router}
  */
+export function createPublishingRouter({
+  controller,
+  authenticate,
+  requirePermission,
+  permissions = {},
+  middleware = {},
+  requireAuthentication = true
+} = {}) {
+  validateController(controller);
 
-router.get("/public", requireDatabase, async (req, res) => {
-  try {
-    const { page, limit, skip } = pagination(req.query);
-    const filter = { status: "published" };
-
-    if (typeof req.query.category === "string") {
-      filter.category = req.query.category.trim().slice(0, 80);
-    }
-
-    const [items, total] = await Promise.all([
-      PublishingContent.find(filter)
-        .select(
-          "title slug summary category tags seoTitle seoDescription publishedAt createdAt updatedAt"
-        )
-        .sort({ publishedAt: -1 })
-        .skip(skip)
-        .limit(limit)
-        .lean(),
-      PublishingContent.countDocuments(filter)
-    ]);
-
-    res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
-
-    return res.json({
-      success: true,
-      data: items,
-      pagination: {
-        page,
-        limit,
-        total,
-        pages: Math.ceil(total / limit)
+  if (
+    requireAuthentication &&
+    typeof authenticate !== 'function'
+  ) {
+    throw new PublishingRouteError(
+      'Authentication middleware is required.',
+      {
+        code: 'PUBLISHING_AUTHENTICATION_MIDDLEWARE_MISSING'
       }
-    });
-  } catch (error) {
-    return handleDatabaseError(error, res);
+    );
   }
-});
 
-router.get("/public/:slug", requireDatabase, async (req, res) => {
-  try {
-    const slug = makeSlug(req.params.slug);
-
-    const item = await PublishingContent.findOne({
-      slug,
-      status: "published"
-    })
-      .select(
-        "title slug summary bodyMarkdown category tags seoTitle seoDescription publishedAt createdAt updatedAt"
-      )
-      .lean();
-
-    if (!item) {
-      return res.status(404).json({
-        success: false,
-        message: "Published content not found."
-      });
-    }
-
-    res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
-
-    return res.json({
-      success: true,
-      data: item
-    });
-  } catch (error) {
-    return handleDatabaseError(error, res);
+  if (
+    requirePermission !== undefined &&
+    typeof requirePermission !== 'function'
+  ) {
+    throw new PublishingRouteError(
+      'requirePermission must be a middleware factory.'
+    );
   }
-});
 
-/*
- * ADMINISTRATIVE CONTENT
- * All routes below require a valid admin/editor JWT.
- */
+  const permissionMap = Object.freeze({
+    ...DEFAULT_PERMISSIONS,
+    ...permissions
+  });
 
-router.use("/admin", authenticate, requireDatabase);
+  const router = express.Router();
 
-router.get("/admin", async (req, res) => {
-  setNoStore(res);
+  // ---------------------------------------------------------------------------
+  // Common route middleware
+  // ---------------------------------------------------------------------------
 
-  try {
-    const { page, limit, skip } = pagination(req.query);
-    const filter = {};
-
-    if (["draft", "published", "archived"].includes(req.query.status)) {
-      filter.status = req.query.status;
-    }
-
-    if (req.publishingUser.role !== "admin") {
-      filter.authorId = req.publishingUser.id;
-    }
-
-    const [items, total] = await Promise.all([
-      PublishingContent.find(filter)
-        .select("-revisions")
-        .sort({ updatedAt: -1 })
-        .skip(skip)
-        .limit(limit)
-        .lean(),
-      PublishingContent.countDocuments(filter)
-    ]);
-
-    return res.json({
-      success: true,
-      data: items,
-      pagination: {
-        page,
-        limit,
-        total,
-        pages: Math.ceil(total / limit)
-      }
-    });
-  } catch (error) {
-    return handleDatabaseError(error, res);
+  if (requireAuthentication) {
+    router.use(authenticate);
   }
-});
-
-router.get("/admin/:id", async (req, res) => {
-  setNoStore(res);
-
-  try {
-    if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid content ID."
-      });
-    }
-
-    const item = await PublishingContent.findById(req.params.id);
-
-    if (!item) {
-      return res.status(404).json({
-        success: false,
-        message: "Content not found."
-      });
-    }
-
-    if (!canEdit(item, req.publishingUser)) {
-      return res.status(403).json({
-        success: false,
-        message: "You cannot access this content."
-      });
-    }
-
-    return res.json({
-      success: true,
-      data: item
-    });
-  } catch (error) {
-    return handleDatabaseError(error, res);
-  }
-});
-
-router.post("/admin", async (req, res) => {
-  setNoStore(res);
-
-  try {
-    const title = normalizeText(req.body?.title, 180);
-    const bodyMarkdown = normalizeText(req.body?.bodyMarkdown, 500000);
-
-    if (!title || !bodyMarkdown) {
-      return res.status(400).json({
-        success: false,
-        message: "Title and bodyMarkdown are required."
-      });
-    }
-
-    const requestedSlug = normalizeText(req.body?.slug, 200);
-    const slug = makeSlug(requestedSlug || title);
-
-    if (!slug) {
-      return res.status(400).json({
-        success: false,
-        message: "A valid content slug could not be generated."
-      });
-    }
-
-    const tags = normalizeTags(req.body?.tags);
-
-    if (tags === null) {
-      return res.status(400).json({
-        success: false,
-        message: "Tags must be an array of strings."
-      });
-    }
-
-    const item = await PublishingContent.create({
-      title,
-      slug,
-      bodyMarkdown,
-      summary: normalizeText(req.body?.summary ?? "", 500) ?? "",
-      category: normalizeText(req.body?.category ?? "General", 80) || "General",
-      tags: tags ?? [],
-      seoTitle: normalizeText(req.body?.seoTitle ?? "", 180) ?? "",
-      seoDescription: normalizeText(req.body?.seoDescription ?? "", 320) ?? "",
-      status: "draft",
-      authorId: req.publishingUser.id,
-      lastEditedBy: req.publishingUser.id
-    });
-
-    await writeAudit(req, item, "created", null);
-
-    return res.status(201).json({
-      success: true,
-      message: "Draft created successfully.",
-      data: item
-    });
-  } catch (error) {
-    return handleDatabaseError(error, res);
-  }
-});
-
-router.patch("/admin/:id", async (req, res) => {
-  setNoStore(res);
-
-  try {
-    if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid content ID."
-      });
-    }
-
-    const item = await PublishingContent.findById(req.params.id);
-
-    if (!item) {
-      return res.status(404).json({
-        success: false,
-        message: "Content not found."
-      });
-    }
-
-    if (!canEdit(item, req.publishingUser)) {
-      return res.status(403).json({
-        success: false,
-        message: "You cannot edit this content."
-      });
-    }
-
-    const body = req.body || {};
-    const previousStatus = item.status;
-
-    const allowedFields = [
-      "title",
-      "slug",
-      "summary",
-      "bodyMarkdown",
-      "category",
-      "seoTitle",
-      "seoDescription"
-    ];
-
-    const hasAllowedField = allowedFields.some((field) =>
-      Object.hasOwn(body, field)
-    ) || Object.hasOwn(body, "tags");
-
-    if (!hasAllowedField) {
-      return res.status(400).json({
-        success: false,
-        message: "No editable fields were supplied."
-      });
-    }
-
-    if (item.revisions.length >= MAX_REVISIONS) {
-      item.revisions.shift();
-    }
-
-    item.revisions.push({
-      title: item.title,
-      summary: item.summary,
-      bodyMarkdown: item.bodyMarkdown,
-      editedBy: req.publishingUser.id,
-      editedAt: new Date()
-    });
-
-    if (Object.hasOwn(body, "title")) {
-      const value = normalizeText(body.title, 180);
-      if (!value) {
-        return res.status(400).json({
-          success: false,
-          message: "Title cannot be empty."
-        });
-      }
-      item.title = value;
-    }
-
-    if (Object.hasOwn(body, "slug")) {
-      const value = normalizeText(body.slug, 200);
-      const slug = makeSlug(value || "");
-
-      if (!slug) {
-        return res.status(400).json({
-          success: false,
-          message: "Slug cannot be empty."
-        });
-      }
-
-      item.slug = slug;
-    }
-
-    if (Object.hasOwn(body, "summary")) {
-      item.summary = normalizeText(body.summary, 500) ?? "";
-    }
-
-    if (Object.hasOwn(body, "bodyMarkdown")) {
-      const value = normalizeText(body.bodyMarkdown, 500000);
-      if (!value) {
-        return res.status(400).json({
-          success: false,
-          message: "Content body cannot be empty."
-        });
-      }
-      item.bodyMarkdown = value;
-    }
-
-    if (Object.hasOwn(body, "category")) {
-      item.category = normalizeText(body.category, 80) || "General";
-    }
-
-    if (Object.hasOwn(body, "seoTitle")) {
-      item.seoTitle = normalizeText(body.seoTitle, 180) ?? "";
-    }
-
-    if (Object.hasOwn(body, "seoDescription")) {
-      item.seoDescription = normalizeText(body.seoDescription, 320) ?? "";
-    }
-
-    if (Object.hasOwn(body, "tags")) {
-      const tags = normalizeTags(body.tags);
-
-      if (tags === null) {
-        return res.status(400).json({
-          success: false,
-          message: "Tags must be an array of strings."
-        });
-      }
-
-      item.tags = tags;
-    }
-
-    item.lastEditedBy = req.publishingUser.id;
-
-    await item.save();
-    await writeAudit(req, item, "updated", previousStatus);
-
-    return res.json({
-      success: true,
-      message: "Content updated successfully.",
-      data: item
-    });
-  } catch (error) {
-    return handleDatabaseError(error, res);
-  }
-});
-
-router.post("/admin/:id/publish", async (req, res) => {
-  setNoStore(res);
-
-  try {
-    if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid content ID."
-      });
-    }
-
-    const item = await PublishingContent.findById(req.params.id);
-
-    if (!item) {
-      return res.status(404).json({
-        success: false,
-        message: "Content not found."
-      });
-    }
-
-    if (!canEdit(item, req.publishingUser)) {
-      return res.status(403).json({
-        success: false,
-        message: "You cannot publish this content."
-      });
-    }
-
-    if (!item.title || !item.slug || !item.bodyMarkdown) {
-      return res.status(400).json({
-        success: false,
-        message: "Complete the title, slug and body before publishing."
-      });
-    }
-
-    const previousStatus = item.status;
-
-    item.status = "published";
-    item.publishedAt = new Date();
-    item.lastEditedBy = req.publishingUser.id;
-
-    await item.save();
-    await writeAudit(req, item, "published", previousStatus);
-
-    return res.json({
-      success: true,
-      message: "Content published successfully.",
-      data: item
-    });
-  } catch (error) {
-    return handleDatabaseError(error, res);
-  }
-});
-
-router.post("/admin/:id/unpublish", async (req, res) => {
-  setNoStore(res);
-
-  try {
-    if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid content ID."
-      });
-    }
-
-    const item = await PublishingContent.findById(req.params.id);
-
-    if (!item) {
-      return res.status(404).json({
-        success: false,
-        message: "Content not found."
-      });
-    }
-
-    if (!canEdit(item, req.publishingUser)) {
-      return res.status(403).json({
-        success: false,
-        message: "You cannot unpublish this content."
-      });
-    }
-
-    const previousStatus = item.status;
-
-    item.status = "draft";
-    item.publishedAt = null;
-    item.lastEditedBy = req.publishingUser.id;
-
-    await item.save();
-    await writeAudit(req, item, "unpublished", previousStatus);
-
-    return res.json({
-      success: true,
-      message: "Content returned to draft.",
-      data: item
-    });
-  } catch (error) {
-    return handleDatabaseError(error, res);
-  }
-});
-
-router.post("/admin/:id/archive", async (req, res) => {
-  setNoStore(res);
-
-  try {
-    if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid content ID."
-      });
-    }
-
-    const item = await PublishingContent.findById(req.params.id);
-
-    if (!item) {
-      return res.status(404).json({
-        success: false,
-        message: "Content not found."
-      });
-    }
-
-    if (!canEdit(item, req.publishingUser)) {
-      return res.status(403).json({
-        success: false,
-        message: "You cannot archive this content."
-      });
-    }
-
-    const previousStatus = item.status;
-
-    item.status = "archived";
-    item.publishedAt = null;
-    item.lastEditedBy = req.publishingUser.id;
-
-    await item.save();
-    await writeAudit(req, item, "archived", previousStatus);
-
-    return res.json({
-      success: true,
-      message: "Content archived successfully.",
-      data: item
-    });
-  } catch (error) {
-    return handleDatabaseError(error, res);
-  }
-});
-
-export default router;
+
+  // ---------------------------------------------------------------------------
+  // GET /publishing
+  // List publishing content
+  // ---------------------------------------------------------------------------
+
+  router.get(
+    '/',
+    ...getRouteMiddleware({
+      authenticate: null,
+      requirePermission,
+      permission: permissionMap.read,
+      customMiddleware: [
+        validatePagination,
+        ...(middleware.list || [])
+      ]
+    }),
+    controller.list
+  );
+
+  // ---------------------------------------------------------------------------
+  // GET /publishing/slug/:slug
+  // Retrieve content using its slug
+  // ---------------------------------------------------------------------------
+
+  router.get(
+    '/slug/:slug',
+    ...getRouteMiddleware({
+      authenticate: null,
+      requirePermission,
+      permission: permissionMap.read,
+      customMiddleware: [
+        validateSlug,
+        ...(middleware.getBySlug || [])
+      ]
+    }),
+    controller.getBySlug
+  );
+
+  // ---------------------------------------------------------------------------
+  // GET /publishing/:id
+  // Retrieve content using its UUID
+  // ---------------------------------------------------------------------------
+
+  router.get(
+    '/:id',
+    ...getRouteMiddleware({
+      authenticate: null,
+      requirePermission,
+      permission: permissionMap.read,
+      customMiddleware: [
+        validateContentId,
+        ...(middleware.getById || [])
+      ]
+    }),
+    controller.getById
+  );
+
+  // ---------------------------------------------------------------------------
+  // POST /publishing
+  // Create content
+  // ---------------------------------------------------------------------------
+
+  router.post(
+    '/',
+    ...getRouteMiddleware({
+      authenticate: null,
+      requirePermission,
+      permission: permissionMap.create,
+      customMiddleware: [
+        validateRequestBody,
+        ...(middleware.create || [])
+      ]
+    }),
+    controller.create
+  );
+
+  // ---------------------------------------------------------------------------
+  // PATCH /publishing/:id
+  // Update content
+  // ---------------------------------------------------------------------------
+
+  router.patch(
+    '/:id',
+    ...getRouteMiddleware({
+      authenticate: null,
+      requirePermission,
+      permission: permissionMap.update,
+      customMiddleware: [
+        validateContentId,
+        validateRequestBody,
+        ...(middleware.update || [])
+      ]
+    }),
+    controller.update
+  );
+
+  // ---------------------------------------------------------------------------
+  // POST /publishing/:id/publish
+  // Publish content immediately
+  // ---------------------------------------------------------------------------
+
+  router.post(
+    '/:id/publish',
+    ...getRouteMiddleware({
+      authenticate: null,
+      requirePermission,
+      permission: permissionMap.publish,
+      customMiddleware: [
+        validateContentId,
+        ...(middleware.publish || [])
+      ]
+    }),
+    controller.publish
+  );
+
+  // ---------------------------------------------------------------------------
+  // POST /publishing/:id/schedule
+  // Schedule content
+  // ---------------------------------------------------------------------------
+
+  router.post(
+    '/:id/schedule',
+    ...getRouteMiddleware({
+      authenticate: null,
+      requirePermission,
+      permission: permissionMap.schedule,
+      customMiddleware: [
+        validateContentId,
+        validateRequestBody,
+        ...(middleware.schedule || [])
+      ]
+    }),
+    controller.schedule
+  );
+
+  // ---------------------------------------------------------------------------
+  // POST /publishing/:id/archive
+  // Archive content
+  // ---------------------------------------------------------------------------
+
+  router.post(
+    '/:id/archive',
+    ...getRouteMiddleware({
+      authenticate: null,
+      requirePermission,
+      permission: permissionMap.archive,
+      customMiddleware: [
+        validateContentId,
+        ...(middleware.archive || [])
+      ]
+    }),
+    controller.archive
+  );
+
+  // ---------------------------------------------------------------------------
+  // POST /publishing/:id/restore
+  // Restore soft-deleted content
+  // ---------------------------------------------------------------------------
+
+  router.post(
+    '/:id/restore',
+    ...getRouteMiddleware({
+      authenticate: null,
+      requirePermission,
+      permission: permissionMap.restore,
+      customMiddleware: [
+        validateContentId,
+        ...(middleware.restore || [])
+      ]
+    }),
+    controller.restore
+  );
+
+  // ---------------------------------------------------------------------------
+  // DELETE /publishing/:id
+  // Soft-delete content
+  // ---------------------------------------------------------------------------
+
+  router.delete(
+    '/:id',
+    ...getRouteMiddleware({
+      authenticate: null,
+      requirePermission,
+      permission: permissionMap.delete,
+      customMiddleware: [
+        validateContentId,
+        ...(middleware.remove || [])
+      ]
+    }),
+    controller.remove
+  );
+
+  // ---------------------------------------------------------------------------
+  // Router metadata
+  // ---------------------------------------------------------------------------
+
+  Object.defineProperty(router, 'publishingRoutePrefix', {
+    value: ROUTE_PREFIX,
+    enumerable: false,
+    writable: false,
+    configurable: false
+  });
+
+  return router;
+}
+
+// =============================================================================
+// DEFAULT EXPORT
+// =============================================================================
+
+export default createPublishingRouter;

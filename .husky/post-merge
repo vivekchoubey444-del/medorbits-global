@@ -1,90 +1,165 @@
 #!/usr/bin/env sh
 # =============================================================================
-# MEDORBITS -- POST-MERGE HOOK
+# MEDORBITS GLOBAL
 # File: /.husky/post-merge
-# Version: 2.0.0 | POSIX Shell
+# Version: 1.0.0
 #
-# Reports completed merges and repository state.
-# Supports optional local logging and diagnostics.
-# Does not push, reset or modify Git history.
+# Purpose:
+#   Execute repository verification after Git merge operations.
+#
+# Git arguments:
+#   $1 = Squash merge indicator (1 = squash, 0 = normal merge)
+#
+# Policy:
+#   - Verify repository state after merge.
+#   - Validate centralized configuration files.
+#   - Capture merge metadata.
+#   - Support normal and squash merges.
+#   - Never modify Git history.
+#   - Never expose sensitive information.
+#   - Never interrupt an already completed merge.
 # =============================================================================
 
 set -eu
 
-PROJECT="MedOrbits"
-HOOK="post-merge"
-LOG_DIR=".husky/logs"
-LOG_FILE="post-merge.log"
+# -----------------------------------------------------------------------------
+# 01. Resolve repository paths
+# -----------------------------------------------------------------------------
 
-LOGGING="${MEDORBITS_HOOK_LOGGING:-0}"
-VERBOSE="${MEDORBITS_HOOK_VERBOSE:-0}"
+HOOK_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 
-# 01. Validate arguments
-[ "$#" -eq 1 ] || exit 0
+if ! PROJECT_ROOT="$(git -C "$HOOK_DIR" rev-parse --show-toplevel 2>/dev/null)"; then
+    echo "WARNING: MedOrbits repository root could not be resolved." >&2
+    exit 0
+fi
 
-case "$1" in
-    0) MERGE_TYPE="Normal merge" ;;
-    1) MERGE_TYPE="Squash merge" ;;
-    *) exit 0 ;;
+cd "$PROJECT_ROOT"
+
+# -----------------------------------------------------------------------------
+# 02. Read Git hook arguments
+# -----------------------------------------------------------------------------
+
+SQUASH_MERGE="${1:-0}"
+
+case "$SQUASH_MERGE" in
+    0|1)
+        ;;
+    *)
+        echo "WARNING: Unexpected post-merge argument." >&2
+        SQUASH_MERGE=0
+        ;;
 esac
 
-# 02. Validate repository
-git rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 0
-ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+if [ "$SQUASH_MERGE" = "1" ]; then
+    MERGE_TYPE="SQUASH"
+else
+    MERGE_TYPE="NORMAL"
+fi
 
-# 03. Read repository state
-BRANCH=$(git branch --show-current 2>/dev/null || :)
-COMMIT=$(git rev-parse --verify HEAD 2>/dev/null || :)
-SUBJECT=$(git log -1 --format=%s 2>/dev/null || :)
+# -----------------------------------------------------------------------------
+# 03. Resolve current branch
+# -----------------------------------------------------------------------------
 
-BRANCH=${BRANCH:-DETACHED-HEAD}
-COMMIT=${COMMIT:-UNAVAILABLE}
-SUBJECT=${SUBJECT:-UNAVAILABLE}
+BRANCH_NAME="$(
+    git symbolic-ref --quiet --short HEAD 2>/dev/null || true
+)"
 
-# 04. Report merge summary
-printf '\n==============================================\n'
-printf ' %s: Merge completed\n' "$PROJECT"
-printf '==============================================\n'
-printf 'Merge type       : %s\n' "$MERGE_TYPE"
-printf 'Current branch   : %s\n' "$BRANCH"
-printf 'Resulting commit : %s\n' "$COMMIT"
-printf 'Commit subject   : %s\n' "$SUBJECT"
-printf '==============================================\n\n'
+if [ -z "$BRANCH_NAME" ]; then
+    BRANCH_NAME="DETACHED-HEAD"
+fi
 
-# 05. Optional local logging
-if [ "$LOGGING" = "1" ]; then
-    if mkdir -p "$ROOT/$LOG_DIR" 2>/dev/null; then
-        (
-            umask 077
-            {
-                printf 'Hook: %s\n' "$HOOK"
-                printf 'Merge type: %s\n' "$MERGE_TYPE"
-                printf 'Branch: %s\n' "$BRANCH"
-                printf 'Commit: %s\n' "$COMMIT"
-                printf 'Subject: %s\n' "$SUBJECT"
-                printf '%s\n' '----------------------------------------------'
-            } >> "$ROOT/$LOG_DIR/$LOG_FILE"
-        ) 2>/dev/null || printf '%s: Merge log write failed.\n' "$PROJECT"
-    else
-        printf '%s: Log directory creation failed.\n' "$PROJECT"
+# -----------------------------------------------------------------------------
+# 04. Capture latest commit metadata
+# -----------------------------------------------------------------------------
+
+if ! COMMIT_HASH="$(git rev-parse --verify HEAD 2>/dev/null)"; then
+    echo "WARNING: Unable to identify the latest commit." >&2
+    exit 0
+fi
+
+COMMIT_SHORT="$(git rev-parse --short HEAD 2>/dev/null || printf 'unknown')"
+
+COMMIT_SUBJECT="$(
+    git log -1 --format=%s HEAD 2>/dev/null || printf 'Unavailable'
+)"
+
+# -----------------------------------------------------------------------------
+# 05. Validate merge-related configuration
+# -----------------------------------------------------------------------------
+
+CONFIG_FILES="
+.husky/config/branch-rules.json
+.husky/config/commit-rules.json
+.husky/config/hooks.json
+.husky/config/security-rules.json
+.husky/config/validation-rules.json
+"
+
+if command -v node >/dev/null 2>&1; then
+    for CONFIG_FILE in $CONFIG_FILES; do
+        if [ -f "$CONFIG_FILE" ]; then
+            if ! node -e '
+                const fs = require("node:fs");
+                JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            ' "$CONFIG_FILE" >/dev/null 2>&1; then
+                echo "WARNING: Invalid JSON configuration: $CONFIG_FILE" >&2
+            fi
+        fi
+    done
+else
+    echo "WARNING: Node.js unavailable; JSON validation skipped." >&2
+fi
+
+# -----------------------------------------------------------------------------
+# 06. Check unresolved merge conflicts
+# -----------------------------------------------------------------------------
+
+if git diff --name-only --diff-filter=U | grep -q .; then
+    echo "WARNING: Unresolved merge conflicts detected." >&2
+else
+    echo "MedOrbits: No unresolved merge conflicts detected."
+fi
+
+# -----------------------------------------------------------------------------
+# 07. Report merge information
+# -----------------------------------------------------------------------------
+
+printf '\n'
+printf '%s\n' "============================================================"
+printf '%s\n' "MEDORBITS POST-MERGE VERIFICATION"
+printf '%s\n' "============================================================"
+
+printf 'Merge type: %s\n' "$MERGE_TYPE"
+printf 'Branch:     %s\n' "$BRANCH_NAME"
+printf 'Commit:     %s\n' "$COMMIT_SHORT"
+printf 'Subject:    %s\n' "$COMMIT_SUBJECT"
+
+printf '%s\n' "============================================================"
+
+# -----------------------------------------------------------------------------
+# 08. Optional diagnostics integration
+# -----------------------------------------------------------------------------
+
+DIAGNOSTICS_SCRIPT="$PROJECT_ROOT/scripts/git/post-merge.js"
+
+if [ -f "$DIAGNOSTICS_SCRIPT" ] && command -v node >/dev/null 2>&1; then
+    if ! node "$DIAGNOSTICS_SCRIPT" \
+        --commit "$COMMIT_HASH" \
+        --branch "$BRANCH_NAME" \
+        --merge-type "$MERGE_TYPE"; then
+        echo "WARNING: Optional post-merge diagnostics failed." >&2
     fi
 fi
 
-# 06. Optional diagnostics
-if [ "$VERBOSE" = "1" ]; then
-    printf 'Repository: %s\n' "$ROOT"
+# -----------------------------------------------------------------------------
+# 09. Completion
+# -----------------------------------------------------------------------------
 
-    printf '\nWorking tree status:\n'
-    git status --short || :
+echo "MedOrbits post-merge verification completed."
 
-    printf '\nLatest commit:\n'
-    git log -1 --oneline || :
+# A post-merge hook runs after Git has completed the merge.
+# Diagnostics must not attempt to roll back the completed operation.
 
-    printf '\nRecent history:\n'
-    git log -5 --oneline --decorate || :
-fi
-
-# 07. Complete
 exit 0
 
 # =============================================================================

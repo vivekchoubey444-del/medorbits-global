@@ -1,1 +1,395 @@
-[]
+{
+  "$schema": "../../schemas/management-colleges.schema.json",
+  "metadata": {
+    "datasetId": "MEDORBITS-MANAGEMENT-COLLEGES",
+    "datasetName": "Management Colleges and Business Schools",
+    "description": "Structured catalogue of management institutes, business schools, university management departments and institutions offering management education.",
+    "version": "1.0.0",
+    "status": "draft",
+    "defaultCountry": "IN",
+    "defaultCurrency": "INR",
+    "language": "en",
+    "lastUpdated": null,
+    "generatedAt": null,
+    "maintainedBy": "MedOrbits Global",
+    "license": null
+  },
+  "relatedDatasets": [
+    "./colleges.json",
+    "./universities.json",
+    "./government.json",
+    "./government-colleges.json",
+    "./government-university.json",
+    "./deemed-university.json",
+    "./courses.json",
+    "./entrance-exams.json",
+    "./admission-processes.json",
+    "./college-fees.json",
+    "./scholarships.json",
+    "./hostels.json",
+    "./countries.json",
+    "./states.json",
+    "./jobs.json",
+    "./internships.json",
+    "./career-options.json"
+  ],
+  "classification": {
+    "institutionTypes": [
+      "indian_institute_of_management",
+      "university_management_department",
+      "university_business_school",
+      "government_management_institute",
+      "private_management_institute",
+      "autonomous_business_school",
+      "deemed_university_management_school",
+      "affiliated_management_college",
+      "international_business_school",
+      "other_management_institute"
+    ],
+    "ownershipTypes": [
+      "central_government",
+      "state_government",
+      "union_territory_administration",
+      "government_aided",
+      "public_university",
+      "private",
+      "deemed_university",
+      "autonomous",
+      "public_private_partnership",
+      "other"
+    ],
+    "managementDisciplines": [
+      "general_management",
+      "business_administration",
+      "finance",
+      "marketing",
+      "human_resource_management",
+      "operations_management",
+      "international_business",
+      "business_analytics",
+      "data_analytics",
+      "information_systems",
+      "entrepreneurship",
+      "supply_chain_management",
+      "healthcare_management",
+      "hospital_administration",
+      "hospitality_management",
+      "retail_management",
+      "rural_management",
+      "agri_business_management",
+      "banking_and_finance",
+      "project_management",
+      "public_management",
+      "other"
+    ],
+    "degreeLevels": [
+      "certificate",
+      "diploma",
+      "undergraduate",
+      "postgraduate",
+      "doctoral",
+      "executive",
+      "professional"
+    ],
+    "programTypes": [
+      "MBA",
+      "PGDM",
+      "PGP",
+      "Executive_MBA",
+      "BBA",
+      "BMS",
+      "BBM",
+      "MMS",
+      "PhD",
+      "Executive_Development",
+      "Certificate",
+      "Diploma",
+      "Other"
+    ],
+    "accreditationAuthorities": [
+      "AICTE",
+      "UGC",
+      "NAAC",
+      "NBA",
+      "AACSB",
+      "AMBA",
+      "EQUIS",
+      "Other"
+    ],
+    "institutionStatuses": [
+      "active",
+      "inactive",
+      "under_establishment",
+      "merged",
+      "renamed",
+      "closed",
+      "under_review",
+      "unverified"
+    ],
+    "verificationStatuses": [
+      "verified",
+      "partially_verified",
+      "pending",
+      "unverified",
+      "rejected",
+      "outdated"
+    ]
+  },
+  "managementColleges": [],
+  "recordStructure": {
+    "id": "MGMT-COL-000001",
+    "collegeId": "INST-000001",
+    "universityId": null,
+    "name": null,
+    "slug": null,
+    "shortName": null,
+    "institutionType": null,
+    "ownership": null,
+    "establishedYear": null,
+    "countryCode": "IN",
+    "location": {
+      "locationId": null,
+      "stateCode": null,
+      "stateName": null,
+      "district": null,
+      "city": null,
+      "address": null,
+      "postalCode": null,
+      "latitude": null,
+      "longitude": null
+    },
+    "officialWebsite": null,
+    "contact": {
+      "admissionOffice": null,
+      "generalEmail": null,
+      "admissionEmail": null,
+      "phone": null,
+      "address": null
+    },
+    "university": {
+      "universityId": null,
+      "universityName": null,
+      "affiliationType": null,
+      "affiliationReference": null
+    },
+    "recognition": {
+      "recognitionAuthority": null,
+      "recognitionType": null,
+      "recognitionNumber": null,
+      "recognitionStatus": "unverified",
+      "officialReferenceUrl": null
+    },
+    "accreditation": [],
+    "rankings": [],
+    "programs": [
+      {
+        "programId": "MGMT-PROG-000001",
+        "name": null,
+        "programType": null,
+        "degreeLevel": null,
+        "specialization": null,
+        "duration": {
+          "value": null,
+          "unit": "years"
+        },
+        "studyMode": "full_time",
+        "academicSession": null,
+        "intake": null,
+        "eligibility": {
+          "minimumQualification": null,
+          "requiredSubjects": [],
+          "minimumMarks": null,
+          "minimumMarksScale": null,
+          "acceptedEntranceExams": [],
+          "workExperienceRequired": null,
+          "workExperienceYears": null,
+          "additionalRequirements": []
+        },
+        "admission": {
+          "entranceExamIds": [],
+          "acceptedExams": [],
+          "selectionProcess": [],
+          "officialAdmissionUrl": null,
+          "applicationDeadline": null
+        },
+        "fees": {
+          "feeReferenceIds": [],
+          "currency": "INR",
+          "totalFee": null,
+          "feePeriod": null,
+          "officialFeeUrl": null
+        },
+        "scholarships": [],
+        "status": "unverified",
+        "officialSourceUrl": null
+      }
+    ],
+    "courseIds": [],
+    "entranceExamIds": [],
+    "admissionProcessIds": [],
+    "feeReferences": [],
+    "scholarshipReferences": [],
+    "specializations": [],
+    "facilities": {
+      "library": null,
+      "computerLabs": null,
+      "researchCentres": [],
+      "incubationCentre": null,
+      "auditorium": null,
+      "sportsFacilities": null,
+      "hostel": {
+        "available": null,
+        "hostelReferenceIds": [],
+        "officialInformationUrl": null
+      },
+      "otherFacilities": []
+    },
+    "faculty": {
+      "facultyInformationUrl": null,
+      "departments": [],
+      "researchAreas": []
+    },
+    "placements": {
+      "available": null,
+      "placementOfficeUrl": null,
+      "reports": [
+        {
+          "academicSession": null,
+          "programId": null,
+          "batchSize": null,
+          "studentsEligible": null,
+          "studentsPlaced": null,
+          "placementPercentage": null,
+          "averageSalary": null,
+          "medianSalary": null,
+          "highestSalary": null,
+          "salaryCurrency": "INR",
+          "salaryPeriod": "annual",
+          "recruiters": [],
+          "sectorDistribution": [],
+          "reportUrl": null,
+          "verificationStatus": "unverified"
+        }
+      ],
+      "internshipInformationUrl": null
+    },
+    "international": {
+      "exchangePrograms": [],
+      "internationalCollaborations": [],
+      "internationalAdmissions": null,
+      "officialInformationUrl": null
+    },
+    "careerSupport": {
+      "careerServices": null,
+      "industryConnections": [],
+      "entrepreneurshipSupport": null,
+      "alumniNetwork": null
+    },
+    "media": {
+      "logo": null,
+      "banner": null,
+      "gallery": []
+    },
+    "officialSources": [],
+    "status": "unverified",
+    "verification": {
+      "status": "unverified",
+      "verifiedBy": null,
+      "verifiedAt": null,
+      "verificationNotes": [],
+      "nextReviewDate": null
+    },
+    "createdAt": null,
+    "updatedAt": null
+  },
+  "entranceExamMapping": {
+    "examExamples": [
+      "CAT",
+      "XAT",
+      "CMAT",
+      "MAT",
+      "ATMA",
+      "GMAT",
+      "NMAT",
+      "SNAP",
+      "CUET-PG",
+      "Institution-Specific Entrance Exam"
+    ],
+    "policy": "Accepted examinations must be verified separately for each institution, programme and academic session. The list above is illustrative and does not establish acceptance by any institution."
+  },
+  "admissionPolicy": {
+    "sessionSpecificEligibility": true,
+    "sessionSpecificEntranceExams": true,
+    "sessionSpecificFeeStructure": true,
+    "officialAdmissionNotificationRequired": true,
+    "workExperienceRequirementsMustBeProgramSpecific": true
+  },
+  "placementDataPolicy": {
+    "academicSessionRequired": true,
+    "programLevelReporting": true,
+    "officialReportPreferred": true,
+    "averageAndMedianSalarySeparate": true,
+    "highestSalaryMustBeSourceVerified": true,
+    "currencyRequired": true,
+    "policy": "Do not combine placement outcomes from different academic sessions or programmes. Distinguish average, median and highest compensation and cite official placement reports."
+  },
+  "dataQuality": {
+    "requirements": [
+      "Every management institution must have a unique stable identifier.",
+      "Every specialized record must reference its master college or university record.",
+      "Institution ownership and affiliation must be independently verified.",
+      "AICTE approval, UGC recognition and institutional accreditation must not be treated as interchangeable.",
+      "Programme recognition must be checked separately from institutional status.",
+      "MBA, PGDM and other qualifications must retain their correct award and regulatory classification.",
+      "Entrance examination acceptance must be verified for the relevant academic session.",
+      "Fees must distinguish tuition, deposits, hostel charges and other expenses.",
+      "Placement statistics must be session-specific and supported by official reports.",
+      "Unknown values must be null rather than fabricated.",
+      "Rankings must include the ranking authority, year and category."
+    ],
+    "identityPolicy": {
+      "masterDataset": "./colleges.json",
+      "universityDataset": "./universities.json",
+      "specializedDataset": "./management-colleges.json",
+      "linkFields": [
+        "collegeId",
+        "universityId"
+      ],
+      "duplicatePolicy": "Maintain the institutional identity in the master catalogue and use specialized management records for management education details."
+    },
+    "verificationPolicy": {
+      "preferredSources": [
+        "Official institution website",
+        "University Grants Commission",
+        "All India Council for Technical Education",
+        "National Board of Accreditation",
+        "Official ranking authorities",
+        "Official admission notifications",
+        "Official placement reports"
+      ],
+      "publicationRequirement": "Verify institutional identity, programme status, admission requirements and fee information before publishing as verified."
+    }
+  },
+  "statistics": {
+    "totalInstitutions": 0,
+    "governmentInstitutions": 0,
+    "privateInstitutions": 0,
+    "autonomousInstitutions": 0,
+    "totalPrograms": 0,
+    "verifiedInstitutions": 0,
+    "lastCalculatedAt": null,
+    "calculationPolicy": "Calculate all statistics dynamically from the managementColleges array."
+  },
+  "maintenance": {
+    "updateFrequency": "Whenever official institutional or programme information changes",
+    "reviewFrequency": "At least annually and before each admission cycle",
+    "changeLog": [],
+    "maintainer": "MedOrbits Global Education Data Team"
+  },
+  "disclaimer": {
+    "title": "Management Education Information Notice",
+    "message": "Institutional recognition, programme approvals, entrance examination acceptance, admission criteria, fee structures and placement outcomes may change. Applicants should verify current information through official institutional and regulatory sources before making admission decisions.",
+    "officialConfirmationRequired": true
+  }
+}
+

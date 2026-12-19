@@ -1,12 +1,32 @@
 {
+  "$schema": "https://json.schemastore.org/package.json",
   "name": "medorbits-mobile-architecture",
   "version": "3.2.2",
   "private": true,
   "license": "MIT",
+  "description": "Architecture documentation and specifications for the MedOrbits Global mobile application",
+  "type": "module",
+  "packageManager": "npm@10.9.0",
   "engines": {
     "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
     "npm": ">=10.9.0"
   },
-  "packageManager": "npm@10.9.0",
-  "type": "module"
+  "scripts": {
+    "check:environment": "node --version && npm --version",
+    "check:json": "node --check package.json",
+    "check": "npm run check:environment && npm run check:json"
+  },
+  "directories": {
+    "doc": "."
+  },
+  "keywords": [
+    "medorbits",
+    "mobile",
+    "architecture",
+    "capacitor",
+    "android",
+    "ios",
+    "documentation",
+    "engineering"
+  ]
 }

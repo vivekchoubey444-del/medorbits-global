@@ -1,432 +1,611 @@
+Document Templates — MedOrbits
 
-# MedOrbits — Document Templates
+Project: MedOrbits Global
+Directory: assets/documents/templates/
+Document Type: Reusable document templates
+Version: 1.0.0
+Last Updated: 2026-12-19
+Maintained By: MedOrbits
+Brand Identity: Royal Burgundy and Champagne Gold
+Classification: Reusable document resources
 
-**Directory:** `/assets/documents/templates/`  
-**Project:** MedOrbits  
-**Document:** Document Template Management Guidelines  
-**Version:** 1.0.0  
-**Last Updated:** 2026-10-24
+⸻
 
-—
+1. Purpose
 
-## 1. Purpose
+The assets/documents/templates/ directory contains standardized, reusable document templates for creating consistent MedOrbits publications, forms, educational resources, business documents, and operational materials.
 
-The `/assets/documents/templates/` directory stores approved, reusable document templates used by MedOrbits for educational guidance, admissions support, healthcare information, career services, recruitment, and internal business documentation.
+Templates establish common formatting, structure, branding, and content conventions across the MedOrbits platform.
 
-Templates provide a consistent starting point for creating documents while maintaining the MedOrbits brand identity, formatting standards, accessibility, accuracy, and document control.
+They help maintain:
 
-This directory may contain blank application templates, checklists, letters, reports, worksheets, and other reusable document formats.
+* Consistent document appearance.
+* Standardized branding and typography.
+* Reusable layouts and content structures.
+* Professional document quality.
+* Accessible document formatting.
+* Consistent metadata and versioning.
+* Efficient document creation and maintenance.
+* Compatibility across supported document formats.
 
-**Important:** The filenames and folder structure shown in this README are recommendations. They do not confirm that the example files already exist.
+Templates are starting points for creating documents. Their presence does not establish that a generated document has been reviewed, approved, published, or legally validated.
 
-—
+2. Directory Structure
 
-## 2. Recommended Directory Structure
+The following structure represents the intended organization. Create only the directories and files required by the project.
 
-```text
 assets/
 └── documents/
     └── templates/
         ├── README.md
-        ├── applications/
-        ├── admissions/
-        ├── healthcare/
-        ├── careers/
-        ├── recruitment/
+        ├── MANIFEST.json
+        ├── document/
+        │   └── README.md
+        ├── admission/
+        │   └── README.md
+        ├── academic/
+        │   └── README.md
         ├── business/
-        ├── checklists/
+        │   └── README.md
+        ├── forms/
+        │   └── README.md
+        ├── letters/
+        │   └── README.md
         ├── reports/
-        ├── pdf/
-        ├── editable/
-        └── archive/
-```
+        │   └── README.md
+        ├── presentations/
+        │   └── README.md
+        ├── spreadsheets/
+        │   └── README.md
+        ├── email/
+        │   └── README.md
+        ├── branding/
+        │   └── README.md
+        └── shared/
+            └── README.md
+
+This is a reference structure, not confirmation that every directory or file currently exists.
+
+2.1 Directory Responsibilities
 
-Create only the folders required by the project. Avoid unnecessary duplication of templates across categories.
+Directory	Purpose
+document/	General-purpose document layouts and reusable content structures.
+admission/	Admission guidance, counselling, and education-related templates.
+academic/	Academic reports, study materials, and educational documents.
+business/	Business proposals, plans, agreements, and operational documents.
+forms/	Blank forms, checklists, and reusable form layouts.
+letters/	Business letters, institutional correspondence, and notices.
+reports/	Analytical, research, project, and performance reports.
+presentations/	Slide decks and presentation layouts.
+spreadsheets/	Budgeting, tracking, reporting, and structured data templates.
+email/	Email layouts and communication templates.
+branding/	Brand assets, typography references, and visual design resources.
+shared/	Common document components, styles, headers, footers, and reusable assets.
 
-### Directory responsibilities
+Use only the formats and categories required by the actual project.
 
-| Directory | Purpose |
-|—|—|
-| `applications/` | Blank application and registration templates |
-| `admissions/` | Admission preparation and document checklist templates |
-| `healthcare/` | Healthcare education and information templates |
-| `careers/` | CV, career planning, and professional development templates |
-| `recruitment/` | Recruitment workflow and candidate evaluation templates |
-| `business/` | Internal business forms, letters, and operational documents |
-| `checklists/` | Reusable review and document preparation checklists |
-| `reports/` | Report and assessment templates |
-| `pdf/` | Approved PDF templates intended for distribution |
-| `editable/` | Editable source documents |
-| `archive/` | Retired templates retained according to the project retention policy |
+3. Supported Document Formats
 
-The directory names are illustrative. Adapt them to the actual repository and workflow.
+Templates may support the following formats where appropriate.
 
-—
+Format	Extension	Typical Use
+PDF	.pdf	Finalized, read-only publications.
+Microsoft Word	.docx	Editable documents and reports.
+Microsoft Excel	.xlsx	Structured data, calculations, and tracking.
+Microsoft PowerPoint	.pptx	Presentations and slide decks.
+Markdown	.md	Technical documentation and structured text.
+HTML	.html	Web-based document layouts.
+JSON	.json	Structured document metadata and configuration.
+CSV	.csv	Tabular data exchange.
+Plain Text	.txt	Simple reusable text content.
 
-## 3. Supported Template Formats
+Do not assume that every format is supported by every document-generation workflow.
 
-| Format | Intended use |
-|—|—|
-| PDF | Distribution-ready documents and printable blank forms |
-| DOCX | Editable letters, applications, reports, and business documents |
-| XLSX | Worksheets, trackers, and structured tabular templates |
-| CSV | Simple structured data templates |
-| HTML | Web-based forms and printable document layouts |
-| MD | Technical documentation and text-based templates |
-| TXT | Plain-text templates and reusable text content |
+Choose a format according to the intended audience, editing requirements, accessibility needs, and distribution method.
 
-Choose a format according to the intended user and workflow.
+4. MedOrbits Design System
 
-Use fillable PDF fields when users must complete a PDF electronically. A normal PDF containing blank lines is not automatically a fillable PDF.
+All branded templates should follow the MedOrbits visual identity.
 
-—
+4.1 Brand Direction
 
-## 4. Naming Convention
+Primary design direction: Royal Burgundy and Champagne Gold.
 
-Use descriptive, lowercase filenames separated by hyphens.
+Recommended visual characteristics:
 
-### Recommended examples
+* Professional academic appearance.
+* Refined typography.
+* Clear document hierarchy.
+* Consistent margins and spacing.
+* Restrained decorative elements.
+* Elegant headers and footers.
+* Readable tables and data layouts.
+* Accessible colour contrast.
 
-```text
-application-form-template.pdf
-admission-document-checklist.pdf
-candidate-evaluation-template.xlsx
-career-planning-template.docx
-business-letter-template.docx
-document-review-checklist.pdf
-```
+4.2 Colour Palette
 
-These names are examples only.
+The following values are proposed design tokens and should be synchronized with the project’s authoritative design system.
 
-### Naming rules
+Token	Suggested Value	Usage
+Burgundy	#641C32	Primary headings and brand elements.
+Deep Burgundy	#421322	Strong headings and emphasis.
+Champagne Gold	#C8A96B	Accent lines and highlights.
+Pale Champagne	#F3E9D7	Subtle backgrounds.
+Warm Sand	#E9DFC9	Supporting surfaces.
+Warm Grey	#77736D	Secondary text.
+Charcoal	#292725	Primary body text.
+Soft Cream	#FAF6EF	Document background.
 
-1. Use lowercase letters and hyphens.
-2. Identify the template’s purpose.
-3. Include the format extension.
-4. Avoid spaces, vague filenames, and unnecessary suffixes.
-5. Preserve existing filenames when active website pages reference them.
-6. Use version numbers only when required by the project’s release process.
-7. Do not include personal names, application IDs, or other sensitive information in filenames.
-8. Update dependent links when a template is renamed or moved.
+Colour values are design recommendations, not proof that the tokens are already implemented in the website.
 
-—
+4.3 Typography
 
-## 5. Template Design Standards
+Use approved project font assets where their licences permit the intended use.
 
-Templates should follow the established MedOrbits visual identity.
+Recommended hierarchy:
 
-### Visual guidelines
+Element	Font Direction
+Main titles	Playfair Display or another approved display serif.
+Section headings	DM Sans Semibold or Bold.
+Body text	DM Sans Regular.
+Table headings	DM Sans Semibold.
+Captions	DM Sans Regular.
+Numerical data	DM Sans Medium.
 
-- Use a consistent heading hierarchy.
-- Keep page layouts clean and professional.
-- Use the project’s established typography and colour tokens.
-- Prefer sapphire blue, deep navy, burgundy, aubergine, champagne gold, and softly tinted backgrounds where appropriate.
-- Avoid pure-white background sections when the established design calls for tinted surfaces.
-- Maintain readable text sizes and sufficient contrast.
-- Use consistent margins, spacing, page numbers, and document titles.
-- Keep tables and form fields aligned.
-- Ensure that templates print correctly when printing is an intended use.
-- Avoid decorative elements that interfere with readability.
+Recommended font sizes should be adjusted for the document format and intended reading environment.
 
-Use the shared design system where available rather than creating conflicting styles for each template.
+Avoid:
 
-—
+* Excessively small body text.
+* Inconsistent font combinations.
+* Unnecessary all-caps headings.
+* Long lines that reduce readability.
+* Font substitutions that change page layout unexpectedly.
 
-## 6. Required Template Metadata
+Always preserve readable fallback fonts.
 
-Where practical, include the following information in reusable document templates:
+5. Template Categories
 
-- Document title.
-- Organization or project name.
-- Template identifier.
-- Version number.
-- Creation or revision date.
-- Intended purpose.
-- Instructions for completion.
-- Required fields and supporting documents.
-- Relevant disclaimer or privacy notice.
-- Contact information, where appropriate.
+5.1 General Document Templates
 
-Do not insert invented approval details, official seals, or institutional endorsements.
+May include:
 
-For externally distributed templates, distinguish clearly between MedOrbits-created materials and forms issued by external authorities.
+* Standard reports.
+* Project documentation.
+* Internal notices.
+* Reference documents.
+* Meeting records.
+* Executive summaries.
 
-—
+5.2 Admission Templates
 
-## 7. Forms and Application Templates
+May include:
 
-Templates used for applications or registrations must be clear, accessible, and limited to information necessary for the stated purpose.
+* Admission planning guides.
+* Course comparison sheets.
+* Counselling preparation checklists.
+* Document checklists.
+* Application instructions.
+* Admission process summaries.
 
-### Form requirements
+Admission templates must distinguish general guidance from official admission requirements.
 
-- Use descriptive field labels.
-- Clearly identify required fields.
-- Explain accepted file formats and size limits when uploads are supported.
-- Include clear instructions for dates, names, and contact information.
-- Provide space for signatures only where appropriate.
-- Explain how submitted information will be used.
-- Avoid collecting unnecessary sensitive personal information.
-- Include a privacy notice when required.
-- Do not imply that completing a template guarantees admission, employment, approval, or another outcome.
+5.3 Academic Templates
 
-**Security requirement:** Store blank, approved templates here. Do not place completed forms containing personal data in a publicly accessible template directory.
+May include:
 
-Completed applications and identity documents must be handled through appropriately secured storage with suitable access controls.
+* Study notes.
+* Course outlines.
+* Academic summaries.
+* Research reports.
+* Educational worksheets.
+* Learning plans.
 
-—
+Do not present sample academic content as an official syllabus or approved curriculum without verification.
 
-## 8. Admissions and Educational Templates
+5.4 Business Templates
 
-Admission-related templates may include:
+May include:
 
-- Document preparation checklists.
-- Personal information worksheets.
-- Application planning sheets.
-- Counselling preparation checklists.
-- Course comparison worksheets.
-- Admission guidance forms.
-- Document submission trackers.
+* Business proposals.
+* Project plans.
+* Service descriptions.
+* Operational reports.
+* Business letters.
+* Internal planning documents.
 
-### Accuracy requirements
+Agreements and legal documents must receive appropriate review before use.
 
-- Verify time-sensitive admission rules using the relevant official authority.
-- Identify the applicable academic year where necessary.
-- Distinguish general guidance from official instructions.
-- Do not invent eligibility criteria, fees, deadlines, or document requirements.
-- Avoid representing a MedOrbits template as an official government or university form.
-- Direct users to the appropriate official source when an official form is required.
+5.5 Forms and Checklists
 
-Templates must be reviewed when admission rules or application processes change.
+May include:
 
-—
+* Blank enquiry forms.
+* Admission preparation checklists.
+* Document submission checklists.
+* Feedback forms.
+* Internal review forms.
+* Process checklists.
 
-## 9. Career and Recruitment Templates
+Templates must not contain real personal information or completed applicant records.
 
-Career-related templates may include:
+5.6 Reports and Presentations
 
-- CV and résumé templates.
-- Cover letter templates.
-- Career planning worksheets.
-- Interview preparation checklists.
-- Candidate evaluation forms.
-- Recruitment process checklists.
-- Job application preparation templates.
-- Interview feedback forms.
+May include:
 
-### Professional requirements
+* Analytical reports.
+* Research summaries.
+* Performance reports.
+* Business reviews.
+* Project presentations.
+* Strategic planning documents.
 
-- Use neutral, job-related evaluation criteria.
-- Avoid discriminatory or irrelevant personal questions.
-- Collect only information needed for the stated recruitment purpose.
-- Clearly distinguish blank templates from completed candidate records.
-- Do not imply that a template guarantees employment.
-- Protect candidate information through appropriate storage and access controls.
-- Verify any applicable recruitment, employment, and privacy requirements.
+Ensure that charts, tables, statistics, and conclusions are supported by actual data.
 
-—
+5.7 Spreadsheet Templates
 
-## 10. PDF and Print Quality
+May include:
 
-For PDF templates:
+* Budget templates.
+* Project trackers.
+* Resource inventories.
+* Planning worksheets.
+* Operational calendars.
+* Reporting dashboards.
 
-- Use readable typography and consistent margins.
-- Check page breaks and alignment.
-- Ensure that form fields are usable where electronic completion is required.
-- Verify that links work.
-- Use selectable text wherever possible.
-- Add document titles and metadata where appropriate.
-- Test the file in common PDF viewers.
-- Check printing on standard page sizes, including A4 where appropriate.
-- Ensure that important content is not clipped.
-- Verify accessibility where applicable.
+Clearly distinguish sample values from verified operational data.
 
-If a PDF is intended to be fillable, test field entry, saving, reopening, and printing.
+6. Template File Naming Convention
 
-—
+Use lowercase, descriptive, hyphen-separated filenames.
 
-## 11. Editable Source Files
+Recommended examples:
 
-Where a PDF is generated from an editable source document, retain the source when practical and permitted.
+general-report-template.docx
+admission-checklist-template.docx
+mbbs-guide-template.docx
+business-proposal-template.docx
+project-report-template.docx
+application-form-template.docx
+official-letter-template.docx
+presentation-template.pptx
+budget-template.xlsx
+document-manifest-template.json
 
-Example:
+Naming requirements:
 
-```text
-templates/
-├── admissions/
-│   ├── admission-checklist.docx
-│   └── admission-checklist.pdf
-└── careers/
-    ├── career-planning-template.docx
-    └── career-planning-template.pdf
-```
+* Use descriptive filenames.
+* Avoid unnecessary abbreviations.
+* Avoid spaces and special characters.
+* Use consistent category naming.
+* Avoid duplicate filenames.
+* Keep filenames independent of temporary editing versions.
+* Preserve important historical versions where required.
 
-This is an illustrative structure.
+Do not overwrite a template used by active document-generation workflows without checking its dependencies.
 
-Keep source and published versions consistent. Update both when a template changes and confirm that the exported PDF reflects the latest approved content.
+7. Template Quality Standards
 
-Do not distribute fonts, logos, images, or other embedded assets unless their licences permit the intended use.
+Every reusable template should meet applicable quality requirements.
 
-—
+7.1 Structure
 
-## 12. Privacy, Security, and Confidentiality
+* Include a meaningful document title.
+* Use consistent heading levels.
+* Organize content logically.
+* Include placeholders where user-specific information is required.
+* Provide clear instructions for completing the template.
+* Avoid unnecessary sections.
+* Include appropriate headers and footers where useful.
 
-The templates directory should contain reusable blank documents and approved public-facing resources.
+7.2 Formatting
 
-Do not store:
+* Maintain consistent margins.
+* Use readable typography.
+* Avoid broken tables and clipped text.
+* Keep spacing and alignment consistent.
+* Prevent unwanted page breaks.
+* Avoid splitting important headings from their content.
+* Ensure page numbers are correct where used.
+* Test the document in its intended format.
 
-- Completed applications containing personal data.
-- Passports or identity documents.
-- Medical records.
-- Bank statements.
-- Private candidate evaluations.
-- Confidential contracts.
-- Passwords, API keys, or access tokens.
-- Documents containing restricted institutional information.
+7.3 Placeholder Conventions
 
-### Handling requirements
+Use clearly identifiable placeholders.
 
-1. Separate blank templates from completed records.
-2. Review documents for hidden text, comments, and tracked changes.
-3. Remove unnecessary personal metadata before publication.
-4. Check embedded images and attachments for confidential information.
-5. Use secured storage for completed applications and sensitive records.
-6. Apply appropriate access controls and retention policies.
-7. Follow applicable privacy and data-protection requirements.
+Examples:
 
-A publicly accessible static directory must never be treated as secure storage for private user uploads.
+{{document_title}}
+{{student_name}}
+{{academic_year}}
+{{institution_name}}
+{{application_date}}
+{{reference_number}}
+{{contact_email}}
 
-—
+Placeholder names should be consistent, descriptive, and documented.
 
-## 13. Copyright and Licensing
+Do not use real personal information as placeholder examples.
 
-Before publishing or distributing a template:
+7.4 Sample Content
 
-- Verify ownership or permission to use the content.
-- Retain required copyright notices.
-- Confirm permission to reproduce third-party material.
-- Follow applicable licence and attribution terms.
-- Do not copy restricted forms or documents without authorization.
-- Do not modify official documents in a way that misrepresents their source.
-- Confirm that embedded fonts, images, and logos may be distributed.
+When templates contain sample data:
 
-If a template is based on an external authority’s document, identify its source and preserve the distinction between the original and any MedOrbits-created adaptation.
+* Label sample content clearly.
+* Use fictional examples.
+* Avoid real applicant identities.
+* Avoid fabricated official admission details.
+* Avoid presenting sample figures as actual financial data.
+* Remove sample content before final publication where required.
 
-—
+8. Accessibility Standards
 
-## 14. Version Control and Maintenance
+Templates should be designed to support accessible document creation.
 
-Each maintained template should have a clear update history.
+Where applicable:
+
+* Use semantic heading structures.
+* Provide meaningful link text.
+* Maintain sufficient colour contrast.
+* Avoid relying only on colour to communicate meaning.
+* Use accessible table structures.
+* Include alternative text for meaningful images.
+* Maintain a logical reading order.
+* Use selectable text in generated PDFs.
+* Avoid image-only documents.
+* Ensure documents remain usable on mobile devices.
+* Provide readable print layouts.
+
+Accessibility requirements must be checked in the final generated document, not assumed from the template alone.
+
+9. Template Metadata and Manifest
+
+Maintain MANIFEST.json when the template catalogue requires structured inventory and lifecycle management.
+
+Use the shared MedOrbits schema at:
+
+assets/documents/manifest.schema.json
+
+A package-specific schema should only be introduced when templates require additional validation rules.
+
+9.1 Recommended Template Metadata
+
+Field	Description
+id	Stable unique template identifier.
+name	Human-readable template name.
+filename	Exact template filename.
+category	Template category.
+format	File format.
+version	Template version.
+description	Purpose and intended use.
+status	Current template lifecycle status.
+language	Document language.
+createdAt	Verified creation timestamp, where available.
+updatedAt	Verified update timestamp, where available.
+author	Responsible owner or team, where appropriate.
+checksum	Actual file checksum, where maintained.
+dependencies	Related assets or required components.
+tags	Search and classification keywords.
+
+Do not invent creation dates, update dates, file sizes, checksums, or ownership information.
+
+9.2 Recommended Lifecycle Statuses
+
+Status	Meaning
+draft	Template is under development.
+in-review	Template is undergoing review.
+approved	Template has passed required approval.
+active	Template is available for its intended workflow.
+deprecated	Template should no longer be used for new documents.
+archived	Template is retained for historical reference.
+withdrawn	Template has been removed from use.
+
+Use only status values permitted by the selected manifest schema.
+
+An approved template is not automatically suitable for every document or publication.
+
+10. Privacy and Security
+
+Templates must not contain confidential or sensitive information.
+
+Prohibited content includes:
+
+* Real applicant records.
+* Identity documents.
+* Passwords and authentication credentials.
+* API keys and access tokens.
+* Private financial records.
+* Confidential institutional information.
+* Private contracts and correspondence.
+* Unredacted personal contact information.
+
+Templates should use placeholders instead of real personal data.
+
+Treat files in public web asset directories as publicly accessible.
+
+Do not rely on filenames, hidden links, or frontend visibility controls to protect confidential files.
+
+If a template is intended only for internal use, store it outside public assets and enforce appropriate access controls.
+
+11. Document Generation and Integration
+
+Templates may be used by:
+
+* Document-generation scripts.
+* Backend services.
+* Administrative workflows.
+* Education and admission workflows.
+* Internal reporting systems.
+* User-facing document tools.
+
+11.1 Integration Principles
+
+* Keep templates separate from generated documents.
+* Do not modify source templates during routine generation.
+* Generate output files in designated output directories.
+* Validate generated files before distribution.
+* Preserve the source template version used for generation.
+* Record generation errors.
+* Validate placeholders before rendering.
+* Prevent unintended personal information from entering public documents.
+* Check the final output for layout and accessibility issues.
+
+11.2 Recommended Separation
+
+assets/
+└── documents/
+    ├── templates/
+    │   └── source-template.docx
+    ├── generated/
+    │   └── README.md
+    └── archive/
+        └── README.md
+
+This is an illustrative separation. Confirm actual project directories before integrating workflows.
+
+Generated documents should not be placed in the template source directory.
+
+12. Version Control and Change Management
+
+Use version control to maintain template integrity.
 
 Recommended practices:
 
-- Use a consistent versioning approach.
-- Record meaningful revisions.
-- Update the revision date when content changes.
-- Identify superseded versions clearly.
-- Remove obsolete download links.
-- Retain older versions only when there is a legitimate reason.
-- Review templates when laws, policies, admission rules, or workflows change.
-- Keep filenames and links stable where practical.
-- Check dependent website pages before moving or deleting a file.
+* Assign a version to each maintained template.
+* Record meaningful changes.
+* Review dependent generation scripts before modifying template structure.
+* Preserve historical versions where justified.
+* Update manifest metadata when a template changes.
+* Avoid committing generated temporary files.
+* Preserve required third-party licence information.
+* Review changes before promoting a template to active use.
 
-Do not allow outdated templates to appear current.
+12.1 Template Update Workflow
 
-—
+1. Identify the template requiring modification.
+2. Check its existing usage and dependencies.
+3. Record the reason for the change.
+4. Update the source template.
+5. Validate its format and placeholders.
+6. Test document generation.
+7. Review formatting and accessibility.
+8. Update version and manifest metadata.
+9. Obtain required approval.
+10. Publish the revised template to its intended workflow.
+11. Archive the previous version where appropriate.
 
-## 15. Website Integration
+13. Quality Assurance Checklist
 
-Use links that match the actual deployed directory structure.
+Before marking a template active, complete the applicable checks.
 
-Example:
+Content and Structure
 
-```html
-<a
-  href=“/assets/documents/templates/admissions/admission-document-checklist.pdf”
-  target=“_blank”
-  rel=“noopener”
->
-  Download the admission document checklist (PDF)
-</a>
-```
+* [ ]	Template purpose is clearly documented.
+* [ ]	Intended audience is identified.
+* [ ]	Required sections are included.
+* [ ]	Placeholders are consistent and documented.
+* [ ]	Sample content is clearly identified.
+* [ ]	No fabricated official requirements are included.
 
-This example assumes that the referenced PDF exists and that root-relative paths are appropriate for the deployment.
+Design and Accessibility
 
-### Integration rules
+* [ ]	MedOrbits branding is consistent.
+* [ ]	Typography is readable.
+* [ ]	Heading hierarchy is correct.
+* [ ]	Tables and layouts are usable.
+* [ ]	Colour contrast is adequate.
+* [ ]	Links and images have appropriate descriptions.
+* [ ]	Mobile and print layouts have been checked.
 
-- Verify the target file before publishing the link.
-- Use descriptive link text.
-- Identify the file format when useful.
-- Check that public documents are accessible.
-- Avoid exposing private storage paths.
-- Update all dependent links when a template moves.
-- Test downloads after deployment.
+Technical Validation
 
-—
+* [ ]	File opens successfully.
+* [ ]	File extension matches the actual format.
+* [ ]	Placeholder replacement works.
+* [ ]	Dependencies are documented.
+* [ ]	Generated documents have been tested.
+* [ ]	Manifest metadata is accurate.
+* [ ]	Checksums are correct where maintained.
 
-## 16. Quality Assurance Checklist
+Security and Publication
 
-Before releasing a template:
+* [ ]	No confidential information is included.
+* [ ]	No credentials or secrets are included.
+* [ ]	Licence requirements have been reviewed.
+* [ ]	Required approval has been recorded.
+* [ ]	Public and internal templates are appropriately separated.
 
-- [ ] Filename follows the naming convention.
-- [ ] File exists at the expected path.
-- [ ] Content has been reviewed for accuracy.
-- [ ] Required metadata is included.
-- [ ] Branding and typography are consistent.
-- [ ] Accessibility and readability have been checked.
-- [ ] Page breaks and printing have been tested where applicable.
-- [ ] PDF fields work if the template is fillable.
-- [ ] No confidential information is exposed.
-- [ ] Copyright and licensing requirements are satisfied.
-- [ ] Official-source references are verified where relevant.
-- [ ] Version and revision information are correct.
-- [ ] Website links work after deployment.
-- [ ] Superseded versions are handled appropriately.
+14. Maintenance and Troubleshooting
 
-—
+14.1 Template Does Not Open
 
-## 17. Troubleshooting
+Check the file format, corruption, export process, and compatibility with the intended application.
 
-### Template link does not work
+14.2 Placeholders Are Not Replaced
 
-Check the filename, directory path, capitalization, deployment output, and server response.
+Check placeholder spelling, naming consistency, generation configuration, and required input data.
 
-### PDF formatting changes between viewers
+14.3 Generated Document Has Formatting Problems
 
-Check embedded font support, page dimensions, margins, field appearance, and PDF compatibility.
+Inspect fonts, margins, table widths, page breaks, image dimensions, and format conversion settings.
 
-### Fillable fields do not work
+14.4 Template Changes Break Existing Workflows
 
-Verify that interactive fields were actually created and test saving and reopening the document in supported viewers.
+Review dependent scripts, services, and generation processes. Preserve backward compatibility where required or update all affected integrations.
 
-### Template contains outdated instructions
+14.5 Manifest Does Not Match Files
 
-Verify the relevant source, revise the document, update its version and revision date, and retire obsolete copies.
+Compare actual files with manifest records, correct filenames and paths, validate JSON, and record the change.
 
-### Private information appears in a template
+14.6 Template Contains Sensitive Information
 
-Remove the document from public access, investigate the exposure, and follow the applicable privacy incident procedure.
+Remove the template from public distribution, restrict access where necessary, and follow the applicable security and incident-response procedures.
 
-### Editable and PDF versions disagree
+15. Related Directories
 
-Regenerate the published version from the approved source and verify the exported document before replacing the existing file.
+Directory	Purpose
+assets/documents/	Main document resource directory.
+assets/documents/admission-guides/	Admission and education guides.
+assets/documents/archive/	Superseded and historical documents.
+assets/documents/brochures/	Current promotional brochures.
+assets/documents/forms/	Reusable forms and checklists.
+assets/documents/generated/	Generated document outputs, where implemented.
+assets/documents/metadata/	Structured document metadata.
+assets/fonts/fonts/	Approved project font assets.
 
-—
+Confirm actual repository paths before creating dependencies or references.
 
-## 18. Change Log
+16. Disclaimer
 
-### Version 1.0.0 — 2026-10-24
+MedOrbits document templates provide reusable formatting and content structures.
 
-- Established document template management guidelines.
-- Defined recommended categories and file naming conventions.
-- Added design, metadata, and accessibility standards.
-- Documented application, admissions, career, and recruitment requirements.
-- Added privacy, security, licensing, and version-control guidance.
-- Established publication and quality-assurance checklists.
+A template does not establish the accuracy, legality, completeness, regulatory compliance, or publication approval of a document created from it.
 
-—
+Documents containing legal, financial, medical, regulatory, or official admission information must receive the appropriate review before use or distribution.
 
-## 19. Final Standard
+Users and administrators are responsible for ensuring that generated documents contain accurate information and meet applicable requirements.
 
-Every template stored in `/assets/documents/templates/` must be reusable, accurate, appropriately licensed, accessible where practical, and safe for its intended audience.
+⸻
 
-**Core principle:** Maintain blank templates and approved reusable documents separately from completed applications and confidential records. Ensure that each published template has a clear purpose, verified content, and a correctly maintained version history.
+17. Final Maintenance Checklist
+
+* [ ]	Maintain the README and template inventory.
+* [ ]	Keep templates separate from generated documents.
+* [ ]	Use consistent naming and versioning.
+* [ ]	Follow the shared MedOrbits schema where applicable.
+* [ ]	Preserve approved source templates.
+* [ ]	Validate placeholders and dependencies.
+* [ ]	Apply brand and accessibility standards.
+* [ ]	Protect confidential and sensitive information.
+* [ ]	Review licence requirements.
+* [ ]	Test document generation after changes.
+* [ ]	Update metadata when templates change.
+* [ ]	Archive deprecated templates appropriately.
+
+⸻
+
+MedOrbits Template Principle
+
+Standardize document creation, preserve brand consistency, protect sensitive information, validate generated outputs, and maintain reliable reusable resources across the MedOrbits platform.
+
+End of README

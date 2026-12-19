@@ -1,329 +1,632 @@
-import { useRouter } from "expo-router";
+import React, { useCallback, useEffect, useState } from 'react';
 import {
-  Pressable,
+  ActivityIndicator,
+  RefreshControl,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
-} from "react-native";
+} from 'react-native';
+import { router } from 'expo-router';
 
-type QuickLink = {
+const COLORS = {
+  forest: '#162D25',
+  forestLight: '#203B30',
+  gold: '#D6B779',
+  cream: '#F5EBD8',
+  sand: '#E8DDC9',
+  muted: '#857E70',
+  card: '#F9F2E6',
+  sage: '#DDE6D9',
+  peach: '#F0DFCF',
+  lavender: '#E7E0ED',
+  blue: '#DCE6EA',
+  success: '#397653',
+  warning: '#A87528',
+  danger: '#A63D40',
+};
+
+const API_BASE =
+  process.env.EXPO_PUBLIC_API_BASE_URL ??
+  'https://medorbits.in/api';
+
+type DashboardUser = {
+  fullName: string;
+  email?: string;
+};
+
+type DashboardStats = {
+  applications: number;
+  approved: number;
+  pending: number;
+};
+
+type RecentActivity = {
+  id: string;
+  title: string;
+  description: string;
+  date?: string;
+  status?: string;
+};
+
+type QuickAction = {
   id: string;
   title: string;
   description: string;
   icon: string;
-  route: "/(tabs)/admissions" | "/(tabs)/colleges" | "/(tabs)/careers";
+  background: string;
+  route: string;
 };
 
-const QUICK_LINKS: QuickLink[] = [
+const QUICK_ACTIONS: QuickAction[] = [
   {
-    id: "admissions",
-    title: "Admissions",
-    description: "Explore courses and admission pathways.",
-    icon: "▤",
-    route: "/(tabs)/admissions",
+    id: 'admissions',
+    title: 'Admissions',
+    description: 'Explore programmes',
+    icon: '✚',
+    background: COLORS.sage,
+    route: '/admissions',
   },
   {
-    id: "colleges",
-    title: "Find Colleges",
-    description: "Discover institutions and locations.",
-    icon: "▥",
-    route: "/(tabs)/colleges",
+    id: 'courses',
+    title: 'Courses',
+    description: 'Find your course',
+    icon: '▤',
+    background: COLORS.peach,
+    route: '/courses',
   },
   {
-    id: "careers",
-    title: "Career Guidance",
-    description: "Explore professional opportunities.",
-    icon: "✦",
-    route: "/(tabs)/careers",
+    id: 'applications',
+    title: 'Applications',
+    description: 'Track applications',
+    icon: '▣',
+    background: COLORS.lavender,
+    route: '/applications',
+  },
+  {
+    id: 'careers',
+    title: 'Careers',
+    description: 'Explore opportunities',
+    icon: '◇',
+    background: COLORS.blue,
+    route: '/careers',
   },
 ];
 
-type Feature = {
-  id: string;
+function getGreeting() {
+  const hour = new Date().getHours();
+
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+function getFirstName(name: string) {
+  return name.trim().split(/\s+/)[0] || 'Student';
+}
+
+function formatDate(value?: string) {
+  if (!value) return '';
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return '';
+
+  return date.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+function SectionHeader({
+  title,
+  action,
+  onAction,
+}: {
   title: string;
-  description: string;
-  icon: string;
-  route: QuickLink["route"];
-};
+  action?: string;
+  onAction?: () => void;
+}) {
+  return (
+    <View style={styles.sectionHeader}>
+      <Text style={styles.sectionTitle}>{title}</Text>
 
-const FEATURES: Feature[] = [
-  {
-    id: "medical",
-    title: "Medical Admissions",
-    description: "Explore MBBS, BDS and other medical education pathways.",
-    icon: "⚕",
-    route: "/(tabs)/admissions",
-  },
-  {
-    id: "institution",
-    title: "College Discovery",
-    description: "Search institutions and review available information.",
-    icon: "▤",
-    route: "/(tabs)/colleges",
-  },
-  {
-    id: "professional",
-    title: "Career Development",
-    description: "Explore healthcare and other professional pathways.",
-    icon: "✦",
-    route: "/(tabs)/careers",
-  },
-];
+      {action && onAction ? (
+        <TouchableOpacity onPress={onAction}>
+          <Text style={styles.sectionAction}>{action} →</Text>
+        </TouchableOpacity>
+      ) : null}
+    </View>
+  );
+}
 
-export default function HomeScreen() {
-  const router = useRouter();
+function QuickActionCard({
+  item,
+}: {
+  item: QuickAction;
+}) {
+  return (
+    <TouchableOpacity
+      style={[
+        styles.quickActionCard,
+        { backgroundColor: item.background },
+      ]}
+      activeOpacity={0.8}
+      onPress={() => router.push(item.route as never)}
+      accessibilityRole="button"
+      accessibilityLabel={`${item.title}: ${item.description}`}
+    >
+      <View style={styles.quickActionTop}>
+        <View style={styles.quickActionIcon}>
+          <Text style={styles.quickActionIconText}>
+            {item.icon}
+          </Text>
+        </View>
 
-  const navigate = (route: QuickLink["route"]) => {
-    router.navigate(route);
-  };
+        <Text style={styles.quickActionArrow}>↗</Text>
+      </View>
+
+      <Text style={styles.quickActionTitle}>{item.title}</Text>
+
+      <Text style={styles.quickActionDescription}>
+        {item.description}
+      </Text>
+    </TouchableOpacity>
+  );
+}
+
+function StatCard({
+  title,
+  value,
+  background,
+}: {
+  title: string;
+  value: number;
+  background: string;
+}) {
+  return (
+    <View
+      style={[
+        styles.statCard,
+        { backgroundColor: background },
+      ]}
+    >
+      <Text style={styles.statValue}>{value}</Text>
+      <Text style={styles.statTitle}>{title}</Text>
+    </View>
+  );
+}
+
+export default function DashboardScreen() {
+  const [user, setUser] = useState<DashboardUser>({
+    fullName: 'Student',
+  });
+
+  const [stats, setStats] = useState<DashboardStats>({
+    applications: 0,
+    approved: 0,
+    pending: 0,
+  });
+
+  const [activities, setActivities] = useState<RecentActivity[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [dashboardError, setDashboardError] = useState('');
+
+  const loadDashboard = useCallback(async () => {
+    try {
+      setDashboardError('');
+
+      /*
+       * Replace these requests with the centralized authenticated
+       * MedOrbits API client before production.
+       *
+       * These endpoint contracts are assumptions and must match
+       * the backend controllers and response schemas.
+       */
+
+      const [profileResponse, statsResponse, activityResponse] =
+        await Promise.all([
+          fetch(`${API_BASE}/users/me`, {
+            headers: { Accept: 'application/json' },
+          }),
+          fetch(`${API_BASE}/applications/summary`, {
+            headers: { Accept: 'application/json' },
+          }),
+          fetch(`${API_BASE}/users/me/activity`, {
+            headers: { Accept: 'application/json' },
+          }),
+        ]);
+
+      if (!profileResponse.ok) {
+        throw new Error('Unable to load your account information.');
+      }
+
+      const profileResult = await profileResponse.json();
+
+      const statsResult = statsResponse.ok
+        ? await statsResponse.json()
+        : null;
+
+      const activityResult = activityResponse.ok
+        ? await activityResponse.json()
+        : null;
+
+      const profileData =
+        profileResult?.data?.user ??
+        profileResult?.data ??
+        profileResult?.user ??
+        profileResult;
+
+      const statsData =
+        statsResult?.data ??
+        statsResult?.summary ??
+        statsResult;
+
+      const activityData =
+        activityResult?.data?.activities ??
+        activityResult?.data ??
+        activityResult?.activities ??
+        [];
+
+      setUser({
+        fullName: String(
+          profileData?.fullName ??
+          profileData?.name ??
+          'Student'
+        ),
+        email: profileData?.email
+          ? String(profileData.email)
+          : undefined,
+      });
+
+      if (statsData && typeof statsData === 'object') {
+        setStats({
+          applications: Number(
+            statsData.total ?? statsData.applications ?? 0
+          ),
+          approved: Number(statsData.approved ?? 0),
+          pending: Number(statsData.pending ?? 0),
+        });
+      }
+
+      if (Array.isArray(activityData)) {
+        setActivities(
+          activityData.slice(0, 4).map((item, index) => ({
+            id: String(item.id ?? index),
+            title: String(item.title ?? 'Account activity'),
+            description: String(item.description ?? ''),
+            date: item.createdAt
+              ? String(item.createdAt)
+              : item.date
+                ? String(item.date)
+                : undefined,
+            status: item.status
+              ? String(item.status)
+              : undefined,
+          }))
+        );
+      }
+    } catch (error) {
+      setDashboardError(
+        error instanceof Error
+          ? error.message
+          : 'Unable to load dashboard information.'
+      );
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadDashboard();
+  }, [loadDashboard]);
+
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    void loadDashboard();
+  }, [loadDashboard]);
+
+  const firstName = getFirstName(user.fullName);
 
   return (
-    <View style={styles.screen}>
+    <View style={styles.container}>
+      <StatusBar
+        barStyle="light-content"
+        backgroundColor={COLORS.forest}
+      />
+
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={COLORS.forest}
+          />
+        }
       >
         {/* Header */}
+
         <View style={styles.header}>
-          <View style={styles.brandRow}>
-            <View style={styles.brandMark}>
-              <Text style={styles.brandMarkText}>M</Text>
-            </View>
-
-            <View>
-              <Text style={styles.brandName}>MedOrbits</Text>
-              <Text style={styles.brandCaption}>
-                EDUCATION • ADMISSIONS • CAREERS
-              </Text>
-            </View>
-          </View>
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Open profile"
-            onPress={() => router.navigate("/(tabs)/profile")}
-            style={styles.profileButton}
-          >
-            <Text style={styles.profileIcon}>◉</Text>
-          </Pressable>
-        </View>
-
-        {/* Welcome */}
-        <View style={styles.welcomeSection}>
-          <Text style={styles.welcomeEyebrow}>WELCOME TO MEDORBITS</Text>
-          <Text accessibilityRole="header" style={styles.welcomeTitle}>
-            Your future starts with the right guidance.
-          </Text>
-          <Text style={styles.welcomeDescription}>
-            Discover education opportunities, explore institutions, and plan
-            your professional journey with confidence.
-          </Text>
-        </View>
-
-        {/* Hero */}
-        <View style={styles.heroCard}>
-          <View style={styles.heroTop}>
-            <View style={styles.heroBadge}>
-              <Text style={styles.heroBadgeText}>STUDENT RESOURCE CENTRE</Text>
-            </View>
-            <Text style={styles.heroSymbol}>✦</Text>
-          </View>
-
-          <Text style={styles.heroTitle}>
-            Explore. Prepare. Progress.
-          </Text>
-
-          <Text style={styles.heroDescription}>
-            Find useful information for admissions, college discovery, and
-            career planning in one place.
-          </Text>
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => navigate("/(tabs)/admissions")}
-            style={styles.heroButton}
-          >
-            <Text style={styles.heroButtonText}>Explore admissions</Text>
-            <Text style={styles.heroButtonArrow}>→</Text>
-          </Pressable>
-
-          <View style={styles.heroDecorationOne} />
-          <View style={styles.heroDecorationTwo} />
-        </View>
-
-        {/* Quick links */}
-        <View style={styles.sectionHeader}>
-          <View>
-            <Text style={styles.sectionTitle}>Quick access</Text>
-            <Text style={styles.sectionSubtitle}>
-              Go directly to the services you need.
-            </Text>
-          </View>
-        </View>
-
-        <View style={styles.quickLinks}>
-          {QUICK_LINKS.map((item) => (
-            <Pressable
-              key={item.id}
-              accessibilityRole="button"
-              onPress={() => navigate(item.route)}
-              style={({ pressed }) => [
-                styles.quickLinkCard,
-                pressed && styles.pressed,
-              ]}
-            >
-              <View style={styles.quickLinkIcon}>
-                <Text style={styles.quickLinkIconText}>{item.icon}</Text>
+          <View style={styles.headerTop}>
+            <View style={styles.brandRow}>
+              <View style={styles.brandIcon}>
+                <Text style={styles.brandIconText}>M</Text>
               </View>
 
-              <View style={styles.quickLinkContent}>
-                <Text style={styles.quickLinkTitle}>{item.title}</Text>
-                <Text style={styles.quickLinkDescription}>
-                  {item.description}
+              <View>
+                <Text style={styles.brandName}>MedOrbits</Text>
+                <Text style={styles.brandSubtitle}>GLOBAL</Text>
+              </View>
+            </View>
+
+            <TouchableOpacity
+              style={styles.profileButton}
+              onPress={() => router.push('/profile' as never)}
+              accessibilityRole="button"
+              accessibilityLabel="Open profile"
+            >
+              <Text style={styles.profileButtonText}>
+                {firstName.charAt(0).toUpperCase()}
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.welcomeSection}>
+            <Text style={styles.greeting}>
+              {getGreeting()},
+            </Text>
+
+            <Text style={styles.userName}>
+              {firstName} 👋
+            </Text>
+
+            <Text style={styles.welcomeDescription}>
+              Your education and career journey starts here.
+              Let's make progress today.
+            </Text>
+          </View>
+
+          <View style={styles.headerDecoration}>
+            <View style={styles.decorationCircle} />
+            <View style={styles.decorationCircleInner} />
+          </View>
+        </View>
+
+        {/* Error notice */}
+
+        {dashboardError ? (
+          <View style={styles.errorNotice}>
+            <Text style={styles.errorText}>
+              {dashboardError}
+            </Text>
+
+            <TouchableOpacity onPress={onRefresh}>
+              <Text style={styles.retryText}>Retry</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
+
+        {/* Application overview */}
+
+        <View style={styles.statisticsSection}>
+          <SectionHeader
+            title="Application overview"
+            action="View all"
+            onAction={() => router.push('/applications' as never)}
+          />
+
+          {loading ? (
+            <View style={styles.inlineLoading}>
+              <ActivityIndicator color={COLORS.forest} />
+              <Text style={styles.inlineLoadingText}>
+                Loading your application summary...
+              </Text>
+            </View>
+          ) : (
+            <View style={styles.statisticsRow}>
+              <StatCard
+                title="Total"
+                value={stats.applications}
+                background={COLORS.sage}
+              />
+
+              <StatCard
+                title="Approved"
+                value={stats.approved}
+                background={COLORS.peach}
+              />
+
+              <StatCard
+                title="Pending"
+                value={stats.pending}
+                background={COLORS.lavender}
+              />
+            </View>
+          )}
+        </View>
+
+        {/* Quick actions */}
+
+        <View style={styles.section}>
+          <SectionHeader title="Quick access" />
+
+          <Text style={styles.sectionDescription}>
+            Everything you need, in one place.
+          </Text>
+
+          <View style={styles.quickActionGrid}>
+            {QUICK_ACTIONS.map((item) => (
+              <QuickActionCard
+                key={item.id}
+                item={item}
+              />
+            ))}
+          </View>
+        </View>
+
+        {/* Admission feature */}
+
+        <View style={styles.admissionBanner}>
+          <Text style={styles.bannerEyebrow}>
+            ADMISSION GUIDANCE
+          </Text>
+
+          <Text style={styles.bannerTitle}>
+            Find the right course for your future.
+          </Text>
+
+          <Text style={styles.bannerDescription}>
+            Explore MBBS, BDS, AYUSH, nursing and allied
+            healthcare programmes.
+          </Text>
+
+          <TouchableOpacity
+            style={styles.bannerButton}
+            onPress={() => router.push('/admissions' as never)}
+          >
+            <Text style={styles.bannerButtonText}>
+              Explore admissions
+            </Text>
+
+            <Text style={styles.bannerButtonArrow}>→</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Career feature */}
+
+        <View style={styles.careerCard}>
+          <View style={styles.careerIcon}>
+            <Text style={styles.careerIconText}>◇</Text>
+          </View>
+
+          <View style={styles.careerContent}>
+            <Text style={styles.careerTitle}>
+              Build your career
+            </Text>
+
+            <Text style={styles.careerDescription}>
+              Discover job assistance, internships, recruitment
+              and career guidance services.
+            </Text>
+
+            <TouchableOpacity
+              onPress={() => router.push('/careers' as never)}
+            >
+              <Text style={styles.careerLink}>
+                Explore careers →
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Recent activity */}
+
+        <View style={styles.section}>
+          <SectionHeader
+            title="Recent activity"
+            action="Applications"
+            onAction={() => router.push('/applications' as never)}
+          />
+
+          <View style={styles.activityCard}>
+            {loading ? (
+              <View style={styles.activityEmpty}>
+                <ActivityIndicator color={COLORS.forest} />
+              </View>
+            ) : activities.length === 0 ? (
+              <View style={styles.activityEmpty}>
+                <Text style={styles.activityEmptyIcon}>▤</Text>
+
+                <Text style={styles.activityEmptyTitle}>
+                  No recent activity
+                </Text>
+
+                <Text style={styles.activityEmptyDescription}>
+                  Your application and account updates will
+                  appear here.
                 </Text>
               </View>
+            ) : (
+              activities.map((activity, index) => (
+                <View
+                  key={activity.id}
+                  style={[
+                    styles.activityRow,
+                    index === activities.length - 1 &&
+                      styles.lastActivityRow,
+                  ]}
+                >
+                  <View style={styles.activityDot} />
 
-              <Text style={styles.quickLinkArrow}>›</Text>
-            </Pressable>
-          ))}
-        </View>
+                  <View style={styles.activityContent}>
+                    <Text style={styles.activityTitle}>
+                      {activity.title}
+                    </Text>
 
-        {/* Featured services */}
-        <View style={styles.sectionHeader}>
-          <View>
-            <Text style={styles.sectionTitle}>Explore MedOrbits</Text>
-            <Text style={styles.sectionSubtitle}>
-              Resources for your next step.
-            </Text>
+                    {activity.description ? (
+                      <Text style={styles.activityDescription}>
+                        {activity.description}
+                      </Text>
+                    ) : null}
+
+                    {activity.date ? (
+                      <Text style={styles.activityDate}>
+                        {formatDate(activity.date)}
+                      </Text>
+                    ) : null}
+                  </View>
+                </View>
+              ))
+            )}
           </View>
         </View>
 
-        <View style={styles.featureList}>
-          {FEATURES.map((feature) => (
-            <Pressable
-              key={feature.id}
-              accessibilityRole="button"
-              onPress={() => navigate(feature.route)}
-              style={({ pressed }) => [
-                styles.featureCard,
-                pressed && styles.pressed,
-              ]}
-            >
-              <View style={styles.featureIcon}>
-                <Text style={styles.featureIconText}>{feature.icon}</Text>
-              </View>
+        {/* Support */}
 
-              <View style={styles.featureContent}>
-                <Text style={styles.featureTitle}>{feature.title}</Text>
-                <Text style={styles.featureDescription}>
-                  {feature.description}
-                </Text>
-              </View>
-
-              <Text style={styles.featureArrow}>→</Text>
-            </Pressable>
-          ))}
-        </View>
-
-        {/* How it works */}
-        <View style={styles.processCard}>
-          <Text style={styles.processEyebrow}>A CLEARER WAY FORWARD</Text>
-          <Text style={styles.processTitle}>Plan your next step</Text>
-
-          <View style={styles.processStep}>
-            <View style={styles.stepNumber}>
-              <Text style={styles.stepNumberText}>01</Text>
-            </View>
-            <View style={styles.stepContent}>
-              <Text style={styles.stepTitle}>Explore your options</Text>
-              <Text style={styles.stepDescription}>
-                Review courses, institutions, and career pathways.
-              </Text>
-            </View>
+        <View style={styles.supportCard}>
+          <View style={styles.supportIcon}>
+            <Text style={styles.supportIconText}>?</Text>
           </View>
 
-          <View style={styles.stepConnector} />
-
-          <View style={styles.processStep}>
-            <View style={styles.stepNumber}>
-              <Text style={styles.stepNumberText}>02</Text>
-            </View>
-            <View style={styles.stepContent}>
-              <Text style={styles.stepTitle}>Understand requirements</Text>
-              <Text style={styles.stepDescription}>
-                Check eligibility, official notifications, and procedures.
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.stepConnector} />
-
-          <View style={styles.processStep}>
-            <View style={styles.stepNumber}>
-              <Text style={styles.stepNumberText}>03</Text>
-            </View>
-            <View style={styles.stepContent}>
-              <Text style={styles.stepTitle}>Move forward confidently</Text>
-              <Text style={styles.stepDescription}>
-                Prepare your next steps using verified information.
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Guidance CTA */}
-        <View style={styles.guidanceCard}>
-          <View style={styles.guidanceIcon}>
-            <Text style={styles.guidanceIconText}>✧</Text>
-          </View>
-
-          <Text style={styles.guidanceTitle}>
-            Need help planning your future?
+          <Text style={styles.supportTitle}>
+            Need help with your journey?
           </Text>
 
-          <Text style={styles.guidanceDescription}>
-            Explore admission and career guidance resources to understand
-            your available options.
+          <Text style={styles.supportDescription}>
+            Get assistance with admissions, applications and
+            student services.
           </Text>
 
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => navigate("/(tabs)/careers")}
-            style={styles.guidanceButton}
+          <TouchableOpacity
+            style={styles.supportButton}
+            onPress={() => router.push('/support' as never)}
           >
-            <Text style={styles.guidanceButtonText}>
-              Explore guidance resources →
+            <Text style={styles.supportButtonText}>
+              Contact support
             </Text>
-          </Pressable>
-        </View>
-
-        {/* Notice */}
-        <View style={styles.noticeCard}>
-          <Text style={styles.noticeTitle}>Stay informed</Text>
-          <Text style={styles.noticeDescription}>
-            Admission dates, eligibility criteria, fees, seat availability,
-            and institutional recognition can change. Always refer to the
-            relevant official authority or institution before making
-            decisions.
-          </Text>
+          </TouchableOpacity>
         </View>
 
         {/* Footer */}
-        <View style={styles.footer}>
-          <View style={styles.footerBrand}>
-            <View style={styles.footerMark}>
-              <Text style={styles.footerMarkText}>M</Text>
-            </View>
-            <Text style={styles.footerBrandName}>MedOrbits</Text>
-          </View>
 
-          <Text style={styles.footerCaption}>
-            Education, Admissions & Career Guidance
+        <View style={styles.footer}>
+          <Text style={styles.footerBrand}>
+            MedOrbits Global
           </Text>
 
-          <Text style={styles.footerCopyright}>
-            © {new Date().getFullYear()} MedOrbits. All rights reserved.
+          <Text style={styles.footerDescription}>
+            Education · Admissions · Student Services · Careers
+          </Text>
+
+          <Text style={styles.footerVersion}>
+            Version 3.2.2
           </Text>
         </View>
       </ScrollView>
@@ -332,459 +635,552 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: {
+  container: {
     flex: 1,
-    backgroundColor: "#F7F1EF",
-  },
-  scrollContent: {
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 116,
+    backgroundColor: COLORS.cream,
   },
 
-  // Header
+  scrollContent: {
+    paddingBottom: 30,
+  },
+
   header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 29,
+    backgroundColor: COLORS.forest,
+    paddingTop: 22,
+    paddingHorizontal: 20,
+    paddingBottom: 30,
+    borderBottomLeftRadius: 25,
+    borderBottomRightRadius: 25,
+    overflow: 'hidden',
   },
+
+  headerTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+
   brandRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
   },
-  brandMark: {
-    width: 43,
-    height: 43,
-    borderRadius: 14,
-    backgroundColor: "#762E42",
-    alignItems: "center",
-    justifyContent: "center",
+
+  brandIcon: {
+    width: 39,
+    height: 39,
+    borderRadius: 12,
+    backgroundColor: COLORS.gold,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10,
   },
-  brandMarkText: {
-    color: "#FFFFFF",
-    fontSize: 24,
-    fontWeight: "900",
+
+  brandIconText: {
+    color: COLORS.forest,
+    fontSize: 22,
+    fontWeight: '900',
   },
+
   brandName: {
-    color: "#49363B",
-    fontSize: 17,
-    fontWeight: "900",
-    letterSpacing: 0.2,
+    color: COLORS.cream,
+    fontSize: 15,
+    fontWeight: '900',
   },
-  brandCaption: {
-    color: "#987B82",
-    fontSize: 7,
-    fontWeight: "800",
-    letterSpacing: 1,
+
+  brandSubtitle: {
+    color: COLORS.gold,
+    fontSize: 8,
+    fontWeight: '900',
+    letterSpacing: 2.4,
     marginTop: 3,
   },
+
   profileButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    backgroundColor: "#EFE1E2",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  profileIcon: {
-    color: "#762E42",
-    fontSize: 22,
-  },
-
-  // Welcome
-  welcomeSection: {
-    marginBottom: 22,
-  },
-  welcomeEyebrow: {
-    color: "#956E77",
-    fontSize: 9,
-    fontWeight: "800",
-    letterSpacing: 1.5,
-    marginBottom: 9,
-  },
-  welcomeTitle: {
-    color: "#35252A",
-    fontSize: 27,
-    fontWeight: "900",
-    lineHeight: 35,
-    maxWidth: 330,
-  },
-  welcomeDescription: {
-    color: "#807174",
-    fontSize: 12,
-    lineHeight: 19,
-    marginTop: 10,
-    maxWidth: 330,
-  },
-
-  // Hero
-  heroCard: {
-    backgroundColor: "#762E42",
-    borderRadius: 23,
-    padding: 21,
-    marginBottom: 29,
-    overflow: "hidden",
-  },
-  heroTop: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  heroBadge: {
-    backgroundColor: "#925566",
-    borderRadius: 7,
-    paddingHorizontal: 9,
-    paddingVertical: 6,
-  },
-  heroBadgeText: {
-    color: "#F8E8EB",
-    fontSize: 8,
-    fontWeight: "800",
-    letterSpacing: 1,
-  },
-  heroSymbol: {
-    color: "#E8C7CF",
-    fontSize: 23,
-  },
-  heroTitle: {
-    color: "#FFFFFF",
-    fontSize: 23,
-    fontWeight: "900",
-    lineHeight: 30,
-    marginTop: 20,
-  },
-  heroDescription: {
-    color: "#F0DDE1",
-    fontSize: 12,
-    lineHeight: 19,
-    marginTop: 9,
-    maxWidth: 290,
-  },
-  heroButton: {
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 13,
-    backgroundColor: "#FFF5F1",
-    borderRadius: 11,
-    paddingHorizontal: 15,
-    paddingVertical: 11,
-    marginTop: 19,
-  },
-  heroButtonText: {
-    color: "#762E42",
-    fontSize: 11,
-    fontWeight: "800",
-  },
-  heroButtonArrow: {
-    color: "#762E42",
-    fontSize: 16,
-    fontWeight: "800",
-  },
-  heroDecorationOne: {
-    position: "absolute",
-    width: 115,
-    height: 115,
-    borderRadius: 58,
-    borderWidth: 1,
-    borderColor: "#925566",
-    right: -38,
-    bottom: -48,
-  },
-  heroDecorationTwo: {
-    position: "absolute",
-    width: 75,
-    height: 75,
-    borderRadius: 38,
-    borderWidth: 1,
-    borderColor: "#925566",
-    right: 9,
-    bottom: -19,
-  },
-
-  // Sections
-  sectionHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-end",
-    marginBottom: 14,
-  },
-  sectionTitle: {
-    color: "#35252A",
-    fontSize: 18,
-    fontWeight: "900",
-  },
-  sectionSubtitle: {
-    color: "#8A7A7D",
-    fontSize: 11,
-    marginTop: 5,
-  },
-
-  // Quick links
-  quickLinks: {
-    gap: 10,
-    marginBottom: 29,
-  },
-  quickLinkCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    backgroundColor: "#FFF9F6",
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "#EADBD9",
-    padding: 13,
-  },
-  quickLinkIcon: {
-    width: 43,
-    height: 43,
-    borderRadius: 13,
-    backgroundColor: "#F1E5E4",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  quickLinkIconText: {
-    color: "#762E42",
-    fontSize: 21,
-    fontWeight: "700",
-  },
-  quickLinkContent: {
-    flex: 1,
-  },
-  quickLinkTitle: {
-    color: "#49363B",
-    fontSize: 13,
-    fontWeight: "800",
-  },
-  quickLinkDescription: {
-    color: "#88797C",
-    fontSize: 10,
-    lineHeight: 15,
-    marginTop: 4,
-  },
-  quickLinkArrow: {
-    color: "#946D76",
-    fontSize: 25,
-    paddingHorizontal: 3,
-  },
-
-  // Features
-  featureList: {
-    gap: 10,
-    marginBottom: 29,
-  },
-  featureCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    backgroundColor: "#FFF9F6",
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "#EADBD9",
-    padding: 14,
-  },
-  featureIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 13,
-    backgroundColor: "#F1E5E4",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  featureIconText: {
-    color: "#762E42",
-    fontSize: 21,
-    fontWeight: "700",
-  },
-  featureContent: {
-    flex: 1,
-  },
-  featureTitle: {
-    color: "#49363B",
-    fontSize: 13,
-    fontWeight: "800",
-  },
-  featureDescription: {
-    color: "#88797C",
-    fontSize: 10,
-    lineHeight: 15,
-    marginTop: 4,
-  },
-  featureArrow: {
-    color: "#946D76",
-    fontSize: 17,
-    fontWeight: "700",
-  },
-  pressed: {
-    opacity: 0.82,
-  },
-
-  // Process
-  processCard: {
-    backgroundColor: "#F0E5E1",
-    borderRadius: 19,
-    padding: 18,
-    marginBottom: 20,
-  },
-  processEyebrow: {
-    color: "#946D76",
-    fontSize: 9,
-    fontWeight: "800",
-    letterSpacing: 1.4,
-  },
-  processTitle: {
-    color: "#49363B",
-    fontSize: 19,
-    fontWeight: "900",
-    marginTop: 8,
-    marginBottom: 19,
-  },
-  processStep: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  stepNumber: {
-    width: 37,
-    height: 37,
-    borderRadius: 12,
-    backgroundColor: "#762E42",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  stepNumberText: {
-    color: "#FFFFFF",
-    fontSize: 10,
-    fontWeight: "900",
-  },
-  stepContent: {
-    flex: 1,
-  },
-  stepTitle: {
-    color: "#49363B",
-    fontSize: 12,
-    fontWeight: "800",
-  },
-  stepDescription: {
-    color: "#806E72",
-    fontSize: 10,
-    lineHeight: 15,
-    marginTop: 4,
-  },
-  stepConnector: {
-    height: 17,
-    width: 1,
-    backgroundColor: "#C9AEB0",
-    marginLeft: 18,
-    marginVertical: 3,
-  },
-
-  // Guidance
-  guidanceCard: {
-    backgroundColor: "#FFF9F6",
-    borderRadius: 19,
-    borderWidth: 1,
-    borderColor: "#EADBD9",
-    padding: 18,
-    marginBottom: 16,
-  },
-  guidanceIcon: {
     width: 39,
     height: 39,
     borderRadius: 13,
-    backgroundColor: "#F1E5E4",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 12,
-  },
-  guidanceIconText: {
-    color: "#762E42",
-    fontSize: 23,
-  },
-  guidanceTitle: {
-    color: "#49363B",
-    fontSize: 16,
-    fontWeight: "900",
-  },
-  guidanceDescription: {
-    color: "#88797C",
-    fontSize: 11,
-    lineHeight: 17,
-    marginTop: 7,
-  },
-  guidanceButton: {
-    alignSelf: "flex-start",
-    backgroundColor: "#762E42",
-    borderRadius: 11,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    marginTop: 14,
-  },
-  guidanceButtonText: {
-    color: "#FFFFFF",
-    fontSize: 10,
-    fontWeight: "800",
+    backgroundColor: COLORS.forestLight,
+    borderWidth: 1,
+    borderColor: COLORS.gold,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 
-  // Notice
-  noticeCard: {
-    backgroundColor: "#F8EEDC",
-    borderRadius: 15,
+  profileButtonText: {
+    color: COLORS.gold,
+    fontSize: 17,
+    fontWeight: '900',
+  },
+
+  welcomeSection: {
+    marginTop: 30,
+    zIndex: 2,
+  },
+
+  greeting: {
+    color: COLORS.gold,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+
+  userName: {
+    color: COLORS.cream,
+    fontSize: 29,
+    fontWeight: '900',
+    marginTop: 4,
+  },
+
+  welcomeDescription: {
+    color: COLORS.sand,
+    fontSize: 11,
+    lineHeight: 18,
+    marginTop: 10,
+    maxWidth: 290,
+  },
+
+  headerDecoration: {
+    position: 'absolute',
+    right: -65,
+    bottom: -95,
+    width: 200,
+    height: 200,
+  },
+
+  decorationCircle: {
+    width: 190,
+    height: 190,
+    borderRadius: 95,
     borderWidth: 1,
-    borderColor: "#EDE0C8",
-    padding: 15,
+    borderColor: `${COLORS.gold}35`,
   },
-  noticeTitle: {
-    color: "#705A36",
-    fontSize: 12,
-    fontWeight: "900",
-    marginBottom: 7,
+
+  decorationCircleInner: {
+    position: 'absolute',
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    borderWidth: 1,
+    borderColor: `${COLORS.gold}35`,
+    top: 35,
+    left: 35,
   },
-  noticeDescription: {
-    color: "#806F56",
+
+  errorNotice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: COLORS.peach,
+    marginHorizontal: 18,
+    marginTop: 15,
+    padding: 12,
+    borderRadius: 11,
+    gap: 10,
+  },
+
+  errorText: {
+    flex: 1,
+    color: COLORS.danger,
     fontSize: 10,
     lineHeight: 16,
   },
 
-  // Footer
-  footer: {
-    alignItems: "center",
-    marginTop: 27,
-    paddingBottom: 5,
+  retryText: {
+    color: COLORS.forest,
+    fontSize: 10,
+    fontWeight: '900',
   },
-  footerBrand: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
+
+  statisticsSection: {
+    paddingHorizontal: 18,
+    marginTop: 24,
   },
-  footerMark: {
-    width: 25,
-    height: 25,
-    borderRadius: 8,
-    backgroundColor: "#762E42",
-    alignItems: "center",
-    justifyContent: "center",
+
+  section: {
+    paddingHorizontal: 18,
+    marginTop: 26,
   },
-  footerMarkText: {
-    color: "#FFFFFF",
-    fontSize: 14,
-    fontWeight: "900",
+
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 12,
   },
-  footerBrandName: {
-    color: "#49363B",
-    fontSize: 13,
-    fontWeight: "900",
+
+  sectionTitle: {
+    color: COLORS.forest,
+    fontSize: 16,
+    fontWeight: '900',
   },
-  footerCaption: {
-    color: "#8D7B7F",
+
+  sectionAction: {
+    color: COLORS.forestLight,
+    fontSize: 10,
+    fontWeight: '900',
+  },
+
+  sectionDescription: {
+    color: COLORS.muted,
+    fontSize: 10,
+    marginTop: -5,
+    marginBottom: 13,
+  },
+
+  inlineLoading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.card,
+    borderRadius: 13,
+    padding: 18,
+    gap: 11,
+  },
+
+  inlineLoadingText: {
+    color: COLORS.muted,
+    fontSize: 10,
+  },
+
+  statisticsRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+
+  statCard: {
+    flex: 1,
+    minHeight: 83,
+    borderRadius: 14,
+    padding: 12,
+    justifyContent: 'center',
+  },
+
+  statValue: {
+    color: COLORS.forest,
+    fontSize: 24,
+    fontWeight: '900',
+  },
+
+  statTitle: {
+    color: COLORS.forestLight,
     fontSize: 9,
+    fontWeight: '800',
+    marginTop: 5,
+  },
+
+  quickActionGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+
+  quickActionCard: {
+    width: '48%',
+    minHeight: 128,
+    borderRadius: 15,
+    padding: 13,
+    justifyContent: 'space-between',
+  },
+
+  quickActionTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+
+  quickActionIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: `${COLORS.forest}12`,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  quickActionIconText: {
+    color: COLORS.forest,
+    fontSize: 17,
+    fontWeight: '900',
+  },
+
+  quickActionArrow: {
+    color: COLORS.forest,
+    fontSize: 17,
+    fontWeight: '900',
+  },
+
+  quickActionTitle: {
+    color: COLORS.forest,
+    fontSize: 12,
+    fontWeight: '900',
+    marginTop: 12,
+  },
+
+  quickActionDescription: {
+    color: COLORS.forestLight,
+    fontSize: 9,
+    marginTop: 5,
+  },
+
+  admissionBanner: {
+    marginHorizontal: 18,
+    marginTop: 26,
+    padding: 19,
+    borderRadius: 17,
+    backgroundColor: COLORS.forest,
+    borderWidth: 1,
+    borderColor: COLORS.gold,
+  },
+
+  bannerEyebrow: {
+    color: COLORS.gold,
+    fontSize: 9,
+    fontWeight: '900',
+    letterSpacing: 1.3,
+  },
+
+  bannerTitle: {
+    color: COLORS.cream,
+    fontSize: 19,
+    fontWeight: '900',
+    lineHeight: 26,
+    marginTop: 11,
+  },
+
+  bannerDescription: {
+    color: COLORS.sand,
+    fontSize: 10,
+    lineHeight: 17,
+    marginTop: 8,
+  },
+
+  bannerButton: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.gold,
+    borderRadius: 10,
+    paddingHorizontal: 13,
+    paddingVertical: 11,
+    marginTop: 16,
+  },
+
+  bannerButtonText: {
+    color: COLORS.forest,
+    fontSize: 10,
+    fontWeight: '900',
+  },
+
+  bannerButtonArrow: {
+    color: COLORS.forest,
+    fontSize: 15,
+    fontWeight: '900',
+    marginLeft: 9,
+  },
+
+  careerCard: {
+    flexDirection: 'row',
+    backgroundColor: COLORS.lavender,
+    marginHorizontal: 18,
+    marginTop: 15,
+    borderRadius: 16,
+    padding: 16,
+  },
+
+  careerIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    backgroundColor: `${COLORS.forest}12`,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+
+  careerIconText: {
+    color: COLORS.forest,
+    fontSize: 22,
+    fontWeight: '900',
+  },
+
+  careerContent: {
+    flex: 1,
+  },
+
+  careerTitle: {
+    color: COLORS.forest,
+    fontSize: 13,
+    fontWeight: '900',
+  },
+
+  careerDescription: {
+    color: COLORS.forestLight,
+    fontSize: 10,
+    lineHeight: 17,
+    marginTop: 6,
+  },
+
+  careerLink: {
+    color: COLORS.forest,
+    fontSize: 10,
+    fontWeight: '900',
+    marginTop: 10,
+  },
+
+  activityCard: {
+    backgroundColor: COLORS.card,
+    borderWidth: 1,
+    borderColor: COLORS.sand,
+    borderRadius: 15,
+    paddingHorizontal: 15,
+  },
+
+  activityEmpty: {
+    alignItems: 'center',
+    paddingVertical: 24,
+  },
+
+  activityEmptyIcon: {
+    color: COLORS.forest,
+    fontSize: 25,
+  },
+
+  activityEmptyTitle: {
+    color: COLORS.forest,
+    fontSize: 12,
+    fontWeight: '900',
+    marginTop: 9,
+  },
+
+  activityEmptyDescription: {
+    color: COLORS.muted,
+    fontSize: 10,
+    lineHeight: 16,
+    textAlign: 'center',
+    marginTop: 6,
+  },
+
+  activityRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    paddingVertical: 15,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.sand,
+  },
+
+  lastActivityRow: {
+    borderBottomWidth: 0,
+  },
+
+  activityDot: {
+    width: 9,
+    height: 9,
+    borderRadius: 5,
+    backgroundColor: COLORS.gold,
+    marginTop: 4,
+    marginRight: 11,
+  },
+
+  activityContent: {
+    flex: 1,
+  },
+
+  activityTitle: {
+    color: COLORS.forest,
+    fontSize: 11,
+    fontWeight: '900',
+  },
+
+  activityDescription: {
+    color: COLORS.muted,
+    fontSize: 9,
+    lineHeight: 15,
+    marginTop: 5,
+  },
+
+  activityDate: {
+    color: COLORS.warning,
+    fontSize: 9,
+    fontWeight: '800',
+    marginTop: 5,
+  },
+
+  supportCard: {
+    alignItems: 'center',
+    backgroundColor: COLORS.peach,
+    marginHorizontal: 18,
+    marginTop: 25,
+    borderRadius: 16,
+    padding: 19,
+  },
+
+  supportIcon: {
+    width: 37,
+    height: 37,
+    borderRadius: 12,
+    backgroundColor: COLORS.forest,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 11,
+  },
+
+  supportIconText: {
+    color: COLORS.gold,
+    fontSize: 18,
+    fontWeight: '900',
+  },
+
+  supportTitle: {
+    color: COLORS.forest,
+    fontSize: 14,
+    fontWeight: '900',
+    textAlign: 'center',
+  },
+
+  supportDescription: {
+    color: COLORS.forestLight,
+    fontSize: 10,
+    lineHeight: 17,
+    textAlign: 'center',
     marginTop: 7,
   },
-  footerCopyright: {
-    color: "#A18F93",
+
+  supportButton: {
+    backgroundColor: COLORS.forest,
+    paddingHorizontal: 18,
+    paddingVertical: 11,
+    borderRadius: 10,
+    marginTop: 14,
+  },
+
+  supportButtonText: {
+    color: COLORS.gold,
+    fontSize: 10,
+    fontWeight: '900',
+  },
+
+  footer: {
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    marginTop: 27,
+  },
+
+  footerBrand: {
+    color: COLORS.forest,
+    fontSize: 13,
+    fontWeight: '900',
+  },
+
+  footerDescription: {
+    color: COLORS.muted,
     fontSize: 9,
-    marginTop: 9,
+    textAlign: 'center',
+    marginTop: 6,
+  },
+
+  footerVersion: {
+    color: COLORS.muted,
+    fontSize: 9,
+    marginTop: 8,
   },
 });

@@ -1,18 +1,72 @@
 {
+  "$schema": "../../schemas/live-notifications.schema.json",
   "metadata": {
     "schemaVersion": "1.0.0",
+    "datasetId": "MEDORBITS-LIVE-NOTIFICATIONS",
     "dataset": "live-notifications",
+    "datasetName": "Live Website Notifications",
     "description": "MedOrbits public website notification feed",
+    "version": "1.0.0",
+    "status": "active",
     "generatedOn": "2026-12-12",
+    "lastUpdated": "2026-12-12",
     "totalRecords": 2,
     "defaultLanguage": "en",
+    "timezone": "Asia/Kolkata",
+    "maintainedBy": "MedOrbits Global"
+  },
+  "configuration": {
+    "publicFeed": true,
+    "enableScheduling": true,
+    "enablePinnedNotifications": true,
+    "enablePrioritySorting": true,
+    "enableActionLinks": true,
+    "defaultLanguage": "en",
     "timezone": "Asia/Kolkata"
+  },
+  "classification": {
+    "types": [
+      "announcement",
+      "alert",
+      "information",
+      "reminder",
+      "maintenance",
+      "promotion",
+      "deadline",
+      "emergency"
+    ],
+    "categories": [
+      "admissions",
+      "careers",
+      "education",
+      "examinations",
+      "scholarships",
+      "recruitment",
+      "website",
+      "general"
+    ],
+    "priorities": [
+      "low",
+      "normal",
+      "high",
+      "urgent"
+    ],
+    "statuses": [
+      "draft",
+      "scheduled",
+      "active",
+      "paused",
+      "expired",
+      "archived"
+    ]
   },
   "records": [
     {
       "id": "NOTIFY-001",
+      "slug": "admission-guidance",
       "title": "Admission Guidance",
       "message": "Get expert guidance for MBBS, BDS and other medical courses.",
+      "language": "en",
       "type": "announcement",
       "category": "admissions",
       "priority": "high",
@@ -21,15 +75,28 @@
       "isPublic": true,
       "startAt": "2026-12-12T00:00:00+05:30",
       "endAt": null,
-      "actionLabel": "Explore Courses",
-      "actionUrl": "/courses.html",
+      "action": {
+        "label": "Explore Courses",
+        "url": "/courses.html",
+        "type": "internal_link",
+        "target": "_self",
+        "enabled": true
+      },
+      "display": {
+        "showOnHomepage": true,
+        "showInNotificationCenter": true,
+        "showInAnnouncementBar": true,
+        "dismissible": true
+      },
       "createdAt": "2026-12-12",
       "updatedAt": "2026-12-12"
     },
     {
       "id": "NOTIFY-002",
+      "slug": "career-support",
       "title": "Career Support",
       "message": "Explore career guidance, job assistance and recruitment support.",
+      "language": "en",
       "type": "announcement",
       "category": "careers",
       "priority": "normal",
@@ -38,10 +105,47 @@
       "isPublic": true,
       "startAt": "2026-12-12T00:00:00+05:30",
       "endAt": null,
-      "actionLabel": "Explore Careers",
-      "actionUrl": "/career.html",
+      "action": {
+        "label": "Explore Careers",
+        "url": "/career.html",
+        "type": "internal_link",
+        "target": "_self",
+        "enabled": true
+      },
+      "display": {
+        "showOnHomepage": true,
+        "showInNotificationCenter": true,
+        "showInAnnouncementBar": false,
+        "dismissible": true
+      },
       "createdAt": "2026-12-12",
       "updatedAt": "2026-12-12"
     }
-  ]
+  ],
+  "sorting": {
+    "primary": "priority",
+    "secondary": "isPinned",
+    "tertiary": "startAt",
+    "direction": "desc"
+  },
+  "statistics": {
+    "totalRecords": 2,
+    "activeRecords": 2,
+    "pinnedRecords": 1,
+    "publicRecords": 2,
+    "lastCalculatedAt": null,
+    "calculationPolicy": "Calculate counts dynamically from the records array."
+  },
+  "dataQuality": {
+    "uniqueIdsRequired": true,
+    "validActionUrlsRequired": true,
+    "startBeforeEndRequired": true,
+    "publicNotificationsRequireContent": true,
+    "expiredNotificationsMustNotBeDisplayed": true,
+    "timezoneRequired": true
+  },
+  "maintenance": {
+    "maintainer": "MedOrbits Global",
+    "changeLog": []
+  }
 }

@@ -1,367 +1,394 @@
-/**
- * MedOrbits -- PostgreSQL Database Manager
- * File: /config/database.js
- * Version: 3.1.0
- *
- * Requirements:
- * - Node.js >= 22
- * - PostgreSQL
- * - pg
- * - /config/environment.js
- *
- * Features:
- * - Lazy PostgreSQL connection pooling
- * - Configurable SSL
- * - Concurrent-safe initialization
- * - Parameterized query interface
- * - Transaction management
- * - Safe rollback and client release
- * - Health checks and pool statistics
- * - Graceful shutdown
- */
-
-import pg from "pg";
-import environment from "./environment.js";
-
-const { Pool } = pg;
-
-export class DatabaseError extends Error {
-  constructor(message, options = {}) {
-    super(message, options);
-
-    this.name = "DatabaseError";
-    this.code = options.code || "DATABASE_ERROR";
-  }
-}
-
-const isProduction = environment.IS_PRODUCTION === true;
-
-const DATABASE_URL = environment.DATABASE_URL;
-
-const DEFAULT_POOL = Object.freeze({
-  min: 0,
-  max: isProduction ? 10 : 5,
-  connectionTimeoutMillis: 10_000,
-  idleTimeoutMillis: 30_000,
-  query_timeout: 30_000,
-  statement_timeout: 30_000,
-  application_name: "medorbits",
-});
-
-let pool;
-let initializationPromise;
-let shutdownPromise;
-
-let poolClosing = false;
-let poolErrorCount = 0;
-let lastConnectedAt = null;
-let lastErrorAt = null;
+'use strict';
 
 /**
- * Resolve database SSL configuration.
+ * =============================================================================
+ * MEDORBITS GLOBAL
+ * File: /packages/config/database.js
+ * Module: Database Configuration
+ * Version: 1.0.0
+ * Runtime: Node.js >= 20
  *
- * Configure these values in environment.js:
- * DATABASE_SSL=true|false
- * DATABASE_SSL_REJECT_UNAUTHORIZED=true|false
+ * PURPOSE
+ *   - Configure PostgreSQL and MySQL connections.
+ *   - Support environment-based database configuration.
+ *   - Centralize connection pool settings.
+ *   - Validate required connection parameters.
+ *   - Provide safe connection lifecycle management.
+ *
+ * SECURITY
+ *   - Never hardcode database credentials.
+ *   - Never log connection passwords or URLs.
+ *   - Use TLS for production database connections.
+ * =============================================================================
  */
-function getSSLConfiguration() {
-  const enabled =
-    environment.DATABASE_SSL ??
-    isProduction;
 
-  if (!enabled) {
-    return false;
+import {
+  DATABASE_DRIVERS,
+  DATABASE_DRIVER_ALIASES,
+  DATABASE_DEFAULTS,
+  ENVIRONMENTS
+} from './constants.js';
+
+// =============================================================================
+// ENVIRONMENT
+// =============================================================================
+
+const NODE_ENV = String(
+  process.env.NODE_ENV || ENVIRONMENTS.DEVELOPMENT
+).toLowerCase();
+
+const IS_PRODUCTION = NODE_ENV === ENVIRONMENTS.PRODUCTION;
+const IS_TEST = NODE_ENV === ENVIRONMENTS.TEST;
+
+// =============================================================================
+// HELPERS
+// =============================================================================
+
+function parseBoolean(value, fallback = false) {
+  if (value === undefined || value === null || value === '') {
+    return fallback;
   }
 
-  const rejectUnauthorized =
-    environment.DATABASE_SSL_REJECT_UNAUTHORIZED !== false;
+  if (typeof value === 'boolean') {
+    return value;
+  }
 
-  return {
-    rejectUnauthorized,
-  };
+  return ['true', '1', 'yes', 'on'].includes(
+    String(value).trim().toLowerCase()
+  );
 }
 
-/**
- * Build PostgreSQL pool configuration.
- */
-function buildPoolConfiguration() {
-  if (
-    typeof DATABASE_URL !== "string" ||
-    !DATABASE_URL.trim()
-  ) {
-    throw new DatabaseError(
-      "DATABASE_URL is not configured.",
-      { code: "DATABASE_CONFIGURATION_ERROR" },
+function parseInteger(value, fallback, minimum = 0) {
+  if (value === undefined || value === null || value === '') {
+    return fallback;
+  }
+
+  const parsed = Number.parseInt(String(value), 10);
+
+  if (!Number.isInteger(parsed) || parsed < minimum) {
+    throw new Error('Invalid database integer configuration.');
+  }
+
+  return parsed;
+}
+
+function normalizeDriver(value) {
+  const normalized = String(
+    value || DATABASE_DEFAULTS.DRIVER
+  ).trim().toLowerCase();
+
+  const driver = DATABASE_DRIVER_ALIASES[normalized];
+
+  if (!driver) {
+    throw new Error(
+      `Unsupported database driver: ${normalized}`
     );
   }
 
-  const ssl = getSSLConfiguration();
-
-  return {
-    connectionString: DATABASE_URL,
-
-    min: DEFAULT_POOL.min,
-    max: DEFAULT_POOL.max,
-
-    connectionTimeoutMillis:
-      DEFAULT_POOL.connectionTimeoutMillis,
-
-    idleTimeoutMillis:
-      DEFAULT_POOL.idleTimeoutMillis,
-
-    query_timeout:
-      DEFAULT_POOL.query_timeout,
-
-    statement_timeout:
-      DEFAULT_POOL.statement_timeout,
-
-    application_name:
-      DEFAULT_POOL.application_name,
-
-    ssl,
-  };
+  return driver;
 }
 
-/**
- * Create PostgreSQL connection pool.
- */
-function createPool() {
+function parseDatabaseUrl(value) {
+  if (!value) {
+    return null;
+  }
+
+  let parsed;
+
   try {
-    const databasePool = new Pool(
-      buildPoolConfiguration(),
-    );
+    parsed = new URL(value);
+  } catch {
+    throw new Error('DATABASE_URL is not a valid URL.');
+  }
 
-    databasePool.on("error", (error) => {
-      poolErrorCount += 1;
-      lastErrorAt = new Date().toISOString();
+  const supportedProtocols = [
+    'postgres:',
+    'postgresql:',
+    'mysql:'
+  ];
 
-      console.error(
-        "[MedOrbits Database] Unexpected idle client error:",
-        error.message,
-      );
-    });
+  if (!supportedProtocols.includes(parsed.protocol)) {
+    throw new Error('Unsupported database URL protocol.');
+  }
 
-    databasePool.on("connect", () => {
-      lastConnectedAt = new Date().toISOString();
+  return parsed;
+}
 
-      if (!isProduction) {
-        console.info(
-          "[MedOrbits Database] PostgreSQL connection established.",
-        );
-      }
-    });
+function getDriverFromUrl(url) {
+  if (!url) {
+    return null;
+  }
 
-    databasePool.on("remove", () => {
-      if (!isProduction) {
-        console.debug(
-          "[MedOrbits Database] PostgreSQL client removed.",
-        );
-      }
-    });
+  return url.protocol === 'mysql:'
+    ? DATABASE_DRIVERS.MYSQL
+    : DATABASE_DRIVERS.POSTGRESQL;
+}
 
-    return databasePool;
-  } catch (error) {
-    throw new DatabaseError(
-      "Failed to initialize PostgreSQL connection pool.",
-      {
-        cause: error,
-        code: "DATABASE_POOL_INITIALIZATION_FAILED",
-      },
-    );
+function assertDatabaseName(database) {
+  if (
+    typeof database !== 'string' ||
+    !database.trim()
+  ) {
+    throw new Error('Database name is required.');
+  }
+
+  if (database.length > 128) {
+    throw new Error('Database name exceeds the allowed length.');
   }
 }
 
-/**
- * Get or create the PostgreSQL pool.
- */
-export function getPool() {
-  if (poolClosing) {
-    throw new DatabaseError(
-      "Database pool is shutting down.",
-      { code: "DATABASE_POOL_CLOSING" },
+// =============================================================================
+// DATABASE CONFIGURATION
+// =============================================================================
+
+export function getDatabaseConfig(options = {}) {
+  const env = options.env || process.env;
+  const environment = String(
+    options.environment || env.NODE_ENV || NODE_ENV
+  ).toLowerCase();
+
+  const isProduction = environment === ENVIRONMENTS.PRODUCTION;
+  const isTest = environment === ENVIRONMENTS.TEST;
+
+  const databaseUrl = isTest
+    ? env.TEST_DATABASE_URL || env.DATABASE_URL
+    : env.DATABASE_URL;
+
+  const parsedUrl = parseDatabaseUrl(databaseUrl);
+
+  const driver = normalizeDriver(
+    options.driver ||
+    env.DB_CLIENT ||
+    env.DB_DRIVER ||
+    getDriverFromUrl(parsedUrl) ||
+    DATABASE_DEFAULTS.DRIVER
+  );
+
+  if (parsedUrl && getDriverFromUrl(parsedUrl) !== driver) {
+    throw new Error(
+      'Database driver does not match DATABASE_URL protocol.'
     );
   }
 
-  if (!pool) {
-    pool = createPool();
+  const defaultPort = driver === DATABASE_DRIVERS.MYSQL
+    ? DATABASE_DEFAULTS.MYSQL_PORT
+    : DATABASE_DEFAULTS.POSTGRES_PORT;
+
+  const database = parsedUrl
+    ? decodeURIComponent(parsedUrl.pathname.replace(/^\/+/, ''))
+    : env.DB_NAME || (isTest ? 'medorbits_test' : '');
+
+  assertDatabaseName(database);
+
+  const host = parsedUrl?.hostname || env.DB_HOST ||
+    DATABASE_DEFAULTS.HOST;
+
+  const username = parsedUrl
+    ? decodeURIComponent(parsedUrl.username)
+    : env.DB_USER || '';
+
+  const password = parsedUrl
+    ? decodeURIComponent(parsedUrl.password)
+    : env.DB_PASSWORD || '';
+
+  const port = parsedUrl
+    ? Number(parsedUrl.port || defaultPort)
+    : parseInteger(env.DB_PORT, defaultPort, 1);
+
+  if (!host || !username) {
+    throw new Error(
+      'Database host and username are required.'
+    );
   }
+
+  if (isProduction && !password && !databaseUrl) {
+    throw new Error(
+      'Production database credentials are not configured.'
+    );
+  }
+
+  const poolMin = parseInteger(
+    env.DB_POOL_MIN,
+    DATABASE_DEFAULTS.POOL_MIN
+  );
+
+  const poolMax = parseInteger(
+    env.DB_POOL_MAX,
+    DATABASE_DEFAULTS.POOL_MAX,
+    1
+  );
+
+  if (poolMin > poolMax) {
+    throw new Error(
+      'Database pool minimum cannot exceed pool maximum.'
+    );
+  }
+
+  const sslEnabled = parseBoolean(
+    env.DB_SSL,
+    isProduction
+  );
+
+  return Object.freeze({
+    driver,
+    environment,
+    host,
+    port,
+    database,
+    username,
+    password,
+
+    url: databaseUrl || undefined,
+
+    ssl: sslEnabled
+      ? {
+          rejectUnauthorized: parseBoolean(
+            env.DB_SSL_REJECT_UNAUTHORIZED,
+            true
+          )
+        }
+      : false,
+
+    pool: {
+      min: poolMin,
+      max: poolMax,
+      acquireTimeoutMillis: parseInteger(
+        env.DB_CONNECTION_TIMEOUT_MS,
+        DATABASE_DEFAULTS.CONNECTION_TIMEOUT_MS,
+        1
+      ),
+      idleTimeoutMillis: parseInteger(
+        env.DB_IDLE_TIMEOUT_MS,
+        DATABASE_DEFAULTS.IDLE_TIMEOUT_MS,
+        1
+      )
+    },
+
+    connectionTimeoutMillis: parseInteger(
+      env.DB_CONNECTION_TIMEOUT_MS,
+      DATABASE_DEFAULTS.CONNECTION_TIMEOUT_MS,
+      1
+    ),
+
+    statementTimeoutMillis: parseInteger(
+      env.DB_STATEMENT_TIMEOUT_MS,
+      DATABASE_DEFAULTS.STATEMENT_TIMEOUT_MS,
+      1
+    ),
+
+    applicationName: 'medorbits-global',
+
+    logging: parseBoolean(
+      env.DB_LOGGING,
+      !isProduction && !isTest
+    )
+  });
+}
+
+// =============================================================================
+// POSTGRESQL POOL
+// =============================================================================
+
+async function createPostgresPool(config) {
+  let pg;
+
+  try {
+    pg = await import('pg');
+  } catch {
+    throw new Error(
+      'PostgreSQL driver missing. Install it using: npm install pg'
+    );
+  }
+
+  const Pool = pg.Pool || pg.default?.Pool;
+
+  if (!Pool) {
+    throw new Error('Unable to load PostgreSQL Pool.');
+  }
+
+  const pool = new Pool({
+    host: config.host,
+    port: config.port,
+    database: config.database,
+    user: config.username,
+    password: config.password,
+    ssl: config.ssl,
+    min: config.pool.min,
+    max: config.pool.max,
+    connectionTimeoutMillis: config.connectionTimeoutMillis,
+    idleTimeoutMillis: config.pool.idleTimeoutMillis,
+    statement_timeout: config.statementTimeoutMillis,
+    application_name: config.applicationName
+  });
+
+  pool.on('error', (error) => {
+    // Do not log credentials or connection strings.
+    console.error(
+      '[MedOrbits Database] Unexpected PostgreSQL pool error:',
+      error.message
+    );
+  });
 
   return pool;
 }
 
-/**
- * Execute a parameterized SQL query.
- *
- * @param {string} text
- * @param {unknown[]} values
- */
-export async function query(text, values = []) {
-  if (
-    typeof text !== "string" ||
-    !text.trim()
-  ) {
-    throw new TypeError(
-      "A non-empty SQL query is required.",
-    );
-  }
+// =============================================================================
+// MYSQL POOL
+// =============================================================================
 
-  if (!Array.isArray(values)) {
-    throw new TypeError(
-      "Query parameters must be an array.",
-    );
-  }
+async function createMySqlPool(config) {
+  let mysql;
 
   try {
-    return await getPool().query(text, values);
-  } catch (error) {
-    lastErrorAt = new Date().toISOString();
-
-    throw new DatabaseError(
-      "Database query failed.",
-      {
-        cause: error,
-        code: error?.code || "DATABASE_QUERY_FAILED",
-      },
-    );
-  }
-}
-
-/**
- * Execute a transaction safely.
- *
- * Always use the supplied client for every query
- * inside the transaction.
- *
- * @param {(client: import("pg").PoolClient) => Promise<unknown>} callback
- */
-export async function transaction(callback) {
-  if (typeof callback !== "function") {
-    throw new TypeError(
-      "Transaction callback must be a function.",
-    );
-  }
-
-  const client = await getPool().connect();
-
-  let transactionStarted = false;
-  let destroyClient = false;
-
-  try {
-    await client.query("BEGIN");
-    transactionStarted = true;
-
-    const result = await callback(client);
-
-    await client.query("COMMIT");
-    transactionStarted = false;
-
-    return result;
-  } catch (error) {
-    lastErrorAt = new Date().toISOString();
-
-    if (transactionStarted) {
-      try {
-        await client.query("ROLLBACK");
-      } catch (rollbackError) {
-        destroyClient = true;
-
-        throw new DatabaseError(
-          "Transaction and rollback both failed.",
-          {
-            cause: new AggregateError(
-              [error, rollbackError],
-              "Transaction and rollback errors.",
-            ),
-            code: "DATABASE_TRANSACTION_ROLLBACK_FAILED",
-          },
-        );
-      }
-    }
-
-    throw new DatabaseError(
-      "Database transaction failed.",
-      {
-        cause: error,
-        code: error?.code || "DATABASE_TRANSACTION_FAILED",
-      },
-    );
-  } finally {
-    client.release(
-      destroyClient
-        ? new Error("Unusable transaction connection.")
-        : undefined,
-    );
-  }
-}
-
-/**
- * Check PostgreSQL connectivity.
- */
-export async function checkDatabaseHealth() {
-  const startedAt = Date.now();
-
-  try {
-    const result = await query(
-      "SELECT 1 AS database_connected",
-    );
-
-    const healthy =
-      Number(result.rows[0]?.database_connected) === 1;
-
-    return Object.freeze({
-      status: healthy ? "healthy" : "unhealthy",
-      latencyMs: Date.now() - startedAt,
-      checkedAt: new Date().toISOString(),
-    });
+    mysql = await import('mysql2/promise');
   } catch {
-    return Object.freeze({
-      status: "unhealthy",
-      latencyMs: Date.now() - startedAt,
-      checkedAt: new Date().toISOString(),
-    });
-  }
-}
-
-/**
- * Return non-sensitive connection pool statistics.
- */
-export function getDatabaseStats() {
-  if (!pool) {
-    return Object.freeze({
-      initialized: false,
-      closing: poolClosing,
-      totalCount: 0,
-      idleCount: 0,
-      waitingCount: 0,
-      errorCount: poolErrorCount,
-      lastConnectedAt,
-      lastErrorAt,
-    });
-  }
-
-  return Object.freeze({
-    initialized: true,
-    closing: poolClosing,
-    totalCount: pool.totalCount,
-    idleCount: pool.idleCount,
-    waitingCount: pool.waitingCount,
-    errorCount: poolErrorCount,
-    lastConnectedAt,
-    lastErrorAt,
-  });
-}
-
-/**
- * Initialize and verify database connectivity.
- *
- * Concurrent callers share the same initialization.
- */
-export async function initializeDatabase() {
-  if (poolClosing) {
-    throw new DatabaseError(
-      "Cannot initialize a database pool during shutdown.",
-      { code: "DATABASE_POOL_CLOSING" },
+    throw new Error(
+      'MySQL driver missing. Install it using: npm install mysql2'
     );
+  }
+
+  const createPool = mysql.createPool ||
+    mysql.default?.createPool;
+
+  if (!createPool) {
+    throw new Error('Unable to load MySQL connection pool.');
+  }
+
+  const pool = createPool({
+    host: config.host,
+    port: config.port,
+    database: config.database,
+    user: config.username,
+    password: config.password,
+    ssl: config.ssl || undefined,
+
+    waitForConnections: true,
+    connectionLimit: config.pool.max,
+    maxIdle: config.pool.max,
+    idleTimeout: config.pool.idleTimeoutMillis,
+    connectTimeout: config.connectionTimeoutMillis,
+
+    enableKeepAlive: true,
+    keepAliveInitialDelay: 0,
+
+    charset: 'utf8mb4',
+    timezone: 'Z'
+  });
+
+  return pool;
+}
+
+// =============================================================================
+// CONNECTION MANAGER
+// =============================================================================
+
+let activePool = null;
+let activeConfig = null;
+let initializationPromise = null;
+
+export async function createDatabasePool(options = {}) {
+  if (activePool) {
+    return activePool;
   }
 
   if (initializationPromise) {
@@ -369,88 +396,212 @@ export async function initializeDatabase() {
   }
 
   initializationPromise = (async () => {
-    try {
-      const result = await query(
-        `SELECT
-          current_database() AS database_name,
-          current_timestamp AS server_time`,
-      );
+    const config = getDatabaseConfig(options);
 
-      lastConnectedAt = new Date().toISOString();
+    const pool = config.driver === DATABASE_DRIVERS.MYSQL
+      ? await createMySqlPool(config)
+      : await createPostgresPool(config);
 
-      return Object.freeze({
-        connected: true,
-        database: result.rows[0].database_name,
-        serverTime: result.rows[0].server_time,
-      });
-    } catch (error) {
-      initializationPromise = undefined;
+    activePool = pool;
+    activeConfig = config;
 
-      throw new DatabaseError(
-        "PostgreSQL initialization failed.",
-        {
-          cause: error,
-          code: "DATABASE_INITIALIZATION_FAILED",
-        },
-      );
-    }
+    return pool;
   })();
 
-  return initializationPromise;
+  try {
+    return await initializationPromise;
+  } catch (error) {
+    initializationPromise = null;
+    throw error;
+  }
 }
 
-/**
- * Gracefully close all pooled connections.
- *
- * Multiple callers share the same shutdown operation.
- */
-export async function closeDatabase() {
-  if (shutdownPromise) {
-    return shutdownPromise;
+// =============================================================================
+// DATABASE CONNECTION TEST
+// =============================================================================
+
+export async function testDatabaseConnection(pool = activePool) {
+  if (!pool) {
+    throw new Error(
+      'Database pool has not been initialized.'
+    );
   }
 
-  if (!pool) {
-    poolClosing = true;
+  let connection;
+
+  try {
+    if (activeConfig.driver === DATABASE_DRIVERS.MYSQL) {
+      connection = await pool.getConnection();
+
+      await connection.query('SELECT 1 AS connection_test');
+
+      return {
+        connected: true,
+        driver: activeConfig.driver,
+        environment: activeConfig.environment
+      };
+    }
+
+    const result = await pool.query(
+      'SELECT 1 AS connection_test'
+    );
+
+    return {
+      connected: result.rowCount === 1,
+      driver: activeConfig.driver,
+      environment: activeConfig.environment
+    };
+  } finally {
+    if (connection) {
+      connection.release();
+    }
+  }
+}
+
+// =============================================================================
+// DATABASE SHUTDOWN
+// =============================================================================
+
+export async function closeDatabaseConnection() {
+  if (!activePool) {
     return;
   }
 
-  poolClosing = true;
+  const pool = activePool;
 
-  const activePool = pool;
+  activePool = null;
+  activeConfig = null;
+  initializationPromise = null;
 
-  shutdownPromise = (async () => {
-    try {
-      await activePool.end();
-
-      pool = undefined;
-      initializationPromise = undefined;
-
-      return true;
-    } catch (error) {
-      throw new DatabaseError(
-        "Failed to close PostgreSQL connection pool.",
-        {
-          cause: error,
-          code: "DATABASE_SHUTDOWN_FAILED",
-        },
-      );
-    }
-  })();
-
-  return shutdownPromise;
+  await pool.end();
 }
 
-/**
- * Default database interface.
- */
-const database = Object.freeze({
-  getPool,
-  query,
-  transaction,
-  checkDatabaseHealth,
-  getDatabaseStats,
-  initializeDatabase,
-  closeDatabase,
-});
+// =============================================================================
+// DATABASE STATUS
+// =============================================================================
 
-export default database;
+export function getDatabaseStatus() {
+  if (!activePool || !activeConfig) {
+    return Object.freeze({
+      initialized: false,
+      connected: false,
+      driver: null,
+      environment: NODE_ENV
+    });
+  }
+
+  return Object.freeze({
+    initialized: true,
+    connected: true,
+    driver: activeConfig.driver,
+    environment: activeConfig.environment
+  });
+}
+
+// =============================================================================
+// DATABASE QUERY
+// =============================================================================
+
+export async function queryDatabase(sql, parameters = []) {
+  const pool = await createDatabasePool();
+
+  if (typeof sql !== 'string' || !sql.trim()) {
+    throw new TypeError('A valid SQL query is required.');
+  }
+
+  if (!Array.isArray(parameters)) {
+    throw new TypeError('Query parameters must be an array.');
+  }
+
+  if (activeConfig.driver === DATABASE_DRIVERS.MYSQL) {
+    const [rows] = await pool.execute(sql, parameters);
+    return rows;
+  }
+
+  const result = await pool.query(sql, parameters);
+  return result;
+}
+
+// =============================================================================
+// TRANSACTION SUPPORT
+// =============================================================================
+
+export async function withDatabaseTransaction(callback) {
+  if (typeof callback !== 'function') {
+    throw new TypeError(
+      'Transaction callback must be a function.'
+    );
+  }
+
+  const pool = await createDatabasePool();
+
+  if (activeConfig.driver === DATABASE_DRIVERS.MYSQL) {
+    const connection = await pool.getConnection();
+
+    try {
+      await connection.beginTransaction();
+
+      const result = await callback({
+        query: (sql, parameters = []) =>
+          connection.execute(sql, parameters)
+      });
+
+      await connection.commit();
+
+      return result;
+    } catch (error) {
+      try {
+        await connection.rollback();
+      } catch {
+        // Preserve the original transaction error.
+      }
+
+      throw error;
+    } finally {
+      connection.release();
+    }
+  }
+
+  const client = await pool.connect();
+
+  try {
+    await client.query('BEGIN');
+
+    const result = await callback({
+      query: (sql, parameters = []) =>
+        client.query(sql, parameters)
+    });
+
+    await client.query('COMMIT');
+
+    return result;
+  } catch (error) {
+    try {
+      await client.query('ROLLBACK');
+    } catch {
+      // Preserve the original transaction error.
+    }
+
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+// =============================================================================
+// EXPORTS
+// =============================================================================
+
+export {
+  DATABASE_DRIVERS
+};
+
+export default Object.freeze({
+  getDatabaseConfig,
+  createDatabasePool,
+  testDatabaseConnection,
+  closeDatabaseConnection,
+  getDatabaseStatus,
+  queryDatabase,
+  withDatabaseTransaction
+});

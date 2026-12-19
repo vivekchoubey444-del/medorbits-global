@@ -1,5 +1,9 @@
-MedOrbits runtime storage directory placeholder.
+  MedOrbits storage directory placeholder.
 
-Runtime files must not be committed to Git.
-Keep uploaded documents, application records, generated files,
-exports, and backups protected by appropriate access controls.
+  Purpose:
+  - Preserve the storage directory structure in Git.
+  - Actual uploads, database backups, private documents,
+    temporary files, and generated data must remain untracked.
+  - Refer to /storage/.gitignore for storage protection rules.
+
+  Do not store credentials or production data in this file.

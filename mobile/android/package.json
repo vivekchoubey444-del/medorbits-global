@@ -1,12 +1,25 @@
 {
+  "$schema": "https://json.schemastore.org/package.json",
   "name": "medorbits-mobile-android",
   "version": "3.2.2",
   "private": true,
+  "description": "Native Android application configuration and build tooling for MedOrbits Global.",
   "license": "MIT",
   "engines": {
     "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
     "npm": ">=10.9.0"
   },
   "packageManager": "npm@10.9.0",
-  "type": "module"
+  "type": "module",
+  "scripts": {
+    "android:sync": "npx cap sync android",
+    "android:open": "npx cap open android",
+    "android:build": "cd android && ./gradlew assembleDebug",
+    "android:release": "cd android && ./gradlew assembleRelease",
+    "android:test": "cd android && ./gradlew testDebugUnitTest",
+    "android:instrumentation": "cd android && ./gradlew connectedDebugAndroidTest",
+    "android:clean": "cd android && ./gradlew clean",
+    "android:projects": "cd android && ./gradlew projects",
+    "check:package": "node --input-type=module -e \"import { readFileSync } from 'node:fs'; const p = JSON.parse(readFileSync('package.json', 'utf8')); if (p.name !== 'medorbits-mobile-android' || p.version !== '3.2.2' || p.type !== 'module' || p.private !== true) process.exit(1); console.log('Android package metadata valid.');\""
+  }
 }

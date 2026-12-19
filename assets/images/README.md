@@ -1,9 +1,9 @@
-MedOrbits Image Assets
+#MedOrbits Image Assets
 
-Canonical path: /assets/images/
-Project: MedOrbits
-Document version: 2.1.0
-Scope: Image asset organization, publishing, optimization, and maintenance
+**Canonical path**: /assets/images/
+**Project**: MedOrbits
+**Document version**: 2.1.0
+**Scope**: Image asset organization, publishing, optimization, and maintenance
 
 This directory contains public image assets used by MedOrbits pages and interface components. Keep files organized, licensed, optimized, accessible, and referenced only through verified paths.
 

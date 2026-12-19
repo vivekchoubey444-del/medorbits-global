@@ -1,128 +1,80 @@
 'use strict';
 
 /**
- * MedOrbits -- Reminders Worker
+ * MedOrbits Global
+ * Worker: reminders.worker.js
+ * Version: 3.2.2
  *
- * File: src/workers/reminders.worker.js
- *
- * Runtime: Node.js >= 20
- *
- * Responsibilities:
- * - Process reminder jobs through an injected reminder service.
- * - Supply a stable idempotency key for retry protection.
- * - Validate job payloads and required dependencies.
- * - Log job outcomes without logging reminder payloads.
- * - Integrate with the shared worker runtime.
+ * Processes scheduled reminders for admissions,
+ * applications, counselling and subscriptions.
  */
 
-const QUEUE_NAME = 'reminders';
+const logger = require('../utils/logger');
 
-const defaultLogger = Object.freeze({
-  info() {},
-  error() {},
-});
+const REMINDER_TYPES = Object.freeze([
+  'application-deadline',
+  'document-submission',
+  'admission-payment',
+  'counselling-date',
+  'subscription-expiry',
+  'appointment',
+]);
 
-function loggerOf(logger) {
-  if (!logger) return defaultLogger;
-
-  return {
-    info: typeof logger.info === 'function'
-      ? logger.info.bind(logger)
-      : defaultLogger.info,
-    error: typeof logger.error === 'function'
-      ? logger.error.bind(logger)
-      : defaultLogger.error,
-  };
-}
-
-function validateReminderJob(job) {
-  if (!job || typeof job !== 'object' || Array.isArray(job)) {
-    throw new TypeError('Reminder job must be an object.');
+async function processReminderWorker(job, services = {}) {
+  if (!job || typeof job !== 'object') {
+    throw new TypeError('A valid reminder job is required.');
   }
 
-  if (
-    job.id === undefined ||
-    job.id === null ||
-    String(job.id).trim() === ''
-  ) {
-    throw new TypeError('Reminder job requires a valid id.');
+  const {
+    id,
+    userId,
+    type,
+    channel = 'email',
+    template,
+    data = {},
+  } = job;
+
+  if (!id || !userId || !REMINDER_TYPES.includes(type)) {
+    throw new Error('Valid reminder id, userId and type are required.');
   }
 
-  if (
-    !job.data ||
-    typeof job.data !== 'object' ||
-    Array.isArray(job.data)
-  ) {
-    throw new TypeError('Reminder job requires an object data payload.');
+  if (typeof services.deliver !== 'function') {
+    throw new Error('Reminder service deliver() is required.');
   }
-}
-
-function validateDependencies(deps) {
-  if (
-    !deps.reminderService ||
-    typeof deps.reminderService.deliver !== 'function'
-  ) {
-    throw new TypeError('reminderService.deliver is required.');
-  }
-}
-
-async function processReminderJob(job, deps = {}) {
-  validateReminderJob(job);
-  validateDependencies(deps);
-
-  const logger = loggerOf(deps.logger);
-  const jobId = String(job.id);
 
   try {
-    const result = await deps.reminderService.deliver(job.data, {
-      idempotencyKey: `reminder:${jobId}`,
+    const result = await services.deliver({
+      userId,
+      type,
+      channel,
+      template,
+      data,
+      idempotencyKey: `reminder:${id}`,
     });
 
-    logger.info({
-      event: 'reminder_job_completed',
-      jobId,
+    logger.info?.('Reminder processed.', {
+      reminderId: id,
+      type,
     });
 
-    return result;
+    return {
+      success: true,
+      reminderId: id,
+      type,
+      result: result ?? null,
+    };
   } catch (error) {
-    logger.error({
-      event: 'reminder_job_failed',
-      jobId,
-      errorName: error instanceof Error && error.name
-        ? error.name
-        : 'Error',
-      message: error instanceof Error
-        ? error.message
-        : 'Unknown reminder error',
+    logger.error?.('Reminder processing failed.', {
+      reminderId: id,
+      type,
+      message: error.message,
     });
 
     throw error;
   }
 }
 
-function createRemindersWorker(deps = {}) {
-  validateDependencies(deps);
-
-  return async function reminderJobHandler(job) {
-    return processReminderJob(job, deps);
-  };
-}
-
-function startRemindersWorker(options = {}) {
-  const { startPollingWorker } = require('./worker-runtime');
-
-  return startPollingWorker({
-    ...options,
-    queueName: options.queueName || QUEUE_NAME,
-    handler: createRemindersWorker(options),
-  });
-}
-
 module.exports = {
-  QUEUE_NAME,
-  validateReminderJob,
-  validateDependencies,
-  processReminderJob,
-  createRemindersWorker,
-  startRemindersWorker,
+  REMINDER_TYPES,
+  processReminderWorker,
 };

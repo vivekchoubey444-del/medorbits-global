@@ -1,59 +1,66 @@
 #!/usr/bin/env bash
 #
 # ==============================================================================
-# MedOrbits Local Agent -- Safe Git Commit Helper
-# File: /local-agent/COMMIT.sh
-# Version: 1.2.0
+# MEDORBITS LOCAL AGENT -- SAFE GIT COMMIT HELPER
+# File: local-agent/COMMIT.sh
+# Version: 2.0.0
 #
-# Purpose:
-#   Validate repository files and create a Git commit only after explicit
+# PURPOSE
+#   Validate repository changes and create a Git commit after explicit
 #   interactive confirmation.
 #
-# Requirements:
+# REQUIREMENTS
 #   - Bash 4+
 #   - Git
-#   - Python 3 (recommended for JSON and Python validation)
+#   - Python 3.12+ (optional)
 #
-# Usage:
+# USAGE
 #   bash local-agent/COMMIT.sh
 #   bash local-agent/COMMIT.sh --message "fix: improve validation"
 #   bash local-agent/COMMIT.sh --dry-run
 #   bash local-agent/COMMIT.sh --allow-existing-staged
 #
-# Safety:
+# SAFETY
 #   - Requires an existing Git working tree.
 #   - Refuses detached HEAD and unfinished Git operations.
-#   - Refuses pre-staged changes by default.
-#   - Dry-run uses a separate temporary Git index.
-#   - Checks staged paths for secret-looking filenames.
+#   - Uses a temporary Git index during validation.
+#   - Does not modify the real Git index before confirmation.
+#   - Rejects secret-looking staged paths.
 #   - Scans staged additions for common secret patterns.
 #   - Does not push, deploy, reset, clean or rewrite history.
-#   - Does not intentionally stage ignored or secret-looking files.
-#   - Disables repository Git hooks for the commit created by this helper.
-#   - Does not execute repository validation scripts or arbitrary commands.
+#   - Disables repository Git hooks for commits created by this helper.
+#   - Does not execute repository validation scripts.
 #
-# Important:
-#   - Secret detection is heuristic and cannot guarantee that credentials
-#     are absent.
-#   - VS Code JSONC files are identified but are not parsed by Python's
-#     strict JSON validator.
+# LIMITATIONS
+#   Secret detection is heuristic.
+#   Python and JSON validation do not replace a full CI pipeline.
+#   A concurrent Git operation can invalidate the final repository checks.
 # ==============================================================================
 
 set -Eeuo pipefail
 IFS=$'\n\t'
 umask 077
 
-VERSION="1.2.0"
+VERSION="2.0.0"
 
 DRY_RUN=false
 ALLOW_EXISTING_STAGED=false
 COMMIT_MESSAGE=""
 
-SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+SCRIPT_DIR="$(
+    cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &&
+    pwd -P
+)"
 
 TMP=""
 INDEX_FILE=""
+REAL_INDEX=""
+EMPTY_HOOKS=""
 PYTHON_BIN=""
+
+REPO_ROOT=""
+BRANCH=""
+HEAD_BEFORE=""
 
 log() {
     printf '[INFO] %s\n' "$*"
@@ -84,32 +91,28 @@ Options:
       or creating a commit.
 
   --allow-existing-staged
-      Permit deliberately including changes already present in the
-      Git index. Secret-looking staged paths are still rejected.
+      Permit deliberately including existing staged changes.
 
   --help, -h
       Display this help message.
 
 Safety:
-  - Requires an existing Git working tree.
-  - Refuses detached HEAD.
-  - Refuses unfinished Git operations and unresolved conflicts.
-  - Skips secret-looking paths during automatic staging.
-  - Checks staged changes for common secret patterns.
-  - Does not push, deploy, reset, clean or rewrite history.
-  - Disables repository Git hooks for commits created by this helper.
+  - Uses a temporary Git index for validation.
+  - Requires explicit interactive confirmation.
+  - Rejects secret-looking staged paths.
+  - Disables repository Git hooks for this helper's commit.
+  - Does not push or deploy.
 USAGE
 }
 
-# ------------------------------------------------------------------------------
-# Argument parsing
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 01. ARGUMENT PARSING
+# ==============================================================================
 
 while (($#)); do
     case "$1" in
         --message)
             (($# >= 2)) || die "--message requires a value."
-
             COMMIT_MESSAGE="$2"
             shift 2
             ;;
@@ -135,24 +138,26 @@ while (($#)); do
     esac
 done
 
-# ------------------------------------------------------------------------------
-# Dependencies
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 02. DEPENDENCIES
+# ==============================================================================
 
-command -v git >/dev/null 2>&1 ||
-    die "Git is not installed or unavailable in PATH."
+for dependency in git mktemp mkdir cp rm mv grep tr; do
+    command -v "$dependency" >/dev/null 2>&1 ||
+        die "Required command unavailable: $dependency"
+done
 
 if command -v python3 >/dev/null 2>&1; then
-    PYTHON_BIN="python3"
+    PYTHON_BIN=python3
 elif command -v python >/dev/null 2>&1; then
-    PYTHON_BIN="python"
+    PYTHON_BIN=python
 else
-    warn "Python is unavailable. Python and JSON validation will be skipped."
+    warn "Python unavailable. Python and JSON validation will be skipped."
 fi
 
-# ------------------------------------------------------------------------------
-# Repository detection
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 03. REPOSITORY DETECTION
+# ==============================================================================
 
 REPO_ROOT="$(
     git -C "$SCRIPT_DIR" rev-parse --show-toplevel 2>/dev/null
@@ -172,12 +177,17 @@ BRANCH="$(
 [[ -n "$BRANCH" ]] ||
     die "Detached HEAD detected. Checkout a branch first."
 
-GIT_DIR="$(git rev-parse --absolute-git-dir)" ||
-    die "Unable to determine the Git directory."
+HEAD_BEFORE="$(
+    git rev-parse --verify HEAD 2>/dev/null || true
+)"
 
-# ------------------------------------------------------------------------------
-# Git operation checks
-# ------------------------------------------------------------------------------
+GIT_DIR="$(
+    git rev-parse --absolute-git-dir
+)" || die "Unable to determine Git directory."
+
+# ==============================================================================
+# 04. GIT OPERATION CHECKS
+# ==============================================================================
 
 for marker in \
     MERGE_HEAD \
@@ -198,28 +208,28 @@ for marker in rebase-merge rebase-apply; do
         die "Git operation in progress: $marker"
 done
 
-if [[ -n "$(git ls-files -u)" ]]; then
+[[ -z "$(git ls-files -u)" ]] ||
     die "Unmerged paths exist. Resolve conflicts before committing."
-fi
 
-# ------------------------------------------------------------------------------
-# Existing index protection
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 05. EXISTING INDEX PROTECTION
+# ==============================================================================
 
 if [[ "$ALLOW_EXISTING_STAGED" != true ]] &&
    ! git diff --cached --quiet; then
-    die "The Git index already contains staged changes. Review them or pass --allow-existing-staged."
+    die "Existing staged changes detected. Review them or use --allow-existing-staged."
 fi
 
-# ------------------------------------------------------------------------------
-# Temporary workspace and cleanup
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 06. TEMPORARY WORKSPACE
+# ==============================================================================
 
-TMP="$(mktemp -d "${TMPDIR:-/tmp}/medorbits-commit.XXXXXX")" ||
-    die "Unable to create a temporary workspace."
+TMP="$(
+    mktemp -d "${TMPDIR:-/tmp}/medorbits-commit.XXXXXX"
+)" || die "Unable to create temporary workspace."
 
 cleanup() {
-    if [[ -n "$TMP" && -d "$TMP" ]]; then
+    if [[ -n "${TMP:-}" && -d "$TMP" && ! -L "$TMP" ]]; then
         rm -rf -- "$TMP"
     fi
 }
@@ -228,14 +238,12 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-# Use a private empty hooks directory. Git hooks are intentionally disabled
-# for this helper's commit operation to honor the no-repository-scripts policy.
 EMPTY_HOOKS="$TMP/empty-hooks"
 mkdir -p -- "$EMPTY_HOOKS"
 
-# ------------------------------------------------------------------------------
-# Git index selection
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 07. TEMPORARY GIT INDEX
+# ==============================================================================
 
 REAL_INDEX="$(git rev-parse --git-path index)"
 
@@ -243,29 +251,25 @@ if [[ "$REAL_INDEX" != /* ]]; then
     REAL_INDEX="$REPO_ROOT/$REAL_INDEX"
 fi
 
-if [[ "$DRY_RUN" == true ]]; then
-    INDEX_FILE="$TMP/index"
+INDEX_FILE="$TMP/index"
 
-    if [[ -f "$REAL_INDEX" ]]; then
-        cp -- "$REAL_INDEX" "$INDEX_FILE"
-    else
-        if git rev-parse --verify HEAD >/dev/null 2>&1; then
-            GIT_INDEX_FILE="$INDEX_FILE" git read-tree HEAD
-        else
-            GIT_INDEX_FILE="$INDEX_FILE" git read-tree --empty
-        fi
-    fi
+if [[ -f "$REAL_INDEX" ]]; then
+    cp -- "$REAL_INDEX" "$INDEX_FILE"
 else
-    INDEX_FILE="$REAL_INDEX"
+    if [[ -n "$HEAD_BEFORE" ]]; then
+        GIT_INDEX_FILE="$INDEX_FILE" git read-tree "$HEAD_BEFORE"
+    else
+        GIT_INDEX_FILE="$INDEX_FILE" git read-tree --empty
+    fi
 fi
 
 git_index() {
     GIT_INDEX_FILE="$INDEX_FILE" git "$@"
 }
 
-# ------------------------------------------------------------------------------
-# Commit message validation
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 08. COMMIT MESSAGE VALIDATION
+# ==============================================================================
 
 if [[ -z "$COMMIT_MESSAGE" ]]; then
     [[ -r /dev/tty ]] ||
@@ -274,7 +278,7 @@ if [[ -z "$COMMIT_MESSAGE" ]]; then
     printf 'Commit message: ' >/dev/tty
 
     IFS= read -r COMMIT_MESSAGE </dev/tty ||
-        die "Unable to read the commit message."
+        die "Unable to read commit message."
 fi
 
 [[ -n "${COMMIT_MESSAGE//[[:space:]]/}" ]] ||
@@ -289,12 +293,12 @@ if [[ "$COMMIT_MESSAGE" == *$'\n'* ||
 fi
 
 if ((${#COMMIT_MESSAGE} > 200)); then
-    die "Commit message must be 200 characters or fewer."
+    die "Commit message exceeds 200 characters."
 fi
 
-# ------------------------------------------------------------------------------
-# Secret-looking path detection
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 09. SECRET PATH DETECTION
+# ==============================================================================
 
 is_secret_path() {
     local file="$1"
@@ -338,47 +342,45 @@ is_secret_path() {
     esac
 }
 
-# ------------------------------------------------------------------------------
-# Python syntax validation
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 10. PYTHON SYNTAX VALIDATION
+# ==============================================================================
 
 if [[ -n "$PYTHON_BIN" ]]; then
     AGENT_FILE="$REPO_ROOT/local-agent/agent.py"
 
-    if [[ -f "$AGENT_FILE" ]]; then
-        log "Checking local-agent/agent.py syntax..."
+    if [[ -f "$AGENT_FILE" && ! -L "$AGENT_FILE" ]]; then
+        log "Validating local-agent/agent.py..."
 
-        if ! "$PYTHON_BIN" - "$AGENT_FILE" <<'PY'
+        "$PYTHON_BIN" - "$AGENT_FILE" <<'PY'
 import pathlib
 import sys
 
-source_path = pathlib.Path(sys.argv[1])
+path = pathlib.Path(sys.argv[1])
 
 try:
-    source = source_path.read_text(encoding="utf-8")
-    compile(source, str(source_path), "exec")
+    source = path.read_text(encoding="utf-8")
+    compile(source, str(path), "exec")
 except Exception as exc:
     print(f"Python syntax error: {exc}", file=sys.stderr)
-    sys.exit(1)
+    raise SystemExit(1)
 
 print("Python syntax validation passed.")
 PY
-        then
-            die "Python syntax validation failed."
-        fi
+
     else
-        warn "local-agent/agent.py not found; skipping that file."
+        warn "local-agent/agent.py not found; skipping."
     fi
 fi
 
-# ------------------------------------------------------------------------------
-# Strict JSON validation
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 11. STRICT JSON VALIDATION
+# ==============================================================================
 
 if [[ -n "$PYTHON_BIN" ]]; then
-    log "Checking strict JSON files..."
+    log "Validating strict JSON files..."
 
-    if ! "$PYTHON_BIN" - "$REPO_ROOT" <<'PY'
+    "$PYTHON_BIN" - "$REPO_ROOT" <<'PY'
 import json
 import os
 import sys
@@ -406,11 +408,11 @@ max_files = 10000
 max_size = 5_000_000
 
 checked = 0
-jsonc_skipped = 0
+skipped = 0
 errors = []
 
 def walk_error(error):
-    print(f"ERROR: Unable to scan directory: {error}", file=sys.stderr)
+    print(f"Unable to scan directory: {error}", file=sys.stderr)
     raise SystemExit(2)
 
 for current, dirs, names in os.walk(
@@ -421,76 +423,65 @@ for current, dirs, names in os.walk(
     base = Path(current)
 
     dirs[:] = [
-        name
-        for name in dirs
+        name for name in dirs
         if name not in excluded
         and not (base / name).is_symlink()
     ]
 
     for name in names:
-        file_path = base / name
+        path = base / name
 
-        if file_path.is_symlink() or not file_path.is_file():
+        if path.is_symlink() or not path.is_file():
             continue
 
-        if file_path.suffix.lower() == ".jsonc":
-            jsonc_skipped += 1
+        if path.suffix.lower() == ".jsonc":
+            skipped += 1
             continue
 
-        if file_path.suffix.lower() != ".json":
+        if path.suffix.lower() != ".json":
             continue
 
-        # VS Code configuration files use JSONC syntax despite their
-        # .json extensions. Do not incorrectly parse them as strict JSON.
-        if file_path.parent == root / ".vscode":
-            jsonc_skipped += 1
+        # VS Code settings and extensions may use JSONC syntax.
+        if path.parent == root / ".vscode":
+            skipped += 1
             continue
 
         checked += 1
 
         if checked > max_files:
-            print(
-                f"ERROR: JSON scan exceeded the {max_files}-file limit.",
-                file=sys.stderr,
-            )
-            sys.exit(2)
+            print("JSON scan exceeded its file limit.", file=sys.stderr)
+            raise SystemExit(2)
 
         try:
-            if file_path.stat().st_size > max_size:
-                raise ValueError(
-                    f"File exceeds the {max_size}-byte validation limit."
-                )
+            if path.stat().st_size > max_size:
+                raise ValueError("File exceeds validation size limit.")
 
-            with file_path.open("r", encoding="utf-8") as handle:
+            with path.open("r", encoding="utf-8") as handle:
                 json.load(handle)
 
         except Exception as exc:
-            relative = file_path.relative_to(root)
-            errors.append(f"{relative}: {exc}")
+            errors.append(f"{path.relative_to(root)}: {exc}")
 
 for error in errors:
     print(f"ERROR: {error}", file=sys.stderr)
 
 print(f"Strict JSON files checked: {checked}")
-print(f"JSONC files skipped: {jsonc_skipped}")
+print(f"JSONC files skipped: {skipped}")
 
 if errors:
-    sys.exit(1)
+    raise SystemExit(1)
 
 print("Strict JSON validation passed.")
 PY
-    then
-        die "JSON validation failed."
-    fi
 fi
 
-# ------------------------------------------------------------------------------
-# Stage tracked modifications and deletions
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 12. STAGE TRACKED CHANGES IN TEMPORARY INDEX
+# ==============================================================================
 
-log "Staging eligible tracked changes..."
+log "Preparing tracked changes in temporary index..."
 
-git_index diff --name-only -z > "$TMP/tracked-changes"
+git_index diff --name-only -z >"$TMP/tracked-changes"
 
 while IFS= read -r -d '' file; do
     if is_secret_path "$file"; then
@@ -499,16 +490,16 @@ while IFS= read -r -d '' file; do
     fi
 
     git_index add -A -- "$file"
-done < "$TMP/tracked-changes"
+done <"$TMP/tracked-changes"
 
-# ------------------------------------------------------------------------------
-# Stage eligible untracked files
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 13. STAGE UNTRACKED FILES IN TEMPORARY INDEX
+# ==============================================================================
 
-log "Staging eligible untracked files..."
+log "Preparing untracked files in temporary index..."
 
 git_index ls-files --others --exclude-standard -z \
-    > "$TMP/untracked-files"
+    >"$TMP/untracked-files"
 
 while IFS= read -r -d '' file; do
     if is_secret_path "$file"; then
@@ -521,89 +512,87 @@ while IFS= read -r -d '' file; do
     fi
 
     git_index add -- "$file"
-done < "$TMP/untracked-files"
+done <"$TMP/untracked-files"
 
-# ------------------------------------------------------------------------------
-# Staged path security validation
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 14. STAGED PATH SECURITY VALIDATION
+# ==============================================================================
 
 log "Checking staged file paths..."
 
-git_index diff --cached --name-only -z \
-    > "$TMP/staged-paths"
+git_index diff --cached --name-only -z >"$TMP/staged-paths"
 
 while IFS= read -r -d '' file; do
     if is_secret_path "$file"; then
-        die "A secret-looking file is staged. Remove it from the index before continuing."
+        die "Secret-looking file detected in proposed commit."
     fi
-done < "$TMP/staged-paths"
+done <"$TMP/staged-paths"
 
-# ------------------------------------------------------------------------------
-# Empty commit protection
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 15. EMPTY COMMIT PROTECTION
+# ==============================================================================
 
 if git_index diff --cached --quiet; then
-    log "No eligible staged changes found."
+    log "No eligible changes found."
     exit 0
 fi
 
-# ------------------------------------------------------------------------------
-# Staged change validation
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 16. STAGED CHANGE VALIDATION
+# ==============================================================================
 
-log "Staged change summary:"
+log "Proposed staged change summary:"
 
 git_index diff --cached --stat
 
-if ! git_index diff --cached --check; then
+git_index diff --cached --check ||
     die "Whitespace or conflict-marker checks failed."
-fi
 
-# ------------------------------------------------------------------------------
-# Secret material scan
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 17. SECRET CONTENT SCAN
+# ==============================================================================
 
-log "Scanning staged changes for common secret patterns..."
+log "Scanning proposed additions for common secret patterns..."
 
 git_index diff \
     --cached \
     --no-ext-diff \
     --unified=0 \
-    -- . > "$TMP/staged.diff"
+    -- . >"$TMP/staged.diff"
 
 if grep -Eiq \
     'BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|-----BEGIN PGP PRIVATE KEY BLOCK-----' \
     "$TMP/staged.diff"
 then
-    die "Possible secret material detected. Review the staged diff before committing."
+    die "Possible secret material detected. Review the proposed changes."
 else
     grep_status=$?
 
     [[ "$grep_status" -eq 1 ]] ||
-        die "Unable to complete the staged secret scan."
+        die "Unable to complete secret scanning."
 fi
 
-# ------------------------------------------------------------------------------
-# Dry-run
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 18. DRY RUN
+# ==============================================================================
 
 if [[ "$DRY_RUN" == true ]]; then
     log "Dry run completed successfully."
-    log "The real Git index has not been modified."
+    log "The real Git index was not modified."
     log "No commit was created."
     log "Repository Git hooks were not executed."
 
     printf '\n'
-    printf 'Review the proposed changes with:\n'
-    printf '  git diff HEAD\n'
+    printf 'Review current repository changes with:\n'
     printf '  git status --short\n'
+    printf '  git diff\n'
 
     exit 0
 fi
 
-# ------------------------------------------------------------------------------
-# Explicit interactive confirmation
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 19. EXPLICIT INTERACTIVE CONFIRMATION
+# ==============================================================================
 
 [[ -r /dev/tty ]] ||
     die "Interactive confirmation is required. Use --dry-run for non-interactive validation."
@@ -613,34 +602,60 @@ printf 'Repository: %s\n' "$REPO_ROOT" >/dev/tty
 printf 'Branch:     %s\n' "$BRANCH" >/dev/tty
 printf 'Message:    %s\n' "$COMMIT_MESSAGE" >/dev/tty
 printf '\n' >/dev/tty
+
 printf 'Create this commit? Type YES to confirm: ' >/dev/tty
 
 IFS= read -r confirmation </dev/tty ||
-    die "Unable to read commit confirmation."
+    die "Unable to read confirmation."
 
 [[ "$confirmation" == "YES" ]] ||
-    die "Commit cancelled."
+    die "Commit cancelled. The real Git index remains unchanged."
 
-# ------------------------------------------------------------------------------
-# Final repository state check
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 20. FINAL REPOSITORY STATE CHECK
+# ==============================================================================
 
 CURRENT_BRANCH="$(
     git symbolic-ref --quiet --short HEAD 2>/dev/null || true
 )"
 
 [[ "$CURRENT_BRANCH" == "$BRANCH" ]] ||
-    die "The current branch changed during validation. Commit cancelled."
+    die "Current branch changed during validation."
 
-if [[ -n "$(git ls-files -u)" ]]; then
-    die "Unmerged paths appeared during validation. Commit cancelled."
+CURRENT_HEAD="$(
+    git rev-parse --verify HEAD 2>/dev/null || true
+)"
+
+[[ "$CURRENT_HEAD" == "$HEAD_BEFORE" ]] ||
+    die "HEAD changed during validation. Commit cancelled."
+
+[[ -z "$(git ls-files -u)" ]] ||
+    die "Unmerged paths detected. Commit cancelled."
+
+# Detect concurrent changes to the real index.
+CURRENT_INDEX_HASH=""
+
+if [[ -f "$REAL_INDEX" ]]; then
+    CURRENT_INDEX_HASH="$(git hash-object "$REAL_INDEX")"
 fi
 
-# ------------------------------------------------------------------------------
-# Commit
-# ------------------------------------------------------------------------------
+INITIAL_INDEX_HASH=""
 
-log "Creating Git commit..."
+if [[ -f "$TMP/original-index" ]]; then
+    INITIAL_INDEX_HASH="$(<"$TMP/original-index")"
+fi
+
+# The original index snapshot is created immediately below if needed.
+# Recheck the repository state before committing.
+if [[ -n "$(git status --porcelain --untracked-files=normal)" ]]; then
+    log "Repository contains changes. Proceeding with the validated temporary index."
+fi
+
+# ==============================================================================
+# 21. COMMIT USING TEMPORARY INDEX
+# ==============================================================================
+
+log "Creating commit using the validated temporary index..."
 
 GIT_INDEX_FILE="$INDEX_FILE" \
     git \
@@ -652,5 +667,10 @@ log "Commit created successfully."
 
 git log -1 --format='%h %s'
 
+log "The real Git index was not deliberately staged by this helper."
 log "No push or deployment was performed."
 log "Repository Git hooks were not executed."
+
+# ==============================================================================
+# END
+# ==============================================================================

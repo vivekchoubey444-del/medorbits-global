@@ -1,92 +1,232 @@
 # MedOrbits API Documentation
 
-**Document Version:** 3.0.0  
+**Document:** API.md  
+**Document Version:** 3.2.2  
 **API Contract Version:** v1  
-**Project:** MedOrbits  
-**Runtime:** Node.js >=22  
-**Status:** API specification — implementation must be verified against the deployed backend.
+**Project:** MedOrbits Global  
+**Runtime:** Node.js >=22.19.0  
+**Package Manager:** npm >=10.9.0  
+**Module System:** ECMAScript Modules (ESM)  
+**Framework:** Express 4  
+**Database:** PostgreSQL  
+**Status:** Professional API specification — implementation verification required.
 
 —
 
 ## 1. Overview
 
-MedOrbits provides API services for:
+MedOrbits is a medical education, admissions, student services, and career guidance platform.
 
-- User registration and authentication
-- Student profiles and account management
-- Educational courses and admissions
-- College and university information
-- Applications and document management
-- Payments and subscriptions
-- Shopping cart functionality
-- Career guidance and recruitment services
-- Administrative operations
-- Notifications and support
+The API is designed to support:
 
-This document describes the intended API contract. An endpoint listed here must not be considered operational until its implementation, authorization, validation, and integration tests have been verified.
+- User registration and authentication.
+- Student profiles and account management.
+- Educational courses and admissions.
+- College and university discovery.
+- Applications and admission workflows.
+- Document management.
+- Payments and subscriptions.
+- Shopping cart and wishlist functionality.
+- Career guidance and recruitment services.
+- Administrative operations.
+- Notifications and support.
+- Publishing and content management.
 
-## 2. Base URLs
+This document defines the intended API contract.
 
-| Environment | Base URL |
+An endpoint documented here must not be considered operational until its route, controller, middleware, validation, database integration, authorization, and automated tests have been verified.
+
+### 1.1 Documentation principles
+
+1. Documented endpoints are not automatically implemented endpoints.
+2. Authentication and authorization must be enforced server-side.
+3. Client-submitted prices and privileges must never be trusted.
+4. Sensitive data must not be exposed through public endpoints.
+5. API responses must follow the implemented response contract.
+6. Payment and webhook operations must be independently verified.
+7. Production endpoints must use HTTPS.
+
+—
+
+## 2. Project and Runtime Configuration
+
+| Property | Configuration |
 |—|—|
-| Production API | `https://api.medorbits.in/v1` |
-| Local development | `http://localhost:3000/api/v1` |
+| Application | MedOrbits |
+| Application version | 3.2.2 |
+| API version | v1 |
+| Node.js | >=22.19.0 |
+| npm | >=10.9.0 |
+| Module system | ESM |
+| Framework | Express 4 |
+| Database | PostgreSQL |
+| Payment provider | Razorpay integration intended |
+| Content type | JSON |
+| Character encoding | UTF-8 |
 
-**Important:** Configure the actual production hostname through deployment configuration. Do not assume the API hostname is identical to the website hostname.
+The application version must remain synchronized with:
 
-All endpoint paths in this document are relative to the applicable base URL.
+- `/package.json`
+- `/manifest.json`
+- `/server.js`
+- Deployment metadata
+- Release documentation
 
-Example:
+—
+
+## 3. Base URLs
+
+### 3.1 Production
+
+The production API hostname must be confirmed through deployment configuration.
+
+Proposed production URL:
 
 ```text
-GET https://api.medorbits.in/v1/auth/me
+https://api.medorbits.in/api/v1
 ```
 
-## 3. HTTP Standards
+This hostname is a proposed deployment convention, not a verified production endpoint.
 
-Supported methods:
+### 3.2 Local development
+
+```text
+http://localhost:3000/api/v1
+```
+
+### 3.3 API prefix
+
+The current server mounts API routes using:
+
+```javascript
+app.use(‘/api’, router);
+```
+
+The server also invokes:
+
+```javascript
+apiVersion(‘v1’);
+```
+
+The exact external URL structure depends on the implementation of the API version middleware and route definitions.
+
+Before publishing `/api/v1` as the final contract, verify that the version middleware actually implements this prefix or that the route modules declare their versioned paths.
+
+### 3.4 Example
+
+```http
+GET /api/v1/auth/me
+```
+
+—
+
+## 4. HTTP Standards
+
+Supported HTTP methods:
 
 | Method | Purpose |
 |—|—|
 | GET | Retrieve resources |
-| POST | Create resources or perform operations |
-| PUT | Replace or update resources |
-| PATCH | Partially update resources |
-| DELETE | Remove resources |
+| POST | Create resources or execute operations |
+| PUT | Replace a resource |
+| PATCH | Partially update a resource |
+| DELETE | Remove a resource |
+| OPTIONS | CORS preflight requests |
 
-Supported content types:
+### 4.1 Request headers
 
 ```http
-Content-Type: application/json
 Accept: application/json
+Content-Type: application/json
 ```
 
-API responses should use UTF-8 encoded JSON.
-
-## 4. Authentication
-
-Authenticated endpoints require a valid access token.
+Authenticated requests:
 
 ```http
 Authorization: Bearer YOUR_ACCESS_TOKEN
 ```
 
-### Authentication requirements
+### 4.2 Content types
 
-1. Passwords must be securely hashed on the server.
-2. Access tokens must have a limited lifetime.
-3. Refresh tokens must be rotated securely.
-4. Refresh tokens must be revocable.
-5. Password reset tokens must be single-use and expire.
-6. Authentication errors must not reveal whether an email address exists.
-7. Sensitive authentication operations must be rate-limited.
-8. Tokens, passwords, and secrets must never appear in application logs.
+Standard JSON:
 
-Never include a real token in documentation, source control, screenshots, or test fixtures.
+```http
+Content-Type: application/json
+```
 
-## 5. Standard Response Format
+JSON-based document or structured payloads:
 
-### 5.1 Success response
+```http
+Content-Type: application/*+json
+```
+
+File uploads:
+
+```http
+Content-Type: multipart/form-data
+```
+
+The actual supported media types depend on the mounted route and its middleware.
+
+### 4.3 Character encoding
+
+JSON request and response bodies must use UTF-8.
+
+—
+
+## 5. Authentication and Authorization
+
+Authenticated endpoints are intended to require a valid access token.
+
+```http
+Authorization: Bearer YOUR_ACCESS_TOKEN
+```
+
+### 5.1 Authentication requirements
+
+- Hash passwords using a suitable password-hashing algorithm.
+- Use short-lived access tokens.
+- Rotate refresh tokens securely.
+- Support refresh-token revocation.
+- Use single-use password-reset tokens.
+- Prevent account enumeration.
+- Apply authentication-specific rate limits.
+- Never log passwords, tokens, or authentication secrets.
+- Enforce account status and role restrictions.
+
+### 5.2 Authorization model
+
+Proposed application roles:
+
+| Role | Intended access |
+|—|—|
+| guest | Public resources |
+| user | Basic authenticated services |
+| student | Student and admission services |
+| counselor | Assigned student and counselling workflows |
+| recruiter | Authorized recruitment operations |
+| content_manager | Content management |
+| support | Authorized support operations |
+| admin | Administrative operations |
+| super_admin | Restricted platform administration |
+
+These are proposed role definitions. The actual role names and permissions must match the authorization implementation.
+
+### 5.3 Security requirements
+
+- Assign privileged roles exclusively through trusted administrative workflows.
+- Never accept an administrator role from public registration.
+- Verify resource ownership before reading or modifying personal records.
+- Protect administrative endpoints with role-based access control.
+- Apply additional verification to sensitive account operations.
+
+—
+
+## 6. Standard Response Contract
+
+The following is the proposed API response contract. The actual response structure must be verified against the configured response formatter and error handler.
+
+### 6.1 Success response
 
 ```json
 {
@@ -94,11 +234,12 @@ Never include a real token in documentation, source control, screenshots, or tes
   “data”: {
     “message”: “Request completed successfully”
   },
-  “timestamp”: “2026-12-05T10:00:00.000Z”
+  “requestId”: “request-example-001”,
+  “timestamp”: “2026-12-18T10:00:00.000Z”
 }
 ```
 
-### 5.2 Error response
+### 6.2 Error response
 
 ```json
 {
@@ -108,17 +249,31 @@ Never include a real token in documentation, source control, screenshots, or tes
     “message”: “The submitted information is invalid”,
     “field”: “email”
   },
-  “timestamp”: “2026-12-05T10:00:00.000Z”
+  “requestId”: “request-example-001”,
+  “timestamp”: “2026-12-18T10:00:00.000Z”
 }
 ```
 
-The `field` property is optional.
+The `field` and `requestId` properties may be optional depending on the error handler.
 
-Error messages must not expose database queries, stack traces, internal filesystem paths, secrets, or authentication details.
+### 6.3 Response requirements
 
-## 6. Authentication Endpoints
+- Return appropriate HTTP status codes.
+- Use consistent error codes.
+- Do not expose stack traces in production.
+- Do not expose database queries or filesystem paths.
+- Never return passwords or password hashes.
+- Do not expose internal secrets.
+- Include a request identifier when available.
+- Use ISO 8601 timestamps.
 
-### 6.1 Register
+—
+
+## 7. Authentication Endpoints
+
+**Implementation status:** Requires route and controller verification.
+
+### 7.1 Register
 
 ```http
 POST /auth/register
@@ -151,22 +306,20 @@ Expected response: `201 Created`
       “role”: “user”,
       “status”: “pending_verification”
     }
-  },
-  “timestamp”: “2026-12-05T10:00:00.000Z”
+  }
 }
 ```
 
 Requirements:
 
 - Validate email and phone number.
-- Enforce password policy.
+- Enforce password requirements.
 - Prevent duplicate account registration.
 - Assign roles server-side.
-- Never accept privileged roles directly from registration input.
 - Apply registration rate limits.
-- Return authentication tokens only according to the implemented verification policy.
+- Follow the configured account-verification policy.
 
-### 6.2 Login
+### 7.2 Login
 
 ```http
 POST /auth/login
@@ -195,14 +348,11 @@ Expected response: `200 OK`
     },
     “accessToken”: “REDACTED_EXAMPLE_TOKEN”,
     “expiresIn”: 900
-  },
-  “timestamp”: “2026-12-05T10:00:00.000Z”
+  }
 }
 ```
 
-Refresh tokens should preferably be stored in secure, HttpOnly, SameSite cookies when the browser-based authentication architecture supports them.
-
-### 6.3 Logout
+### 7.3 Logout
 
 ```http
 POST /auth/logout
@@ -220,34 +370,16 @@ Expected response: `200 OK`
 }
 ```
 
-The server must revoke the applicable refresh-token session. Access-token revocation behavior must be explicitly defined by the implementation.
+The implementation must revoke the relevant refresh-token session.
 
-### 6.4 Get Current User
+### 7.4 Current User
 
 ```http
 GET /auth/me
 Authorization: Bearer YOUR_ACCESS_TOKEN
 ```
 
-Expected response: `200 OK`
-
-```json
-{
-  “success”: true,
-  “data”: {
-    “id”: “usr_example_001”,
-    “email”: “student@example.com”,
-    “firstName”: “Rahul”,
-    “lastName”: “Sharma”,
-    “phone”: “9876543210”,
-    “role”: “user”,
-    “status”: “active”,
-    “createdAt”: “2026-12-01T10:00:00.000Z”
-  }
-}
-```
-
-### 6.5 Refresh Token
+### 7.5 Refresh Token
 
 ```http
 POST /auth/refresh
@@ -262,27 +394,17 @@ Request:
 }
 ```
 
-Expected response: `200 OK`
-
-```json
-{
-  “success”: true,
-  “data”: {
-    “accessToken”: “REDACTED_NEW_ACCESS_TOKEN”,
-    “expiresIn”: 900
-  }
-}
-```
-
 Requirements:
 
 - Rotate refresh tokens.
-- Detect reuse of previously rotated tokens.
+- Detect token reuse.
 - Revoke compromised token families.
-- Enforce token expiration.
-- Do not expose token values in logs.
+- Enforce expiration.
+- Protect refresh-token storage.
 
-### 6.6 Forgot Password
+For browser authentication, secure HttpOnly cookies are preferred where supported by the architecture.
+
+### 7.6 Forgot Password
 
 ```http
 POST /auth/forgot-password
@@ -299,18 +421,9 @@ Request:
 
 Expected response: `200 OK`
 
-```json
-{
-  “success”: true,
-  “data”: {
-    “message”: “If the account exists, password reset instructions will be sent.”
-  }
-}
-```
+The response must not reveal whether an account exists.
 
-Use a generic response to prevent account enumeration.
-
-### 6.7 Reset Password
+### 7.7 Reset Password
 
 ```http
 POST /auth/reset-password
@@ -326,31 +439,22 @@ Request:
 }
 ```
 
-Expected response: `200 OK`
-
-```json
-{
-  “success”: true,
-  “data”: {
-    “message”: “Password reset successfully”
-  }
-}
-```
-
-Reset tokens must be single-use, time-limited, and securely generated.
+Reset tokens must be single-use and expire after a defined period.
 
 —
 
-## 7. User and Profile Endpoints
+## 8. User and Profile Endpoints
 
-### 7.1 Get Profile
+**Implementation status:** Requires route verification.
+
+### 8.1 Get Profile
 
 ```http
 GET /users/me
 Authorization: Bearer YOUR_ACCESS_TOKEN
 ```
 
-### 7.2 Update Profile
+### 8.2 Update Profile
 
 ```http
 PATCH /users/me
@@ -368,7 +472,7 @@ Request:
 }
 ```
 
-### 7.3 Change Password
+### 8.3 Change Password
 
 ```http
 POST /users/change-password
@@ -385,17 +489,79 @@ Request:
 }
 ```
 
-The server must verify the current password before changing it.
+The current password must be verified before updating the password.
 
 —
 
-## 8. Payments
+## 9. Educational Courses and Colleges
 
-MedOrbits payment operations must be performed through a trusted server-side payment integration.
+**Implementation status:** Requires route verification.
 
-The examples below describe an intended Razorpay integration. Actual behavior must match the configured payment provider and backend implementation.
+### 9.1 List Courses
 
-### 8.1 Create Payment Order
+```http
+GET /courses
+```
+
+Suggested query parameters:
+
+```text
+?page=1&limit=10&category=medical
+```
+
+### 9.2 Get Course
+
+```http
+GET /courses/{courseId}
+```
+
+### 9.3 Search Colleges
+
+```http
+GET /colleges?state=West%20Bengal&course=MBBS
+```
+
+### 9.4 Get College Details
+
+```http
+GET /colleges/{collegeId}
+```
+
+### 9.5 Search Universities
+
+```http
+GET /universities?state=Assam
+```
+
+### 9.6 Get University Details
+
+```http
+GET /universities/{universityId}
+```
+
+Suggested information fields:
+
+- College or university name.
+- Institution type.
+- State and location.
+- Affiliation.
+- Available courses.
+- Admission eligibility.
+- Fee information.
+- Official website.
+- Recognition and accreditation information.
+
+Published admission, fee, and counselling information must be checked against authoritative sources before being presented as current.
+
+—
+
+## 10. Payments
+
+**Payment provider:** Razorpay integration intended.
+
+**Implementation status:** Requires payment route, controller, provider configuration, and webhook verification.
+
+### 10.1 Create Payment Order
 
 ```http
 POST /payments/create-order
@@ -413,33 +579,13 @@ Request:
 }
 ```
 
-Amount is expressed in the smallest currency unit. For INR, `99900` represents ₹999.00.
+Amount is expressed in the smallest currency unit.
 
-Expected response: `201 Created`
+For INR, `99900` represents ₹999.00.
 
-```json
-{
-  “success”: true,
-  “data”: {
-    “id”: “ord_example_001”,
-    “orderId”: “provider_order_example”,
-    “amount”: 99900,
-    “currency”: “INR”,
-    “status”: “created”
-  }
-}
-```
+The server must calculate the payable amount from trusted database records rather than accepting a client-submitted price.
 
-Requirements:
-
-- Calculate payable amounts on the server.
-- Validate the product or subscription price against trusted database records.
-- Do not trust client-submitted prices.
-- Associate orders with the authenticated user.
-- Use idempotency protection where supported.
-- Do not expose payment-provider secret keys.
-
-### 8.2 Verify Payment
+### 10.2 Verify Payment
 
 ```http
 POST /payments/verify
@@ -457,101 +603,44 @@ Request:
 }
 ```
 
-Expected response: `200 OK`
+Requirements:
 
-```json
-{
-  “success”: true,
-  “data”: {
-    “id”: “pay_example_001”,
-    “status”: “verified”,
-    “amount”: 99900,
-    “currency”: “INR”
-  }
-}
-```
-
-Security requirements:
-
-- Verify the payment signature on the server.
+- Verify the provider signature.
 - Match the payment to the original order.
-- Verify the amount and currency.
+- Verify amount and currency.
 - Prevent duplicate payment processing.
 - Maintain an auditable transaction record.
-- Never activate a subscription based only on a browser success callback.
+- Do not activate services using only a browser callback.
 
-### 8.3 Payment History
+### 10.3 Payment History
 
 ```http
 GET /payments/history?page=1&limit=10
 Authorization: Bearer YOUR_ACCESS_TOKEN
 ```
 
-Expected response: `200 OK`
-
-```json
-{
-  “success”: true,
-  “data”: {
-    “payments”: [],
-    “pagination”: {
-      “total”: 0,
-      “page”: 1,
-      “limit”: 10,
-      “pages”: 0
-    }
-  }
-}
-```
-
-Users must only be able to retrieve their own payment records unless an authorized administrative role is used.
+Users must only access their own payment records unless an authorized administrative workflow permits broader access.
 
 —
 
-## 9. Subscriptions
+## 11. Subscriptions
 
-### 9.1 Get Available Plans
+**Implementation status:** Requires subscription module verification.
+
+### 11.1 Available Plans
 
 ```http
 GET /subscriptions/plans
 ```
 
-Expected response: `200 OK`
-
-```json
-{
-  “success”: true,
-  “data”: [
-    {
-      “id”: “basic_monthly”,
-      “name”: “Basic”,
-      “price”: 29900,
-      “currency”: “INR”,
-      “billingCycle”: “monthly”,
-      “features”: []
-    },
-    {
-      “id”: “premium_annual”,
-      “name”: “Premium”,
-      “price”: 999900,
-      “currency”: “INR”,
-      “billingCycle”: “yearly”,
-      “features”: []
-    }
-  ]
-}
-```
-
-These are illustrative plan records, not confirmed commercial prices.
-
-### 9.2 Get My Subscription
+### 11.2 My Subscription
 
 ```http
 GET /subscriptions/my-subscription
 Authorization: Bearer YOUR_ACCESS_TOKEN
 ```
 
-### 9.3 Create Subscription
+### 11.3 Create Subscription
 
 ```http
 POST /subscriptions/create
@@ -567,48 +656,32 @@ Request:
 }
 ```
 
-The server must retrieve the price and plan details from trusted records.
+The server must retrieve plan pricing from trusted records.
 
-Expected response: `201 Created`
-
-```json
-{
-  “success”: true,
-  “data”: {
-    “id”: “sub_example_001”,
-    “status”: “pending_payment”
-  }
-}
-```
-
-A subscription must not become active until the required payment confirmation has been verified.
-
-### 9.4 Cancel Subscription
+### 11.4 Cancel Subscription
 
 ```http
 POST /subscriptions/{subscriptionId}/cancel
 Authorization: Bearer YOUR_ACCESS_TOKEN
 ```
 
-Expected response: `200 OK`
+Requirements:
 
-```json
-{
-  “success”: true,
-  “data”: {
-    “id”: “sub_example_001”,
-    “status”: “cancelled”
-  }
-}
-```
+- Verify ownership.
+- Validate subscription status.
+- Apply the provider’s cancellation policy.
+- Record cancellation events.
+- Prevent unauthorized subscription changes.
 
-Cancellation must verify ownership and apply the actual billing provider’s cancellation policy.
+Illustrative subscription prices must not be treated as confirmed commercial prices.
 
 —
 
-## 10. Cart
+## 12. Shopping Cart and Wishlist
 
-### 10.1 Add Item
+**Implementation status:** Optional route modules are referenced by the server.
+
+### 12.1 Add Cart Item
 
 ```http
 POST /cart/items
@@ -626,14 +699,14 @@ Request:
 }
 ```
 
-### 10.2 Get Cart
+### 12.2 Get Cart
 
 ```http
 GET /cart
 Authorization: Bearer YOUR_ACCESS_TOKEN
 ```
 
-### 10.3 Update Cart Item
+### 12.3 Update Cart Item
 
 ```http
 PATCH /cart/items/{itemId}
@@ -641,36 +714,38 @@ Authorization: Bearer YOUR_ACCESS_TOKEN
 Content-Type: application/json
 ```
 
-Request:
-
-```json
-{
-  “quantity”: 2
-}
-```
-
-### 10.4 Remove Cart Item
+### 12.4 Remove Cart Item
 
 ```http
 DELETE /cart/items/{itemId}
 Authorization: Bearer YOUR_ACCESS_TOKEN
 ```
 
+### 12.5 Wishlist
+
+Proposed endpoints:
+
+```http
+GET    /wishlist
+POST   /wishlist/items
+DELETE /wishlist/items/{itemId}
+```
+
 Requirements:
 
 - Validate item availability.
-- Calculate totals server-side.
-- Validate quantity limits.
-- Recalculate taxes and discounts on the server.
-- Prevent users from accessing another user’s cart.
+- Recalculate totals server-side.
+- Enforce quantity limits.
+- Verify ownership.
+- Validate discounts and taxes using trusted records.
 
 —
 
-## 11. Applications and Admissions
+## 13. Applications and Admissions
 
-These endpoints describe the intended student application workflow.
+**Implementation status:** Requires application route and database verification.
 
-### 11.1 Submit Application
+### 13.1 Submit Application
 
 ```http
 POST /applications
@@ -688,21 +763,21 @@ Request:
 }
 ```
 
-### 11.2 List My Applications
+### 13.2 List My Applications
 
 ```http
 GET /applications
 Authorization: Bearer YOUR_ACCESS_TOKEN
 ```
 
-### 11.3 Get Application Details
+### 13.3 Get Application
 
 ```http
 GET /applications/{applicationId}
 Authorization: Bearer YOUR_ACCESS_TOKEN
 ```
 
-### 11.4 Update Application
+### 13.4 Update Application
 
 ```http
 PATCH /applications/{applicationId}
@@ -710,9 +785,7 @@ Authorization: Bearer YOUR_ACCESS_TOKEN
 Content-Type: application/json
 ```
 
-### 11.5 Application Status
-
-Suggested status values:
+### 13.5 Application Status
 
 | Status | Meaning |
 |—|—|
@@ -728,11 +801,13 @@ Status transitions must be controlled by server-side business rules and role-bas
 
 —
 
-## 12. Document Management
+## 14. Document Management
 
 Documents may contain sensitive personal information.
 
-### 12.1 Upload Document
+**Implementation status:** Requires document route, storage, access-control, and malware-scanning verification.
+
+### 14.1 Upload Document
 
 ```http
 POST /documents
@@ -748,21 +823,21 @@ documentType
 file
 ```
 
-### 12.2 List Documents
+### 14.2 List Documents
 
 ```http
 GET /documents
 Authorization: Bearer YOUR_ACCESS_TOKEN
 ```
 
-### 12.3 Download Document
+### 14.3 Download Document
 
 ```http
 GET /documents/{documentId}/download
 Authorization: Bearer YOUR_ACCESS_TOKEN
 ```
 
-### 12.4 Delete Document
+### 14.4 Delete Document
 
 ```http
 DELETE /documents/{documentId}
@@ -771,23 +846,82 @@ Authorization: Bearer YOUR_ACCESS_TOKEN
 
 Security requirements:
 
-- Validate actual file type, not just filename extension.
-- Enforce file size limits.
+- Validate actual file content, not only extensions.
+- Enforce upload-size limits.
 - Generate server-side storage names.
-- Store uploads outside publicly accessible directories.
-- Apply malware scanning where available.
-- Restrict downloads to authorized users.
+- Store private documents outside public static directories.
+- Scan uploaded files for malware where available.
+- Verify document ownership before downloads.
 - Avoid exposing storage paths.
 - Maintain document access audit logs.
-- Apply applicable privacy and data-retention requirements.
+- Enforce retention and deletion policies.
 
 —
 
-## 13. Webhooks
+## 15. Career and Recruitment Services
 
-Webhooks are server-to-server events. They must not rely on browser authentication.
+**Implementation status:** Requires route verification.
 
-### 13.1 Payment Webhook
+Proposed endpoints:
+
+```http
+GET  /careers
+GET  /careers/{careerId}
+GET  /jobs
+GET  /jobs/{jobId}
+POST /jobs/{jobId}/applications
+GET  /jobs/applications
+```
+
+Recruitment and career services may include:
+
+- Job discovery.
+- Internship listings.
+- Career counselling.
+- Recruitment applications.
+- Candidate profiles.
+- Employer services.
+- Application tracking.
+
+Candidate information and recruitment records must be protected through authorization and ownership checks.
+
+—
+
+## 16. Notifications and Support
+
+**Implementation status:** Requires route verification.
+
+Proposed notification endpoints:
+
+```http
+GET   /notifications
+GET   /notifications/unread-count
+PATCH /notifications/{notificationId}/read
+POST  /notifications/read-all
+```
+
+Proposed support endpoints:
+
+```http
+POST /support/tickets
+GET  /support/tickets
+GET  /support/tickets/{ticketId}
+POST /support/tickets/{ticketId}/messages
+```
+
+Support access must be restricted to the ticket owner and authorized support personnel.
+
+—
+
+## 17. Webhooks
+
+Webhooks are server-to-server integrations. They must not depend on browser authentication.
+
+**Implementation status:** Requires webhook route and provider-specific verification.
+
+### 17.1 Payment Webhook
+
+Proposed endpoint:
 
 ```http
 POST /webhooks/payment
@@ -795,49 +929,23 @@ Content-Type: application/json
 X-Razorpay-Signature: REDACTED_EXAMPLE_SIGNATURE
 ```
 
-Illustrative payload:
+The exact webhook signature header, payload, and event names must follow the configured payment provider’s official specification.
 
-```json
-{
-  “event”: “payment.captured”,
-  “payload”: {
-    “payment”: {
-      “entity”: {
-        “id”: “provider_payment_example”,
-        “status”: “captured”,
-        “amount”: 99900,
-        “currency”: “INR”
-      }
-    }
-  }
-}
-```
+### 17.2 Webhook Security
 
-### 13.2 Subscription Webhook
-
-```http
-POST /webhooks/subscription
-Content-Type: application/json
-```
-
-The exact webhook event names and payload structure must follow the selected provider’s official specification.
-
-Webhook security requirements:
-
-1. Verify signatures using the provider’s webhook secret.
-2. Verify the raw request body when required by the provider.
+1. Verify signatures using the configured webhook secret.
+2. Use the raw request body where required.
 3. Reject invalid signatures.
-4. Prevent replay and duplicate event processing.
+4. Prevent replay attacks.
 5. Store provider event identifiers.
 6. Process events idempotently.
-7. Avoid trusting unverified payloads.
-8. Never expose webhook secrets.
-
-Webhook handlers must be tested against the actual payment provider.
+7. Reconcile payments with original orders.
+8. Never activate subscriptions using unverified events.
+9. Never log webhook secrets or complete sensitive payloads.
 
 —
 
-## 14. Rate Limiting
+## 18. Rate Limiting
 
 Suggested initial limits:
 
@@ -851,23 +959,13 @@ Suggested initial limits:
 | Payment operations | Separate restrictive limits |
 | Document uploads | Separate size and frequency limits |
 
-These are proposed defaults, not verified production settings.
+These values are recommendations, not verified server settings.
 
-Rate limits should be configurable and enforced using a shared store when the application runs across multiple instances.
-
-Suggested response headers:
-
-```http
-RateLimit-Limit: 100
-RateLimit-Remaining: 95
-RateLimit-Reset: 1234567890
-```
-
-Do not assume these headers are returned until implemented.
+Rate limiting must use a shared store when running multiple application instances.
 
 —
 
-## 15. Pagination
+## 19. Pagination
 
 Supported parameters:
 
@@ -882,7 +980,7 @@ Example:
 GET /payments/history?page=1&limit=10
 ```
 
-Response:
+Illustrative response:
 
 ```json
 {
@@ -903,13 +1001,13 @@ Requirements:
 
 - Page numbers must be positive integers.
 - Limits must be positive integers.
-- Maximum limits must be enforced server-side.
-- Invalid pagination values must return a validation error.
-- Pagination metadata must reflect the filtered result set.
+- Maximum limits must be enforced.
+- Invalid pagination values must return validation errors.
+- Metadata must reflect the filtered result set.
 
 —
 
-## 16. Filtering and Sorting
+## 20. Filtering and Sorting
 
 Example:
 
@@ -917,7 +1015,7 @@ Example:
 GET /payments/history?status=completed&month=2026-12
 ```
 
-Sorting example:
+Sorting:
 
 ```http
 GET /payments/history?sortBy=createdAt&sortOrder=desc
@@ -927,129 +1025,195 @@ Requirements:
 
 - Use allowlists for sortable fields.
 - Validate filter values.
-- Parameterize database queries.
-- Never concatenate untrusted user input into SQL or database query expressions.
+- Parameterize database operations.
+- Never concatenate untrusted values into SQL.
 - Apply authorization before returning filtered records.
 
 —
 
-## 17. Error Codes
+## 21. Error Codes
 
 | Error code | HTTP status | Description |
 |—|—:|—|
 | VALIDATION_ERROR | 400 | Invalid input |
+| BAD_REQUEST | 400 | Malformed request |
 | UNAUTHORIZED | 401 | Authentication required |
 | FORBIDDEN | 403 | Insufficient permissions |
+| CORS_ORIGIN_DENIED | 403 | Origin not permitted |
 | NOT_FOUND | 404 | Resource not found |
+| ROUTE_NOT_FOUND | 404 | Route not found |
 | CONFLICT | 409 | Resource conflict |
 | RATE_LIMIT_EXCEEDED | 429 | Too many requests |
-| PAYMENT_FAILED | 402 | Payment operation failed |
 | PAYLOAD_TOO_LARGE | 413 | Request exceeds size limit |
 | UNSUPPORTED_MEDIA_TYPE | 415 | Unsupported content type |
-| INTERNAL_ERROR | 500 | Internal server error |
+| PAYMENT_FAILED | 402 | Payment operation failed |
+| INTERNAL_SERVER_ERROR | 500 | Internal server error |
 | SERVICE_UNAVAILABLE | 503 | Service temporarily unavailable |
 
-The API must not expose internal exception messages or stack traces in production.
+The final error-code catalogue must be synchronized with the actual error handler and controllers.
 
 —
 
-## 18. Security Requirements
+## 22. Health and Readiness Endpoints
 
-### Authentication and authorization
+The current `/server.js` defines the following operational endpoints.
 
-- Use strong password hashing.
-- Use short-lived access tokens.
-- Rotate and revoke refresh tokens.
-- Apply role-based access control.
-- Enforce resource ownership checks.
-- Protect administrative endpoints.
-- Prevent privilege escalation.
+### 22.1 Liveness
 
-### Input and request security
-
-- Validate request bodies, query parameters, and route parameters.
-- Enforce request size limits.
-- Use secure CORS allowlists.
-- Apply appropriate security headers.
-- Rate-limit sensitive endpoints.
-- Use parameterized database operations.
-- Validate uploaded files.
-
-### Data protection
-
-- Never return password hashes.
-- Never expose private API keys.
-- Never log access tokens or refresh tokens.
-- Protect personal documents.
-- Use HTTPS in production.
-- Apply appropriate data-retention and deletion policies.
-
-### Payment security
-
-- Verify provider signatures.
-- Reconcile orders and payments.
-- Use idempotent processing.
-- Keep payment credentials server-side.
-- Do not trust client-side payment status.
-
-—
-
-## 19. API Versioning
-
-The current documented contract is:
-
-```text
-/v1/
+```http
+GET /health/live
 ```
 
-Future versions may use:
+Indicates whether the application process is running.
 
-```text
-/v2/
-/v3/
+Expected response:
+
+```json
+{
+  “success”: true,
+  “service”: “MedOrbits”,
+  “version”: “3.2.2”,
+  “status”: “alive”,
+  “timestamp”: “2026-12-18T10:00:00.000Z”,
+  “uptimeSeconds”: 120
+}
 ```
 
-Breaking changes should be introduced through a new version or an explicitly documented migration strategy.
+### 22.2 Readiness
 
-Non-breaking additions should preserve compatibility with existing clients.
+```http
+GET /health/ready
+```
 
-—
+Indicates whether the application is ready to serve requests.
 
-## 20. Health and Readiness Endpoints
+The current server checks:
 
-Suggested operational endpoints:
+- Startup completion.
+- PostgreSQL connection status.
+- Shutdown state.
 
-### Liveness
+It also reports email readiness and the number of unavailable optional routes.
+
+### 22.3 General Health
 
 ```http
 GET /health
 ```
 
-Indicates whether the application process is running.
+Returns an overall health status.
 
-### Readiness
+### 22.4 HTTP status expectations
 
-```http
-GET /ready
-```
+| Endpoint | Expected status |
+|—|—|
+| `/health/live` | 200 when process is running |
+| `/health/ready` | 200 when ready; otherwise 503 |
+| `/health` | 200 when healthy; otherwise 503 |
 
-Indicates whether the application is ready to serve requests.
-
-Readiness checks may verify required dependencies, such as database connectivity, without exposing credentials or internal connection details.
-
-Health endpoints must not return secrets, environment variables, stack traces, or sensitive infrastructure information.
+Health endpoints must not reveal database credentials, internal filesystem paths, environment secrets, or stack traces.
 
 —
 
-## 21. Environment Configuration
+## 23. CORS and Security Headers
 
-Suggested server-side variables:
+The server loads dedicated security modules:
+
+```text
+modules/security/helmet.js
+modules/security/cors.js
+modules/security/rateLimiter.js
+```
+
+These modules are responsible for the application’s security middleware.
+
+CORS configuration must:
+
+- Use explicit trusted origins.
+- Avoid wildcard origins when credentials are enabled.
+- Restrict allowed methods.
+- Restrict allowed headers.
+- Handle preflight requests.
+- Support the configured frontend deployment origins.
+
+Security headers should include appropriate protections such as:
+
+- Content Security Policy.
+- Strict Transport Security in HTTPS production.
+- X-Content-Type-Options.
+- Referrer Policy.
+- Frame protection.
+- Cross-origin policies where appropriate.
+
+The actual policies must be reviewed against the frontend’s resource requirements.
+
+—
+
+## 24. Database Requirements
+
+**Database:** PostgreSQL.
+
+The server expects the database adapter at:
+
+```text
+config/database.js
+```
+
+Required adapter contract:
+
+```javascript
+export default {
+  dialect: “postgres”,
+
+  async connect() {
+    // Establish PostgreSQL connection.
+  },
+
+  async disconnect() {
+    // Close PostgreSQL connection.
+  },
+
+  getStatus() {
+    // Return current connection status.
+  }
+};
+```
+
+The example above illustrates the required interface; it is not a complete database implementation.
+
+### Database security
+
+- Use parameterized queries.
+- Validate input before database operations.
+- Apply transaction boundaries to financial workflows.
+- Enforce unique constraints where appropriate.
+- Protect sensitive records.
+- Avoid exposing database errors to clients.
+- Use migrations for controlled schema changes.
+- Back up production data securely.
+
+—
+
+## 25. Environment Configuration
+
+Suggested environment variables:
 
 ```dotenv
 NODE_ENV=development
+
+HOST=0.0.0.0
 PORT=3000
 
 DATABASE_URL=
+
+CORS_ORIGINS=http://localhost:3000,http://localhost:5173
+
+TRUST_PROXY=false
+
+JSON_BODY_LIMIT=2mb
+URLENCODED_BODY_LIMIT=1mb
+
+SHUTDOWN_TIMEOUT_MS=30000
 
 JWT_SECRET=
 JWT_ACCESS_EXPIRES_IN=15m
@@ -1063,35 +1227,103 @@ APP_BASE_URL=http://localhost:3000
 API_BASE_URL=http://localhost:3000/api/v1
 ```
 
-This is an illustrative variable list, not a complete or verified environment contract.
+This is an illustrative environment configuration, not a complete verified application configuration.
 
 Requirements:
 
-- Keep actual values in a secure environment manager.
+- Store real credentials in a secure environment manager.
 - Never commit production `.env` files.
-- Validate required variables during application startup.
-- Never expose secret variables through frontend code.
-- Use different credentials for development, staging, and production.
+- Validate required variables during startup.
+- Never expose server secrets to frontend code.
+- Use separate credentials for development, staging, and production.
+- Ensure variable names match the actual configuration modules.
 
 —
 
-## 22. Testing and Verification
+## 26. API Route Inventory
 
-Before releasing an API endpoint, verify:
+The current server configuration references the following route modules.
 
-- Correct HTTP method and route.
+### 26.1 Required routes
+
+| Mount path | Module |
+|—|—|
+| `/api` | `routes/chat.js` |
+| `/api` | `routes/documents.js` |
+| `/api` | `routes/enquiry.js` |
+| `/api/publishing` | `modules/publishing/routes.js` |
+
+These are required by the current server startup sequence. Their individual endpoint definitions still require inspection.
+
+### 26.2 Optional routes
+
+| Mount path | Module |
+|—|—|
+| `/api/auth` | `modules/auth/routes.js` |
+| `/api/payments` | `modules/payment/routes.js` |
+| `/api/subscriptions` | `modules/subscription/routes.js` |
+| `/api/cart` | `modules/cart/routes.js` |
+| `/api/wishlist` | `modules/wishlist/routes.js` |
+| `/api/referral` | `modules/referral/routes.js` |
+| `/api/notifications` | `modules/notifications/routes.js` |
+
+Optional routes are skipped when unavailable, with startup warnings.
+
+### 26.3 Route verification rules
+
+For each route module, verify:
+
+1. File exists.
+2. Default export is an Express Router.
+3. Controller functions are defined.
+4. Required middleware is mounted.
+5. Input validation is implemented.
+6. Database operations are implemented.
+7. Authorization is enforced.
+8. Error responses follow the API contract.
+9. Integration tests pass.
+
+The route inventory is based on the server configuration, not a complete inspection of the route source files.
+
+—
+
+## 27. Testing and Verification
+
+An endpoint must not be declared production-ready solely because its route file exists.
+
+### 27.1 Required verification
+
+- HTTP method and route.
 - Request validation.
 - Response schema.
-- Authentication requirements.
-- Authorization and ownership checks.
-- Error handling.
+- Authentication.
+- Authorization.
+- Resource ownership.
 - Rate limiting.
+- Error handling.
 - Database transaction behavior.
 - Payment verification, where applicable.
 - Webhook signature verification, where applicable.
-- Integration tests against the intended environment.
+- File access controls, where applicable.
+- Integration tests.
 
-Suggested repository checks:
+### 27.2 Repository checks
+
+The following checks are proposed for the MedOrbits repository:
+
+```bash
+npm run check:runtime
+npm run check:syntax
+npm run check:typescript
+npm run check:data
+npm run check:migrations
+npm run lint
+npm test
+```
+
+### 27.3 API checker
+
+If `API-CHECK.sh` exists and supports these commands:
 
 ```bash
 bash API-CHECK.sh check
@@ -1100,7 +1332,7 @@ bash API-CHECK.sh schemas
 bash API-CHECK.sh all
 ```
 
-Live checks against a running local server:
+Live checks:
 
 ```bash
 API_BASE_URL=http://127.0.0.1:3000 \
@@ -1109,35 +1341,111 @@ API_PREFIX=/api \
 bash API-CHECK.sh live
 ```
 
-The API checker does not prove that every endpoint in this document is implemented.
+These commands must be checked against the actual script interface before use.
+
+The checker does not establish that every endpoint documented here is implemented.
 
 —
 
-## 23. Support
+## 28. Deployment Requirements
 
-**Project:** MedOrbits
+Production deployment must provide:
 
+- HTTPS termination.
+- Valid PostgreSQL connectivity.
+- Correct CORS configuration.
+- Secure environment variables.
+- Proper proxy trust configuration.
+- Health and readiness monitoring.
+- Graceful shutdown handling.
+- Persistent private document storage.
+- Centralized application logging.
+- Database backups.
+- Error monitoring.
+- Appropriate resource and request limits.
+
+The application must not expose private uploads, credentials, backups, logs, or database files through static hosting.
+
+—
+
+## 29. API Versioning Policy
+
+Current documented contract:
+
+```text
+v1
+```
+
+Proposed future versions:
+
+```text
+v2
+v3
+```
+
+Breaking changes must be introduced through a new version or a documented migration strategy.
+
+Non-breaking additions should preserve existing client compatibility.
+
+Versioning behavior must remain consistent between:
+
+- API middleware.
+- Route definitions.
+- Frontend API clients.
+- OpenAPI specifications.
+- Integration tests.
+- Deployment configuration.
+
+—
+
+## 30. Support
+
+**Project:** MedOrbits Global  
 **Website:** https://medorbits.in
 
-Support email and status-page addresses must be confirmed before publication. Do not publish unverified contact addresses or service URLs.
+Support email and status-page URLs must be confirmed before publication.
+
+Do not publish unverified contact addresses or service URLs.
 
 —
 
-## 24. Implementation Status
+## 31. Implementation Status and Release Gate
 
-This document is a proposed API contract.
+This document defines the intended MedOrbits API contract.
 
-Before marking an endpoint as production-ready, verify:
+It does not certify that every endpoint is implemented or deployed.
 
-- Route exists.
-- Controller exists.
-- Middleware is mounted.
-- Validation is implemented.
-- Database operations are implemented.
-- Authentication and authorization are enforced.
-- Tests pass.
-- Deployment configuration is correct.
+### Production readiness requirements
 
-**Documentation status:** Specification — implementation verification pending.
+An endpoint may be marked production-ready only after verifying:
+
+- [ ] Route exists and is mounted.
+- [ ] Controller exists.
+- [ ] Request validation is implemented.
+- [ ] Response schema is verified.
+- [ ] Authentication is enforced where required.
+- [ ] Authorization and ownership checks are enforced.
+- [ ] Database operations are implemented.
+- [ ] Error handling is consistent.
+- [ ] Rate limiting is configured.
+- [ ] Security tests pass.
+- [ ] Integration tests pass.
+- [ ] Deployment configuration is verified.
+- [ ] API documentation matches actual behavior.
+
+### Documentation metadata
+
+| Property | Value |
+|—|—|
+| Document | API.md |
+| Document version | 3.2.2 |
+| API contract | v1 |
+| Project version | 3.2.2 |
+| Runtime baseline | Node.js >=22.19.0 |
+| Database | PostgreSQL |
+| Framework | Express 4 |
+| Documentation status | Specification |
+| Implementation verification | Pending |
+| Production approval | Pending |
 
 **End of MedOrbits API Documentation**

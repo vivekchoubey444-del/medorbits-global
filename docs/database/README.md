@@ -1,22 +1,35 @@
+# MedOrbits Global — Database Documentation
 
-# MedOrbits Database Documentation
-
-**Project:** MedOrbits  
-**Database:** MySQL, subject to deployment verification  
 **Directory:** `docs/database/`  
-**Purpose:** Provide a central entry point for database schema documentation, migration procedures, persistence conventions, and data-integrity requirements.
+**Project:** MedOrbits Global  
+**Version:** 1.0.0  
+**Classification:** Internal Technical Documentation  
+**Status:** Database documentation index  
+**Owner:** Backend / Database Engineering Team
 
-## 1. Overview
+—
 
-This documentation describes the intended persistence architecture for MedOrbits, including relational schema design, database migrations, data integrity, indexing, security, and operational recovery.
+## 1. Purpose
 
-It establishes conventions for managing database changes consistently across development, testing, staging, and production environments.
+This directory contains the technical documentation governing the design, implementation, maintenance, and evolution of the MedOrbits Global database.
 
-**Source of truth:** The actual SQL definitions, migration files, migration execution history, and verified deployed database schema determine what is implemented. Documentation alone does not establish that a table, column, index, constraint, or relationship exists.
+It establishes common standards for:
 
-## 2. Documentation Structure
+- Database architecture.
+- Logical and physical schema design.
+- Table and relationship conventions.
+- Data integrity.
+- Database migrations.
+- Indexing and query performance.
+- Data security and privacy.
+- Backup and recovery coordination.
+- Database testing and maintenance.
 
-Recommended documentation layout:
+The documentation is intended for backend developers, database engineers, system architects, and technical maintainers.
+
+**Important:** The documentation describes proposed database standards and architecture. It must not be interpreted as proof that all documented entities, tables, or database processes have already been implemented.
+
+## 2. Directory Structure
 
 ```text
 docs/
@@ -26,198 +39,368 @@ docs/
     └── migrations.md
 ```
 
-The following resources may also exist elsewhere in the repository:
+## 3. Documentation Index
 
-```text
-database/
-├── migrations/
-├── schema/
-├── seeds/
-└── fixtures/
+### 3.1 Database Schema
+
+**File:** `docs/database/schema.md`
+
+Defines the logical data model and proposed database organization.
+
+Topics include:
+
+- Identity and user accounts.
+- User profiles and roles.
+- Education and course catalogues.
+- Institutions and universities.
+- Admission applications.
+- Application status history.
+- Document management.
+- Payments and refunds.
+- Subscription management.
+- Career and recruitment.
+- Notifications.
+- Administrative records.
+- Audit logs.
+- Entity relationships.
+- Primary and foreign keys.
+- Indexing conventions.
+- Data integrity.
+- Privacy and retention.
+
+Use this document when designing database entities, reviewing relationships, or planning changes to the data model.
+
+### 3.2 Database Migrations
+
+**File:** `docs/database/migrations.md`
+
+Defines standards for managing database schema and data changes.
+
+Topics include:
+
+- Migration naming.
+- Version control.
+- Migration tracking.
+- Schema migrations.
+- Data migrations.
+- Seed operations.
+- Checksums.
+- Destructive change controls.
+- Expand-and-contract deployment.
+- Migration testing.
+- Rollback and recovery.
+- CI/CD integration.
+- Production migration procedures.
+
+Use this document whenever a database schema or existing data structure needs to change.
+
+## 4. Database Documentation Relationships
+
+```mermaid
+flowchart TD
+    A[“Database README”] —> B[“Schema Reference”]
+    A —> C[“Migration Standards”]
+
+    B —> C
+
+    D[“Architecture Documentation”] -.-> B
+    E[“Backend Repositories”] -.-> B
+    F[“Backup and Recovery”] -.-> C
+    G[“API Documentation”] -.-> B
 ```
 
-These are reference locations, not a verified inventory. Use the actual repository paths and the migration runner’s established conventions.
+The schema defines the intended data model.
 
-| Document | Responsibility |
+The migration documentation defines how changes to that model are introduced safely.
+
+The backend repository and service layers must remain consistent with the approved schema.
+
+## 5. Database Design Principles
+
+All database implementations should follow these principles.
+
+### 5.1 Consistency
+
+- Use consistent table and column naming.
+- Define explicit relationships.
+- Apply consistent timestamp conventions.
+- Use controlled status values.
+- Avoid duplicate representations of the same entity.
+
+### 5.2 Integrity
+
+- Use primary keys.
+- Enforce appropriate foreign keys.
+- Define required-field constraints.
+- Apply unique constraints where necessary.
+- Validate financial values.
+- Protect referential integrity.
+
+### 5.3 Security
+
+- Apply least-privilege database permissions.
+- Keep credentials outside source control.
+- Restrict access to personal information.
+- Protect sensitive records.
+- Audit privileged operations.
+- Encrypt backups containing confidential information.
+
+### 5.4 Maintainability
+
+- Version-control schema changes.
+- Keep applied migrations immutable.
+- Document major schema decisions.
+- Test migrations before production.
+- Maintain recovery procedures.
+- Review indexing and performance regularly.
+
+### 5.5 Scalability
+
+- Design queries around actual access patterns.
+- Use appropriate indexes.
+- Implement pagination.
+- Monitor table growth.
+- Avoid unnecessary joins and duplicate queries.
+- Introduce advanced database features only when justified by workload.
+
+## 6. Database Technology Standards
+
+The production database engine must be confirmed before implementing physical database definitions.
+
+Potential technologies include:
+
+- MySQL.
+- PostgreSQL.
+
+The selected engine and version must be consistent across:
+
+- Development.
+- Testing.
+- Staging.
+- Production.
+- Migration tooling.
+- Database drivers.
+- CI validation.
+
+Do not mix SQL dialects or assume identical transaction, indexing, constraint, and migration behavior across database engines.
+
+## 7. Database Naming Conventions
+
+Recommended conventions:
+
+| Database object | Convention | Example |
+|—|—|—|
+| Tables | lowercase snake_case, plural | `users` |
+| Columns | lowercase snake_case | `created_at` |
+| Primary keys | `id` | `id` |
+| Foreign keys | `<entity>_id` | `user_id` |
+| Indexes | `idx_<table>_<column>` | `idx_users_status` |
+| Unique indexes | `uq_<table>_<column>` | `uq_users_email` |
+| Foreign-key constraints | `fk_<table>_<reference>` | `fk_applications_users` |
+| Timestamps | `_at` suffix | `updated_at` |
+
+Use the same naming conventions across migrations, repositories, and database documentation.
+
+## 8. Migration Standards
+
+All database changes must be managed through version-controlled migrations.
+
+Required controls:
+
+- Unique migration identifiers.
+- Descriptive migration filenames.
+- Migration history tracking.
+- Applied migration checksum validation.
+- Pre-production testing.
+- Recovery planning.
+- Production approval.
+- Post-migration verification.
+
+Do not modify an already applied migration to change production database history.
+
+Reference: `docs/database/migrations.md`.
+
+## 9. Data Protection
+
+Database operations must protect the confidentiality and integrity of platform data.
+
+Important data categories include:
+
+- User account information.
+- Applicant and student profiles.
+- Academic records.
+- Admission applications.
+- Uploaded document metadata.
+- Payment references.
+- Subscription records.
+- Career and recruitment records.
+- Administrative activity.
+
+Required practices:
+
+- Collect only necessary information.
+- Restrict database access.
+- Avoid storing plaintext passwords.
+- Avoid storing payment card security codes.
+- Protect sensitive fields.
+- Define data retention periods.
+- Coordinate deletion across related storage systems.
+- Maintain appropriate audit records.
+
+## 10. Backup and Recovery
+
+Database backup and restoration must follow the central security recovery policy.
+
+Reference:
+
+`docs/security/backup-recovery.md`
+
+Database recovery procedures must account for:
+
+- Database backups.
+- Recovery logs, where supported.
+- Transaction consistency.
+- Document storage dependencies.
+- Encryption key availability.
+- Application compatibility.
+- Restoration verification.
+
+A database backup alone may not be sufficient to restore an entire application workflow.
+
+## 11. Database Testing
+
+Database-related changes should be validated through:
+
+- Schema validation.
+- Migration execution tests.
+- Constraint tests.
+- Foreign-key tests.
+- Repository integration tests.
+- Data transformation tests.
+- Query performance tests.
+- Transaction behavior tests.
+- Backup restoration tests.
+
+Tests should use isolated databases and synthetic or appropriately anonymized data.
+
+Never run destructive database tests against production.
+
+## 12. Performance and Maintenance
+
+Monitor:
+
+- Query execution time.
+- Slow queries.
+- Index utilization.
+- Database connection usage.
+- Lock contention.
+- Storage capacity.
+- Table growth.
+- Failed transactions.
+- Migration execution duration.
+- Backup completion status.
+
+Database optimization should be based on measured workloads and query plans.
+
+Avoid adding indexes or changing database structures without understanding their performance and operational consequences.
+
+## 13. Security and Operational Escalation
+
+| Situation | Primary reference |
 |—|—|
-| `README.md` | Database documentation entry point and navigation |
-| `schema.md` | Data-model principles, entities, relationships, constraints, and indexing |
-| `migrations.md` | Migration creation, review, testing, execution, tracking, and recovery |
-| `schema.sql`, if present | SQL schema definition, subject to its actual purpose and maintenance policy |
-| Migration directory | Version-controlled database changes in the runner’s defined order |
+| Schema modification | `migrations.md` |
+| Database design change | `schema.md` |
+| Migration failure | `migrations.md` |
+| Data corruption | `../security/backup-recovery.md` |
+| Unauthorized database access | `../security/incident-response.md` |
+| Database connectivity issue | `../security/troubleshooting.md` |
+| Production data exposure | `../security/incident-response.md` |
 
-## 3. Database Standards
+Suspected unauthorized access or data exposure must be treated as a security incident, not merely a database maintenance issue.
 
-### 3.1 Schema management
+## 14. Recommended Future Database Documentation
 
-- Store schema changes in version control.
-- Use uniquely identified migrations with deterministic ordering.
-- Maintain referential integrity through appropriate keys and constraints.
-- Define nullability, defaults, uniqueness, and deletion behavior deliberately.
-- Document important relationships and domain invariants.
-- Keep schema documentation synchronized with verified implementation.
-- Avoid undocumented manual schema changes.
+Additional documents may be introduced as the database architecture becomes more established.
 
-### 3.2 Data types and precision
+| Suggested file | Purpose |
+|—|—|
+| `database-architecture.md` | Database topology and deployment architecture |
+| `data-dictionary.md` | Detailed table and column definitions |
+| `relationships.md` | Entity relationships and cardinality |
+| `indexing-strategy.md` | Index design and query optimization |
+| `seeding.md` | Reference data and seed procedures |
+| `backup-restore.md` | Database-specific restoration instructions |
+| `retention-and-deletion.md` | Data lifecycle and deletion policies |
+| `database-security.md` | Database access and hardening standards |
 
-- Use appropriate MySQL data types for each domain.
-- Represent monetary values using integer minor units or an appropriate exact `DECIMAL` type.
-- Avoid floating-point types for financial amounts.
-- Define timestamp, timezone, and date-only conventions.
-- Choose identifier types consistently and document any exceptions.
-- Define appropriate length limits for text and identifier fields.
-- Consider character sets and collations, especially for names, search, and case-insensitive uniqueness.
+These are proposed future documents, not existing verified files.
 
-### 3.3 Indexing and performance
+## 15. Change Management
 
-- Index primary keys and frequently queried relationship columns where appropriate.
-- Use unique constraints for invariants that must hold under concurrent requests.
-- Design composite indexes around actual filtering and ordering patterns.
-- Review query plans and measured performance before adding or removing indexes.
-- Consider index size, write overhead, locking, and deployment impact.
-- Avoid adding indexes solely because a column appears important without considering its query patterns.
+Review database documentation whenever:
 
-### 3.4 Data integrity
+- A new entity is introduced.
+- A table or relationship changes.
+- A database engine changes.
+- Migration tooling changes.
+- A major index or constraint is introduced.
+- Data retention requirements change.
+- A security or recovery issue reveals a weakness.
 
-- Use foreign keys where appropriate to enforce relationships.
-- Define deletion and update behavior explicitly.
-- Use transactions for related changes that must succeed or fail together.
-- Enforce critical invariants in the database when practical, in addition to application validation.
-- Apply concurrency controls where simultaneous operations could produce inconsistent results.
-- Test migrations and constraints against the supported MySQL version and storage engine.
+All changes must be reviewed, version-controlled, and consistent with the actual implementation.
 
-## 4. Security and Privacy
+## 16. Database Maintenance Checklist
 
-Database design must protect credentials, authentication data, personal information, application records, payment references, and private document metadata.
+### Architecture
 
-Requirements:
+- [ ] Database engine confirmed.
+- [ ] Database version documented.
+- [ ] Logical schema reviewed.
+- [ ] Entity relationships documented.
+- [ ] Naming conventions established.
 
-- Keep database credentials outside source control.
-- Use parameterized queries or a suitable database abstraction.
-- Apply least-privilege database accounts.
-- Separate application runtime permissions from schema-migration permissions where practical.
-- Store passwords using an appropriate password-hashing algorithm; never store plaintext passwords.
-- Avoid storing sensitive information that the application does not need.
-- Restrict access to production databases, backups, exports, and migration records.
-- Use synthetic data for development fixtures and automated tests.
-- Apply documented retention and deletion rules.
-- Avoid exposing database errors, internal identifiers, or sensitive fields in public API responses.
+### Schema
 
-Do not assume that a documented security control is implemented until the actual configuration and code have been verified.
+- [ ] Primary keys defined.
+- [ ] Foreign keys reviewed.
+- [ ] Unique constraints identified.
+- [ ] Required fields defined.
+- [ ] Indexes justified.
+- [ ] Sensitive fields classified.
 
-## 5. Migration Management
+### Migrations
 
-All schema changes must follow the project’s documented migration process.
+- [ ] Migration naming standardized.
+- [ ] Migration history maintained.
+- [ ] Checksums verified.
+- [ ] Migrations tested.
+- [ ] Recovery strategy documented.
+- [ ] Production approval process defined.
 
-The migration workflow should cover:
+### Operations
 
-1. Creating a uniquely identified migration.
-2. Reviewing SQL and operational risks.
-3. Testing against an empty database.
-4. Testing against representative staging data.
-5. Assessing application compatibility.
-6. Applying migrations through an approved process.
-7. Recording execution status.
-8. Verifying the resulting schema and data integrity.
-9. Preparing recovery procedures for high-risk changes.
+- [ ] Database permissions restricted.
+- [ ] Backups configured.
+- [ ] Restoration tested.
+- [ ] Monitoring configured.
+- [ ] Retention requirements reviewed.
+- [ ] Database documentation updated.
 
-Never assume a failed migration left the database unchanged. Database DDL operations may not be fully reversible or transactionally atomic.
+## 17. Definition of Done
 
-See `migrations.md` for the detailed migration standard.
+The database documentation set is considered maintained when:
 
-## 6. Source of Truth and Verification
+1. All listed documents exist.
+2. The production database engine is identified.
+3. Schema documentation matches approved design.
+4. Migration standards are documented.
+5. Security and recovery requirements are addressed.
+6. Cross-references are valid.
+7. Database changes are version-controlled.
+8. Documentation is synchronized with implementation.
+9. Operational responsibilities are assigned.
+10. Significant changes receive technical review.
 
-Before relying on a documented table, column, index, constraint, or relationship:
+—
 
-1. Inspect the relevant SQL schema files, including `schema.sql` if present.
-2. Review migration files in their defined execution order.
-3. Confirm the migration runner and its recorded execution history.
-4. Verify the deployed schema through an approved, read-only inspection process where possible.
-5. Compare the actual schema with the expected application model.
-6. Update documentation when the verified structure or migration conventions change.
-
-Do not assume that all migration files have been applied, that a schema dump represents the deployed database, or that a migration-history record alone proves the physical schema is correct.
-
-Production inspection must follow the project’s access-control and change-management procedures.
-
-## 7. Backup and Recovery
-
-Maintain backup and recovery procedures appropriate to the business impact and recovery objectives.
-
-Where applicable, document:
-
-- Backup method and schedule.
-- Backup retention and access controls.
-- Encryption and storage requirements.
-- Recovery point objective (RPO).
-- Recovery time objective (RTO).
-- Restore procedures and responsible operators.
-- Migration recovery and forward-repair procedures.
-- Restore-test results and outstanding limitations.
-
-A successful backup job does not by itself prove recoverability. Test restoration through an approved process.
-
-## 8. Testing and Continuous Integration
-
-Where supported by the project, automate:
-
-- Migration naming and ordering checks.
-- Migration execution against a disposable MySQL database.
-- Schema and constraint verification.
-- Repository and service integration tests.
-- Data-integrity checks.
-- Compatibility checks for application changes.
-- Validation of database documentation and referenced paths.
-
-Use the database version and relevant configuration supported by MedOrbits. Do not run destructive tests against production resources.
-
-## 9. Maintenance Responsibilities
-
-When database structure or conventions change:
-
-- Update `schema.md` when data-model documentation changes.
-- Update `migrations.md` when migration procedures or safeguards change.
-- Update this README when documentation locations or responsibilities change.
-- Update migrations and tests alongside the related application changes.
-- Review API and service contracts affected by schema changes.
-- Verify that examples and references match the actual repository.
-- Never include database credentials, production exports, or private user data in documentation.
-
-## 10. Maintenance Checklist
-
-- [ ] Database engine and supported version are verified.
-- [ ] Schema documentation reflects the verified database structure.
-- [ ] Migration files use the project’s established naming and ordering.
-- [ ] Migration history and deployed schema are consistent.
-- [ ] Keys, constraints, and indexes support required integrity and query patterns.
-- [ ] Financial and timestamp data types follow documented conventions.
-- [ ] Database access follows least-privilege principles.
-- [ ] Secrets and private production data are excluded from version control.
-- [ ] Migrations are tested before production deployment.
-- [ ] Backup and recovery procedures are documented and tested as appropriate.
-- [ ] Related API, service, and test documentation is synchronized.
-- [ ] All referenced paths exist or are explicitly identified as planned.
-
-## 11. Related Documentation
-
-- `schema.md` — Data-model design, relationships, constraints, and indexing.
-- `migrations.md` — Migration workflow, production safeguards, and recovery.
-- `schema.sql`, if present — SQL schema definition.
-- The repository’s actual migration directory — Versioned SQL changes.
-- `docs/architecture/` — System architecture and application data flows.
-- `docs/api/` — API contract and request/response documentation.
-
-Use canonical repository paths and avoid maintaining duplicate definitions of the same schema or migration procedure.
-
-## 12. Definition of Done
-
-A database documentation change is complete when:
-
-1. The referenced resources have been verified.
-2. The documented conventions match the actual database tooling.
-3. Related schema and migration documentation is synchronized.
-4. Relevant automated checks pass.
-5. Security, privacy, and recovery implications have been reviewed.
-6. Unverified assumptions are clearly identified.
-
-**Accuracy principle:** Database documentation describes conventions and intended design. Actual SQL definitions, migration execution history, and the verified deployed schema determine what is implemented.
+**Database principle:** MedOrbits Global must maintain a consistent, secure, version-controlled, and recoverable database architecture. Every schema change must be deliberate, reviewed, tested, and compatible with the application workflows that depend on it.

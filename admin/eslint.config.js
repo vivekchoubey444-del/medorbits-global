@@ -1,121 +1,151 @@
 /**
- * ============================================================================
- * MEDORBITS GLOBAL -- ADMIN ESLINT CONFIGURATION
- * ============================================================================
- *
+ * =============================================================================
+ * MEDORBITS ADMINISTRATION PORTAL
  * File: admin/eslint.config.js
- * Version: 3.0.0
- * Policy: MO-ADMIN-ESLINT-001
+ * Version: 1.0.0
+ * ESLint: 9+
+ * Runtime: Node.js >=20
  *
- * MODULE
- *   ECMAScript Modules (ESM)
- *
- * CONFIGURATION
- *   ESLint Flat Config
- *
- * PURPOSE
- *   Inherit the complete repository-wide ESLint configuration for the
- *   Admin application without duplicating, removing, or overriding rules.
- *
- * DESIGN PRINCIPLES
- *   1. Inherit the complete root ESLint configuration.
- *   2. Preserve original configuration order.
- *   3. Avoid duplicate rule definitions.
- *   4. Use native ESM imports and exports.
- *   5. Reject invalid root configuration structures.
- *   6. Preserve root configuration objects without mutation.
- *   7. Remain compatible with ESLint flat configuration.
- *
- * REQUIREMENTS
- *   - Node.js >= 22.13.0
- *   - ESLint >= 10
- *   - Root eslint.config.js
- *   - package.json with "type": "module"
- *
- * ============================================================================
+ * Purpose:
+ *   - Enforce JavaScript quality and consistency.
+ *   - Validate browser-side administration scripts.
+ *   - Validate Node.js configuration and tooling scripts.
+ *   - Detect undefined variables and unsafe coding patterns.
+ * =============================================================================
  */
 
-import rootConfig from "../eslint.config.js";
+import js from '@eslint/js';
+import globals from 'globals';
 
-/**
- * Configuration identity.
- *
- * Descriptive metadata used in validation errors.
- */
-const CONFIG_NAME = "medorbits/admin";
+export default [
+  // ---------------------------------------------------------------------------
+  // Ignore generated and external files
+  // ---------------------------------------------------------------------------
+  {
+    ignores: [
+      'node_modules/**',
+      'dist/**',
+      'build/**',
+      'out/**',
+      'coverage/**',
+      'reports/generated/**',
+      'artifacts/**',
+      '.cache/**',
+      '.vite/**',
+      '*.min.js'
+    ]
+  },
 
-/**
- * Validate an individual flat configuration entry.
- *
- * @param {unknown} entry
- * @param {number} index
- * @returns {object}
- */
-function validateConfigEntry(entry, index) {
-  if (
-    entry === null ||
-    typeof entry !== "object" ||
-    Array.isArray(entry)
-  ) {
-    throw new TypeError(
-      `[${CONFIG_NAME}] Invalid flat configuration entry at index ${index}.`
-    );
+  // ---------------------------------------------------------------------------
+  // Base JavaScript recommendations
+  // ---------------------------------------------------------------------------
+  js.configs.recommended,
+
+  // ---------------------------------------------------------------------------
+  // Browser-side administration scripts
+  // ---------------------------------------------------------------------------
+  {
+    files: [
+      '**/*.js',
+      '**/*.mjs'
+    ],
+
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+
+      globals: {
+        ...globals.browser
+      }
+    },
+
+    rules: {
+      // Error prevention
+      'no-undef': 'error',
+      'no-unused-vars': [
+        'error',
+        {
+          args: 'none',
+          varsIgnorePattern: '^_',
+          argsIgnorePattern: '^_',
+          caughtErrorsIgnorePattern: '^_'
+        }
+      ],
+
+      'no-unreachable': 'error',
+      'no-dupe-keys': 'error',
+      'no-duplicate-imports': 'error',
+      'no-fallthrough': 'error',
+      'valid-typeof': 'error',
+      'no-unsafe-finally': 'error',
+
+      // Security-conscious JavaScript
+      'no-eval': 'error',
+      'no-implied-eval': 'error',
+      'no-new-func': 'error',
+      'no-prototype-builtins': 'error',
+      'no-script-url': 'error',
+
+      // Code quality
+      eqeqeq: ['error', 'always'],
+      curly: ['error', 'all'],
+      'prefer-const': 'error',
+      'no-var': 'error',
+      'object-shorthand': ['error', 'always'],
+      'prefer-template': 'error',
+
+      // Formatting
+      semi: ['error', 'always'],
+      quotes: [
+        'error',
+        'single',
+        {
+          avoidEscape: true
+        }
+      ],
+      indent: [
+        'error',
+        2,
+        {
+          SwitchCase: 1
+        }
+      ],
+      'comma-dangle': ['error', 'always-multiline'],
+      'object-curly-spacing': ['error', 'always'],
+      'array-bracket-spacing': ['error', 'never'],
+      'space-before-function-paren': ['error', 'always'],
+      'keyword-spacing': 'error',
+      'space-infix-ops': 'error',
+      'eol-last': ['error', 'always'],
+
+      // Debugging and diagnostics
+      'no-debugger': 'error',
+      'no-alert': 'warn',
+      'no-console': [
+        'warn',
+        {
+          allow: ['warn', 'error']
+        }
+      ],
+      'no-warning-comments': 'warn'
+    }
+  },
+
+  // ---------------------------------------------------------------------------
+  // Node.js configuration and administrative tooling
+  // ---------------------------------------------------------------------------
+  {
+    files: [
+      '*.config.js',
+      '*.config.mjs',
+      'scripts/**/*.js',
+      'scripts/**/*.mjs'
+    ],
+
+    languageOptions: {
+      globals: {
+        ...globals.node
+      }
+    }
   }
-
-  return entry;
-}
-
-/**
- * Validate the root ESLint flat configuration.
- *
- * ESLint flat configuration must be an array of configuration objects.
- *
- * @param {unknown} config
- * @returns {object[]}
- */
-function validateRootConfig(config) {
-  if (!Array.isArray(config)) {
-    throw new TypeError(
-      `[${CONFIG_NAME}] Root eslint.config.js must export an array.`
-    );
-  }
-
-  if (config.length === 0) {
-    throw new Error(
-      `[${CONFIG_NAME}] Root ESLint configuration is empty.`
-    );
-  }
-
-  config.forEach(validateConfigEntry);
-
-  return config;
-}
-
-/**
- * Validate and inherit repository-wide configuration.
- *
- * The original root array is never modified.
- * Its configuration objects are preserved by reference.
- */
-const validatedRootConfig = validateRootConfig(rootConfig);
-
-/**
- * Admin ESLint flat configuration.
- *
- * The spread operation creates an independent array while preserving
- * the original order and contents of the root configuration.
- */
-const adminConfig = [
-  ...validatedRootConfig
 ];
-
-/**
- * Export the Admin configuration.
- */
-export default adminConfig;
-
-/**
- * ============================================================================
- * END OF MEDORBITS ADMIN ESLINT CONFIGURATION
- * ============================================================================
- */

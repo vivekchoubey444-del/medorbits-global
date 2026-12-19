@@ -1,113 +1,65 @@
 /**
- * MedOrbits -- Source Entry Point
- * File: /src/index.js
+ * =============================================================================
+ * MEDORBITS -- SOURCE ENTRYPOINT
+ * =============================================================================
  *
- * Purpose:
- *   Exposes source-level service metadata and runtime diagnostics.
+ * File: src/index.js
+ * Version: 1.0.0
  *
- * Architecture:
- *   - Production HTTP server: repository root /server.js
- *   - Source entry point: /src/index.js
- *   - This module does not start the HTTP server.
+ * Runtime: Node.js >= 22
+ * Module system: ES Modules
  *
- * Runtime:
- *   - Node.js >= 22
- *   - ES modules
+ * PURPOSE
+ *   Provide a centralized public entrypoint for MedOrbits source modules.
+ *
+ * RESPONSIBILITIES
+ *   - Export the Express application.
+ *   - Export HTTP server lifecycle functions.
+ *   - Export server configuration utilities.
+ *   - Expose application-level constants.
+ *   - Provide a stable import location for other modules.
+ *
+ * NON-RESPONSIBILITIES
+ *   - Starting the HTTP server automatically.
+ *   - Opening network ports during import.
+ *   - Initializing background workers.
+ *   - Connecting to databases automatically.
+ *   - Executing database migrations.
+ *
+ * =============================================================================
  */
 
-const SERVICE_NAME = "MedOrbits";
-const SOURCE_VERSION = "3.0.6";
-const RUNTIME_REQUIREMENT = ">=22.0.0";
+// =============================================================================
+// APPLICATION
+// =============================================================================
 
-/**
- * Returns the current service name.
- *
- * @returns {string}
- */
-export function getServiceName() {
-  return SERVICE_NAME;
-}
+export {
+  app,
+  API_PREFIX,
+  SERVICE_NAME,
+  normalizeApiPrefix,
+  createHttpError,
+} from './app.js';
 
-/**
- * Returns the source package version.
- *
- * @returns {string}
- */
-export function getSourceVersion() {
-  return SOURCE_VERSION;
-}
+export { default as defaultApp } from './app.js';
 
-/**
- * Returns the minimum supported Node.js runtime.
- *
- * @returns {string}
- */
-export function getRuntimeRequirement() {
-  return RUNTIME_REQUIREMENT;
-}
+// =============================================================================
+// HTTP SERVER
+// =============================================================================
 
-/**
- * Returns runtime diagnostic information.
- *
- * @returns {{
- *   service: string,
- *   version: string,
- *   node: string,
- *   nodeMajor: number,
- *   environment: string,
- *   isProduction: boolean,
- *   runtimeSupported: boolean,
- *   runtimeRequirement: string
- * }}
- */
-export function getRuntimeStatus() {
-  const nodeVersion = process.versions.node;
-  const nodeMajor = Number.parseInt(nodeVersion.split(".")[0], 10);
-  const environment = process.env.NODE_ENV || "development";
+export {
+  DEFAULT_CONFIG,
+  SERVER_STATE,
+  createHttpServer,
+  startServer,
+  closeHttpServer,
+  shutdownServer,
+  installShutdownHandlers,
+  getServerConfig,
+} from './server.js';
 
-  return {
-    service: SERVICE_NAME,
-    version: SOURCE_VERSION,
-    node: process.version,
-    nodeMajor,
-    environment,
-    isProduction: environment === "production",
-    runtimeSupported: Number.isFinite(nodeMajor) && nodeMajor >= 22,
-    runtimeRequirement: RUNTIME_REQUIREMENT
-  };
-}
+export { default as defaultServer } from './server.js';
 
-/**
- * Source-level service metadata.
- *
- * This object is descriptive only. Importing this module does not
- * initialize the application or start its HTTP server.
- */
-export const serviceMetadata = Object.freeze({
-  serviceName: SERVICE_NAME,
-  sourceVersion: SOURCE_VERSION,
-  runtimeRequirement: RUNTIME_REQUIREMENT,
-  serverEntry: "server.js",
-  sourceEntry: "src/index.js",
-  moduleType: "ESM"
-});
-
-/**
- * Backward-compatible named exports.
- */
-export const serviceName = SERVICE_NAME;
-export const sourceVersion = SOURCE_VERSION;
-export const runtimeRequirement = RUNTIME_REQUIREMENT;
-
-/**
- * Default source metadata export.
- */
-const MedOrbits = Object.freeze({
-  ...serviceMetadata,
-  getServiceName,
-  getSourceVersion,
-  getRuntimeRequirement,
-  getRuntimeStatus
-});
-
-export default MedOrbits;
+// =============================================================================
+// END OF FILE
+// =============================================================================

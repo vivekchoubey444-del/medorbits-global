@@ -1,49 +1,72 @@
-
 # MedOrbits — Database Architecture and Operations
 
 **Directory:** `/database/`  
-**Project:** MedOrbits — Education, Admissions, Careers, and Recruitment  
-**Purpose:** Document database structure, migrations, seed data, queries, fixtures, and safe database operations.  
-**Backend:** Node.js 20+ with Express.js  
-**Database:** PostgreSQL (primary architecture; confirm against the deployed environment)  
+**Project:** MedOrbits Global  
+**Backend:** Node.js 20+ · Express.js  
+**Primary relational database:** PostgreSQL 14+  
+**Additional database implementations:** MySQL 8.0+ and MongoDB  
 **Encoding:** UTF-8  
-**Data policy:** Validate inputs, enforce access controls, and protect personal information.
+**Purpose:** Database architecture, migrations, schemas, seeds, queries, fixtures, validation and operational procedures.
 
 —
 
 ## 1. Overview
 
-The `/database/` directory contains database-related resources used by MedOrbits backend services, automated tests, development tooling, and deployment workflows.
+The `/database/` directory contains database resources used by MedOrbits backend services, development environments, automated tests and deployment workflows.
 
-It provides a structured location for:
+It organizes:
 
-- Database migrations and schema definitions.
-- Seed scripts for controlled initialization.
-- SQL queries and reusable database operations.
-- Synthetic fixtures for development and automated tests.
-- Database test data and integrity checks.
-- Documentation for database setup, maintenance, and recovery.
+- PostgreSQL relational schema and migrations.
+- MySQL development seed scripts.
+- MySQL-oriented SQL query collections.
+- MongoDB migration tooling.
+- Database indexes and constraints.
+- Synthetic fixtures and test data.
+- Database documentation and operational procedures.
 
-Database resources must remain consistent with the backend’s actual data models, API contracts, and authorization policies.
+**Architecture policy:** PostgreSQL is the primary relational database architecture. MySQL and MongoDB resources are maintained as separate implementations and must not be mixed with PostgreSQL migrations.
 
-**Important:** Database constraints and application-level validation complement one another. Neither replaces authentication, authorization, secure query construction, transaction management, or operational safeguards.
+The actual database used by each deployed service must be confirmed from its connection configuration.
 
 ## 2. Directory Structure
 
-The following is the recommended structure. Keep only directories and files that exist in the repository, and update this documentation as the project evolves.
+Recommended organization based on the current project files:
 
 ```text
 database/
 ├── README.md
+├── schema.sql
+├── indexes.sql
+├── constraints.sql
+│
 ├── migrations/
+│   ├── .gitignore
+│   ├── manager.js
+│   ├── 001_initial.js
 │   └── README.md
+│
+├── postgresql/
+│   ├── README.md
+│   └── migrations/
+│       ├── 001_identity_payments.sql
+│       └── 002_password_reset_tokens.sql
+│
 ├── seeds/
-│   └── README.md
+│   ├── README.md
+│   ├── seed-roles.sql
+│   ├── seed-courses.sql
+│   ├── seed-colleges.sql
+│   ├── seed-demo-data.sql
+│   └── seed-development.sql
+│
 ├── queries/
 │   ├── README.md
+│   ├── admissions.sql
 │   ├── applications.sql
+│   ├── audit-log.sql
 │   ├── jobs.sql
 │   └── users.sql
+│
 ├── fixtures/
 │   ├── README.md
 │   ├── applications.fixture.json
@@ -54,311 +77,501 @@ database/
 │   ├── roles-permissions.fixture.json
 │   ├── subscriptions.fixture.json
 │   └── users.fixture.json
+│
 └── tests/
     └── README.md
 ```
 
-The names above describe the intended organization, not a guarantee that every listed file currently exists.
+This is a documented target structure, not a guarantee that every listed file exists. Update the inventory when repository files are added, removed or renamed.
 
 ### Directory responsibilities
 
-| Directory | Responsibility |
+| Location | Responsibility |
 |—|—|
-| `migrations/` | Version-controlled database structure changes |
-| `seeds/` | Controlled initialization of required reference or development data |
-| `queries/` | Reusable, reviewed SQL statements |
-| `fixtures/` | Synthetic test records and automated-test scenarios |
-| `tests/` | Database integration tests and integrity checks |
+| `postgresql/` | PostgreSQL migrations and documentation |
+| `migrations/` | MongoDB/Mongoose migration tooling |
+| `seeds/` | MySQL development seed scripts |
+| `queries/` | Existing MySQL-oriented SQL query templates |
+| `fixtures/` | Synthetic development and test records |
+| `tests/` | Database integration and integrity tests |
+| `schema.sql` | PostgreSQL schema bootstrap |
+| `indexes.sql` | PostgreSQL additional indexes |
+| `constraints.sql` | Must contain SQL for its declared database engine |
 
-Keep production database credentials, backups, generated dumps, and private user data outside the version-controlled source tree.
+## 3. Database Engine Separation
 
-## 3. Database Engine and Configuration
+MedOrbits currently contains resources for three database engines.
 
-The MedOrbits backend architecture identifies PostgreSQL as the primary database.
+| Database | Implementation | Resource location |
+|—|—|—|
+| PostgreSQL | Primary relational architecture | `postgresql/` |
+| MySQL | Development seeds and query templates | `seeds/`, `queries/` |
+| MongoDB | Mongoose migration tooling | `migrations/` |
 
-Before running database operations, verify the actual engine, version, schema, connection configuration, and migration history used by the target environment.
+### PostgreSQL
 
-Do not assume that SQL written for PostgreSQL is interchangeable with MySQL. Differences may include:
+PostgreSQL is the primary relational database architecture.
 
-- Data types and auto-generated identifiers.
-- JSON operations and constraints.
-- Upsert syntax.
-- Transaction and locking behavior.
-- Date and timestamp semantics.
-- Index definitions.
-- Migration syntax and error handling.
+It supports relational data, foreign keys, transactional operations, payment records, identity management and structured reporting.
 
-Existing SQL files must be reviewed against the configured database engine before execution.
+Minimum supported version: PostgreSQL 14+.
 
-### Environment configuration
+### MySQL
 
-Use environment variables or a trusted secrets manager for database credentials.
+MySQL resources are maintained separately for development and testing compatibility.
 
-Common configuration variables may include:
+Minimum supported version: MySQL 8.0.16+.
 
-```text
-DATABASE_URL
-DB_HOST
-DB_PORT
-DB_NAME
-DB_USER
-DB_PASSWORD
-DB_SSL
+MySQL seed files must not be executed against PostgreSQL.
+
+### MongoDB
+
+The `migrations/` directory contains JavaScript-based Mongoose migration tooling.
+
+MongoDB migrations operate on collections and indexes, not PostgreSQL tables.
+
+MongoDB migration scripts must not be passed to SQL migration runners.
+
+**Important:** Do not maintain three competing sources of truth for the same production data without an explicitly documented synchronization and ownership strategy.
+
+## 4. Environment Configuration
+
+Database credentials must be supplied through environment variables or a trusted secrets manager.
+
+Common configuration variables include:
+
+```env
+DATABASE_URL=
+DB_HOST=
+DB_PORT=
+DB_NAME=
+DB_USER=
+DB_PASSWORD=
+DB_SSL=
 ```
 
-The exact variables depend on the database client and deployment configuration. Do not define conflicting connection sources without documenting precedence.
+The actual configuration depends on the selected database driver.
 
-Security requirements:
+Requirements:
 
-- Never commit real database credentials.
-- Never print connection strings containing passwords.
-- Use separate databases or credentials for development, testing, staging, and production.
+- Do not commit production credentials.
+- Do not log passwords or complete connection strings.
+- Use separate development, testing, staging and production databases.
 - Restrict database network access.
-- Use TLS where required by the deployment environment.
-- Apply least-privilege database roles.
-- Use a dedicated test database for automated integration tests.
+- Apply least-privilege database permissions.
+- Use TLS where required.
+- Keep migration credentials separate from routine application credentials.
 
-## 4. Database Schema and Migrations
+The backend must have one documented, authoritative connection configuration for each database service.
 
-Database migrations are the authoritative, version-controlled mechanism for changing database structure.
+## 5. PostgreSQL Schema and Migrations
 
-A migration may create or alter:
+The PostgreSQL migration directory is:
 
-- Tables and columns.
-- Primary and foreign keys.
-- Unique constraints.
-- Check constraints.
-- Indexes.
-- Database views.
-- Required reference data.
-- Carefully controlled database functions or triggers.
+```text
+database/postgresql/migrations/
+```
+
+Current migration inventory:
+
+| Migration | Purpose |
+|—|—|
+| `001_identity_payments.sql` | Identity, RBAC, sessions and payments |
+| `002_password_reset_tokens.sql` | Secure password reset tokens |
+
+The migration files establish the `medorbits` schema and use PostgreSQL-specific data types, constraints, indexes and functions.
+
+### Schema bootstrap
+
+The root file:
+
+```text
+database/schema.sql
+```
+
+is the PostgreSQL bootstrap entry point.
+
+It applies PostgreSQL migrations in the required order.
+
+Execute from the repository root:
+
+```bash
+psql -v ON_ERROR_STOP=1 \
+  -U YOUR_DB_USER \
+  -d medorbits \
+  -f database/schema.sql
+```
 
 ### Migration requirements
 
-Every migration should:
+Every PostgreSQL migration must:
 
-1. Have a unique, ordered identifier.
-2. Describe its intended change.
-3. Be reviewed before deployment.
-4. Preserve data unless data removal is explicitly required.
-5. Include appropriate constraints and indexes.
-6. Be tested against a representative database.
-7. Document rollback or recovery considerations.
-8. Avoid embedding secrets or environment-specific credentials.
+1. Have a unique ordered identifier.
+2. Document dependencies.
+3. Use appropriate constraints and indexes.
+4. Preserve existing data unless removal is explicitly approved.
+5. Be tested against a clean database.
+6. Include rollback or recovery considerations.
+7. Avoid embedding environment-specific credentials.
+8. Be recorded in migration history.
 
-Do not modify an already-applied migration in a way that changes its historical effect. Add a new migration to correct or extend an existing schema.
+Never modify an already-applied production migration to change its historical effect. Introduce a new migration instead.
 
-### Data integrity
+### Existing PostgreSQL schema coverage
 
-Use database constraints for rules that must hold regardless of which application process writes the data.
+The current migrations cover:
 
-Examples include:
+- Users.
+- Roles and permissions.
+- Role-permission relationships.
+- User-role assignments.
+- User sessions.
+- Payments.
+- Payment transactions.
+- Payment idempotency keys.
+- Password reset tokens.
+- Migration history.
 
-- Primary-key uniqueness.
-- Required values and non-null constraints.
-- Foreign-key relationships.
-- Unique email or other identifiers where required.
-- Valid monetary ranges.
-- Consistent ownership references.
-- Allowed status values where appropriate.
+The following areas still require confirmed PostgreSQL migrations before PostgreSQL reporting queries can depend on them:
 
-Use transactions for related writes that must succeed or fail together.
+- Applications.
+- Application files.
+- Application status history.
+- Audit logs.
+- Access requests.
+- Jobs and job applications.
+- Notifications.
+- Background worker jobs.
+- Subscriptions.
 
-## 5. Query Management
+Do not assume these tables exist because they appear in documentation, fixtures or query examples.
 
-Reusable SQL belongs in `/database/queries/` where that organization fits the application’s database layer.
+## 6. PostgreSQL Indexes and Constraints
 
-Expected query files include:
+The PostgreSQL index collection is maintained in:
 
-- `applications.sql` — application retrieval, creation, review, and status operations.
-- `jobs.sql` — job listings, employer operations, and job application queries.
-- `users.sql` — user lookup, profile management, and administrative operations.
+```text
+database/indexes.sql
+```
 
-Confirm that these files exist and match the current schema before using them.
+It contains additional indexes for tables defined by the PostgreSQL migrations.
 
-### Query safety
+The constraint strategy is based on:
 
-- Use parameterized queries for all untrusted values.
-- Never concatenate user input into SQL statements.
-- Use transactions for multi-step operations requiring atomicity.
-- Apply ownership and authorization filters in the relevant query or service.
-- Use pagination for potentially large result sets.
-- Select only the columns needed by the caller.
-- Avoid exposing sensitive fields in public API responses.
-- Review query plans for expensive operations.
-- Add indexes based on measured workload and execution plans.
+- Primary keys.
+- Foreign keys.
+- Unique constraints.
+- Check constraints.
+- Non-null requirements.
+- Appropriate partial indexes.
 
-Parameterized queries protect values, but table names, column names, and sort directions often require separate allowlists when dynamically selected.
+Indexes should be introduced based on actual query patterns and execution plans.
 
-### Schema alignment
+Use:
 
-Queries must match the deployed database schema, including:
+```sql
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT id, payment_status, created_at
+FROM medorbits.payments
+WHERE user_id = 123
+ORDER BY created_at DESC
+LIMIT 25;
+```
 
-- Table and column names.
-- Nullability.
-- Status enums or check constraints.
-- Soft-deletion behavior.
-- Foreign-key relationships.
-- Timestamp conventions.
-- Transaction and concurrency requirements.
+For large production tables, consider `CREATE INDEX CONCURRENTLY` in a separate non-transactional migration. It cannot run inside an ordinary transaction block.
 
-Do not deploy example queries until their schema assumptions have been verified.
+**Constraint file policy:** `database/constraints.sql` must contain actual SQL for its declared database engine. MongoDB `$jsonSchema` validators belong in a `.js` file, not a `.sql` file.
 
-## 6. Seed Data
+## 7. MySQL Development Seeds
 
-Seed scripts initialize required reference data or controlled development records.
+MySQL seed scripts are maintained in:
 
-Appropriate uses may include:
+```text
+database/seeds/
+```
 
-- Required lookup values.
-- Non-sensitive system configuration.
-- Synthetic development examples.
-- Test-only accounts in an isolated environment.
+Current intended inventory:
 
-Seed scripts should be deterministic where practical and should document whether they are safe to rerun.
+| File | Purpose |
+|—|—|
+| `seed-roles.sql` | Development roles and permissions |
+| `seed-courses.sql` | Synthetic course catalogue |
+| `seed-colleges.sql` | Synthetic institutions |
+| `seed-demo-data.sql` | Controlled demonstration records |
+| `seed-development.sql` | Development seed orchestrator |
 
-### Seed-data safeguards
+### Requirements
 
-- Separate production-safe reference data from development-only data.
-- Never seed synthetic users or fake transactions into production.
-- Avoid embedding privileged credentials in seed files.
-- Use controlled, explicit environment checks.
-- Validate the target database before writing.
+- MySQL 8.0.16+.
+- InnoDB tables.
+- A dedicated development or test database.
+- Explicit development seed opt-in.
+- Schema compatibility verification.
+
+The expected opt-in variable is:
+
+```sql
+SET @medorbits_allow_development_seed = 1;
+```
+
+Use only approved development/test database names.
+
+Example:
+
+```sql
+medorbits_dev
+medorbits_development
+medorbits_test
+medorbits_testing
+```
+
+### Execution
+
+Use the MySQL command-line client:
+
+```bash
+mysql -u YOUR_DB_USER -p medorbits_dev
+```
+
+Then:
+
+```sql
+SET @medorbits_allow_development_seed = 1;
+SOURCE database/seeds/seed-development.sql;
+```
+
+`SOURCE` is a MySQL client command, not a SQL statement for ordinary database drivers.
+
+### Seed safeguards
+
+- Never run development seeds against production.
+- Use synthetic user information.
+- Never include real credentials.
+- Avoid unexpected updates to existing records.
+- Verify table structure before insertion.
+- Document whether each seed is safe to rerun.
 - Use transactions where appropriate.
-- Avoid overwriting existing user data unexpectedly.
 
-Production reference-data seeding must use reviewed, authoritative values. Synthetic fixture records must not be treated as production catalogue data.
+MySQL seed scripts must not be included in PostgreSQL migration execution.
 
-## 7. Fixtures and Automated Testing
+## 8. SQL Query Management
 
-The `/database/fixtures/` directory contains synthetic records for development and automated testing.
+Reusable SQL query templates are located in:
 
-See `/database/fixtures/README.md` for the fixture inventory, conventions, validation requirements, and production restrictions.
+```text
+database/queries/
+```
 
-Expected fixture files include:
+The current query files are MySQL-oriented and must be checked against their actual target schema.
+
+| File | Purpose |
+|—|—|
+| `admissions.sql` | Admissions reporting |
+| `applications.sql` | Application retrieval and reporting |
+| `audit-log.sql` | Audit activity queries |
+| `jobs.sql` | Job and recruitment queries |
+| `users.sql` | User and role reporting |
+
+### Query requirements
+
+- Use parameterized statements.
+- Never concatenate untrusted input into SQL.
+- Enforce ownership and authorization.
+- Apply bounded pagination.
+- Select only required columns.
+- Validate dynamic identifiers using allowlists.
+- Review execution plans for expensive queries.
+- Keep sensitive fields out of public API responses.
+
+The `?` placeholders in existing query files are intended for prepared-statement execution. They must be bound through the appropriate database driver.
+
+Do not assume that these MySQL query templates can run against PostgreSQL without conversion and schema verification.
+
+## 9. MongoDB Migration Tooling
+
+The MongoDB migration manager is located in:
+
+```text
+database/migrations/
+```
+
+Current files:
+
+- `manager.js`
+- `001_initial.js`
+- `.gitignore`
+
+The migration manager provides:
+
+- Migration discovery.
+- Ordered migration execution.
+- Migration history.
+- Pending migration detection.
+- Rollback support.
+- Migration status reporting.
+
+### Requirements
+
+- A connected Mongoose database.
+- The required User model.
+- A documented migration execution process.
+- Exclusive migration execution during deployment.
+
+### Operational safeguards
+
+- Run migrations sequentially.
+- Avoid concurrent migration runners.
+- Make migration operations idempotent where practical.
+- Do not drop unrelated indexes during rollback.
+- Verify collection and index definitions before applying changes.
+- Restrict destructive rollback operations to authorized environments.
+
+MongoDB migration history is separate from PostgreSQL `schema_migrations`.
+
+## 10. Fixtures and Automated Testing
+
+The `/database/fixtures/` directory contains synthetic records for testing.
+
+Expected fixture inventory:
 
 | File | Purpose |
 |—|—|
 | `applications.fixture.json` | Application workflow scenarios |
-| `colleges.fixture.json` | Synthetic college and institution records |
-| `courses.fixture.json` | Course catalogue test records |
+| `colleges.fixture.json` | Synthetic institutions |
+| `courses.fixture.json` | Course records |
 | `documents.fixture.json` | Document metadata and review states |
-| `payments.fixture.json` | Payment, failure, and refund scenarios |
-| `roles-permissions.fixture.json` | Authorization and permission test definitions |
+| `payments.fixture.json` | Payment scenarios |
+| `roles-permissions.fixture.json` | Authorization definitions |
 | `subscriptions.fixture.json` | Subscription lifecycle scenarios |
-| `users.fixture.json` | Synthetic users and account states |
+| `users.fixture.json` | Synthetic users |
 
-Treat this list as the intended inventory and verify it against the actual directory.
+Confirm each file exists before treating it as an available fixture.
 
 ### Fixture requirements
 
-- Use clearly synthetic identifiers such as `USR-TEST-0001`.
-- Use `.invalid` email addresses for synthetic accounts.
-- Include fixture metadata where supported by the relevant schema.
-- Keep identifiers unique within each collection.
-- Maintain valid references between related records.
-- Use consistent monetary units and timestamps.
-- Separate intentionally invalid test cases from valid seed data.
-- Keep real personal information and secrets out of fixtures.
+- Use synthetic identifiers.
+- Use `.invalid` email domains.
+- Maintain unique fixture IDs.
+- Maintain valid cross-file references.
+- Document monetary units.
+- Use consistent timestamp formats.
+- Separate valid fixtures from intentionally invalid test cases.
+- Never include real personal data or credentials.
 
-Fixture IDs may differ from database primary keys. Fixture loaders should maintain an explicit mapping between fixture identifiers and persisted records.
+Fixture IDs must not be assumed to be database primary keys.
 
-### Cross-file integrity
+Fixture loaders should maintain an explicit mapping between fixture identifiers and persisted records.
 
-Automated checks should verify, where applicable:
+### Referential integrity
 
-- Applications reference existing users, colleges, and courses.
+Automated tests should verify:
+
+- Applications reference valid users and courses.
 - Documents reference valid users and applications.
-- Payments reference valid users and applicable application or subscription records.
-- Subscription ownership matches payment ownership.
-- Reviewer IDs refer to authorized test users.
-- Assigned role permissions exist in the permission registry.
+- Payments reference valid users.
+- Subscription ownership is consistent.
+- Reviewer references resolve to appropriate test users.
+- Role assignments reference existing roles and permissions.
 
-Negative tests may deliberately use missing or mismatched references. Mark these cases clearly so they are not accidentally used as valid seed data.
+Negative test fixtures may intentionally contain invalid relationships. Clearly mark them as negative test cases.
 
-## 8. JSON Schema Validation
+## 11. JSON Schema Validation
 
-Canonical JSON Schemas are maintained under `/schemas/`.
+Canonical JSON Schemas are maintained under:
 
-Fixture schemas may include:
+```text
+schemas/
+```
 
-- `application-fixture.schema.json`
-- `college-fixture.schema.json`
-- `course-fixture.schema.json`
-- `document-fixture.schema.json`
-- `payment-fixture.schema.json`
-- `roles-permissions-fixture.schema.json`
-- `subscription-fixture.schema.json`
-- `user-fixture.schema.json`
+The actual inventory must be verified before use.
 
-Only treat a schema as available after confirming the corresponding file exists.
+Use JSON Schema Draft 2020-12 where supported by the project validation tooling.
 
-Use a validator that supports JSON Schema Draft 2020-12. Configure format validation where the application depends on it.
+Validation should check:
 
-Schema validation can verify structural requirements, but it does not establish:
+- Required fields.
+- Data types.
+- Allowed values.
+- String and numeric boundaries.
+- Date and identifier formats.
+- Unexpected properties where prohibited.
 
-- Referential integrity across multiple files.
-- The authenticity of a college or document.
-- The legitimacy of an admission decision.
-- Completion of a real payment.
-- Authorization to access a record.
+JSON Schema validation does not replace:
 
-Implement cross-file and domain validation in dedicated scripts, services, database constraints, and tests.
+- Database foreign keys.
+- Cross-file integrity checks.
+- Authentication.
+- Authorization.
+- Domain-specific validation.
+- External payment verification.
 
-If `/api/schemas/` also contains schema definitions, maintain a documented canonical source of truth and automated synchronization or consistency checks.
+If `/api/schemas/` also contains schema definitions, document the authoritative source and maintain automated consistency checks.
 
-## 9. Database Transactions and Concurrency
+## 12. Transactions and Concurrency
 
-Use transactions when multiple operations must be atomic.
+Use transactions for related operations that must succeed or fail together.
 
-Examples include:
+Examples:
 
-- Creating an application and its related records.
-- Updating an application status and recording the corresponding audit event.
-- Recording a payment state transition and its internal ledger entry.
-- Applying subscription changes and entitlement records.
-- Updating role assignments and associated audit events.
-
-The exact transaction boundary depends on the domain and database architecture.
+- Creating an application and its associated records.
+- Updating application status and recording its history.
+- Recording a payment transition and ledger entries.
+- Updating subscription entitlements.
+- Changing role assignments and recording audit events.
 
 ### Concurrency safeguards
 
-- Use appropriate unique constraints to prevent duplicate records.
-- Use idempotency controls for operations that may be retried.
-- Protect state transitions against concurrent updates.
-- Use row locking or optimistic concurrency controls where necessary.
-- Avoid holding transactions open during slow external API calls.
-- Treat payment-provider webhooks as retryable, potentially duplicated events.
-- Reconcile provider state with internal records through controlled processes.
+- Use unique constraints to prevent duplicate records.
+- Use idempotency keys for retryable operations.
+- Protect status transitions against concurrent updates.
+- Use suitable locking or optimistic concurrency control.
+- Avoid keeping transactions open during external API calls.
+- Process payment webhooks idempotently.
+- Reconcile internal payment state against trusted provider data.
 
-Never grant access to paid features solely because a client supplied a successful payment status.
+A client-supplied successful payment status must never independently grant paid access.
 
-## 10. Security and Privacy
+## 13. Payment and Subscription Integrity
 
-Database access must follow least-privilege principles.
+Payment-related operations require additional safeguards.
 
-### Access control
+- Use a consistent monetary representation.
+- Validate currency and amount boundaries.
+- Separate internal payment IDs from provider transaction IDs.
+- Verify provider webhook signatures.
+- Prevent duplicate webhook processing.
+- Ensure cumulative refunds cannot exceed the original payment.
+- Record authorized state transitions.
+- Reconcile payment and refund status.
+- Keep provider credentials outside the database.
+- Never use synthetic fixture payments to grant real entitlements.
 
-- Use separate database roles for application access, migrations, reporting, and operations where appropriate.
-- Restrict write permissions to the tables and operations required by each role.
-- Keep migration credentials separate from routine application credentials.
-- Protect administrative and audit data.
-- Enforce authorization at the application layer as well as appropriate database boundaries.
-- Validate record ownership and assignment relationships.
+Payment records must not be treated as proof of provider settlement without verification.
 
-### Sensitive information
+## 14. Security and Privacy
 
-- Collect and retain only information required for the stated purpose.
-- Avoid storing plaintext passwords.
-- Use the application’s approved password-hashing implementation.
-- Never store raw payment-card details or security codes.
-- Do not log credentials, tokens, or complete records containing unnecessary personal information.
-- Apply appropriate retention, archival, and deletion policies.
-- Restrict access to database backups and exports.
+### Database access
 
-### Logging and auditing
+- Apply least-privilege permissions.
+- Separate migration, application and reporting credentials.
+- Restrict administrative operations.
+- Validate record ownership.
+- Protect audit records.
+- Use secure database connections.
 
-Audit events may be appropriate for sensitive actions, including:
+### Sensitive data
+
+- Never store plaintext passwords.
+- Store only approved password hashes.
+- Store hashes of reset and session tokens where applicable.
+- Do not store raw payment-card security codes.
+- Avoid unnecessary personal information in logs.
+- Apply retention and deletion policies.
+- Restrict backup and export access.
+
+### Audit logging
+
+Consider audit records for:
 
 - Role assignments.
 - Account suspensions.
@@ -368,170 +581,176 @@ Audit events may be appropriate for sensitive actions, including:
 - Subscription entitlement changes.
 - Administrative access to protected records.
 
-Avoid logging secrets or unnecessary personal information. Protect audit logs against unauthorized modification and access.
+Audit logging must not expose credentials, tokens or unnecessary personal data.
 
-## 11. Payment and Subscription Integrity
+## 15. Backup and Recovery
 
-Payment and subscription records require additional safeguards.
-
-- Store amounts using a documented, consistent currency-unit convention.
-- Validate currency and monetary boundaries.
-- Keep provider order identifiers distinct from payment identifiers.
-- Verify webhook signatures and relevant provider event data.
-- Make repeated webhook processing safe through idempotency controls.
-- Prevent cumulative refunds from exceeding the original payment amount.
-- Reconcile payment and refund states with the provider.
-- Record authorized state transitions.
-- Do not expose provider secrets to clients.
-- Do not use fixture statuses to grant real entitlements.
-
-Database status fields describe internal state; they do not independently prove a provider transaction occurred.
-
-## 12. Backups and Recovery
-
-Database backup and recovery procedures should be documented and tested separately from application deployment.
+Maintain documented backup and recovery procedures for every deployed database engine.
 
 Recommended controls:
 
-- Schedule backups according to business recovery requirements.
-- Encrypt backups where appropriate.
-- Restrict backup access.
-- Store copies separately from the primary database.
-- Define retention periods.
-- Test restoration procedures periodically.
-- Document recovery objectives and escalation responsibilities.
-- Protect exports from accidental exposure.
+- Scheduled backups.
+- Appropriate encryption.
+- Restricted backup access.
+- Separate backup storage.
+- Documented retention.
+- Tested restoration procedures.
+- Recovery objectives.
+- Incident escalation procedures.
 
-A successful backup job does not prove that recovery will work. Perform restoration tests in a controlled environment.
-
-Never use a production backup as an ordinary fixture file or commit database dumps containing real personal information to source control.
-
-## 13. Testing and Continuous Integration
-
-Database-related CI checks should include:
-
-1. Validate JSON fixture syntax.
-2. Compile the applicable JSON Schemas.
-3. Validate fixtures against their schemas.
-4. Check identifier uniqueness.
-5. Check cross-file references and ownership consistency.
-6. Run migration tests against a clean database.
-7. Run query and repository integration tests.
-8. Test transaction rollback behavior.
-9. Test authorization and denied-access cases.
-10. Test payment idempotency and refund boundaries.
-11. Confirm test cleanup does not affect non-test databases.
-12. Detect accidental inclusion of secrets or production data.
-
-Run integration tests against an isolated database instance with controlled credentials.
-
-Do not run destructive test cleanup against a shared development database or production database.
-
-## 14. Operational Commands
-
-Commands depend on the project’s actual package scripts and database tooling. Verify `package.json`, migration configuration, and environment variables before using them.
-
-Examples of common workflows are:
+For PostgreSQL, a logical backup can be created using:
 
 ```bash
-# Install project dependencies
+pg_dump -Fc \
+  -U YOUR_DB_USER \
+  -d medorbits \
+  -f medorbits.backup
+```
+
+Restore using:
+
+```bash
+pg_restore \
+  -U YOUR_DB_USER \
+  -d medorbits \
+  medorbits.backup
+```
+
+Test restoration in a controlled environment.
+
+Never commit database dumps containing real personal information.
+
+## 16. CI and Automated Database Checks
+
+Database-related CI should include:
+
+1. Migration syntax and execution checks.
+2. Clean-database migration tests.
+3. Fixture JSON parsing.
+4. JSON Schema validation.
+5. Unique identifier checks.
+6. Cross-file relationship validation.
+7. Repository integration tests.
+8. Transaction rollback tests.
+9. Authorization tests.
+10. Payment idempotency tests.
+11. Schema compatibility checks.
+12. Secret and sensitive-data scanning.
+
+Use isolated database instances and test credentials.
+
+Do not execute destructive cleanup against production or shared databases.
+
+## 17. Operational Workflow
+
+Before running a database operation:
+
+1. Identify the target database engine.
+2. Confirm the target environment.
+3. Verify connection configuration.
+4. Review migration dependencies.
+5. Confirm the current migration history.
+6. Verify schema compatibility.
+7. Check backup and recovery requirements.
+8. Execute with minimum required privileges.
+9. Verify the resulting database state.
+
+### Common project commands
+
+```bash
+# Install dependencies
 npm ci
 
-# Inspect available project scripts
+# Inspect configured scripts
 npm run
 
-# Run the configured test suite, if defined
+# Run configured tests
 npm test
 ```
 
-If the project defines a fixture validation command, run that exact command. Do not assume `npm run validate:fixtures` exists until it is configured.
+Only use migration, seed or fixture commands after confirming they are actually defined in `package.json` or the relevant tooling configuration.
 
-Before any migration or seed operation:
-
-1. Confirm the target environment.
-2. Confirm the database connection.
-3. Review the migration or seed script.
-4. Verify backup and rollback requirements for the operation.
-5. Execute with the minimum required privileges.
-6. Confirm the resulting database state.
-
-## 15. Contribution Guidelines
+## 18. Contribution Guidelines
 
 When changing database resources:
 
 1. Follow existing naming conventions.
-2. Update migrations rather than editing historical migrations already applied in shared environments.
-3. Keep queries aligned with the actual schema.
-4. Use parameterized SQL.
+2. Use new migrations for schema changes.
+3. Never silently rewrite deployed migration history.
+4. Align queries with actual table definitions.
 5. Add appropriate constraints and indexes.
-6. Update fixture data and schemas together when their contracts change.
-7. Preserve synthetic-data markers in test fixtures.
-8. Add positive, negative, and boundary tests.
-9. Document migration and compatibility risks.
-10. Review security and privacy implications.
-11. Update this README when the directory structure or operational process changes.
-12. Confirm that all documented files and commands exist.
+6. Update fixtures and schemas together.
+7. Add positive and negative tests.
+8. Document engine compatibility.
+9. Review security and privacy implications.
+10. Update this README when the structure changes.
 
-## 16. Troubleshooting
+## 19. Troubleshooting
 
 ### Migration failure
 
-- Inspect the migration error and database logs.
-- Confirm the target database and migration state.
-- Check dependencies between migrations.
-- Verify schema compatibility and required privileges.
-- Avoid manually marking a failed migration as successful without confirming its effects.
+- Inspect the migration error.
+- Verify the database engine and version.
+- Check the migration history.
+- Confirm dependencies and permissions.
+- Inspect partial changes before retrying.
+- Do not mark a failed migration successful without verifying its effects.
 
-### Foreign-key or reference failure
+### Foreign-key failure
 
 - Confirm the referenced record exists.
-- Check fixture identifier mappings.
-- Verify that records are inserted in the correct order.
-- Review whether the relationship is mandatory or optional.
-- Keep intentionally invalid cases in dedicated negative tests.
+- Check identifier types.
+- Verify fixture mappings.
+- Review insertion order.
+- Confirm whether the relationship is mandatory.
 
 ### Fixture validation failure
 
-- Parse the JSON to locate syntax errors.
-- Confirm the referenced schema path.
-- Check required fields, enums, types, and additional properties.
-- Verify schema draft compatibility.
-- Check cross-file relationships separately from schema validation.
+- Validate JSON syntax.
+- Verify the schema path.
+- Check required properties and enums.
+- Check cross-file references separately.
+- Separate negative test cases from valid fixtures.
 
-### Duplicate records
+### Duplicate record failure
 
-- Check unique constraints and fixture identifiers.
-- Review seed-script idempotency.
-- Use database transactions and appropriate upsert logic where intended.
+- Inspect unique constraints.
+- Review seed idempotency.
+- Check fixture identifiers.
 - Do not suppress uniqueness violations without understanding their cause.
 
-### Unexpected payment or subscription state
+### Payment inconsistency
 
-- Inspect the internal state-transition history.
-- Confirm webhook verification and idempotency handling.
+- Inspect internal state transitions.
+- Verify webhook signatures.
+- Check idempotency records.
 - Reconcile against trusted provider data.
-- Never resolve a production discrepancy by copying a synthetic fixture state.
+- Preserve an auditable correction history.
 
-## 17. Maintenance
+## 20. Maintenance Policy
 
-Review this directory whenever:
+Review database documentation whenever:
 
-- A database model or migration changes.
-- An API contract changes.
-- A new resource or relationship is introduced.
-- A query is added or modified.
-- A fixture structure changes.
+- A database model changes.
+- A migration is added.
+- A relationship changes.
+- A query changes.
+- A fixture contract changes.
 - Payment or subscription workflows change.
-- Authorization or privacy requirements change.
-- Backup or recovery procedures change.
-- The deployed database engine or configuration changes.
+- Authorization requirements change.
+- A database engine or deployment configuration changes.
+- Backup and recovery processes change.
 
-Keep this README aligned with the actual directory structure, deployed schema, migration tooling, and CI pipeline.
+Keep documentation aligned with actual source files and deployed schemas.
 
 —
 
 **Maintainer:** MedOrbits Engineering  
 **Directory:** `/database/`  
-**Primary database:** PostgreSQL, subject to deployment verification  
-**Required controls:** Version-controlled migrations, parameterized queries, isolated fixtures, referential-integrity checks, automated tests, and least-privilege access  
-**Production restriction:** Synthetic fixtures must never be treated as authoritative production data
+**Primary relational database:** PostgreSQL 14+  
+**Additional implementations:** MySQL 8.0+ and MongoDB  
+**Backend:** Node.js 20+ · Express.js  
+
+**Core principles:** Schema consistency, version-controlled migrations, parameterized queries, synthetic test data, referential integrity, least-privilege access, secure transactions and recoverable operations.
+
+**Production restriction:** Development fixtures and synthetic seed records must never be treated as authoritative production data.

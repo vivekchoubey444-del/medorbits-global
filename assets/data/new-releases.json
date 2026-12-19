@@ -1,50 +1,326 @@
 {
+  "$schema": "../../schemas/new-releases.schema.json",
   "metadata": {
-    "schemaVersion": "1.0.0",
-    "dataset": "medorbits-new-releases",
-    "description": "Homepage cards for newly published guides, notices, PDFs and links. Replace examples with real verified resources.",
-    "generatedOn": "2026-10-25",
-    "verificationPolicy": "Only publish links to existing, trusted resources. Confirm file access and accuracy before enabling each item."
+    "datasetId": "MEDORBITS-NEW-RELEASES",
+    "datasetName": "New Releases and Latest Additions",
+    "description": "Central catalogue of newly launched education programmes, institutions, admission opportunities, scholarships, career services and platform updates.",
+    "version": "1.0.0",
+    "status": "draft",
+    "defaultLanguage": "en",
+    "defaultCountry": "IN",
+    "timezone": "Asia/Kolkata",
+    "lastUpdated": null,
+    "generatedAt": null,
+    "maintainedBy": "MedOrbits Global",
+    "license": null
   },
-  "releases": [
-    {
-      "id": "admission-guidance",
-      "title": "Admission Guidance Hub",
-      "description": "Explore admission planning resources and review the official requirements relevant to your course.",
-      "type": "guide",
-      "category": "Education guide",
-      "format": "Web guide",
-      "url": "/education/admissions/index.html",
-      "linkLabel": "Read guide ↗",
-      "active": true,
-      "publishAt": "2026-10-25T00:00:00+05:30",
-      "expiresAt": null
+  "relatedDatasets": [
+    "./courses.json",
+    "./colleges.json",
+    "./universities.json",
+    "./government-colleges.json",
+    "./government-university.json",
+    "./engineering-colleges.json",
+    "./management-colleges.json",
+    "./deemed-university.json",
+    "./abroad-university.json",
+    "./admission-processes.json",
+    "./entrance-exams.json",
+    "./scholarships.json",
+    "./college-fees.json",
+    "./jobs.json",
+    "./internships.json",
+    "./services.json",
+    "./news.json",
+    "./live-notifications.json"
+  ],
+  "configuration": {
+    "enableNewCourses": true,
+    "enableNewInstitutions": true,
+    "enableAdmissionUpdates": true,
+    "enableScholarshipUpdates": true,
+    "enableCareerUpdates": true,
+    "enablePlatformUpdates": true,
+    "enableFeaturedReleases": true,
+    "enableScheduledPublishing": true,
+    "enableCategoryFiltering": true,
+    "enableLocalization": true,
+    "enableReleaseHistory": true,
+    "requireVerificationBeforePublication": true
+  },
+  "classification": {
+    "releaseTypes": [
+      "new_course",
+      "new_college",
+      "new_university",
+      "new_program",
+      "new_admission",
+      "new_entrance_exam",
+      "new_scholarship",
+      "new_job_opportunity",
+      "new_internship",
+      "new_service",
+      "new_feature",
+      "new_resource",
+      "platform_update",
+      "other"
+    ],
+    "categories": [
+      "medical",
+      "dental",
+      "ayush",
+      "paramedical",
+      "nursing",
+      "pharmacy",
+      "engineering",
+      "management",
+      "law",
+      "science",
+      "commerce",
+      "arts",
+      "education",
+      "study_abroad",
+      "scholarships",
+      "careers",
+      "recruitment",
+      "technology",
+      "general"
+    ],
+    "priorities": [
+      "low",
+      "normal",
+      "high",
+      "urgent"
+    ],
+    "statuses": [
+      "draft",
+      "pending_verification",
+      "scheduled",
+      "published",
+      "paused",
+      "expired",
+      "archived",
+      "rejected"
+    ],
+    "visibilityTypes": [
+      "public",
+      "registered_users",
+      "internal"
+    ]
+  },
+  "releases": [],
+  "recordStructure": {
+    "id": "RELEASE-000001",
+    "slug": null,
+    "title": null,
+    "subtitle": null,
+    "summary": null,
+    "description": null,
+    "releaseType": null,
+    "category": null,
+    "tags": [],
+    "priority": "normal",
+    "featured": false,
+    "isPinned": false,
+    "language": "en",
+    "countryCode": "IN",
+    "location": {
+      "locationId": null,
+      "countryCode": "IN",
+      "stateCode": null,
+      "stateName": null,
+      "city": null
     },
-    {
-      "id": "entrance-exams",
-      "title": "Entrance Examination Resources",
-      "description": "Browse entrance examination information and follow the linked official portals for current updates.",
-      "type": "document",
-      "category": "Exam resources",
-      "format": "Web resource",
-      "url": "/education/entrance-exams.html",
-      "linkLabel": "Explore resources ↗",
-      "active": true,
-      "publishAt": "2026-10-25T00:00:00+05:30",
-      "expiresAt": null
+    "entity": {
+      "entityType": null,
+      "entityId": null,
+      "entityName": null,
+      "sourceDataset": null,
+      "sourceRecordId": null,
+      "referenceUrl": null
     },
-    {
-      "id": "career-guidance",
-      "title": "Career Guidance Resources",
-      "description": "Review career-planning information, application preparation and professional development resources.",
-      "type": "resource",
-      "category": "Career",
-      "format": "Web resource",
-      "url": "/career/career-guidance.html",
-      "linkLabel": "Explore careers ↗",
-      "active": true,
-      "publishAt": "2026-10-25T00:00:00+05:30",
-      "expiresAt": null
+    "content": {
+      "heading": null,
+      "body": null,
+      "highlights": [],
+      "eligibilitySummary": null,
+      "importantDates": [],
+      "additionalInformation": []
+    },
+    "media": {
+      "thumbnail": null,
+      "banner": null,
+      "gallery": [],
+      "videoUrl": null,
+      "altText": null
+    },
+    "actions": [
+      {
+        "id": "RELEASE-ACTION-001",
+        "label": null,
+        "type": "internal_link",
+        "url": null,
+        "target": "_self",
+        "enabled": true
+      }
+    ],
+    "availability": {
+      "availableFrom": null,
+      "availableUntil": null,
+      "academicSession": null,
+      "applicationOpen": null,
+      "applicationDeadline": null,
+      "availabilityStatus": "unverified"
+    },
+    "audience": {
+      "targetGroups": [],
+      "educationLevels": [],
+      "eligibleCountries": [],
+      "visibility": "public"
+    },
+    "publication": {
+      "status": "draft",
+      "publishedAt": null,
+      "scheduledAt": null,
+      "expiresAt": null,
+      "archivedAt": null,
+      "timezone": "Asia/Kolkata"
+    },
+    "verification": {
+      "status": "unverified",
+      "sourceVerified": false,
+      "verifiedBy": null,
+      "verifiedAt": null,
+      "verificationNotes": [],
+      "officialSources": [],
+      "nextReviewDate": null
+    },
+    "analytics": {
+      "views": 0,
+      "uniqueViews": 0,
+      "clicks": 0,
+      "conversions": 0,
+      "lastCalculatedAt": null
+    },
+    "createdAt": null,
+    "updatedAt": null
+  },
+  "displayConfiguration": {
+    "homepage": {
+      "enabled": true,
+      "sectionTitle": "What's New at MedOrbits",
+      "maximumItems": 6,
+      "showFeaturedFirst": true
+    },
+    "newReleasesPage": {
+      "enabled": true,
+      "route": "/new-releases",
+      "pageTitle": "New Releases",
+      "pagination": {
+        "enabled": true,
+        "defaultPageSize": 12,
+        "maximumPageSize": 48
+      }
+    },
+    "filters": [
+      "releaseType",
+      "category",
+      "countryCode",
+      "location.stateCode",
+      "academicSession",
+      "publication.status"
+    ],
+    "sorting": {
+      "defaultField": "publishedAt",
+      "defaultDirection": "desc",
+      "featuredFirst": true
     }
-  ]
+  },
+  "publicationPolicy": {
+    "requireTitle": true,
+    "requireDescription": true,
+    "requireReleaseType": true,
+    "requireValidEntityReference": true,
+    "requireOfficialSourceForAdmissions": true,
+    "requireOfficialSourceForFees": true,
+    "requireOfficialSourceForScholarships": true,
+    "requireVerificationBeforePublication": true,
+    "expiredReleasesMustBeHidden": true,
+    "policy": "Only verified and approved release records may be published. Admission dates, scholarship deadlines, fees and institutional announcements must be supported by official sources."
+  },
+  "localization": {
+    "enabled": true,
+    "defaultLocale": "en",
+    "fallbackLocale": "en",
+    "supportedLocales": [
+      "en",
+      "hi",
+      "bn",
+      "as",
+      "ne",
+      "mr",
+      "gu",
+      "pa",
+      "ur",
+      "or",
+      "fr",
+      "de",
+      "es"
+    ],
+    "translations": {}
+  },
+  "seo": {
+    "enabled": true,
+    "route": "/new-releases",
+    "title": "New Releases and Latest Updates | MedOrbits Global",
+    "description": "Discover newly added courses, institutions, admission opportunities, scholarships and career services.",
+    "robots": "index,follow",
+    "structuredData": {
+      "enabled": true,
+      "type": "CollectionPage"
+    }
+  },
+  "dataQuality": {
+    "requirements": [
+      "Every release must have a unique stable identifier.",
+      "Every release must reference a valid release type.",
+      "Linked institutional and course records must use stable dataset identifiers.",
+      "Do not duplicate complete institutional or course records in this dataset.",
+      "Admission dates and deadlines must be session-specific.",
+      "Scholarship announcements must identify their official source.",
+      "Expired announcements must not be displayed as current opportunities.",
+      "Release publication dates must use ISO 8601 timestamps.",
+      "All public media must include appropriate alternative text.",
+      "Unverified announcements must remain unpublished.",
+      "Unknown values must be null rather than fabricated."
+    ],
+    "verificationPolicy": {
+      "officialSourceRequired": true,
+      "entityReferenceRequired": true,
+      "publicationApprovalRequired": true,
+      "deadlineReviewRequired": true,
+      "periodicReviewRequired": true
+    }
+  },
+  "statistics": {
+    "totalReleases": 0,
+    "publishedReleases": 0,
+    "scheduledReleases": 0,
+    "featuredReleases": 0,
+    "expiredReleases": 0,
+    "verifiedReleases": 0,
+    "lastCalculatedAt": null,
+    "calculationPolicy": "Calculate statistics dynamically from the releases array."
+  },
+  "maintenance": {
+    "updateFrequency": "Whenever a new institutional, academic, career or platform release is approved",
+    "reviewFrequency": "At least monthly and before relevant admission deadlines",
+    "changeLog": [],
+    "maintainer": "MedOrbits Global Content Team"
+  },
+  "disclaimer": {
+    "title": "New Releases Information Notice",
+    "message": "Newly listed courses, institutions, scholarships and opportunities are subject to official confirmation, eligibility requirements and availability. Users should verify current information through the relevant institution or authorized authority before applying.",
+    "officialConfirmationRequired": true
+  }
 }

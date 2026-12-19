@@ -1,30 +1,42 @@
-
 'use strict';
 
 /**
  * MedOrbits Local Agent -- Task Planner
- * ------------------------------------------------------------
+ * ============================================================================
  * File: src/agent/planner.js
- * Version: 1.1.0
+ * Version: 1.2.0
  *
- * Responsibilities:
- * - Deterministic task planning.
- * - Task type and dependency validation.
- * - Cycle detection and topological ordering.
- * - Safe-by-default task classification.
- * - Immutable plan generation.
- * - Plan integrity hashing.
- * - Resume planning.
+ * RESPONSIBILITIES
+ *   - Deterministic task planning.
+ *   - Task type and dependency validation.
+ *   - Cycle detection and topological ordering.
+ *   - Safe-by-default task classification.
+ *   - Immutable plan generation.
+ *   - Plan integrity hashing.
+ *   - Resume planning.
+ *   - Automatic dependency-aware execution waves.
+ *   - Plan analytics and readiness reporting.
+ *   - Task scheduling recommendations.
  *
- * This module does not execute tasks or modify repository files.
+ * SAFETY
+ *   - Does not execute tasks.
+ *   - Does not modify repository files.
+ *   - Does not execute shell commands.
+ *   - Does not install dependencies.
+ *   - Does not bypass task dependencies.
  *
- * Runtime: Node.js 20+
- * Dependencies: Node.js built-ins only.
+ * RUNTIME: Node.js 20+
+ * DEPENDENCIES: Node.js built-ins only.
+ * ============================================================================
  */
 
 const crypto = require('node:crypto');
 
-const PLANNER_VERSION = '1.1.0';
+const PLANNER_VERSION = '1.2.0';
+
+// =============================================================================
+// 1. DEFAULT CONFIGURATION
+// =============================================================================
 
 const DEFAULTS = Object.freeze({
   maxTasks: 500,
@@ -32,8 +44,12 @@ const DEFAULTS = Object.freeze({
   maxDescriptionLength: 4000,
   maxPlanTitleLength: 200,
   maxArgsBytes: 100_000,
+
   allowUnknownTaskTypes: false,
-  defaultReadOnly: true
+  defaultReadOnly: true,
+
+  maxExecutionWaves: 500,
+  maxAnalysisSamples: 1000
 });
 
 const TASK_TYPES = Object.freeze([
@@ -72,6 +88,10 @@ const VALID_STATUSES = new Set([
   'skipped'
 ]);
 
+// =============================================================================
+// 2. ERROR HANDLING
+// =============================================================================
+
 class PlannerError extends Error {
   constructor(message, code = 'PLANNER_ERROR', options = {}) {
     super(
@@ -83,6 +103,10 @@ class PlannerError extends Error {
     this.code = code;
   }
 }
+
+// =============================================================================
+// 3. GENERAL VALIDATION UTILITIES
+// =============================================================================
 
 function isPlainObject(value) {
   if (value === null || typeof value !== 'object') {
@@ -115,7 +139,9 @@ function validateOptions(options = {}) {
     maxDependenciesPerTask: 1000,
     maxDescriptionLength: 100_000,
     maxPlanTitleLength: 10_000,
-    maxArgsBytes: 5_000_000
+    maxArgsBytes: 5_000_000,
+    maxExecutionWaves: 10_000,
+    maxAnalysisSamples: 100_000
   };
 
   for (const [key, maximum] of Object.entries(limits)) {
@@ -147,7 +173,10 @@ function validateOptions(options = {}) {
 }
 
 function createId(prefix = 'plan') {
-  return `${prefix}_${crypto.randomBytes(8).toString('hex')}`;
+  return (
+    `${prefix}_` +
+    crypto.randomBytes(8).toString('hex')
+  );
 }
 
 function normalizeText(
@@ -200,6 +229,10 @@ function normalizeText(
   return normalized;
 }
 
+// =============================================================================
+// 4. TASK TYPE CLASSIFICATION
+// =============================================================================
+
 function normalizeTaskType(value, options) {
   if (typeof value !== 'string') {
     throw new PlannerError(
@@ -230,10 +263,27 @@ function normalizeTaskType(value, options) {
   return type;
 }
 
+function classifyTask(type) {
+  if (READ_ONLY_TASK_TYPES.has(type)) {
+    return 'read-only';
+  }
+
+  if (MUTATING_TASK_TYPES.has(type)) {
+    return 'mutating';
+  }
+
+  return 'unknown';
+}
+
+// =============================================================================
+// 5. SAFE JSON ARGUMENT HANDLING
+// =============================================================================
+
 /**
  * Clone JSON-compatible task arguments.
  * Rejects circular references, unsupported values and unsafe keys.
  */
+
 function cloneSafeJson(value, maxBytes) {
   const seen = new WeakSet();
 
@@ -305,7 +355,7 @@ function cloneSafeJson(value, maxBytes) {
         key === 'prototype'
       ) {
         throw new PlannerError(
-          `Unsafe task argument key "${key}".`,
+          'Unsafe task argument key detected.',
           'INVALID_TASK_ARGS'
         );
       }
@@ -363,6 +413,10 @@ function deepFreeze(value, seen = new WeakSet()) {
 
   return Object.freeze(value);
 }
+
+// =============================================================================
+// 6. DEPENDENCY NORMALIZATION
+// =============================================================================
 
 function normalizeDependencies(
   value,
@@ -428,6 +482,10 @@ function normalizeDependencies(
   return dependencies;
 }
 
+// =============================================================================
+// 7. TASK NORMALIZATION
+// =============================================================================
+
 function normalizeTask(input, index, options) {
   if (!isPlainObject(input)) {
     throw new PlannerError(
@@ -445,7 +503,9 @@ function normalizeTask(input, index, options) {
     true
   );
 
-  if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(id)) {
+  if (
+    !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(id)
+  ) {
     throw new PlannerError(
       `Task ID "${id}" has an invalid format.`,
       'INVALID_TASK_ID'
@@ -458,7 +518,9 @@ function normalizeTask(input, index, options) {
   );
 
   const title = normalizeText(
-    input.title === undefined ? type : input.title,
+    input.title === undefined
+      ? type
+      : input.title,
     `Task "${id}" title`,
     options.maxPlanTitleLength,
     true
@@ -483,7 +545,6 @@ function normalizeTask(input, index, options) {
   } else if (MUTATING_TASK_TYPES.has(type)) {
     defaultReadOnly = false;
   } else {
-    // Unknown task types are treated as potentially mutating.
     defaultReadOnly = false;
   }
 
@@ -577,6 +638,10 @@ function normalizeTask(input, index, options) {
   };
 }
 
+// =============================================================================
+// 8. DEPENDENCY GRAPH VALIDATION
+// =============================================================================
+
 function assertUniqueTaskIds(tasks) {
   const ids = new Set();
 
@@ -612,13 +677,11 @@ function validateDependencies(tasks) {
 }
 
 /**
- * Iterative cycle detection avoids recursive stack overflow.
+ * Iterative cycle detection.
+ * Uses a queue cursor instead of Array.shift().
  */
-function detectCycles(tasks) {
-  const taskById = new Map(
-    tasks.map((task) => [task.id, task])
-  );
 
+function detectCycles(tasks) {
   const indegree = new Map();
   const dependents = new Map();
 
@@ -643,12 +706,14 @@ function detectCycles(tasks) {
 
   let visitedCount = 0;
 
-  while (queue.length > 0) {
-    const id = queue.shift();
+  for (let cursor = 0; cursor < queue.length; cursor += 1) {
+    const id = queue[cursor];
+
     visitedCount += 1;
 
     for (const dependentId of dependents.get(id)) {
       const next = indegree.get(dependentId) - 1;
+
       indegree.set(dependentId, next);
 
       if (next === 0) {
@@ -658,9 +723,9 @@ function detectCycles(tasks) {
   }
 
   if (visitedCount !== tasks.length) {
-    const involved = [...taskById.keys()].filter(
-      (id) => indegree.get(id) > 0
-    );
+    const involved = [...indegree.entries()]
+      .filter(([, degree]) => degree > 0)
+      .map(([id]) => id);
 
     throw new PlannerError(
       `Dependency cycle detected involving: ${involved.slice(0, 20).join(', ')}`,
@@ -669,6 +734,17 @@ function detectCycles(tasks) {
   }
 
   return true;
+}
+
+// =============================================================================
+// 9. DETERMINISTIC TOPOLOGICAL SORTING
+// =============================================================================
+
+function compareTasks(taskA, taskB) {
+  return (
+    taskB.priority - taskA.priority ||
+    taskA.id.localeCompare(taskB.id)
+  );
 }
 
 function topologicalSort(tasks) {
@@ -690,35 +766,24 @@ function topologicalSort(tasks) {
     }
   }
 
-  const compareTasks = (idA, idB) => {
-    const taskA = taskById.get(idA);
-    const taskB = taskById.get(idB);
-
-    return (
-      taskB.priority - taskA.priority ||
-      idA.localeCompare(idB)
-    );
-  };
-
   const ready = tasks
     .filter((task) => indegree.get(task.id) === 0)
-    .map((task) => task.id)
     .sort(compareTasks);
 
   const ordered = [];
 
   while (ready.length > 0) {
-    const id = ready.shift();
+    const task = ready.shift();
 
-    ordered.push(taskById.get(id));
+    ordered.push(task);
 
-    for (const dependentId of dependents.get(id)) {
+    for (const dependentId of dependents.get(task.id)) {
       const next = indegree.get(dependentId) - 1;
 
       indegree.set(dependentId, next);
 
       if (next === 0) {
-        ready.push(dependentId);
+        ready.push(taskById.get(dependentId));
         ready.sort(compareTasks);
       }
     }
@@ -733,6 +798,10 @@ function topologicalSort(tasks) {
 
   return ordered;
 }
+
+// =============================================================================
+// 10. STABLE SERIALIZATION AND PLAN INTEGRITY
+// =============================================================================
 
 function stableStringify(value) {
   if (Array.isArray(value)) {
@@ -773,6 +842,10 @@ function calculatePlanHash(plan) {
     .digest('hex');
 }
 
+// =============================================================================
+// 11. PLAN CREATION
+// =============================================================================
+
 function normalizePlanId(value) {
   if (value === undefined) {
     return createId('plan');
@@ -785,7 +858,9 @@ function normalizePlanId(value) {
     true
   );
 
-  if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(id)) {
+  if (
+    !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(id)
+  ) {
     throw new PlannerError(
       'Plan ID has an invalid format.',
       'INVALID_PLAN_ID'
@@ -844,9 +919,11 @@ function createPlan(input = {}, inputOptions = {}) {
     id: normalizePlanId(input.id),
     title,
     createdAt: new Date().toISOString(),
+
     mode: ordered.every((task) => task.readOnly)
       ? 'read-only'
       : 'mixed',
+
     taskCount: ordered.length,
     tasks: ordered
   };
@@ -855,6 +932,10 @@ function createPlan(input = {}, inputOptions = {}) {
 
   return deepFreeze(plan);
 }
+
+// =============================================================================
+// 12. PLAN VALIDATION
+// =============================================================================
 
 function validatePlan(plan, inputOptions = {}) {
   const options = validateOptions(inputOptions);
@@ -957,6 +1038,10 @@ function validatePlan(plan, inputOptions = {}) {
   };
 }
 
+// =============================================================================
+// 13. TASK RESULT NORMALIZATION
+// =============================================================================
+
 function normalizeTaskResults(taskResults) {
   if (!isPlainObject(taskResults)) {
     throw new PlannerError(
@@ -988,16 +1073,7 @@ function normalizeTaskResults(taskResults) {
   return normalized;
 }
 
-function createResumePlan(
-  plan,
-  taskResults = {},
-  inputOptions = {}
-) {
-  const options = validateOptions(inputOptions);
-
-  validatePlan(plan, options);
-
-  const statuses = normalizeTaskResults(taskResults);
+function validateResultTaskIds(plan, statuses) {
   const taskIds = new Set(
     plan.tasks.map((task) => task.id)
   );
@@ -1010,80 +1086,101 @@ function createResumePlan(
       );
     }
   }
+}
 
-  const completed = new Set(
-    [...statuses.entries()]
-      .filter(([, status]) => status === 'success')
-      .map(([id]) => id)
+// =============================================================================
+// 14. AUTOMATIC EXECUTION WAVE GENERATION
+// =============================================================================
+
+/**
+ * Generates dependency-safe execution waves.
+ *
+ * Tasks in the same wave have all dependencies satisfied by
+ * earlier waves or already completed tasks.
+ *
+ * This function only creates a schedule.
+ * It does not execute anything.
+ */
+
+function createExecutionWaves(plan, inputOptions = {}) {
+  const options = validateOptions(inputOptions);
+
+  validatePlan(plan, options);
+
+  const taskById = new Map(
+    plan.tasks.map((task) => [task.id, task])
   );
 
-  const failed = new Set(
-    [...statuses.entries()]
-      .filter(([, status]) => status === 'failed')
-      .map(([id]) => id)
-  );
+  const remaining = new Set(taskById.keys());
+  const completed = new Set();
+  const waves = [];
 
-  const remaining = plan.tasks.filter(
-    (task) => !completed.has(task.id)
-  );
+  while (remaining.size > 0) {
+    const ready = [...remaining]
+      .map((id) => taskById.get(id))
+      .filter((task) =>
+        task.dependsOn.every((id) => completed.has(id))
+      )
+      .sort(compareTasks);
 
-  // A failed dependency cannot be silently treated as completed.
-  for (const task of remaining) {
-    const blockedDependency = task.dependsOn.find(
-      (dependencyId) => failed.has(dependencyId)
-    );
-
-    if (blockedDependency) {
+    if (ready.length === 0) {
       throw new PlannerError(
-        `Task "${task.id}" is blocked by failed dependency "${blockedDependency}".`,
-        'RESUME_BLOCKED'
+        'Unable to generate execution waves. Dependency graph is blocked.',
+        'EXECUTION_SCHEDULE_BLOCKED'
       );
+    }
+
+    if (waves.length >= options.maxExecutionWaves) {
+      throw new PlannerError(
+        'Execution wave limit exceeded.',
+        'TOO_MANY_EXECUTION_WAVES'
+      );
+    }
+
+    const waveNumber = waves.length + 1;
+
+    const wave = {
+      wave: waveNumber,
+      taskCount: ready.length,
+
+      tasks: ready.map((task) => ({
+        id: task.id,
+        type: task.type,
+        title: task.title,
+        priority: task.priority,
+        required: task.required,
+        readOnly: task.readOnly,
+        dependsOn: [...task.dependsOn]
+      }))
+    };
+
+    waves.push(wave);
+
+    for (const task of ready) {
+      remaining.delete(task.id);
+      completed.add(task.id);
     }
   }
 
-  const remainingIds = new Set(
-    remaining.map((task) => task.id)
-  );
-
-  const resumeTasks = remaining.map((task) => ({
-    id: task.id,
-    type: task.type,
-    title: task.title,
-    description: task.description,
-
-    // Completed prerequisites no longer need to be scheduled.
-    dependsOn: task.dependsOn.filter(
-      (id) => remainingIds.has(id)
-    ),
-
-    priority: task.priority,
-    required: task.required,
-    readOnly: task.readOnly,
-    args: task.args
-  }));
-
-  return createPlan({
-    title: `${plan.title} (resume)`,
-    tasks: resumeTasks
-  }, options);
+  return deepFreeze({
+    planId: plan.id,
+    planHash: plan.hash,
+    totalWaves: waves.length,
+    totalTasks: plan.taskCount,
+    waves
+  });
 }
+
+// =============================================================================
+// 15. AUTOMATIC TASK READINESS
+// =============================================================================
 
 function getReadyTasks(plan, taskResults = {}) {
   validatePlan(plan);
 
   const statuses = normalizeTaskResults(taskResults);
-  const taskIds = new Set(
-    plan.tasks.map((task) => task.id)
-  );
 
-  for (const taskId of statuses.keys()) {
-    if (!taskIds.has(taskId)) {
-      throw new PlannerError(
-        `Results contain unknown task ID "${taskId}".`,
-        'UNKNOWN_TASK_RESULT'
-      );
-    }
-  }
+  validateResultTaskIds(plan, statuses);
 
   const completed = new Set(
     [...statuses.entries()]
@@ -1119,9 +1216,306 @@ function getReadyTasks(plan, taskResults = {}) {
     .map((task) => ({
       ...task,
       dependsOn: [...task.dependsOn],
-      args: cloneSafeJson(task.args, DEFAULTS.maxArgsBytes)
+      args: cloneSafeJson(
+        task.args,
+        DEFAULTS.maxArgsBytes
+      )
     }));
 }
+
+// =============================================================================
+// 16. RESUME PLANNING
+// =============================================================================
+
+function createResumePlan(
+  plan,
+  taskResults = {},
+  inputOptions = {}
+) {
+  const options = validateOptions(inputOptions);
+
+  validatePlan(plan, options);
+
+  const statuses = normalizeTaskResults(taskResults);
+
+  validateResultTaskIds(plan, statuses);
+
+  const completed = new Set(
+    [...statuses.entries()]
+      .filter(([, status]) => status === 'success')
+      .map(([id]) => id)
+  );
+
+  const failed = new Set(
+    [...statuses.entries()]
+      .filter(([, status]) => status === 'failed')
+      .map(([id]) => id)
+  );
+
+  const remaining = plan.tasks.filter(
+    (task) => !completed.has(task.id)
+  );
+
+  for (const task of remaining) {
+    const blockedDependency = task.dependsOn.find(
+      (dependencyId) => failed.has(dependencyId)
+    );
+
+    if (blockedDependency) {
+      throw new PlannerError(
+        `Task "${task.id}" is blocked by failed dependency "${blockedDependency}".`,
+        'RESUME_BLOCKED'
+      );
+    }
+  }
+
+  const remainingIds = new Set(
+    remaining.map((task) => task.id)
+  );
+
+  const resumeTasks = remaining.map((task) => ({
+    id: task.id,
+    type: task.type,
+    title: task.title,
+    description: task.description,
+
+    dependsOn: task.dependsOn.filter(
+      (id) => remainingIds.has(id)
+    ),
+
+    priority: task.priority,
+    required: task.required,
+    readOnly: task.readOnly,
+    args: task.args
+  }));
+
+  return createPlan({
+    title: `${plan.title} (resume)`,
+    tasks: resumeTasks
+  }, options);
+}
+
+// =============================================================================
+// 17. PLAN ANALYTICS
+// =============================================================================
+
+function buildPlanAnalytics(plan, inputOptions = {}) {
+  const options = validateOptions(inputOptions);
+
+  validatePlan(plan, options);
+
+  const typeCounts = Object.create(null);
+
+  let readOnlyCount = 0;
+  let mutatingCount = 0;
+  let requiredCount = 0;
+  let optionalCount = 0;
+  let dependencyCount = 0;
+
+  let totalPriority = 0;
+  let maximumPriority = 0;
+  let minimumPriority = 100;
+
+  const dependencyCounts = new Map(
+    plan.tasks.map((task) => [task.id, 0])
+  );
+
+  for (const task of plan.tasks) {
+    typeCounts[task.type] =
+      (typeCounts[task.type] || 0) + 1;
+
+    if (task.readOnly) {
+      readOnlyCount += 1;
+    } else {
+      mutatingCount += 1;
+    }
+
+    if (task.required) {
+      requiredCount += 1;
+    } else {
+      optionalCount += 1;
+    }
+
+    dependencyCount += task.dependsOn.length;
+
+    totalPriority += task.priority;
+
+    maximumPriority = Math.max(
+      maximumPriority,
+      task.priority
+    );
+
+    minimumPriority = Math.min(
+      minimumPriority,
+      task.priority
+    );
+
+    for (const dependencyId of task.dependsOn) {
+      dependencyCounts.set(
+        dependencyId,
+        dependencyCounts.get(dependencyId) + 1
+      );
+    }
+  }
+
+  const waves = createExecutionWaves(plan, options);
+
+  const averagePriority = plan.taskCount
+    ? Number((totalPriority / plan.taskCount).toFixed(2))
+    : 0;
+
+  const rootTasks = plan.tasks.filter(
+    (task) => task.dependsOn.length === 0
+  );
+
+  const terminalTasks = [...dependencyCounts.entries()]
+    .filter(([, count]) => count === 0)
+    .map(([id]) => id);
+
+  return deepFreeze({
+    planId: plan.id,
+    planHash: plan.hash,
+
+    totalTasks: plan.taskCount,
+
+    readOnlyTasks: readOnlyCount,
+    potentiallyMutatingTasks: mutatingCount,
+
+    requiredTasks: requiredCount,
+    optionalTasks: optionalCount,
+
+    totalDependencies: dependencyCount,
+
+    averageDependenciesPerTask: plan.taskCount
+      ? Number((dependencyCount / plan.taskCount).toFixed(2))
+      : 0,
+
+    averagePriority,
+    minimumPriority: plan.taskCount ? minimumPriority : 0,
+    maximumPriority,
+
+    taskTypes: { ...typeCounts },
+
+    rootTaskCount: rootTasks.length,
+    rootTaskIds: rootTasks.map((task) => task.id),
+
+    terminalTaskCount: terminalTasks.length,
+    terminalTaskIds: terminalTasks,
+
+    executionWaveCount: waves.totalWaves,
+
+    largestWaveSize: waves.waves.reduce(
+      (largest, wave) => Math.max(largest, wave.taskCount),
+      0
+    ),
+
+    mode: plan.mode,
+
+    generatedAt: new Date().toISOString()
+  });
+}
+
+// =============================================================================
+// 18. PLAN READINESS REPORT
+// =============================================================================
+
+function buildPlanReadiness(plan, taskResults = {}) {
+  validatePlan(plan);
+
+  const statuses = normalizeTaskResults(taskResults);
+
+  validateResultTaskIds(plan, statuses);
+
+  const summary = {
+    pending: 0,
+    success: 0,
+    failed: 0,
+    skipped: 0,
+    blocked: 0,
+    ready: 0
+  };
+
+  const failedIds = new Set(
+    [...statuses.entries()]
+      .filter(([, status]) => status === 'failed')
+      .map(([id]) => id)
+  );
+
+  const completedIds = new Set(
+    [...statuses.entries()]
+      .filter(([, status]) => status === 'success')
+      .map(([id]) => id)
+  );
+
+  const taskReports = [];
+
+  for (const task of plan.tasks) {
+    const status = statuses.get(task.id) || 'pending';
+
+    if (status === 'pending') {
+      summary.pending += 1;
+
+      const failedDependency = task.dependsOn.find(
+        (id) => failedIds.has(id)
+      );
+
+      const ready = !failedDependency &&
+        task.dependsOn.every(
+          (id) => completedIds.has(id)
+        );
+
+      if (failedDependency) {
+        summary.blocked += 1;
+      } else if (ready) {
+        summary.ready += 1;
+      }
+    } else {
+      summary[status] += 1;
+    }
+
+    taskReports.push({
+      id: task.id,
+      type: task.type,
+      status,
+
+      ready: status === 'pending' &&
+        !task.dependsOn.some((id) => failedIds.has(id)) &&
+        task.dependsOn.every((id) => completedIds.has(id))
+    });
+  }
+
+  return deepFreeze({
+    planId: plan.id,
+    planHash: plan.hash,
+
+    total: plan.taskCount,
+    summary,
+
+    completionPercentage: plan.taskCount
+      ? Number(
+          ((summary.success / plan.taskCount) * 100).toFixed(2)
+        )
+      : 100,
+
+    hasFailures: summary.failed > 0,
+    hasBlockedTasks: summary.blocked > 0,
+
+    complete:
+      summary.success +
+      summary.failed +
+      summary.skipped === plan.taskCount,
+
+    readyTaskIds: taskReports
+      .filter((task) => task.ready)
+      .map((task) => task.id),
+
+    tasks: taskReports
+  });
+}
+
+// =============================================================================
+// 19. PLAN SUMMARY
+// =============================================================================
 
 function summarizePlan(plan) {
   validatePlan(plan);
@@ -1147,27 +1541,53 @@ function summarizePlan(plan) {
   };
 }
 
+// =============================================================================
+// 20. MODULE EXPORTS
+// =============================================================================
+
 module.exports = {
+  // Version and configuration
   PLANNER_VERSION,
   DEFAULTS,
+
+  // Task classification
   TASK_TYPES,
   MUTATING_TASK_TYPES,
   READ_ONLY_TASK_TYPES,
+  classifyTask,
 
+  // Errors
   PlannerError,
 
+  // Validation
+  isPlainObject,
   validateOptions,
   normalizeTask,
+  normalizeTaskType,
+
+  // Safe data handling
   cloneSafeJson,
   deepFreeze,
 
+  // Dependency management
   detectCycles,
   topologicalSort,
+
+  // Integrity
+  stableStringify,
   calculatePlanHash,
 
+  // Planning
   createPlan,
   validatePlan,
   createResumePlan,
+
+  // Automation
+  createExecutionWaves,
   getReadyTasks,
+
+  // Analytics and reporting
+  buildPlanAnalytics,
+  buildPlanReadiness,
   summarizePlan
 };

@@ -1,6 +1,10 @@
-MedOrbits Logo Assets — Complete README.md
+##MedOrbits Logo Assets — Complete README.md
 
-Canonical directory: /assets/images/logo/ Project: MedOrbits Document version: 2.0.0 Last updated: 2026-10-24 Document type: Technical asset documentation Maintainer: MedOrbits Project
+**Canonical directory**: /assets/images/logo/ **Project**: MedOrbits 
+**Document version**: 2.0.0 
+**Last updated**: 2026-10-24 
+**Document type**: Technical asset documentation 
+**Maintainer**: MedOrbits Project
 
 1. Overview
 

@@ -1,740 +1,1456 @@
 {
-  "$schema": "./manifest.schema.json",
-  "package": "MedOrbits Study Abroad Guides",
-  "schemaVersion": "1.0.0",
-  "manifestVersion": "1.2.0",
+  "package": "MedOrbits Study Abroad Resources",
+  "manifestVersion": "1.0.0",
+  "schemaVersion": "2.0.0",
+  "schemaId": "medorbits.study-abroad.manifest.v1",
   "directory": "assets/documents/study-abroad/",
-  "purpose": "Public planning guides for international education research, applications, funding, immigration preparation, accommodation, and student safety.",
+  "purpose": "Public educational resources supporting international education research, country selection, university discovery, programme selection, admission planning, scholarships, student visas, financial preparation, and pre-departure guidance.",
   "brand": {
     "name": "MedOrbits",
-    "designDirection": "Royal Burgundy and Champagne Gold"
+    "platform": "MedOrbits Global",
+    "designDirection": "Royal Burgundy and Champagne Gold",
+    "documentStyle": "Premium academic and international education",
+    "defaultLanguage": "en"
   },
-  "access": "public",
-  "classification": "public-frontend-assets",
-  "maintainedBy": "MedOrbits",
-  "language": "en",
-  "defaultFormat": "application/pdf",
-  "academicYear": null,
-  "lastReviewedAt": null,
-  "disclaimer": "This library provides general educational planning information, not legal, immigration, or financial advice. Requirements vary by destination, institution, applicant, and intake; confirm current rules with official authorities.",
-  "statusDefinitions": {
-    "planned": "Registered for future creation. The PDF may not exist and must not be published as a download.",
-    "draft": "The PDF exists but is awaiting content review, verification, or quality assurance.",
-    "in_review": "The resource is undergoing formal content and publication review.",
-    "approved": "The resource has passed review and is awaiting publication.",
-    "published": "The PDF exists, has passed quality assurance, and is approved for public access.",
-    "under_review": "The resource is temporarily under reassessment and must not be promoted as current guidance.",
-    "outdated": "The resource may contain superseded information and must not be promoted as current guidance.",
-    "archived": "The resource is retained for historical or internal reference and is not available as a current public download.",
-    "withdrawn": "The resource has been withdrawn and must not be available for public download."
+  "access": {
+    "visibility": "public",
+    "authenticationRequired": false,
+    "downloadAllowed": true,
+    "indexingPolicy": "published-only"
   },
-  "categories": [
-    {
-      "id": "general-planning",
-      "title": "General Planning",
-      "description": "Foundational planning and preparation for study abroad."
-    },
-    {
-      "id": "destination-research",
-      "title": "Destination Research",
-      "description": "Compare destinations and country-specific considerations."
-    },
-    {
-      "id": "institution-research",
-      "title": "Institution Research",
-      "description": "Research institutions, programmes, recognition, and accreditation."
-    },
-    {
-      "id": "admissions",
-      "title": "Admissions",
-      "description": "Eligibility, selection, admission, and enrolment."
-    },
-    {
-      "id": "applications",
-      "title": "Applications",
-      "description": "Application preparation, submission, and tracking."
-    },
-    {
-      "id": "documentation",
-      "title": "Documentation",
-      "description": "Academic and supporting application records."
-    },
-    {
-      "id": "immigration",
-      "title": "Immigration",
-      "description": "Student visa and immigration preparation."
-    },
-    {
-      "id": "travel-documentation",
-      "title": "Travel Documentation",
-      "description": "Passport procedures and travel documents."
-    },
-    {
-      "id": "language-proficiency",
-      "title": "Language Proficiency",
-      "description": "Language tests and requirements."
-    },
-    {
-      "id": "entrance-examinations",
-      "title": "Entrance Examinations",
-      "description": "Relevant entrance examinations and preparation."
-    },
-    {
-      "id": "financial-planning",
-      "title": "Financial Planning",
-      "description": "Tuition, living costs, and budgeting."
-    },
-    {
-      "id": "scholarships",
-      "title": "Scholarships",
-      "description": "Scholarships and financial aid."
-    },
-    {
-      "id": "education-financing",
-      "title": "Education Financing",
-      "description": "Education loans and financing considerations."
-    },
-    {
-      "id": "accommodation",
-      "title": "Accommodation",
-      "description": "Student housing and rental safety."
-    },
-    {
-      "id": "insurance",
-      "title": "Insurance",
-      "description": "Health insurance and coverage considerations."
-    },
-    {
-      "id": "student-employment",
-      "title": "Student Employment",
-      "description": "Student work permissions and restrictions."
-    },
-    {
-      "id": "post-study-opportunities",
-      "title": "Post-Study Opportunities",
-      "description": "Post-study work pathways and eligibility."
-    },
-    {
-      "id": "travel-preparation",
-      "title": "Travel Preparation",
-      "description": "Pre-departure planning and arrival arrangements."
-    },
-    {
-      "id": "student-safety",
-      "title": "Student Safety",
-      "description": "Personal safety, fraud prevention, and support."
+  "defaults": {
+    "format": "application/pdf",
+    "fileExtension": ".pdf",
+    "language": "en",
+    "academicYear": null,
+    "status": "draft",
+    "version": "1.0.0",
+    "originCountry": "IN",
+    "currency": "INR",
+    "timezone": "Asia/Kolkata"
+  },
+  "schema": {
+    "name": "StudyAbroadDocument",
+    "description": "Unified document schema for all study-abroad resources.",
+    "requiredFields": [
+      "id",
+      "filename",
+      "title",
+      "category",
+      "status",
+      "version",
+      "description",
+      "language",
+      "publication",
+      "verification",
+      "file",
+      "officialSources"
+    ],
+    "properties": {
+      "id": {
+        "type": "string",
+        "description": "Unique, stable resource identifier."
+      },
+      "filename": {
+        "type": "string",
+        "description": "Exact document filename."
+      },
+      "title": {
+        "type": "string",
+        "description": "Public-facing document title."
+      },
+      "category": {
+        "type": "string",
+        "description": "Normalized study-abroad resource category."
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "in-review",
+          "approved",
+          "published",
+          "outdated",
+          "archived",
+          "withdrawn"
+        ]
+      },
+      "version": {
+        "type": "string",
+        "description": "Semantic document version."
+      },
+      "description": {
+        "type": "string"
+      },
+      "language": {
+        "type": "string",
+        "description": "BCP 47 language tag."
+      },
+      "academicYear": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "publication": {
+        "type": "object",
+        "description": "Approval, publication, and deployment metadata."
+      },
+      "verification": {
+        "type": "object",
+        "description": "Factual verification and review metadata."
+      },
+      "file": {
+        "type": "object",
+        "description": "Document format, file integrity, and validation metadata."
+      },
+      "officialSources": {
+        "type": "array",
+        "description": "Official authority and institutional references."
+      },
+      "seo": {
+        "type": "object",
+        "description": "Search and discovery metadata."
+      },
+      "accessibility": {
+        "type": "object",
+        "description": "Accessibility review metadata."
+      },
+      "studyAbroad": {
+        "type": "object",
+        "description": "International education context."
+      },
+      "tags": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "relatedDocuments": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "notes": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
     }
-  ],
-  "publicationPolicy": {
-    "allowedStatuses": [
-      "planned",
-      "draft",
-      "in_review",
-      "approved",
-      "published",
-      "under_review",
-      "outdated",
-      "archived",
-      "withdrawn"
-    ],
-    "allowedVerificationStatuses": [
-      "not_verified",
-      "content_reviewed",
-      "official_sources_checked",
-      "officially_verified"
-    ],
-    "publicDownloadStatuses": [
-      "published"
-    ],
-    "requireVerificationForPublicDownload": true,
-    "requireOfficialSourcesForOfficiallyVerified": true,
-    "requirements": [
-      "Every published document must exist at its declared path and pass quality assurance.",
-      "Only documents with status published may be served as public downloads.",
-      "Time-sensitive claims require current official source links and documented check dates.",
-      "Never publish private applicant records or confidential identity, financial, or immigration documents.",
-      "Outdated, archived, under-review, and withdrawn documents must not be promoted as current guidance."
-    ],
-    "rules": [
-      "Manifest status is metadata and must be enforced by the application or deployment pipeline.",
-      "Schema validation alone does not prove authenticity, official endorsement, or file existence."
-    ]
-  },
-  "verificationPolicy": {
-    "allowedStatuses": [
-      "not_verified",
-      "content_reviewed",
-      "official_sources_checked",
-      "officially_verified"
-    ],
-    "publicDownloadStatuses": [
-      "published"
-    ],
-    "requirements": [
-      "Use official government and institutional sources for current requirements.",
-      "Record official source URLs and check dates for time-sensitive information.",
-      "Do not describe content-reviewed material as officially verified.",
-      "Review immigration, employment, insurance, and entry guidance when official rules change."
-    ],
-    "rules": [
-      "Do not publish a resource that requires official verification until the required verification is recorded.",
-      "Destination country and academic year or intake must be recorded when applicable."
-    ]
   },
   "documents": [
     {
-      "id": "study-abroad-guide",
-      "filename": "study-abroad-guide.pdf",
-      "path": "assets/documents/study-abroad/study-abroad-guide.pdf",
-      "title": "Study Abroad Guide",
-      "category": "general-planning",
-      "format": "application/pdf",
-      "mimeType": "application/pdf",
-      "description": "An introduction to international education research, planning, applications, and preparation.",
-      "intendedUse": "General study-abroad planning; confirm destination-specific requirements with official authorities.",
-      "status": "planned",
-      "verificationStatus": "not_verified",
+      "id": "study-abroad-overview-guide",
+      "filename": "study-abroad-overview-guide.pdf",
+      "title": "Study Abroad Overview Guide",
+      "category": "general-study-abroad",
+      "status": "draft",
       "version": "1.0.0",
+      "description": "An introductory guide to international education, destination selection, university research, applications, financial planning, and student preparation.",
       "language": "en",
       "academicYear": null,
-      "lastReviewedAt": null,
-      "reviewDueAt": null,
+      "publication": {
+        "publishedAt": null,
+        "approvedAt": null,
+        "createdAt": null,
+        "updatedAt": null,
+        "reviewedBy": [],
+        "approvedBy": null,
+        "publicUrl": null
+      },
+      "verification": {
+        "lastVerified": null,
+        "nextReviewDate": null,
+        "verificationStatus": "pending",
+        "timeSensitive": true,
+        "officialSourcesChecked": false,
+        "contentReviewCompleted": false,
+        "accessibilityReviewCompleted": false,
+        "technicalReviewCompleted": false
+      },
+      "file": {
+        "path": "study-abroad-overview-guide.pdf",
+        "format": "application/pdf",
+        "mimeType": "application/pdf",
+        "sizeBytes": null,
+        "sha256": null,
+        "pageCount": null,
+        "fileExists": null,
+        "validated": false
+      },
       "officialSources": [],
-      "keywords": [
-        "general planning",
+      "studyAbroad": {
+        "resourceType": "overview",
+        "destinationCountries": [],
+        "qualificationLevels": [
+          "undergraduate",
+          "postgraduate",
+          "doctoral"
+        ],
+        "originCountry": "IN"
+      },
+      "seo": {
+        "slug": "study-abroad-overview-guide",
+        "metaTitle": "Study Abroad Guide | MedOrbits",
+        "metaDescription": "Explore international education options, destination selection, applications, financial planning, and preparation.",
+        "keywords": [
+          "study abroad",
+          "international education",
+          "overseas education",
+          "study abroad from India"
+        ]
+      },
+      "accessibility": {
+        "taggedPdf": null,
+        "searchableText": null,
+        "bookmarks": null,
+        "readingOrderChecked": false,
+        "contrastChecked": false,
+        "altTextChecked": false
+      },
+      "tags": [
         "study abroad",
-        "international education"
+        "international education",
+        "education planning"
       ],
-      "destinationCountries": [],
-      "lastVerified": null
+      "relatedDocuments": [],
+      "notes": []
     },
     {
-      "id": "country-selection-guide",
+      "id": "study-abroad-country-selection-guide",
       "filename": "country-selection-guide.pdf",
-      "path": "assets/documents/study-abroad/country-selection-guide.pdf",
-      "title": "Country Selection Guide",
-      "category": "destination-research",
-      "format": "application/pdf",
-      "mimeType": "application/pdf",
-      "description": "Guidance for comparing destinations by education systems, costs, eligibility, safety, and career opportunities.",
-      "intendedUse": "General study-abroad planning; confirm destination-specific requirements with official authorities.",
-      "status": "planned",
-      "verificationStatus": "not_verified",
+      "title": "Study Abroad Country Selection Guide",
+      "category": "country-guides",
+      "status": "draft",
       "version": "1.0.0",
+      "description": "Guidance for comparing international study destinations, education systems, universities, costs, student services, and living conditions.",
       "language": "en",
       "academicYear": null,
-      "lastReviewedAt": null,
-      "reviewDueAt": null,
+      "publication": {
+        "publishedAt": null,
+        "approvedAt": null,
+        "createdAt": null,
+        "updatedAt": null,
+        "reviewedBy": [],
+        "approvedBy": null,
+        "publicUrl": null
+      },
+      "verification": {
+        "lastVerified": null,
+        "nextReviewDate": null,
+        "verificationStatus": "pending",
+        "timeSensitive": true,
+        "officialSourcesChecked": false,
+        "contentReviewCompleted": false,
+        "accessibilityReviewCompleted": false,
+        "technicalReviewCompleted": false
+      },
+      "file": {
+        "path": "country-selection-guide.pdf",
+        "format": "application/pdf",
+        "mimeType": "application/pdf",
+        "sizeBytes": null,
+        "sha256": null,
+        "pageCount": null,
+        "fileExists": null,
+        "validated": false
+      },
       "officialSources": [],
-      "keywords": [
-        "destination research",
-        "study abroad",
+      "studyAbroad": {
+        "resourceType": "country-comparison",
+        "destinationCountries": [],
+        "originCountry": "IN",
+        "comparisonFactors": [
+          "education-system",
+          "programme-availability",
+          "tuition-fees",
+          "living-costs",
+          "scholarships",
+          "student-visa",
+          "work-permission",
+          "student-support"
+        ]
+      },
+      "seo": {
+        "slug": "country-selection-guide",
+        "metaTitle": "Study Abroad Country Selection | MedOrbits",
+        "metaDescription": "Compare international study destinations and evaluate education, cost, and student support factors.",
+        "keywords": [
+          "study abroad countries",
+          "country comparison",
+          "international universities",
+          "overseas education"
+        ]
+      },
+      "accessibility": {
+        "taggedPdf": null,
+        "searchableText": null,
+        "bookmarks": null,
+        "readingOrderChecked": false,
+        "contrastChecked": false,
+        "altTextChecked": false
+      },
+      "tags": [
+        "countries",
+        "destination selection",
         "international education"
       ],
-      "destinationCountries": [],
-      "lastVerified": null
+      "relatedDocuments": [
+        "study-abroad-overview-guide",
+        "study-abroad-financial-planning-guide"
+      ],
+      "notes": []
     },
     {
       "id": "university-selection-guide",
       "filename": "university-selection-guide.pdf",
-      "path": "assets/documents/study-abroad/university-selection-guide.pdf",
-      "title": "University Selection Guide",
-      "category": "institution-research",
-      "format": "application/pdf",
-      "mimeType": "application/pdf",
-      "description": "Guidance for evaluating universities, programmes, accreditation, recognition, and admission requirements.",
-      "intendedUse": "General study-abroad planning; confirm destination-specific requirements with official authorities.",
-      "status": "planned",
-      "verificationStatus": "not_verified",
+      "title": "International University Selection Guide",
+      "category": "university-guides",
+      "status": "draft",
       "version": "1.0.0",
+      "description": "Guidance for researching international universities, programme suitability, recognition, accreditation, admission criteria, and institutional credibility.",
       "language": "en",
       "academicYear": null,
-      "lastReviewedAt": null,
-      "reviewDueAt": null,
+      "publication": {
+        "publishedAt": null,
+        "approvedAt": null,
+        "createdAt": null,
+        "updatedAt": null,
+        "reviewedBy": [],
+        "approvedBy": null,
+        "publicUrl": null
+      },
+      "verification": {
+        "lastVerified": null,
+        "nextReviewDate": null,
+        "verificationStatus": "pending",
+        "timeSensitive": true,
+        "officialSourcesChecked": false,
+        "contentReviewCompleted": false,
+        "accessibilityReviewCompleted": false,
+        "technicalReviewCompleted": false
+      },
+      "file": {
+        "path": "university-selection-guide.pdf",
+        "format": "application/pdf",
+        "mimeType": "application/pdf",
+        "sizeBytes": null,
+        "sha256": null,
+        "pageCount": null,
+        "fileExists": null,
+        "validated": false
+      },
       "officialSources": [],
-      "keywords": [
-        "institution research",
-        "study abroad",
-        "international education"
+      "studyAbroad": {
+        "resourceType": "university-selection",
+        "destinationCountries": [],
+        "institutionTypes": [],
+        "verificationAreas": [
+          "legal-recognition",
+          "institutional-accreditation",
+          "programme-recognition",
+          "professional-approval",
+          "degree-awarding-authority"
+        ]
+      },
+      "seo": {
+        "slug": "university-selection-guide",
+        "metaTitle": "International University Selection Guide | MedOrbits",
+        "metaDescription": "Learn how to research international universities, recognition, accreditation, and programme suitability.",
+        "keywords": [
+          "international universities",
+          "university selection",
+          "university recognition",
+          "accreditation"
+        ]
+      },
+      "accessibility": {
+        "taggedPdf": null,
+        "searchableText": null,
+        "bookmarks": null,
+        "readingOrderChecked": false,
+        "contrastChecked": false,
+        "altTextChecked": false
+      },
+      "tags": [
+        "universities",
+        "recognition",
+        "accreditation"
       ],
-      "destinationCountries": [],
-      "lastVerified": null
+      "relatedDocuments": [],
+      "notes": []
     },
     {
-      "id": "international-admission-guide",
-      "filename": "international-admission-guide.pdf",
-      "path": "assets/documents/study-abroad/international-admission-guide.pdf",
-      "title": "International Admission Guide",
-      "category": "admissions",
-      "format": "application/pdf",
-      "mimeType": "application/pdf",
-      "description": "Guidance on international admission eligibility, application requirements, selection, and enrolment.",
-      "intendedUse": "General study-abroad planning; confirm destination-specific requirements with official authorities.",
-      "status": "planned",
-      "verificationStatus": "not_verified",
+      "id": "study-abroad-course-selection-guide",
+      "filename": "course-selection-guide.pdf",
+      "title": "International Course Selection Guide",
+      "category": "course-guides",
+      "status": "draft",
       "version": "1.0.0",
+      "description": "Guidance for selecting international programmes based on academic background, career goals, entry requirements, and professional recognition.",
       "language": "en",
       "academicYear": null,
-      "lastReviewedAt": null,
-      "reviewDueAt": null,
+      "publication": {
+        "publishedAt": null,
+        "approvedAt": null,
+        "createdAt": null,
+        "updatedAt": null,
+        "reviewedBy": [],
+        "approvedBy": null,
+        "publicUrl": null
+      },
+      "verification": {
+        "lastVerified": null,
+        "nextReviewDate": null,
+        "verificationStatus": "pending",
+        "timeSensitive": true,
+        "officialSourcesChecked": false,
+        "contentReviewCompleted": false,
+        "accessibilityReviewCompleted": false,
+        "technicalReviewCompleted": false
+      },
+      "file": {
+        "path": "course-selection-guide.pdf",
+        "format": "application/pdf",
+        "mimeType": "application/pdf",
+        "sizeBytes": null,
+        "sha256": null,
+        "pageCount": null,
+        "fileExists": null,
+        "validated": false
+      },
       "officialSources": [],
-      "keywords": [
-        "admissions",
-        "study abroad",
-        "international education"
+      "studyAbroad": {
+        "resourceType": "course-selection",
+        "destinationCountries": [],
+        "qualificationLevels": [
+          "foundation",
+          "undergraduate",
+          "postgraduate",
+          "doctoral",
+          "professional"
+        ],
+        "subjectAreas": [],
+        "professionalRecognitionRequired": null
+      },
+      "seo": {
+        "slug": "course-selection-guide",
+        "metaTitle": "International Course Selection Guide | MedOrbits",
+        "metaDescription": "Explore international programmes and evaluate eligibility, course suitability, and professional recognition.",
+        "keywords": [
+          "international courses",
+          "course selection",
+          "overseas degrees",
+          "programme eligibility"
+        ]
+      },
+      "accessibility": {
+        "taggedPdf": null,
+        "searchableText": null,
+        "bookmarks": null,
+        "readingOrderChecked": false,
+        "contrastChecked": false,
+        "altTextChecked": false
+      },
+      "tags": [
+        "courses",
+        "programme selection",
+        "career planning"
       ],
-      "destinationCountries": [],
-      "lastVerified": null
+      "relatedDocuments": [],
+      "notes": []
     },
     {
-      "id": "application-process-guide",
-      "filename": "application-process-guide.pdf",
-      "path": "assets/documents/study-abroad/application-process-guide.pdf",
-      "title": "Study Abroad Application Process Guide",
-      "category": "applications",
-      "format": "application/pdf",
-      "mimeType": "application/pdf",
-      "description": "A step-by-step overview of preparing, submitting, and tracking international university applications.",
-      "intendedUse": "General study-abroad planning; confirm destination-specific requirements with official authorities.",
-      "status": "planned",
-      "verificationStatus": "not_verified",
+      "id": "study-abroad-admission-guide",
+      "filename": "study-abroad-admission-guide.pdf",
+      "title": "Study Abroad Admission Guide",
+      "category": "admission-guides",
+      "status": "draft",
       "version": "1.0.0",
+      "description": "Guidance for international university applications, eligibility, academic documents, entrance requirements, admission offers, and enrolment.",
       "language": "en",
       "academicYear": null,
-      "lastReviewedAt": null,
-      "reviewDueAt": null,
+      "publication": {
+        "publishedAt": null,
+        "approvedAt": null,
+        "createdAt": null,
+        "updatedAt": null,
+        "reviewedBy": [],
+        "approvedBy": null,
+        "publicUrl": null
+      },
+      "verification": {
+        "lastVerified": null,
+        "nextReviewDate": null,
+        "verificationStatus": "pending",
+        "timeSensitive": true,
+        "officialSourcesChecked": false,
+        "contentReviewCompleted": false,
+        "accessibilityReviewCompleted": false,
+        "technicalReviewCompleted": false
+      },
+      "file": {
+        "path": "study-abroad-admission-guide.pdf",
+        "format": "application/pdf",
+        "mimeType": "application/pdf",
+        "sizeBytes": null,
+        "sha256": null,
+        "pageCount": null,
+        "fileExists": null,
+        "validated": false
+      },
       "officialSources": [],
-      "keywords": [
+      "studyAbroad": {
+        "resourceType": "admission-process",
+        "destinationCountries": [],
+        "qualificationLevels": [],
+        "applicationStages": [
+          "research",
+          "eligibility-assessment",
+          "application",
+          "document-submission",
+          "admission-decision",
+          "offer-acceptance",
+          "enrolment"
+        ]
+      },
+      "seo": {
+        "slug": "study-abroad-admission-guide",
+        "metaTitle": "Study Abroad Admission Guide | MedOrbits",
+        "metaDescription": "Understand international university applications, eligibility, admission decisions, and enrolment.",
+        "keywords": [
+          "study abroad admission",
+          "international applications",
+          "university admission",
+          "overseas admission"
+        ]
+      },
+      "accessibility": {
+        "taggedPdf": null,
+        "searchableText": null,
+        "bookmarks": null,
+        "readingOrderChecked": false,
+        "contrastChecked": false,
+        "altTextChecked": false
+      },
+      "tags": [
+        "admission",
         "applications",
-        "study abroad",
         "international education"
       ],
-      "destinationCountries": [],
-      "lastVerified": null
+      "relatedDocuments": [
+        "study-abroad-overview-guide",
+        "study-abroad-document-checklist"
+      ],
+      "notes": []
     },
     {
-      "id": "study-abroad-document-guide",
-      "filename": "study-abroad-document-guide.pdf",
-      "path": "assets/documents/study-abroad/study-abroad-document-guide.pdf",
-      "title": "Study Abroad Document Guide",
-      "category": "documentation",
-      "format": "application/pdf",
-      "mimeType": "application/pdf",
-      "description": "Guidance on academic records, identity documents, translations, attestations, and supporting application materials.",
-      "intendedUse": "General study-abroad planning; confirm destination-specific requirements with official authorities.",
-      "status": "planned",
-      "verificationStatus": "not_verified",
+      "id": "study-abroad-entrance-examinations-guide",
+      "filename": "entrance-examinations-guide.pdf",
+      "title": "International Entrance Examinations Guide",
+      "category": "entrance-examinations",
+      "status": "draft",
       "version": "1.0.0",
+      "description": "Guidance for understanding relevant language proficiency tests, academic entrance examinations, standardized tests, and programme-specific assessment requirements.",
       "language": "en",
       "academicYear": null,
-      "lastReviewedAt": null,
-      "reviewDueAt": null,
+      "publication": {
+        "publishedAt": null,
+        "approvedAt": null,
+        "createdAt": null,
+        "updatedAt": null,
+        "reviewedBy": [],
+        "approvedBy": null,
+        "publicUrl": null
+      },
+      "verification": {
+        "lastVerified": null,
+        "nextReviewDate": null,
+        "verificationStatus": "pending",
+        "timeSensitive": true,
+        "officialSourcesChecked": false,
+        "contentReviewCompleted": false,
+        "accessibilityReviewCompleted": false,
+        "technicalReviewCompleted": false
+      },
+      "file": {
+        "path": "entrance-examinations-guide.pdf",
+        "format": "application/pdf",
+        "mimeType": "application/pdf",
+        "sizeBytes": null,
+        "sha256": null,
+        "pageCount": null,
+        "fileExists": null,
+        "validated": false
+      },
       "officialSources": [],
-      "keywords": [
-        "documentation",
-        "study abroad",
-        "international education"
+      "studyAbroad": {
+        "resourceType": "examinations",
+        "destinationCountries": [],
+        "examinationTypes": [
+          "language-proficiency",
+          "academic-entrance",
+          "standardized-admission",
+          "programme-specific"
+        ],
+        "examinations": []
+      },
+      "seo": {
+        "slug": "entrance-examinations-guide",
+        "metaTitle": "International Entrance Examinations | MedOrbits",
+        "metaDescription": "Understand international language tests, standardized examinations, and university entry requirements.",
+        "keywords": [
+          "international entrance exams",
+          "language proficiency tests",
+          "IELTS",
+          "TOEFL",
+          "GRE",
+          "GMAT"
+        ]
+      },
+      "accessibility": {
+        "taggedPdf": null,
+        "searchableText": null,
+        "bookmarks": null,
+        "readingOrderChecked": false,
+        "contrastChecked": false,
+        "altTextChecked": false
+      },
+      "tags": [
+        "entrance examinations",
+        "language tests",
+        "admission tests"
       ],
-      "destinationCountries": [],
-      "lastVerified": null
+      "relatedDocuments": [],
+      "notes": []
+    },
+    {
+      "id": "study-abroad-document-checklist",
+      "filename": "study-abroad-document-checklist.pdf",
+      "title": "Study Abroad Document Checklist",
+      "category": "document-checklists",
+      "status": "draft",
+      "version": "1.0.0",
+      "description": "A general checklist of academic, identity, financial, application, and supporting documents that may be requested during international admission processes.",
+      "language": "en",
+      "academicYear": null,
+      "publication": {
+        "publishedAt": null,
+        "approvedAt": null,
+        "createdAt": null,
+        "updatedAt": null,
+        "reviewedBy": [],
+        "approvedBy": null,
+        "publicUrl": null
+      },
+      "verification": {
+        "lastVerified": null,
+        "nextReviewDate": null,
+        "verificationStatus": "pending",
+        "timeSensitive": true,
+        "officialSourcesChecked": false,
+        "contentReviewCompleted": false,
+        "accessibilityReviewCompleted": false,
+        "technicalReviewCompleted": false
+      },
+      "file": {
+        "path": "study-abroad-document-checklist.pdf",
+        "format": "application/pdf",
+        "mimeType": "application/pdf",
+        "sizeBytes": null,
+        "sha256": null,
+        "pageCount": null,
+        "fileExists": null,
+        "validated": false
+      },
+      "officialSources": [],
+      "studyAbroad": {
+        "resourceType": "document-checklist",
+        "destinationCountries": [],
+        "documentCategories": [
+          "identity",
+          "academic",
+          "language-proficiency",
+          "financial",
+          "application",
+          "visa",
+          "supporting"
+        ],
+        "countrySpecificRequirements": true
+      },
+      "seo": {
+        "slug": "study-abroad-document-checklist",
+        "metaTitle": "Study Abroad Document Checklist | MedOrbits",
+        "metaDescription": "Prepare academic, financial, identity, and supporting documents for international applications.",
+        "keywords": [
+          "study abroad documents",
+          "international admission checklist",
+          "student application documents",
+          "overseas education documents"
+        ]
+      },
+      "accessibility": {
+        "taggedPdf": null,
+        "searchableText": null,
+        "bookmarks": null,
+        "readingOrderChecked": false,
+        "contrastChecked": false,
+        "altTextChecked": false
+      },
+      "tags": [
+        "documents",
+        "checklist",
+        "applications"
+      ],
+      "relatedDocuments": [
+        "study-abroad-admission-guide",
+        "student-visa-guide"
+      ],
+      "notes": [
+        "Requirements vary by destination country, institution, programme, and visa category."
+      ]
+    },
+    {
+      "id": "study-abroad-financial-planning-guide",
+      "filename": "study-abroad-financial-planning-guide.pdf",
+      "title": "Study Abroad Financial Planning Guide",
+      "category": "financial-planning",
+      "status": "draft",
+      "version": "1.0.0",
+      "description": "Guidance for planning tuition, living costs, accommodation, insurance, travel, exchange-rate exposure, and other international education expenses.",
+      "language": "en",
+      "academicYear": null,
+      "publication": {
+        "publishedAt": null,
+        "approvedAt": null,
+        "createdAt": null,
+        "updatedAt": null,
+        "reviewedBy": [],
+        "approvedBy": null,
+        "publicUrl": null
+      },
+      "verification": {
+        "lastVerified": null,
+        "nextReviewDate": null,
+        "verificationStatus": "pending",
+        "timeSensitive": true,
+        "officialSourcesChecked": false,
+        "contentReviewCompleted": false,
+        "accessibilityReviewCompleted": false,
+        "technicalReviewCompleted": false
+      },
+      "file": {
+        "path": "study-abroad-financial-planning-guide.pdf",
+        "format": "application/pdf",
+        "mimeType": "application/pdf",
+        "sizeBytes": null,
+        "sha256": null,
+        "pageCount": null,
+        "fileExists": null,
+        "validated": false
+      },
+      "officialSources": [],
+      "studyAbroad": {
+        "resourceType": "financial-planning",
+        "destinationCountries": [],
+        "currency": "INR",
+        "expenseCategories": [
+          "tuition",
+          "living-costs",
+          "accommodation",
+          "food",
+          "transportation",
+          "health-insurance",
+          "travel",
+          "visa",
+          "study-materials",
+          "other-expenses"
+        ],
+        "estimatesRequireDateAndSource": true
+      },
+      "seo": {
+        "slug": "study-abroad-financial-planning-guide",
+        "metaTitle": "Study Abroad Financial Planning | MedOrbits",
+        "metaDescription": "Plan international education expenses, tuition, accommodation, living costs, and financial requirements.",
+        "keywords": [
+          "study abroad expenses",
+          "international education costs",
+          "tuition fees",
+          "living costs abroad",
+          "study abroad budget"
+        ]
+      },
+      "accessibility": {
+        "taggedPdf": null,
+        "searchableText": null,
+        "bookmarks": null,
+        "readingOrderChecked": false,
+        "contrastChecked": false,
+        "altTextChecked": false
+      },
+      "tags": [
+        "financial planning",
+        "tuition",
+        "living costs"
+      ],
+      "relatedDocuments": [
+        "scholarship-guide",
+        "country-selection-guide"
+      ],
+      "notes": [
+        "All financial figures must include currency, applicable period, source, and verification date."
+      ]
+    },
+    {
+      "id": "scholarship-guide",
+      "filename": "international-scholarship-guide.pdf",
+      "title": "International Scholarship Guide",
+      "category": "scholarships",
+      "status": "draft",
+      "version": "1.0.0",
+      "description": "Guidance for researching international scholarships, eligibility, application requirements, funding coverage, and award conditions.",
+      "language": "en",
+      "academicYear": null,
+      "publication": {
+        "publishedAt": null,
+        "approvedAt": null,
+        "createdAt": null,
+        "updatedAt": null,
+        "reviewedBy": [],
+        "approvedBy": null,
+        "publicUrl": null
+      },
+      "verification": {
+        "lastVerified": null,
+        "nextReviewDate": null,
+        "verificationStatus": "pending",
+        "timeSensitive": true,
+        "officialSourcesChecked": false,
+        "contentReviewCompleted": false,
+        "accessibilityReviewCompleted": false,
+        "technicalReviewCompleted": false
+      },
+      "file": {
+        "path": "international-scholarship-guide.pdf",
+        "format": "application/pdf",
+        "mimeType": "application/pdf",
+        "sizeBytes": null,
+        "sha256": null,
+        "pageCount": null,
+        "fileExists": null,
+        "validated": false
+      },
+      "officialSources": [],
+      "studyAbroad": {
+        "resourceType": "scholarships",
+        "destinationCountries": [],
+        "fundingTypes": [
+          "government-funded",
+          "university-funded",
+          "private-funded",
+          "research-funded",
+          "need-based",
+          "merit-based"
+        ],
+        "awardAmount": null,
+        "eligibilityMustBeVerified": true
+      },
+      "seo": {
+        "slug": "international-scholarship-guide",
+        "metaTitle": "International Scholarships Guide | MedOrbits",
+        "metaDescription": "Explore international scholarship opportunities, eligibility, funding coverage, and application preparation.",
+        "keywords": [
+          "international scholarships",
+          "study abroad scholarships",
+          "scholarship eligibility",
+          "overseas education funding"
+        ]
+      },
+      "accessibility": {
+        "taggedPdf": null,
+        "searchableText": null,
+        "bookmarks": null,
+        "readingOrderChecked": false,
+        "contrastChecked": false,
+        "altTextChecked": false
+      },
+      "tags": [
+        "scholarships",
+        "funding",
+        "financial assistance"
+      ],
+      "relatedDocuments": [
+        "study-abroad-financial-planning-guide"
+      ],
+      "notes": [
+        "Do not promise scholarship awards or guaranteed funding."
+      ]
     },
     {
       "id": "student-visa-guide",
-      "filename": "student-visa-guide.pdf",
-      "path": "assets/documents/study-abroad/student-visa-guide.pdf",
-      "title": "Student Visa Guide",
-      "category": "immigration",
-      "format": "application/pdf",
-      "mimeType": "application/pdf",
-      "description": "General guidance on student visa requirements, applications, supporting evidence, and official immigration resources.",
-      "intendedUse": "General study-abroad planning; confirm destination-specific requirements with official authorities.",
-      "status": "planned",
-      "verificationStatus": "not_verified",
+      "filename": "international-student-visa-guide.pdf",
+      "title": "International Student Visa Guide",
+      "category": "student-visas",
+      "status": "draft",
       "version": "1.0.0",
+      "description": "General guidance for researching student visa categories, official application procedures, financial evidence, documentation, and immigration compliance.",
       "language": "en",
       "academicYear": null,
-      "lastReviewedAt": null,
-      "reviewDueAt": null,
+      "publication": {
+        "publishedAt": null,
+        "approvedAt": null,
+        "createdAt": null,
+        "updatedAt": null,
+        "reviewedBy": [],
+        "approvedBy": null,
+        "publicUrl": null
+      },
+      "verification": {
+        "lastVerified": null,
+        "nextReviewDate": null,
+        "verificationStatus": "pending",
+        "timeSensitive": true,
+        "officialSourcesChecked": false,
+        "contentReviewCompleted": false,
+        "accessibilityReviewCompleted": false,
+        "technicalReviewCompleted": false
+      },
+      "file": {
+        "path": "international-student-visa-guide.pdf",
+        "format": "application/pdf",
+        "mimeType": "application/pdf",
+        "sizeBytes": null,
+        "sha256": null,
+        "pageCount": null,
+        "fileExists": null,
+        "validated": false
+      },
       "officialSources": [],
-      "keywords": [
+      "studyAbroad": {
+        "resourceType": "student-visa",
+        "destinationCountries": [],
+        "visaRulesRequireOfficialVerification": true,
+        "immigrationAdviceDisclaimerRequired": true,
+        "applicationRequirements": []
+      },
+      "seo": {
+        "slug": "international-student-visa-guide",
+        "metaTitle": "International Student Visa Guide | MedOrbits",
+        "metaDescription": "Understand student visa research, official application procedures, and international student documentation.",
+        "keywords": [
+          "student visa",
+          "international student visa",
+          "study abroad visa",
+          "student immigration"
+        ]
+      },
+      "accessibility": {
+        "taggedPdf": null,
+        "searchableText": null,
+        "bookmarks": null,
+        "readingOrderChecked": false,
+        "contrastChecked": false,
+        "altTextChecked": false
+      },
+      "tags": [
+        "student visa",
         "immigration",
-        "study abroad",
         "international education"
       ],
-      "destinationCountries": [],
-      "lastVerified": null
-    },
-    {
-      "id": "passport-application-guide",
-      "filename": "passport-application-guide.pdf",
-      "path": "assets/documents/study-abroad/passport-application-guide.pdf",
-      "title": "Passport Application Guide",
-      "category": "travel-documentation",
-      "format": "application/pdf",
-      "mimeType": "application/pdf",
-      "description": "General guidance on passport application procedures, required documents, renewals, and official application resources.",
-      "intendedUse": "General study-abroad planning; confirm destination-specific requirements with official authorities.",
-      "status": "planned",
-      "verificationStatus": "not_verified",
-      "version": "1.0.0",
-      "language": "en",
-      "academicYear": null,
-      "lastReviewedAt": null,
-      "reviewDueAt": null,
-      "officialSources": [],
-      "keywords": [
-        "travel documentation",
-        "study abroad",
-        "international education"
+      "relatedDocuments": [
+        "study-abroad-document-checklist",
+        "study-abroad-pre-departure-guide"
       ],
-      "destinationCountries": [],
-      "lastVerified": null
+      "notes": [
+        "Visa requirements and immigration decisions are determined by the relevant government authority."
+      ]
     },
     {
-      "id": "english-language-test-guide",
-      "filename": "english-language-test-guide.pdf",
-      "path": "assets/documents/study-abroad/english-language-test-guide.pdf",
-      "title": "English Language Test Guide",
-      "category": "language-proficiency",
-      "format": "application/pdf",
-      "mimeType": "application/pdf",
-      "description": "Guidance on English language proficiency tests, preparation, scores, and institution-specific requirements.",
-      "intendedUse": "General study-abroad planning; confirm destination-specific requirements with official authorities.",
-      "status": "planned",
-      "verificationStatus": "not_verified",
-      "version": "1.0.0",
-      "language": "en",
-      "academicYear": null,
-      "lastReviewedAt": null,
-      "reviewDueAt": null,
-      "officialSources": [],
-      "keywords": [
-        "language proficiency",
-        "study abroad",
-        "international education"
-      ],
-      "destinationCountries": [],
-      "lastVerified": null
-    },
-    {
-      "id": "entrance-examination-guide",
-      "filename": "entrance-examination-guide.pdf",
-      "path": "assets/documents/study-abroad/entrance-examination-guide.pdf",
-      "title": "International Entrance Examination Guide",
-      "category": "entrance-examinations",
-      "format": "application/pdf",
-      "mimeType": "application/pdf",
-      "description": "An overview of relevant international entrance examinations, eligibility, preparation, and official test information.",
-      "intendedUse": "General study-abroad planning; confirm destination-specific requirements with official authorities.",
-      "status": "planned",
-      "verificationStatus": "not_verified",
-      "version": "1.0.0",
-      "language": "en",
-      "academicYear": null,
-      "lastReviewedAt": null,
-      "reviewDueAt": null,
-      "officialSources": [],
-      "keywords": [
-        "entrance examinations",
-        "study abroad",
-        "international education"
-      ],
-      "destinationCountries": [],
-      "lastVerified": null
-    },
-    {
-      "id": "tuition-and-living-cost-guide",
-      "filename": "tuition-and-living-cost-guide.pdf",
-      "path": "assets/documents/study-abroad/tuition-and-living-cost-guide.pdf",
-      "title": "Tuition and Living Cost Guide",
-      "category": "financial-planning",
-      "format": "application/pdf",
-      "mimeType": "application/pdf",
-      "description": "Guidance on comparing tuition, accommodation, food, transport, insurance, and other living expenses.",
-      "intendedUse": "General study-abroad planning; confirm destination-specific requirements with official authorities.",
-      "status": "planned",
-      "verificationStatus": "not_verified",
-      "version": "1.0.0",
-      "language": "en",
-      "academicYear": null,
-      "lastReviewedAt": null,
-      "reviewDueAt": null,
-      "officialSources": [],
-      "keywords": [
-        "financial planning",
-        "study abroad",
-        "international education"
-      ],
-      "destinationCountries": [],
-      "lastVerified": null
-    },
-    {
-      "id": "scholarship-and-financial-aid-guide",
-      "filename": "scholarship-and-financial-aid-guide.pdf",
-      "path": "assets/documents/study-abroad/scholarship-and-financial-aid-guide.pdf",
-      "title": "International Scholarship and Financial Aid Guide",
-      "category": "scholarships",
-      "format": "application/pdf",
-      "mimeType": "application/pdf",
-      "description": "Guidance on researching international scholarships, eligibility, applications, deadlines, and funding conditions.",
-      "intendedUse": "General study-abroad planning; confirm destination-specific requirements with official authorities.",
-      "status": "planned",
-      "verificationStatus": "not_verified",
-      "version": "1.0.0",
-      "language": "en",
-      "academicYear": null,
-      "lastReviewedAt": null,
-      "reviewDueAt": null,
-      "officialSources": [],
-      "keywords": [
-        "scholarships",
-        "study abroad",
-        "international education"
-      ],
-      "destinationCountries": [],
-      "lastVerified": null
-    },
-    {
-      "id": "education-loan-guide",
-      "filename": "education-loan-guide.pdf",
-      "path": "assets/documents/study-abroad/education-loan-guide.pdf",
-      "title": "International Education Loan Guide",
-      "category": "education-financing",
-      "format": "application/pdf",
-      "mimeType": "application/pdf",
-      "description": "General guidance on education loan options, lender comparisons, repayment obligations, and borrowing considerations.",
-      "intendedUse": "General study-abroad planning; confirm destination-specific requirements with official authorities.",
-      "status": "planned",
-      "verificationStatus": "not_verified",
-      "version": "1.0.0",
-      "language": "en",
-      "academicYear": null,
-      "lastReviewedAt": null,
-      "reviewDueAt": null,
-      "officialSources": [],
-      "keywords": [
-        "education financing",
-        "study abroad",
-        "international education"
-      ],
-      "destinationCountries": [],
-      "lastVerified": null
-    },
-    {
-      "id": "accommodation-guide",
-      "filename": "accommodation-guide.pdf",
-      "path": "assets/documents/study-abroad/accommodation-guide.pdf",
+      "id": "study-abroad-accommodation-guide",
+      "filename": "international-student-accommodation-guide.pdf",
       "title": "International Student Accommodation Guide",
       "category": "accommodation",
-      "format": "application/pdf",
-      "mimeType": "application/pdf",
-      "description": "Guidance on student housing options, rental agreements, deposits, budgeting, and accommodation safety.",
-      "intendedUse": "General study-abroad planning; confirm destination-specific requirements with official authorities.",
-      "status": "planned",
-      "verificationStatus": "not_verified",
+      "status": "draft",
       "version": "1.0.0",
+      "description": "Guidance for researching university housing, private accommodation, rental considerations, student residences, and living arrangements abroad.",
       "language": "en",
       "academicYear": null,
-      "lastReviewedAt": null,
-      "reviewDueAt": null,
+      "publication": {
+        "publishedAt": null,
+        "approvedAt": null,
+        "createdAt": null,
+        "updatedAt": null,
+        "reviewedBy": [],
+        "approvedBy": null,
+        "publicUrl": null
+      },
+      "verification": {
+        "lastVerified": null,
+        "nextReviewDate": null,
+        "verificationStatus": "pending",
+        "timeSensitive": true,
+        "officialSourcesChecked": false,
+        "contentReviewCompleted": false,
+        "accessibilityReviewCompleted": false,
+        "technicalReviewCompleted": false
+      },
+      "file": {
+        "path": "international-student-accommodation-guide.pdf",
+        "format": "application/pdf",
+        "mimeType": "application/pdf",
+        "sizeBytes": null,
+        "sha256": null,
+        "pageCount": null,
+        "fileExists": null,
+        "validated": false
+      },
       "officialSources": [],
-      "keywords": [
+      "studyAbroad": {
+        "resourceType": "accommodation",
+        "destinationCountries": [],
+        "accommodationTypes": [
+          "university-residence",
+          "private-rental",
+          "shared-accommodation",
+          "homestay",
+          "student-housing"
+        ]
+      },
+      "seo": {
+        "slug": "international-student-accommodation-guide",
+        "metaTitle": "International Student Accommodation Guide | MedOrbits",
+        "metaDescription": "Explore student accommodation options, housing research, rental considerations, and living arrangements abroad.",
+        "keywords": [
+          "student accommodation abroad",
+          "international student housing",
+          "overseas student residence",
+          "student rentals"
+        ]
+      },
+      "accessibility": {
+        "taggedPdf": null,
+        "searchableText": null,
+        "bookmarks": null,
+        "readingOrderChecked": false,
+        "contrastChecked": false,
+        "altTextChecked": false
+      },
+      "tags": [
         "accommodation",
-        "study abroad",
-        "international education"
+        "student housing",
+        "living abroad"
       ],
-      "destinationCountries": [],
-      "lastVerified": null
+      "relatedDocuments": [
+        "study-abroad-financial-planning-guide"
+      ],
+      "notes": []
     },
     {
-      "id": "health-insurance-guide",
-      "filename": "health-insurance-guide.pdf",
-      "path": "assets/documents/study-abroad/health-insurance-guide.pdf",
-      "title": "International Student Health Insurance Guide",
-      "category": "insurance",
-      "format": "application/pdf",
-      "mimeType": "application/pdf",
-      "description": "Guidance on student insurance requirements, coverage, exclusions, and official destination-specific rules.",
-      "intendedUse": "General study-abroad planning; confirm destination-specific requirements with official authorities.",
-      "status": "planned",
-      "verificationStatus": "not_verified",
-      "version": "1.0.0",
-      "language": "en",
-      "academicYear": null,
-      "lastReviewedAt": null,
-      "reviewDueAt": null,
-      "officialSources": [],
-      "keywords": [
-        "insurance",
-        "study abroad",
-        "international education"
-      ],
-      "destinationCountries": [],
-      "lastVerified": null
-    },
-    {
-      "id": "part-time-work-guide",
-      "filename": "part-time-work-guide.pdf",
-      "path": "assets/documents/study-abroad/part-time-work-guide.pdf",
-      "title": "International Student Part-Time Work Guide",
-      "category": "student-employment",
-      "format": "application/pdf",
-      "mimeType": "application/pdf",
-      "description": "Guidance on applicable student work permissions, restrictions, and official employment rules.",
-      "intendedUse": "General study-abroad planning; confirm destination-specific requirements with official authorities.",
-      "status": "planned",
-      "verificationStatus": "not_verified",
-      "version": "1.0.0",
-      "language": "en",
-      "academicYear": null,
-      "lastReviewedAt": null,
-      "reviewDueAt": null,
-      "officialSources": [],
-      "keywords": [
-        "student employment",
-        "study abroad",
-        "international education"
-      ],
-      "destinationCountries": [],
-      "lastVerified": null
-    },
-    {
-      "id": "post-study-work-guide",
-      "filename": "post-study-work-guide.pdf",
-      "path": "assets/documents/study-abroad/post-study-work-guide.pdf",
-      "title": "Post-Study Work Guide",
-      "category": "post-study-opportunities",
-      "format": "application/pdf",
-      "mimeType": "application/pdf",
-      "description": "General guidance on post-study work pathways, eligibility, application procedures, and current official requirements.",
-      "intendedUse": "General study-abroad planning; confirm destination-specific requirements with official authorities.",
-      "status": "planned",
-      "verificationStatus": "not_verified",
-      "version": "1.0.0",
-      "language": "en",
-      "academicYear": null,
-      "lastReviewedAt": null,
-      "reviewDueAt": null,
-      "officialSources": [],
-      "keywords": [
-        "post study opportunities",
-        "study abroad",
-        "international education"
-      ],
-      "destinationCountries": [],
-      "lastVerified": null
-    },
-    {
-      "id": "pre-departure-guide",
-      "filename": "pre-departure-guide.pdf",
-      "path": "assets/documents/study-abroad/pre-departure-guide.pdf",
+      "id": "study-abroad-pre-departure-guide",
+      "filename": "study-abroad-pre-departure-guide.pdf",
       "title": "Study Abroad Pre-Departure Guide",
-      "category": "travel-preparation",
-      "format": "application/pdf",
-      "mimeType": "application/pdf",
-      "description": "A preparation checklist covering travel documents, packing, accommodation, finances, and arrival arrangements.",
-      "intendedUse": "General study-abroad planning; confirm destination-specific requirements with official authorities.",
-      "status": "planned",
-      "verificationStatus": "not_verified",
+      "category": "pre-departure",
+      "status": "draft",
       "version": "1.0.0",
+      "description": "Guidance for preparing travel, accommodation, documents, finances, insurance, university registration, and arrival arrangements before studying abroad.",
       "language": "en",
       "academicYear": null,
-      "lastReviewedAt": null,
-      "reviewDueAt": null,
+      "publication": {
+        "publishedAt": null,
+        "approvedAt": null,
+        "createdAt": null,
+        "updatedAt": null,
+        "reviewedBy": [],
+        "approvedBy": null,
+        "publicUrl": null
+      },
+      "verification": {
+        "lastVerified": null,
+        "nextReviewDate": null,
+        "verificationStatus": "pending",
+        "timeSensitive": true,
+        "officialSourcesChecked": false,
+        "contentReviewCompleted": false,
+        "accessibilityReviewCompleted": false,
+        "technicalReviewCompleted": false
+      },
+      "file": {
+        "path": "study-abroad-pre-departure-guide.pdf",
+        "format": "application/pdf",
+        "mimeType": "application/pdf",
+        "sizeBytes": null,
+        "sha256": null,
+        "pageCount": null,
+        "fileExists": null,
+        "validated": false
+      },
       "officialSources": [],
-      "keywords": [
-        "travel preparation",
-        "study abroad",
-        "international education"
+      "studyAbroad": {
+        "resourceType": "pre-departure",
+        "destinationCountries": [],
+        "preparationAreas": [
+          "travel",
+          "accommodation",
+          "documentation",
+          "finances",
+          "insurance",
+          "university-registration",
+          "arrival",
+          "local-orientation"
+        ]
+      },
+      "seo": {
+        "slug": "study-abroad-pre-departure-guide",
+        "metaTitle": "Study Abroad Pre-Departure Guide | MedOrbits",
+        "metaDescription": "Prepare for international study with travel, documentation, accommodation, finances, and arrival checklists.",
+        "keywords": [
+          "study abroad preparation",
+          "pre-departure checklist",
+          "international student preparation",
+          "overseas education travel"
+        ]
+      },
+      "accessibility": {
+        "taggedPdf": null,
+        "searchableText": null,
+        "bookmarks": null,
+        "readingOrderChecked": false,
+        "contrastChecked": false,
+        "altTextChecked": false
+      },
+      "tags": [
+        "pre-departure",
+        "travel",
+        "student preparation"
       ],
-      "destinationCountries": [],
-      "lastVerified": null
+      "relatedDocuments": [
+        "student-visa-guide",
+        "study-abroad-document-checklist",
+        "study-abroad-accommodation-guide"
+      ],
+      "notes": []
     },
     {
-      "id": "international-student-safety-guide",
-      "filename": "international-student-safety-guide.pdf",
-      "path": "assets/documents/study-abroad/international-student-safety-guide.pdf",
-      "title": "International Student Safety Guide",
-      "category": "student-safety",
-      "format": "application/pdf",
-      "mimeType": "application/pdf",
-      "description": "Guidance on personal safety, emergency contacts, fraud prevention, digital security, and local support services.",
-      "intendedUse": "General study-abroad planning; confirm destination-specific requirements with official authorities.",
-      "status": "planned",
-      "verificationStatus": "not_verified",
+      "id": "study-abroad-post-arrival-guide",
+      "filename": "study-abroad-post-arrival-guide.pdf",
+      "title": "International Student Post-Arrival Guide",
+      "category": "post-arrival",
+      "status": "draft",
       "version": "1.0.0",
+      "description": "Guidance for university registration, local orientation, student support, banking research, transport, accommodation, and settling into a new country.",
       "language": "en",
       "academicYear": null,
-      "lastReviewedAt": null,
-      "reviewDueAt": null,
+      "publication": {
+        "publishedAt": null,
+        "approvedAt": null,
+        "createdAt": null,
+        "updatedAt": null,
+        "reviewedBy": [],
+        "approvedBy": null,
+        "publicUrl": null
+      },
+      "verification": {
+        "lastVerified": null,
+        "nextReviewDate": null,
+        "verificationStatus": "pending",
+        "timeSensitive": true,
+        "officialSourcesChecked": false,
+        "contentReviewCompleted": false,
+        "accessibilityReviewCompleted": false,
+        "technicalReviewCompleted": false
+      },
+      "file": {
+        "path": "study-abroad-post-arrival-guide.pdf",
+        "format": "application/pdf",
+        "mimeType": "application/pdf",
+        "sizeBytes": null,
+        "sha256": null,
+        "pageCount": null,
+        "fileExists": null,
+        "validated": false
+      },
       "officialSources": [],
-      "keywords": [
-        "student safety",
-        "study abroad",
+      "studyAbroad": {
+        "resourceType": "post-arrival",
+        "destinationCountries": [],
+        "arrivalTopics": [
+          "university-registration",
+          "local-orientation",
+          "student-support",
+          "banking",
+          "transportation",
+          "accommodation",
+          "local-compliance"
+        ]
+      },
+      "seo": {
+        "slug": "study-abroad-post-arrival-guide",
+        "metaTitle": "International Student Post-Arrival Guide | MedOrbits",
+        "metaDescription": "Prepare for university registration, local orientation, student support, and settling abroad.",
+        "keywords": [
+          "international student arrival",
+          "student orientation",
+          "study abroad support",
+          "settling abroad"
+        ]
+      },
+      "accessibility": {
+        "taggedPdf": null,
+        "searchableText": null,
+        "bookmarks": null,
+        "readingOrderChecked": false,
+        "contrastChecked": false,
+        "altTextChecked": false
+      },
+      "tags": [
+        "post-arrival",
+        "student support",
         "international education"
       ],
-      "destinationCountries": [],
-      "lastVerified": null
+      "relatedDocuments": [
+        "study-abroad-pre-departure-guide"
+      ],
+      "notes": []
+    },
+    {
+      "id": "study-abroad-work-and-career-guide",
+      "filename": "international-student-work-and-career-guide.pdf",
+      "title": "International Student Work and Career Guide",
+      "category": "work-and-career",
+      "status": "draft",
+      "version": "1.0.0",
+      "description": "General guidance for researching student work permissions, internships, graduate employment pathways, and career planning in international destinations.",
+      "language": "en",
+      "academicYear": null,
+      "publication": {
+        "publishedAt": null,
+        "approvedAt": null,
+        "createdAt": null,
+        "updatedAt": null,
+        "reviewedBy": [],
+        "approvedBy": null,
+        "publicUrl": null
+      },
+      "verification": {
+        "lastVerified": null,
+        "nextReviewDate": null,
+        "verificationStatus": "pending",
+        "timeSensitive": true,
+        "officialSourcesChecked": false,
+        "contentReviewCompleted": false,
+        "accessibilityReviewCompleted": false,
+        "technicalReviewCompleted": false
+      },
+      "file": {
+        "path": "international-student-work-and-career-guide.pdf",
+        "format": "application/pdf",
+        "mimeType": "application/pdf",
+        "sizeBytes": null,
+        "sha256": null,
+        "pageCount": null,
+        "fileExists": null,
+        "validated": false
+      },
+      "officialSources": [],
+      "studyAbroad": {
+        "resourceType": "work-and-career",
+        "destinationCountries": [],
+        "topics": [
+          "student-work-permissions",
+          "internships",
+          "graduate-employment",
+          "career-planning",
+          "professional-recognition"
+        ],
+        "workRulesRequireOfficialVerification": true
+      },
+      "seo": {
+        "slug": "international-student-work-and-career-guide",
+        "metaTitle": "International Student Work and Career Guide | MedOrbits",
+        "metaDescription": "Research student work permissions, internships, graduate employment, and international career planning.",
+        "keywords": [
+          "international student work",
+          "student employment",
+          "graduate work visa",
+          "international career planning"
+        ]
+      },
+      "accessibility": {
+        "taggedPdf": null,
+        "searchableText": null,
+        "bookmarks": null,
+        "readingOrderChecked": false,
+        "contrastChecked": false,
+        "altTextChecked": false
+      },
+      "tags": [
+        "student employment",
+        "career guidance",
+        "internships"
+      ],
+      "relatedDocuments": [
+        "study-abroad-overview-guide"
+      ],
+      "notes": [
+        "Work permissions and post-study employment eligibility must be verified against current destination-country rules."
+      ]
     }
   ],
-  "accuracyPolicy": {
-    "requirementsVaryByDestinationAndApplicant": true,
-    "verifyImmigrationRulesWithOfficialSources": true,
-    "verifyWorkAndInsuranceRulesWithOfficialSources": true,
-    "verifyInstitutionalRecognition": true,
-    "admissionGuarantee": false,
-    "fundingGuarantee": false,
-    "visaApprovalGuarantee": false,
-    "employmentGuarantee": false,
-    "immigrationOutcomeGuarantee": false,
-    "providesLegalImmigrationOrFinancialAdvice": false,
-    "prohibitFalseDocuments": true,
-    "prohibitUnverifiedAgentPromises": true
+  "officialSourceSchema": {
+    "requiredFields": [
+      "name",
+      "url",
+      "sourceType"
+    ],
+    "properties": {
+      "name": "Official authority, government department, institution, or examination organization.",
+      "url": "Canonical official HTTPS URL.",
+      "sourceType": "government | immigration-authority | education-regulator | university | examination-authority | scholarship-provider | professional-body",
+      "countryCode": "ISO 3166-1 alpha-2 country code, where applicable.",
+      "publicationDate": "ISO 8601 date or null.",
+      "lastChecked": "ISO 8601 date or null.",
+      "relevance": "Explanation of the information supported by the source."
+    }
+  },
+  "verificationPolicy": {
+    "officialSourcesRequired": true,
+    "verificationDateRequiredForTimeSensitiveInformation": true,
+    "governmentAndImmigrationSourcesTakePrecedence": true,
+    "institutionalRequirementsMustBeVerified": true,
+    "recognitionAndAccreditationMustBeDistinguished": true,
+    "doNotInventUniversitiesFeesScholarshipsOrDeadlines": true,
+    "doNotInventVisaOrImmigrationRequirements": true,
+    "doNotGuaranteeAdmissionOrVisaApproval": true,
+    "publishedDocumentsRequireContentReview": true,
+    "unverifiedDocumentsMustNotBePresentedAsOfficial": true,
+    "sourceUrlMustBeRecorded": true,
+    "sourcePublicationDateShouldBeRecorded": true,
+    "academicYearMustBeIdentifiedWhenApplicable": true,
+    "currencyAndReferencePeriodRequiredForFinancialFigures": true,
+    "reviewRequiredWhenOfficialRulesChange": true,
+    "independentApprovalRequiredForPublication": true,
+    "historicalInformationMustBeClearlyLabelled": true
+  },
+  "statusDefinitions": {
+    "draft": "The document is being prepared and is not ready for distribution.",
+    "in-review": "The document is undergoing editorial, factual, source, accessibility, or technical review.",
+    "approved": "Required approval has been recorded; deployment checks may remain.",
+    "published": "The document has passed the required checks and is approved for public distribution.",
+    "outdated": "The document may contain superseded information and requires review.",
+    "archived": "The document is retained for historical reference and is not actively promoted.",
+    "withdrawn": "The document has been withdrawn from public distribution."
   },
   "contentStandards": [
-    "Explain the intended audience and purpose of each guide.",
-    "Identify destination-specific requirements where applicable.",
-    "Distinguish general planning advice from official requirements.",
-    "Verify immigration, employment, insurance, and entry rules using current official sources.",
-    "Explain relevant admission, documentation, funding, and accommodation procedures.",
-    "Include official source links and verification dates for time-sensitive information.",
-    "Do not invent fees, deadlines, eligibility rules, or visa requirements.",
-    "Do not promise admission, scholarships, visa approval, employment, or immigration outcomes.",
-    "Clearly label illustrative costs and identify the currency, location, and applicable period.",
-    "Explain when readers should consult an official authority or qualified professional."
+    "Identify the intended audience and purpose of each guide.",
+    "Clearly identify the origin country and applicable destination country where relevant.",
+    "Distinguish general educational guidance from official admission and immigration requirements.",
+    "Use official institutional and government sources for factual requirements.",
+    "Verify university recognition, accreditation, and programme-specific approvals separately.",
+    "Identify the academic year or admission cycle when applicable.",
+    "Include verification dates for time-sensitive information.",
+    "Identify currencies, applicable periods, and sources for financial figures.",
+    "Clearly label estimates and illustrative examples.",
+    "Distinguish scholarship eligibility from guaranteed funding.",
+    "Do not guarantee admission, scholarships, visas, work permits, or employment.",
+    "Explain that student work and post-study employment rules vary by destination and visa category.",
+    "Do not present historical visa rules or admission requirements as current.",
+    "Include relevant official source URLs.",
+    "Clearly state that government, immigration, regulatory, and institutional requirements take precedence."
   ],
   "publishingChecklist": [
-    "Review content for accuracy, completeness, and relevance.",
-    "Confirm the destination country and applicable intake where relevant.",
-    "Verify current official government and institutional requirements.",
-    "Include working official source links and verification dates where required.",
-    "Review document readability, print layout, metadata, and accessibility.",
-    "Check hyperlinks, tables, page numbers, and document titles.",
-    "Remove personal identity, financial, immigration, and application records.",
-    "Confirm the PDF exists in the intended deployment directory.",
-    "Confirm the manifest status and website download listing are synchronized.",
-    "Identify or withdraw outdated editions."
+    "Confirm that the PDF exists and opens successfully.",
+    "Review the complete document for factual accuracy and completeness.",
+    "Confirm the intended destination country and audience.",
+    "Identify the academic year or admission cycle where applicable.",
+    "Verify institutions and programmes against appropriate authoritative sources.",
+    "Verify recognition, accreditation, and professional approval where relevant.",
+    "Verify admission eligibility and application procedures.",
+    "Verify examination requirements and language proficiency rules.",
+    "Verify tuition fees and living-cost figures where included.",
+    "Verify scholarships, eligibility, and funding conditions.",
+    "Verify visa and immigration information against government sources.",
+    "Verify work permissions and post-study employment statements.",
+    "Include official source URLs and verification dates.",
+    "Check currency, exchange-rate references, and financial periods.",
+    "Check PDF text extraction, hyperlinks, tables, and page layout.",
+    "Check accessibility, readable typography, and colour contrast.",
+    "Remove private or confidential information and sensitive metadata.",
+    "Calculate and record the SHA-256 checksum.",
+    "Confirm that the deployed URL resolves to the intended document.",
+    "Confirm that the document version and manifest record are synchronized.",
+    "Obtain the required editorial and publication approvals.",
+    "Publish only after all mandatory checks have passed."
   ],
   "privacy": {
     "publicResourcesOnly": true,
     "prohibitedContent": [
-      "Completed application forms",
-      "Passport copies",
-      "Personal identity documents",
-      "Bank statements and financial records",
-      "Visa applications and confidential immigration records",
-      "Private student contact information",
-      "Passwords, API keys, and access tokens"
+      "Private student application records",
+      "Identity documents and passports",
+      "Financial statements belonging to identifiable applicants",
+      "Private personal contact details",
+      "Confidential counselling files",
+      "Visa application credentials",
+      "Authentication credentials and access tokens",
+      "Unredacted bank statements",
+      "Private admission and immigration documents"
     ],
-    "privateRecordsStorage": "Store confidential applicant records only in secure backend storage with appropriate authentication, authorization, and access controls."
+    "privateRecordsStorage": "Use secure backend storage with appropriate authentication, authorization, encryption, retention, and access controls.",
+    "publicMetadataMustBeReviewed": true,
+    "removeSensitivePdfMetadata": true
+  },
+  "security": {
+    "allowPathTraversal": false,
+    "allowExternalFilePaths": false,
+    "allowExecutableAttachments": false,
+    "requirePdfMimeValidation": true,
+    "requireFileSignatureValidation": true,
+    "requireChecksum": true,
+    "validatePublicUrls": true,
+    "restrictManifestWriteAccess": true
   },
   "maintenance": {
-    "maintainedBy": "MedOrbits",
     "keepManifestSynchronizedWithDirectory": true,
-    "reviewWhenGovernmentRulesChange": true,
-    "reviewWhenInstitutionalRequirementsChange": true,
-    "reviewTimeSensitiveContentPeriodically": true,
+    "reviewWhenOfficialNotificationsChange": true,
+    "reviewWhenVisaAndImmigrationRulesChange": true,
+    "reviewWhenUniversityRequirementsChange": true,
+    "reviewWhenScholarshipConditionsChange": true,
     "removeOrMarkOutdatedResources": true,
-    "publishOnlyAfterQualityAssurance": true
-  }
+    "reviewStatusBeforePublicListing": true,
+    "retainHistoricalVersionsOnlyWhenAppropriate": true,
+    "recalculateChecksumsAfterFileChanges": true,
+    "validateJsonBeforeDeployment": true,
+    "detectDuplicateDocumentIds": true,
+    "detectDuplicateFilenames": true,
+    "detectMissingPdfFiles": true,
+    "detectUnregisteredPdfFiles": true,
+    "validateRelatedDocumentReferences": true,
+    "validateOfficialSourceUrls": true
+  },
+  "statistics": {
+    "totalDocuments": 13,
+    "draft": 13,
+    "inReview": 0,
+    "approved": 0,
+    "published": 0,
+    "outdated": 0,
+    "archived": 0,
+    "withdrawn": 0,
+    "note": "Initial catalogue counts. Production statistics should be calculated from the documents array."
+  },
+  "changeLog": [
+    {
+      "version": "1.0.0",
+      "date": null,
+      "changes": [
+        "Created the study-abroad document catalogue.",
+        "Introduced a unified study-abroad document record structure.",
+        "Added country, university, course, admission, examination, financial, scholarship, visa, accommodation, and student-support guides.",
+        "Added official-source verification requirements.",
+        "Added publication, accessibility, privacy, and security policies.",
+        "Added international education and immigration-specific verification controls."
+      ]
+    }
+  ]
 }

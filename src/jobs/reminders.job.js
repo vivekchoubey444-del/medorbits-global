@@ -1,278 +1,304 @@
-
 'use strict';
 
-/**
- * MedOrbits -- Reminders Job
- *
- * File: src/jobs/reminders.job.js
- * Runtime: Node.js >= 20
- *
- * Responsibilities:
- * - Discover due reminders through reminderService.
- * - Enqueue individual reminder tasks for a queue worker.
- * - Enforce bounded batches and retry limits.
- * - Generate stable job identifiers to reduce duplicate queue entries.
- * - Skip malformed reminder records safely.
- * - Report outcomes through structured logging.
- *
- * This job enqueues reminder work; it does not deliver reminders itself.
- *
- * Security and reliability:
- * - Workers must independently validate payloads and reminder eligibility.
- * - Reminder delivery must be idempotent.
- * - Queue-level deduplication depends on the configured queue implementation.
- * - Do not log reminder contents or sensitive recipient information.
- */
+import { setTimeout as delay } from 'node:timers/promises';
 
-const QUEUE_NAME = 'reminders';
+const DEFAULT_CONFIG = Object.freeze({
+  enabled: true,
+  intervalMs: 60 * 60 * 1000,
+  batchSize: 100,
+  retryAttempts: 3,
+  retryDelayMs: 5000,
+});
 
-const DEFAULT_BATCH_SIZE = 100;
-const MAX_BATCH_SIZE = 1_000;
+const REMINDER_TYPES = Object.freeze([
+  'application-deadline',
+  'document-submission',
+  'admission-payment',
+  'counselling-date',
+  'subscription-expiry',
+  'appointment',
+]);
 
-const DEFAULT_ATTEMPTS = 5;
-const MAX_ATTEMPTS = 10;
+let running = false;
+let stopped = true;
+let timer = null;
+let activeRun = null;
 
-const MAX_REMINDER_ID_LENGTH = 200;
+function normalizeConfig(config = {}) {
+  const result = { ...DEFAULT_CONFIG, ...config };
 
-function validateObject(value, name) {
-  if (
-    value === null ||
-    typeof value !== 'object' ||
-    Array.isArray(value)
-  ) {
-    throw new TypeError(`${name} must be an object.`);
-  }
-}
-
-function validatePositiveInteger(
-  value,
-  name,
-  fallback,
-  maximum,
-) {
-  const resolved = value == null ? fallback : value;
-
-  if (
-    !Number.isSafeInteger(resolved) ||
-    resolved < 1 ||
-    resolved > maximum
-  ) {
-    throw new RangeError(
-      `${name} must be an integer between 1 and ${maximum}.`,
-    );
-  }
-
-  return resolved;
-}
-
-function validateDependencies(deps) {
-  validateObject(deps, 'dependencies');
-
-  if (!deps.queue || typeof deps.queue.add !== 'function') {
-    throw new TypeError('queue.add is required.');
-  }
-
-  if (
-    !deps.reminderService ||
-    typeof deps.reminderService.getDue !== 'function'
-  ) {
-    throw new TypeError(
-      'reminderService.getDue is required.',
-    );
-  }
-}
-
-function log(logger, level, fields) {
-  if (logger && typeof logger[level] === 'function') {
-    logger[level](fields);
-  }
-}
-
-function getReminderId(item) {
-  if (
-    !item ||
-    typeof item !== 'object' ||
-    Array.isArray(item) ||
-    item.id === undefined ||
-    item.id === null
-  ) {
-    return null;
-  }
-
-  if (
-    typeof item.id !== 'string' &&
-    typeof item.id !== 'number'
-  ) {
-    return null;
-  }
-
-  const id = String(item.id).trim();
-
-  if (
-    !id ||
-    id.length > MAX_REMINDER_ID_LENGTH ||
-    /[\u0000-\u001F\u007F]/u.test(id)
-  ) {
-    return null;
-  }
-
-  return id;
-}
-
-function normalizeDate(value) {
-  const date = value === undefined
-    ? new Date()
-    : new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    throw new TypeError('asOf must be a valid date.');
-  }
-
-  return date;
-}
-
-async function runRemindersJob(deps = {}, options = {}) {
-  validateDependencies(deps);
-  validateObject(options, 'options');
-
-  const batchSize = validatePositiveInteger(
-    options.batchSize,
+  for (const key of [
+    'intervalMs',
     'batchSize',
-    DEFAULT_BATCH_SIZE,
-    MAX_BATCH_SIZE,
-  );
+    'retryAttempts',
+    'retryDelayMs',
+  ]) {
+    if (!Number.isInteger(result[key]) || result[key] < 1) {
+      throw new TypeError(`${key} must be a positive integer.`);
+    }
+  }
 
-  const attempts = validatePositiveInteger(
-    options.attempts,
-    'attempts',
-    DEFAULT_ATTEMPTS,
-    MAX_ATTEMPTS,
-  );
+  if (typeof result.enabled !== 'boolean') {
+    throw new TypeError('enabled must be a boolean.');
+  }
 
-  const now = normalizeDate(options.asOf);
-  const scheduledAt = now.toISOString();
+  return Object.freeze(result);
+}
 
-  log(deps.logger, 'info', {
-    event: 'reminders_job_started',
-    queue: QUEUE_NAME,
-    batchSize,
-    scheduledAt,
-  });
+function validateDependencies(dependencies) {
+  if (!dependencies || typeof dependencies !== 'object') {
+    throw new TypeError('Reminder job dependencies are required.');
+  }
 
-  const due = await deps.reminderService.getDue({
-    limit: batchSize,
-    asOf: new Date(now.getTime()),
-  });
-
-  if (!Array.isArray(due)) {
+  if (
+    typeof dependencies.reminderRepository?.claimDueReminders !== 'function' ||
+    typeof dependencies.reminderRepository?.markSent !== 'function' ||
+    typeof dependencies.reminderRepository?.markFailed !== 'function'
+  ) {
     throw new TypeError(
-      'reminderService.getDue must return an array.',
+      'Reminder repository must implement claimDueReminders, markSent and markFailed.',
     );
   }
 
-  if (due.length > batchSize) {
-    throw new Error(
-      'reminderService.getDue returned more items than requested.',
-    );
+  if (typeof dependencies.notificationService?.deliver !== 'function') {
+    throw new TypeError('notificationService.deliver must be a function.');
   }
 
-  let enqueued = 0;
-  let skipped = 0;
-  let failed = 0;
+  return dependencies;
+}
 
-  const seenIds = new Set();
+async function withRetry(operation, config, logger, reminderId) {
+  let lastError;
 
-  for (const item of due) {
-    const reminderId = getReminderId(item);
-
-    if (!reminderId) {
-      skipped += 1;
-
-      log(deps.logger, 'warn', {
-        event: 'reminder_job_item_skipped',
-        reason: 'invalid_reminder_id',
-      });
-
-      continue;
-    }
-
-    if (seenIds.has(reminderId)) {
-      skipped += 1;
-
-      log(deps.logger, 'warn', {
-        event: 'reminder_job_item_skipped',
-        reason: 'duplicate_reminder_id',
-      });
-
-      continue;
-    }
-
-    seenIds.add(reminderId);
-
-    const jobId = `reminder:${reminderId}`;
-
+  for (let attempt = 1; attempt <= config.retryAttempts; attempt += 1) {
     try {
-      await deps.queue.add(
-        QUEUE_NAME,
-        {
-          reminderId,
-          scheduledAt,
-        },
-        {
-          jobId,
-          attempts,
-        },
-      );
-
-      enqueued += 1;
+      return await operation();
     } catch (error) {
-      failed += 1;
+      lastError = error;
 
-      log(deps.logger, 'error', {
-        event: 'reminder_job_enqueue_failed',
+      logger?.warn?.('Reminder delivery attempt failed.', {
         reminderId,
-        errorName:
-          error && typeof error.name === 'string'
-            ? error.name
-            : 'Error',
+        attempt,
+        error: error.message,
       });
+
+      if (attempt < config.retryAttempts) {
+        await delay(config.retryDelayMs);
+      }
     }
   }
+
+  throw lastError;
+}
+
+/**
+ * Process reminders that are due.
+ *
+ * Repository contract:
+ * claimDueReminders({ limit, asOf })
+ *
+ * The repository must atomically claim due reminders and apply
+ * a processing lease to prevent duplicate processing.
+ */
+export async function runRemindersJob(
+  dependencies,
+  options = {},
+) {
+  const deps = validateDependencies(dependencies);
+  const config = normalizeConfig(options.config);
+  const logger = deps.logger ?? console;
+
+  if (!config.enabled) {
+    return {
+      skipped: true,
+      reason: 'Job disabled.',
+      processed: 0,
+      sent: 0,
+      failed: 0,
+      ignored: 0,
+    };
+  }
+
+  if (running) {
+    return {
+      skipped: true,
+      reason: 'Reminder processing is already running.',
+      processed: 0,
+      sent: 0,
+      failed: 0,
+      ignored: 0,
+    };
+  }
+
+  running = true;
 
   const result = {
-    scanned: due.length,
-    enqueued,
-    skipped,
-    failed,
-    queue: QUEUE_NAME,
-    scheduledAt,
+    skipped: false,
+    processed: 0,
+    sent: 0,
+    failed: 0,
+    ignored: 0,
   };
 
-  log(deps.logger, failed > 0 ? 'warn' : 'info', {
-    event: 'reminders_job_completed',
-    ...result,
-  });
+  try {
+    const reminders =
+      await deps.reminderRepository.claimDueReminders({
+        limit: config.batchSize,
+        asOf: new Date(),
+      });
 
-  if (failed > 0 && options.throwOnEnqueueFailure === true) {
-    const error = new Error(
-      `Failed to enqueue ${failed} reminder job(s).`,
-    );
+    if (!Array.isArray(reminders)) {
+      throw new TypeError(
+        'claimDueReminders must return an array.',
+      );
+    }
 
-    error.code = 'REMINDER_ENQUEUE_FAILED';
-    error.result = result;
+    for (const reminder of reminders) {
+      result.processed += 1;
 
-    throw error;
+      if (
+        !reminder?.id ||
+        !REMINDER_TYPES.includes(reminder.type)
+      ) {
+        result.ignored += 1;
+
+        logger?.warn?.('Invalid reminder record ignored.', {
+          reminderId: reminder?.id ?? null,
+        });
+
+        continue;
+      }
+
+      try {
+        const delivery = await withRetry(
+          () => deps.notificationService.deliver({
+            recipientId: reminder.userId,
+            channel: reminder.channel ?? 'email',
+            template: reminder.template,
+            data: reminder.data ?? {},
+            idempotencyKey: `reminder:${reminder.id}`,
+          }),
+          config,
+          logger,
+          reminder.id,
+        );
+
+        await deps.reminderRepository.markSent({
+          reminderId: reminder.id,
+          sentAt: new Date(),
+          providerMessageId: delivery?.providerMessageId ?? null,
+        });
+
+        result.sent += 1;
+      } catch (error) {
+        result.failed += 1;
+
+        try {
+          await deps.reminderRepository.markFailed({
+            reminderId: reminder.id,
+            errorCode: 'REMINDER_DELIVERY_FAILED',
+            errorMessage: 'Reminder delivery failed.',
+          });
+        } catch (persistenceError) {
+          logger?.error?.('Could not record reminder failure.', {
+            reminderId: reminder.id,
+            error: persistenceError.message,
+          });
+        }
+
+        logger?.error?.('Reminder delivery failed.', {
+          reminderId: reminder.id,
+          error: error.message,
+        });
+      }
+    }
+
+    logger?.info?.('Reminder processing completed.', result);
+
+    return result;
+  } finally {
+    running = false;
   }
-
-  return result;
 }
 
-module.exports = {
-  QUEUE_NAME,
-  DEFAULT_BATCH_SIZE,
-  MAX_BATCH_SIZE,
-  DEFAULT_ATTEMPTS,
-  MAX_ATTEMPTS,
-  MAX_REMINDER_ID_LENGTH,
-  runRemindersJob,
+/**
+ * Start recurring reminder processing.
+ */
+export function startRemindersJob(dependencies, options = {}) {
+  const config = normalizeConfig(options.config);
+
+  validateDependencies(dependencies);
+
+  if (!config.enabled) {
+    return {
+      stop: async () => {},
+      getStatus: () => 'disabled',
+    };
+  }
+
+  if (!stopped) {
+    throw new Error('Reminders job is already running.');
+  }
+
+  stopped = false;
+
+  const logger = dependencies.logger ?? console;
+
+  const scheduleNext = () => {
+    if (stopped) return;
+
+    timer = setTimeout(async () => {
+      activeRun = runRemindersJob(dependencies, { config });
+
+      try {
+        await activeRun;
+      } catch (error) {
+        logger?.error?.('Reminders job execution failed.', {
+          error: error.message,
+        });
+      } finally {
+        activeRun = null;
+        scheduleNext();
+      }
+    }, config.intervalMs);
+
+    timer.unref?.();
+  };
+
+  activeRun = runRemindersJob(dependencies, { config })
+    .catch((error) => {
+      logger?.error?.('Initial reminders processing failed.', {
+        error: error.message,
+      });
+    })
+    .finally(() => {
+      activeRun = null;
+      scheduleNext();
+    });
+
+  return {
+    stop: async () => {
+      stopped = true;
+
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+
+      if (activeRun) {
+        await activeRun;
+      }
+    },
+
+    getStatus: () => (
+      stopped ? 'stopped' : running ? 'running' : 'scheduled'
+    ),
+  };
+}
+
+export {
+  DEFAULT_CONFIG,
+  REMINDER_TYPES,
 };
+
+export default startRemindersJob;

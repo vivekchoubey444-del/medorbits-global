@@ -1,6 +1,9 @@
-# MEDORBITS -- GIT IGNORE
-# Version: 5.1.0
+# =============================================================================
+# MEDORBITS ADMIN PORTAL
+# File: admin/.gitignore
+# Version: 5.2.0
 # Purpose: Exclude local dependencies, secrets, generated files and artifacts.
+# =============================================================================
 
 # IDE AND EDITOR
 .idea/
@@ -26,7 +29,7 @@ $RECYCLE.BIN/
 .Spotlight-V100/
 .Trashes/
 
-# NODE.JS AND NPM
+# NODE.JS AND PACKAGE MANAGERS
 node_modules/
 npm-debug.log*
 yarn-debug.log*
@@ -34,7 +37,9 @@ pnpm-debug.log*
 lerna-debug.log*
 *.tgz
 *.tar.gz
+
 # Keep package-lock.json, npm-shrinkwrap.json and yarn.lock tracked.
+# Keep pnpm-lock.yaml and bun.lock when used by the project.
 
 # PYTHON
 __pycache__/
@@ -73,9 +78,9 @@ site-packages/
 *.local
 *.secret
 *.secrets
+
+# Secret files
 secrets/
-private/
-credentials/
 *.pem
 *.key
 *.p12
@@ -121,21 +126,22 @@ log/
 *.bak
 *.backup
 *.old
-*.swp
-*.swo
 .cache/
 .tmp/
 temp/
 tmp/
 
 # MEDORBITS AUTOBOT OUTPUT
-reports/autobot/
-reports/generated/
+reports/autobot/*
+reports/generated/*
 .autobot-cache/
 .autobot-temp/
 .autobot-state/
 .autobot-logs/
+
+# Preserve approved documentation
 !reports/autobot/README.md
+!reports/generated/README.md
 
 # DATABASE AND LOCAL DATA
 *.sqlite
@@ -145,13 +151,15 @@ reports/generated/
 *.dump
 *.sql.gz
 *.backup.sql
+
 # Keep database schemas, migrations, fixtures and seed definitions tracked.
 
 # UPLOADS AND RUNTIME STORAGE
 storage/uploads/*
 storage/downloads/*
 storage/temp/*
-storage/cache/*
+storage/cache/
+
 !storage/uploads/.gitkeep
 !storage/downloads/.gitkeep
 !storage/temp/.gitkeep
@@ -172,6 +180,7 @@ override.tf
 override.tf.json
 *_override.tf
 *_override.tf.json
+
 # Keep .terraform.lock.hcl tracked.
 
 # SECURITY AND AUDIT OUTPUT
@@ -187,6 +196,7 @@ secret-scan-results/
 *.generated.docx
 *.generated.xlsx
 *.generated.zip
+
 # Preserve original source documents and approved templates.
 
 # FRAMEWORK AND TOOL CACHES
@@ -198,6 +208,7 @@ secret-scan-results/
 .webpack/
 .tscache/
 *.tsbuildinfo
+.vite/
 
 # ENVIRONMENT-SPECIFIC CONFIGURATION
 .envrc
@@ -211,5 +222,10 @@ secret-scan-results/
 .local-certs/
 certs/local/
 certificates/local/
+
+# RUNTIME FILES
+*.pid
+*.pid.lock
+*.seed
 
 # END MEDORBITS GIT IGNORE

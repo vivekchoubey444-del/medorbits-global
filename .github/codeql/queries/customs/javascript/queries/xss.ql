@@ -1,4 +1,3 @@
-
 /**
  * ============================================================================
  * MEDORBITS GLOBAL | CODEQL JAVASCRIPT CROSS-SITE SCRIPTING DETECTION

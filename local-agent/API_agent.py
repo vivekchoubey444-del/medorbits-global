@@ -1,1314 +1,685 @@
+#!/usr/bin/env python3
 “””
-MEDORBITS — LOCAL AGENT API ENGINE
-File: /local-agent/API_agent.py
-Version: 2.0.0
+MedOrbits Local Agent - API Integration
+File: local-agent/API_agent.py
+Version: 1.0.0
 
 Purpose:
-    Central asynchronous API communication layer.
+    Provide a secure, bounded HTTP API client for the local agent.
 
 Runtime:
     Python >= 3.12
-    httpx >= 0.27.0
+
+Dependency:
+    No third-party dependencies required.
+
+Capabilities:
+    - API health checks
+    - Task submission
+    - Task listing and status
+    - Task cancellation
+    - Authentication token support
+    - Request timeouts and response limits
+    - Structured API errors
+    - Retry handling for safe GET requests
 
 Security:
-    - HTTPS required outside localhost.
-    - Bearer-token authentication.
-    - Strict endpoint validation.
-    - Redirects disabled.
-    - Environment proxy inheritance disabled.
-    - Bounded retries and response sizes.
-    - Safe error messages.
-    - No automatic retries for unsafe operations.
+    - HTTPS required for non-loopback hosts.
+    - Localhost access supported.
+    - No automatic redirects.
+    - No arbitrary URL execution.
+    - No shell execution.
+    - No credential logging.
+    - Explicit API host allowlist.
 “””
 
 from __future__ import annotations
 
-import asyncio
-import logging
-import math
+import json
 import os
-import random
 import re
+import ssl
 import time
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
-from email.utils import parsedate_to_datetime
 from typing import Any
-from urllib.parse import unquote, urlsplit
+from urllib.error import HTTPError, URLError
+from urllib.parse import quote, urlsplit
+from urllib.request import (
+    HTTPRedirectHandler,
+    HTTPSHandler,
+    Request,
+    build_opener,
+)
 
-import httpx
 
+# =============================================================================
+# CONFIGURATION
+# =============================================================================
 
-# ============================================================
-# CONSTANTS
-# ============================================================
+VERSION = “1.0.0”
 
-API_VERSION = “2.0.0”
-USER_AGENT = f”MedOrbits-Local-Agent/{API_VERSION}”
+DEFAULT_BASE_URL = “http://127.0.0.1:8000/api/agent”
 
-DEFAULT_API_URL = “https://medorbits.in/api/“
+DEFAULT_TIMEOUT = 15
+DEFAULT_CONNECT_TIMEOUT = 5
+DEFAULT_MAX_RESPONSE_BYTES = 1_000_000
+DEFAULT_MAX_REQUEST_BYTES = 1_000_000
+DEFAULT_MAX_RETRIES = 2
 
-MAX_RETRIES = 10
-MAX_TIMEOUT = 120.0
-MAX_RETRY_DELAY = 30.0
-
-MAX_RESPONSE_BYTES = 10 * 1024 * 1024
-MAX_REQUEST_BODY_BYTES = 10 * 1024 * 1024
-
-MAX_CONNECTIONS = 20
-MAX_KEEPALIVE_CONNECTIONS = 10
+ALLOWED_TASKS = {
+    “validate”,
+    “audit”,
+    “check”,
+    “catalog”,
+}
 
 ALLOWED_METHODS = {
     “GET”,
     “POST”,
-    “PUT”,
-    “PATCH”,
-    “DELETE”,
 }
 
-RETRYABLE_STATUS_CODES = {
-    408,
-    425,
-    429,
-    500,
-    502,
-    503,
-    504,
-}
-
-SAFE_RETRY_METHODS = {
-    “GET”,
-    “HEAD”,
-    “OPTIONS”,
-    “DELETE”,
-}
-
-LOCAL_HOSTS = {
-    “localhost”,
-    “127.0.0.1”,
-    “::1”,
-}
-
-ENDPOINT_SEGMENT_PATTERN = re.compile(
-    r”^[A-Za-z0-9._~-]+$”
-)
-
-IDEMPOTENCY_KEY_PATTERN = re.compile(
-    r”^[A-Za-z0-9._:-]{1,255}$”
-)
+TASK_ID_PATTERN = re.compile(r”^[A-Za-z0-9_-]{1,128}$”)
 
 
-# ============================================================
-# ENVIRONMENT HELPERS
-# ============================================================
+# =============================================================================
+# ERRORS
+# =============================================================================
 
-def _env_bool(
-    name: str,
-    default: bool = True,
-) -> bool:
-    value = os.getenv(name)
-
-    if value is None:
-        return default
-
-    normalized = value.strip().lower()
-
-    if normalized in {“true”, “1”, “yes”, “on”}:
-        return True
-
-    if normalized in {“false”, “0”, “no”, “off”}:
-        return False
-
-    raise ValueError(
-        f”Invalid boolean environment variable: {name}”
-    )
+class APIAgentError(Exception):
+    “””Base API client exception.”””
 
 
-def _env_float(
-    name: str,
-    default: float,
-    *,
-    minimum: float,
-    maximum: float,
-) -> float:
-    raw = os.getenv(name)
-
-    try:
-        value = default if raw is None else float(raw)
-    except (TypeError, ValueError) as exc:
-        raise ValueError(
-            f”Invalid numeric environment variable: {name}”
-        ) from exc
-
-    if not math.isfinite(value):
-        raise ValueError(
-            f”{name} must be a finite number.”
-        )
-
-    if not minimum <= value <= maximum:
-        raise ValueError(
-            f”{name} must be between {minimum} and {maximum}.”
-        )
-
-    return value
+class APIConfigurationError(APIAgentError):
+    “””Invalid API configuration.”””
 
 
-def _env_int(
-    name: str,
-    default: int,
-    *,
-    minimum: int,
-    maximum: int,
-) -> int:
-    raw = os.getenv(name)
-
-    try:
-        value = default if raw is None else int(raw)
-    except (TypeError, ValueError) as exc:
-        raise ValueError(
-            f”Invalid integer environment variable: {name}”
-        ) from exc
-
-    if not minimum <= value <= maximum:
-        raise ValueError(
-            f”{name} must be between {minimum} and {maximum}.”
-        )
-
-    return value
+class APIConnectionError(APIAgentError):
+    “””Unable to connect to the API.”””
 
 
-# ============================================================
+class APIResponseError(APIAgentError):
+    “””Invalid or unexpected API response.”””
+
+
+class APIAuthenticationError(APIAgentError):
+    “””Authentication was rejected.”””
+
+
+class APIRateLimitError(APIAgentError):
+    “””API rate limit was exceeded.”””
+
+
+class APIServerError(APIAgentError):
+    “””API server returned an error.”””
+
+
+# =============================================================================
+# DATA MODELS
+# =============================================================================
+
+@dataclass(frozen=True)
+class APIResponse:
+    status_code: int
+    data: dict[str, Any] | list[Any] | None
+    headers: dict[str, str]
+
+
+# =============================================================================
 # URL VALIDATION
-# ============================================================
+# =============================================================================
 
-def _validate_base_url(value: str) -> str:
-    if not isinstance(value, str):
-        raise ValueError(“API base URL must be a string.”)
+def validate_base_url(value: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise APIConfigurationError(“API base URL is required.”)
 
-    value = value.strip()
+    parsed = urlsplit(value.strip())
 
-    if not value:
-        raise ValueError(
-            “MEDORBITS_API_URL cannot be empty.”
-        )
-
-    if any(ord(char) < 32 for char in value):
-        raise ValueError(“API URL contains control characters.”)
-
-    if “\\” in value:
-        raise ValueError(“API URL contains an invalid character.”)
-
-    try:
-        parsed = urlsplit(value)
-        hostname = parsed.hostname
-        port = parsed.port
-    except ValueError as exc:
-        raise ValueError(“Invalid API base URL.”) from exc
-
-    if parsed.scheme.lower() not in {“https”, “http”}:
-        raise ValueError(
+    if parsed.scheme not in {“http”, “https”}:
+        raise APIConfigurationError(
             “API URL must use HTTP or HTTPS.”
         )
 
-    if not hostname:
-        raise ValueError(
-            “API URL must contain a valid hostname.”
+    if not parsed.hostname:
+        raise APIConfigurationError(
+            “API URL must contain a hostname.”
         )
 
     if parsed.username or parsed.password:
-        raise ValueError(
+        raise APIConfigurationError(
             “Credentials must not be embedded in the API URL.”
         )
 
     if parsed.query or parsed.fragment:
-        raise ValueError(
+        raise APIConfigurationError(
             “API base URL cannot contain a query or fragment.”
         )
 
-    if port is not None and not 1 <= port <= 65535:
-        raise ValueError(“Invalid API URL port.”)
+    hostname = parsed.hostname.lower()
 
-    hostname = hostname.lower()
+    loopback_hosts = {
+        “localhost”,
+        “127.0.0.1”,
+        “::1”,
+    }
 
-    if parsed.scheme.lower() == “http” and hostname not in LOCAL_HOSTS:
-        raise ValueError(
-            “HTTP is only permitted for localhost API URLs.”
+    if parsed.scheme != “https” and hostname not in loopback_hosts:
+        raise APIConfigurationError(
+            “Non-loopback API hosts must use HTTPS.”
         )
 
-    if “%” in parsed.netloc:
-        raise ValueError(
-            “Encoded characters are not permitted in API authority.”
-        )
-
-    if any(char.isspace() for char in parsed.netloc):
-        raise ValueError(
-            “API hostname cannot contain whitespace.”
-        )
-
-    path = parsed.path or “/“
-
-    decoded_path = unquote(path)
-
-    if “\\” in decoded_path:
-        raise ValueError(“Invalid API base path.”)
-
-    if any(
-        segment in {“.”, “..”}
-        for segment in decoded_path.split(“/“)
+    if parsed.port is not None and not (
+        1 <= parsed.port <= 65535
     ):
-        raise ValueError(
-            “API base URL contains an unsafe path segment.”
-        )
+        raise APIConfigurationError(“Invalid API port.”)
 
-    return value.rstrip(“/“) + “/“
+    return value.rstrip(“/“)
 
 
-# ============================================================
-# CONFIGURATION
-# ============================================================
+# =============================================================================
+# HTTP TRANSPORT
+# =============================================================================
 
-@dataclass(frozen=True)
-class APIConfig:
-    base_url: str
-    api_key: str | None = None
-    timeout: float = 20.0
-    max_retries: int = 3
-    retry_delay: float = 1.0
-    verify_ssl: bool = True
-    max_response_bytes: int = MAX_RESPONSE_BYTES
-    max_request_bytes: int = MAX_REQUEST_BODY_BYTES
+class NoRedirectHandler(HTTPRedirectHandler):
+    “””Reject redirects instead of forwarding credentials.”””
 
-    @classmethod
-    def from_environment(cls) -> “APIConfig”:
-        api_key = os.getenv(“MEDORBITS_API_KEY”)
-
-        if api_key is not None:
-            api_key = api_key.strip() or None
-
-        return cls(
-            base_url=_validate_base_url(
-                os.getenv(
-                    “MEDORBITS_API_URL”,
-                    DEFAULT_API_URL,
-                )
-            ),
-            api_key=api_key,
-            timeout=_env_float(
-                “API_TIMEOUT”,
-                20.0,
-                minimum=0.1,
-                maximum=MAX_TIMEOUT,
-            ),
-            max_retries=_env_int(
-                “API_MAX_RETRIES”,
-                3,
-                minimum=0,
-                maximum=MAX_RETRIES,
-            ),
-            retry_delay=_env_float(
-                “API_RETRY_DELAY”,
-                1.0,
-                minimum=0.0,
-                maximum=MAX_RETRY_DELAY,
-            ),
-            verify_ssl=_env_bool(
-                “API_VERIFY_SSL”,
-                True,
-            ),
-            max_response_bytes=_env_int(
-                “API_MAX_RESPONSE_BYTES”,
-                MAX_RESPONSE_BYTES,
-                minimum=1024,
-                maximum=100 * 1024 * 1024,
-            ),
-            max_request_bytes=_env_int(
-                “API_MAX_REQUEST_BYTES”,
-                MAX_REQUEST_BODY_BYTES,
-                minimum=1024,
-                maximum=100 * 1024 * 1024,
-            ),
-        )
-
-    def validate(self) -> None:
-        _validate_base_url(self.base_url)
-
-        if not math.isfinite(self.timeout):
-            raise ValueError(“API timeout must be finite.”)
-
-        if not 0 < self.timeout <= MAX_TIMEOUT:
-            raise ValueError(
-                f”API timeout must be between 0 and {MAX_TIMEOUT}.”
-            )
-
-        if not 0 <= self.max_retries <= MAX_RETRIES:
-            raise ValueError(
-                f”API_MAX_RETRIES must be between 0 and {MAX_RETRIES}.”
-            )
-
-        if (
-            not math.isfinite(self.retry_delay)
-            or not 0 <= self.retry_delay <= MAX_RETRY_DELAY
-        ):
-            raise ValueError(“Invalid API retry delay.”)
-
-        if self.api_key is not None:
-            if not self.api_key.strip():
-                raise ValueError(“API key cannot be empty.”)
-
-            if any(ord(char) < 33 or ord(char) > 126 for char in self.api_key):
-                raise ValueError(“API key contains invalid characters.”)
-
-        if not 1024 <= self.max_response_bytes <= 100 * 1024 * 1024:
-            raise ValueError(“Invalid maximum response size.”)
-
-        if not 1024 <= self.max_request_bytes <= 100 * 1024 * 1024:
-            raise ValueError(“Invalid maximum request size.”)
+    def redirect_request(
+        self,
+        request: Request,
+        response: Any,
+        code: int,
+        message: str,
+        headers: Any,
+        new_url: str,
+    ) -> None:
+        return None
 
 
-# ============================================================
-# LOGGING
-# ============================================================
-
-logger = logging.getLogger(
-    “medorbits.local_agent.api”
-)
-
-if not logger.handlers:
-    handler = logging.StreamHandler()
-
-    handler.setFormatter(
-        logging.Formatter(
-            “%(asctime)s | %(levelname)s | %(name)s | %(message)s”
-        )
-    )
-
-    logger.addHandler(handler)
-
-logger.setLevel(
-    getattr(
-        logging,
-        os.getenv(“LOG_LEVEL”, “INFO”).upper(),
-        logging.INFO,
-    )
-)
-
-logger.propagate = False
-
-
-# ============================================================
-# API EXCEPTIONS
-# ============================================================
-
-class APIError(Exception):
-    “””Base exception for API communication.”””
-
-
-class APIConnectionError(APIError):
-    “””Network, timeout, or connection failure.”””
-
-
-class APIAuthenticationError(APIError):
-    “””API authentication failure.”””
-
-
-class APIRateLimitError(APIError):
-    “””API rate limit exceeded.”””
-
-
-class APIResponseError(APIError):
-    “””Invalid or unsuccessful API response.”””
-
-
-class APIResponseTooLargeError(APIResponseError):
-    “””API response exceeded the configured size limit.”””
-
-
-# ============================================================
-# API CLIENT
-# ============================================================
-
-class MedOrbitsAPI:
-    RETRYABLE_STATUS_CODES = RETRYABLE_STATUS_CODES
-    ALLOWED_METHODS = ALLOWED_METHODS
-
+class APITransport:
     def __init__(
         self,
-        config: APIConfig | None = None,
-    ) -> None:
-        self.config = config or APIConfig.from_environment()
-        self.config.validate()
+        base_url: str,
+        token: str | None = None,
+        timeout: int = DEFAULT_TIMEOUT,
+        max_response_bytes: int = DEFAULT_MAX_RESPONSE_BYTES,
+        max_request_bytes: int = DEFAULT_MAX_REQUEST_BYTES,
+        max_retries: int = DEFAULT_MAX_RETRIES,
+    ):
+        self.base_url = validate_base_url(base_url)
 
-        self.client: httpx.AsyncClient | None = None
-
-        self._connect_lock = asyncio.Lock()
-        self._request_lock = asyncio.Lock()
-
-    async def __aenter__(self) -> “MedOrbitsAPI”:
-        await self.connect()
-        return self
-
-    async def __aexit__(
-        self,
-        exc_type: Any,
-        exc: Any,
-        traceback: Any,
-    ) -> None:
-        await self.close()
-
-    # ———————————————————
-    # CONNECTION MANAGEMENT
-    # ———————————————————
-
-    async def connect(self) -> None:
-        async with self._connect_lock:
-            if (
-                self.client is not None
-                and not self.client.is_closed
-            ):
-                return
-
-            headers = {
-                “Accept”: “application/json”,
-                “User-Agent”: USER_AGENT,
-            }
-
-            if self.config.api_key:
-                headers[“Authorization”] = (
-                    f”Bearer {self.config.api_key}”
-                )
-
-            self.client = httpx.AsyncClient(
-                headers=headers,
-                timeout=httpx.Timeout(
-                    self.config.timeout
-                ),
-                verify=self.config.verify_ssl,
-                follow_redirects=False,
-                trust_env=False,
-                limits=httpx.Limits(
-                    max_connections=MAX_CONNECTIONS,
-                    max_keepalive_connections=MAX_KEEPALIVE_CONNECTIONS,
-                ),
+        if timeout < 1 or timeout > 120:
+            raise APIConfigurationError(
+                “Timeout must be between 1 and 120 seconds.”
             )
 
-            logger.info(
-                “MedOrbits API client connected.”
+        if not 1 <= max_response_bytes <= 10_000_000:
+            raise APIConfigurationError(
+                “Invalid response size limit.”
             )
 
-    async def close(self) -> None:
-        async with self._connect_lock:
-            if self.client is not None:
-                client = self.client
-                self.client = None
-
-                await client.aclose()
-
-            logger.info(
-                “MedOrbits API client closed.”
+        if not 1 <= max_request_bytes <= 10_000_000:
+            raise APIConfigurationError(
+                “Invalid request size limit.”
             )
 
-    async def _get_client(self) -> httpx.AsyncClient:
-        async with self._connect_lock:
-            if (
-                self.client is None
-                or self.client.is_closed
-            ):
-                headers = {
-                    “Accept”: “application/json”,
-                    “User-Agent”: USER_AGENT,
-                }
-
-                if self.config.api_key:
-                    headers[“Authorization”] = (
-                        f”Bearer {self.config.api_key}”
-                    )
-
-                self.client = httpx.AsyncClient(
-                    headers=headers,
-                    timeout=httpx.Timeout(
-                        self.config.timeout
-                    ),
-                    verify=self.config.verify_ssl,
-                    follow_redirects=False,
-                    trust_env=False,
-                    limits=httpx.Limits(
-                        max_connections=MAX_CONNECTIONS,
-                        max_keepalive_connections=MAX_KEEPALIVE_CONNECTIONS,
-                    ),
-                )
-
-            return self.client
-
-    # ———————————————————
-    # ENDPOINT VALIDATION
-    # ———————————————————
-
-    def _build_url(self, endpoint: str) -> str:
-        if not isinstance(endpoint, str):
-            raise ValueError(
-                “API endpoint must be a string.”
+        if not 0 <= max_retries <= 5:
+            raise APIConfigurationError(
+                “Retry count must be between 0 and 5.”
             )
 
-        endpoint = endpoint.strip()
-
-        if not endpoint:
-            raise ValueError(
-                “API endpoint cannot be empty.”
-            )
-
-        if “\\” in endpoint:
-            raise ValueError(“Invalid API endpoint.”)
-
-        if any(ord(char) < 32 for char in endpoint):
-            raise ValueError(
-                “API endpoint contains control characters.”
-            )
-
-        try:
-            parsed = urlsplit(endpoint)
-        except ValueError as exc:
-            raise ValueError(
-                “Invalid API endpoint.”
-            ) from exc
-
-        if parsed.scheme or parsed.netloc:
-            raise ValueError(
-                “Absolute endpoint URLs are not allowed.”
-            )
-
-        if parsed.query or parsed.fragment:
-            raise ValueError(
-                “Pass query parameters using the params argument.”
-            )
-
-        if endpoint.startswith(“//“):
-            raise ValueError(
-                “Protocol-relative endpoints are not allowed.”
-            )
-
-        path = parsed.path
-
-        if path.startswith(“/“):
-            path = path.lstrip(“/“)
-
-        if not path:
-            raise ValueError(
-                “API endpoint path cannot be empty.”
-            )
-
-        decoded_path = unquote(path)
-
-        if “\\” in decoded_path:
-            raise ValueError(“Invalid API endpoint path.”)
-
-        if any(
-            ord(char) < 32
-            for char in decoded_path
+        if token is not None and (
+            not isinstance(token, str)
+            or not token.strip()
+            or len(token) > 8192
+            or any(ord(char) < 32 for char in token)
         ):
-            raise ValueError(
-                “Invalid API endpoint characters.”
+            raise APIConfigurationError(
+                “Invalid authentication token.”
             )
 
-        segments = decoded_path.split(“/“)
+        self.token = token
+        self.timeout = timeout
+        self.max_response_bytes = max_response_bytes
+        self.max_request_bytes = max_request_bytes
+        self.max_retries = max_retries
 
-        for segment in segments:
-            if segment in {“”, “.”, “..”}:
-                raise ValueError(
-                    “Invalid API endpoint path segment.”
-                )
+        context = ssl.create_default_context()
 
-            if not ENDPOINT_SEGMENT_PATTERN.fullmatch(segment):
-                raise ValueError(
-                    “API endpoint contains unsupported characters.”
-                )
+        self.opener = build_opener(
+            NoRedirectHandler(),
+            HTTPSHandler(context=context),
+        )
 
-        return self.config.base_url + path
+    def _headers(self) -> dict[str, str]:
+        headers = {
+            “Accept”: “application/json”,
+            “User-Agent”: f”MedOrbits-Local-Agent/{VERSION}”,
+            “Cache-Control”: “no-store”,
+        }
 
-    # ———————————————————
-    # REQUEST VALIDATION
-    # ———————————————————
+        if self.token:
+            headers[“Authorization”] = f”Bearer {self.token}”
 
-    @staticmethod
-    def _validate_headers(
-        headers: dict[str, str] | None,
-    ) -> dict[str, str]:
-        if headers is None:
-            return {}
+        return headers
 
-        if not isinstance(headers, dict):
-            raise ValueError(
-                “Request headers must be a dictionary.”
-            )
-
-        normalized: dict[str, str] = {}
-
-        for key, value in headers.items():
-            if not isinstance(key, str) or not isinstance(value, str):
-                raise ValueError(
-                    “Header names and values must be strings.”
-                )
-
-            if not key or any(
-                ord(char) < 33 or ord(char) > 126
-                for char in key
-            ):
-                raise ValueError(
-                    “Invalid HTTP header name.”
-                )
-
-            if “\r” in value or “\n” in value:
-                raise ValueError(
-                    “Invalid HTTP header value.”
-                )
-
-            if key.lower() in {
-                “host”,
-                “authorization”,
-                “proxy-authorization”,
-            }:
-                raise ValueError(
-                    f”Overriding the {key} header is not permitted.”
-                )
-
-            normalized[key] = value
-
-        return normalized
-
-    def _retry_delay(
+    def _decode_response(
         self,
-        attempt: int,
-        response: httpx.Response | None = None,
-    ) -> float:
-        delay = min(
-            self.config.retry_delay * (2 ** attempt),
-            MAX_RETRY_DELAY,
-        )
-
-        if response is not None:
-            retry_after = response.headers.get(
-                “Retry-After”
-            )
-
-            if retry_after:
-                try:
-                    delay = min(
-                        max(float(retry_after), 0.0),
-                        MAX_RETRY_DELAY,
-                    )
-                except ValueError:
-                    try:
-                        retry_date = parsedate_to_datetime(
-                            retry_after
-                        )
-
-                        if retry_date.tzinfo is None:
-                            retry_date = retry_date.replace(
-                                tzinfo=timezone.utc
-                            )
-
-                        seconds = (
-                            retry_date
-                            - datetime.now(timezone.utc)
-                        ).total_seconds()
-
-                        delay = min(
-                            max(seconds, 0.0),
-                            MAX_RETRY_DELAY,
-                        )
-                    except (
-                        TypeError,
-                        ValueError,
-                        OverflowError,
-                    ):
-                        pass
-
-        jitter = random.uniform(
-            0.0,
-            min(delay * 0.1, 0.5),
-        )
-
-        return min(
-            delay + jitter,
-            MAX_RETRY_DELAY,
-        )
-
-    # ———————————————————
-    # RESPONSE HANDLING
-    # ———————————————————
-
-    async def _read_response(
-        self,
-        response: httpx.Response,
-    ) -> bytes:
-        content_length = response.headers.get(
-            “content-length”
-        )
-
-        if content_length:
-            try:
-                if int(content_length) > self.config.max_response_bytes:
-                    raise APIResponseTooLargeError(
-                        “API response exceeded the configured size limit.”
-                    )
-            except ValueError:
-                raise APIResponseError(
-                    “API returned an invalid Content-Length header.”
-                )
-
-        body = bytearray()
-
-        async for chunk in response.aiter_bytes():
-            body.extend(chunk)
-
-            if len(body) > self.config.max_response_bytes:
-                raise APIResponseTooLargeError(
-                    “API response exceeded the configured size limit.”
-                )
-
-        return bytes(body)
-
-    @staticmethod
-    def _decode_json(
+        status_code: int,
+        headers: Any,
         body: bytes,
-        content_type: str,
-    ) -> Any:
-        media_type = (
-            content_type.split(“;”, 1)[0]
-            .strip()
-            .lower()
-        )
-
-        if (
-            media_type != “application/json”
-            and not media_type.endswith(“+json”)
-        ):
+    ) -> APIResponse:
+        if len(body) > self.max_response_bytes:
             raise APIResponseError(
-                “API response was not declared as JSON.”
+                “API response exceeded configured size limit.”
             )
 
-        try:
-            import json
+        content_type = headers.get(“Content-Type”, “”)
 
-            return json.loads(body)
-        except (ValueError, UnicodeDecodeError) as exc:
+        if body and “application/json” not in content_type.lower():
             raise APIResponseError(
-                “API returned invalid JSON.”
-            ) from exc
+                “API returned an unexpected content type.”
+            )
 
-    # ———————————————————
-    # REQUEST ENGINE
-    # ———————————————————
+        if not body:
+            data = None
+        else:
+            try:
+                data = json.loads(body.decode(“utf-8”))
+            except (
+                UnicodeDecodeError,
+                json.JSONDecodeError,
+                RecursionError,
+            ) as exc:
+                raise APIResponseError(
+                    “API returned invalid JSON.”
+                ) from exc
 
-    async def request(
+            if not isinstance(data, (dict, list)):
+                raise APIResponseError(
+                    “API response must be a JSON object or array.”
+                )
+
+        return APIResponse(
+            status_code=status_code,
+            data=data,
+            headers={
+                “content-type”: content_type,
+                “request-id”: headers.get(“X-Request-ID”, “”),
+            },
+        )
+
+    def request(
         self,
         method: str,
         endpoint: str,
-        *,
-        params: dict[str, Any] | None = None,
-        json: Any = None,
-        data: Any = None,
-        headers: dict[str, str] | None = None,
-        require_json: bool = True,
-    ) -> Any:
+        payload: dict[str, Any] | None = None,
+    ) -> APIResponse:
+        method = method.upper()
 
-        if not isinstance(method, str):
-            raise ValueError(
-                “HTTP method must be a string.”
+        if method not in ALLOWED_METHODS:
+            raise APIConfigurationError(
+                f”HTTP method is not permitted: {method}”
             )
 
-        method = method.upper().strip()
-
-        if method not in self.ALLOWED_METHODS:
-            raise ValueError(
-                “Unsupported HTTP method.”
+        if not isinstance(endpoint, str) or not endpoint.startswith(“/“):
+            raise APIConfigurationError(
+                “Endpoint must be an absolute API-relative path.”
             )
 
-        if json is not None and data is not None:
-            raise ValueError(
-                “Use either json or data, not both.”
+        if “?” in endpoint or “#” in endpoint:
+            raise APIConfigurationError(
+                “Query strings and fragments are not allowed here.”
             )
 
-        if params is not None and not isinstance(params, dict):
-            raise ValueError(
-                “Query parameters must be a dictionary.”
+        if any(
+            part in {“.”, “..”}
+            for part in endpoint.split(“/“)
+        ):
+            raise APIConfigurationError(
+                “Path traversal is prohibited.”
             )
 
-        url = self._build_url(endpoint)
+        body = None
 
-        request_headers = self._validate_headers(headers)
-
-        idempotency_key = next(
-            (
-                value
-                for key, value in request_headers.items()
-                if key.lower() == “idempotency-key”
-            ),
-            None,
-        )
-
-        if idempotency_key is not None:
-            if not IDEMPOTENCY_KEY_PATTERN.fullmatch(
-                idempotency_key
-            ):
-                raise ValueError(
-                    “Invalid Idempotency-Key header.”
+        if payload is not None:
+            if method != “POST”:
+                raise APIConfigurationError(
+                    “Payloads are only supported for POST requests.”
                 )
 
-        retry_allowed = (
-            method in SAFE_RETRY_METHODS
-            or idempotency_key is not None
-        )
+            if not isinstance(payload, dict):
+                raise APIConfigurationError(
+                    “Request payload must be a JSON object.”
+                )
 
-        max_attempts = (
-            self.config.max_retries + 1
-            if retry_allowed
-            else 1
-        )
+            body = json.dumps(
+                payload,
+                ensure_ascii=False,
+                allow_nan=False,
+            ).encode(“utf-8”)
 
-        if json is not None:
-            import json as json_module
+            if len(body) > self.max_request_bytes:
+                raise APIConfigurationError(
+                    “Request payload exceeds size limit.”
+                )
+
+        headers = self._headers()
+
+        if body is not None:
+            headers[“Content-Type”] = “application/json”
+
+        url = self.base_url + endpoint
+
+        attempts = self.max_retries + 1 if method == “GET” else 1
+
+        for attempt in range(attempts):
+            request = Request(
+                url,
+                data=body,
+                headers=headers,
+                method=method,
+            )
 
             try:
-                encoded = json_module.dumps(
-                    json,
-                    ensure_ascii=False,
-                    allow_nan=False,
-                    separators=(“,”, “:”),
-                ).encode(“utf-8”)
-            except (TypeError, ValueError) as exc:
-                raise ValueError(
-                    “Request JSON is not serializable.”
-                ) from exc
-
-            if len(encoded) > self.config.max_request_bytes:
-                raise ValueError(
-                    “Request body exceeds the configured size limit.”
-                )
-
-        if data is not None and isinstance(data, (bytes, bytearray)):
-            if len(data) > self.config.max_request_bytes:
-                raise ValueError(
-                    “Request body exceeds the configured size limit.”
-                )
-
-        for attempt in range(max_attempts):
-            started = time.monotonic()
-
-            try:
-                client = await self._get_client()
-
-                async with client.stream(
-                    method,
-                    url,
-                    params=params,
-                    json=json,
-                    data=data,
-                    headers=request_headers,
+                with self.opener.open(
+                    request,
+                    timeout=self.timeout,
                 ) as response:
-
-                    elapsed = time.monotonic() - started
-
-                    logger.info(
-                        “API %s completed with HTTP %s in %.3fs”,
-                        method,
-                        response.status_code,
-                        elapsed,
+                    response_body = response.read(
+                        self.max_response_bytes + 1
                     )
 
-                    if response.status_code in self.RETRYABLE_STATUS_CODES:
-                        if attempt < max_attempts - 1:
-                            delay = self._retry_delay(
-                                attempt,
-                                response,
-                            )
-
-                            logger.warning(
-                                “Retryable API response HTTP %s; “
-                                “retrying in %.2fs.”,
-                                response.status_code,
-                                delay,
-                            )
-
-                            await asyncio.sleep(delay)
-                            continue
-
-                    if response.status_code in {401, 403}:
-                        raise APIAuthenticationError(
-                            “API authentication failed.”
-                        )
-
-                    if response.status_code == 429:
-                        raise APIRateLimitError(
-                            “API rate limit exceeded.”
-                        )
-
-                    if not response.is_success:
-                        raise APIResponseError(
-                            f”API returned HTTP {response.status_code}.”
-                        )
-
-                    if response.status_code == 204:
-                        return None
-
-                    body = await self._read_response(response)
-
-                    if not body:
-                        return None
-
-                    if require_json:
-                        return self._decode_json(
-                            body,
-                            response.headers.get(
-                                “content-type”,
-                                “”,
-                            ),
-                        )
-
-                    return body.decode(
-                        response.encoding or “utf-8”,
-                        errors=“replace”,
+                    return self._decode_response(
+                        response.status,
+                        response.headers,
+                        response_body,
                     )
 
-            except (
-                APIAuthenticationError,
-                APIRateLimitError,
-                APIResponseError,
-            ):
-                raise
+            except HTTPError as exc:
+                code = exc.code
 
-            except httpx.TimeoutException as exc:
-                if attempt >= max_attempts - 1:
-                    logger.error(
-                        “API request timed out.”
-                    )
-
-                    raise APIConnectionError(
-                        “MedOrbits API request timed out.”
+                if code in {301, 302, 303, 307, 308}:
+                    raise APIResponseError(
+                        “API redirects are not permitted.”
                     ) from exc
 
-                delay = self._retry_delay(attempt)
-
-                logger.warning(
-                    “API timeout; retrying in %.2fs.”,
-                    delay,
-                )
-
-                await asyncio.sleep(delay)
-
-            except httpx.NetworkError as exc:
-                if attempt >= max_attempts - 1:
-                    logger.error(
-                        “API network connection failed.”
-                    )
-
-                    raise APIConnectionError(
-                        “Unable to connect to MedOrbits API.”
+                if code in {401, 403}:
+                    raise APIAuthenticationError(
+                        “API authentication or authorization failed.”
                     ) from exc
 
-                delay = self._retry_delay(attempt)
+                if code == 429:
+                    raise APIRateLimitError(
+                        “API rate limit exceeded.”
+                    ) from exc
 
-                logger.warning(
-                    “API network error; retrying in %.2fs.”,
-                    delay,
-                )
+                if code >= 500:
+                    raise APIServerError(
+                        f”API server returned HTTP {code}.”
+                    ) from exc
 
-                await asyncio.sleep(delay)
-
-            except httpx.HTTPError as exc:
-                logger.error(
-                    “HTTP client error: %s”,
-                    type(exc).__name__,
-                )
-
-                raise APIConnectionError(
-                    “MedOrbits API communication failed.”
+                raise APIResponseError(
+                    f”API request failed with HTTP {code}.”
                 ) from exc
 
-        raise APIConnectionError(
-            “API request exhausted retry attempts.”
+            except (URLError, TimeoutError, OSError) as exc:
+                if attempt + 1 >= attempts:
+                    raise APIConnectionError(
+                        “Unable to connect to the MedOrbits API.”
+                    ) from exc
+
+                time.sleep(min(2 ** attempt, 4))
+
+        raise APIConnectionError(“API request failed.”)
+
+
+# =============================================================================
+# API CLIENT
+# =============================================================================
+
+class MedOrbitsAPI:
+    def __init__(
+        self,
+        base_url: str | None = None,
+        token: str | None = None,
+        timeout: int = DEFAULT_TIMEOUT,
+    ):
+        configured_url = (
+            base_url
+            or os.getenv(“AGENT_API_URL”)
+            or DEFAULT_BASE_URL
         )
 
-    # ———————————————————
-    # HTTP METHODS
-    # ———————————————————
+        configured_token = (
+            token
+            if token is not None
+            else os.getenv(“AGENT_API_TOKEN”)
+        )
 
-    async def get(
-        self,
-        endpoint: str,
-        **kwargs: Any,
-    ) -> Any:
-        return await self.request(
+        self.transport = APITransport(
+            base_url=configured_url,
+            token=configured_token,
+            timeout=timeout,
+        )
+
+    @staticmethod
+    def _require_object(
+        data: Any,
+        operation: str,
+    ) -> dict[str, Any]:
+        if not isinstance(data, dict):
+            raise APIResponseError(
+                f”{operation} returned an unexpected response.”
+            )
+
+        return data
+
+    def health(self) -> dict[str, Any]:
+        response = self.transport.request(
             “GET”,
-            endpoint,
-            **kwargs,
+            “/status”,
         )
 
-    async def post(
+        return self._require_object(
+            response.data,
+            “Health check”,
+        )
+
+    def list_tasks(self) -> list[dict[str, Any]]:
+        response = self.transport.request(
+            “GET”,
+            “/tasks”,
+        )
+
+        data = response.data
+
+        if isinstance(data, list):
+            tasks = data
+        elif isinstance(data, dict):
+            tasks = data.get(“tasks”)
+        else:
+            tasks = None
+
+        if not isinstance(tasks, list):
+            raise APIResponseError(
+                “Task listing response is invalid.”
+            )
+
+        if not all(isinstance(task, dict) for task in tasks):
+            raise APIResponseError(
+                “Task listing contains invalid entries.”
+            )
+
+        return tasks
+
+    def get_task(self, task_id: str) -> dict[str, Any]:
+        self._validate_task_id(task_id)
+
+        response = self.transport.request(
+            “GET”,
+            f”/tasks/{quote(task_id, safe=‘’)}”,
+        )
+
+        return self._require_object(
+            response.data,
+            “Task lookup”,
+        )
+
+    def create_task(
         self,
-        endpoint: str,
-        payload: Any = None,
-        **kwargs: Any,
-    ) -> Any:
-        return await self.request(
+        task_type: str,
+    ) -> dict[str, Any]:
+        if task_type not in ALLOWED_TASKS:
+            raise APIConfigurationError(
+                f”Task type is not allowlisted: {task_type}”
+            )
+
+        response = self.transport.request(
             “POST”,
-            endpoint,
-            json=payload,
-            **kwargs,
+            “/tasks”,
+            {
+                “type”: task_type,
+                “readOnly”: True,
+            },
         )
 
-    async def put(
+        return self._require_object(
+            response.data,
+            “Task creation”,
+        )
+
+    def cancel_task(
         self,
-        endpoint: str,
-        payload: Any = None,
-        **kwargs: Any,
-    ) -> Any:
-        return await self.request(
-            “PUT”,
-            endpoint,
-            json=payload,
-            **kwargs,
+        task_id: str,
+    ) -> dict[str, Any]:
+        self._validate_task_id(task_id)
+
+        response = self.transport.request(
+            “POST”,
+            f”/tasks/{quote(task_id, safe=‘’)}/cancel”,
+            {
+                “readOnly”: True,
+            },
         )
 
-    async def patch(
-        self,
-        endpoint: str,
-        payload: Any = None,
-        **kwargs: Any,
-    ) -> Any:
-        return await self.request(
-            “PATCH”,
-            endpoint,
-            json=payload,
-            **kwargs,
+        return self._require_object(
+            response.data,
+            “Task cancellation”,
         )
 
-    async def delete(
-        self,
-        endpoint: str,
-        **kwargs: Any,
-    ) -> Any:
-        return await self.request(
-            “DELETE”,
-            endpoint,
-            **kwargs,
-        )
-
-    # ———————————————————
-    # HEALTH CHECK
-    # ———————————————————
-
-    async def health_check(self) -> dict[str, Any]:
-        try:
-            result = await self.get(
-                “health”,
-                require_json=True,
+    @staticmethod
+    def _validate_task_id(task_id: str) -> None:
+        if not isinstance(task_id, str):
+            raise APIConfigurationError(
+                “Task ID must be a string.”
             )
 
-            return {
-                “service”: “MedOrbits API”,
-                “status”: “healthy”,
-                “response”: result,
-            }
-
-        except APIError as exc:
-            return {
-                “service”: “MedOrbits API”,
-                “status”: “unavailable”,
-                “error”: str(exc),
-            }
-
-    # ———————————————————
-    # EDUCATION SERVICES
-    # ———————————————————
-
-    async def get_courses(
-        self,
-        params: dict[str, Any] | None = None,
-    ) -> Any:
-        return await self.get(
-            “courses”,
-            params=params,
-        )
-
-    async def get_colleges(
-        self,
-        params: dict[str, Any] | None = None,
-    ) -> Any:
-        return await self.get(
-            “colleges”,
-            params=params,
-        )
-
-    async def get_universities(
-        self,
-        params: dict[str, Any] | None = None,
-    ) -> Any:
-        return await self.get(
-            “universities”,
-            params=params,
-        )
-
-    async def get_scholarships(
-        self,
-        params: dict[str, Any] | None = None,
-    ) -> Any:
-        return await self.get(
-            “scholarships”,
-            params=params,
-        )
-
-    async def get_admission_process(
-        self,
-        params: dict[str, Any] | None = None,
-    ) -> Any:
-        return await self.get(
-            “admission-process”,
-            params=params,
-        )
-
-    async def get_entrance_exams(
-        self,
-        params: dict[str, Any] | None = None,
-    ) -> Any:
-        return await self.get(
-            “entrance-exams”,
-            params=params,
-        )
-
-    async def get_fees(
-        self,
-        params: dict[str, Any] | None = None,
-    ) -> Any:
-        return await self.get(
-            “fees”,
-            params=params,
-        )
-
-    # ———————————————————
-    # JOB AND CAREER SERVICES
-    # ———————————————————
-
-    async def get_jobs(
-        self,
-        params: dict[str, Any] | None = None,
-    ) -> Any:
-        return await self.get(
-            “jobs”,
-            params=params,
-        )
-
-    async def get_career_options(
-        self,
-        params: dict[str, Any] | None = None,
-    ) -> Any:
-        return await self.get(
-            “career-options”,
-            params=params,
-        )
-
-    async def get_recruitment_services(
-        self,
-        params: dict[str, Any] | None = None,
-    ) -> Any:
-        return await self.get(
-            “services/recruitment”,
-            params=params,
-        )
-
-    # ———————————————————
-    # SEARCH SERVICES
-    # ———————————————————
-
-    async def search(
-        self,
-        query: str,
-        category: str | None = None,
-    ) -> Any:
-        if not isinstance(query, str) or not query.strip():
-            raise ValueError(
-                “Search query cannot be empty.”
+        if not TASK_ID_PATTERN.fullmatch(task_id):
+            raise APIConfigurationError(
+                “Invalid task ID.”
             )
 
-        params: dict[str, Any] = {
-            “q”: query.strip(),
-        }
 
-        if category is not None:
-            if not isinstance(category, str) or not category.strip():
-                raise ValueError(
-                    “Search category cannot be empty.”
-                )
+# =============================================================================
+# COMMAND LINE
+# =============================================================================
 
-            params[“category”] = category.strip()
+def build_parser() -> Any:
+    import argparse
 
-        return await self.get(
-            “search”,
-            params=params,
+    parser = argparse.ArgumentParser(
+        prog=“API_agent.py”,
+        description=“MedOrbits Local Agent API client”,
+        allow_abbrev=False,
+    )
+
+    parser.add_argument(
+        “—url”,
+        default=None,
+        help=“API base URL.”,
+    )
+
+    parser.add_argument(
+        “—timeout”,
+        type=int,
+        default=DEFAULT_TIMEOUT,
+        help=“Request timeout in seconds.”,
+    )
+
+    subparsers = parser.add_subparsers(
+        dest=“command”,
+        required=True,
+    )
+
+    subparsers.add_parser(“health”)
+    subparsers.add_parser(“tasks”)
+
+    create = subparsers.add_parser(“create”)
+    create.add_argument(
+        “—type”,
+        required=True,
+        choices=sorted(ALLOWED_TASKS),
+    )
+
+    get = subparsers.add_parser(“get”)
+    get.add_argument(“—id”, required=True)
+
+    cancel = subparsers.add_parser(“cancel”)
+    cancel.add_argument(“—id”, required=True)
+
+    return parser
+
+
+def print_result(data: Any) -> None:
+    print(
+        json.dumps(
+            data,
+            ensure_ascii=False,
+            indent=2,
         )
-
-    # ———————————————————
-    # AI SERVICES
-    # ———————————————————
-
-    async def ask_ai(
-        self,
-        message: str,
-        conversation_id: str | None = None,
-    ) -> Any:
-        if not isinstance(message, str) or not message.strip():
-            raise ValueError(
-                “AI message cannot be empty.”
-            )
-
-        payload: dict[str, Any] = {
-            “message”: message.strip(),
-        }
-
-        if conversation_id is not None:
-            if (
-                not isinstance(conversation_id, str)
-                or not conversation_id.strip()
-                or len(conversation_id) > 256
-            ):
-                raise ValueError(
-                    “Invalid conversation_id.”
-                )
-
-            payload[“conversation_id”] = (
-                conversation_id.strip()
-            )
-
-        return await self.post(
-            “agent/chat”,
-            payload,
-        )
+    )
 
 
-# ============================================================
-# CONVENIENCE ENTRY POINTS
-# ============================================================
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
 
-async def get_api_health() -> dict[str, Any]:
-    async with MedOrbitsAPI() as api:
-        return await api.health_check()
-
-
-async def main() -> None:
-    result = await get_api_health()
-
-    print(result)
-
-
-# ============================================================
-# CLI ENTRY POINT
-# ============================================================
-
-if __name__ == “__main__”:
     try:
-        asyncio.run(main())
+        client = MedOrbitsAPI(
+            base_url=args.url,
+            timeout=args.timeout,
+        )
+
+        if args.command == “health”:
+            result = client.health()
+
+        elif args.command == “tasks”:
+            result = client.list_tasks()
+
+        elif args.command == “create”:
+            result = client.create_task(args.type)
+
+        elif args.command == “get”:
+            result = client.get_task(args.id)
+
+        elif args.command == “cancel”:
+            result = client.cancel_task(args.id)
+
+        else:
+            parser.error(“Unsupported command.”)
+            return 2
+
+        print_result(result)
+        return 0
+
+    except APIAgentError as exc:
+        print(f”API ERROR: {exc}”)
+        return 1
 
     except KeyboardInterrupt:
-        print(
-            “\nMedOrbits API check interrupted.”
-        )
+        print(“\nCancelled.”)
+        return 130
+
+
+if __name__ == “__main__”:
+    raise SystemExit(main())

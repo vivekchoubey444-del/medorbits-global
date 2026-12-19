@@ -1,4 +1,3 @@
-
 /**
  * MedOrbits -- Navigation Accessibility Tests
  * File: tests/accessibility/navigation.accessibility.test.js

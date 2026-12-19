@@ -1,4 +1,3 @@
-
 # MedOrbits — Middleware Architecture and Security Contract
 
 **Directory:** `src/middleware/`  

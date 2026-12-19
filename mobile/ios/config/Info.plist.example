@@ -1,14 +1,130 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+ "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+
+    <!-- Application Identity -->
     <key>CFBundleDisplayName</key>
     <string>MedOrbits</string>
-    <key>LSApplicationCategoryType</key>
-    <string>public.app-category.education</string>
+
+    <key>CFBundleName</key>
+    <string>MedOrbits</string>
+
+    <key>CFBundleIdentifier</key>
+    <string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+
+    <key>CFBundleShortVersionString</key>
+    <string>$(MARKETING_VERSION)</string>
+
+    <key>CFBundleVersion</key>
+    <string>$(CURRENT_PROJECT_VERSION)</string>
+
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+
+    <key>LSRequiresIPhoneOS</key>
+    <true/>
+
+    <!-- Supported Devices -->
+    <key>UIDeviceFamily</key>
+    <array>
+        <integer>1</integer>
+        <integer>2</integer>
+    </array>
+
+    <!-- Interface Orientation -->
+    <key>UISupportedInterfaceOrientations</key>
+    <array>
+        <string>UIInterfaceOrientationPortrait</string>
+    </array>
+
+    <key>UISupportedInterfaceOrientations~ipad</key>
+    <array>
+        <string>UIInterfaceOrientationPortrait</string>
+        <string>UIInterfaceOrientationLandscapeLeft</string>
+        <string>UIInterfaceOrientationLandscapeRight</string>
+    </array>
+
+    <!-- Application Appearance -->
+    <key>UIUserInterfaceStyle</key>
+    <string>Automatic</string>
+
     <key>UIViewControllerBasedStatusBarAppearance</key>
     <true/>
+
+    <key>UIStatusBarStyle</key>
+    <string>UIStatusBarStyleDefault</string>
+
+    <!-- Launch Screen -->
+    <key>UILaunchStoryboardName</key>
+    <string>LaunchScreen</string>
+
+    <key>UIApplicationSceneManifest</key>
+    <dict>
+        <key>UIApplicationSupportsMultipleScenes</key>
+        <false/>
+    </dict>
+
+    <!-- Security -->
+    <key>NSAppTransportSecurity</key>
+    <dict>
+        <key>NSAllowsArbitraryLoads</key>
+        <false/>
+    </dict>
+
+    <!-- File Sharing -->
+    <key>UIFileSharingEnabled</key>
+    <false/>
+
+    <key>LSSupportsOpeningDocumentsInPlace</key>
+    <false/>
+
+    <!-- Background Execution -->
+    <key>UIBackgroundModes</key>
+    <array/>
+    
+    <!-- Privacy Usage Descriptions -->
+    <!-- Add these only when the corresponding feature is implemented. -->
+
+    <!--
+    <key>NSCameraUsageDescription</key>
+    <string>MedOrbits uses the camera when you choose to photograph documents for an application.</string>
+
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>MedOrbits accesses selected photos when you choose documents to upload.</string>
+
+    <key>NSFaceIDUsageDescription</key>
+    <string>Face ID can be used to securely access your MedOrbits account.</string>
+
+    <key>NSUserNotificationUsageDescription</key>
+    <string>MedOrbits sends notifications about application progress and important admission updates.</string>
+    -->
+
+    <!-- URL Scheme Configuration -->
+    <!-- Configure a custom scheme only after implementing and validating deep links. -->
+
+    <!--
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleURLName</key>
+            <string>com.medorbits.global</string>
+            <key>CFBundleURLSchemes</key>
+            <array>
+                <string>medorbits</string>
+            </array>
+        </dict>
+    </array>
+    -->
+
+    <!-- App Query Configuration -->
+    <key>LSApplicationQueriesSchemes</key>
+    <array/>
+
+    <!-- Encryption Export Compliance -->
     <key>ITSAppUsesNonExemptEncryption</key>
     <false/>
+
 </dict>
 </plist>

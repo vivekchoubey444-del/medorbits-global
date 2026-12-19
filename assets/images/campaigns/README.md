@@ -1,10 +1,10 @@
-MedOrbits Campaign Images
+#MedOrbits Campaign Images
 
-Directory: assets/images/campaigns/
-Project: MedOrbits
-Category: Marketing Campaigns and Promotional Imagery
-Brand Theme: Royal Burgundy and Champagne Gold
-Documentation Version: 1.1.0
+**Directory**: assets/images/campaigns/
+**Project**: MedOrbits
+**Category**: Marketing Campaigns and Promotional Imagery
+**Brand Theme**: Royal Burgundy and Champagne Gold
+**Documentation Version**: 1.1.0
 
 ⸻
 

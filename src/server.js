@@ -1,698 +1,675 @@
+'use strict';
+
 /**
- * MedOrbits -- HTTP Server Bootstrap
- * File: /src/server.js
+ * =============================================================================
+ * MEDORBITS -- HTTP SERVER LIFECYCLE
+ * =============================================================================
  *
- * Runtime: Node.js >= 22
- * Framework: Express 5
- * Module system: ES Modules
+ * File: src/server.js
+ * Version: 1.0.0
  *
  * Responsibilities:
- * - Load environment variables.
- * - Validate server and database configuration.
- * - Initialize the PostgreSQL connection pool.
- * - Register database readiness checks with app.js.
- * - Start the HTTP server.
- * - Handle process signals and fatal errors.
- * - Perform graceful shutdown.
+ *   - Create the Node.js HTTP server.
+ *   - Start the Express application.
+ *   - Validate runtime configuration.
+ *   - Handle startup failures.
+ *   - Configure HTTP server timeouts.
+ *   - Support graceful shutdown.
+ *   - Close active connections safely.
  *
- * Application middleware and routes are managed by ./app.js.
- * This module does not create a second Express application.
+ * Architecture:
+ *
+ *   Root server.js
+ *        |
+ *        v
+ *   src/server.js
+ *        |
+ *        v
+ *   src/app.js
+ *        |
+ *        v
+ *   Express middleware and routes
+ *
+ * IMPORTANT:
+ *   - This module does not create a second Express application.
+ *   - This module does not register application routes.
+ *   - This module does not connect directly to a database.
+ *   - This module does not listen automatically when imported.
+ *   - Database initialization belongs to the application/bootstrap layer.
+ *
+ * Runtime:
+ *   Node.js 20+
+ *   Express 5 compatible
+ *   ES modules
+ * =============================================================================
  */
 
-import "dotenv/config";
+import { createServer } from 'node:http';
 
-import http from "node:http";
-import path from "node:path";
-import { pathToFileURL } from "node:url";
-import pg from "pg";
+/**
+ * Default server configuration.
+ */
+const DEFAULT_CONFIG = Object.freeze({
+  host: '0.0.0.0',
+  port: 3000,
 
-import app from "./app.js";
+  requestTimeout: 120_000,
+  headersTimeout: 30_000,
+  keepAliveTimeout: 65_000,
+  shutdownTimeout: 15_000,
 
-const { Pool } = pg;
-
-// ============================================================
-// CONFIGURATION UTILITIES
-// ============================================================
-
-function readString(name, fallback = "") {
-  const value = process.env[name];
-
-  return typeof value === "string" && value.trim()
-    ? value.trim()
-    : fallback;
-}
-
-function readInteger(
-  name,
-  fallback,
-  { min = 1, max = Number.MAX_SAFE_INTEGER } = {}
-) {
-  const raw = process.env[name];
-
-  if (raw === undefined || raw.trim() === "") {
-    return fallback;
-  }
-
-  if (!/^-?\d+$/.test(raw.trim())) {
-    throw new Error(`${name} must be an integer.`);
-  }
-
-  const value = Number(raw.trim());
-
-  if (
-    !Number.isSafeInteger(value) ||
-    value < min ||
-    value > max
-  ) {
-    throw new Error(
-      `${name} must be between ${min} and ${max}.`
-    );
-  }
-
-  return value;
-}
-
-function readBoolean(name, fallback = false) {
-  const raw = process.env[name];
-
-  if (raw === undefined || raw.trim() === "") {
-    return fallback;
-  }
-
-  const value = raw.trim().toLowerCase();
-
-  if (value === "true") return true;
-  if (value === "false") return false;
-
-  throw new Error(
-    `${name} must be either true or false.`
-  );
-}
-
-function readEnum(name, fallback, allowedValues) {
-  const value = readString(name, fallback);
-
-  if (!allowedValues.includes(value)) {
-    throw new Error(
-      `${name} must be one of: ${allowedValues.join(", ")}.`
-    );
-  }
-
-  return value;
-}
-
-// ============================================================
-// ENVIRONMENT VALIDATION
-// ============================================================
-
-const environment = readEnum(
-  "NODE_ENV",
-  "development",
-  ["development", "test", "production"]
-);
-
-const databaseUrl = readString("DATABASE_URL");
-
-if (environment === "production" && !databaseUrl) {
-  throw new Error(
-    "DATABASE_URL is required in production."
-  );
-}
-
-const CONFIG = Object.freeze({
-  serviceName: "MedOrbits",
-  version: readString(
-    "APP_VERSION",
-    process.env.npm_package_version || "3.0.6"
-  ),
-
-  environment,
-  production: environment === "production",
-
-  host: readString("HOST", "0.0.0.0"),
-
-  port: readInteger("PORT", 3000, {
-    min: 1,
-    max: 65535
-  }),
-
-  databaseUrl,
-
-  databaseSsl: readBoolean("DATABASE_SSL", false),
-
-  databaseSslRejectUnauthorized: readBoolean(
-    "DATABASE_SSL_REJECT_UNAUTHORIZED",
-    true
-  ),
-
-  databasePoolMax: readInteger("DB_POOL_MAX", 10, {
-    min: 1,
-    max: 100
-  }),
-
-  databaseConnectionTimeoutMs: readInteger(
-    "DB_CONNECTION_TIMEOUT_MS",
-    5000,
-    { min: 100, max: 120000 }
-  ),
-
-  databaseIdleTimeoutMs: readInteger(
-    "DB_IDLE_TIMEOUT_MS",
-    30000,
-    { min: 1000, max: 600000 }
-  ),
-
-  databaseStatementTimeoutMs: readInteger(
-    "DB_STATEMENT_TIMEOUT_MS",
-    15000,
-    { min: 100, max: 300000 }
-  ),
-
-  shutdownTimeoutMs: readInteger(
-    "SHUTDOWN_TIMEOUT_MS",
-    15000,
-    { min: 1000, max: 300000 }
-  ),
-
-  readinessTimeoutMs: readInteger(
-    "READINESS_TIMEOUT_MS",
-    3000,
-    { min: 100, max: 60000 }
-  )
+  maxRequestsPerSocket: 1_000,
 });
 
-// ============================================================
-// SERVER STATE
-// ============================================================
+/**
+ * Server lifecycle states.
+ */
+const SERVER_STATE = Object.freeze({
+  CREATED: 'created',
+  STARTING: 'starting',
+  RUNNING: 'running',
+  STOPPING: 'stopping',
+  STOPPED: 'stopped',
+  FAILED: 'failed',
+});
 
-const server = http.createServer(app);
+/**
+ * Validate a TCP port.
+ *
+ * @param {unknown} value
+ * @returns {number}
+ */
+function normalizePort(value) {
+  const port = Number(value);
 
-let pool = null;
-let serverStarted = false;
-let shuttingDown = false;
-let fatalErrorSeen = false;
-let shutdownPromise = null;
-let shutdownTimer = null;
+  if (
+    !Number.isInteger(port) ||
+    port < 1 ||
+    port > 65_535
+  ) {
+    throw new TypeError(
+      'PORT must be an integer between 1 and 65535.'
+    );
+  }
 
-// ============================================================
-// STRUCTURED LOGGING
-// ============================================================
+  return port;
+}
 
-function log(level, message, metadata = {}) {
-  const entry = {
-    timestamp: new Date().toISOString(),
-    level,
-    service: CONFIG.serviceName,
-    version: CONFIG.version,
-    environment: CONFIG.environment,
-    message,
-    ...metadata
+/**
+ * Validate a hostname or IP binding value.
+ *
+ * @param {unknown} value
+ * @returns {string}
+ */
+function normalizeHost(value) {
+  if (typeof value !== 'string') {
+    throw new TypeError('HOST must be a string.');
+  }
+
+  const host = value.trim();
+
+  if (
+    !host ||
+    /[\u0000-\u0020\u007f]/.test(host)
+  ) {
+    throw new TypeError('HOST is invalid.');
+  }
+
+  return host;
+}
+
+/**
+ * Validate a positive timeout value.
+ *
+ * @param {unknown} value
+ * @param {string} name
+ * @returns {number}
+ */
+function normalizeTimeout(value, name) {
+  const timeout = Number(value);
+
+  if (
+    !Number.isSafeInteger(timeout) ||
+    timeout < 1 ||
+    timeout > 2_147_483_647
+  ) {
+    throw new TypeError(
+      `${name} must be a positive integer.`
+    );
+  }
+
+  return timeout;
+}
+
+/**
+ * Normalize server configuration.
+ *
+ * @param {object} options
+ * @returns {Readonly<object>}
+ */
+function normalizeConfig(options = {}) {
+  const config = {
+    ...DEFAULT_CONFIG,
+    ...options,
   };
 
-  const output = JSON.stringify(entry);
+  const normalized = {
+    host: normalizeHost(config.host),
+    port: normalizePort(config.port),
 
-  if (level === "fatal" || level === "error") {
-    console.error(output);
-  } else if (level === "warn") {
-    console.warn(output);
-  } else {
-    console.log(output);
-  }
-}
+    requestTimeout: normalizeTimeout(
+      config.requestTimeout,
+      'requestTimeout'
+    ),
 
-// ============================================================
-// POSTGRESQL INITIALIZATION
-// ============================================================
+    headersTimeout: normalizeTimeout(
+      config.headersTimeout,
+      'headersTimeout'
+    ),
 
-function createDatabasePool() {
-  if (!CONFIG.databaseUrl) {
-    log(
-      "warn",
-      "DATABASE_URL is not configured. Database functionality is disabled."
-    );
+    keepAliveTimeout: normalizeTimeout(
+      config.keepAliveTimeout,
+      'keepAliveTimeout'
+    ),
 
-    return null;
-  }
+    shutdownTimeout: normalizeTimeout(
+      config.shutdownTimeout,
+      'shutdownTimeout'
+    ),
 
-  return new Pool({
-    connectionString: CONFIG.databaseUrl,
+    maxRequestsPerSocket: normalizeTimeout(
+      config.maxRequestsPerSocket,
+      'maxRequestsPerSocket'
+    ),
+  };
 
-    max: CONFIG.databasePoolMax,
-
-    connectionTimeoutMillis:
-      CONFIG.databaseConnectionTimeoutMs,
-
-    idleTimeoutMillis:
-      CONFIG.databaseIdleTimeoutMs,
-
-    statement_timeout:
-      CONFIG.databaseStatementTimeoutMs,
-
-    application_name: "medorbits-api",
-
-    ...(CONFIG.databaseSsl
-      ? {
-          ssl: {
-            rejectUnauthorized:
-              CONFIG.databaseSslRejectUnauthorized
-          }
-        }
-      : {})
-  });
-}
-
-function registerDatabaseErrorHandler(databasePool) {
-  databasePool.on("error", (error) => {
-    log(
-      "error",
-      "Unexpected PostgreSQL connection pool error.",
-      {
-        errorName: error.name || "Error",
-        errorCode: error.code || null
-      }
-    );
-  });
-}
-
-async function connectDatabase() {
-  pool = createDatabasePool();
-
-  app.locals.pool = pool;
-
-  if (!pool) {
-    app.locals.readinessChecks = [];
-    return;
-  }
-
-  registerDatabaseErrorHandler(pool);
-
-  try {
-    await pool.query("SELECT 1");
-
-    log(
-      "info",
-      "PostgreSQL connection established.",
-      {
-        poolMax: CONFIG.databasePoolMax
-      }
-    );
-  } catch (error) {
-    log(
-      "fatal",
-      "Unable to establish PostgreSQL connection.",
-      {
-        errorName: error.name || "Error",
-        errorCode: error.code || null
-      }
-    );
-
-    throw error;
-  }
-
-  // app.js executes these checks through its /ready endpoint.
-  app.locals.readinessChecks = [
-    async () => {
-      if (shuttingDown || !pool) {
-        return false;
-      }
-
-      await queryWithTimeout(
-        pool,
-        "SELECT 1",
-        CONFIG.readinessTimeoutMs
-      );
-
-      return true;
-    }
-  ];
-}
-
-// ============================================================
-// DATABASE QUERY TIMEOUT
-// ============================================================
-
-async function queryWithTimeout(
-  queryable,
-  sql,
-  timeoutMs
-) {
-  let timeout;
-
-  try {
-    return await Promise.race([
-      queryable.query(sql),
-
-      new Promise((_, reject) => {
-        timeout = setTimeout(() => {
-          const error = new Error(
-            "Database readiness check timed out."
-          );
-
-          error.code = "READINESS_TIMEOUT";
-
-          reject(error);
-        }, timeoutMs);
-
-        timeout.unref?.();
-      })
-    ]);
-  } finally {
-    if (timeout) {
-      clearTimeout(timeout);
-    }
-  }
-}
-
-// ============================================================
-// HTTP SERVER LISTENING
-// ============================================================
-
-function listen() {
-  return new Promise((resolve, reject) => {
-    const onError = (error) => {
-      server.off("listening", onListening);
-      reject(error);
-    };
-
-    const onListening = () => {
-      server.off("error", onError);
-      resolve();
-    };
-
-    server.once("error", onError);
-    server.once("listening", onListening);
-
-    server.listen(CONFIG.port, CONFIG.host);
-  });
-}
-
-// ============================================================
-// SERVER STARTUP
-// ============================================================
-
-export async function startServer() {
-  if (serverStarted) {
-    return server;
-  }
-
-  if (shuttingDown) {
-    throw new Error(
-      "Cannot start the server after shutdown has started."
+  if (
+    normalized.headersTimeout <=
+    normalized.keepAliveTimeout
+  ) {
+    throw new TypeError(
+      'headersTimeout must exceed keepAliveTimeout.'
     );
   }
 
-  log("info", "Starting MedOrbits API server.");
+  return Object.freeze(normalized);
+}
 
-  try {
-    await connectDatabase();
+/**
+ * Validate the Express application.
+ *
+ * Express applications are callable request handlers.
+ *
+ * @param {unknown} app
+ * @returns {Function}
+ */
+function validateApplication(app) {
+  if (typeof app !== 'function') {
+    throw new TypeError(
+      'A valid Express application function is required.'
+    );
+  }
 
-    if (shuttingDown) {
-      throw new Error(
-        "Server startup cancelled during initialization."
+  return app;
+}
+
+/**
+ * Validate logger methods.
+ *
+ * @param {object} logger
+ * @returns {object}
+ */
+function validateLogger(logger) {
+  if (!logger || typeof logger !== 'object') {
+    throw new TypeError('A valid logger is required.');
+  }
+
+  for (const method of ['info', 'warn', 'error']) {
+    if (typeof logger[method] !== 'function') {
+      throw new TypeError(
+        `Logger must implement ${method}().`
       );
     }
+  }
 
-    await listen();
+  return logger;
+}
 
-    serverStarted = true;
+/**
+ * Create the HTTP server.
+ *
+ * This function does not start listening.
+ *
+ * @param {object} options
+ * @param {Function} options.app
+ * @param {object} [options.config]
+ * @param {object} [options.logger]
+ * @returns {object}
+ */
+function createHttpServer({
+  app,
+  config = {},
+  logger = console,
+} = {}) {
+  validateApplication(app);
+  validateLogger(logger);
+
+  const normalizedConfig = normalizeConfig(config);
+
+  const server = createServer(app);
+
+  server.requestTimeout =
+    normalizedConfig.requestTimeout;
+
+  server.headersTimeout =
+    normalizedConfig.headersTimeout;
+
+  server.keepAliveTimeout =
+    normalizedConfig.keepAliveTimeout;
+
+  server.maxRequestsPerSocket =
+    normalizedConfig.maxRequestsPerSocket;
+
+  let state = SERVER_STATE.CREATED;
+
+  /**
+   * Handle low-level HTTP server errors.
+   */
+  server.on('error', (error) => {
+    state = SERVER_STATE.FAILED;
+
+    logger.error('[Server] HTTP server error.', {
+      errorName: error?.name ?? 'UnknownError',
+      errorCode: error?.code ?? null,
+      message: error?.message ?? 'Unknown server error',
+    });
+  });
+
+  /**
+   * Report HTTP connections that close prematurely.
+   */
+  server.on('clientError', (error, socket) => {
+    logger.warn('[Server] Client connection error.', {
+      errorCode: error?.code ?? null,
+    });
+
+    if (!socket.destroyed && socket.writable) {
+      socket.end(
+        'HTTP/1.1 400 Bad Request\r\n' +
+        'Connection: close\r\n' +
+        'Content-Length: 0\r\n\r\n'
+      );
+    }
+  });
+
+  /**
+   * Expose lifecycle information without allowing callers
+   * to directly mutate the internal state.
+   */
+  function getState() {
+    return state;
+  }
+
+  function setState(nextState) {
+    state = nextState;
+  }
+
+  return Object.freeze({
+    server,
+    config: normalizedConfig,
+    getState,
+    setState,
+  });
+}
+
+/**
+ * Start the HTTP server.
+ *
+ * @param {object} options
+ * @param {Function} options.app
+ * @param {object} [options.config]
+ * @param {object} [options.logger]
+ * @returns {Promise<object>}
+ */
+async function startServer({
+  app,
+  config = {},
+  logger = console,
+} = {}) {
+  const context = createHttpServer({
+    app,
+    config,
+    logger,
+  });
+
+  const {
+    server,
+    config: normalizedConfig,
+    setState,
+  } = context;
+
+  setState(SERVER_STATE.STARTING);
+
+  try {
+    await new Promise((resolve, reject) => {
+      function onError(error) {
+        server.off('listening', onListening);
+        reject(error);
+      }
+
+      function onListening() {
+        server.off('error', onError);
+        resolve();
+      }
+
+      server.once('error', onError);
+      server.once('listening', onListening);
+
+      server.listen(
+        normalizedConfig.port,
+        normalizedConfig.host
+      );
+    });
+
+    setState(SERVER_STATE.RUNNING);
 
     const address = server.address();
 
-    log(
-      "info",
-      "MedOrbits API server started successfully.",
-      {
-        host: CONFIG.host,
-        port: typeof address === "object"
-          ? address.port
-          : CONFIG.port,
-        version: CONFIG.version,
-        environment: CONFIG.environment,
-        databaseEnabled: Boolean(pool),
-        healthEndpoint: "/health",
-        readinessEndpoint: "/ready"
-      }
-    );
+    logger.info('[Server] HTTP server started.', {
+      host: normalizedConfig.host,
+      port: normalizedConfig.port,
+      address:
+        typeof address === 'object' && address
+          ? address.address
+          : null,
+    });
 
-    return server;
+    return Object.freeze({
+      server,
+      config: normalizedConfig,
+      state: SERVER_STATE.RUNNING,
+    });
   } catch (error) {
-    log(
-      "fatal",
-      "MedOrbits API startup failed.",
-      {
-        errorName: error.name || "Error",
-        errorCode: error.code || null,
-        errorMessage: error.message
-      }
-    );
+    setState(SERVER_STATE.FAILED);
 
-    await closeDatabase();
+    logger.error('[Server] Startup failed.', {
+      errorName: error?.name ?? 'UnknownError',
+      errorCode: error?.code ?? null,
+      message: error?.message ?? 'Unknown startup error',
+    });
 
     throw error;
   }
 }
 
-// ============================================================
-// HTTP SERVER CLOSURE
-// ============================================================
-
-function closeHttpServer() {
-  if (!server.listening) {
-    return Promise.resolve();
+/**
+ * Close an HTTP server safely.
+ *
+ * @param {import('node:http').Server} server
+ * @param {object} options
+ * @param {number} options.timeout
+ * @param {object} options.logger
+ * @returns {Promise<void>}
+ */
+async function closeHttpServer(
+  server,
+  {
+    timeout = DEFAULT_CONFIG.shutdownTimeout,
+    logger = console,
+  } = {}
+) {
+  if (!server || typeof server.close !== 'function') {
+    throw new TypeError(
+      'A valid HTTP server instance is required.'
+    );
   }
 
-  return new Promise((resolve, reject) => {
-    server.close((error) => {
-      if (error) {
-        reject(error);
-      } else {
-        resolve();
-      }
-    });
-
-    server.closeIdleConnections?.();
-  });
-}
-
-// ============================================================
-// DATABASE CLOSURE
-// ============================================================
-
-async function closeDatabase() {
-  if (!pool) {
-    app.locals.pool = null;
+  if (!server.listening) {
     return;
   }
 
-  const activePool = pool;
+  const shutdownTimeout = normalizeTimeout(
+    timeout,
+    'shutdown timeout'
+  );
 
-  pool = null;
-  app.locals.pool = null;
-  app.locals.readinessChecks = [];
+  let timeoutHandle;
 
-  try {
-    await activePool.end();
-
-    log(
-      "info",
-      "PostgreSQL connection pool closed."
-    );
-  } catch (error) {
-    log(
-      "error",
-      "PostgreSQL connection pool shutdown failed.",
-      {
-        errorName: error.name || "Error",
-        errorCode: error.code || null
+  const closePromise = new Promise((resolve, reject) => {
+    server.close((error) => {
+      if (error) {
+        reject(error);
+        return;
       }
-    );
 
-    throw error;
-  }
-}
+      resolve();
+    });
+  });
 
-// ============================================================
-// GRACEFUL SHUTDOWN
-// ============================================================
+  /**
+   * Stop idle keep-alive connections where supported.
+   */
+  server.closeIdleConnections?.();
 
-export function shutdown(
-  signal = "manual",
-  { fatal = false } = {}
-) {
-  if (shutdownPromise) {
-    return shutdownPromise;
-  }
-
-  shuttingDown = true;
-
-  shutdownPromise = (async () => {
-    log(
-      "warn",
-      "Graceful shutdown initiated.",
-      {
-        signal,
-        fatal
-      }
-    );
-
-    let shutdownFailed = false;
-
-    shutdownTimer = setTimeout(() => {
-      log(
-        "fatal",
-        "Graceful shutdown timed out. Closing remaining connections."
+  const timeoutPromise = new Promise((_, reject) => {
+    timeoutHandle = setTimeout(() => {
+      logger.warn(
+        '[Server] Graceful shutdown timed out; closing remaining connections.'
       );
 
       server.closeAllConnections?.();
 
-      process.exit(1);
-    }, CONFIG.shutdownTimeoutMs);
-
-    shutdownTimer.unref?.();
-
-    try {
-      await closeHttpServer();
-    } catch (error) {
-      shutdownFailed = true;
-
-      log(
-        "error",
-        "HTTP server shutdown failed.",
-        {
-          errorName: error.name || "Error",
-          errorCode: error.code || null
-        }
+      reject(
+        new Error('HTTP server shutdown timed out.')
       );
-    }
+    }, shutdownTimeout);
 
-    try {
-      await closeDatabase();
-    } catch {
-      shutdownFailed = true;
-    }
+    timeoutHandle.unref?.();
+  });
 
-    if (shutdownTimer) {
-      clearTimeout(shutdownTimer);
-      shutdownTimer = null;
-    }
-
-    const exitCode =
-      fatal || fatalErrorSeen || shutdownFailed
-        ? 1
-        : 0;
-
-    log(
-      exitCode === 0 ? "info" : "error",
-      "MedOrbits shutdown completed.",
-      {
-        exitCode
-      }
-    );
-
-    process.exitCode = exitCode;
-  })();
-
-  return shutdownPromise;
+  try {
+    await Promise.race([
+      closePromise,
+      timeoutPromise,
+    ]);
+  } finally {
+    clearTimeout(timeoutHandle);
+  }
 }
 
-// ============================================================
-// PROCESS SIGNAL HANDLERS
-// ============================================================
-
-function registerProcessHandlers() {
-  process.once("SIGTERM", () => {
-    void shutdown("SIGTERM");
-  });
-
-  process.once("SIGINT", () => {
-    void shutdown("SIGINT");
-  });
-
-  process.once("unhandledRejection", (reason) => {
-    fatalErrorSeen = true;
-
-    log(
-      "fatal",
-      "Unhandled promise rejection.",
-      {
-        reason: reason instanceof Error
-          ? reason.message
-          : String(reason)
-      }
+/**
+ * Gracefully stop the HTTP server.
+ *
+ * @param {object} options
+ * @param {object} options.serverContext
+ * @param {object} [options.logger]
+ * @returns {Promise<void>}
+ */
+async function shutdownServer({
+  serverContext,
+  logger = console,
+} = {}) {
+  if (
+    !serverContext ||
+    !serverContext.server ||
+    typeof serverContext.setState !== 'function'
+  ) {
+    throw new TypeError(
+      'A valid server context is required.'
     );
+  }
 
-    void shutdown(
-      "unhandledRejection",
-      { fatal: true }
-    );
-  });
+  const {
+    server,
+    config,
+    setState,
+    getState,
+  } = serverContext;
 
-  process.once("uncaughtException", (error) => {
-    fatalErrorSeen = true;
+  const currentState = getState();
 
-    log(
-      "fatal",
-      "Uncaught exception.",
-      {
-        errorName: error.name || "Error",
-        errorCode: error.code || null,
-        errorMessage: error.message
-      }
-    );
+  if (
+    currentState === SERVER_STATE.STOPPED ||
+    currentState === SERVER_STATE.STOPPING
+  ) {
+    return;
+  }
 
-    void shutdown(
-      "uncaughtException",
-      { fatal: true }
-    );
-  });
+  if (currentState === SERVER_STATE.CREATED) {
+    setState(SERVER_STATE.STOPPED);
+    return;
+  }
+
+  setState(SERVER_STATE.STOPPING);
+
+  logger.info('[Server] Graceful shutdown started.');
+
+  try {
+    await closeHttpServer(server, {
+      timeout: config.shutdownTimeout,
+      logger,
+    });
+
+    setState(SERVER_STATE.STOPPED);
+
+    logger.info('[Server] HTTP server stopped.');
+  } catch (error) {
+    setState(SERVER_STATE.FAILED);
+
+    logger.error('[Server] Graceful shutdown failed.', {
+      errorName: error?.name ?? 'UnknownError',
+      message: error?.message ?? 'Unknown shutdown error',
+    });
+
+    throw error;
+  }
 }
 
-// ============================================================
-// DIRECT EXECUTION DETECTION
-// ============================================================
+/**
+ * Install process shutdown handlers.
+ *
+ * Call this from the executable root entrypoint, not automatically
+ * when this module is imported.
+ *
+ * @param {object} options
+ * @param {object} options.serverContext
+ * @param {object} [options.logger]
+ * @param {Function} [options.onShutdown]
+ * @returns {Function} Removes installed process listeners.
+ */
+function installShutdownHandlers({
+  serverContext,
+  logger = console,
+  onShutdown,
+} = {}) {
+  if (!serverContext) {
+    throw new TypeError(
+      'A server context is required.'
+    );
+  }
 
-const isDirectExecution =
-  Boolean(process.argv[1]) &&
-  pathToFileURL(
-    path.resolve(process.argv[1])
-  ).href === import.meta.url;
+  let shutdownPromise = null;
 
-// ============================================================
-// APPLICATION ENTRY POINT
-// ============================================================
+  async function handleSignal(signal) {
+    if (shutdownPromise) {
+      logger.warn(
+        '[Server] Shutdown already in progress.',
+        { signal }
+      );
 
-if (isDirectExecution) {
-  registerProcessHandlers();
-
-  startServer().catch(async () => {
-    fatalErrorSeen = true;
-    shuttingDown = true;
-
-    try {
-      await closeHttpServer();
-    } catch {
-      // Preserve the original startup failure.
+      return;
     }
 
-    try {
-      await closeDatabase();
-    } catch {
-      // Preserve the original startup failure.
-    }
+    shutdownPromise = (async () => {
+      logger.info('[Server] Shutdown signal received.', {
+        signal,
+      });
 
-    process.exitCode = 1;
-  });
+      try {
+        await onShutdown?.();
+
+        await shutdownServer({
+          serverContext,
+          logger,
+        });
+
+        process.exitCode = 0;
+      } catch (error) {
+        logger.error('[Server] Shutdown handler failed.', {
+          signal,
+          errorName: error?.name ?? 'UnknownError',
+        });
+
+        process.exitCode = 1;
+      }
+    })();
+
+    await shutdownPromise;
+  }
+
+  const onSigint = () => {
+    void handleSignal('SIGINT');
+  };
+
+  const onSigterm = () => {
+    void handleSignal('SIGTERM');
+  };
+
+  process.on('SIGINT', onSigint);
+  process.on('SIGTERM', onSigterm);
+
+  return function removeShutdownHandlers() {
+    process.off('SIGINT', onSigint);
+    process.off('SIGTERM', onSigterm);
+  };
 }
 
-// ============================================================
-// PUBLIC EXPORTS
-// ============================================================
+/**
+ * Runtime configuration from environment variables.
+ *
+ * @param {object} env
+ * @returns {object}
+ */
+function getServerConfig(env = process.env) {
+  return normalizeConfig({
+    host: env.HOST ?? DEFAULT_CONFIG.host,
+    port: env.PORT ?? DEFAULT_CONFIG.port,
+
+    requestTimeout:
+      env.REQUEST_TIMEOUT ??
+      DEFAULT_CONFIG.requestTimeout,
+
+    headersTimeout:
+      env.HEADERS_TIMEOUT ??
+      DEFAULT_CONFIG.headersTimeout,
+
+    keepAliveTimeout:
+      env.KEEP_ALIVE_TIMEOUT ??
+      DEFAULT_CONFIG.keepAliveTimeout,
+
+    shutdownTimeout:
+      env.SHUTDOWN_TIMEOUT ??
+      DEFAULT_CONFIG.shutdownTimeout,
+
+    maxRequestsPerSocket:
+      env.MAX_REQUESTS_PER_SOCKET ??
+      DEFAULT_CONFIG.maxRequestsPerSocket,
+  });
+}
 
 export {
-  app,
-  server,
-  CONFIG,
-  pool
+  DEFAULT_CONFIG,
+  SERVER_STATE,
+  createHttpServer,
+  startServer,
+  closeHttpServer,
+  shutdownServer,
+  installShutdownHandlers,
+  getServerConfig,
 };
 
-export default server;
+export default startServer;
+
+// =============================================================================
+// END OF FILE
+// =============================================================================

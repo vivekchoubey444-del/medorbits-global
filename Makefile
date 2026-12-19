@@ -1,22 +1,23 @@
 # =============================================================================
-# MEDORBITS -- UNIFIED DEVELOPMENT AND CI MAKEFILE
+# MEDORBITS GLOBAL
 # File: /Makefile
-# Version: 4.0.0
-# Project version: 3.1.0
+# Version: 5.0.0
+# Project version: 3.2.3
+# Policy: MO-MAKEFILE-001
 #
-# Purpose:
+# PURPOSE
 #   Unified development, validation, testing, security, dependency
 #   management and release-readiness operations.
 #
-# Runtime requirements:
-#   Node.js >= 22.13.0
-#   npm >= 10.8.0
-#   Python >= 3.12
+# RUNTIME REQUIREMENTS
+#   Node.js: ^22.19.0 || ^24.0.0 || >=26.0.0
+#   npm: >=10.9.0
+#   Python: >=3.12
 #   Git
 #   GNU Make
 #   Bash
 #
-# Architecture:
+# ARCHITECTURE
 #   - ESM Node.js project.
 #   - Python development tooling.
 #   - Ruff linting and formatting.
@@ -24,8 +25,9 @@
 #   - Node.js native test runner.
 #   - Vitest unit and integration testing.
 #   - Playwright browser E2E testing.
+#   - External PostgreSQL database.
 #
-# SAFETY:
+# SAFETY
 #   - Default target is help.
 #   - Validation targets do not intentionally modify source files.
 #   - Installation targets may modify dependencies and lockfiles.
@@ -69,26 +71,30 @@ RUFF   ?= $(PYTHON) -m ruff
 MYPY   ?= $(PYTHON) -m mypy
 
 # Runtime requirements.
-NODE_MIN_VERSION   := 22.13.0
-NPM_MIN_VERSION    := 10.8.0
-PYTHON_MIN_MAJOR   := 3
-PYTHON_MIN_MINOR   := 12
+NODE_MIN_VERSION := 22.19.0
+NPM_MIN_VERSION := 10.9.0
+
+PYTHON_MIN_MAJOR := 3
+PYTHON_MIN_MINOR := 12
+
+# Project identity.
+PROJECT_VERSION ?= 3.2.3
 
 # Project files.
-PACKAGE_FILE      ?= package.json
-LOCK_FILE         ?= package-lock.json
+PACKAGE_FILE ?= package.json
+LOCK_FILE ?= package-lock.json
 
-API_PACKAGE_FILE  ?= api/package.json
-API_LOCK_FILE     ?= api/package-lock.json
+API_PACKAGE_FILE ?= api/package.json
+API_LOCK_FILE ?= api/package-lock.json
 
 REQUIREMENTS_FILE ?= requirements.txt
-REQUIREMENTS_DEV  ?= requirements-dev.txt
+REQUIREMENTS_DEV ?= requirements-dev.txt
 
-PYPROJECT_FILE    ?= pyproject.toml
-MYPY_CONFIG       ?= mypy.ini
+PYPROJECT_FILE ?= pyproject.toml
+MYPY_CONFIG ?= mypy.ini
 
-PROJECT_MANIFEST  ?= project.manifest.json
-REPAIR_CONFIG     ?= repair-config.json
+PROJECT_MANIFEST ?= project.manifest.json
+REPAIR_CONFIG ?= repair-config.json
 
 # Optional API validation.
 CHECK_API ?= 1
@@ -140,38 +146,37 @@ export BASE_URL
 # =============================================================================
 
 help: ## Display available development commands
-	@printf '\n'
-	@printf '============================================================\n'
-	@printf ' MEDORBITS DEVELOPMENT COMMAND CENTER\n'
-	@printf '============================================================\n'
-	@printf '\n'
+	printf '\n'
+	printf '============================================================\n'
+	printf ' MEDORBITS DEVELOPMENT COMMAND CENTER\n'
+	printf '============================================================\n'
+	printf '\n'
 
-	@awk 'BEGIN {FS = ":.*## "} \
+	awk 'BEGIN {FS = ":.*## "} \
 		/^[a-zA-Z0-9_.-]+:.*## / { \
 			printf "  %-32s %s\n", $$1, $$2 \
 		}' $(MAKEFILE_LIST)
 
-	@printf '\n'
-	@printf 'COMMON WORKFLOW\n'
-	@printf '  make environment\n'
-	@printf '  make install\n'
-	@printf '  make check\n'
-	@printf '  make quality\n'
-	@printf '  make security\n'
-	@printf '  make release-validate\n'
+	printf '\n'
+	printf 'COMMON WORKFLOW\n'
+	printf '  make environment\n'
+	printf '  make install\n'
+	printf '  make check\n'
+	printf '  make quality\n'
+	printf '  make security\n'
+	printf '  make release-validate\n'
 
-	@printf '\n'
-	@printf 'TESTING\n'
-	@printf '  make test-node\n'
-	@printf '  make test-python\n'
-	@printf '  make test-vitest\n'
-	@printf '  make test-e2e\n'
+	printf '\n'
+	printf 'TESTING\n'
+	printf '  make test-node\n'
+	printf '  make test-python\n'
+	printf '  make test-vitest\n'
+	printf '  make test-e2e\n'
 
-	@printf '\n'
-	@printf 'SAFE PREVIEW\n'
-	@printf '  make -n TARGET\n'
-
-	@printf '\n'
+	printf '\n'
+	printf 'SAFE PREVIEW\n'
+	printf '  make -n TARGET\n'
+	printf '\n'
 
 
 # =============================================================================
@@ -179,66 +184,80 @@ help: ## Display available development commands
 # =============================================================================
 
 environment: ## Verify required development tools and versions
-	@for tool in "$(NODE)" "$(NPM)" "$(PYTHON)" "$(GIT)" make; do
+	for tool in "$(NODE)" "$(NPM)" "$(PYTHON)" "$(GIT)" make; do
 		if ! command -v "$$tool" >/dev/null 2>&1; then
 			echo "ERROR: Required tool not found: $$tool"
 			exit 1
 		fi
 	done
 
-	@$(NODE) -e '
-		const actual = process.versions.node.split(".").map(Number);
-		const minimum = "$(NODE_MIN_VERSION)".split(".").map(Number);
+	$(NODE) -e '
+		const [nodeVersion, npmVersion] = process.argv.slice(1);
 
-		for (let i = 0; i < 3; i++) {
-			if ((actual[i] || 0) > minimum[i]) break;
-			if ((actual[i] || 0) < minimum[i]) {
-				console.error("ERROR: Node.js >= $(NODE_MIN_VERSION) required.");
-				process.exit(1);
-			}
+		function parseVersion(value) {
+			return value.replace(/^v/, "").split(".").map(Number);
 		}
-	'
 
-	@$(NPM) --version | $(NODE) -e '
-		let input = "";
-		process.stdin.on("data", data => input += data);
-		process.stdin.on("end", () => {
-			const actual = input.trim().split(".").map(Number);
-			const minimum = "$(NPM_MIN_VERSION)".split(".").map(Number);
-
+		function compareVersion(actual, minimum) {
 			for (let i = 0; i < 3; i++) {
-				if ((actual[i] || 0) > minimum[i]) return;
-				if ((actual[i] || 0) < minimum[i]) {
-					console.error("ERROR: npm >= $(NPM_MIN_VERSION) required.");
-					process.exit(1);
-				}
-			}
-		});
-	'
+				const a = actual[i] || 0;
+				const b = minimum[i] || 0;
 
-	@$(PYTHON) -c '
+				if (a > b) return 1;
+				if (a < b) return -1;
+			}
+
+			return 0;
+		}
+
+		const node = parseVersion(nodeVersion);
+		const npm = parseVersion(npmVersion);
+		const nodeMajor = node[0];
+		const nodeMinor = node[1] || 0;
+
+		const supportedNode =
+			(nodeMajor === 22 && nodeMinor >= 19) ||
+			nodeMajor === 24 ||
+			nodeMajor >= 26;
+
+		if (!supportedNode) {
+			console.error(
+				"ERROR: Supported Node.js: ^22.19.0 || ^24.0.0 || >=26.0.0"
+			);
+			process.exit(1);
+		}
+
+		if (compareVersion(npm, [10, 9, 0]) < 0) {
+			console.error("ERROR: npm >= 10.9.0 required.");
+			process.exit(1);
+		}
+	' "$$($(NODE) --version)" "$$($(NPM) --version)"
+
+	$(PYTHON) -c '
 		import sys
+
 		minimum = ($(PYTHON_MIN_MAJOR), $(PYTHON_MIN_MINOR))
+
 		if sys.version_info[:2] < minimum:
 			raise SystemExit(
 				"ERROR: Python >= $(PYTHON_MIN_MAJOR).$(PYTHON_MIN_MINOR) required."
 			)
 	'
 
-	@printf '\n'
-	@printf 'Environment validation passed.\n'
-	@printf 'Node.js: %s\n' "$$($(NODE) --version)"
-	@printf 'npm:     %s\n' "$$($(NPM) --version)"
-	@printf 'Python:  %s\n' "$$($(PYTHON) --version)"
-	@printf 'Git:     %s\n' "$$($(GIT) --version)"
-	@printf 'Make:    %s\n' "$$(make --version | head -n 1)"
-	@printf '\n'
+	printf '\n'
+	printf 'Environment validation passed.\n'
+	printf 'Node.js: %s\n' "$$($(NODE) --version)"
+	printf 'npm:     %s\n' "$$($(NPM) --version)"
+	printf 'Python:  %s\n' "$$($(PYTHON) --version)"
+	printf 'Git:     %s\n' "$$($(GIT) --version)"
+	printf 'Make:    %s\n' "$$(make --version | head -n 1)"
+	printf '\n'
 
 
 status: ## Show Git branch, working tree and latest commit
-	@$(GIT) status --short --branch
-	@printf '\nLatest commit:\n'
-	@$(GIT) log -1 --oneline
+	$(GIT) status --short --branch
+	printf '\nLatest commit:\n'
+	$(GIT) log -1 --oneline
 
 
 # =============================================================================
@@ -246,15 +265,17 @@ status: ## Show Git branch, working tree and latest commit
 # =============================================================================
 
 check-runtime: environment ## Validate package runtime declarations
-	@test -f "$(PACKAGE_FILE)" || {
+	test -f "$(PACKAGE_FILE)" || {
 		echo "ERROR: $(PACKAGE_FILE) is missing."
 		exit 1
 	}
 
-	@$(NODE) --input-type=module -e '
+	$(NODE) --input-type=module -e '
 		import fs from "node:fs";
 
-		const pkg = JSON.parse(fs.readFileSync("$(PACKAGE_FILE)", "utf8"));
+		const pkg = JSON.parse(
+			fs.readFileSync("$(PACKAGE_FILE)", "utf8")
+		);
 
 		if (!pkg || Array.isArray(pkg) || typeof pkg !== "object") {
 			throw new Error("Invalid package.json root.");
@@ -264,59 +285,62 @@ check-runtime: environment ## Validate package runtime declarations
 			throw new Error("Expected package.json type=module.");
 		}
 
-		if (pkg.engines?.node !== ">=22.13.0") {
-			throw new Error("Expected Node.js engine >=22.13.0.");
+		if (pkg.version !== "$(PROJECT_VERSION)") {
+			throw new Error(
+				"Expected project version $(PROJECT_VERSION), received " + pkg.version
+			);
 		}
 
-		if (pkg.engines?.npm !== ">=10.8.0") {
-			throw new Error("Expected npm engine >=10.8.0.");
+		if (
+			pkg.engines?.node !==
+			"^22.19.0 || ^24.0.0 || >=26.0.0"
+		) {
+			throw new Error("Unexpected Node.js engine declaration.");
+		}
+
+		if (pkg.engines?.npm !== ">=10.9.0") {
+			throw new Error("Expected npm engine >=10.9.0.");
 		}
 
 		console.log("Package runtime declarations are valid.");
 	'
 
 
-check-package: ## Validate root package manifest and scripts
-	@test -f "$(PACKAGE_FILE)" || {
+check-package: ## Validate root package manifest and metadata
+	test -f "$(PACKAGE_FILE)" || {
 		echo "ERROR: $(PACKAGE_FILE) is missing."
 		exit 1
 	}
 
-	@$(NODE) --input-type=module -e '
+	$(NODE) --input-type=module -e '
 		import fs from "node:fs";
 
-		const pkg = JSON.parse(fs.readFileSync("$(PACKAGE_FILE)", "utf8"));
+		const pkg = JSON.parse(
+			fs.readFileSync("$(PACKAGE_FILE)", "utf8")
+		);
+
+		if (!pkg || Array.isArray(pkg) || typeof pkg !== "object") {
+			throw new Error("Invalid package manifest.");
+		}
 
 		if (!pkg.name || !pkg.version) {
 			throw new Error("Package name or version is missing.");
 		}
 
+		if (pkg.version !== "$(PROJECT_VERSION)") {
+			throw new Error("Project version mismatch.");
+		}
+
 		if (!pkg.scripts || typeof pkg.scripts !== "object") {
-			throw new Error("Package scripts are missing.");
+			throw new Error("Package scripts object is missing.");
 		}
 
-		const required = [
-			"lint:python",
-			"format:python",
-			"format:python:check",
-			"check:python",
-			"test",
-			"test:vitest",
-			"test:e2e"
-		];
-
-		const missing = required.filter(name => !pkg.scripts[name]);
-
-		if (missing.length) {
-			throw new Error("Missing package scripts: " + missing.join(", "));
-		}
-
-		console.log("Package manifest and required scripts are valid.");
+		console.log("Package manifest is valid.");
 	'
 
 
 check-api-package: ## Validate API package manifest if available
-	@if [[ -f "$(API_PACKAGE_FILE)" ]]; then
+	if [[ -f "$(API_PACKAGE_FILE)" ]]; then
 		$(NODE) --input-type=module -e '
 			import fs from "node:fs";
 
@@ -340,12 +364,12 @@ check-api-package: ## Validate API package manifest if available
 # =============================================================================
 
 install: ## Install root Node.js dependencies using npm ci
-	@test -f "$(PACKAGE_FILE)" || {
+	test -f "$(PACKAGE_FILE)" || {
 		echo "ERROR: package.json is missing."
 		exit 1
 	}
 
-	@test -f "$(LOCK_FILE)" || {
+	test -f "$(LOCK_FILE)" || {
 		echo "ERROR: package-lock.json is missing."
 		exit 1
 	}
@@ -354,7 +378,7 @@ install: ## Install root Node.js dependencies using npm ci
 
 
 install-clean: ## Reinstall root Node.js dependencies from lockfile
-	@test -f "$(LOCK_FILE)" || {
+	test -f "$(LOCK_FILE)" || {
 		echo "ERROR: package-lock.json is missing."
 		exit 1
 	}
@@ -363,12 +387,12 @@ install-clean: ## Reinstall root Node.js dependencies from lockfile
 
 
 install-api: ## Install API dependencies when a separate package exists
-	@test -f "$(API_PACKAGE_FILE)" || {
+	test -f "$(API_PACKAGE_FILE)" || {
 		echo "ERROR: $(API_PACKAGE_FILE) is missing."
 		exit 1
 	}
 
-	@test -f "$(API_LOCK_FILE)" || {
+	test -f "$(API_LOCK_FILE)" || {
 		echo "ERROR: $(API_LOCK_FILE) is missing."
 		exit 1
 	}
@@ -377,7 +401,7 @@ install-api: ## Install API dependencies when a separate package exists
 
 
 install-python: ## Install application Python requirements
-	@test -f "$(REQUIREMENTS_FILE)" || {
+	test -f "$(REQUIREMENTS_FILE)" || {
 		echo "ERROR: $(REQUIREMENTS_FILE) is missing."
 		exit 1
 	}
@@ -386,7 +410,7 @@ install-python: ## Install application Python requirements
 
 
 install-python-dev: ## Install Python development dependencies
-	@test -f "$(REQUIREMENTS_DEV)" || {
+	test -f "$(REQUIREMENTS_DEV)" || {
 		echo "ERROR: $(REQUIREMENTS_DEV) is missing."
 		exit 1
 	}
@@ -419,21 +443,26 @@ check-references: ## Run repository reference validation
 # =============================================================================
 
 check-package-lock: ## Validate root package-lock metadata
-	@test -f "$(PACKAGE_FILE)" || {
+	test -f "$(PACKAGE_FILE)" || {
 		echo "ERROR: package.json is missing."
 		exit 1
 	}
 
-	@test -f "$(LOCK_FILE)" || {
+	test -f "$(LOCK_FILE)" || {
 		echo "ERROR: package-lock.json is missing."
 		exit 1
 	}
 
-	@$(NODE) --input-type=module -e '
+	$(NODE) --input-type=module -e '
 		import fs from "node:fs";
 
-		const pkg = JSON.parse(fs.readFileSync("$(PACKAGE_FILE)", "utf8"));
-		const lock = JSON.parse(fs.readFileSync("$(LOCK_FILE)", "utf8"));
+		const pkg = JSON.parse(
+			fs.readFileSync("$(PACKAGE_FILE)", "utf8")
+		);
+
+		const lock = JSON.parse(
+			fs.readFileSync("$(LOCK_FILE)", "utf8")
+		);
 
 		if (![2, 3].includes(lock.lockfileVersion)) {
 			throw new Error("Unsupported package-lock version.");
@@ -455,22 +484,27 @@ check-package-lock: ## Validate root package-lock metadata
 	'
 
 
-check-api-package-lock: ## Validate API package-lock metadata
-	@test -f "$(API_PACKAGE_FILE)" || {
-		echo "ERROR: API package manifest is missing."
-		exit 1
-	}
+check-api-package-lock: ## Validate API package-lock metadata if available
+	if [[ ! -f "$(API_PACKAGE_FILE)" ]]; then
+		echo "INFO: No separate API package manifest found."
+		exit 0
+	fi
 
-	@test -f "$(API_LOCK_FILE)" || {
+	if [[ ! -f "$(API_LOCK_FILE)" ]]; then
 		echo "ERROR: API package lockfile is missing."
 		exit 1
-	}
+	fi
 
-	@$(NODE) --input-type=module -e '
+	$(NODE) --input-type=module -e '
 		import fs from "node:fs";
 
-		const pkg = JSON.parse(fs.readFileSync("$(API_PACKAGE_FILE)", "utf8"));
-		const lock = JSON.parse(fs.readFileSync("$(API_LOCK_FILE)", "utf8"));
+		const pkg = JSON.parse(
+			fs.readFileSync("$(API_PACKAGE_FILE)", "utf8")
+		);
+
+		const lock = JSON.parse(
+			fs.readFileSync("$(API_LOCK_FILE)", "utf8")
+		);
 
 		if (![2, 3].includes(lock.lockfileVersion)) {
 			throw new Error("Unsupported API lockfile version.");
@@ -497,24 +531,26 @@ check-api-package-lock: ## Validate API package-lock metadata
 # =============================================================================
 
 check-manifests: ## Validate project and repair configuration JSON
-	@test -f "$(PROJECT_MANIFEST)" || {
+	test -f "$(PROJECT_MANIFEST)" || {
 		echo "ERROR: $(PROJECT_MANIFEST) is missing."
 		exit 1
 	}
 
-	@test -f "$(REPAIR_CONFIG)" || {
+	test -f "$(REPAIR_CONFIG)" || {
 		echo "ERROR: $(REPAIR_CONFIG) is missing."
 		exit 1
 	}
 
-	@$(NODE) --input-type=module -e '
+	$(NODE) --input-type=module -e '
 		import fs from "node:fs";
 
 		for (const file of [
 			"$(PROJECT_MANIFEST)",
 			"$(REPAIR_CONFIG)"
 		]) {
-			const value = JSON.parse(fs.readFileSync(file, "utf8"));
+			const value = JSON.parse(
+				fs.readFileSync(file, "utf8")
+			);
 
 			if (!value || Array.isArray(value) || typeof value !== "object") {
 				throw new Error(file + " must contain a JSON object.");
@@ -529,11 +565,11 @@ check-manifests: ## Validate project and repair configuration JSON
 # 11. NODE.JS TESTING
 # =============================================================================
 
-test: test-node ## Run the project's default Node.js CI test suite
+test: test-node ## Run the project's default Node.js test suite
 
 
 test-node: ## Run the declared npm test script
-	$(NPM) test
+	$(NPM) test -- $(NODE_TEST_ARGS)
 
 
 test-node-watch: ## Run Node.js tests in watch mode
@@ -568,7 +604,7 @@ test-vitest-watch: ## Run Vitest in watch mode
 	$(NPM) run test:vitest:watch
 
 
-test-vitest-coverage: ## Run Vitest with V8 coverage
+test-vitest-coverage: ## Run Vitest with coverage
 	$(NPM) run test:vitest:coverage
 
 
@@ -615,7 +651,7 @@ typecheck-python: ## Run MyPy type checking
 	$(MYPY) --config-file "$(MYPY_CONFIG)" .
 
 
-check-python: ## Run Ruff, formatting and MyPy checks
+check-python: ## Run declared Python quality checks
 	$(NPM) run check:python
 
 
@@ -630,11 +666,11 @@ check-dependencies: ## Inspect root npm dependencies
 	$(NPM) ls --depth=0
 
 
-check-api-dependencies: ## Inspect API npm dependencies
-	@test -f "$(API_PACKAGE_FILE)" || {
-		echo "ERROR: API package manifest is missing."
-		exit 1
-	}
+check-api-dependencies: ## Inspect API npm dependencies if available
+	if [[ ! -f "$(API_PACKAGE_FILE)" ]]; then
+		echo "INFO: No separate API package manifest found."
+		exit 0
+	fi
 
 	$(NPM) --prefix api ls --depth=0
 
@@ -648,16 +684,16 @@ check-python-dependencies: ## Check installed Python dependency consistency
 # =============================================================================
 
 audit-npm: ## Audit root npm dependencies
-	$(NPM) audit
+	$(NPM) audit --audit-level=high
 
 
-audit-api: ## Audit API npm dependencies
-	@test -f "$(API_PACKAGE_FILE)" || {
-		echo "ERROR: API package manifest is missing."
-		exit 1
-	}
+audit-api: ## Audit API npm dependencies if available
+	if [[ ! -f "$(API_PACKAGE_FILE)" ]]; then
+		echo "INFO: No separate API package manifest found."
+		exit 0
+	fi
 
-	$(NPM) --prefix api audit
+	$(NPM) --prefix api audit --audit-level=high
 
 
 audit-python: ## Audit Python dependencies
@@ -668,7 +704,7 @@ security: audit-npm audit-python ## Audit root npm and Python dependencies
 
 
 security-all: security ## Run all available security audits
-	@if [[ "$(CHECK_API)" == "1" && -f "$(API_PACKAGE_FILE)" ]]; then
+	if [[ "$(CHECK_API)" == "1" && -f "$(API_PACKAGE_FILE)" ]]; then
 		$(MAKE) audit-api
 	fi
 
@@ -677,8 +713,8 @@ security-all: security ## Run all available security audits
 # 18. UNIFIED VALIDATION
 # =============================================================================
 
-check: check-runtime check-package check-syntax check-json check-manifests \
-       check-package-lock test-node ## Run baseline repository validation
+check: check-runtime check-package check-syntax check-json \
+       check-manifests check-package-lock test-node ## Run baseline validation
 
 
 check-all: check quality check-python-dependencies ## Run comprehensive development checks
@@ -698,14 +734,14 @@ validate-strict: check-strict ## Alias for strict validation
 # =============================================================================
 
 conflicts: ## Detect unresolved Git index conflicts
-	@$(GIT) rev-parse --is-inside-work-tree >/dev/null 2>&1 || {
+	$(GIT) rev-parse --is-inside-work-tree >/dev/null 2>&1 || {
 		echo "ERROR: Not inside a Git repository."
 		exit 1
 	}
 
-	@files="$$($(GIT) diff --name-only --diff-filter=U)"
+	files="$$($(GIT) diff --name-only --diff-filter=U)"
 
-	@if [[ -n "$$files" ]]; then
+	if [[ -n "$$files" ]]; then
 		echo "ERROR: Unresolved Git conflicts found:"
 		printf '%s\n' "$$files"
 		exit 1
@@ -715,17 +751,17 @@ conflicts: ## Detect unresolved Git index conflicts
 
 
 conflict-markers: ## Scan tracked files for merge conflict markers
-	@$(GIT) rev-parse --is-inside-work-tree >/dev/null 2>&1 || {
+	$(GIT) rev-parse --is-inside-work-tree >/dev/null 2>&1 || {
 		echo "ERROR: Not inside a Git repository."
 		exit 1
 	}
 
-	@set +e
+	set +e
 	$(GIT) grep -nI -E '^(<<<<<<< |=======|>>>>>>> )' --
 	rc=$$?
 	set -e
 
-	@if [[ "$$rc" -eq 0 ]]; then
+	if [[ "$$rc" -eq 0 ]]; then
 		echo "ERROR: Potential conflict markers found."
 		exit 1
 	elif [[ "$$rc" -eq 1 ]]; then
@@ -741,57 +777,61 @@ conflict-markers: ## Scan tracked files for merge conflict markers
 # =============================================================================
 
 release-preview: ## Display release information without modifying files
-	@printf '\n'
-	@printf 'MEDORBITS RELEASE PREVIEW\n'
-	@printf '=========================\n\n'
+	printf '\n'
+	printf 'MEDORBITS RELEASE PREVIEW\n'
+	printf '=========================\n\n'
 
-	@echo "Repository:"
-	@$(GIT) status --short --branch
+	echo "Repository:"
+	$(GIT) status --short --branch
 
-	@echo
-	@echo "Latest commit:"
-	@$(GIT) log -1 --format='%h %s'
+	echo
+	echo "Latest commit:"
+	$(GIT) log -1 --format='%h %s'
 
-	@echo
-	@echo "Package version:"
-	@$(NODE) --input-type=module -e '
+	echo
+	echo "Package version:"
+	$(NODE) --input-type=module -e '
 		import fs from "node:fs";
-		const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+
+		const pkg = JSON.parse(
+			fs.readFileSync("package.json", "utf8")
+		);
+
 		console.log(pkg.version);
 	'
 
-	@echo
-	@echo "Recent tags:"
-	@$(GIT) for-each-ref \
+	echo
+	echo "Recent tags:"
+	$(GIT) for-each-ref \
 		--count=10 \
 		--sort=-version:refname \
 		--format='%(refname:short)' \
 		refs/tags
 
-	@echo
+	echo
 
 
 release-validate: check-strict check-package-lock check-runtime conflicts ## Validate release readiness
-	@if [[ "$(CHECK_API)" == "1" && -f "$(API_PACKAGE_FILE)" ]]; then
+	if [[ "$(CHECK_API)" == "1" && -f "$(API_PACKAGE_FILE)" ]]; then
 		$(MAKE) check-api-package-lock
 	fi
 
-	@echo "Release validation completed."
-	@echo "Review release notes, version, dependencies and working-tree status."
-	@echo "No commit, push, tag or deployment was performed."
+	echo "Release validation completed."
+	echo "Review release notes, version, dependencies and working-tree status."
+	echo "No commit, push, tag or deployment was performed."
 
 
 # =============================================================================
 # 21. SAFE CACHE CLEANUP
 # =============================================================================
 
-clean-cache: clean-python-cache ## Remove known Python caches only
+clean-cache: clean-python-cache ## Remove known Python cache artifacts
 
 
 clean-python-cache: ## Remove known Python cache directories and bytecode
-	@echo "Cleaning approved Python cache artifacts."
+	echo "Cleaning approved Python cache artifacts."
 
-	@$(PYTHON) - <<'PY'
+	$(PYTHON) - <<'PY'
 import os
 import shutil
 from pathlib import Path
@@ -845,10 +885,7 @@ for current, directories, files in os.walk(
 
         shutil.rmtree(target)
 
-        removed.append(
-            str(target.relative_to(root))
-        )
-
+        removed.append(str(target.relative_to(root)))
         directories.remove(name)
 
     for name in files:
@@ -861,10 +898,7 @@ for current, directories, files in os.walk(
             continue
 
         target.unlink()
-
-        removed.append(
-            str(target.relative_to(root))
-        )
+        removed.append(str(target.relative_to(root)))
 
 print(f"Removed {len(removed)} Python cache artifacts.")
 

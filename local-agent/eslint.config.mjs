@@ -1,7 +1,7 @@
 /**
  * MedOrbits Local Agent -- ESLint Flat Configuration
  * File: /local-agent/eslint.config.mjs
- * Version: 1.2.1
+ * Version: 1.3.0
  *
  * Runtime: Node.js >= 20
  * Linter: ESLint >= 9
@@ -18,6 +18,7 @@
  *   npx eslint .
  *   npx eslint . --fix
  *   npx eslint . --max-warnings 0
+ *   npx eslint . --inspect-config
  */
 
 import js from '@eslint/js';
@@ -143,9 +144,197 @@ const TEST_GLOBALS = Object.freeze({
 
   jest: 'readonly',
   vi: 'readonly',
+  vitest: 'readonly',
 
   assert: 'readonly',
   sinon: 'readonly'
+});
+
+const COMMON_IGNORES = Object.freeze([
+  '**/node_modules/**',
+  '**/dist/**',
+  '**/build/**',
+  '**/coverage/**',
+
+  '**/.next/**',
+  '**/.nuxt/**',
+  '**/.output/**',
+  '**/.vercel/**',
+
+  '**/.git/**',
+  '**/.venv/**',
+  '**/venv/**',
+  '**/__pycache__/**',
+
+  '**/.local-agent/**',
+  '**/logs/**',
+  '**/tmp/**',
+  '**/temp/**',
+
+  '**/*.min.js',
+  '**/*.bundle.js',
+  '**/*.generated.js',
+
+  '**/vendor/**',
+  '**/artifacts/**',
+  '**/reports/**',
+
+  '**/*.tsbuildinfo',
+  '**/.cache/**',
+  '**/.turbo/**',
+  '**/.parcel-cache/**'
+]);
+
+const BASE_RULES = Object.freeze({
+  // Diagnostics
+  'no-console': 'off',
+  'no-debugger': 'error',
+  'no-alert': 'warn',
+
+  // Dynamic execution and prototype security
+  'no-eval': 'error',
+  'no-implied-eval': 'error',
+  'no-new-func': 'error',
+  'no-extend-native': 'error',
+  'no-prototype-builtins': 'error',
+  'no-new-wrappers': 'error',
+
+  // Code correctness
+  'no-constant-condition': [
+    'error',
+    {
+      checkLoops: false
+    }
+  ],
+
+  'no-dupe-keys': 'error',
+  'no-duplicate-case': 'error',
+  'no-unreachable': 'error',
+  'valid-typeof': 'error',
+  'no-unexpected-multiline': 'error',
+  'no-unsafe-finally': 'error',
+  'no-unsafe-negation': 'error',
+  'no-unsafe-optional-chaining': 'error',
+
+  // Equality and control flow
+  eqeqeq: [
+    'error',
+    'always',
+    {
+      null: 'ignore'
+    }
+  ],
+
+  curly: [
+    'error',
+    'all'
+  ],
+
+  // Variable declarations
+  'no-var': 'error',
+  'prefer-const': 'error',
+
+  'no-use-before-define': [
+    'error',
+    {
+      functions: false,
+      classes: true,
+      variables: true,
+      allowNamedExports: false
+    }
+  ],
+
+  // Maintainability
+  'object-shorthand': 'warn',
+  'prefer-template': 'warn',
+  'no-nested-ternary': 'warn',
+  'no-else-return': 'warn',
+
+  // Unused variables
+  'no-unused-vars': [
+    'error',
+    {
+      vars: 'all',
+      args: 'none',
+      caughtErrors: 'none',
+      ignoreRestSiblings: true,
+      varsIgnorePattern: '^_',
+      argsIgnorePattern: '^_',
+      caughtErrorsIgnorePattern: '^_'
+    }
+  ],
+
+  // Async and Promise handling
+  'require-await': 'warn',
+  'no-async-promise-executor': 'error',
+  'no-promise-executor-return': 'error',
+
+  // Import and export consistency
+  'no-duplicate-imports': 'error',
+
+  // Safer object handling
+  'guard-for-in': 'error',
+  'no-case-declarations': 'error',
+  'no-implicit-coercion': 'warn',
+  'no-sequences': 'error',
+
+  // Additional correctness checks
+  'no-self-assign': 'error',
+  'no-self-compare': 'error',
+  'no-unmodified-loop-condition': 'error',
+  'no-useless-catch': 'warn',
+  'no-useless-return': 'warn',
+  'no-throw-literal': 'error',
+  'no-return-await': 'warn'
+});
+
+const STRICT_RULES = Object.freeze({
+  'no-implicit-globals': 'error',
+  'no-shadow': [
+    'warn',
+    {
+      builtinGlobals: false,
+      hoist: 'functions'
+    }
+  ],
+  'no-redeclare': [
+    'error',
+    {
+      builtinGlobals: false
+    }
+  ],
+  'no-param-reassign': [
+    'warn',
+    {
+      props: false
+    }
+  ],
+  'consistent-return': 'warn',
+  'default-case': 'warn',
+  'default-case-last': 'error',
+  'dot-notation': 'warn',
+  'no-lonely-if': 'warn',
+  'no-unneeded-ternary': 'warn',
+  'object-shorthand': 'warn'
+});
+
+const BROWSER_RULES = Object.freeze({
+  'no-alert': 'warn',
+  'no-restricted-globals': [
+    'error',
+    {
+      name: 'process',
+      message: 'Browser code must not access Node.js process.'
+    },
+    {
+      name: 'Buffer',
+      message: 'Browser code must not access Node.js Buffer.'
+    },
+    {
+      name: 'require',
+      message: 'Use browser-compatible ES module imports.'
+    }
+  ]
 });
 
 const config = [
@@ -154,35 +343,7 @@ const config = [
   // -------------------------------------------------------------------------
 
   {
-    ignores: [
-      '**/node_modules/**',
-      '**/dist/**',
-      '**/build/**',
-      '**/coverage/**',
-
-      '**/.next/**',
-      '**/.nuxt/**',
-      '**/.output/**',
-      '**/.vercel/**',
-
-      '**/.git/**',
-      '**/.venv/**',
-      '**/venv/**',
-      '**/__pycache__/**',
-
-      '**/.local-agent/**',
-      '**/logs/**',
-      '**/tmp/**',
-      '**/temp/**',
-
-      '**/*.min.js',
-      '**/*.bundle.js',
-      '**/*.generated.js',
-
-      '**/vendor/**',
-      '**/artifacts/**',
-      '**/reports/**'
-    ]
+    ignores: [...COMMON_IGNORES]
   },
 
   // -------------------------------------------------------------------------
@@ -209,95 +370,7 @@ const config = [
     },
 
     rules: {
-      // Diagnostics
-      'no-console': 'off',
-      'no-debugger': 'error',
-      'no-alert': 'warn',
-
-      // Dynamic execution and prototype security
-      'no-eval': 'error',
-      'no-implied-eval': 'error',
-      'no-new-func': 'error',
-      'no-extend-native': 'error',
-      'no-prototype-builtins': 'error',
-      'no-new-wrappers': 'error',
-
-      // Code correctness
-      'no-constant-condition': [
-        'error',
-        {
-          checkLoops: false
-        }
-      ],
-
-      'no-dupe-keys': 'error',
-      'no-duplicate-case': 'error',
-      'no-unreachable': 'error',
-      'valid-typeof': 'error',
-      'no-unexpected-multiline': 'error',
-      'no-unsafe-finally': 'error',
-      'no-unsafe-negation': 'error',
-      'no-unsafe-optional-chaining': 'error',
-
-      // Equality and control flow
-      eqeqeq: [
-        'error',
-        'always',
-        {
-          null: 'ignore'
-        }
-      ],
-
-      curly: [
-        'error',
-        'all'
-      ],
-
-      // Variable declarations
-      'no-var': 'error',
-      'prefer-const': 'error',
-
-      'no-use-before-define': [
-        'error',
-        {
-          functions: false,
-          classes: true,
-          variables: true,
-          allowNamedExports: false
-        }
-      ],
-
-      // Maintainability
-      'object-shorthand': 'warn',
-      'prefer-template': 'warn',
-      'no-nested-ternary': 'warn',
-      'no-else-return': 'warn',
-
-      // Unused variables
-      'no-unused-vars': [
-        'error',
-        {
-          vars: 'all',
-          args: 'none',
-          caughtErrors: 'none',
-          ignoreRestSiblings: true,
-          varsIgnorePattern: '^_',
-          argsIgnorePattern: '^_',
-          caughtErrorsIgnorePattern: '^_'
-        }
-      ],
-
-      // Async and Promise handling
-      'require-await': 'warn',
-
-      // Import and export consistency
-      'no-duplicate-imports': 'error',
-
-      // Safer object handling
-      'guard-for-in': 'error',
-      'no-case-declarations': 'error',
-      'no-implicit-coercion': 'warn',
-      'no-sequences': 'error'
+      ...BASE_RULES
     }
   },
 
@@ -313,7 +386,10 @@ const config = [
 
     languageOptions: {
       sourceType: 'commonjs',
-      globals: COMMONJS_GLOBALS
+      globals: {
+        ...NODE_GLOBALS,
+        ...COMMONJS_GLOBALS
+      }
     }
   },
 
@@ -350,7 +426,6 @@ const config = [
       globals: {
         ...BROWSER_GLOBALS,
 
-        // Browser files must not silently depend on Node-only globals.
         process: 'off',
         Buffer: 'off',
         global: 'off',
@@ -365,56 +440,7 @@ const config = [
     },
 
     rules: {
-      'no-alert': 'warn'
-    }
-  },
-
-  // -------------------------------------------------------------------------
-  // Test files
-  // -------------------------------------------------------------------------
-
-  {
-    files: [
-      '**/*.test.js',
-      '**/*.test.cjs',
-      '**/*.test.mjs',
-      '**/*.spec.js',
-      '**/*.spec.cjs',
-      '**/*.spec.mjs',
-      '**/tests/**/*.js',
-      '**/tests/**/*.cjs',
-      '**/tests/**/*.mjs',
-      '**/__tests__/**/*.js'
-    ],
-
-    languageOptions: {
-      globals: TEST_GLOBALS
-    },
-
-    rules: {
-      'no-unused-expressions': 'off'
-    }
-  },
-
-  // -------------------------------------------------------------------------
-  // Vitest-specific test files
-  // -------------------------------------------------------------------------
-
-  {
-    files: [
-      '**/*.test.js',
-      '**/*.test.mjs',
-      '**/*.spec.js',
-      '**/*.spec.mjs',
-      '**/tests/**/*.js',
-      '**/__tests__/**/*.js'
-    ],
-
-    languageOptions: {
-      globals: {
-        vi: 'readonly',
-        vitest: 'readonly'
-      }
+      ...BROWSER_RULES
     }
   },
 
@@ -445,6 +471,98 @@ const config = [
 
     rules: {
       'no-console': 'off'
+    }
+  },
+
+  // -------------------------------------------------------------------------
+  // Test files
+  // -------------------------------------------------------------------------
+
+  {
+    files: [
+      '**/*.test.js',
+      '**/*.test.cjs',
+      '**/*.test.mjs',
+      '**/*.spec.js',
+      '**/*.spec.cjs',
+      '**/*.spec.mjs',
+      '**/tests/**/*.js',
+      '**/tests/**/*.cjs',
+      '**/tests/**/*.mjs',
+      '**/__tests__/**/*.js'
+    ],
+
+    languageOptions: {
+      globals: TEST_GLOBALS
+    },
+
+    rules: {
+      'no-unused-expressions': 'off',
+      'no-console': 'off'
+    }
+  },
+
+  // -------------------------------------------------------------------------
+  // Vitest-specific test files
+  // -------------------------------------------------------------------------
+
+  {
+    files: [
+      '**/*.test.js',
+      '**/*.test.mjs',
+      '**/*.spec.js',
+      '**/*.spec.mjs',
+      '**/tests/**/*.js',
+      '**/__tests__/**/*.js'
+    ],
+
+    languageOptions: {
+      globals: {
+        vi: 'readonly',
+        vitest: 'readonly'
+      }
+    }
+  },
+
+  // -------------------------------------------------------------------------
+  // Jest-specific test files
+  // -------------------------------------------------------------------------
+
+  {
+    files: [
+      '**/*.jest.test.js',
+      '**/*.jest.spec.js',
+      '**/*.jest.test.cjs',
+      '**/*.jest.spec.cjs'
+    ],
+
+    languageOptions: {
+      globals: {
+        jest: 'readonly'
+      }
+    }
+  },
+
+  // -------------------------------------------------------------------------
+  // Strict production source rules
+  // -------------------------------------------------------------------------
+
+  {
+    files: [
+      'src/**/*.js',
+      'src/**/*.mjs',
+      'src/**/*.cjs'
+    ],
+
+    ignores: [
+      'src/**/*.test.js',
+      'src/**/*.spec.js',
+      'src/**/__tests__/**',
+      'src/**/*.browser.js'
+    ],
+
+    rules: {
+      ...STRICT_RULES
     }
   },
 

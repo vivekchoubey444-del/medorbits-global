@@ -1,4 +1,3 @@
-
 # MedOrbits Email Integration
 
 **Directory:** `src/integrations/email/`  

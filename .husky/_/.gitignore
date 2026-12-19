@@ -1,6 +1,19 @@
-# MedOrbits - Husky internal directory
-# Managed by Husky. Do not edit generated files manually.
+# ============================================================
+# MEDORBITS GLOBAL
+# File: /.husky/_/.gitignore
+# Version: 1.0.0
+#
+# Purpose:
+#   Keep Husky's internal Git hook directory clean.
+#
+# Policy:
+#   - Ignore generated internal files.
+#   - Preserve the directory structure.
+#   - Do not ignore project-managed Git hooks.
+# ============================================================
 
-/*
+# Generated Husky internal files
+*
 
-!/.gitignore
+# Preserve this .gitignore file
+!.gitignore

@@ -1,124 +1,312 @@
 {
-  "$schema": "./env.schema.json",
-  "name": "medorbits-testing",
-  "version": "3.1.0",
-  "environment": "test",
+  "$schema": "./config-schema.json",
+  "name": "testing",
+  "version": "1.0.0",
+  "description": "MedOrbits Global automated testing configuration",
+  "environment": {
+    "name": "test",
+    "nodeEnv": "test",
+    "debug": false,
+    "strictMode": true
+  },
   "application": {
-    "name": "MedOrbits",
-    "port": 4001,
+    "name": "MedOrbits Global Test",
+    "slug": "medorbits-test",
+    "version": "3.2.2",
+    "timezone": "Asia/Kolkata",
+    "locale": "en-IN"
+  },
+  "server": {
     "host": "127.0.0.1",
-    "baseUrl": "http://127.0.0.1:4001",
-    "debug": false
+    "port": 0,
+    "trustProxy": false,
+    "requestTimeoutMs": 10000,
+    "headersTimeoutMs": 12000,
+    "keepAliveTimeoutMs": 1000,
+    "shutdownTimeoutMs": 5000,
+    "bodyLimit": "5mb",
+    "compression": false
+  },
+  "frontend": {
+    "url": "http://localhost:5173",
+    "apiBaseUrl": "http://127.0.0.1:5000/api",
+    "allowedOrigins": [
+      "http://localhost:5173",
+      "http://127.0.0.1:5173"
+    ]
   },
   "database": {
-    "client": "postgresql",
-    "connection": {
-      "host": "127.0.0.1",
-      "port": 5432,
-      "database": "medorbits_test",
-      "user": "medorbits_test",
-      "password": "${TEST_DATABASE_PASSWORD}",
-      "ssl": false
-    },
+    "driverEnv": "DB_CLIENT",
+    "urlEnv": "TEST_DATABASE_URL",
+    "hostEnv": "DB_HOST",
+    "portEnv": "DB_PORT",
+    "databaseEnv": "DB_NAME",
+    "usernameEnv": "DB_USER",
+    "passwordEnv": "DB_PASSWORD",
+    "database": "medorbits_test",
+    "ssl": false,
     "pool": {
       "min": 0,
-      "max": 3,
+      "max": 5,
       "acquireTimeoutMillis": 10000,
-      "idleTimeoutMillis": 10000
+      "idleTimeoutMillis": 1000
     },
-    "migrations": {
-      "enabled": true,
-      "runAutomatically": false
-    },
-    "seeds": {
-      "enabled": true,
-      "useFixtures": true
-    }
+    "logging": false,
+    "synchronize": false,
+    "autoRunMigrations": false,
+    "transactionIsolation": "READ COMMITTED",
+    "resetBeforeSuite": true,
+    "allowProductionDatabase": false,
+    "requireTestDatabaseName": true
   },
-  "authentication": {
-    "session": {
-      "secret": "${TEST_SESSION_SECRET}",
-      "secure": false,
-      "httpOnly": true,
-      "sameSite": "lax",
-      "maxAgeSeconds": 3600
-    },
-    "jwt": {
-      "enabled": true,
-      "secret": "${TEST_JWT_SECRET}",
-      "expiresIn": "15m"
-    },
-    "password": {
-      "minimumLength": 12,
-      "allowTestPasswords": true
-    }
+  "redis": {
+    "enabled": false,
+    "host": "127.0.0.1",
+    "port": 6379,
+    "database": 15,
+    "keyPrefix": "medorbits:test:",
+    "flushBeforeSuite": true
   },
   "security": {
+    "https": false,
+    "helmet": true,
     "cors": {
       "enabled": true,
-      "origins": [
-        "http://127.0.0.1:4001",
-        "http://localhost:4001"
-      ]
+      "credentials": true
     },
     "rateLimit": {
       "enabled": false,
-      "windowMs": 60000,
-      "maxRequests": 100
+      "windowMs": 900000,
+      "maxRequests": 10000
     },
-    "csrf": {
-      "enabled": true
+    "cookie": {
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "lax"
     },
-    "helmet": {
-      "enabled": true
+    "session": {
+      "secretEnv": "TEST_SESSION_SECRET",
+      "name": "medorbits.test.sid",
+      "maxAgeMs": 3600000,
+      "resave": false,
+      "saveUninitialized": false
+    },
+    "jwt": {
+      "accessSecretEnv": "TEST_JWT_ACCESS_SECRET",
+      "refreshSecretEnv": "TEST_JWT_REFRESH_SECRET",
+      "accessExpiresIn": "15m",
+      "refreshExpiresIn": "1h",
+      "issuer": "medorbits-test",
+      "audience": "medorbits-test-users"
+    },
+    "mockAuthentication": {
+      "enabled": true,
+      "allowTestUsersOnly": true,
+      "bypassInProduction": true
     }
-  },
-  "integrations": {
-    "ai": {
-      "enabled": false,
-      "provider": "mock"
-    },
-    "email": {
-      "enabled": false,
-      "provider": "mock"
-    },
-    "payments": {
-      "enabled": false,
-      "provider": "none",
-      "webhooksEnabled": false
-    },
-    "storage": {
-      "provider": "local",
-      "directory": "./tmp/test-uploads",
-      "maxFileSizeMb": 5
-    },
-    "redis": {
-      "enabled": false
-    }
-  },
-  "testing": {
-    "mode": true,
-    "deterministic": true,
-    "fixturesEnabled": true,
-    "cleanupAfterRun": true,
-    "allowExternalNetwork": false,
-    "allowProductionDatabase": false,
-    "allowRealPayments": false,
-    "allowRealEmails": false,
-    "allowRealStudentDocuments": false,
-    "failOnConsoleError": true,
-    "failOnUnhandledRejection": true
   },
   "logging": {
     "level": "error",
     "format": "json",
-    "console": false,
-    "file": false
+    "timestamps": true,
+    "colorize": false,
+    "includeRequestId": true,
+    "includeStackTrace": true,
+    "redact": [
+      "password",
+      "token",
+      "authorization",
+      "cookie",
+      "secret",
+      "apiKey",
+      "databaseUrl"
+    ]
   },
-  "timeouts": {
-    "defaultMs": 10000,
-    "databaseMs": 15000,
-    "httpMs": 20000,
-    "shutdownMs": 5000
+  "uploads": {
+    "storage": "memory",
+    "directory": "storage/test-uploads",
+    "maxFileSizeBytes": 5242880,
+    "maxFiles": 5,
+    "preserveOriginalName": false,
+    "private": true,
+    "allowedMimeTypes": [
+      "application/pdf",
+      "image/jpeg",
+      "image/png",
+      "image/webp"
+    ],
+    "cleanupAfterSuite": true
+  },
+  "email": {
+    "enabled": true,
+    "provider": "mock",
+    "fromName": "MedOrbits Test",
+    "fromAddress": "test@medorbits.invalid",
+    "captureMessages": true,
+    "deliverExternally": false
+  },
+  "notifications": {
+    "enabled": true,
+    "channels": [
+      "in-app"
+    ],
+    "email": false,
+    "sms": false,
+    "push": false,
+    "websocket": false,
+    "captureEvents": true
+  },
+  "payments": {
+    "enabled": false,
+    "mode": "test",
+    "provider": "mock",
+    "currency": "INR",
+    "capturePayments": false,
+    "simulateSuccess": true,
+    "simulateFailure": true,
+    "verifyWebhookSignature": true,
+    "allowLiveCredentials": false
+  },
+  "integrations": {
+    "ai": {
+      "enabled": false,
+      "provider": "mock",
+      "mockResponses": true
+    },
+    "sms": {
+      "enabled": false,
+      "provider": "mock"
+    },
+    "storage": {
+      "enabled": false,
+      "provider": "memory"
+    },
+    "analytics": {
+      "enabled": false,
+      "provider": "mock"
+    },
+    "externalHttp": {
+      "enabled": false,
+      "allowNetworkRequests": false
+    }
+  },
+  "features": {
+    "studentRegistration": true,
+    "studentDashboard": true,
+    "admissionApplications": true,
+    "collegeDirectory": true,
+    "universityDirectory": true,
+    "courseDirectory": true,
+    "scholarships": true,
+    "hostelServices": true,
+    "careerGuidance": true,
+    "jobAssistance": true,
+    "recruitmentServices": true,
+    "documentManagement": true,
+    "notifications": true,
+    "payments": false,
+    "aiAssistant": false,
+    "liveChat": false,
+    "analytics": true,
+    "adminDashboard": true,
+    "maintenanceMode": false
+  },
+  "cache": {
+    "enabled": true,
+    "provider": "memory",
+    "defaultTtlSeconds": 5,
+    "maxEntries": 100,
+    "clearBeforeSuite": true
+  },
+  "api": {
+    "prefix": "/api",
+    "version": "v1",
+    "requestId": true,
+    "pagination": {
+      "defaultLimit": 10,
+      "maxLimit": 50
+    },
+    "documentation": {
+      "enabled": false,
+      "path": "/api-docs"
+    }
+  },
+  "observability": {
+    "healthChecks": true,
+    "metrics": false,
+    "tracing": false,
+    "errorReporting": false
+  },
+  "testing": {
+    "framework": "node:test",
+    "runner": "node",
+    "testFilePatterns": [
+      "**/*.test.js",
+      "**/*.spec.js",
+      "tests/**/*.js"
+    ],
+    "coverage": {
+      "enabled": true,
+      "provider": "v8",
+      "thresholds": {
+        "lines": 80,
+        "functions": 80,
+        "branches": 75,
+        "statements": 80
+      },
+      "exclude": [
+        "node_modules/**",
+        "coverage/**",
+        "tests/fixtures/**",
+        "**/*.config.js"
+      ]
+    },
+    "execution": {
+      "parallel": true,
+      "concurrency": 4,
+      "timeoutMs": 30000,
+      "forceExit": false,
+      "detectOpenHandles": true,
+      "failOnSkippedTests": false
+    },
+    "isolation": {
+      "resetDatabaseBeforeSuite": true,
+      "rollbackTransactions": true,
+      "clearCacheBeforeSuite": true,
+      "cleanupUploadsAfterSuite": true,
+      "isolateTestUsers": true
+    },
+    "fixtures": {
+      "enabled": true,
+      "directory": "tests/fixtures",
+      "seedDatabase": true,
+      "cleanupAfterSuite": true
+    },
+    "mocking": {
+      "enabled": true,
+      "externalServices": true,
+      "email": true,
+      "sms": true,
+      "payments": true,
+      "ai": true,
+      "storage": true
+    },
+    "security": {
+      "rejectProductionDatabase": true,
+      "rejectProductionCredentials": true,
+      "rejectLivePayments": true,
+      "rejectExternalEmailDelivery": true,
+      "rejectExternalNetworkCalls": true
+    },
+    "reports": {
+      "enabled": true,
+      "formats": [
+        "text",
+        "json",
+        "lcov"
+      ],
+      "directory": "coverage",
+      "junit": false
+    }
   }
 }

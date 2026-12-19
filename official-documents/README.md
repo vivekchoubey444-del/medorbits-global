@@ -1,340 +1,597 @@
-MedOrbits Official Documents
+# MEDORBITS GLOBAL
+# OFFICIAL DOCUMENTS
 
-Directory: /official-documents/
-Website: https://medorbits.in/
-Purpose: Official-source discovery, education and admission document guidance, regulatory information, counselling notices, and fee notification resources.
+**Package:** `medorbits-official-documents`  
+**Version:** `3.2.2`  
+**Module:** Official Documents  
+**Document ID:** `MO-DOC-README-001`  
+**Status:** Development  
+**Classification:** Internal Project Documentation
 
-⸻
+—
 
-1. Overview
+## 1. Overview
 
-The official-documents directory contains public-facing resources that help students, applicants, parents, and education advisers locate and interpret official information relevant to education and medical admissions.
+The Official Documents module is a public-facing information and resource section of the MedOrbits Global platform.
 
-The directory is designed to provide a consistent, accessible, mobile-responsive experience across document-related pages, including admission notices, counselling information, fee notifications, regulatory resources, important dates, and verification checklists.
+It provides centralized access to educational documents, admission information, counselling resources, eligibility guidance, application requirements, and verified external resources.
 
-MedOrbits is an independent educational information resource. It is not a government authority, examination board, counselling authority, university, college regulator, or official fee-setting body.
+The module is designed to make important educational information easier to discover, understand, and access.
 
-Core principle: Use MedOrbits to discover and understand resources; use the responsible official authority to confirm requirements, deadlines, eligibility, fees, and regulatory decisions.
+It combines static HTML pages with a shared resource dataset and progressive-enhancement JavaScript.
 
-2. Directory Responsibilities
+**Core principle:** Existing HTML and CSS remain the source of truth for page structure and visual presentation.
 
-Pages in this directory should:
+—
 
-* Help users identify the official authority responsible for a document or process.
-* Link to relevant official websites and published notifications.
-* Explain how to check applicability, publication dates, academic sessions, and subsequent corrections.
-* Present information clearly without implying that unverified data is official or current.
-* Provide practical checklists and guidance for preparing documents and completing admission-related tasks.
-* Direct users to appropriate MedOrbits educational resources and support pages where relevant.
+## 2. Objectives
 
-Pages must not fabricate official notices, document numbers, fee amounts, approval status, publication dates, or regulatory decisions.
+The module aims to:
 
-3. Recommended Directory Structure
+- Organize official educational resources.
+- Provide admission and counselling information.
+- Improve resource discoverability.
+- Support search and category filtering.
+- Provide responsive document navigation.
+- Maintain accessible resource cards and controls.
+- Connect multiple pages to a shared JSON dataset.
+- Preserve functionality when JavaScript or network requests fail.
+- Reduce duplicate content.
+- Maintain verified source links.
+- Provide consistent documentation and page inventory management.
 
-The following structure is a reference architecture. Maintain existing filenames and routes when they are already in use; create or rename files only when the project explicitly requires it.
+—
 
+## 3. Technology Stack
+
+| Technology | Responsibility |
+|—|—|
+| HTML5 | Page structure and static content |
+| CSS3 | Layout, visual design, and responsive behavior |
+| JavaScript ES Modules | Shared page enhancement |
+| JSON | Resource dataset |
+| Node.js | Validation and maintenance scripts |
+| npm | Package and script management |
+| Git | Version control |
+
+### Runtime requirements
+
+- Node.js: `^22.19.0 || ^24.0.0 || >=26.0.0`
+- npm: `>=10.9.0`
+- Package manager: `npm@10.9.0`
+- Module system: ES Modules
+
+The module does not currently require a frontend framework or additional runtime dependencies.
+
+—
+
+## 4. Directory Structure
+
+Recommended structure:
+
+```text
 official-documents/
-├── README.md
+│
+├── index.html
+│
 ├── INTEGRATION.md
-├── official-documents.js
-├── official-documents.css
-├── official-fee-notifications.html
-├── nmc-guidelines.html
-├── nmc-college-permissions.html
-├── verification-checklist.html
-├── admission-notices.html
-├── important-dates.html
-├── wbmcc-seat-matrix.html
-└── mcc-counselling.html
+├── ADDED-PAGES-INVENTORY.md
+├── README.md
+├── manifest.json
+├── package.json
+├── .gitignore
+│
+├── scripts/
+│   └── validate-resources.js
+│
+└── tests/
+    ├── official-documents.test.js
+    └── resources.test.js
+```
+
+Shared application assets:
+
+```text
+assets/
+│
+├── data/
+│   └── official-document-resources.json
+│
+├── images/
+│   └── documents/
+│
+└── js/
+    └── official-documents.js
+```
+
+Existing page-specific HTML and CSS files must retain their current locations.
+
+The directory tree is a recommended structure. Confirm actual repository files before assuming every listed file exists.
+
+—
+
+## 5. Main Integration Files
+
+| File | Responsibility |
+|—|—|
+| `index.html` | Official Documents landing page |
+| `INTEGRATION.md` | Integration requirements |
+| `ADDED-PAGES-INVENTORY.md` | Page register |
+| `manifest.json` | Module metadata and contracts |
+| `package.json` | Package metadata and scripts |
+| `.gitignore` | Local artifact exclusions |
+| `assets/js/official-documents.js` | Shared page behavior |
+| `assets/data/official-document-resources.json` | Resource dataset |
+| `assets/images/documents/` | Resource imagery |
+
+### Shared JavaScript responsibilities
+
+The shared script may provide:
+
+- Resource search.
+- Category filtering.
+- Search reset.
+- Resource-card enhancement.
+- Resource deduplication.
+- Horizontal resource rails.
+- Mobile navigation.
+- Dynamic copyright year.
+- Accessible result announcements.
+- Optional checklist and progress interactions.
+
+Each feature must initialize independently so that missing optional controls do not prevent other features from working.
+
+—
+
+## 6. Page Categories
+
+The Official Documents section may contain the following page groups.
+
+### 6.1 Education resources
+
+- Educational records.
+- Academic documents.
+- Entrance examination information.
+- University information.
+- College information.
+- Course information.
+
+### 6.2 Admission resources
+
+- MBBS admission information.
+- BDS admission information.
+- BAMS admission information.
+- BUMS admission information.
+- NEET UG information.
+- Counselling guidance.
+- Eligibility criteria.
+- Admission procedures.
+- Fee structures.
+- Seat matrix information.
+
+### 6.3 Student documentation
+
+- Identity document guidance.
+- Academic certificates.
+- Application documents.
+- Migration and transfer documents.
+- Verification requirements.
+- Scholarship documentation.
+
+These categories describe the intended information scope. Individual pages must be registered in `ADDED-PAGES-INVENTORY.md`.
+
+—
+
+## 7. Shared Resource Dataset
+
+Dataset location:
+
+```text
+assets/data/official-document-resources.json
+```
 
-Page responsibilities
+The JSON document must use a top-level `resources` array.
 
-File	Responsibility
-README.md	Directory purpose, conventions, architecture, and maintenance.
-INTEGRATION.md	Implementation instructions for shared scripts, styles, and data sources.
-official-documents.js	Shared interactions where implemented, such as resource search, filters, and accessible navigation.
-official-documents.css	Shared document-page styles, if the project uses a central stylesheet.
-official-fee-notifications.html	Official-source discovery for fee schedules, tuition, deposits, payment instructions, and refunds.
-nmc-guidelines.html	Guidance for locating and understanding relevant National Medical Commission publications and regulatory materials.
-nmc-college-permissions.html	Resources for checking official medical college permissions, approvals, and related publications.
-verification-checklist.html	General document and information verification checklist.
-admission-notices.html	Admission-related notices, circulars, updates, and corrigenda.
-important-dates.html	Guidance for locating official deadlines, schedules, and date revisions.
-wbmcc-seat-matrix.html	West Bengal medical counselling seat-matrix resources.
-mcc-counselling.html	Medical Counselling Committee counselling resources and official notices.
+Example:
 
-A file listed here is not necessarily present in every deployment. Check the repository before relying on a path or introducing a new integration.
+```json
+{
+  “resources”: [
+    {
+      “id”: “example-resource”,
+      “title”: “Official resource”,
+      “category”: “education”,
+      “categoryLabel”: “Education records”,
+      “description”: “A short explanation of this resource.”,
+      “url”: “https://example.gov/“,
+      “linkLabel”: “Open official resource”,
+      “image”: “/assets/images/documents/example.jpg”,
+      “imageAlt”: “Description of the image”,
+      “keywords”: [
+        “education”,
+        “records”
+      ]
+    }
+  ]
+}
+```
 
-4. Official Source Policy
+The example is illustrative. It is not a verified production resource.
 
-Use the following official websites as starting points when relevant:
+### Required fields
 
-* National Medical Commission (NMC): https://www.nmc.org.in/
-* Medical Counselling Committee (MCC): https://mcc.nic.in/
-* West Bengal Medical Counselling Committee (WBMCC): https://wbmcc.nic.in/
+| Field | Description |
+|—|—|
+| `id` | Stable unique identifier |
+| `title` | Resource title |
+| `category` | Machine-readable category |
+| `description` | Resource explanation |
+| `url` | Destination URL |
 
-These are starting points, not confirmation that a specific notification is currently applicable. Direct users to the relevant publication or section whenever its exact official URL is known and verified.
+### Optional fields
 
-Source verification requirements
+| Field | Description |
+|—|—|
+| `categoryLabel` | Human-readable category |
+| `linkLabel` | Link text |
+| `image` | Resource image |
+| `imageAlt` | Image alternative text |
+| `icon` | Approved icon identifier |
+| `keywords` | Search terms |
+| `rail` | Resource rail identifier |
+| `railLabel` | Rail display label |
 
-Before publishing a claim about a rule, fee, admission, approval, or deadline, verify:
+### Data quality requirements
 
-1. Issuing authority: Who published the information?
-2. Publication date: When was the notice issued?
-3. Applicability: Which course, institution, state, category, academic session, or counselling round does it cover?
-4. Current validity: Has a later notice, amendment, corrigendum, or replacement been published?
-5. Document integrity: Is the original publication or official PDF accessible?
-6. Scope: Does the source actually support the statement being made?
+- IDs must be unique.
+- Required fields must be validated.
+- Category keys must match the page’s existing filters.
+- Resource URLs must be validated.
+- Official sources must be editorially verified.
+- Malformed records must not break the dataset.
+- Optional fields must be handled safely.
+- Public JSON must not contain confidential information.
 
-Do not infer that a notice is current simply because it remains accessible on a website.
+—
 
-Source precedence
+## 8. Progressive Enhancement
 
-Where information conflicts, direct users to the competent authority and the applicable current official publication. Escalate unresolved discrepancies to the relevant official helpdesk or institution.
+Static HTML cards must remain available as the baseline.
 
-Do not present an unofficial summary, search-engine snippet, social media post, or old screenshot as conclusive proof of a current requirement.
+JavaScript may enhance the page by:
 
-5. Medical Regulatory Information
+- Loading additional curated resources.
+- Applying search and category filtering.
+- Improving resource navigation.
+- Updating accessible result messages.
+- Supporting optional rails and checklists.
 
-The NMC-related pages should distinguish regulatory guidance from admission administration.
+If the JSON request fails, existing static content must remain visible.
 
-For example, the NMC website may contain regulations, notifications, standards, and medical education information. It should not automatically be described as the authority responsible for every college fee, state counselling deadline, or seat-allocation decision.
+The shared script must not replace the complete page, navigation, footer, or existing resource grid.
 
-When preparing nmc-guidelines.html:
+### Resource deduplication
 
-* Identify the relevant NMC publication or official resource category.
-* Explain what the source can help users establish.
-* Distinguish regulations and standards from counselling instructions and institutional processes.
-* Link to the NMC’s official website.
-* Avoid claiming that a college has permission, recognition, or approval without a supporting official source.
-* Encourage users to check the relevant publication’s date, scope, and any subsequent updates.
-* Avoid legal or regulatory interpretations that go beyond the available evidence.
+Use stable identifiers:
 
-For institution-specific status, use the relevant official NMC records and other competent authority publications as applicable.
+```html
+<article
+  class=“resource-card”
+  data-category=“education”
+  data-resource-id=“example-resource”
+>
+```
 
-6. Design System and User Experience
+The HTML `data-resource-id` must match the JSON `id`.
 
-Document pages should follow the established MedOrbits premium design language.
+A fetched record must not create a second card for an existing resource.
 
-Visual standards
+—
 
-* Use the midnight, sapphire-blue, and champagne-gold palette established by the reference page.
-* Preserve strong text contrast against dark surfaces.
-* Use the existing DM Sans and Playfair Display typography where appropriate.
-* Maintain consistent spacing, card borders, buttons, badges, and section hierarchy.
-* Use restrained decorative animation and provide reduced-motion support.
-* Avoid pure-white page sections and transparent sections that compromise readability.
-* Do not allow headings, links, labels, or cards to overflow their containers.
+## 9. Accessibility Standards
 
-Responsive standards
+The module should follow semantic HTML and accessible interaction practices.
 
-* Use responsive layouts for desktop, tablet, and mobile.
-* Preserve readable card layouts on narrow screens.
-* Use two-column resource cards on mobile where the page design calls for a 2 × 2-style card grid.
-* Ensure long URLs, filenames, and technical labels wrap safely.
-* Keep interactive controls appropriately sized for touch input.
-* Prevent horizontal page overflow.
+Requirements:
 
-Navigation
+- Semantic page landmarks.
+- Logical heading hierarchy.
+- Proper form labels.
+- Keyboard-operable controls.
+- Visible focus indicators.
+- Accessible mobile navigation.
+- Synchronized `aria-expanded` state.
+- Accessible status announcements.
+- Descriptive resource links.
+- Appropriate image alternative text.
+- Responsive text and card layouts.
+- Reduced-motion support.
+- No keyboard focus traps.
 
-* Reuse the established MedOrbits header and footer conventions.
-* Keep links consistent with the repository’s actual routes.
-* Mark the current page with aria-current=“page” where appropriate.
-* Ensure mobile menus and dropdowns can be operated using a keyboard.
-* Provide a skip link to the main content.
-* Avoid broken links and duplicate navigation destinations.
+Accessibility must be tested on both desktop and mobile devices.
 
-Accessibility
+—
 
-* Use semantic HTML elements such as header, nav, main, section, article, and footer.
-* Provide meaningful page titles and descriptions.
-* Associate form labels with their controls.
-* Expose dynamic search results and checklist progress using accessible status messages.
-* Maintain visible keyboard focus.
-* Use descriptive link text instead of generic labels wherever practical.
-* Respect prefers-reduced-motion.
-* Do not use colour as the sole means of communicating status.
+## 10. Security and Data Integrity
 
-7. HTML, SEO, and Metadata
+The resource dataset is public-facing.
 
-Every standalone HTML page should include:
+Never include:
 
-* <!doctype html> and an appropriate language attribute, such as lang=“en-IN”.
-* A responsive viewport declaration.
-* A page-specific <title>.
-* A unique, accurate meta description.
-* A canonical URL matching the deployed page.
-* Appropriate indexing directives.
-* A favicon referencing the established MedOrbits logo asset.
-* Semantic heading hierarchy and a single clear primary page heading.
-* Structured data only when it accurately describes the page.
-* Working internal links and relevant official external links.
+- API keys.
+- Passwords.
+- Private tokens.
+- Confidential student records.
+- Personal identity documents.
+- Private application details.
+- Internal administrative data.
 
-Canonical URL convention
+### URL security
 
-Use the production URL for the specific page, for example:
+Only allow explicitly permitted HTTP(S) destinations.
 
-<link rel=“canonical”
-  href=“https://medorbits.in/official-documents/nmc-guidelines.html”>
+Reject unsafe schemes such as:
 
-Do not reuse the canonical URL of official-fee-notifications.html on the NMC guidelines page.
+```text
+javascript:
+data:
+file:
+blob:
+vbscript:
+```
 
-Structured data
+### Safe rendering
 
-Use a suitable schema type such as WebPage when appropriate. Ensure the page name, description, URL, language, publisher, and logo accurately reflect the page and site.
+Use `textContent` or text nodes for resource information.
 
-Do not use structured data to imply government affiliation, official certification, approval, or live verification that MedOrbits does not possess.
+Never insert untrusted resource values directly through `innerHTML`.
 
-8. JavaScript and Data Integration
+### External links
 
-Shared scripts should be loaded consistently and should not interfere with the page’s core content.
+When opening an external resource in a new tab, use:
 
-When applicable, use deferred script loading:
+```html
+rel=“noopener noreferrer”
+```
 
-<script src=“/official-documents/official-documents.js” defer></script>
+A valid URL does not establish that its destination is an official government source.
 
-The actual script location must match the repository and deployment configuration.
+—
 
-Interaction requirements
+## 11. Official Resource Verification
 
-If a page provides resource search, category filters, sorting, dropdowns, or checklists:
+Before publication, verify each resource against its responsible authority.
 
-* Ensure each control performs its advertised action.
-* Keep filtering and sorting consistent with the displayed result count.
-* Provide a useful empty state when no resources match.
-* Prevent search forms from triggering unintended page reloads.
-* Make dropdowns keyboard-accessible.
-* Keep controls functional when optional data is unavailable.
-* Avoid injecting untrusted data as HTML.
-* Do not claim that a checklist, payment, verification, or form submission has been saved unless the relevant operation has actually succeeded.
+Check:
 
-Data-driven resources
+1. Destination ownership.
+2. Relevance to the resource description.
+3. Current availability.
+4. Unexpected redirects.
+5. Applicable academic session.
+6. Publication or notification date.
+7. Whether the resource has been superseded.
 
-If a page loads JSON data, validate the expected structure and handle fetch failures gracefully. Provide a clear error state rather than silently presenting incomplete or invented results.
+For time-sensitive information, recheck:
 
-Do not publish private credentials, access tokens, API keys, personal applicant information, or payment secrets in client-side JavaScript or public JSON files.
+- Admission dates.
+- NEET requirements.
+- Eligibility.
+- Counselling schedules.
+- Seat matrices.
+- Fees.
+- Reservation rules.
+- Required documents.
+- Refund policies.
 
-For integration-specific details, use INTEGRATION.md as the implementation reference.
+Where practical, maintain an editorial record containing the source URL, authority, date checked, and responsible reviewer.
 
-9. External Links and Security
+Do not present illustrative or unverified URLs as official sources.
 
-External official links should be accurate and relevant to the claim being made.
+—
 
-For links opened in a new tab, use:
+## 12. Installation and Development
 
-<a href=“https://www.nmc.org.in/“
-   target=“_blank”
-   rel=“noopener noreferrer”>
-  National Medical Commission official website
-</a>
+From the project directory:
 
-Security requirements:
+```bash
+cd official-documents
+npm install
+```
 
-* Do not link to invented document URLs.
-* Do not label an unofficial website as a government portal.
-* Do not request passwords, OTPs, banking credentials, or unnecessary sensitive information.
-* Do not collect payments on a resource-discovery page unless a separately designed and properly secured payment workflow exists.
-* Avoid embedding third-party scripts without a clear purpose and appropriate security review.
-* Do not expose internal administrative endpoints or privileged credentials.
+If a lockfile is maintained:
 
-10. Accuracy, Disclaimers, and Financial Safety
+```bash
+npm ci
+```
 
-Include a context-appropriate disclaimer on pages dealing with fees, regulatory requirements, admission notices, or counselling.
+The package is private and does not currently require additional runtime dependencies.
 
-Recommended wording:
+### Available commands
 
-MedOrbits is an independent educational information resource and is not a government authority, regulatory body, counselling authority, or official fee-setting institution. Information is provided for general guidance. Users should confirm applicable requirements, fees, deadlines, permissions, and procedures using the latest publication from the competent official authority.
+```bash
+npm run check
+npm run check:json
+npm run check:syntax
+npm run check:package
+npm run validate
+npm test
+npm run audit
+```
 
-For fee-related pages, additionally explain that fees and refund conditions can vary by institution, course, admission category, academic session, jurisdiction, and counselling round.
+Run only commands whose corresponding scripts and files have been implemented.
 
-For NMC-related pages, distinguish official regulatory publications from MedOrbits’ explanatory content.
+—
 
-Disclaimers do not replace the requirement to check sources and correct factual errors.
+## 13. Testing Requirements
 
-11. Quality Assurance Checklist
+### HTML integration
 
-Before publishing or updating a page, verify the following.
+- [ ] Existing HTML structure preserved.
+- [ ] Existing CSS preserved.
+- [ ] Correct JSON path configured.
+- [ ] Correct JavaScript path configured.
+- [ ] Shared script loaded only once.
+- [ ] Optional elements handled safely.
+- [ ] IDs unique.
 
-Content and source quality
+### Resource dataset
 
-* [ ]	The content matches the page’s stated purpose.
-* [ ]	Official source links are valid and relevant.
-* [ ]	Claims are supported by the linked source.
-* [ ]	Publication dates and applicability are checked where material.
-* [ ]	No unsupported fee amount, deadline, approval, or regulatory claim is presented as fact.
-* [ ]	Any limitations on freshness or completeness are clearly disclosed.
+- [ ] Valid UTF-8 JSON.
+- [ ] Top-level resources array exists.
+- [ ] Required fields validated.
+- [ ] Unique IDs.
+- [ ] Category values match filter options.
+- [ ] URLs verified.
+- [ ] Images verified.
+- [ ] Malformed records handled safely.
 
-Technical quality
+### Functional behavior
 
-* [ ]	The page loads without JavaScript console errors.
-* [ ]	All local assets and scripts use correct paths.
-* [ ]	Internal links point to intended routes.
-* [ ]	External links use appropriate security attributes.
-* [ ]	Search, filters, sorting, and checklist interactions work as intended.
-* [ ]	Empty states and data-loading errors are handled.
-* [ ]	The canonical URL and metadata match the deployed page.
-* [ ]	Structured data is valid and accurate.
+- [ ] Search works.
+- [ ] Category filtering works.
+- [ ] Search and filtering combine correctly.
+- [ ] Reset works.
+- [ ] Static cards remain visible.
+- [ ] Duplicate resources are prevented.
+- [ ] Rails work independently.
+- [ ] Mobile navigation works.
+- [ ] Status messages are accessible.
 
-Design and accessibility
+### Security and accessibility
 
-* [ ]	The page works on desktop, tablet, and mobile.
-* [ ]	Mobile cards remain readable without horizontal overflow.
-* [ ]	Headings and text wrap correctly.
-* [ ]	Keyboard navigation and visible focus work.
-* [ ]	Form controls have labels.
-* [ ]	Dynamic status messages are accessible.
-* [ ]	Reduced-motion preferences are respected.
-* [ ]	Colour contrast remains readable.
+- [ ] Unsafe URL schemes rejected.
+- [ ] Untrusted HTML not executed.
+- [ ] Sensitive information excluded.
+- [ ] Keyboard navigation tested.
+- [ ] Screen-reader announcements tested.
+- [ ] Focus indicators visible.
+- [ ] Reduced-motion behavior checked.
+- [ ] Responsive layouts checked.
 
-Release readiness
+—
 
-* [ ]	The page has been reviewed before deployment.
-* [ ]	Relevant navigation and footer links have been checked.
-* [ ]	Existing routes and shared assets have not been unintentionally broken.
-* [ ]	The production page and canonical URL have been tested after deployment.
+## 14. Design Preservation Policy
 
-12. Maintenance and Updates
+The Official Documents section must follow the established MedOrbits design system.
 
-Review pages whenever a relevant official authority publishes a material update, or when a broken link, inaccurate statement, or user-reported issue is identified.
+- Preserve existing page-specific layouts.
+- Preserve existing typography.
+- Preserve existing navigation and footer structures.
+- Preserve established CSS classes and design tokens.
+- Avoid pure-white and transparent content sections.
+- Use approved premium light-tinted backgrounds.
+- Maintain sufficient text contrast.
+- Prevent horizontal overflow.
+- Keep cards and controls responsive.
 
-Recommended maintenance workflow:
+Do not introduce a new design system within this module without approval.
 
-1. Identify the affected page and claim.
-2. Locate the relevant official source.
-3. Confirm applicability and subsequent updates.
-4. Correct the content, links, or integration.
-5. Test the page and related navigation.
-6. Record significant changes in the project’s version-control history.
-7. Recheck the deployed page.
+—
 
-Do not label a page or resource “latest,” “verified today,” or “currently valid” without an appropriate verification process supporting that statement.
+## 15. Deployment
 
-13. Contribution Guidelines
+Before deployment:
 
-Contributors should:
+1. Verify the actual page routes.
+2. Verify the JSON dataset path.
+3. Verify the shared JavaScript path.
+4. Confirm JSON response headers.
+5. Confirm UTF-8 encoding.
+6. Confirm asset paths work under the deployment base path.
+7. Check CSP compatibility.
+8. Verify official resource destinations.
+9. Test JSON failure behavior.
+10. Test every page using the shared JavaScript.
+11. Check browser console and network errors.
 
-* Follow the established MedOrbits design and coding conventions.
-* Preserve existing routes and integrations unless a change is intentional.
-* Keep pages focused on their stated subject.
-* Prefer concise explanations supported by official links.
-* Avoid duplicating shared functionality across pages when a maintained shared module already exists.
-* Use descriptive filenames and consistent naming conventions.
-* Test changes before committing them.
-* Never commit secrets, private records, or unapproved applicant data.
+A successful HTML response alone does not establish that the module is fully operational.
 
-For substantial changes, include a clear commit message describing the affected page, feature, or correction.
+—
 
-14. Related Resources
+## 16. Version Management
 
-* MedOrbits homepage
-* National Medical Commission
-* Medical Counselling Committee
-* West Bengal Medical Counselling Committee
+Current module version:
 
-Internal MedOrbits page references should be checked against the actual repository before use.
+```text
+3.2.2
+```
 
-⸻
+Keep the following version references aligned:
 
-Document owner: MedOrbits
-Directory: /official-documents/
-Maintenance principle: Accurate information, official-source traceability, accessible design, and responsible guidance.
+- `package.json`
+- `manifest.json`
+- Root MedOrbits project version
+
+Document structural changes and breaking changes in the module’s change history.
+
+—
+
+## 17. Related Documentation
+
+| Document | Purpose |
+|—|—|
+| `INTEGRATION.md` | Shared resource integration contract |
+| `ADDED-PAGES-INVENTORY.md` | Added page register |
+| `manifest.json` | Module metadata |
+| `package.json` | Package configuration |
+| `.gitignore` | Git exclusion rules |
+| `docs/ARCHITECTURE.md` | Platform architecture |
+| `docs/ACCESSIBILITY.md` | Accessibility requirements |
+| `docs/SECURITY.md` | Security policies |
+| `docs/DESIGN-SYSTEM.md` | Visual design standards |
+
+Confirm referenced files exist before relying on them as implemented documentation.
+
+—
+
+## 18. Development Status
+
+| Component | Status |
+|—|—|
+| Module documentation | Defined |
+| Package configuration | Defined |
+| Module manifest | Defined |
+| Page inventory | Defined |
+| Integration contract | Defined |
+| Shared JavaScript | Requires implementation verification |
+| Resource JSON | Requires implementation verification |
+| Resource validation script | Requires implementation verification |
+| Automated tests | Requires execution |
+| Accessibility testing | Required |
+| Security review | Required |
+| Production deployment | Not approved |
+
+—
+
+## 19. Maintenance Policy
+
+1. Keep this README synchronized with the actual repository.
+2. Register every new page in the page inventory.
+3. Verify official sources before publication.
+4. Preserve existing page designs.
+5. Validate dataset changes.
+6. Review shared JavaScript changes against all affected pages.
+7. Document breaking changes.
+8. Test before deployment.
+9. Keep package and manifest versions aligned.
+10. Do not mark unverified features as production-ready.
+
+—
+
+## 20. Official Project Statement
+
+The MedOrbits Official Documents module is intended to provide a reliable, accessible, and maintainable information layer for educational documents and admission resources.
+
+Its HTML pages remain useful independently, while shared JavaScript and structured JSON provide optional enhancements.
+
+All published information must be accurate, appropriately sourced, accessible, and maintained against the latest applicable official documentation.
+
+—
+
+**Project:** MedOrbits Global  
+**Package:** `medorbits-official-documents`  
+**Version:** `3.2.2`  
+**Document ID:** `MO-DOC-README-001`  
+**Document Status:** Active  
+**Production Readiness:** Pending verification

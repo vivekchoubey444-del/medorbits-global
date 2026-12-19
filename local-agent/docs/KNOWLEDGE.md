@@ -1,4 +1,3 @@
-
 # MedOrbits Local Agent — Knowledge Base
 
 **File:** `/local-agent/docs/KNOWLEDGE.md`  

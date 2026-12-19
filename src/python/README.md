@@ -1,629 +1,663 @@
+# MedOrbits Python
 
-# MedOrbits Python Source
-
-**Directory:** `src/python/`  
-**Package:** `medorbits`  
-**Purpose:** Reusable Python utilities, validation services, structured data processing, diagnostics, and command-line operations for the MedOrbits platform.
+**Project:** MedOrbits Global  
+**Package:** `medorbits-src-python`  
+**Version:** 3.2.2  
+**Runtime:** Python 3.10+  
+**License:** MIT
 
 —
 
 ## 1. Overview
 
-The MedOrbits Python package provides shared utilities that complement the primary MedOrbits application. It is designed to support education and admissions workflows, recruitment data, document-related utilities, and operational maintenance without unnecessarily coupling reusable functionality to a specific web framework or database driver.
+The `/src/python/` directory contains the Python application layer of MedOrbits Global.
 
-The package includes the following planned or implemented capabilities, depending on the current repository state:
+It provides reusable Python modules for:
 
-- Environment configuration and settings validation.
-- Application, job, email, and general-purpose input validation.
-- Structured logging and diagnostic context.
-- JSON, CSV, and JSONL import and export.
-- Local liveness and health reporting.
-- Command-line utilities for development and maintenance.
-- A foundation for future background processing and Python-based services.
+- Data importing and exporting.
+- Data validation and normalization.
+- Automation and scheduled processing.
+- Database integration.
+- Reporting and analytics.
+- Repository maintenance.
+- System diagnostics.
+- Security auditing.
+- Data transformation.
+- Application support utilities.
 
-**Implementation status:** Documentation does not establish that every module, function, or command described here already exists. The source code, dependency manifest, and tests define the actual supported interfaces.
+The Python layer follows a modular architecture with separation between business logic, infrastructure, command-line utilities, and external integrations.
 
-## 2. Architecture and directory structure
+—
 
-The intended package structure is:
+## 2. Architecture
 
-```text
-src/
-└── python/
-    ├── README.md
-    ├── cli.py
-    └── medorbits/
-        ├── __init__.py
-        ├── README.md
-        ├── config.py
-        ├── data_export.py
-        ├── data_import.py
-        ├── healthcheck.py
-        ├── logging_config.py
-        └── validators.py
-```
-
-### Module responsibilities
-
-| File | Responsibility |
-|—|—|
-| `README.md` | Python source documentation and operational guidance |
-| `cli.py` | Command-line entry point |
-| `medorbits/__init__.py` | Package metadata and version |
-| `medorbits/README.md` | Package-specific documentation |
-| `medorbits/config.py` | Configuration loading and validation |
-| `medorbits/data_export.py` | Structured data serialization and export |
-| `medorbits/data_import.py` | Parsing and import validation |
-| `medorbits/healthcheck.py` | Liveness, readiness, and dependency probes |
-| `medorbits/logging_config.py` | Logging configuration, structured output, and redaction |
-| `medorbits/validators.py` | Reusable input and payload validation |
-
-Keep this structure synchronized with the actual repository. Do not document a module as implemented until its source, dependencies, and expected behavior have been verified.
-
-### Design principles
-
-1. **Separation of concerns:** Keep configuration, validation, logging, import/export, and health reporting in separate modules.
-2. **Explicit contracts:** Document public function signatures, return values, and exceptions.
-3. **Minimal dependencies:** Prefer the standard library unless a dependency provides clear value.
-4. **Security by default:** Validate untrusted input, protect secrets, and enforce bounded resource consumption.
-5. **Deterministic behavior:** Make utilities testable without production services.
-6. **Compatibility:** Coordinate shared schemas and error contracts with the Node.js application.
-
-## 3. Requirements
-
-Recommended development environment:
-
-- Python 3.10 or later, subject to the version supported by the project.
-- Linux, macOS, or Windows.
-- Git.
-- A virtual environment.
-- The dependencies declared by the repository’s dependency manifest.
-
-Check the actual Python version requirement and dependency files before installing packages. Do not assume that optional database, queue, storage, or AI integrations are installed.
-
-## 4. Environment setup
-
-Run commands from the repository root.
-
-### Linux or macOS
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install —upgrade pip
-```
-
-### Windows PowerShell
-
-```powershell
-py -3 -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install —upgrade pip
-```
-
-Install project dependencies using the repository’s actual dependency manifest. For example, if a Python requirements file exists:
-
-```bash
-python -m pip install -r src/python/requirements.txt
-```
-
-Do not run that command unless the referenced file exists.
-
-### Configure the import path
-
-When executing the CLI directly, `cli.py` can add its package directory to `sys.path`. For other scripts and test runners, configure the import path or install the package consistently.
-
-Linux or macOS:
-
-```bash
-export PYTHONPATH=“$PWD/src/python${PYTHONPATH:+:$PYTHONPATH}”
-```
-
-Windows PowerShell:
-
-```powershell
-$packagePath = (Resolve-Path “src/python”).Path
-$existingPythonPath = $env:PYTHONPATH
-
-if ($existingPythonPath) {
-    $env:PYTHONPATH = “$packagePath;$existingPythonPath”
-} else {
-    $env:PYTHONPATH = $packagePath
-}
-```
-
-For repeatable deployment, consider adding a `pyproject.toml` and installing the package into the active virtual environment. Keep packaging changes aligned with the repository’s deployment process.
-
-## 5. Command-line interface
-
-The CLI entry point is:
+Recommended directory structure:
 
 ```text
-src/python/cli.py
+src/python/
+│
+├── README.md
+├── package.json
+├── manifest.json
+├── cli.py
+│
+├── medorbits/
+│   ├── __init__.py
+│   └── data_import.py
+│
+├── scripts/
+│   ├── README.md
+│   ├── bootstrap/
+│   ├── data/
+│   ├── database/
+│   ├── development/
+│   ├── diagnostics/
+│   ├── maintenance/
+│   ├── migrations/
+│   ├── reports/
+│   ├── security/
+│   ├── testing/
+│   └── deployment/
+│
+├── services/
+│
+├── repositories/
+│
+├── validators/
+│
+├── integrations/
+│
+├── utils/
+│
+├── tests/
+│
+├── requirements.txt
+└── pyproject.toml
 ```
 
-Display help:
+This structure is the recommended architecture. Directories and modules should be added as their implementations become available.
 
-```bash
-python src/python/cli.py —help
-```
+—
 
-### Supported command interfaces
+## 3. Runtime Requirements
 
-| Command | Purpose |
+| Component | Requirement |
 |—|—|
-| `version` | Display package and Python versions |
-| `config-check` | Load and validate configuration |
-| `validate-email` | Validate email syntax |
-| `validate-application` | Validate an application JSON file |
-| `validate-job` | Validate a job JSON file |
-| `import-data` | Import supported structured records |
-| `export-data` | Export records into a supported format |
-| `health` | Run a local liveness check |
+| Python | 3.10 or newer |
+| Encoding | UTF-8 |
+| Operating systems | Windows, Linux, macOS |
+| Data formats | JSON, CSV |
+| Testing | unittest / pytest |
+| Linting | Ruff |
+| Type checking | mypy |
+| Security analysis | Bandit |
 
-These commands describe the CLI contract expected by this documentation. Verify their availability using `—help` and the current implementation.
-
-### Examples
+Check the installed Python version:
 
 ```bash
-python src/python/cli.py version
-
-python src/python/cli.py config-check
-
-python src/python/cli.py validate-email applicant@example.com
-
-python src/python/cli.py validate-application application.json
-
-python src/python/cli.py validate-job job.json
-
-python src/python/cli.py import-data records.json —format json
-
-python src/python/cli.py export-data records.json \
-    —format csv \
-    —output records.csv
-
-python src/python/cli.py health
+python —version
 ```
 
-Configure logging using global options before the subcommand:
+Check Python module availability:
 
 ```bash
-python src/python/cli.py \
-    —log-level INFO \
-    —log-format json \
-    version
+python -m pip —version
 ```
 
-### CLI conventions
+—
 
-- `—help` should describe available commands and arguments.
-- Standard output should contain successful command results.
-- Standard error should contain error responses and diagnostics.
-- Exit codes should distinguish success, general failure, usage errors, and validation failures where supported.
-- Errors must not reveal credentials, access tokens, database URLs, or sensitive submitted values.
-- File processing should enforce explicit size limits.
-- Commands should not perform unexpected writes or contact external services.
+## 4. Core Modules
 
-The CLI should remain a maintenance interface rather than a substitute for application-level authorization or business workflows.
+### 4.1 Centralized CLI
 
-## 6. Configuration management
+**File:** `cli.py`
 
-Configuration is intended to be managed by `medorbits/config.py`.
+Provides a unified command-line interface for Python utilities.
 
-Example development configuration:
+Available commands:
 
-```dotenv
-NODE_ENV=development
-DEBUG=false
-HOST=127.0.0.1
-PORT=8000
-API_PREFIX=/api
-LOG_LEVEL=INFO
-LOG_FORMAT=json
+```bash
+python -m medorbits.cli —help
 
-CORS_ALLOWED_ORIGINS=http://localhost:3000,http://localhost:5173
-CORS_ALLOW_CREDENTIALS=false
+python -m medorbits.cli version
 
-DB_ENGINE=postgresql
-DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DATABASE
-DB_CONNECT_TIMEOUT_SECONDS=10
-DB_POOL_MIN_SIZE=1
-DB_POOL_MAX_SIZE=10
+python -m medorbits.cli health
 
-QUEUE_ENABLED=false
-REDIS_URL=redis://localhost:6379/0
+python -m medorbits.cli file-info colleges.csv
 
-EMAIL_ENABLED=false
-SMTP_HOST=
-SMTP_PORT=587
-SMTP_USER=
-SMTP_PASSWORD=
-EMAIL_FROM_ADDRESS=
-EMAIL_FROM_NAME=MedOrbits
+python -m medorbits.cli data-validate colleges.csv
 
-PAYMENTS_ENABLED=false
-PAYMENT_MODE=test
-PAYMENT_CURRENCY=INR
-
-STORAGE_DRIVER=local
-STORAGE_LOCAL_PATH=./var/uploads
-STORAGE_TEMP_PATH=./var/tmp
-
-AI_ENABLED=false
-AI_API_URL=
-AI_API_KEY=
-AI_MODEL=
+python -m medorbits.cli data-import colleges.csv —json
 ```
 
-This is an illustrative template, not a declaration that every variable is supported or required. Confirm names, defaults, validation rules, and feature flags in the actual configuration implementation.
+The CLI supports:
 
-### Configuration requirements
+- Structured JSON output.
+- Dataset validation.
+- Import previews.
+- File metadata inspection.
+- Local runtime diagnostics.
+- Consistent exit codes.
 
-- Validate required values and numeric ranges.
-- Reject unsupported environment names and invalid configuration combinations.
-- Keep secrets out of source control.
-- Use deployment-managed secret storage in production.
-- Keep the configured database engine consistent with the installed adapter.
-- Restrict CORS origins to trusted domains.
-- Disable debug mode in production.
-- Use secure file permissions for uploaded documents and generated exports.
-- Apply bounded timeouts and connection-pool limits where supported.
-- Avoid logging raw configuration values.
+### 4.2 Data Import Module
 
-Configuration loading must not automatically initiate payments, send emails, connect to external AI providers, or start background workers unless that behavior is explicitly part of the documented contract.
+**File:** `medorbits/data_import.py`
 
-## 7. Input validation
+Provides:
 
-The `medorbits/validators.py` module is intended to provide reusable validation for supported input types and payloads.
+- JSON import.
+- CSV import.
+- Record validation.
+- Duplicate detection.
+- SHA-256 fingerprinting.
+- Batch processing.
+- Dry-run execution.
+- Import reporting.
+- Persistence adapter integration.
 
-Illustrative usage:
+Database persistence must be supplied through an application-level callback.
+
+—
+
+## 5. Module Responsibilities
+
+| Module | Responsibility |
+|—|—|
+| `medorbits/` | Core Python package |
+| `scripts/` | Standalone operational scripts |
+| `services/` | Application business services |
+| `repositories/` | Database access and persistence |
+| `validators/` | Input and business-rule validation |
+| `integrations/` | External service integrations |
+| `utils/` | Shared utility functions |
+| `tests/` | Automated test suites |
+
+### Separation of concerns
+
+- Services contain application workflows.
+- Repositories manage persistence.
+- Validators enforce input and domain constraints.
+- Integrations communicate with external providers.
+- Scripts execute operational tasks.
+- CLI exposes supported commands.
+
+Avoid putting database queries, business rules, and command-line parsing into one module.
+
+—
+
+## 6. Python Coding Standards
+
+All production Python modules should follow these conventions:
+
+1. Use `snake_case` for functions and module names.
+2. Use `PascalCase` for classes.
+3. Use `UPPER_SNAKE_CASE` for constants.
+4. Add type annotations.
+5. Document public functions and classes.
+6. Prefer `pathlib` for filesystem operations.
+7. Use structured exception handling.
+8. Use dependency injection where appropriate.
+9. Avoid unnecessary global state.
+10. Keep functions focused and reusable.
+
+Recommended module template:
 
 ```python
-from medorbits.validators import (
-    ValidationError,
-    validate_application_payload,
-)
+“””
+MedOrbits Global
+Module: example.py
+Version: 3.2.2
 
-payload = {
-    “full_name”: “Aarav Sharma”,
-    “email”: “aarav@example.com”,
-    “course”: “MBBS”,
-    “consent”: True,
-}
+Purpose:
+    Description of module responsibilities.
+“””
 
-try:
-    validated_payload = validate_application_payload(payload)
-except ValidationError as exc:
-    error_response = {
-        “success”: False,
-        “error”: exc.to_dict(),
-    }
-else:
-    # Pass validated data to the appropriate application service.
-    print(validated_payload)
+from __future__ import annotations
+
+import logging
+from typing import Any
+
+LOGGER = logging.getLogger(__name__)
+
+
+def process_record(record: dict[str, Any]) -> bool:
+    “””Validate and process a record.”””
+
+    if not record:
+        raise ValueError(“Record cannot be empty.”)
+
+    LOGGER.info(“Processing record.”)
+
+    return True
+
+
+__all__ = [
+    “process_record”,
+]
 ```
 
-Confirm the actual function signature and exception contract before using this example.
+—
 
-### Validation coverage
+## 7. Dependency Management
 
-Where applicable, validate:
+Use Python-native dependency management.
 
-- Required fields and payload structure.
-- Email and phone number syntax.
-- Identifiers and names.
-- Password requirements.
-- String lengths and character constraints.
-- Numeric types, ranges, and safe boundaries.
-- Dates and enumerated values.
-- URL syntax.
-- Pagination parameters.
-- File sizes, formats, and declared MIME types.
-- Application and job payloads.
-- Unknown or protected fields.
+Recommended files:
 
-### Validation boundaries
+| File | Purpose |
+|—|—|
+| `requirements.txt` | Runtime dependencies |
+| `requirements-dev.txt` | Development and testing dependencies |
+| `pyproject.toml` | Project metadata and tool configuration |
+| `package.json` | Existing Node/npm metadata for this subtree |
 
-Validation is not authorization. A payload that is structurally valid may still be unauthorized, ineligible, or inconsistent with the current business state.
+Install dependencies:
 
-Do not rely exclusively on client-supplied role, ownership, status, payment state, or eligibility fields. Enforce trusted identity and business rules at the appropriate service and persistence layers.
+```bash
+python -m pip install -r requirements.txt
+```
 
-## 8. Logging and diagnostics
+Install development dependencies when configured:
 
-Logging is intended to be configured by `medorbits/logging_config.py`.
+```bash
+python -m pip install -r requirements-dev.txt
+```
 
-Illustrative usage:
+Do not treat `package.json` as a replacement for Python dependency management.
+
+—
+
+## 8. Configuration Management
+
+Configuration must be supplied through approved sources:
+
+1. Command-line arguments.
+2. Environment variables.
+3. Validated configuration files.
+4. Application defaults.
+
+Example:
 
 ```python
-from medorbits.logging_config import (
-    configure_logging,
-    get_logger,
-    log_context,
-)
+import os
 
-configure_logging()
+DATABASE_URL = os.getenv(“DATABASE_URL”)
+API_BASE_URL = os.getenv(“API_BASE_URL”)
 
-logger = get_logger(“medorbits.worker”)
-
-with log_context(
-    request_id=“req-example-001”,
-    correlation_id=“corr-example-001”,
-):
-    logger.info(
-        “Application processing started”,
-        extra={“application_id”: “APP-1001”},
+if not DATABASE_URL:
+    raise RuntimeError(
+        “DATABASE_URL is not configured.”
     )
 ```
 
-Verify the actual function signatures before integrating this example.
+Never hardcode:
 
-### Logging requirements
+- Database passwords.
+- API keys.
+- Payment gateway secrets.
+- Authentication tokens.
+- SMTP credentials.
+- Private encryption keys.
 
-- Support appropriate severity levels.
-- Use structured logs where supported.
-- Include request or correlation identifiers when useful.
-- Avoid recording unnecessary personal information.
-- Redact passwords, access tokens, API keys, payment credentials, and authorization headers.
-- Never log complete identity documents or sensitive uploads.
-- Keep public error responses separate from internal diagnostics.
-- Avoid logging raw environment configuration or connection strings.
+Do not expose environment variables in diagnostic output.
 
-Example environment settings:
+—
 
-```dotenv
-LOG_LEVEL=INFO
-LOG_FORMAT=json
+## 9. Data Import and Export
+
+All import operations must follow a controlled workflow.
+
+```text
+Source File
+    |
+    v
+File Access Validation
+    |
+    v
+Format Detection
+    |
+    v
+Parsing
+    |
+    v
+Record Normalization
+    |
+    v
+Schema Validation
+    |
+    v
+Duplicate Detection
+    |
+    v
+Dry Run / Preview
+    |
+    v
+Repository Persistence
+    |
+    v
+Import Report
 ```
 
-A redaction helper is not a replacement for avoiding sensitive data in log messages in the first place.
+### Supported formats
 
-## 9. Structured data import and export
+- JSON
+- CSV
 
-The `data_import.py` and `data_export.py` modules are intended to provide controlled structured data processing.
+### Import requirements
 
-Supported formats may include CSV, JSON, and JSONL. Verify support and the exact function signatures in the current implementation.
+- Validate file extensions.
+- Restrict file access to approved directories.
+- Apply file-size limits.
+- Validate required fields.
+- Detect duplicate records.
+- Preserve source data.
+- Report rejected records.
+- Support dry-run execution.
+- Use transactional persistence.
 
-### Import workflow
+For large datasets, use streaming and bounded batches rather than loading the entire dataset into memory.
 
-1. Validate the input path and enforce a file-size limit.
-2. Decode input using an explicit encoding.
-3. Parse the declared format.
-4. Reject malformed structures and unsupported values.
-5. Validate records against the canonical schema.
-6. Apply business rules and authorization.
-7. Persist approved records through the appropriate service.
-8. Record a sanitized audit event when required.
-9. Report success only after the operation has completed.
+—
 
-### Export workflow
+## 10. Database Integration
 
-1. Authorize the requesting user or process.
-2. Select only approved fields.
-3. Validate the output format and destination.
-4. Enforce size and resource limits.
-5. Serialize data using the appropriate format.
-6. Protect CSV output against spreadsheet formula injection.
-7. Write files using appropriate permissions.
-8. Apply retention and access policies to generated files.
+Database access must be implemented through repository and adapter modules.
 
-### Data integrity
+Supported architectural integrations may include:
 
-- Avoid partial writes when an export fails.
-- Use atomic replacement or a temporary-file strategy when appropriate.
-- Avoid overwriting sensitive files without an explicit policy.
-- Validate data types rather than relying on string coercion.
-- Treat imported files as untrusted input.
-- Keep large imports bounded in memory or process them incrementally where appropriate.
+- MySQL.
+- PostgreSQL.
+- SQLite for local testing.
 
-Import/export utilities should not independently bypass service-level authorization, business validation, or audit requirements.
+Database-specific drivers should be declared in Python dependency manifests when selected.
 
-## 10. Health checks
+Requirements:
 
-The `medorbits/healthcheck.py` module is intended to provide health reporting and probe utilities.
+- Parameterized SQL.
+- Connection pooling.
+- Transaction management.
+- Database migrations.
+- Unique constraints.
+- Query timeouts.
+- Controlled retries.
+- Structured database errors.
+- Audit logging for sensitive operations.
 
-Distinguish these concepts:
+The Python package should not create a separate database schema that conflicts with the main MedOrbits backend.
 
-| Probe | Purpose |
+—
+
+## 11. Security Standards
+
+### Input validation
+
+Validate all external inputs, including:
+
+- CSV and JSON records.
+- File paths.
+- API responses.
+- Environment configuration.
+- Database identifiers.
+- Command-line arguments.
+
+### File security
+
+- Prevent path traversal.
+- Resolve symbolic links safely.
+- Restrict file access.
+- Validate file formats.
+- Apply size limits.
+- Avoid unsafe temporary-file handling.
+
+### Sensitive data
+
+Never log or expose:
+
+- Passwords.
+- Access tokens.
+- Payment credentials.
+- Student identity documents.
+- Private admission records.
+- Confidential application data.
+
+### Production execution
+
+Destructive scripts must require explicit authorization and appropriate confirmation.
+
+Use dry-run functionality wherever practical.
+
+—
+
+## 12. Logging and Error Handling
+
+Use Python’s `logging` framework.
+
+Recommended logging levels:
+
+| Level | Purpose |
 |—|—|
-| Liveness | Indicates whether the process is running and able to continue |
-| Readiness | Indicates whether the service is ready to accept relevant work |
-| Dependency health | Reports the status of required external dependencies |
+| DEBUG | Development diagnostics |
+| INFO | Normal execution |
+| WARNING | Recoverable issues |
+| ERROR | Failed operation |
+| CRITICAL | Severe system failure |
 
-A liveness check should not fail solely because an optional external provider is unavailable. Readiness may depend on critical services, according to the deployment architecture.
+Recommended logging configuration:
 
-### Health-check requirements
+```python
+import logging
 
-- Use finite timeouts for network operations.
-- Avoid exposing credentials, internal hostnames, or sensitive infrastructure details.
-- Return stable, documented status values.
-- Keep expensive dependency checks out of frequently polled liveness endpoints.
-- Close resources opened by probes.
-- Handle expected connection failures without returning stack traces to callers.
+logging.basicConfig(
+    level=logging.INFO,
+    format=(
+        “%(asctime)s “
+        “%(levelname)s “
+        “%(name)s: %(message)s”
+    ),
+)
 
-A timeout around a Python thread does not forcibly terminate an already-blocked operation. Configure timeouts in the underlying network or database client.
+logger = logging.getLogger(“medorbits”)
+```
 
-The CLI `health` command should be understood as a local liveness check unless its implementation explicitly documents additional probes.
+Use application-specific exceptions instead of silently ignoring failures.
 
-## 11. Testing
+—
 
-Keep Python tests separate from the Node.js test suite.
+## 13. Testing Standards
 
-Suggested structure:
+Recommended test structure:
 
 ```text
 tests/
-└── python/
-    └── medorbits/
-        ├── test_cli.py
-        ├── test_config.py
-        ├── test_logging_config.py
-        ├── test_validators.py
-        ├── test_data_import.py
-        ├── test_data_export.py
-        └── test_healthcheck.py
+├── __init__.py
+├── unit/
+│   ├── test_data_import.py
+│   ├── test_validators.py
+│   └── test_utils.py
+│
+├── integration/
+│   ├── test_repositories.py
+│   └── test_services.py
+│
+├── fixtures/
+│   ├── valid/
+│   └── invalid/
+│
+└── conftest.py
 ```
 
-Create these files before relying on them in CI. The structure is a recommendation, not a verified inventory.
-
-If the repository uses `pytest`, install it through the project’s development dependency mechanism and run:
+Run tests:
 
 ```bash
-python -m pytest tests/python/medorbits -q
+python -m unittest discover -s tests -v
 ```
 
-### Required test coverage
+If pytest is configured:
 
-**CLI**
-- Help output and command registration.
-- Successful command exit codes.
-- Invalid arguments and validation failures.
-- Missing, malformed, and oversized input files.
-- Safe standard output and standard error behavior.
-- Configuration and health-check failures.
-
-**Configuration**
-- Missing required values.
-- Invalid types and numeric boundaries.
-- Unsupported configuration combinations.
-- Secret redaction and safe diagnostics.
-
-**Validation**
-- Valid and invalid payloads.
-- Required fields and unknown-field handling.
-- Boundary values, malformed dates, and invalid identifiers.
-- Consistent error structures.
-
-**Import/export**
-- Supported formats and malformed files.
-- Encoding and file-size boundaries.
-- CSV formula-injection protection.
-- Output permissions and failure behavior.
-- Preservation of record integrity.
-
-**Logging**
-- Structured output where supported.
-- Context propagation.
-- Redaction of known secret fields.
-- Avoidance of sensitive payload logging.
-
-**Health checks**
-- Healthy and unhealthy states.
-- Dependency failure handling.
-- Timeouts and resource cleanup.
-
-Tests should be deterministic, isolate external dependencies, and avoid production databases or live payment accounts.
-
-## 12. Security requirements
-
-Apply the following requirements to the Python package and any application services that consume it.
-
-1. Validate untrusted input at system boundaries.
-2. Enforce authorization independently of input validation.
-3. Use parameterized database queries in persistence adapters.
-4. Keep credentials out of source control and logs.
-5. Validate uploaded file content, not just extensions or declared MIME types.
-6. Apply malware scanning where the document workflow requires it.
-7. Protect server-side URL fetching against SSRF.
-8. Restrict exports to authorized fields.
-9. Keep production error responses generic.
-10. Apply file-size, request-size, and processing limits.
-11. Keep audit records free of secrets and unnecessary personal information.
-12. Review dependencies and security advisories regularly.
-13. Use secure temporary-file handling and filesystem permissions.
-14. Prevent path traversal and unintended symbolic-link access.
-15. Avoid claiming an operation succeeded before its actual completion.
-
-Security controls must be enforced by implementation and tested at the appropriate unit, integration, API, and security levels.
-
-## 13. Integration with the main MedOrbits application
-
-Recommended conceptual architecture:
-
-```text
-Node.js API / Python CLI / Background Workers
-                    |
-                    v
-             Application Services
-                    |
-                    v
-             MedOrbits Utilities
-              /      |       \
-       Validation  Logging  Data I/O
-                    |
-                    v
-           Repository / Adapters
-                    |
-                    v
-      Database / Queue / Storage / Providers
+```bash
+python -m pytest tests -v
 ```
 
-This diagram is an architectural guide, not proof that all components currently exist.
+Run static checks:
 
-### Integration principles
+```bash
+ruff check .
+ruff format —check .
+mypy .
+bandit -r .
+```
 
-- Keep reusable Python utilities independent of HTTP request and response objects.
-- Keep persistence access behind explicit repository or adapter interfaces.
-- Avoid circular dependencies between shared utilities and application services.
-- Define stable function signatures and documented exceptions.
-- Use explicit data contracts at language boundaries.
-- Keep credentials and trusted identity in controlled server-side contexts.
-- Make background jobs idempotent where repeated execution is possible.
+Only run tools installed and configured in the environment.
 
-If Node.js and Python share schemas, maintain a canonical definition or automated compatibility tests. Keep field names, allowed values, required fields, and error contracts aligned across implementations.
+—
 
-## 14. Deployment guidance
+## 14. CLI Exit Codes
 
-Before deploying:
-
-- Confirm the supported Python runtime.
-- Install dependencies from the project’s declared dependency manifest.
-- Verify package imports.
-- Validate environment configuration.
-- Run automated tests.
-- Confirm database engine and adapter compatibility.
-- Check file and directory permissions.
-- Verify health probes use bounded timeouts.
-- Confirm production logging does not expose secrets.
-- Test CLI commands in the target environment.
-- Confirm external integrations are disabled or configured safely.
-- Review dependency vulnerabilities.
-
-Do not treat a successful configuration check or local liveness command as a substitute for integration testing.
-
-## 15. Troubleshooting
-
-| Symptom | Recommended checks |
+| Code | Meaning |
 |—|—|
-| `ModuleNotFoundError` | Verify package path, package files, installation, and imports |
-| Configuration validation failure | Check required environment variables and documented settings |
-| Invalid payload | Inspect the schema and sanitized validation details |
-| Import/export failure | Verify format, encoding, size limit, and module contract |
-| Permission error | Check filesystem permissions and destination directory |
-| Database connection failure | Check the configured driver, connection settings, and timeout |
-| Health-check failure | Verify local package initialization and required dependencies |
-| Test discovery failure | Check test paths, test runner, and dependency installation |
-| Unexpected CLI exit code | Inspect the command contract and error-handling path |
-| Sensitive information in logs | Remove the source of sensitive logging and review redaction behavior |
+| `0` | Success |
+| `1` | General execution error |
+| `2` | Invalid arguments |
+| `3` | Data validation failure |
+| `4` | Database or external service failure |
+| `5` | Security or permission failure |
+| `130` | Execution interrupted |
 
-Do not expose full environment dumps, secrets, or unredacted tracebacks in public support logs.
+Keep exit codes consistent across scripts and automated workflows.
 
-## 16. Maintenance and compatibility
+—
 
-Update this documentation whenever:
+## 15. Automation and Background Processing
 
-- Modules or CLI commands are added, renamed, or removed.
-- Public function signatures or exception contracts change.
-- Configuration variables change.
-- Import/export formats change.
-- Dependency requirements change.
-- Test structure or execution commands change.
-- Security controls or logging policies change.
-- Integration boundaries change.
+Python utilities may integrate with:
 
-Keep the package version synchronized with the actual release process. Avoid breaking public interfaces without an explicit migration plan.
+- GitHub Actions.
+- Cron.
+- Windows Task Scheduler.
+- Backend worker processes.
+- Approved queue systems.
+- CI/CD pipelines.
 
-## 17. License and ownership
+Production automation should be:
 
-**Copyright MedOrbits. All rights reserved.**
+- Idempotent where possible.
+- Safe to retry.
+- Observable.
+- Time-bounded.
+- Protected against concurrent execution.
+- Designed for recoverable failures.
 
-This source is proprietary unless a separate written license or agreement specifies otherwise.
+Critical payment, admission, and notification workflows should use durable job processing and database-backed state transitions.
+
+—
+
+## 16. Node.js Integration
+
+The Python layer operates alongside the main Node.js application.
+
+Integration options:
+
+- Controlled subprocess execution.
+- Internal HTTP APIs.
+- Background job queues.
+- Shared database repositories.
+- Scheduled automation.
+
+Do not expose arbitrary Python execution through public HTTP endpoints.
+
+The existing `/src/python/package.json` provides npm metadata; it does not install or execute Python dependencies automatically.
+
+—
+
+## 17. Development Commands
+
+From the Python source directory:
+
+```bash
+python —version
+
+python -m medorbits.cli —help
+
+python -m medorbits.cli health
+
+python -m medorbits.cli version
+
+python -m compileall -q .
+
+python -m unittest discover -s tests -v
+```
+
+Run a CSV validation preview:
+
+```bash
+python -m medorbits.cli data-validate colleges.csv \
+  —import-dir ../../data/staging
+```
+
+Run an import preview:
+
+```bash
+python -m medorbits.cli data-import colleges.csv \
+  —import-dir ../../data/staging \
+  —json
+```
+
+—
+
+## 18. Implementation Status
+
+The following files have been defined in the current architecture:
+
+| File | Responsibility |
+|—|—|
+| `cli.py` | Centralized Python CLI |
+| `medorbits/data_import.py` | CSV and JSON import utilities |
+| `manifest.json` | Architecture manifest |
+| `package.json` | npm metadata |
+| `scripts/README.md` | Scripts directory documentation |
+
+Other directories and modules in this README are architectural recommendations, not confirmation of implemented files.
+
+—
+
+## 19. Development Checklist
+
+Before adding a Python module:
+
+- [ ] Confirm that functionality does not already exist.
+- [ ] Select the correct architectural layer.
+- [ ] Follow Python naming conventions.
+- [ ] Add type hints and docstrings.
+- [ ] Validate external input.
+- [ ] Implement structured logging.
+- [ ] Add meaningful exception handling.
+- [ ] Add unit tests.
+- [ ] Document configuration requirements.
+- [ ] Review security implications.
+- [ ] Verify Python compatibility.
+- [ ] Update the manifest when architecture changes.
+
+—
+
+## 20. Maintenance Policy
+
+The MedOrbits Python layer must remain:
+
+- Modular.
+- Secure.
+- Maintainable.
+- Testable.
+- Automation-friendly.
+- Database-independent where practical.
+- Compatible with the main MedOrbits backend.
+
+Prefer shared utilities and reusable services over duplicated implementations.
+
+All production changes must undergo code review, testing, and security validation before deployment.
+
+—
+
+**Maintainer:** MedOrbits Global  
+**Package:** `medorbits-src-python`  
+**Version:** 3.2.2  
+**License:** MIT

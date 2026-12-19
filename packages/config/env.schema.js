@@ -1,1126 +1,669 @@
+'use strict';
+
 /**
- * MedOrbits -- Environment Schema Validator
- * File: /config/env.schema.js
- * Version: 3.1.0
+ * =============================================================================
+ * MEDORBITS GLOBAL
+ * File: /packages/config/env.schema.js
+ * Version: 1.0.0
+ * Runtime: Node.js >= 20
  *
- * Requirements:
- * - Node.js >= 22
- * - ES Modules
- * - No third-party dependencies
+ * PURPOSE
+ *   - Validate environment variables.
+ *   - Validate development, production and test configuration.
+ *   - Reject invalid ports, secrets and database settings.
+ *   - Support PostgreSQL and MySQL.
+ *   - Prevent unsafe production configuration.
  *
- * Features:
- * - Loads config/env.schema.json
- * - Validates environment variables
- * - Supports primitive environment-value coercion
- * - Supports JSON Schema primitive types
- * - Supports enum, pattern and format
- * - Supports minimum, maximum, minLength and maxLength
- * - Supports minItems and maxItems
- * - Supports required properties
- * - Supports additionalProperties
- * - Supports URI and email validation
- * - Validates schema structure and constraints
- * - Rejects symbolic links to the schema file
- * - Provides structured validation errors
- * - Never modifies process.env
+ * DEPENDENCY
+ *   npm install zod
+ * =============================================================================
  */
 
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { isDeepStrictEqual } from "node:util";
+import { z } from 'zod';
 
-// ============================================================
-// MODULE CONFIGURATION
-// ============================================================
+// =============================================================================
+// CONSTANTS
+// =============================================================================
 
-const MODULE_DIRECTORY = path.dirname(
-  fileURLToPath(import.meta.url),
-);
-
-const DEFAULT_SCHEMA_PATH = path.join(
-  MODULE_DIRECTORY,
-  "env.schema.json",
-);
-
-const MAX_ERRORS = 100;
-
-const VALID_TYPES = new Set([
-  "object",
-  "array",
-  "string",
-  "number",
-  "integer",
-  "boolean",
-  "null",
+export const ENVIRONMENTS = Object.freeze([
+  'development',
+  'production',
+  'test'
 ]);
 
-const VALID_FORMATS = new Set([
-  "uri",
-  "email",
+export const DATABASE_DRIVERS = Object.freeze([
+  'postgres',
+  'postgresql',
+  'mysql',
+  'mariadb'
 ]);
 
-const BOOLEAN_TRUE_VALUES = new Set([
-  "true",
-  "1",
-  "yes",
-]);
+const SECRET_MIN_LENGTH = 32;
 
-const BOOLEAN_FALSE_VALUES = new Set([
-  "false",
-  "0",
-  "no",
-]);
+const DEFAULT_PORT = 5000;
 
-// ============================================================
-// ERROR HANDLING
-// ============================================================
+// =============================================================================
+// COMMON SCHEMAS
+// =============================================================================
 
-export class EnvironmentValidationError extends Error {
-  constructor(errors = []) {
-    const normalizedErrors = errors.map((error) => ({
-      path: String(error.path ?? "$"),
-      message: String(error.message ?? "Validation failed."),
+const booleanSchema = z.preprocess((value) => {
+  if (typeof value === 'boolean') return value;
+
+  if (typeof value === 'string') {
+    const normalized = value.trim().toLowerCase();
+
+    if (['true', '1', 'yes', 'on'].includes(normalized)) {
+      return true;
+    }
+
+    if (['false', '0', 'no', 'off'].includes(normalized)) {
+      return false;
+    }
+  }
+
+  return value;
+}, z.boolean());
+
+const integerSchema = z.coerce
+  .number()
+  .int()
+  .finite();
+
+const positiveIntegerSchema = integerSchema
+  .positive();
+
+const portSchema = integerSchema
+  .min(0)
+  .max(65535);
+
+const urlSchema = z.string()
+  .trim()
+  .url();
+
+const nonEmptyString = z.string()
+  .trim()
+  .min(1);
+
+const secretSchema = z.string()
+  .min(SECRET_MIN_LENGTH);
+
+const optionalSecretSchema = z.string()
+  .min(SECRET_MIN_LENGTH)
+  .optional();
+
+const optionalString = z.string()
+  .trim()
+  .optional();
+
+// =============================================================================
+// DATABASE SCHEMA
+// =============================================================================
+
+export const databaseEnvSchema = z.object({
+  DB_CLIENT: z.enum(DATABASE_DRIVERS)
+    .default('postgres'),
+
+  DB_DRIVER: z.enum(DATABASE_DRIVERS)
+    .optional(),
+
+  DB_HOST: nonEmptyString
+    .default('127.0.0.1'),
+
+  DB_PORT: portSchema
+    .default(5432),
+
+  DB_NAME: nonEmptyString,
+
+  DB_USER: nonEmptyString,
+
+  DB_PASSWORD: optionalString,
+
+  DATABASE_URL: urlSchema.optional(),
+
+  TEST_DATABASE_URL: urlSchema.optional(),
+
+  DB_SSL: booleanSchema
+    .default(false),
+
+  DB_SSL_REJECT_UNAUTHORIZED: booleanSchema
+    .default(true),
+
+  DB_POOL_MIN: integerSchema
+    .min(0)
+    .default(1),
+
+  DB_POOL_MAX: positiveIntegerSchema
+    .default(10),
+
+  DB_CONNECTION_TIMEOUT_MS: positiveIntegerSchema
+    .default(30000),
+
+  DB_IDLE_TIMEOUT_MS: positiveIntegerSchema
+    .default(10000),
+
+  DB_STATEMENT_TIMEOUT_MS: positiveIntegerSchema
+    .default(30000),
+
+  DB_LOGGING: booleanSchema
+    .default(false)
+}).passthrough().superRefine((data, ctx) => {
+  if (data.DB_POOL_MIN > data.DB_POOL_MAX) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['DB_POOL_MIN'],
+      message: 'DB_POOL_MIN cannot exceed DB_POOL_MAX.'
+    });
+  }
+
+  const isTest = process.env.NODE_ENV === 'test';
+
+  if (isTest && !data.TEST_DATABASE_URL && !data.DB_NAME) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['TEST_DATABASE_URL'],
+      message: 'A test database must be configured.'
+    });
+  }
+
+  if (
+    !data.DATABASE_URL &&
+    !data.TEST_DATABASE_URL &&
+    (!data.DB_HOST || !data.DB_NAME || !data.DB_USER)
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Database host, name and user are required.'
+    });
+  }
+});
+
+// =============================================================================
+// SERVER SCHEMA
+// =============================================================================
+
+export const serverEnvSchema = z.object({
+  NODE_ENV: z.enum(ENVIRONMENTS)
+    .default('development'),
+
+  HOST: nonEmptyString
+    .default('0.0.0.0'),
+
+  PORT: portSchema
+    .default(DEFAULT_PORT),
+
+  TRUST_PROXY: optionalString,
+
+  REQUEST_TIMEOUT_MS: positiveIntegerSchema
+    .default(30000),
+
+  HEADERS_TIMEOUT_MS: positiveIntegerSchema
+    .default(35000),
+
+  KEEP_ALIVE_TIMEOUT_MS: positiveIntegerSchema
+    .default(5000),
+
+  SHUTDOWN_TIMEOUT_MS: positiveIntegerSchema
+    .default(10000),
+
+  BODY_LIMIT: nonEmptyString
+    .default('10mb'),
+
+  LOG_LEVEL: z.enum([
+    'fatal',
+    'error',
+    'warn',
+    'info',
+    'debug',
+    'trace'
+  ]).default('debug')
+}).passthrough();
+
+// =============================================================================
+// SECURITY SCHEMA
+// =============================================================================
+
+export const securityEnvSchema = z.object({
+  SESSION_SECRET: optionalSecretSchema,
+
+  JWT_ACCESS_SECRET: optionalSecretSchema,
+
+  JWT_REFRESH_SECRET: optionalSecretSchema,
+
+  COOKIE_SECURE: booleanSchema
+    .optional(),
+
+  COOKIE_HTTP_ONLY: booleanSchema
+    .default(true),
+
+  COOKIE_SAME_SITE: z.enum([
+    'strict',
+    'lax',
+    'none'
+  ]).default('lax'),
+
+  HTTPS_ENABLED: booleanSchema
+    .default(false),
+
+  HELMET_ENABLED: booleanSchema
+    .default(true),
+
+  RATE_LIMIT_ENABLED: booleanSchema
+    .default(true),
+
+  RATE_LIMIT_WINDOW_MS: positiveIntegerSchema
+    .default(900000),
+
+  RATE_LIMIT_MAX: positiveIntegerSchema
+    .default(100),
+
+  CORS_ALLOWED_ORIGINS: optionalString
+}).passthrough();
+
+// =============================================================================
+// REDIS SCHEMA
+// =============================================================================
+
+export const redisEnvSchema = z.object({
+  REDIS_ENABLED: booleanSchema
+    .default(false),
+
+  REDIS_URL: urlSchema.optional(),
+
+  REDIS_HOST: nonEmptyString
+    .default('127.0.0.1'),
+
+  REDIS_PORT: portSchema
+    .default(6379),
+
+  REDIS_PASSWORD: optionalString,
+
+  REDIS_DB: integerSchema
+    .min(0)
+    .default(0)
+}).passthrough();
+
+// =============================================================================
+// EMAIL SCHEMA
+// =============================================================================
+
+export const emailEnvSchema = z.object({
+  EMAIL_ENABLED: booleanSchema
+    .default(false),
+
+  EMAIL_PROVIDER: z.enum([
+    'mock',
+    'smtp',
+    'ses',
+    'sendgrid',
+    'resend'
+  ]).default('mock'),
+
+  EMAIL_FROM: z.string()
+    .email()
+    .optional(),
+
+  SMTP_HOST: optionalString,
+
+  SMTP_PORT: portSchema
+    .optional(),
+
+  SMTP_USER: optionalString,
+
+  SMTP_PASSWORD: optionalString,
+
+  SMTP_SECURE: booleanSchema
+    .default(false)
+}).passthrough();
+
+// =============================================================================
+// PAYMENT SCHEMA
+// =============================================================================
+
+export const paymentEnvSchema = z.object({
+  PAYMENTS_ENABLED: booleanSchema
+    .default(false),
+
+  PAYMENT_MODE: z.enum([
+    'test',
+    'live'
+  ]).default('test'),
+
+  PAYMENT_PROVIDER: z.enum([
+    'razorpay',
+    'stripe',
+    'disabled'
+  ]).default('disabled'),
+
+  RAZORPAY_KEY_ID: optionalString,
+
+  RAZORPAY_KEY_SECRET: optionalString,
+
+  RAZORPAY_WEBHOOK_SECRET: optionalString,
+
+  STRIPE_SECRET_KEY: optionalString,
+
+  STRIPE_WEBHOOK_SECRET: optionalString
+}).passthrough();
+
+// =============================================================================
+// AI AND EXTERNAL INTEGRATIONS
+// =============================================================================
+
+export const integrationEnvSchema = z.object({
+  AI_ENABLED: booleanSchema
+    .default(false),
+
+  AI_PROVIDER: z.enum([
+    'openai',
+    'disabled'
+  ]).default('disabled'),
+
+  OPENAI_API_KEY: optionalString,
+
+  AI_MODEL: optionalString,
+
+  AI_API_URL: urlSchema.optional(),
+
+  SMS_ENABLED: booleanSchema
+    .default(false),
+
+  ANALYTICS_ENABLED: booleanSchema
+    .default(false),
+
+  ERROR_REPORTING_ENABLED: booleanSchema
+    .default(false)
+}).passthrough();
+
+// =============================================================================
+// STORAGE SCHEMA
+// =============================================================================
+
+export const storageEnvSchema = z.object({
+  UPLOAD_DIR: nonEmptyString
+    .default('storage/uploads'),
+
+  UPLOAD_MAX_FILE_SIZE: positiveIntegerSchema
+    .default(10485760),
+
+  STORAGE_PROVIDER: z.enum([
+    'local',
+    's3',
+    'object',
+    'memory'
+  ]).default('local'),
+
+  STORAGE_BUCKET: optionalString,
+
+  STORAGE_REGION: optionalString,
+
+  STORAGE_ACCESS_KEY: optionalString,
+
+  STORAGE_SECRET_KEY: optionalString
+}).passthrough();
+
+// =============================================================================
+// OBSERVABILITY SCHEMA
+// =============================================================================
+
+export const observabilityEnvSchema = z.object({
+  METRICS_ENABLED: booleanSchema
+    .default(true),
+
+  TRACING_ENABLED: booleanSchema
+    .default(false),
+
+  HEALTH_CHECKS_ENABLED: booleanSchema
+    .default(true),
+
+  SENTRY_DSN: urlSchema.optional()
+}).passthrough();
+
+// =============================================================================
+// COMPLETE ENVIRONMENT SCHEMA
+// =============================================================================
+
+export const envSchema = z.object({
+  ...serverEnvSchema.shape,
+  ...databaseEnvSchema.shape,
+  ...securityEnvSchema.shape,
+  ...redisEnvSchema.shape,
+  ...emailEnvSchema.shape,
+  ...paymentEnvSchema.shape,
+  ...integrationEnvSchema.shape,
+  ...storageEnvSchema.shape,
+  ...observabilityEnvSchema.shape,
+
+  APP_NAME: nonEmptyString
+    .default('MedOrbits Global'),
+
+  APP_VERSION: nonEmptyString
+    .default('3.2.2'),
+
+  APP_URL: urlSchema
+    .optional(),
+
+  FRONTEND_URL: urlSchema
+    .optional(),
+
+  API_BASE_URL: urlSchema
+    .optional(),
+
+  TIMEZONE: nonEmptyString
+    .default('Asia/Kolkata'),
+
+  DEFAULT_LOCALE: nonEmptyString
+    .default('en-IN'),
+
+  ALLOWED_ORIGINS: optionalString,
+
+  NODE_OPTIONS: optionalString,
+
+  npm_config_loglevel: optionalString
+}).passthrough().superRefine((data, ctx) => {
+  const production = data.NODE_ENV === 'production';
+  const test = data.NODE_ENV === 'test';
+
+  if (data.DB_POOL_MIN > data.DB_POOL_MAX) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['DB_POOL_MIN'],
+      message: 'Database pool minimum exceeds maximum.'
+    });
+  }
+
+  if (production) {
+    if (!data.SESSION_SECRET) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['SESSION_SECRET'],
+        message: 'SESSION_SECRET is required in production.'
+      });
+    }
+
+    if (!data.JWT_ACCESS_SECRET) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['JWT_ACCESS_SECRET'],
+        message: 'JWT_ACCESS_SECRET is required in production.'
+      });
+    }
+
+    if (!data.JWT_REFRESH_SECRET) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['JWT_REFRESH_SECRET'],
+        message: 'JWT_REFRESH_SECRET is required in production.'
+      });
+    }
+
+    if (!data.HTTPS_ENABLED) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['HTTPS_ENABLED'],
+        message: 'HTTPS must be enabled in production.'
+      });
+    }
+
+    if (data.COOKIE_SECURE === false) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['COOKIE_SECURE'],
+        message: 'Secure cookies are required in production.'
+      });
+    }
+
+    if (
+      data.PAYMENTS_ENABLED &&
+      data.PAYMENT_MODE !== 'live'
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['PAYMENT_MODE'],
+        message: 'Enabled production payments must use live mode.'
+      });
+    }
+
+    if (
+      data.DB_SSL === false &&
+      !data.DATABASE_URL
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['DB_SSL'],
+        message: 'Production database SSL must be enabled.'
+      });
+    }
+  }
+
+  if (test) {
+    if (
+      data.PAYMENTS_ENABLED &&
+      data.PAYMENT_MODE === 'live'
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['PAYMENT_MODE'],
+        message: 'Live payments are forbidden in test mode.'
+      });
+    }
+
+    if (data.EMAIL_ENABLED && data.EMAIL_PROVIDER !== 'mock') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['EMAIL_PROVIDER'],
+        message: 'Test mode must use mock email delivery.'
+      });
+    }
+  }
+
+  if (
+    data.COOKIE_SAME_SITE === 'none' &&
+    data.COOKIE_SECURE === false
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['COOKIE_SAME_SITE'],
+      message: 'SameSite=None requires secure cookies.'
+    });
+  }
+
+  if (
+    data.DB_CLIENT === 'mysql' ||
+    data.DB_CLIENT === 'mariadb'
+  ) {
+    if (!data.DB_PORT && !data.DATABASE_URL) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['DB_PORT'],
+        message: 'MySQL requires a valid database port.'
+      });
+    }
+  }
+});
+
+// =============================================================================
+// VALIDATION FUNCTIONS
+// =============================================================================
+
+/**
+ * Validate environment variables.
+ *
+ * @param {NodeJS.ProcessEnv|Record<string, unknown>} source
+ * @returns {z.infer<typeof envSchema>}
+ */
+export function validateEnvironment(source = process.env) {
+  const result = envSchema.safeParse(source);
+
+  if (!result.success) {
+    const details = result.error.issues.map((issue) => ({
+      path: issue.path.join('.'),
+      message: issue.message,
+      code: issue.code
     }));
 
-    const message = [
-      "MedOrbits environment configuration validation failed.",
-      ...normalizedErrors.map(
-        (error) => `- ${error.path}: ${error.message}`,
-      ),
-    ].join("\n");
-
-    super(message);
-
-    this.name = "EnvironmentValidationError";
-    this.code = "ENV_VALIDATION_FAILED";
-
-    this.errors = Object.freeze(
-      normalizedErrors.map((error) =>
-        Object.freeze(error),
-      ),
+    const error = new Error(
+      `Environment validation failed:\n${details
+        .map((item) => `${item.path}: ${item.message}`)
+        .join('\n')}`
     );
 
-    Error.captureStackTrace?.(
-      this,
-      EnvironmentValidationError,
-    );
-  }
-}
+    error.name = 'EnvironmentValidationError';
+    error.code = 'ENV_VALIDATION_FAILED';
+    error.details = details;
 
-// ============================================================
-// INTERNAL HELPERS
-// ============================================================
-
-function addError(errors, property, message) {
-  if (errors.length >= MAX_ERRORS) {
-    return;
+    throw error;
   }
 
-  errors.push({
-    path: property || "$",
-    message,
-  });
+  return Object.freeze(result.data);
 }
-
-function isPlainObject(value) {
-  if (
-    value === null ||
-    typeof value !== "object" ||
-    Array.isArray(value)
-  ) {
-    return false;
-  }
-
-  const prototype = Object.getPrototypeOf(value);
-
-  return (
-    prototype === Object.prototype ||
-    prototype === null
-  );
-}
-
-function deepFreeze(value, visited = new WeakSet()) {
-  if (
-    value === null ||
-    typeof value !== "object" ||
-    visited.has(value)
-  ) {
-    return value;
-  }
-
-  visited.add(value);
-
-  for (const nestedValue of Object.values(value)) {
-    deepFreeze(nestedValue, visited);
-  }
-
-  return Object.freeze(value);
-}
-
-function isValidTypeName(type) {
-  return VALID_TYPES.has(type);
-}
-
-function isNonNegativeInteger(value) {
-  return (
-    Number.isSafeInteger(value) &&
-    value >= 0
-  );
-}
-
-function hasOwn(object, property) {
-  return Object.hasOwn(object, property);
-}
-
-// ============================================================
-// ENVIRONMENT VALUE COERCION
-// ============================================================
 
 /**
- * Converts supported environment values for validation.
- *
- * This function does not modify process.env or the original
- * environment object.
+ * Validate without throwing.
  */
-function coerceValue(value, expectedTypes) {
-  for (const type of expectedTypes) {
-    switch (type) {
-      case "string": {
-        if (typeof value === "string") {
-          return { valid: true, value };
-        }
-
-        break;
-      }
-
-      case "boolean": {
-        if (typeof value === "boolean") {
-          return { valid: true, value };
-        }
-
-        if (typeof value === "string") {
-          const normalized = value.trim().toLowerCase();
-
-          if (BOOLEAN_TRUE_VALUES.has(normalized)) {
-            return { valid: true, value: true };
-          }
-
-          if (BOOLEAN_FALSE_VALUES.has(normalized)) {
-            return { valid: true, value: false };
-          }
-        }
-
-        break;
-      }
-
-      case "integer": {
-        if (
-          typeof value === "number" &&
-          Number.isSafeInteger(value)
-        ) {
-          return { valid: true, value };
-        }
-
-        if (
-          typeof value === "string" &&
-          /^-?\d+$/.test(value.trim())
-        ) {
-          const parsed = Number(value.trim());
-
-          if (Number.isSafeInteger(parsed)) {
-            return { valid: true, value: parsed };
-          }
-        }
-
-        break;
-      }
-
-      case "number": {
-        if (
-          typeof value === "number" &&
-          Number.isFinite(value)
-        ) {
-          return { valid: true, value };
-        }
-
-        if (
-          typeof value === "string" &&
-          value.trim() !== ""
-        ) {
-          const parsed = Number(value.trim());
-
-          if (Number.isFinite(parsed)) {
-            return { valid: true, value: parsed };
-          }
-        }
-
-        break;
-      }
-
-      case "array": {
-        if (Array.isArray(value)) {
-          return { valid: true, value };
-        }
-
-        if (typeof value === "string") {
-          try {
-            const parsed = JSON.parse(value);
-
-            if (Array.isArray(parsed)) {
-              return { valid: true, value: parsed };
-            }
-          } catch {
-            // Continue checking supported types.
-          }
-        }
-
-        break;
-      }
-
-      case "object": {
-        if (isPlainObject(value)) {
-          return { valid: true, value };
-        }
-
-        if (typeof value === "string") {
-          try {
-            const parsed = JSON.parse(value);
-
-            if (isPlainObject(parsed)) {
-              return { valid: true, value: parsed };
-            }
-          } catch {
-            // Continue checking supported types.
-          }
-        }
-
-        break;
-      }
-
-      case "null": {
-        if (value === null) {
-          return { valid: true, value: null };
-        }
-
-        break;
-      }
-
-      default:
-        break;
-    }
-  }
-
-  return {
-    valid: false,
-    value,
-  };
+export function safeValidateEnvironment(source = process.env) {
+  return envSchema.safeParse(source);
 }
 
-// ============================================================
-// TYPE VALIDATION
-// ============================================================
-
-function matchesType(value, expectedType) {
-  switch (expectedType) {
-    case "object":
-      return isPlainObject(value);
-
-    case "array":
-      return Array.isArray(value);
-
-    case "string":
-      return typeof value === "string";
-
-    case "number":
-      return (
-        typeof value === "number" &&
-        Number.isFinite(value)
-      );
-
-    case "integer":
-      return (
-        typeof value === "number" &&
-        Number.isSafeInteger(value)
-      );
-
-    case "boolean":
-      return typeof value === "boolean";
-
-    case "null":
-      return value === null;
-
-    default:
-      return false;
-  }
+/**
+ * Check whether the application is running in production.
+ */
+export function isProductionEnvironment(source = process.env) {
+  return String(source.NODE_ENV || '').toLowerCase() === 'production';
 }
 
-// ============================================================
-// FORMAT VALIDATION
-// ============================================================
-
-function validateFormat(value, format) {
-  if (typeof value !== "string") {
-    return false;
-  }
-
-  if (format === "uri") {
-    try {
-      const parsed = new URL(value);
-
-      return Boolean(
-        parsed.protocol &&
-        parsed.hostname,
-      );
-    } catch {
-      return false;
-    }
-  }
-
-  if (format === "email") {
-    return (
-      value.length <= 254 &&
-      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
-    );
-  }
-
-  return false;
+/**
+ * Check whether the application is running in development.
+ */
+export function isDevelopmentEnvironment(source = process.env) {
+  return String(source.NODE_ENV || 'development').toLowerCase() ===
+    'development';
 }
 
-// ============================================================
-// SCHEMA DEFINITION VALIDATION
-// ============================================================
-
-function validateSchemaDefinition(schema) {
-  if (
-    !isPlainObject(schema) ||
-    schema.type !== "object" ||
-    !isPlainObject(schema.properties)
-  ) {
-    throw new Error(
-      "Environment schema must define an object with a properties object.",
-    );
-  }
-
-  if (
-    schema.$id !== undefined &&
-    typeof schema.$id !== "string"
-  ) {
-    throw new Error(
-      "Schema $id must be a string.",
-    );
-  }
-
-  if (
-    schema.required !== undefined &&
-    (
-      !Array.isArray(schema.required) ||
-      !schema.required.every(
-        (item) => typeof item === "string" && item.length > 0,
-      )
-    )
-  ) {
-    throw new Error(
-      "Schema required must be an array of non-empty property names.",
-    );
-  }
-
-  if (
-    schema.required !== undefined &&
-    new Set(schema.required).size !== schema.required.length
-  ) {
-    throw new Error(
-      "Schema required must not contain duplicate property names.",
-    );
-  }
-
-  if (
-    schema.additionalProperties !== undefined &&
-    typeof schema.additionalProperties !== "boolean"
-  ) {
-    throw new Error(
-      "Schema additionalProperties must be a boolean.",
-    );
-  }
-
-  const propertyNames = new Set(
-    Object.keys(schema.properties),
-  );
-
-  for (const requiredName of schema.required ?? []) {
-    if (!propertyNames.has(requiredName)) {
-      throw new Error(
-        `Required property "${requiredName}" is not defined in properties.`,
-      );
-    }
-  }
-
-  for (const [name, rules] of Object.entries(schema.properties)) {
-    if (!name || !isPlainObject(rules)) {
-      throw new Error(
-        `Invalid schema definition for property "${name}".`,
-      );
-    }
-
-    // --------------------------------------------------------
-    // TYPE
-    // --------------------------------------------------------
-
-    if (rules.type !== undefined) {
-      const types = Array.isArray(rules.type)
-        ? rules.type
-        : [rules.type];
-
-      if (
-        types.length === 0 ||
-        !types.every(isValidTypeName) ||
-        new Set(types).size !== types.length
-      ) {
-        throw new Error(
-          `Invalid type definition for property "${name}".`,
-        );
-      }
-    }
-
-    // --------------------------------------------------------
-    // ENUM
-    // --------------------------------------------------------
-
-    if (
-      rules.enum !== undefined &&
-      (
-        !Array.isArray(rules.enum) ||
-        rules.enum.length === 0
-      )
-    ) {
-      throw new Error(
-        `Enum for property "${name}" must be a non-empty array.`,
-      );
-    }
-
-    // --------------------------------------------------------
-    // PATTERN
-    // --------------------------------------------------------
-
-    if (rules.pattern !== undefined) {
-      if (typeof rules.pattern !== "string") {
-        throw new Error(
-          `Pattern for property "${name}" must be a string.`,
-        );
-      }
-
-      try {
-        new RegExp(rules.pattern);
-      } catch {
-        throw new Error(
-          `Invalid regular expression for property "${name}".`,
-        );
-      }
-    }
-
-    // --------------------------------------------------------
-    // FORMAT
-    // --------------------------------------------------------
-
-    if (
-      rules.format !== undefined &&
-      !VALID_FORMATS.has(rules.format)
-    ) {
-      throw new Error(
-        `Unsupported format "${rules.format}" for property "${name}". Supported formats: ${[...VALID_FORMATS].join(", ")}.`,
-      );
-    }
-
-    // --------------------------------------------------------
-    // NUMERIC CONSTRAINTS
-    // --------------------------------------------------------
-
-    for (const constraint of ["minimum", "maximum"]) {
-      if (
-        rules[constraint] !== undefined &&
-        (
-          typeof rules[constraint] !== "number" ||
-          !Number.isFinite(rules[constraint])
-        )
-      ) {
-        throw new Error(
-          `${constraint} for property "${name}" must be a finite number.`,
-        );
-      }
-    }
-
-    if (
-      typeof rules.minimum === "number" &&
-      typeof rules.maximum === "number" &&
-      rules.minimum > rules.maximum
-    ) {
-      throw new Error(
-        `Minimum cannot exceed maximum for property "${name}".`,
-      );
-    }
-
-    // --------------------------------------------------------
-    // STRING CONSTRAINTS
-    // --------------------------------------------------------
-
-    for (const constraint of ["minLength", "maxLength"]) {
-      if (
-        rules[constraint] !== undefined &&
-        !isNonNegativeInteger(rules[constraint])
-      ) {
-        throw new Error(
-          `${constraint} for property "${name}" must be a non-negative safe integer.`,
-        );
-      }
-    }
-
-    if (
-      Number.isInteger(rules.minLength) &&
-      Number.isInteger(rules.maxLength) &&
-      rules.minLength > rules.maxLength
-    ) {
-      throw new Error(
-        `minLength cannot exceed maxLength for property "${name}".`,
-      );
-    }
-
-    // --------------------------------------------------------
-    // ARRAY CONSTRAINTS
-    // --------------------------------------------------------
-
-    for (const constraint of ["minItems", "maxItems"]) {
-      if (
-        rules[constraint] !== undefined &&
-        !isNonNegativeInteger(rules[constraint])
-      ) {
-        throw new Error(
-          `${constraint} for property "${name}" must be a non-negative safe integer.`,
-        );
-      }
-    }
-
-    if (
-      Number.isInteger(rules.minItems) &&
-      Number.isInteger(rules.maxItems) &&
-      rules.minItems > rules.maxItems
-    ) {
-      throw new Error(
-        `minItems cannot exceed maxItems for property "${name}".`,
-      );
-    }
-  }
-
-  return schema;
+/**
+ * Check whether the application is running in test mode.
+ */
+export function isTestEnvironment(source = process.env) {
+  return String(source.NODE_ENV || '').toLowerCase() === 'test';
 }
 
-// ============================================================
-// PROPERTY VALIDATION
-// ============================================================
-
-function validateProperty(
-  name,
-  rawValue,
-  rules,
-  errors,
-) {
-  const propertyPath = `$.${name}`;
-
-  if (!isPlainObject(rules)) {
-    addError(
-      errors,
-      propertyPath,
-      "Invalid property schema definition.",
-    );
-
-    return;
-  }
-
-  const expectedTypes = rules.type
-    ? Array.isArray(rules.type)
-      ? rules.type
-      : [rules.type]
-    : [];
-
-  const converted = expectedTypes.length > 0
-    ? coerceValue(rawValue, expectedTypes)
-    : {
-        valid: true,
-        value: rawValue,
-      };
-
-  if (!converted.valid) {
-    addError(
-      errors,
-      propertyPath,
-      `Expected type ${expectedTypes.join(" or ")}.`,
-    );
-
-    return;
-  }
-
-  const value = converted.value;
-
-  // ----------------------------------------------------------
-  // TYPE CHECK
-  // ----------------------------------------------------------
-
-  if (
-    expectedTypes.length > 0 &&
-    !expectedTypes.some(
-      (type) => matchesType(value, type),
-    )
-  ) {
-    addError(
-      errors,
-      propertyPath,
-      `Value does not match expected type ${expectedTypes.join(" or ")}.`,
-    );
-
-    return;
-  }
-
-  // ----------------------------------------------------------
-  // ENUM
-  // ----------------------------------------------------------
-
-  if (
-    Array.isArray(rules.enum) &&
-    !rules.enum.some(
-      (allowedValue) =>
-        isDeepStrictEqual(allowedValue, value),
-    )
-  ) {
-    addError(
-      errors,
-      propertyPath,
-      "Value is not one of the permitted options.",
-    );
-  }
-
-  // ----------------------------------------------------------
-  // STRING LENGTH
-  // ----------------------------------------------------------
-
-  if (
-    typeof value === "string" &&
-    Number.isInteger(rules.minLength) &&
-    value.length < rules.minLength
-  ) {
-    addError(
-      errors,
-      propertyPath,
-      `Must contain at least ${rules.minLength} characters.`,
-    );
-  }
-
-  if (
-    typeof value === "string" &&
-    Number.isInteger(rules.maxLength) &&
-    value.length > rules.maxLength
-  ) {
-    addError(
-      errors,
-      propertyPath,
-      `Must not exceed ${rules.maxLength} characters.`,
-    );
-  }
-
-  // ----------------------------------------------------------
-  // REGULAR EXPRESSION
-  // ----------------------------------------------------------
-
-  if (
-    typeof value === "string" &&
-    typeof rules.pattern === "string"
-  ) {
-    const pattern = new RegExp(rules.pattern);
-
-    if (!pattern.test(value)) {
-      addError(
-        errors,
-        propertyPath,
-        "Value does not match the required pattern.",
-      );
-    }
-  }
-
-  // ----------------------------------------------------------
-  // FORMAT
-  // ----------------------------------------------------------
-
-  if (
-    rules.format !== undefined &&
-    !validateFormat(value, rules.format)
-  ) {
-    addError(
-      errors,
-      propertyPath,
-      `Value is not a valid ${rules.format}.`,
-    );
-  }
-
-  // ----------------------------------------------------------
-  // NUMERIC LIMITS
-  // ----------------------------------------------------------
-
-  if (
-    typeof value === "number" &&
-    typeof rules.minimum === "number" &&
-    value < rules.minimum
-  ) {
-    addError(
-      errors,
-      propertyPath,
-      `Must be greater than or equal to ${rules.minimum}.`,
-    );
-  }
-
-  if (
-    typeof value === "number" &&
-    typeof rules.maximum === "number" &&
-    value > rules.maximum
-  ) {
-    addError(
-      errors,
-      propertyPath,
-      `Must be less than or equal to ${rules.maximum}.`,
-    );
-  }
-
-  // ----------------------------------------------------------
-  // ARRAY LIMITS
-  // ----------------------------------------------------------
-
-  if (
-    Array.isArray(value) &&
-    Number.isInteger(rules.minItems) &&
-    value.length < rules.minItems
-  ) {
-    addError(
-      errors,
-      propertyPath,
-      `Must contain at least ${rules.minItems} items.`,
-    );
-  }
-
-  if (
-    Array.isArray(value) &&
-    Number.isInteger(rules.maxItems) &&
-    value.length > rules.maxItems
-  ) {
-    addError(
-      errors,
-      propertyPath,
-      `Must not contain more than ${rules.maxItems} items.`,
-    );
-  }
-}
-
-// ============================================================
-// SCHEMA FILE LOADING
-// ============================================================
-
-export function loadEnvironmentSchema(
-  schemaPath = DEFAULT_SCHEMA_PATH,
-) {
-  if (
-    typeof schemaPath !== "string" ||
-    !schemaPath.trim()
-  ) {
-    throw new TypeError(
-      "A valid environment schema path is required.",
-    );
-  }
-
-  const absolutePath = path.resolve(schemaPath);
-
-  let fileDescriptor;
-
-  try {
-    // --------------------------------------------------------
-    // REJECT SYMBOLIC LINKS
-    // --------------------------------------------------------
-
-    const linkStats = fs.lstatSync(absolutePath);
-
-    if (linkStats.isSymbolicLink()) {
-      throw new Error(
-        "Symbolic links are not permitted for the environment schema file.",
-      );
-    }
-
-    if (!linkStats.isFile()) {
-      throw new Error(
-        "Environment schema must be a regular file.",
-      );
-    }
-
-    // --------------------------------------------------------
-    // OPEN FILE WITHOUT FOLLOWING FINAL-COMPONENT SYMLINKS
-    // --------------------------------------------------------
-
-    const noFollowFlag = fs.constants.O_NOFOLLOW ?? 0;
-
-    fileDescriptor = fs.openSync(
-      absolutePath,
-      fs.constants.O_RDONLY | noFollowFlag,
-    );
-
-    const stats = fs.fstatSync(fileDescriptor);
-
-    if (!stats.isFile()) {
-      throw new Error(
-        "Environment schema must be a regular file.",
-      );
-    }
-
-    // Detect replacement between lstat and open.
-    if (
-      stats.dev !== linkStats.dev ||
-      stats.ino !== linkStats.ino
-    ) {
-      throw new Error(
-        "Environment schema file changed during secure file access.",
-      );
-    }
-
-    // --------------------------------------------------------
-    // READ FILE
-    // --------------------------------------------------------
-
-    const contents = fs.readFileSync(
-      fileDescriptor,
-      "utf8",
-    );
-
-    if (!contents.trim()) {
-      throw new Error(
-        "Environment schema file is empty.",
-      );
-    }
-
-    let schema;
-
-    try {
-      schema = JSON.parse(contents);
-    } catch (error) {
-      throw new Error(
-        `Environment schema contains invalid JSON: ${error.message}`,
-        { cause: error },
-      );
-    }
-
-    // --------------------------------------------------------
-    // VALIDATE AND FREEZE
-    // --------------------------------------------------------
-
-    validateSchemaDefinition(schema);
-
-    return deepFreeze(schema);
-  } catch (error) {
-    throw new Error(
-      `Unable to load environment schema: ${error.message}`,
-      { cause: error },
-    );
-  } finally {
-    if (fileDescriptor !== undefined) {
-      try {
-        fs.closeSync(fileDescriptor);
-      } catch {
-        // Preserve the original error.
-      }
-    }
-  }
-}
-
-// ============================================================
-// ENVIRONMENT VALIDATION
-// ============================================================
-
-export function validateEnvironment(
-  environment = process.env,
-  options = {},
-) {
-  const errors = [];
-
-  if (!isPlainObject(environment)) {
-    return {
-      valid: false,
-      errors: [
-        {
-          path: "$",
-          message: "Environment configuration must be a plain object.",
-        },
-      ],
-      checkedVariables: 0,
-    };
-  }
-
-  if (!isPlainObject(options)) {
-    return {
-      valid: false,
-      errors: [
-        {
-          path: "$options",
-          message: "Validation options must be a plain object.",
-        },
-      ],
-      checkedVariables: 0,
-    };
-  }
-
-  let schema;
-
-  try {
-    schema = options.schema ??
-      loadEnvironmentSchema(
-        options.schemaPath ?? DEFAULT_SCHEMA_PATH,
-      );
-
-    validateSchemaDefinition(schema);
-  } catch (error) {
-    return {
-      valid: false,
-      errors: [
-        {
-          path: "$schema",
-          message: error.message,
-        },
-      ],
-      checkedVariables: 0,
-    };
-  }
-
-  // ----------------------------------------------------------
-  // REQUIRED VARIABLES
-  // ----------------------------------------------------------
-
-  const requiredProperties = new Set(
-    schema.required ?? [],
-  );
-
-  for (const name of requiredProperties) {
-    if (!hasOwn(environment, name)) {
-      addError(
-        errors,
-        `$.${name}`,
-        "Required environment variable is missing.",
-      );
-    }
-  }
-
-  // ----------------------------------------------------------
-  // DEFINED VARIABLES
-  // ----------------------------------------------------------
-
-  for (const [name, rules] of Object.entries(schema.properties)) {
-    if (!hasOwn(environment, name)) {
-      continue;
-    }
-
-    validateProperty(
-      name,
-      environment[name],
-      rules,
-      errors,
-    );
-
-    if (errors.length >= MAX_ERRORS) {
-      break;
-    }
-  }
-
-  // ----------------------------------------------------------
-  // ADDITIONAL PROPERTIES
-  // ----------------------------------------------------------
-
-  if (schema.additionalProperties === false) {
-    const allowed = new Set(
-      Object.keys(schema.properties),
-    );
-
-    for (const name of Object.keys(environment)) {
-      if (!allowed.has(name)) {
-        addError(
-          errors,
-          `$.${name}`,
-          "Unknown environment variable.",
-        );
-
-        if (errors.length >= MAX_ERRORS) {
-          break;
-        }
-      }
-    }
-  }
-
-  // ----------------------------------------------------------
-  // RESULT
-  // ----------------------------------------------------------
-
-  return Object.freeze({
-    valid: errors.length === 0,
-
-    errors: Object.freeze(
-      errors.map((error) =>
-        Object.freeze({ ...error }),
-      ),
-    ),
-
-    checkedVariables: Object.keys(
-      schema.properties,
-    ).filter((name) =>
-      hasOwn(environment, name),
-    ).length,
-
-    schema: schema.$id ??
-      "MedOrbits environment schema",
-  });
-}
-
-// ============================================================
-// ASSERT VALID ENVIRONMENT
-// ============================================================
-
-export function assertValidEnvironment(
-  environment = process.env,
-  options = {},
-) {
-  const result = validateEnvironment(
-    environment,
-    options,
-  );
-
-  if (!result.valid) {
-    throw new EnvironmentValidationError(
-      result.errors,
-    );
-  }
-
-  return result;
-}
-
-// ============================================================
-// CURRENT PROCESS ENVIRONMENT
-// ============================================================
-
-export function validateCurrentEnvironment(
-  options = {},
-) {
-  return validateEnvironment(
-    process.env,
-    options,
-  );
-}
-
-// ============================================================
+// =============================================================================
 // DEFAULT EXPORT
-// ============================================================
+// =============================================================================
 
 export default Object.freeze({
-  loadEnvironmentSchema,
+  envSchema,
+  databaseEnvSchema,
+  serverEnvSchema,
+  securityEnvSchema,
+  redisEnvSchema,
+  emailEnvSchema,
+  paymentEnvSchema,
+  integrationEnvSchema,
+  storageEnvSchema,
+  observabilityEnvSchema,
   validateEnvironment,
-  validateCurrentEnvironment,
-  assertValidEnvironment,
-  EnvironmentValidationError,
+  safeValidateEnvironment,
+  isProductionEnvironment,
+  isDevelopmentEnvironment,
+  isTestEnvironment
 });

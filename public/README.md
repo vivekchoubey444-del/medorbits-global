@@ -1,4 +1,3 @@
-
 # MedOrbits — Public Assets
 
 **Directory:** `public/`  

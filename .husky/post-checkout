@@ -1,90 +1,148 @@
 #!/usr/bin/env sh
 # =============================================================================
-# MEDORBITS -- POST-CHECKOUT HOOK
+# MEDORBITS GLOBAL
 # File: /.husky/post-checkout
-# Version: 2.0.0 | POSIX Shell
+# Version: 1.0.0
 #
-# Detects checkouts, reports Git state and supports optional local logging.
-# Does not modify repository history or working files.
+# Purpose:
+#   Validate branch naming after Git checkout operations.
+#
+# Git arguments:
+#   $1 = Previous HEAD
+#   $2 = New HEAD
+#   $3 = Branch checkout indicator (1 = branch, 0 = file checkout)
+#
+# Policy:
+#   - Use centralized branch rules.
+#   - Recognize protected branch exceptions.
+#   - Support detached HEAD states.
+#   - Never modify the working tree.
+#   - Never interrupt checkout operations.
 # =============================================================================
 
 set -eu
 
-PROJECT="MedOrbits"
-HOOK="post-checkout"
-LOGGING="${MEDORBITS_HOOK_LOGGING:-0}"
-VERBOSE="${MEDORBITS_HOOK_VERBOSE:-0}"
-LOG_DIR=".husky/logs"
-LOG_FILE="$LOG_DIR/post-checkout.log"
+# ---------------------------------------------------------------------------
+# 01. Resolve repository paths
+# ---------------------------------------------------------------------------
 
-# 01. Validate arguments
-[ "$#" -eq 3 ] || exit 0
+HOOK_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+PROJECT_ROOT="$(git -C "$HOOK_DIR" rev-parse --show-toplevel)"
 
-OLD_HEAD=$1
-NEW_HEAD=$2
-BRANCH_CHECKOUT=$3
+RULES="$PROJECT_ROOT/.husky/config/branch-rules.json"
 
-case "$BRANCH_CHECKOUT" in
-    0) TYPE="File checkout" ;;
-    1) TYPE="Branch checkout" ;;
-    *) exit 0 ;;
-esac
+# ---------------------------------------------------------------------------
+# 02. Validate Git hook arguments
+# ---------------------------------------------------------------------------
 
-# 02. Validate repository
-git rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 0
-ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+PREVIOUS_HEAD="${1:-}"
+NEW_HEAD="${2:-}"
+BRANCH_CHECKOUT="${3:-0}"
 
-# 03. Read repository state
-BRANCH=$(git branch --show-current 2>/dev/null || :)
-COMMIT=$(git rev-parse --verify HEAD 2>/dev/null || :)
-
-BRANCH=${BRANCH:-DETACHED-HEAD}
-COMMIT=${COMMIT:-UNAVAILABLE}
-
-# 04. Report checkout
-printf '\n==============================================\n'
-printf ' %s: Checkout completed\n' "$PROJECT"
-printf '==============================================\n'
-printf 'Type          : %s\n' "$TYPE"
-printf 'Branch        : %s\n' "$BRANCH"
-printf 'Previous HEAD : %s\n' "$OLD_HEAD"
-printf 'New HEAD      : %s\n' "$NEW_HEAD"
-printf 'Current HEAD  : %s\n' "$COMMIT"
-printf '==============================================\n\n'
-
-# 05. Optional local logging
-if [ "$LOGGING" = "1" ]; then
-    if mkdir -p "$ROOT/$LOG_DIR" 2>/dev/null; then
-        (
-            umask 077
-            {
-                printf 'Hook: %s\n' "$HOOK"
-                printf 'Type: %s\n' "$TYPE"
-                printf 'Branch: %s\n' "$BRANCH"
-                printf 'Previous HEAD: %s\n' "$OLD_HEAD"
-                printf 'New HEAD: %s\n' "$NEW_HEAD"
-                printf 'Current HEAD: %s\n' "$COMMIT"
-                printf '%s\n' '----------------------------------------------'
-            } >> "$ROOT/$LOG_FILE"
-        ) 2>/dev/null || printf '%s: Log write failed.\n' "$PROJECT"
-    else
-        printf '%s: Log directory creation failed.\n' "$PROJECT"
-    fi
+if [ "$BRANCH_CHECKOUT" != "1" ]; then
+    exit 0
 fi
 
-# 06. Optional diagnostics
-if [ "$VERBOSE" = "1" ]; then
-    printf 'Repository: %s\n' "$ROOT"
-    printf '\nGit status:\n'
-    git status --short || :
-    printf '\nLatest commit:\n'
-    git log -1 --oneline || :
-    printf '\nHooks path:\n'
-    git config --get core.hooksPath || :
+# ---------------------------------------------------------------------------
+# 03. Check configuration availability
+# ---------------------------------------------------------------------------
+
+if [ ! -f "$RULES" ]; then
+    echo "WARNING: MedOrbits branch rules configuration is missing." >&2
+    exit 0
 fi
 
-# 07. Complete
-exit 0
+if ! command -v node >/dev/null 2>&1; then
+    echo "WARNING: Node.js unavailable; branch validation skipped." >&2
+    exit 0
+fi
+
+# ---------------------------------------------------------------------------
+# 04. Resolve current branch
+# ---------------------------------------------------------------------------
+
+CURRENT_BRANCH="$(git -C "$PROJECT_ROOT" symbolic-ref --quiet --short HEAD 2>/dev/null || true)"
+
+if [ -z "$CURRENT_BRANCH" ]; then
+    echo "MedOrbits: Detached HEAD detected; branch naming validation skipped."
+    exit 0
+fi
+
+# ---------------------------------------------------------------------------
+# 05. Validate branch naming policy
+# ---------------------------------------------------------------------------
+
+export MEDORBITS_BRANCH_RULES="$RULES"
+export MEDORBITS_CURRENT_BRANCH="$CURRENT_BRANCH"
+
+node <<'NODE'
+'use strict';
+
+const fs = require('node:fs');
+
+const rulesPath = process.env.MEDORBITS_BRANCH_RULES;
+const branch = process.env.MEDORBITS_CURRENT_BRANCH;
+
+try {
+    const config = JSON.parse(fs.readFileSync(rulesPath, 'utf8'));
+    const naming = config.branchNaming || {};
+
+    if (config.enabled === false || naming.enabled === false) {
+        process.exit(0);
+    }
+
+    const exceptions = naming.exceptions || [];
+
+    if (exceptions.includes(branch)) {
+        console.log(`MedOrbits: Protected branch recognized: ${branch}`);
+        process.exit(0);
+    }
+
+    const excluded = config.excludedBranches || [];
+
+    const isExcluded = excluded.some((pattern) => {
+        const escaped = pattern
+            .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+            .replace(/\*\*/g, '.*')
+            .replace(/\*/g, '[^/]*');
+
+        return new RegExp(`^${escaped}$`).test(branch);
+    });
+
+    if (isExcluded) {
+        console.log(`MedOrbits: Branch excluded from naming validation: ${branch}`);
+        process.exit(0);
+    }
+
+    const patterns = naming.patterns || [];
+
+    const valid = patterns.some((item) => {
+        try {
+            return new RegExp(item.pattern).test(branch);
+        } catch {
+            throw new Error(`Invalid branch pattern for type: ${item.type}`);
+        }
+    });
+
+    if (!valid) {
+        console.error(
+            `WARNING: Branch "${branch}" does not match MedOrbits branch naming rules.`
+        );
+        console.error(
+            'Use an approved prefix such as feature/, bugfix/, hotfix/, chore/, or docs/.'
+        );
+        console.error(
+            'Checkout is not interrupted; correct the branch name before opening a pull request.'
+        );
+        process.exit(0);
+    }
+
+    console.log(`MedOrbits: Branch naming validation passed: ${branch}`);
+} catch (error) {
+    console.error(`WARNING: Branch validation could not complete: ${error.message}`);
+    process.exit(0);
+}
+NODE
 
 # =============================================================================
 # END OF MEDORBITS POST-CHECKOUT HOOK

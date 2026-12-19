@@ -1,32 +1,15 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medorbits.in/schemas/config-schema.json",
-  "title": "MedOrbits Application Configuration",
-  "description": "Validation schema for the MedOrbits application configuration and runtime defaults.",
+  "title": "MedOrbits Global Configuration Schema",
+  "description": "Validation schema for shared defaults and development, production, and test environment configurations.",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "name",
-    "version",
-    "description",
     "environment",
-    "database",
-    "authentication",
-    "security",
-    "logging",
-    "cors",
-    "integrations",
-    "storage",
-    "notifications",
-    "jobs",
-    "health",
-    "monitoring",
-    "features",
-    "localization",
-    "cache",
-    "privacy",
-    "testing",
-    "shutdown"
+    "server",
+    "database"
   ],
   "properties": {
     "$schema": {
@@ -34,24 +17,34 @@
     },
     "name": {
       "type": "string",
-      "const": "MedOrbits Configuration Defaults"
-    },
-    "version": {
-      "type": "string",
-      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+      "enum": [
+        "default",
+        "development",
+        "production",
+        "test"
+      ]
     },
     "description": {
       "type": "string",
-      "minLength": 1
+      "maxLength": 500
+    },
+    "application": {
+      "$ref": "#/$defs/application"
     },
     "environment": {
       "$ref": "#/$defs/environment"
     },
+    "server": {
+      "$ref": "#/$defs/server"
+    },
+    "frontend": {
+      "$ref": "#/$defs/frontend"
+    },
     "database": {
       "$ref": "#/$defs/database"
     },
-    "authentication": {
-      "$ref": "#/$defs/authentication"
+    "redis": {
+      "$ref": "#/$defs/redis"
     },
     "security": {
       "$ref": "#/$defs/security"
@@ -59,44 +52,35 @@
     "logging": {
       "$ref": "#/$defs/logging"
     },
-    "cors": {
-      "$ref": "#/$defs/cors"
+    "uploads": {
+      "$ref": "#/$defs/uploads"
     },
-    "integrations": {
-      "$ref": "#/$defs/integrations"
-    },
-    "storage": {
-      "$ref": "#/$defs/storage"
+    "email": {
+      "$ref": "#/$defs/email"
     },
     "notifications": {
       "$ref": "#/$defs/notifications"
     },
-    "jobs": {
-      "$ref": "#/$defs/jobs"
+    "payments": {
+      "$ref": "#/$defs/payments"
     },
-    "health": {
-      "$ref": "#/$defs/health"
-    },
-    "monitoring": {
-      "$ref": "#/$defs/monitoring"
+    "integrations": {
+      "$ref": "#/$defs/integrations"
     },
     "features": {
       "$ref": "#/$defs/features"
     },
-    "localization": {
-      "$ref": "#/$defs/localization"
+    "observability": {
+      "$ref": "#/$defs/observability"
     },
     "cache": {
       "$ref": "#/$defs/cache"
     },
-    "privacy": {
-      "$ref": "#/$defs/privacy"
+    "api": {
+      "$ref": "#/$defs/api"
     },
     "testing": {
       "$ref": "#/$defs/testing"
-    },
-    "shutdown": {
-      "$ref": "#/$defs/shutdown"
     }
   },
   "$defs": {
@@ -112,91 +96,143 @@
       "type": "integer",
       "minimum": 0
     },
-    "port": {
-      "type": "integer",
-      "minimum": 1,
-      "maximum": 65535
-    },
-    "absoluteUrl": {
+    "environmentReference": {
       "type": "string",
-      "format": "uri",
-      "pattern": "^https?://"
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
     },
-    "email": {
+    "urlOrReference": {
       "type": "string",
-      "format": "email"
+      "minLength": 1
     },
-    "boolean": {
-      "type": "boolean"
+    "stringArray": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "application": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "version": {
+          "type": "string"
+        },
+        "timezone": {
+          "type": "string"
+        },
+        "locale": {
+          "type": "string"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
     },
     "environment": {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "NODE_ENV",
-        "APP_ENV",
-        "APP_NAME",
-        "APP_VERSION",
-        "HOST",
-        "PORT",
-        "APP_URL",
-        "API_PREFIX",
-        "API_BASE_URL",
-        "TRUST_PROXY",
-        "TIMEZONE",
-        "DEFAULT_LOCALE",
-        "DEFAULT_COUNTRY"
+        "name"
       ],
       "properties": {
-        "NODE_ENV": {
+        "name": {
+          "type": "string",
           "enum": [
+            "default",
             "development",
-            "test",
-            "production"
+            "production",
+            "test"
           ]
         },
-        "APP_ENV": {
+        "nodeEnv": {
+          "type": "string",
           "enum": [
             "development",
-            "test",
-            "production"
+            "production",
+            "test"
           ]
         },
-        "APP_NAME": {
-          "$ref": "#/$defs/nonEmptyString"
-        },
-        "APP_VERSION": {
-          "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$"
-        },
-        "HOST": {
-          "$ref": "#/$defs/nonEmptyString"
-        },
-        "PORT": {
-          "$ref": "#/$defs/port"
-        },
-        "APP_URL": {
-          "$ref": "#/$defs/absoluteUrl"
-        },
-        "API_PREFIX": {
-          "type": "string",
-          "pattern": "^/"
-        },
-        "API_BASE_URL": {
-          "$ref": "#/$defs/absoluteUrl"
-        },
-        "TRUST_PROXY": {
+        "debug": {
           "type": "boolean"
         },
-        "TIMEZONE": {
+        "production": {
+          "type": "boolean"
+        }
+      }
+    },
+    "server": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "host",
+        "port"
+      ],
+      "properties": {
+        "host": {
           "$ref": "#/$defs/nonEmptyString"
         },
-        "DEFAULT_LOCALE": {
-          "$ref": "#/$defs/nonEmptyString"
+        "port": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
         },
-        "DEFAULT_COUNTRY": {
+        "trustProxy": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "requestTimeoutMs": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "headersTimeoutMs": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "keepAliveTimeoutMs": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "shutdownTimeoutMs": {
+          "$ref": "#/$defs/positiveInteger"
+        }
+      }
+    },
+    "frontend": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "url": {
           "type": "string",
-          "pattern": "^[A-Z]{2}$"
+          "format": "uri"
+        },
+        "urlEnv": {
+          "$ref": "#/$defs/environmentReference"
+        },
+        "apiBaseUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "apiBaseUrlEnv": {
+          "$ref": "#/$defs/environmentReference"
+        },
+        "allowedOrigins": {
+          "$ref": "#/$defs/stringArray"
+        },
+        "allowedOriginsEnv": {
+          "$ref": "#/$defs/environmentReference"
         }
       }
     },
@@ -204,245 +240,174 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "enabled",
-        "client",
-        "host",
-        "port",
-        "name",
-        "user",
-        "password",
-        "url",
-        "ssl",
-        "sslRejectUnauthorized",
-        "pool",
-        "connectionTimeoutMs",
-        "queryTimeoutMs",
-        "statementTimeoutMs",
-        "retry",
-        "autoSync",
-        "autoMigrate",
-        "runMigrationsOnStart",
-        "seedAuto",
-        "seedOnStart",
-        "logging"
+        "driver"
       ],
       "properties": {
-        "enabled": {
-          "type": "boolean"
-        },
-        "client": {
-          "const": "postgres"
+        "driver": {
+          "type": "string",
+          "enum": [
+            "postgresql",
+            "postgres",
+            "pg",
+            "mysql",
+            "mariadb"
+          ]
         },
         "host": {
-          "$ref": "#/$defs/nonEmptyString"
+          "type": "string"
         },
         "port": {
-          "$ref": "#/$defs/port"
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
         },
-        "name": {
-          "$ref": "#/$defs/nonEmptyString"
+        "database": {
+          "type": "string"
         },
-        "user": {
-          "$ref": "#/$defs/nonEmptyString"
+        "username": {
+          "type": "string"
         },
         "password": {
           "type": "string"
         },
-        "url": {
-          "type": "string"
+        "passwordEnv": {
+          "$ref": "#/$defs/environmentReference"
         },
-        "testUrl": {
-          "type": "string"
+        "url": {
+          "type": "string",
+          "minLength": 1
+        },
+        "urlEnv": {
+          "$ref": "#/$defs/environmentReference"
         },
         "ssl": {
           "type": "boolean"
         },
-        "sslRejectUnauthorized": {
+        "rejectUnauthorized": {
           "type": "boolean"
         },
         "pool": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "min",
-            "max",
-            "acquireTimeoutMs",
-            "idleTimeoutMs"
-          ],
-          "properties": {
-            "min": {
-              "$ref": "#/$defs/nonNegativeInteger"
-            },
-            "max": {
-              "$ref": "#/$defs/positiveInteger"
-            },
-            "acquireTimeoutMs": {
-              "$ref": "#/$defs/positiveInteger"
-            },
-            "idleTimeoutMs": {
-              "$ref": "#/$defs/positiveInteger"
-            }
-          }
+          "$ref": "#/$defs/pool"
+        },
+        "migrations": {
+          "$ref": "#/$defs/migrations"
+        }
+      }
+    },
+    "pool": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "min": {
+          "$ref": "#/$defs/nonNegativeInteger"
+        },
+        "max": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "idleTimeoutMs": {
+          "$ref": "#/$defs/positiveInteger"
         },
         "connectionTimeoutMs": {
           "$ref": "#/$defs/positiveInteger"
         },
-        "queryTimeoutMs": {
-          "$ref": "#/$defs/positiveInteger"
-        },
         "statementTimeoutMs": {
           "$ref": "#/$defs/positiveInteger"
-        },
-        "retry": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "attempts",
-            "delayMs"
-          ],
-          "properties": {
-            "attempts": {
-              "$ref": "#/$defs/nonNegativeInteger"
-            },
-            "delayMs": {
-              "$ref": "#/$defs/nonNegativeInteger"
-            }
-          }
-        },
-        "autoSync": {
+        }
+      }
+    },
+    "migrations": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
           "type": "boolean"
         },
-        "autoMigrate": {
+        "autoRun": {
           "type": "boolean"
         },
-        "runMigrationsOnStart": {
+        "directory": {
+          "type": "string"
+        },
+        "lockEnabled": {
           "type": "boolean"
         },
-        "seedAuto": {
-          "type": "boolean"
-        },
-        "seedOnStart": {
-          "type": "boolean"
-        },
-        "logging": {
+        "allowReset": {
           "type": "boolean"
         }
       }
     },
-    "authentication": {
+    "redis": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "jwt",
-        "refreshToken",
-        "session",
-        "password"
-      ],
       "properties": {
-        "jwt": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "secret",
-            "expiresInSeconds",
-            "issuer",
-            "audience"
-          ],
-          "properties": {
-            "secret": {
-              "type": "string"
-            },
-            "expiresInSeconds": {
-              "$ref": "#/$defs/positiveInteger"
-            },
-            "issuer": {
-              "$ref": "#/$defs/nonEmptyString"
-            },
-            "audience": {
-              "$ref": "#/$defs/nonEmptyString"
-            }
-          }
+        "enabled": {
+          "type": "boolean"
         },
-        "refreshToken": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "secret",
-            "expiresInSeconds"
-          ],
-          "properties": {
-            "secret": {
-              "type": "string"
-            },
-            "expiresInSeconds": {
-              "$ref": "#/$defs/positiveInteger"
-            }
-          }
+        "host": {
+          "type": "string"
         },
-        "session": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "secret",
-            "name",
-            "maxAge",
-            "httpOnly",
-            "secure",
-            "sameSite",
-            "rolling",
-            "resave",
-            "saveUninitialized"
-          ],
-          "properties": {
-            "secret": {
-              "type": "string"
-            },
-            "name": {
-              "$ref": "#/$defs/nonEmptyString"
-            },
-            "maxAge": {
-              "$ref": "#/$defs/positiveInteger"
-            },
-            "httpOnly": {
-              "type": "boolean"
-            },
-            "secure": {
-              "type": "boolean"
-            },
-            "sameSite": {
-              "enum": [
-                "strict",
-                "lax",
-                "none"
-              ]
-            },
-            "rolling": {
-              "type": "boolean"
-            },
-            "resave": {
-              "type": "boolean"
-            },
-            "saveUninitialized": {
-              "type": "boolean"
-            }
-          }
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "database": {
+          "$ref": "#/$defs/nonNegativeInteger"
+        },
+        "password": {
+          "type": "string"
+        },
+        "passwordEnv": {
+          "$ref": "#/$defs/environmentReference"
+        },
+        "url": {
+          "type": "string"
+        },
+        "urlEnv": {
+          "$ref": "#/$defs/environmentReference"
+        },
+        "connectTimeoutMs": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "keyPrefix": {
+          "type": "string"
+        }
+      }
+    },
+    "security": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "httpsOnly": {
+          "type": "boolean"
+        },
+        "helmetEnabled": {
+          "type": "boolean"
+        },
+        "corsEnabled": {
+          "type": "boolean"
+        },
+        "csrfEnabled": {
+          "type": "boolean"
+        },
+        "rateLimitEnabled": {
+          "type": "boolean"
+        },
+        "requestIdEnabled": {
+          "type": "boolean"
+        },
+        "securityHeaders": {
+          "type": "boolean"
         },
         "password": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "minimumLength",
-            "requireUppercase",
-            "requireLowercase",
-            "requireNumber",
-            "requireSpecialCharacter",
-            "maxFailedAttempts",
-            "lockoutDurationMs"
-          ],
           "properties": {
-            "minimumLength": {
-              "type": "integer",
-              "minimum": 8
+            "minLength": {
+              "$ref": "#/$defs/positiveInteger"
+            },
+            "maxLength": {
+              "$ref": "#/$defs/positiveInteger"
             },
             "requireUppercase": {
               "type": "boolean"
@@ -455,137 +420,86 @@
             },
             "requireSpecialCharacter": {
               "type": "boolean"
-            },
-            "maxFailedAttempts": {
-              "$ref": "#/$defs/positiveInteger"
-            },
-            "lockoutDurationMs": {
-              "$ref": "#/$defs/positiveInteger"
-            }
-          }
-        }
-      }
-    },
-    "security": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "httpsOnly",
-        "helmetEnabled",
-        "contentSecurityPolicyEnabled",
-        "corsCredentials",
-        "allowedOrigins",
-        "rateLimit",
-        "upload",
-        "cookies",
-        "csrf"
-      ],
-      "properties": {
-        "httpsOnly": {
-          "type": "boolean"
-        },
-        "helmetEnabled": {
-          "type": "boolean"
-        },
-        "contentSecurityPolicyEnabled": {
-          "type": "boolean"
-        },
-        "corsCredentials": {
-          "type": "boolean"
-        },
-        "allowedOrigins": {
-          "type": "array",
-          "uniqueItems": true,
-          "items": {
-            "$ref": "#/$defs/absoluteUrl"
-          }
-        },
-        "rateLimit": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "enabled",
-            "windowMs",
-            "maxRequests"
-          ],
-          "properties": {
-            "enabled": {
-              "type": "boolean"
-            },
-            "windowMs": {
-              "$ref": "#/$defs/positiveInteger"
-            },
-            "maxRequests": {
-              "$ref": "#/$defs/positiveInteger"
             }
           }
         },
-        "upload": {
+        "session": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "maxFileSizeMb",
-            "maxFiles",
-            "allowedMimeTypes"
-          ],
           "properties": {
-            "maxFileSizeMb": {
-              "$ref": "#/$defs/positiveInteger"
+            "secret": {
+              "type": "string"
             },
-            "maxFiles": {
-              "$ref": "#/$defs/positiveInteger"
+            "secretEnv": {
+              "$ref": "#/$defs/environmentReference"
             },
-            "allowedMimeTypes": {
-              "type": "array",
-              "minItems": 1,
-              "uniqueItems": true,
-              "items": {
-                "$ref": "#/$defs/nonEmptyString"
-              }
-            }
-          }
-        },
-        "cookies": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "secure",
-            "httpOnly",
-            "sameSite",
-            "allowInsecureCookies"
-          ],
-          "properties": {
-            "secure": {
-              "type": "boolean"
+            "cookieName": {
+              "type": "string"
             },
             "httpOnly": {
               "type": "boolean"
             },
+            "secure": {
+              "type": "boolean"
+            },
             "sameSite": {
+              "type": "string",
               "enum": [
                 "strict",
                 "lax",
                 "none"
               ]
             },
-            "allowInsecureCookies": {
-              "type": "boolean"
+            "maxAgeMs": {
+              "$ref": "#/$defs/positiveInteger"
             }
           }
         },
-        "csrf": {
+        "jwt": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "enabled",
-            "cookieName"
-          ],
           "properties": {
-            "enabled": {
-              "type": "boolean"
+            "accessSecret": {
+              "type": "string"
             },
-            "cookieName": {
-              "$ref": "#/$defs/nonEmptyString"
+            "accessSecretEnv": {
+              "$ref": "#/$defs/environmentReference"
+            },
+            "refreshSecret": {
+              "type": "string"
+            },
+            "refreshSecretEnv": {
+              "$ref": "#/$defs/environmentReference"
+            },
+            "accessExpiresIn": {
+              "type": "string"
+            },
+            "refreshExpiresIn": {
+              "type": "string"
+            },
+            "issuer": {
+              "type": "string"
+            },
+            "audience": {
+              "type": "string"
+            }
+          }
+        },
+        "rateLimit": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "windowMs": {
+              "$ref": "#/$defs/positiveInteger"
+            },
+            "maxRequests": {
+              "$ref": "#/$defs/positiveInteger"
+            },
+            "authWindowMs": {
+              "$ref": "#/$defs/positiveInteger"
+            },
+            "authMaxRequests": {
+              "$ref": "#/$defs/positiveInteger"
             }
           }
         }
@@ -594,22 +508,11 @@
     "logging": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "level",
-        "format",
-        "console",
-        "file",
-        "directory",
-        "maxFiles",
-        "maxSizeMb",
-        "includeTimestamp",
-        "includeRequestId",
-        "redactSensitiveFields",
-        "sensitiveFields"
-      ],
       "properties": {
         "level": {
+          "type": "string",
           "enum": [
+            "silent",
             "fatal",
             "error",
             "warn",
@@ -619,8 +522,10 @@
           ]
         },
         "format": {
+          "type": "string",
           "enum": [
             "json",
+            "pretty",
             "text"
           ]
         },
@@ -628,212 +533,240 @@
           "type": "boolean"
         },
         "file": {
-          "type": "boolean"
-        },
-        "directory": {
-          "$ref": "#/$defs/nonEmptyString"
-        },
-        "maxFiles": {
-          "$ref": "#/$defs/positiveInteger"
-        },
-        "maxSizeMb": {
-          "$ref": "#/$defs/positiveInteger"
-        },
-        "includeTimestamp": {
-          "type": "boolean"
-        },
-        "includeRequestId": {
-          "type": "boolean"
-        },
-        "redactSensitiveFields": {
-          "type": "boolean"
-        },
-        "sensitiveFields": {
-          "type": "array",
-          "uniqueItems": true,
-          "items": {
-            "$ref": "#/$defs/nonEmptyString"
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "directory": {
+              "type": "string"
+            },
+            "filename": {
+              "type": "string"
+            },
+            "maxSize": {
+              "type": "string"
+            },
+            "maxFiles": {
+              "$ref": "#/$defs/positiveInteger"
+            }
           }
+        },
+        "redact": {
+          "$ref": "#/$defs/stringArray"
         }
       }
     },
-    "cors": {
+    "uploads": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "enabled",
-        "credentials",
-        "allowedMethods",
-        "allowedHeaders",
-        "exposedHeaders",
-        "maxAgeSeconds"
-      ],
       "properties": {
         "enabled": {
           "type": "boolean"
         },
-        "credentials": {
+        "storage": {
+          "type": "string",
+          "enum": [
+            "local",
+            "memory",
+            "object",
+            "s3",
+            "mock"
+          ]
+        },
+        "directory": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "provider": {
+          "type": "string"
+        },
+        "providerEnv": {
+          "$ref": "#/$defs/environmentReference"
+        },
+        "bucketEnv": {
+          "$ref": "#/$defs/environmentReference"
+        },
+        "regionEnv": {
+          "$ref": "#/$defs/environmentReference"
+        },
+        "endpointEnv": {
+          "$ref": "#/$defs/environmentReference"
+        },
+        "accessKeyEnv": {
+          "$ref": "#/$defs/environmentReference"
+        },
+        "secretKeyEnv": {
+          "$ref": "#/$defs/environmentReference"
+        },
+        "maxFileSizeBytes": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "maxFilesPerRequest": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "allowedMimeTypes": {
+          "$ref": "#/$defs/stringArray"
+        },
+        "privateByDefault": {
           "type": "boolean"
         },
-        "allowedMethods": {
-          "type": "array",
-          "minItems": 1,
-          "uniqueItems": true,
-          "items": {
-            "enum": [
-              "GET",
-              "POST",
-              "PUT",
-              "PATCH",
-              "DELETE",
-              "OPTIONS",
-              "HEAD"
-            ]
-          }
+        "signedUrlExpirySeconds": {
+          "$ref": "#/$defs/positiveInteger"
         },
-        "allowedHeaders": {
-          "type": "array",
-          "uniqueItems": true,
-          "items": {
-            "$ref": "#/$defs/nonEmptyString"
-          }
+        "cleanupAfterTest": {
+          "type": "boolean"
+        }
+      }
+    },
+    "email": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
         },
-        "exposedHeaders": {
-          "type": "array",
-          "uniqueItems": true,
-          "items": {
-            "$ref": "#/$defs/nonEmptyString"
-          }
+        "provider": {
+          "type": "string",
+          "enum": [
+            "smtp",
+            "mock",
+            "none"
+          ]
         },
-        "maxAgeSeconds": {
-          "$ref": "#/$defs/nonNegativeInteger"
+        "host": {
+          "type": "string"
+        },
+        "hostEnv": {
+          "$ref": "#/$defs/environmentReference"
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "portEnv": {
+          "$ref": "#/$defs/environmentReference"
+        },
+        "usernameEnv": {
+          "$ref": "#/$defs/environmentReference"
+        },
+        "passwordEnv": {
+          "$ref": "#/$defs/environmentReference"
+        },
+        "from": {
+          "type": "string"
+        },
+        "fromEnv": {
+          "$ref": "#/$defs/environmentReference"
+        },
+        "secure": {
+          "type": "boolean"
+        },
+        "captureMessages": {
+          "type": "boolean"
+        }
+      }
+    },
+    "notifications": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "inApp": {
+          "type": "boolean"
+        },
+        "email": {
+          "type": "boolean"
+        },
+        "sms": {
+          "type": "boolean"
+        },
+        "push": {
+          "type": "boolean"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "worker": {
+          "$ref": "#/$defs/worker"
+        }
+      }
+    },
+    "worker": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "pollIntervalMs": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "batchSize": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "maxAttempts": {
+          "$ref": "#/$defs/positiveInteger"
+        }
+      }
+    },
+    "payments": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "test",
+            "live"
+          ]
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "providerEnv": {
+          "$ref": "#/$defs/environmentReference"
+        },
+        "publicKeyEnv": {
+          "$ref": "#/$defs/environmentReference"
+        },
+        "secretKeyEnv": {
+          "$ref": "#/$defs/environmentReference"
+        },
+        "webhookSecretEnv": {
+          "$ref": "#/$defs/environmentReference"
+        },
+        "webhookSignatureRequired": {
+          "type": "boolean"
+        },
+        "idempotencyRequired": {
+          "type": "boolean"
+        },
+        "simulateSuccess": {
+          "type": "boolean"
         }
       }
     },
     "integrations": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "smtp",
-        "razorpay",
-        "stripe",
-        "ai",
-        "redis",
-        "captcha"
-      ],
       "properties": {
-        "smtp": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "enabled",
-            "host",
-            "port",
-            "secure",
-            "username",
-            "password",
-            "fromName",
-            "fromEmail",
-            "requireTls"
-          ],
-          "properties": {
-            "enabled": {
-              "type": "boolean"
-            },
-            "host": {
-              "type": "string"
-            },
-            "port": {
-              "$ref": "#/$defs/port"
-            },
-            "secure": {
-              "type": "boolean"
-            },
-            "username": {
-              "type": "string"
-            },
-            "password": {
-              "type": "string"
-            },
-            "fromName": {
-              "$ref": "#/$defs/nonEmptyString"
-            },
-            "fromEmail": {
-              "type": "string"
-            },
-            "requireTls": {
-              "type": "boolean"
-            }
-          }
-        },
-        "razorpay": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "enabled",
-            "keyId",
-            "keySecret",
-            "webhookSecret",
-            "webhookUrl"
-          ],
-          "properties": {
-            "enabled": {
-              "type": "boolean"
-            },
-            "keyId": {
-              "type": "string"
-            },
-            "keySecret": {
-              "type": "string"
-            },
-            "webhookSecret": {
-              "type": "string"
-            },
-            "webhookUrl": {
-              "type": "string"
-            }
-          }
-        },
-        "stripe": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "enabled",
-            "secretKey",
-            "publishableKey",
-            "webhookSecret",
-            "webhookUrl"
-          ],
-          "properties": {
-            "enabled": {
-              "type": "boolean"
-            },
-            "secretKey": {
-              "type": "string"
-            },
-            "publishableKey": {
-              "type": "string"
-            },
-            "webhookSecret": {
-              "type": "string"
-            },
-            "webhookUrl": {
-              "type": "string"
-            }
-          }
-        },
         "ai": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "enabled",
-            "provider",
-            "apiUrl",
-            "apiKey",
-            "model",
-            "timeoutMs",
-            "maxRetries"
-          ],
           "properties": {
             "enabled": {
               "type": "boolean"
@@ -841,14 +774,14 @@
             "provider": {
               "type": "string"
             },
-            "apiUrl": {
-              "type": "string"
+            "apiKeyEnv": {
+              "$ref": "#/$defs/environmentReference"
             },
-            "apiKey": {
-              "type": "string"
+            "apiUrlEnv": {
+              "$ref": "#/$defs/environmentReference"
             },
-            "model": {
-              "type": "string"
+            "modelEnv": {
+              "$ref": "#/$defs/environmentReference"
             },
             "timeoutMs": {
               "$ref": "#/$defs/positiveInteger"
@@ -858,51 +791,9 @@
             }
           }
         },
-        "redis": {
+        "storage": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "enabled",
-            "url",
-            "host",
-            "port",
-            "password",
-            "database",
-            "tls"
-          ],
-          "properties": {
-            "enabled": {
-              "type": "boolean"
-            },
-            "url": {
-              "type": "string"
-            },
-            "host": {
-              "$ref": "#/$defs/nonEmptyString"
-            },
-            "port": {
-              "$ref": "#/$defs/port"
-            },
-            "password": {
-              "type": "string"
-            },
-            "database": {
-              "$ref": "#/$defs/nonNegativeInteger"
-            },
-            "tls": {
-              "type": "boolean"
-            }
-          }
-        },
-        "captcha": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "enabled",
-            "provider",
-            "siteKey",
-            "secretKey"
-          ],
           "properties": {
             "enabled": {
               "type": "boolean"
@@ -910,265 +801,33 @@
             "provider": {
               "type": "string"
             },
-            "siteKey": {
-              "type": "string"
-            },
-            "secretKey": {
-              "type": "string"
+            "providerEnv": {
+              "$ref": "#/$defs/environmentReference"
             }
           }
-        }
-      }
-    },
-    "storage": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "provider",
-        "uploadDirectory",
-        "documentDirectory",
-        "temporaryDirectory",
-        "maxFileSizeMb",
-        "preserveOriginalFilename",
-        "generateUniqueFilename",
-        "scanUploads",
-        "privateDocuments"
-      ],
-      "properties": {
-        "provider": {
-          "enum": [
-            "local",
-            "s3",
-            "cloudinary",
-            "gcs"
-          ]
         },
-        "uploadDirectory": {
-          "$ref": "#/$defs/nonEmptyString"
-        },
-        "documentDirectory": {
-          "$ref": "#/$defs/nonEmptyString"
-        },
-        "temporaryDirectory": {
-          "$ref": "#/$defs/nonEmptyString"
-        },
-        "maxFileSizeMb": {
-          "$ref": "#/$defs/positiveInteger"
-        },
-        "preserveOriginalFilename": {
-          "type": "boolean"
-        },
-        "generateUniqueFilename": {
-          "type": "boolean"
-        },
-        "scanUploads": {
-          "type": "boolean"
-        },
-        "privateDocuments": {
-          "type": "boolean"
-        }
-      }
-    },
-    "notifications": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "email",
-        "sms",
-        "push",
-        "inApp"
-      ],
-      "properties": {
-        "email": {
-          "$ref": "#/$defs/notificationChannel"
-        },
-        "sms": {
+        "analytics": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "enabled",
-            "provider",
-            "apiKey"
-          ],
           "properties": {
             "enabled": {
               "type": "boolean"
             },
-            "provider": {
-              "type": "string"
-            },
-            "apiKey": {
-              "type": "string"
+            "providerEnv": {
+              "$ref": "#/$defs/environmentReference"
             }
           }
-        },
-        "push": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "enabled"
-          ],
-          "properties": {
-            "enabled": {
-              "type": "boolean"
-            }
-          }
-        },
-        "inApp": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "enabled"
-          ],
-          "properties": {
-            "enabled": {
-              "type": "boolean"
-            }
-          }
-        }
-      }
-    },
-    "notificationChannel": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "enabled",
-        "queueEnabled"
-      ],
-      "properties": {
-        "enabled": {
-          "type": "boolean"
-        },
-        "queueEnabled": {
-          "type": "boolean"
-        }
-      }
-    },
-    "jobs": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "enabled",
-        "concurrency",
-        "schedulerEnabled",
-        "workersEnabled",
-        "retryAttempts",
-        "retryDelayMs"
-      ],
-      "properties": {
-        "enabled": {
-          "type": "boolean"
-        },
-        "concurrency": {
-          "$ref": "#/$defs/positiveInteger"
-        },
-        "schedulerEnabled": {
-          "type": "boolean"
-        },
-        "workersEnabled": {
-          "type": "boolean"
-        },
-        "retryAttempts": {
-          "$ref": "#/$defs/nonNegativeInteger"
-        },
-        "retryDelayMs": {
-          "$ref": "#/$defs/nonNegativeInteger"
-        }
-      }
-    },
-    "health": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "enabled",
-        "path",
-        "readinessPath",
-        "livenessPath",
-        "databaseCheckEnabled",
-        "includeSensitiveDetails"
-      ],
-      "properties": {
-        "enabled": {
-          "type": "boolean"
-        },
-        "path": {
-          "type": "string",
-          "pattern": "^/"
-        },
-        "readinessPath": {
-          "type": "string",
-          "pattern": "^/"
-        },
-        "livenessPath": {
-          "type": "string",
-          "pattern": "^/"
-        },
-        "databaseCheckEnabled": {
-          "type": "boolean"
-        },
-        "includeSensitiveDetails": {
-          "type": "boolean"
-        }
-      }
-    },
-    "monitoring": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "enabled",
-        "metricsEnabled",
-        "metricsPath",
-        "tracingEnabled",
-        "errorReportingEnabled",
-        "errorReportingDsn"
-      ],
-      "properties": {
-        "enabled": {
-          "type": "boolean"
-        },
-        "metricsEnabled": {
-          "type": "boolean"
-        },
-        "metricsPath": {
-          "type": "string",
-          "pattern": "^/"
-        },
-        "tracingEnabled": {
-          "type": "boolean"
-        },
-        "errorReportingEnabled": {
-          "type": "boolean"
-        },
-        "errorReportingDsn": {
-          "type": "string"
         }
       }
     },
     "features": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "studentPortal",
-        "collegeDirectory",
-        "universityDirectory",
-        "admissionGuidance",
-        "mbbsAdmissions",
-        "bdsAdmissions",
-        "bamsAdmissions",
-        "paramedicalAdmissions",
-        "scholarships",
-        "hostelDirectory",
-        "careerGuidance",
-        "jobAssistance",
-        "recruitmentServices",
-        "documentManagement",
-        "onlinePayments",
-        "aiAssistant",
-        "notifications",
-        "adminDashboard"
-      ],
       "properties": {
-        "studentPortal": {
+        "publishing": {
+          "type": "boolean"
+        },
+        "admissions": {
           "type": "boolean"
         },
         "collegeDirectory": {
@@ -1177,79 +836,55 @@
         "universityDirectory": {
           "type": "boolean"
         },
-        "admissionGuidance": {
+        "careerServices": {
           "type": "boolean"
         },
-        "mbbsAdmissions": {
+        "jobPortal": {
           "type": "boolean"
         },
-        "bdsAdmissions": {
+        "recruitment": {
           "type": "boolean"
         },
-        "bamsAdmissions": {
+        "counselling": {
           "type": "boolean"
         },
-        "paramedicalAdmissions": {
+        "subscriptions": {
           "type": "boolean"
         },
-        "scholarships": {
-          "type": "boolean"
-        },
-        "hostelDirectory": {
-          "type": "boolean"
-        },
-        "careerGuidance": {
-          "type": "boolean"
-        },
-        "jobAssistance": {
-          "type": "boolean"
-        },
-        "recruitmentServices": {
-          "type": "boolean"
-        },
-        "documentManagement": {
-          "type": "boolean"
-        },
-        "onlinePayments": {
+        "payments": {
           "type": "boolean"
         },
         "aiAssistant": {
           "type": "boolean"
-        },
-        "notifications": {
-          "type": "boolean"
-        },
-        "adminDashboard": {
-          "type": "boolean"
         }
       }
     },
-    "localization": {
+    "observability": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "enabled",
-        "defaultLanguage",
-        "fallbackLanguage",
-        "supportedLanguages"
-      ],
       "properties": {
-        "enabled": {
+        "healthChecks": {
           "type": "boolean"
         },
-        "defaultLanguage": {
-          "$ref": "#/$defs/nonEmptyString"
+        "metrics": {
+          "type": "boolean"
         },
-        "fallbackLanguage": {
-          "$ref": "#/$defs/nonEmptyString"
+        "tracing": {
+          "type": "boolean"
         },
-        "supportedLanguages": {
-          "type": "array",
-          "minItems": 1,
-          "uniqueItems": true,
-          "items": {
-            "type": "string",
-            "pattern": "^[a-z]{2,3}$"
+        "performanceMonitoring": {
+          "type": "boolean"
+        },
+        "errorReporting": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "dsnEnv": {
+              "$ref": "#/$defs/environmentReference"
+            }
           }
         }
       }
@@ -1257,14 +892,16 @@
     "cache": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "enabled",
-        "defaultTtlSeconds",
-        "maxEntries"
-      ],
       "properties": {
         "enabled": {
           "type": "boolean"
+        },
+        "provider": {
+          "type": "string",
+          "enum": [
+            "memory",
+            "redis"
+          ]
         },
         "defaultTtlSeconds": {
           "$ref": "#/$defs/positiveInteger"
@@ -1274,103 +911,150 @@
         }
       }
     },
-    "privacy": {
+    "api": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "dataMinimization",
-        "auditLogging",
-        "maskPersonalInformation",
-        "retainAuditLogs",
-        "allowSensitiveDataInLogs"
-      ],
       "properties": {
-        "dataMinimization": {
-          "type": "boolean"
+        "prefix": {
+          "type": "string",
+          "pattern": "^/"
         },
-        "auditLogging": {
-          "type": "boolean"
+        "version": {
+          "type": "string"
         },
-        "maskPersonalInformation": {
-          "type": "boolean"
+        "bodyLimit": {
+          "type": "string"
         },
-        "retainAuditLogs": {
-          "type": "boolean"
+        "pagination": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "defaultLimit": {
+              "$ref": "#/$defs/positiveInteger"
+            },
+            "maxLimit": {
+              "$ref": "#/$defs/positiveInteger"
+            }
+          }
         },
-        "allowSensitiveDataInLogs": {
-          "type": "boolean"
+        "response": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "includeRequestId": {
+              "type": "boolean"
+            },
+            "includeDebugDetails": {
+              "type": "boolean"
+            }
+          }
         }
       }
     },
     "testing": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "enabled",
-        "databaseEnabled",
-        "allowExternalNetwork",
-        "allowProductionEndpoints",
-        "allowRealPayments",
-        "allowRealEmail",
-        "allowRealAi",
-        "allowProductionTestDatabase",
-        "useSyntheticData"
-      ],
       "properties": {
         "enabled": {
           "type": "boolean"
         },
-        "databaseEnabled": {
-          "type": "boolean"
-        },
-        "allowExternalNetwork": {
-          "type": "boolean"
-        },
-        "allowProductionEndpoints": {
-          "type": "boolean"
-        },
-        "allowRealPayments": {
-          "type": "boolean"
-        },
-        "allowRealEmail": {
-          "type": "boolean"
-        },
-        "allowRealAi": {
-          "type": "boolean"
-        },
-        "allowProductionTestDatabase": {
-          "type": "boolean"
-        },
-        "useSyntheticData": {
-          "type": "boolean"
-        }
-      }
-    },
-    "shutdown": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "enabled",
-        "timeoutMs",
-        "closeDatabase",
-        "closeRedis",
-        "stopWorkers"
-      ],
-      "properties": {
-        "enabled": {
-          "type": "boolean"
+        "framework": {
+          "type": "string"
         },
         "timeoutMs": {
           "$ref": "#/$defs/positiveInteger"
         },
-        "closeDatabase": {
-          "type": "boolean"
+        "coverage": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "thresholds": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "lines": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "functions": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "branches": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "statements": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                }
+              }
+            }
+          }
         },
-        "closeRedis": {
-          "type": "boolean"
+        "isolation": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "databasePerWorker": {
+              "type": "boolean"
+            },
+            "cleanupBetweenTests": {
+              "type": "boolean"
+            },
+            "transactionRollback": {
+              "type": "boolean"
+            },
+            "parallelExecution": {
+              "type": "boolean"
+            }
+          }
         },
-        "stopWorkers": {
-          "type": "boolean"
+        "fixtures": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "directory": {
+              "type": "string"
+            },
+            "seedBeforeTests": {
+              "type": "boolean"
+            },
+            "cleanupAfterTests": {
+              "type": "boolean"
+            }
+          }
+        },
+        "externalServices": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "networkAccess": {
+              "type": "boolean"
+            },
+            "realEmail": {
+              "type": "boolean"
+            },
+            "realSms": {
+              "type": "boolean"
+            },
+            "realPayments": {
+              "type": "boolean"
+            },
+            "realAiRequests": {
+              "type": "boolean"
+            }
+          }
         }
       }
     }

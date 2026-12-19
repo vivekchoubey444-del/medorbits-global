@@ -1,10 +1,10 @@
-MedOrbits Service Images
+#MedOrbits Service Images
 
-Directory: assets/images/services/
-Project: MedOrbits
-Category: Education Consultancy, Student Support, and Career Services Imagery
-Brand Theme: Royal Burgundy and Champagne Gold
-Documentation Version: 1.1.0
+**Directory**: assets/images/services/
+**Project**: MedOrbits
+**Category**: Education Consultancy, Student Support, and Career Services Imagery
+**Brand Theme**: Royal Burgundy and Champagne Gold
+**Documentation Version**: 1.1.0
 
 ⸻
 

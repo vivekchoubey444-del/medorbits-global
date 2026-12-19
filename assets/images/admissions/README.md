@@ -1,10 +1,10 @@
-MedOrbits Admissions Images
+##MedOrbits Admissions Images
 
-Directory: assets/images/admissions/
-Project: MedOrbits
-Category: Admissions, Counselling, and Application Support Imagery
-Brand Theme: Royal Burgundy and Champagne Gold
-Documentation Version: 1.1.0
+**Directory**: assets/images/admissions/
+**Project**: MedOrbits
+**Category**: Admissions, Counselling, and Application Support Imagery
+**Brand Theme**: Royal Burgundy and Champagne Gold
+**Documentation Version**: 1.1.0
 
 ⸻
 

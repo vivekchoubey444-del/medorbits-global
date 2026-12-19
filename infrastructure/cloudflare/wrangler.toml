@@ -1,56 +1,156 @@
-
-# MedOrbits -- Cloudflare Wrangler Configuration
+# =============================================================================
+# MEDORBITS GLOBAL
 # File: infrastructure/cloudflare/wrangler.toml
+# Version: 1.0.0
 #
 # Purpose:
-# - Configure a Cloudflare Worker for static asset delivery.
-# - Keep staging and production deployment settings separate.
-# - Avoid storing credentials in source control.
+#   Cloudflare Workers deployment configuration.
+#   Supports development, staging, and production environments.
 #
 # IMPORTANT:
-# - Verify the asset build directory before deploying.
-# - This configuration does not deploy the Express.js API.
-# - Do not expose the repository root as a public asset directory.
+#   Replace all placeholder IDs before deployment.
+#   Provision Cloudflare resources before enabling their bindings.
+# =============================================================================
 
-name = "medorbits"
-compatibility_date = "2026-10-26"
+name = "medorbits-api"
+main = "../../src/worker.js"
+
+compatibility_date = "2026-12-19"
+compatibility_flags = [
+  "nodejs_compat"
+]
+
 workers_dev = false
+preview_urls = false
 
-# Static website build output.
-# Change this path if your frontend build uses another directory.
-# Ensure the directory contains only files intended for public access.
-assets = { directory = "../../dist", binding = "ASSETS" }
+# ---------------------------------------------------------------------------
+# Build
+# ---------------------------------------------------------------------------
 
-# Enable Cloudflare Workers observability.
+[build]
+command = ""
+
+# ---------------------------------------------------------------------------
+# Observability
+# ---------------------------------------------------------------------------
+
 [observability]
 enabled = true
 
-# Non-secret application settings only.
-[vars]
-APP_NAME = "MedOrbits"
-APP_ENV = "production"
+[observability.logs]
+enabled = true
+invocation_logs = true
+persist = true
 
-# Configure your actual production domain in the Cloudflare dashboard,
-# or uncomment and replace the route below after verifying DNS and zone setup.
-#
-# routes = [
-#   { pattern = "www.medorbits.in/*", zone_name = "medorbits.in" },
-#   { pattern = "medorbits.in/*", zone_name = "medorbits.in" }
-# ]
+# ---------------------------------------------------------------------------
+# Placement
+# ---------------------------------------------------------------------------
 
-# --------------------------------------------------
+[placement]
+mode = "smart"
+
+# ---------------------------------------------------------------------------
+# Development environment
+# ---------------------------------------------------------------------------
+
+[env.development]
+name = "medorbits-api-development"
+workers_dev = true
+preview_urls = true
+
+[env.development.vars]
+APP_ENV = "development"
+APP_NAME = "MedOrbits Global"
+API_VERSION = "v1"
+LOG_LEVEL = "debug"
+CORS_ALLOWED_ORIGINS = "http://localhost:5173,http://localhost:3000"
+RATE_LIMIT_ENABLED = "false"
+
+[env.development.observability]
+enabled = true
+
+# ---------------------------------------------------------------------------
 # Staging environment
-# Deploy explicitly with:
-# npx wrangler deploy --env staging
-# --------------------------------------------------
+# ---------------------------------------------------------------------------
 
 [env.staging]
-name = "medorbits-staging"
-workers_dev = true
+name = "medorbits-api-staging"
+workers_dev = false
+preview_urls = false
 
 [env.staging.vars]
-APP_NAME = "MedOrbits"
 APP_ENV = "staging"
+APP_NAME = "MedOrbits Global"
+API_VERSION = "v1"
+LOG_LEVEL = "info"
+CORS_ALLOWED_ORIGINS = "https://staging.medorbits.in"
+RATE_LIMIT_ENABLED = "true"
 
 [env.staging.observability]
 enabled = true
+
+# ---------------------------------------------------------------------------
+# Production environment
+# ---------------------------------------------------------------------------
+
+[env.production]
+name = "medorbits-api-production"
+workers_dev = false
+preview_urls = false
+
+[env.production.vars]
+APP_ENV = "production"
+APP_NAME = "MedOrbits Global"
+API_VERSION = "v1"
+LOG_LEVEL = "warn"
+CORS_ALLOWED_ORIGINS = "https://medorbits.in,https://www.medorbits.in"
+RATE_LIMIT_ENABLED = "true"
+
+[env.production.observability]
+enabled = true
+
+# ---------------------------------------------------------------------------
+# Routes
+# Configure only after the domain is active in this Cloudflare account.
+# ---------------------------------------------------------------------------
+
+routes = [
+  { pattern = "api.medorbits.in/*", zone_name = "medorbits.in" }
+]
+
+# ---------------------------------------------------------------------------
+# Limits
+# ---------------------------------------------------------------------------
+
+[limits]
+cpu_ms = 10000
+
+# ---------------------------------------------------------------------------
+# Development notes
+# ---------------------------------------------------------------------------
+#
+# 1. Do not store secrets in this file.
+# 2. Use `wrangler secret put SECRET_NAME` for sensitive values.
+# 3. Configure DATABASE_URL, SESSION_SECRET, API keys, and provider
+#    credentials as encrypted Worker secrets only if this Worker needs them.
+# 4. Do not expose database credentials or private API keys through vars.
+# 5. Provision KV, R2, D1, and Queues before adding their bindings.
+# 6. Verify that ../../src/worker.js exists and exports a valid Worker
+#    fetch handler before deployment.
+#
+# Deployment:
+#
+#   npx wrangler deploy --env development
+#   npx wrangler deploy --env staging
+#   npx wrangler deploy --env production
+#
+# Local development:
+#
+#   npx wrangler dev --env development
+#
+# Secret example:
+#
+#   npx wrangler secret put DATABASE_URL --env production
+#   npx wrangler secret put SESSION_SECRET --env production
+#
+# =============================================================================

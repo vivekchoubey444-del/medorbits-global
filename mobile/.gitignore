@@ -1,168 +1,254 @@
-
-# ==============================================================================
-# MedOrbits Mobile -- Git Ignore Rules
+# =============================================================================
+# MEDORBITS GLOBAL
 # File: /mobile/.gitignore
-# Purpose: Exclude secrets, generated files, caches, and local build artifacts.
-# ==============================================================================
+# Version: 3.2.2
+# Purpose: Mobile application repository exclusions
+# =============================================================================
 
-# Environment files and secrets
-.env
-.env.*
-!.env.example
-!.env.sample
-!.env.template
-*.keystore
-*.jks
-*.p12
-*.pfx
-*.mobileprovision
-*.provisionprofile
-secrets/
-credentials/
-private-keys/
 
-# Dependencies
+# -----------------------------------------------------------------------------
+# NODE.JS / NPM
+# -----------------------------------------------------------------------------
+
 node_modules/
-.pnp/
-.pnp.*
-vendor/
+**/node_modules/
 
-# Package-manager caches
-.npm/
-.pnpm-store/
-.yarn/cache/
-.yarn/unplugged/
-.yarn/build-state.yml
-
-# Logs and diagnostics
-*.log
 npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*
-lerna-debug.log*
-*.stacktrace
-crash-dumps/
-reports/
 
-# Temporary files and editor artifacts
-.tmp/
-temp/
-tmp/
-.cache/
-.parcel-cache/
-.turbo/
-*.tmp
-*.temp
-*.swp
-*.swo
-*~
-.DS_Store
-Thumbs.db
-.idea/
-.vscode/*
-!.vscode/extensions.json
-!.vscode/settings.example.json
+.npm/
+.npmrc.local
 
-# Test and coverage output
-coverage/
-.nyc_output/
-test-results/
-playwright-report/
-junit.xml
+# Preserve lockfiles
+!package-lock.json
+!**/package-lock.json
 
-# JavaScript and TypeScript build output
+
+# -----------------------------------------------------------------------------
+# ENVIRONMENT VARIABLES / SECRETS
+# -----------------------------------------------------------------------------
+
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+*.pem
+*.p12
+*.pfx
+*.key
+*.mobileprovision
+*.provisionprofile
+*.cer
+*.keystore
+*.jks
+
+# Local credentials
+credentials.json
+secrets.json
+service-account.json
+google-services.local.json
+
+
+# -----------------------------------------------------------------------------
+# GENERAL BUILD OUTPUTS
+# -----------------------------------------------------------------------------
+
 dist/
 build/
 out/
-lib/
-*.tsbuildinfo
+coverage/
+.nyc_output/
+.tmp/
+.temp/
+.cache/
+.parcel-cache/
+.vite/
+.turbo/
 
-# React Native / Metro
-.metro-health-check*
-.metro-cache/
-*.bundle
-*.hbc
+# Preserve intentional placeholders
+!**/.gitkeep
 
-# Expo
-.expo/
-.expo-shared/
-web-build/
-expo-env.d.ts
 
-# Android / Gradle
-android/.gradle/
-android/local.properties
-android/.idea/
-android/**/build/
-android/**/.cxx/
-android/**/captures/
-android/**/outputs/
-android/**/intermediates/
-android/**/generated/
-android/key.properties
-android/app/google-services.json
+# -----------------------------------------------------------------------------
+# CAPACITOR
+# -----------------------------------------------------------------------------
 
-# iOS / Xcode
-ios/Pods/
-ios/build/
-ios/DerivedData/
-ios/*.xcworkspace/xcuserdata/
-ios/*.xcodeproj/xcuserdata/
-ios/*.xcuserstate
-ios/xcuserdata/
-ios/*.ipa
-ios/*.dSYM
-ios/*.dSYM.zip
-ios/fastlane/report.xml
-ios/fastlane/Preview.html
-ios/fastlane/screenshots/
-ios/fastlane/test_output/
-ios/GoogleService-Info.plist
+.capacitor/
+capacitor-cordova-android-plugins/
+capacitor.config.local.*
+ios/App/Pods/
 
-# Flutter (if this mobile folder contains Flutter)
-.dart_tool/
-.flutter-plugins
-.flutter-plugins-dependencies
-.packages
-.pub-cache/
-.pub/
-/build/
-.flutter-*
-*.freezed.dart
-*.g.dart
 
-# Python tooling (if used by mobile utilities)
-__pycache__/
-*.py[cod]
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.venv/
-venv/
-ENV/
+# -----------------------------------------------------------------------------
+# ANDROID / GRADLE
+# -----------------------------------------------------------------------------
 
-# Local databases and data
+.gradle/
+**/.gradle/
+**/build/
+**/captures/
+**/.externalNativeBuild/
+**/.cxx/
+
+local.properties
+
+# Android generated files
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# Android signing
+*.jks
+*.keystore
+
+# Android Studio
+.idea/
+*.iml
+.navigation/
+.DS_Store
+
+# Keep Gradle wrapper files
+!gradle/wrapper/gradle-wrapper.jar
+!gradle/wrapper/gradle-wrapper.properties
+
+
+# -----------------------------------------------------------------------------
+# IOS / XCODE
+# -----------------------------------------------------------------------------
+
+DerivedData/
+**/DerivedData/
+*.xcuserstate
+*.xccheckout
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM
+*.dSYM.zip
+*.xcarchive
+
+# Xcode user-specific settings
+*.xcuserdatad/
+**/xcuserdata/
+**/*.xcuserdatad/
+
+# Xcode build intermediates
+**/build/
+**/Intermediates.noindex/
+**/ModuleCache.noindex/
+
+# Swift Package Manager generated data
+.build/
+.swiftpm/xcode/package.xcworkspace/
+
+# CocoaPods generated dependencies
+Pods/
+**/Pods/
+
+# Keep the Podfile and lockfile
+!Podfile
+!Podfile.lock
+
+# Xcode temporary files
+*.swp
+*.tmp
+*.orig
+*.bak
+
+
+# -----------------------------------------------------------------------------
+# TESTS / REPORTS
+# -----------------------------------------------------------------------------
+
+test-results/
+playwright-report/
+test-output/
+junit.xml
+*.lcov
+*.profdata
+*.gcda
+*.gcno
+
+
+# -----------------------------------------------------------------------------
+# LOGS / DEBUGGING
+# -----------------------------------------------------------------------------
+
+logs/
+*.log
+*.log.*
+debug.log
+error.log
+
+# Preserve empty log directories when required
+!**/logs/.gitkeep
+
+
+# -----------------------------------------------------------------------------
+# LOCAL DATABASES / USER DATA
+# -----------------------------------------------------------------------------
+
 *.sqlite
 *.sqlite3
 *.db
-local-data/
+*.db-journal
+
+# Local uploads and temporary documents
 uploads/
 downloads/
+user-data/
+private-data/
+temporary-documents/
 
-# Generated API clients and artifacts
-generated/
-*.generated.*
-*.gen.*
 
-# Keep dependency lockfiles committed for reproducible builds.
-# Do not ignore package-lock.json, npm-shrinkwrap.json, yarn.lock,
-# pnpm-lock.yaml, pubspec.lock, or Podfile.lock by default.
+# -----------------------------------------------------------------------------
+# EDITORS / OPERATING SYSTEM
+# -----------------------------------------------------------------------------
 
-# ==============================================================================
-# Review before committing:
-# - Keep .env.example tracked; never commit actual credentials.
-# - Do not ignore source files or configuration required by CI.
-# - If a credential has already been committed, revoke and rotate it.
-# ==============================================================================
-!/expo-env.d.ts
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+Desktop.ini
 
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+
+.idea/
+*.sublime-workspace
+*.sublime-project
+
+
+# -----------------------------------------------------------------------------
+# GENERATED ARTIFACTS
+# -----------------------------------------------------------------------------
+
+artifacts/
+release-output/
+archives/
+*.zip
+*.tar
+*.tar.gz
+
+
+# -----------------------------------------------------------------------------
+# SECURITY
+# -----------------------------------------------------------------------------
+
+# Never commit private signing keys, credentials or production secrets.
+# Use a secure CI secret store for release signing.
+
+# Do not ignore source privacy manifests, Info.plist templates,
+# application configuration, or required project metadata.
+
+
+# =============================================================================
+# END OF FILE
+# =============================================================================

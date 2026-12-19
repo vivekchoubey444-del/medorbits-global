@@ -5,14 +5,16 @@
  * MedOrbits -- PDF Branding Utility
  *
  * File: scripts/brand-pdfs.js
+ * Version: 2.0.0
  *
  * Purpose:
  *   - Discover PDF files recursively.
+ *   - Read PDF files automatically.
  *   - Add consistent MedOrbits document metadata.
- *   - Preserve original PDF files.
  *   - Write processed PDFs to a separate output directory.
+ *   - Automatically create output directories.
+ *   - Automatically replace existing branded output files.
  *   - Support dry-run and JSON reporting.
- *   - Reject symlinked input files and unsafe output paths.
  *
  * Requirements:
  *   - Node.js 20+
@@ -27,22 +29,21 @@
  *   node scripts/brand-pdfs.js --output=storage/branded-pdfs
  *
  * Environment:
- *   PDF_INPUT_DIR   Default: documents/pdfs
- *   PDF_OUTPUT_DIR  Default: storage/branded-pdfs
- *   PDF_AUTHOR      Default: MedOrbits
- *   PDF_SUBJECT     Default: Official MedOrbits document
- *
- * Important:
- *   This script updates PDF metadata. It does not insert a visual logo,
- *   watermark, header, footer, or modify page content.
- *   Digital signatures may become invalid when a PDF is modified.
+ *   PDF_INPUT_DIR
+ *   PDF_OUTPUT_DIR
+ *   PDF_AUTHOR
+ *   PDF_SUBJECT
  */
 
-const fs = require('node:fs');
-const path = require('node:path');
-const process = require('node:process');
+import fs from 'node:fs';
+import path from 'node:path';
+import process from 'node:process';
+import { fileURLToPath } from 'node:url';
 
-const { PDFDocument } = require('pdf-lib');
+import { PDFDocument } from 'pdf-lib';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const ROOT = path.resolve(__dirname, '..');
 
@@ -57,8 +58,6 @@ const DEFAULT_AUTHOR =
 
 const DEFAULT_SUBJECT =
   process.env.PDF_SUBJECT || 'Official MedOrbits document';
-
-const MAX_PDF_SIZE_BYTES = 250 * 1024 * 1024;
 
 const errors = [];
 const warnings = [];
@@ -89,7 +88,6 @@ function parseArguments(argv) {
     help: false,
     input: DEFAULT_INPUT_DIR,
     output: DEFAULT_OUTPUT_DIR,
-    overwrite: false,
   };
 
   const seen = new Set();
@@ -102,11 +100,6 @@ function parseArguments(argv) {
 
     if (arg === '--json') {
       options.json = true;
-      continue;
-    }
-
-    if (arg === '--overwrite') {
-      options.overwrite = true;
       continue;
     }
 
@@ -139,60 +132,14 @@ function parseArguments(argv) {
   return options;
 }
 
-function resolveRepositoryPath(value, label) {
-  if (
-    typeof value !== 'string' ||
-    !value.trim() ||
-    value.includes('\0')
-  ) {
-    throw new Error(`${label} is invalid.`);
-  }
-
-  const resolved = path.resolve(ROOT, value);
-
-  if (!isInside(ROOT, resolved) || resolved === ROOT) {
-    throw new Error(
-      `${label} must be a subdirectory inside the repository.`
-    );
-  }
-
-  return resolved;
+function resolveRepositoryPath(value) {
+  return path.resolve(ROOT, value);
 }
 
-function assertNoSymlinkPath(target) {
-  if (!isInside(ROOT, target)) {
-    throw new Error('Path escapes the repository root.');
-  }
-
-  const relative = path.relative(ROOT, target);
-  const components = relative.split(path.sep).filter(Boolean);
-
-  let current = ROOT;
-
-  for (const component of components) {
-    current = path.join(current, component);
-
-    let stat;
-
-    try {
-      stat = fs.lstatSync(current);
-    } catch (error) {
-      if (error.code === 'ENOENT') {
-        continue;
-      }
-
-      throw error;
-    }
-
-    if (stat.isSymbolicLink()) {
-      throw new Error(
-        `Symbolic link is not permitted: ${path.relative(ROOT, current)}`
-      );
-    }
-  }
-}
-
-function discoverPdfs(directory, outputDirectory) {
+/**
+ * Recursively discover PDF files.
+ */
+function discoverPdfs(directory) {
   const results = [];
 
   function walk(currentDirectory) {
@@ -216,19 +163,6 @@ function discoverPdfs(directory, outputDirectory) {
     for (const entry of entries) {
       const fullPath = path.join(currentDirectory, entry.name);
 
-      if (entry.isSymbolicLink()) {
-        warnings.push({
-          file: path.relative(ROOT, fullPath),
-          message: 'Symbolic link skipped.',
-        });
-
-        continue;
-      }
-
-      if (isInside(outputDirectory, fullPath)) {
-        continue;
-      }
-
       if (entry.isDirectory()) {
         walk(fullPath);
         continue;
@@ -248,90 +182,56 @@ function discoverPdfs(directory, outputDirectory) {
   return results;
 }
 
-function createOutputPath(inputFile, inputDirectory, outputDirectory) {
+/**
+ * Generate the matching output path.
+ */
+function createOutputPath(
+  inputFile,
+  inputDirectory,
+  outputDirectory
+) {
   const relative = path.relative(inputDirectory, inputFile);
 
-  if (!isInside(inputDirectory, inputFile)) {
-    throw new Error('Input file is outside the input directory.');
-  }
-
-  const outputFile = path.resolve(outputDirectory, relative);
-
-  if (!isInside(outputDirectory, outputFile)) {
-    throw new Error('Output file escapes the output directory.');
-  }
-
-  return outputFile;
+  return path.resolve(outputDirectory, relative);
 }
 
-function ensureOutputDirectory(directory) {
-  assertNoSymlinkPath(directory);
+/**
+ * Create PDF output metadata.
+ */
+function applyBranding(pdf, inputFile) {
+  pdf.setTitle(
+    path.basename(inputFile, path.extname(inputFile))
+  );
 
-  fs.mkdirSync(directory, {
-    recursive: true,
-    mode: 0o700,
-  });
-
-  assertNoSymlinkPath(directory);
-
-  const stat = fs.lstatSync(directory);
-
-  if (!stat.isDirectory() || stat.isSymbolicLink()) {
-    throw new Error('Output path must be a real directory.');
-  }
-
-  if (process.platform !== 'win32') {
-    fs.chmodSync(directory, 0o700);
-  }
-}
-
-async function brandPdf(inputFile, outputFile, options) {
-  const inputStat = fs.lstatSync(inputFile);
-
-  if (inputStat.isSymbolicLink() || !inputStat.isFile()) {
-    throw new Error('Input must be a regular, non-symlink file.');
-  }
-
-  if (inputStat.size === 0) {
-    throw new Error('PDF file is empty.');
-  }
-
-  if (inputStat.size > MAX_PDF_SIZE_BYTES) {
-    throw new Error(
-      `PDF exceeds the ${MAX_PDF_SIZE_BYTES}-byte size limit.`
-    );
-  }
-
-  if (fs.existsSync(outputFile) && !options.overwrite) {
-    throw new Error(
-      'Output already exists. Use --overwrite to replace it.'
-    );
-  }
-
-  const inputBytes = fs.readFileSync(inputFile);
-
-  let pdf;
-
-  try {
-    pdf = await PDFDocument.load(inputBytes, {
-      updateMetadata: false,
-    });
-  } catch {
-    throw new Error(
-      'Unable to parse PDF. It may be corrupt, encrypted, or unsupported.'
-    );
-  }
-
-  pdf.setTitle(path.basename(inputFile, path.extname(inputFile)));
   pdf.setAuthor(DEFAULT_AUTHOR);
   pdf.setSubject(DEFAULT_SUBJECT);
   pdf.setCreator('MedOrbits PDF Branding Utility');
   pdf.setProducer('MedOrbits');
+
   pdf.setKeywords([
     'MedOrbits',
     'document',
     'branded-pdf',
   ]);
+
+  return pdf;
+}
+
+/**
+ * Read, brand and write a PDF.
+ */
+async function brandPdf(
+  inputFile,
+  outputFile,
+  options
+) {
+  const inputBytes = fs.readFileSync(inputFile);
+
+  const pdf = await PDFDocument.load(inputBytes, {
+    updateMetadata: false,
+  });
+
+  applyBranding(pdf, inputFile);
 
   const outputBytes = await pdf.save({
     useObjectStreams: true,
@@ -341,60 +241,28 @@ async function brandPdf(inputFile, outputFile, options) {
 
   fs.mkdirSync(outputDirectory, {
     recursive: true,
-    mode: 0o700,
   });
 
-  assertNoSymlinkPath(outputDirectory);
-
-  const temporaryFile = path.join(
-    outputDirectory,
-    `.brand-pdf-${process.pid}-${require('node:crypto')
-      .randomBytes(8)
-      .toString('hex')}.tmp`
-  );
-
-  try {
-    fs.writeFileSync(temporaryFile, outputBytes, {
-      flag: 'wx',
-      mode: 0o600,
-    });
-
-    if (process.platform !== 'win32') {
-      fs.chmodSync(temporaryFile, 0o600);
-    }
-
-    // Verify the generated file can be reopened.
-    const verification = await PDFDocument.load(
-      fs.readFileSync(temporaryFile),
-      { updateMetadata: false }
-    );
-
-    if (verification.getPageCount() !== pdf.getPageCount()) {
-      throw new Error('PDF verification failed: page count changed.');
-    }
-
-    if (fs.existsSync(outputFile) && !options.overwrite) {
-      throw new Error(
-        'Output appeared during processing; refusing to overwrite it.'
-      );
-    }
-
-    fs.renameSync(temporaryFile, outputFile);
-
+  if (options.dryRun) {
     return {
       input: path.relative(ROOT, inputFile),
       output: path.relative(ROOT, outputFile),
       pages: pdf.getPageCount(),
-      sizeBytes: fs.statSync(outputFile).size,
-      status: 'branded',
+      sizeBytes: outputBytes.length,
+      status: 'dry-run',
     };
-  } finally {
-    try {
-      fs.unlinkSync(temporaryFile);
-    } catch {
-      // Temporary file may already have been renamed.
-    }
   }
+
+  // Automatically write or replace the branded output.
+  fs.writeFileSync(outputFile, outputBytes);
+
+  return {
+    input: path.relative(ROOT, inputFile),
+    output: path.relative(ROOT, outputFile),
+    pages: pdf.getPageCount(),
+    sizeBytes: outputBytes.length,
+    status: 'branded',
+  };
 }
 
 function printHelp() {
@@ -406,9 +274,8 @@ Usage:
 Options:
   --input=PATH     Input PDF directory
   --output=PATH    Output directory
-  --dry-run        Discover files without modifying anything
+  --dry-run        Process without writing files
   --json           Print JSON results
-  --overwrite      Allow replacing existing output PDFs
   -h, --help       Show this help
 
 Environment:
@@ -423,11 +290,14 @@ Default input:
 Default output:
   ${DEFAULT_OUTPUT_DIR}
 
-Original PDFs are never modified in place.
-This utility updates metadata only; it does not add a visual logo or watermark.
+Original PDFs are retained in the input directory.
+Branded PDFs are written to the output directory.
 `);
 }
 
+/**
+ * Main automated workflow.
+ */
 async function main() {
   let options;
 
@@ -444,107 +314,64 @@ async function main() {
     return;
   }
 
-  let inputDirectory;
-  let outputDirectory;
+  const inputDirectory = resolveRepositoryPath(options.input);
+  const outputDirectory = resolveRepositoryPath(options.output);
 
-  try {
-    inputDirectory = resolveRepositoryPath(
-      options.input,
-      'Input directory'
-    );
-
-    outputDirectory = resolveRepositoryPath(
-      options.output,
-      'Output directory'
-    );
-
-    if (
-      inputDirectory === outputDirectory ||
-      isInside(inputDirectory, outputDirectory)
-    ) {
-      throw new Error(
-        'Output directory must not be inside the input directory.'
-      );
-    }
-
-    assertNoSymlinkPath(inputDirectory);
-    assertNoSymlinkPath(outputDirectory);
-
-    const inputStat = fs.lstatSync(inputDirectory);
-
-    if (!inputStat.isDirectory() || inputStat.isSymbolicLink()) {
-      throw new Error('Input path must be a real directory.');
-    }
-  } catch (error) {
-    console.error(`[MedOrbits PDF] ${messageOf(error)}`);
-    process.exitCode = 2;
-    return;
-  }
-
-  const files = discoverPdfs(inputDirectory, outputDirectory);
-
-  if (files.length === 0) {
-    warnings.push({
+  if (!fs.existsSync(inputDirectory)) {
+    errors.push({
       file: path.relative(ROOT, inputDirectory),
-      message: 'No PDF files found.',
+      message: 'Input directory does not exist.',
     });
-  }
+  } else {
+    const files = discoverPdfs(inputDirectory);
 
-  if (!options.dryRun) {
-    try {
-      ensureOutputDirectory(outputDirectory);
-    } catch (error) {
-      console.error(`[MedOrbits PDF] ${messageOf(error)}`);
-      process.exitCode = 2;
-      return;
+    if (files.length === 0) {
+      warnings.push({
+        file: path.relative(ROOT, inputDirectory),
+        message: 'No PDF files found.',
+      });
     }
-  }
 
-  for (const inputFile of files) {
-    let outputFile;
-
-    try {
-      outputFile = createOutputPath(
+    for (const inputFile of files) {
+      const outputFile = createOutputPath(
         inputFile,
         inputDirectory,
         outputDirectory
       );
 
-      if (options.dryRun) {
-        skipped.push({
-          input: path.relative(ROOT, inputFile),
-          output: path.relative(ROOT, outputFile),
-          status: 'dry-run',
+      try {
+        const result = await brandPdf(
+          inputFile,
+          outputFile,
+          options
+        );
+
+        if (options.dryRun) {
+          skipped.push(result);
+        } else {
+          processed.push(result);
+        }
+      } catch (error) {
+        errors.push({
+          file: path.relative(ROOT, inputFile),
+          message: messageOf(error),
         });
-
-        continue;
       }
-
-      const result = await brandPdf(
-        inputFile,
-        outputFile,
-        options
-      );
-
-      processed.push(result);
-    } catch (error) {
-      errors.push({
-        file: path.relative(ROOT, inputFile),
-        message: messageOf(error),
-      });
     }
   }
 
   const result = {
     ok: errors.length === 0,
     dryRun: options.dryRun,
+
     summary: {
-      discovered: files.length,
+      discovered: processed.length + skipped.length + errors.length,
       branded: processed.length,
       skipped: skipped.length,
       errors: errors.length,
       warnings: warnings.length,
     },
+
     processed,
     skipped,
     errors,
@@ -555,26 +382,34 @@ async function main() {
     console.log(JSON.stringify(result, null, 2));
   } else {
     console.log('\nMedOrbits PDF Branding Utility\n');
-    console.log(`PDFs discovered: ${files.length}`);
+
     console.log(`PDFs branded: ${processed.length}`);
     console.log(`Dry-run entries: ${skipped.length}`);
     console.log(`Errors: ${errors.length}`);
     console.log(`Warnings: ${warnings.length}`);
 
     for (const item of processed) {
-      console.log(`BRANDED: ${item.input} -> ${item.output}`);
+      console.log(
+        `BRANDED: ${item.input} -> ${item.output}`
+      );
     }
 
     for (const item of skipped) {
-      console.log(`DRY RUN: ${item.input} -> ${item.output}`);
+      console.log(
+        `DRY RUN: ${item.input} -> ${item.output}`
+      );
     }
 
     for (const item of errors) {
-      console.error(`ERROR: ${item.file}\n  ${item.message}`);
+      console.error(
+        `ERROR: ${item.file}\n  ${item.message}`
+      );
     }
 
     for (const item of warnings) {
-      console.warn(`WARNING: ${item.file}\n  ${item.message}`);
+      console.warn(
+        `WARNING: ${item.file}\n  ${item.message}`
+      );
     }
 
     console.log(
@@ -589,16 +424,18 @@ async function main() {
   }
 }
 
-if (require.main === module) {
-  main().catch((error) => {
-    console.error(`[MedOrbits PDF] ${messageOf(error)}`);
-    process.exitCode = 1;
-  });
-}
-
-module.exports = {
+export {
   isInside,
   parseArguments,
   resolveRepositoryPath,
   createOutputPath,
+  discoverPdfs,
+  applyBranding,
+  brandPdf,
+  main,
 };
+
+main().catch((error) => {
+  console.error(`[MedOrbits PDF] ${messageOf(error)}`);
+  process.exitCode = 1;
+});

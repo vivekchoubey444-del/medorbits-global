@@ -1,482 +1,909 @@
-Render Deployment Guide — MedOrbits
+# MedOrbits Global — Render Deployment Guide
 
-Path: infrastructure/deployment/render.md
-Platform: Render
-Runtime: Node.js 20+
-Backend: Express.js, ECMAScript modules
-Database: PostgreSQL
-Status: Deployment instructions; verify all settings against the actual repository and Render dashboard.
+**File:** `infrastructure/deployment/render.md`  
+**Version:** 1.0.0  
+**Platform:** Render  
+**Runtime:** Node.js >=20  
+**Backend:** Node.js / Express  
+**Database:** MySQL / InnoDB  
+**Source Control:** GitHub  
+**Domain:** `medorbits.in`  
+**Status:** Deployment Configuration Baseline  
+**Classification:** Internal
 
-1. Purpose
+—
 
-This guide documents the deployment of MedOrbits to Render, including application configuration, dependency installation, database connectivity, health checks, release verification, troubleshooting, and rollback.
+## 1. Purpose
 
-Render supports Node.js web services with configurable build commands, start commands, environment variables, and health-check paths. <Cite refs={[“turn528254search0”,“turn528254search1”]}/>
+This document defines the deployment and hosting standards for running MedOrbits Global on Render.
 
-This guide does not deploy the application or confirm that the required infrastructure already exists.
+Render is the documented hosting target for the existing Node.js/Express deployment workflow.
 
-2. Deployment Architecture
+Objectives:
 
-The intended architecture is:
+- Configure Render services.
+- Connect GitHub repositories.
+- Deploy the backend API.
+- Deploy the frontend.
+- Configure production and staging environments.
+- Connect the MySQL database.
+- Configure background workers.
+- Manage environment variables.
+- Configure custom domains.
+- Monitor application health.
+- Support automated deployments.
+- Maintain rollback and recovery procedures.
 
-Browser
-   |
-   | HTTPS
-   v
-Render Web Service
-   |
-   +-— Express.js API
-   |
-   +-— PostgreSQL database
-   |
-   +-— Persistent document storage, if required
-   |
-   +-— Approved external services
+Actual Render service settings must be verified against the active Render dashboard.
 
-Keep the application and PostgreSQL in the same Render region when practical to reduce network latency. Use private networking for service-to-service communication where supported.
+## 2. Deployment Architecture
 
-3. Pre-deployment Checklist
+```text
+                    GitHub Repository
+                           |
+                           v
+                     Render Platform
+                           |
+              +————+————+
+              |            |            |
+              v            v            v
+          Web Service   Frontend      Workers
+              |         Service          |
+              |            |             |
+              v            v             v
+          Express API   Static Site   Queue Jobs
+              |                          |
+              +————+-————+
+                           |
+                           v
+                       MySQL
+                           |
+              +————+————+
+              |                         |
+              v                         v
+           Backups                  Monitoring
+                           |
+                           v
+                       Cloudflare
+                           |
+                           v
+                     MedOrbits Domain
+```
 
-Before creating or updating a Render service, verify:
+This is the intended logical architecture. Each component must be provisioned and configured independently.
 
-* [ ]	The correct Git repository is connected.
-* [ ]	The intended deployment branch is selected.
-* [ ]	The application root directory is correct.
-* [ ]	package.json exists in the selected application root.
-* [ ]	package-lock.json is present and consistent with package.json.
-* [ ]	The production start script exists.
-* [ ]	The application listens on the configured port.
-* [ ]	PostgreSQL requirements are documented.
-* [ ]	Required environment variables are known.
-* [ ]	No unresolved merge conflicts remain.
-* [ ]	Tests and relevant syntax checks have been run.
-* [ ]	No credentials or private user documents are committed.
-* [ ]	A recovery plan exists for production data and configuration.
+## 3. Render Service Types
 
-Do not deploy a guessed branch, overwrite repository files, or change database schemas merely to make deployment succeed.
+Select the appropriate Render service for each workload.
 
-4. Create the Web Service
+| Service type | MedOrbits use case |
+|—|—|
+| Web Service | Express backend API |
+| Static Site | Built frontend |
+| Background Worker | Queue processing |
+| Cron Job | Scheduled maintenance |
+| Private Service | Internal-only services, if required |
+| Key Value | Optional Redis-compatible service, if required |
 
-In the Render Dashboard:
+Do not create separate services for components that are not implemented.
 
-1. Connect the Git provider containing the MedOrbits repository.
-2. Select New → Web Service.
-3. Select the intended repository.
-4. Choose the correct branch.
-5. Select the application root directory if the repository contains multiple projects.
-6. Choose the Node runtime.
-7. Configure the build and start commands.
-8. Configure environment variables and health checks.
-9. Review the service settings before creating it.
+### Recommended service separation
 
-Render’s official deployment guide documents these settings and the initial deployment workflow. <Cite refs={[“turn528254search0”,“turn528254search1”]}/>
+```text
+Render Project: MedOrbits Global
 
-Suggested service settings
+Production
+├── medorbits-api-production
+├── medorbits-web-production
+├── medorbits-worker-production
+└── medorbits-cron-production
 
-Setting	Suggested value	Important condition
-Service type	Web Service	Appropriate for a continuously running Express server.
-Runtime	Node	Confirm the app uses Node.js.
-Branch	Your approved release branch	Do not assume the branch is main.
-Root directory	Application directory	Set only if required by the repository layout.
-Build command	npm ci	Requires a valid, committed npm lockfile.
-Start command	npm start	Requires a working start script.
-Health-check path	/api/health	Use only if this endpoint actually exists and returns the expected status.
-Auto-deploy	Based on release policy	Enable only when the selected branch and CI workflow are trusted.
+Staging
+├── medorbits-api-staging
+├── medorbits-web-staging
+└── medorbits-worker-staging
+```
 
-These are recommendations, not verified settings for your current Render service.
+These are proposed service names, not confirmed existing Render resources.
 
-5. Configure the Node.js Runtime
+## 4. Repository Integration
 
-The application should declare its Node.js requirement in package.json.
+Connect the appropriate GitHub repository to Render.
 
-Example:
+Repository:
 
+```text
+https://github.com/vivekchoubey366-dot/Ghar
+```
+
+Use this repository only for the Ghar project. Verify the actual MedOrbits repository URL before connecting the MedOrbits deployment.
+
+### Integration requirements
+
+- Connect the correct repository.
+- Select the intended branch.
+- Configure the service root directory.
+- Configure build commands.
+- Configure start commands.
+- Configure environment variables.
+- Configure health-check paths.
+- Restrict production deployment permissions.
+
+Do not assume the Ghar repository contains the MedOrbits application.
+
+## 5. Node.js Runtime
+
+The project requires Node.js 20 or later.
+
+Example `package.json` configuration:
+
+```json
 {
   “engines”: {
-    “node”: “>=20”
+    “node”: “>=20.0.0”
   }
 }
+```
 
-Keep the declared engine requirement consistent with the code and dependencies. Verify the actual runtime in the Render build and runtime logs.
+Verify the actual deployed version:
 
-Build command
+```bash
+node —version
+npm —version
+```
 
-For an application with a valid npm lockfile:
+Prefer a supported Node.js LTS release and test compatibility with the project’s dependencies.
 
-npm ci
+The runtime selected by Render must match the application’s tested configuration.
 
-If the project requires compilation or asset generation, use its verified build script, for example:
+## 6. Backend Web Service
 
-npm ci && npm run build
+### Recommended configuration
 
-Do not include npm run build unless that script exists and is required.
+| Setting | Value |
+|—|—|
+| Service type | Web Service |
+| Runtime | Node.js |
+| Environment | Production |
+| Build command | `npm ci` |
+| Start command | `npm start` |
+| Health path | `/health/ready` |
+| Auto deploy | Controlled |
+| Root directory | Verified application root |
 
-Start command
+These settings are examples. Use the actual package scripts and repository structure.
 
-For a project with a working start script:
+### Backend requirements
 
-npm start
+The Express application must:
 
-Otherwise, use the correct application entry point documented by the repository.
+- Start successfully.
+- Bind to the platform-provided port.
+- Listen on the appropriate network interface.
+- Initialize required services.
+- Validate configuration.
+- Handle process termination gracefully.
+- Expose health endpoints.
+- Log startup and runtime failures.
 
-Render runs the configured start command to launch the service. An invalid command or a process that exits during startup will prevent the service from becoming healthy. <Cite refs={[“turn528254search2”,“turn528254search4”]}/>
+Example Express listener:
 
-6. Configure the Listening Port
+```javascript
+const PORT = Number(process.env.PORT || 3000);
 
-The Express application must listen on the port supplied by its hosting environment.
+app.listen(PORT, “0.0.0.0”, () => {
+  console.log(`MedOrbits API listening on port ${PORT}`);
+});
+```
+
+Use this only if the existing server architecture does not already provide a listener.
+
+Do not create a second Express listener in an application that already has one.
+
+## 7. Frontend Deployment
+
+If the frontend is a separate application, deploy it as a Render Static Site.
+
+### Example configuration
+
+| Setting | Example |
+|—|—|
+| Service type | Static Site |
+| Runtime | Frontend build tool |
+| Build command | `npm ci && npm run build` |
+| Publish directory | `dist` |
+| Domain | `medorbits.in` |
+
+The build command and publish directory must match the actual frontend project.
+
+For example, Vite commonly produces `dist`, but verify the configured output directory.
+
+### Frontend validation
+
+- Production API URL configured.
+- No backend secrets in build variables.
+- SPA fallback configured.
+- HTTPS enabled.
+- CORS verified.
+- Assets load correctly.
+- Browser console free of critical errors.
+- Authentication redirects verified.
+
+## 8. Root Directory Configuration
+
+For a repository with multiple application directories, configure each Render service’s root directory correctly.
 
 Example:
 
-const port = Number(process.env.PORT || 3000);
-if (!Number.isInteger(port) || port < 1 || port > 65535) {
-  throw new Error(“Invalid server port configuration”);
+```text
+/apps/web
+```
+
+For a backend located at the repository root, use the root directory expected by its package manifest.
+
+For a monorepo, verify:
+
+- Workspace installation behavior.
+- Root lockfile location.
+- Build command working directory.
+- Package manager configuration.
+- Relative imports and build output.
+
+Do not configure `/apps/web` for the backend service unless the backend actually resides there.
+
+## 9. Build and Start Commands
+
+Typical backend commands:
+
+```bash
+npm ci
+npm start
+```
+
+Typical Vite frontend commands:
+
+```bash
+npm ci
+npm run build
+```
+
+Use the actual scripts defined in each package manifest.
+
+For example:
+
+```json
+{
+  “scripts”: {
+    “start”: “node server.js”
+  }
 }
-app.listen(port, “0.0.0.0”, () => {
-  console.log(`Server listening on port ${port}`);
-});
+```
 
-Adapt this example to the existing server implementation; do not add a second listener if the application already starts its server elsewhere.
+The example assumes that `server.js` is the real application entry point.
 
-Important: Render web services need to bind to an appropriate network interface so that the platform can route requests to the application. A server bound only to 127.0.0.1 inside its container will generally not be reachable through the service’s public endpoint.
+Do not invent build scripts or start commands without checking the repository.
 
-Avoid printing secrets or environment variable values during startup.
+## 10. Environment Variables
 
-7. Configure Environment Variables
+Configure environment variables through the Render service dashboard.
 
-Set production environment variables in the Render Dashboard under the service’s environment settings. Do not depend on a local .env file being present in the deployed service. <Cite refs={[“turn528254search1”,“turn528254search4”]}/>
+### Backend variables
 
-Potential settings include:
+Illustrative configuration:
 
-Variable	Purpose
-NODE_ENV	Runtime environment; normally production.
-PORT	Port provided by the hosting environment.
-DATABASE_URL	PostgreSQL connection string, if required by the application.
-SESSION_SECRET	Session signing secret, if session authentication is used.
-CORS_ORIGINS	Approved frontend origins, if supported by the application.
-LOG_LEVEL	Logging verbosity, if configurable.
-AI_API_KEY	Secret for an approved AI provider, if used.
-AI_API_URL	AI provider endpoint, if used.
-AI_MODEL	Configured model identifier, if used.
+```text
+NODE_ENV=production
+APP_ENV=production
+PORT=<platform-assigned-port>
 
-The actual variable names must match the application code. Do not add variables solely because they appear in this table.
+DATABASE_URL=<production-database-url>
 
-Security requirements
+SESSION_SECRET=<strong-random-secret>
+JWT_SECRET=<strong-random-secret>
 
-* Never commit production credentials.
-* Never paste secret values into source files or documentation.
-* Do not print process.env in logs.
-* Use separate credentials for staging and production.
-* Grant database access using least privilege.
-* Rotate any credential that has been exposed.
-* Fail clearly when essential configuration is missing.
-* Verify that the application reads and validates each required setting.
+AI_API_KEY=<protected-ai-provider-key>
+AI_API_URL=<configured-provider-endpoint>
+AI_MODEL=<configured-model>
 
-8. PostgreSQL Configuration
+PAYMENT_SECRET_KEY=<payment-provider-secret>
+```
 
-If MedOrbits uses Render PostgreSQL:
+Use only variables required by the application.
 
-1. Create or identify the correct PostgreSQL instance.
-2. Select a region compatible with the application service.
-3. Configure database access using the connection method supported by Render.
-4. Use the internal connection address when the application and database can communicate over Render’s private network.
-5. Store the connection string in the service’s environment configuration.
-6. Verify SSL and connection settings against the actual database configuration.
-7. Restrict database access to authorized services and operators.
-8. Confirm backups and recovery procedures.
+### Staging variables
 
-Use the database provider’s documented connection information rather than guessing a hostname or port.
+```text
+NODE_ENV=production
+APP_ENV=staging
+DATABASE_URL=<staging-database-url>
+SESSION_SECRET=<staging-secret>
+JWT_SECRET=<staging-secret>
+```
 
-Migration policy
+`NODE_ENV=production` may be appropriate for a staging deployment when using production-mode application behavior, but `APP_ENV=staging` must remain distinct.
 
-* Review migration scripts before production execution.
-* Test migrations against a non-production database.
-* Back up important data before risky schema changes.
-* Use the migration mechanism already established by the project.
-* Avoid destructive migrations without an explicit recovery plan.
-* Verify schema compatibility with the deployed application.
-* Record migration outcomes.
+### Security requirements
 
-Render supports pre-deploy commands for certain service types and plans. These commands run separately from the deployed service instance, so do not rely on a pre-deploy command to modify the running instance’s local filesystem or access its attached persistent disk. <Cite refs={[“turn528254search2”]}/>
+- Never commit `.env` files.
+- Never expose server secrets to frontend code.
+- Do not print credentials in deployment logs.
+- Use separate credentials for staging and production.
+- Rotate exposed credentials.
+- Restrict environment-variable access.
+- Validate required variables during application startup.
 
-Do not configure a production migration command until the migration tool, script, database connection, and execution behavior have been verified.
+## 11. MySQL Database Connectivity
 
-9. Health Checks
+Render does not automatically provide an existing MySQL database merely because an application is deployed.
 
-Configure a Render health-check path only after confirming that the application implements it.
+The database must be provisioned separately through an approved MySQL hosting provider.
 
-A health endpoint should:
+Configure:
 
-* Return an appropriate successful HTTP status when healthy.
-* Respond within a bounded period.
-* Avoid exposing secrets or stack traces.
-* Report readiness accurately.
-* Avoid performing expensive repository scans.
-* Handle required dependency failures appropriately.
+- Database hostname.
+- Database port.
+- Database name.
+- Username.
+- Password.
+- TLS settings where supported.
+- Network access restrictions.
 
-Example endpoint, only if it fits the existing Express application:
+Example connection variable:
 
-app.get(“/api/health”, (_req, res) => {
-  res.status(200).json({
-    status: “ok”,
-    timestamp: new Date().toISOString()
-  });
-});
+```text
+DATABASE_URL=<secure-mysql-connection-string>
+```
 
-Do not add a duplicate route if an equivalent health endpoint already exists.
+The actual connection format must match the database driver used by MedOrbits.
 
-A simple liveness endpoint does not prove PostgreSQL or every external service is healthy. If dependency health is needed, implement and test a separate readiness check.
+### Database requirements
 
-Render uses health checks to help determine whether a new instance is ready to receive traffic. <Cite refs={[“turn528254search0”,“turn528254search4”]}/>
+- Restrict network access.
+- Use encrypted connections where supported.
+- Use connection pooling.
+- Set connection timeouts.
+- Reserve connection capacity.
+- Avoid exposing MySQL publicly without controls.
+- Verify the production database independently.
 
-10. Persistent Files and Uploaded Documents
+### Database compatibility
 
-Do not assume that files written to a deployed service’s ordinary filesystem will persist across deployments or instance replacement.
+The existing backup and maintenance documentation assumes MySQL/InnoDB.
 
-If MedOrbits stores uploaded documents, generated reports, or user files:
+Do not substitute PostgreSQL configuration without a deliberate database migration and application compatibility review.
 
-* Select an appropriate persistent storage solution.
-* Review Render persistent-disk requirements and limitations.
-* Use object storage where suitable.
-* Keep private documents outside public web directories.
-* Enforce authentication and authorization for document access.
-* Validate file types and size limits.
-* Avoid logging document contents.
-* Define backup, retention, and deletion procedures.
+## 12. Background Workers
 
-Render documents that attaching a persistent disk affects zero-downtime deployment behavior. Evaluate that trade-off before using disks for production file storage. <Cite refs={[“turn528254search2”,“turn528254search9”]}/>
+If MedOrbits background processing is implemented, use dedicated Render Background Worker services.
 
-11. Deployment Procedure
+Potential workloads:
 
-Phase A — Prepare the release
+- Admissions processing.
+- Notification delivery.
+- Document processing.
+- Payment reconciliation.
+- Recruitment processing.
+- Analytics.
+- External integrations.
 
-1. Confirm the intended Git commit and branch.
-2. Review the diff and verify that no unrelated changes are included.
-3. Check for unresolved merge conflicts.
-4. Run applicable tests and syntax checks.
-5. Verify the lockfile and npm scripts.
-6. Review production environment requirements.
-7. Confirm database migration safety.
-8. Verify backup and rollback readiness.
+### Worker requirements
 
-Phase B — Deploy
+- Independent startup command.
+- Environment-specific configuration.
+- Controlled concurrency.
+- Database connection limits.
+- Queue connection configuration.
+- Retry policy.
+- Dead-letter handling.
+- Graceful shutdown.
+- Monitoring and logging.
 
-1. Push the reviewed release to the configured repository and branch using the normal approved Git workflow.
-2. Allow Render to build the selected commit, or initiate a manual deployment.
-3. Inspect the build logs.
-4. Verify dependency installation.
-5. Verify the start command and startup logs.
-6. Wait for the deployment to become live.
-7. Review health-check results.
+Do not run an unlimited number of workers.
 
-Do not stage, commit, push, or deploy unreviewed changes automatically.
+Worker concurrency must remain within the MySQL connection budget.
 
-Phase C — Verify
+## 13. Scheduled Jobs
 
-* [ ]	The Render service reports a successful deployment.
-* [ ]	The public service URL responds.
-* [ ]	HTTPS works.
-* [ ]	The homepage loads, if served by this service.
-* [ ]	Expected API endpoints return the correct responses.
-* [ ]	PostgreSQL-backed operations work.
-* [ ]	Authentication and authorization behave correctly.
-* [ ]	No secrets are exposed in responses or logs.
-* [ ]	File uploads work if implemented.
-* [ ]	Monitoring and alerts work where configured.
+Render Cron Jobs may be used for appropriate scheduled tasks.
 
-A service marked live does not guarantee that every business workflow is functioning correctly.
+Examples:
 
-12. Custom Domain and HTTPS
+- Periodic data synchronization.
+- Retention checks.
+- Scheduled reporting.
+- Backup verification.
+- Non-critical maintenance.
 
-If the service uses www.medorbits.in or another custom domain:
+Before configuring a cron job:
 
-1. Add the domain in the Render service settings.
-2. Follow Render’s displayed DNS configuration instructions.
-3. Verify DNS records with the appropriate DNS provider.
-4. Wait for domain verification and TLS certificate provisioning.
-5. Confirm that HTTPS works.
-6. Verify canonical URLs and redirects.
-7. Update the application’s CORS allowlist if necessary.
-8. Confirm that authentication cookies and callback URLs use the intended domain.
+- Confirm it is safe to run repeatedly.
+- Implement overlap prevention.
+- Use idempotent operations.
+- Set appropriate timeouts.
+- Record execution results.
+- Avoid destructive operations without approval.
 
-Do not guess DNS records or remove existing records without understanding their purpose.
+Do not create duplicate schedules when an existing scheduler already handles the same task.
 
-Use Render’s current custom-domain documentation and the instructions shown for the actual service.
+## 14. Custom Domain Configuration
 
-13. Logs and Monitoring
+Expected domain structure:
 
-Use Render’s service logs and deployment logs to investigate startup failures, application errors, and failed deployments.
+```text
+medorbits.in
+www.medorbits.in
+api.medorbits.in
+staging.medorbits.in
+staging-api.medorbits.in
+```
 
-Monitor, where supported:
+### Domain setup procedure
 
-* Deployment status.
-* Application availability.
-* HTTP error rates.
-* Response latency.
-* Database connection errors.
-* Memory and resource usage.
-* Repeated restarts.
-* External provider failures.
+1. Add the custom domain to the appropriate Render service.
+2. Obtain the DNS target provided by Render.
+3. Configure the corresponding DNS record in Cloudflare.
+4. Verify DNS propagation.
+5. Verify TLS certificate issuance.
+6. Confirm HTTPS connectivity.
+7. Test origin routing.
+8. Verify API CORS configuration.
 
-Keep logs sanitized. Never expose authentication headers, session secrets, database credentials, or private user documents.
+Do not guess Render DNS targets or IP addresses.
 
-Render provides deployment logs and troubleshooting guidance for diagnosing build and runtime failures. <Cite refs={[“turn528254search1”,“turn528254search4”]}/>
+### Cloudflare requirements
 
-14. Troubleshooting
+- Use the DNS values provided by Render.
+- Verify proxy compatibility.
+- Configure SSL/TLS appropriately.
+- Avoid redirect loops.
+- Confirm origin certificate validity.
+- Review cache behavior for API routes.
 
-Build failure
+The exact proxy configuration depends on the Render service and Cloudflare setup.
 
-Check:
+## 15. Health Checks
 
-* Whether the configured root directory is correct.
-* Whether package.json and package-lock.json are present.
-* Whether npm ci succeeds locally with the same lockfile.
-* Whether the required Node.js version is supported.
-* Whether the build command refers to a real npm script.
-* Whether a dependency is missing or incompatible.
+Configure the Render service to use an implemented health endpoint.
 
-Do not regenerate the lockfile in production as a first response.
+Recommended:
 
-Application fails to start
+```text
+/health/ready
+```
+
+Other endpoints:
 
-Check:
+```text
+/health
+/health/live
+/health/dependencies
+```
 
-* The configured start command.
-* The application entry point.
-* Missing environment variables.
-* Import or export errors.
-* Syntax errors.
-* Database initialization failures.
-* Port configuration.
-* Startup logs.
+The readiness endpoint should check required dependencies without performing expensive operations.
 
-Health check fails
+Requirements:
 
-Check:
+- Return a successful status when ready.
+- Return an appropriate failure status when not ready.
+- Use short dependency timeouts.
+- Avoid exposing secrets.
+- Avoid expensive database queries.
+- Avoid making liveness dependent on temporary downstream failures.
 
-* Whether the configured path exists.
-* Whether the endpoint returns the expected HTTP status.
-* Whether the server binds to the correct interface and port.
-* Whether startup takes longer than expected.
-* Whether required dependencies are unavailable.
+Do not configure a health path that does not exist.
 
-Database connection fails
+Reference:
 
-Check:
+`../monitoring/health-checks.md`
 
-* The configured database service.
-* The connection string without exposing its value.
-* Private-network compatibility and hostname.
-* SSL requirements.
-* Database credentials and permissions.
-* Connection limits and timeouts.
-* Database availability.
+## 16. Deployment Strategy
 
-Static assets or uploads disappear
+### Development
 
-Check whether files were written to ephemeral storage and whether the application requires persistent storage.
+- Feature branches.
+- Automated tests.
+- Local validation.
+- Development configuration.
 
-Do not assume that redeploying will recover missing files.
+### Staging
 
-15. Rollback
+- Reviewed commit.
+- Isolated database.
+- Sandbox integrations.
+- Functional tests.
+- Deployment validation.
 
-If a deployment causes a production failure:
+### Production
 
-1. Identify the failing deploy and its commit.
-2. Review the relevant logs and user impact.
-3. Select a known-good deployment.
-4. Verify that the old application version is compatible with the current database schema.
-5. Use Render’s supported rollback workflow where appropriate.
-6. Recheck health, authentication, database operations, and critical endpoints.
-7. Record the incident and corrective action.
+- Approved release.
+- Protected branch.
+- Verified backup.
+- Migration review.
+- Controlled deployment.
+- Post-deployment smoke tests.
 
-Render supports rolling back to a previous deployment. However, a rollback does not automatically reverse database changes or restore the state of persistent disks. <Cite refs={[“turn528254search5”]}/>
+Related documentation:
 
-Never use database restoration or destructive Git commands as an automatic rollback strategy.
+```text
+staging.md
+production.md
+```
 
-16. CI/CD and Auto-deploy
+## 17. GitHub Auto Deploy
 
-Automatic deployments can be useful when the repository’s release branch and CI checks are reliable.
+Render can integrate deployments with GitHub.
 
-Before enabling auto-deploy:
+Recommended controls:
 
-* Verify the connected repository and branch.
-* Ensure only reviewed changes reach the production branch.
-* Run the required tests before release.
-* Keep secrets in protected environment settings.
-* Confirm deployment permissions.
-* Decide whether deployment should occur after every commit or only after checks pass.
-* Test rollback procedures.
+- Use protected production branches.
+- Require reviewed pull requests.
+- Run CI checks before merging.
+- Restrict production deployment permissions.
+- Record deployed commit SHAs.
+- Disable automatic production deployment if manual release approval is required.
 
-For critical releases, consider manual promotion from a verified staging environment.
+### Suggested release flow
 
-Do not claim CI/CD is configured until the workflow has been implemented and tested.
+```text
+Feature Branch
+      |
+      v
+Pull Request
+      |
+      v
+CI Validation
+      |
+      v
+Merge
+      |
+      v
+Staging Deployment
+      |
+      v
+Staging Tests
+      |
+      v
+Release Approval
+      |
+      v
+Production Deployment
+      |
+      v
+Post-Deployment Checks
+```
 
-17. Production Readiness Checklist
+The actual Render auto-deploy settings must reflect this release policy.
 
-Configuration
+## 18. Deployment Verification
 
-* [ ]	Correct repository and branch.
-* [ ]	Correct root directory.
-* [ ]	Valid Node.js runtime.
-* [ ]	Valid build and start commands.
-* [ ]	Required environment variables configured.
-* [ ]	Secrets stored securely.
-* [ ]	Database connectivity verified.
-* [ ]	Health-check path confirmed.
+After deployment, validate the following.
 
-Reliability
+### Backend
 
-* [ ]	Build succeeds.
-* [ ]	Application starts.
-* [ ]	Health check passes.
-* [ ]	Critical routes tested.
-* [ ]	Database-backed features tested.
-* [ ]	File storage verified where applicable.
-* [ ]	Logs reviewed.
-* [ ]	Backup and rollback plans reviewed.
+- [ ] Build succeeded.
+- [ ] Service started.
+- [ ] Correct Node.js runtime.
+- [ ] No critical startup errors.
+- [ ] Health endpoint responds.
+- [ ] API routes are mounted.
 
-Security
+### Database
 
-* [ ]	No secrets committed.
-* [ ]	Authentication and authorization verified.
-* [ ]	CORS restricted appropriately.
-* [ ]	Public error responses sanitized.
-* [ ]	Database permissions restricted.
-* [ ]	Uploaded documents protected.
-* [ ]	Monitoring endpoints secured.
+- [ ] MySQL connectivity succeeds.
+- [ ] Connection pool works.
+- [ ] Required migrations completed.
+- [ ] No connection exhaustion.
+- [ ] Critical queries succeed.
 
-18. Deployment Record
+### Frontend
 
-Maintain a record for each production release.
+- [ ] Website loads.
+- [ ] Assets load.
+- [ ] API requests succeed.
+- [ ] Authentication works.
+- [ ] SPA routes work.
+- [ ] Mobile layout verified.
 
-Field	Record
-Service name	Actual Render service name
-Repository	Connected repository
-Branch	Actual deployment branch
-Commit	Deployed commit SHA
-Deploy time	UTC timestamp
-Node.js version	Version from deployment logs
-Database migration	Actual migration identifier, if applicable
-Health check	Pass, fail, or not run
-Smoke tests	Pass, fail, or not run
-Rollback readiness	Verified or unverified
-Outstanding issues	Actual unresolved findings
+### Workers
 
-Do not record secrets or claim tests passed without evidence.
+- [ ] Worker process started.
+- [ ] Queue connection works.
+- [ ] Jobs are processed.
+- [ ] Retry behavior works.
+- [ ] No unexpected duplicate jobs.
 
-19. Official References
+### Infrastructure
 
-* Render Web Services
-* Your First Render Deploy
-* Deploying on Render
-* Troubleshooting Your Deploy
-* Render Rollbacks
-* Render Documentation
+- [ ] Custom domain resolves.
+- [ ] HTTPS works.
+- [ ] Cloudflare routing verified.
+- [ ] Monitoring receives data.
+- [ ] Backup status verified.
 
-20. Maintenance
+## 19. Logs and Monitoring
 
-Update this guide whenever the Render service configuration, Node.js runtime, database architecture, deployment workflow, or recovery procedure changes.
+Review Render logs for:
 
-Keep recommendations distinct from verified settings. Record limitations and skipped checks rather than assuming they are successful.
+- Build errors.
+- Startup errors.
+- Application exceptions.
+- Database failures.
+- Memory pressure.
+- Worker failures.
+- Unexpected restarts.
+- External integration failures.
 
-Core principle: Deploy reviewed code, protect production data, verify the live service, and maintain a tested recovery path.
+Monitor:
+
+- HTTP error rates.
+- Request latency.
+- CPU utilization.
+- Memory utilization.
+- Database connections.
+- Queue backlog.
+- Deployment status.
+
+Do not rely exclusively on hosting logs for long-term observability.
+
+Integrate application metrics and alerts with the monitoring architecture.
+
+Reference:
+
+```text
+../monitoring/README.md
+../monitoring/alerting.md
+../monitoring/health-checks.md
+```
+
+## 20. Render Resource and Cost Management
+
+Select service resources based on measured workloads.
+
+Review:
+
+- CPU requirements.
+- Memory requirements.
+- Instance count.
+- Build frequency.
+- Background worker usage.
+- Persistent storage needs.
+- Network traffic.
+- Database hosting costs.
+
+Avoid assuming that one Render service can safely handle all application workloads.
+
+Use separate services when independent scaling or failure isolation is necessary.
+
+Current Render plan limits, pricing, and service capabilities should be verified in the Render dashboard before deployment decisions.
+
+## 21. Persistent Storage
+
+Do not assume the local filesystem of a Render service is persistent.
+
+For persistent data:
+
+- Use a dedicated database.
+- Use object storage for documents.
+- Use approved persistent disks where appropriate.
+- Store backups in a separate protected destination.
+- Avoid storing user uploads only in temporary application directories.
+
+The application must not depend on temporary local files surviving restarts or redeployments.
+
+## 22. Graceful Shutdown
+
+Application services must handle termination signals safely.
+
+Recommended behavior:
+
+1. Stop accepting new requests.
+2. Mark the service as not ready.
+3. Complete or safely terminate active operations.
+4. Stop background job acquisition.
+5. Release database connections.
+6. Close external connections.
+7. Exit within the platform’s shutdown grace period.
+
+Do not abruptly terminate financial transactions or document processing without recording their state.
+
+## 23. Rollback Procedure
+
+Rollback should be initiated when a release causes significant service degradation.
+
+### Procedure
+
+1. Identify the affected release.
+2. Stop further rollout.
+3. Locate the previous healthy deployment.
+4. Use the supported Render rollback or redeployment workflow.
+5. Restore compatible application configuration.
+6. Verify application health.
+7. Test critical workflows.
+8. Review logs and metrics.
+9. Record the incident.
+
+### Database considerations
+
+Application rollback does not automatically reverse database migrations.
+
+Before restoring or reversing database changes:
+
+- Verify migration compatibility.
+- Confirm backup integrity.
+- Assess data loss risk.
+- Follow the approved database recovery runbook.
+
+## 24. Common Deployment Failures
+
+| Failure | Possible cause | Recommended action |
+|—|—|—|
+| Build failure | Dependency or script issue | Review build logs |
+| Application exits | Startup error | Inspect runtime logs |
+| Missing environment variable | Incorrect configuration | Verify service variables |
+| Database connection refused | Network or credential issue | Verify MySQL connectivity |
+| Route callback undefined | Backend registration issue | Review routes and controllers |
+| Worker exits | Invalid worker configuration | Review worker startup |
+| Health check fails | Wrong path or dependency | Verify readiness endpoint |
+| Domain unavailable | DNS or TLS issue | Review Cloudflare and Render |
+| High memory use | Resource or application issue | Profile workload |
+| Deployment loop | Repeated failed startup | Stop rollout and investigate |
+
+Never repeatedly redeploy without identifying the underlying problem.
+
+## 25. Security Requirements
+
+- Restrict Render dashboard access.
+- Protect GitHub deployment integration.
+- Store secrets securely.
+- Use separate staging and production credentials.
+- Restrict database network access.
+- Keep dependencies updated.
+- Monitor application logs.
+- Avoid exposing administrative services.
+- Apply appropriate rate limits.
+- Maintain deployment audit records.
+
+## 26. Operational Deployment Record
+
+```text
+MEDORBITS GLOBAL
+RENDER DEPLOYMENT RECORD
+
+Environment:
+Service name:
+Render service ID:
+Repository:
+Branch:
+Commit SHA:
+
+Deployment version:
+Node.js version:
+Build command:
+Start command:
+
+Deployment operator:
+Deployment timestamp:
+
+Build result:
+Startup result:
+Health-check result:
+Database connectivity:
+Frontend result:
+Worker result:
+
+Custom domain:
+TLS status:
+Monitoring status:
+
+Issues:
+Rollback required:
+Rollback result:
+
+Follow-up actions:
+```
+
+Never include credentials, tokens, or private connection strings.
+
+## 27. Production Readiness Checklist
+
+### Render configuration
+
+- [ ] Correct repository connected.
+- [ ] Correct branch selected.
+- [ ] Root directory verified.
+- [ ] Build command verified.
+- [ ] Start command verified.
+- [ ] Node.js version verified.
+- [ ] Health-check path implemented.
+
+### Application
+
+- [ ] Express server starts.
+- [ ] API routes registered.
+- [ ] Frontend build succeeds.
+- [ ] Environment validation enabled.
+- [ ] Graceful shutdown supported.
+
+### Database
+
+- [ ] MySQL provisioned separately.
+- [ ] Database credentials secured.
+- [ ] TLS reviewed.
+- [ ] Connection pooling configured.
+- [ ] Migrations validated.
+- [ ] Backups verified.
+
+### Domains and security
+
+- [ ] Custom domain verified.
+- [ ] Cloudflare DNS configured.
+- [ ] HTTPS working.
+- [ ] CORS verified.
+- [ ] Secrets protected.
+- [ ] Access permissions reviewed.
+
+### Operations
+
+- [ ] Workers configured, if required.
+- [ ] Monitoring enabled.
+- [ ] Alerting tested.
+- [ ] Deployment rollback reviewed.
+- [ ] Release record maintained.
+
+## 28. Related Documentation
+
+| Document | Purpose |
+|—|—|
+| `README.md` | Deployment infrastructure overview |
+| `staging.md` | Staging deployment |
+| `production.md` | Production deployment |
+| `../cloudflare/README.md` | Cloudflare infrastructure |
+| `../database/README.md` | Database infrastructure |
+| `../database/capacity-planning.md` | Database capacity |
+| `../backup/README.md` | Backup and recovery |
+| `../monitoring/README.md` | Monitoring |
+| `../monitoring/health-checks.md` | Health checks |
+| `../monitoring/alerting.md` | Alerting |
+| `../queues/README.md` | Queue architecture |
+
+## 29. Implementation Status
+
+This document defines the Render deployment baseline.
+
+It does not confirm that:
+
+- All listed Render services exist.
+- The MedOrbits repository is connected.
+- The production domain is configured.
+- MySQL is hosted on Render.
+- Background workers are deployed.
+- Cron jobs are configured.
+- Automatic deployment is enabled.
+- Monitoring integrations are active.
+- Rollback has been tested.
+
+Update this section only after verifying the actual Render dashboard and repository configuration.
+
+## 30. Recommended Implementation Order
+
+1. Verify the correct MedOrbits GitHub repository.
+2. Confirm backend and frontend project roots.
+3. Configure the Express Web Service.
+4. Provision and connect MySQL.
+5. Configure staging and production environments.
+6. Configure custom domains through Cloudflare.
+7. Implement health checks.
+8. Deploy frontend separately if required.
+9. Configure background workers.
+10. Integrate monitoring and alerts.
+11. Test rollback and recovery.
+
+—
+
+**Maintainer:** MedOrbits Global Engineering  
+**Hosting Platform:** Render  
+**Runtime:** Node.js >=20  
+**Backend:** Express  
+**Database:** MySQL / InnoDB  
+**Source Control:** GitHub  
+**Review Frequency:** Before major releases and monthly

@@ -1,303 +1,795 @@
+# MEDORBITS GLOBAL
+# Background Worker Scaling Policy
 
-# MedOrbits — Worker Scaling Policy
+**File:** `infrastructure/queues/worker-scaling.md`  
+**Version:** 1.0.0  
+**Category:** Infrastructure / Queue Management  
+**Status:** Implementation policy  
+**Applies to:** Background workers, asynchronous jobs, scheduled tasks, and queue consumers
 
-**Project:** MedOrbits  
-**Directory:** `infrastructure/queues/`  
-**Purpose:** Define operational guidelines for scaling background workers while maintaining processing reliability, service responsiveness, data integrity, and infrastructure stability.  
-**Status:** Operational policy — verify all scaling capabilities and configuration against the actual MedOrbits implementation and hosting environment.
+—
 
-## 1. Purpose and Scope
+## 1. Purpose
 
-Background workers process asynchronous tasks such as notifications, reminders, scheduled jobs, document processing, and other supported application workflows.
+This document defines how MedOrbits Global scales background workers to handle asynchronous workloads reliably.
 
-Worker capacity should be adjusted according to workload, queue behavior, processing latency, resource utilization, dependency health, and business priorities.
+The objectives are to:
 
-The actual queue technology, worker deployment model, concurrency configuration, and scaling capabilities must be verified against the current MedOrbits codebase and hosting environment.
+- Maintain predictable job-processing performance.
+- Scale workers according to workload demand.
+- Prevent excessive resource consumption.
+- Avoid database and external API overload.
+- Isolate critical workloads.
+- Maintain message-processing reliability.
+- Support graceful worker shutdown.
+- Prevent duplicate job execution.
+- Integrate with monitoring and alerting.
+- Maintain operational cost efficiency.
 
-This policy defines operational expectations. It does not establish that automatic scaling, multiple worker pools, priority queues, or specific monitoring capabilities are already implemented.
+Worker scaling must balance processing throughput, infrastructure capacity, and application reliability.
 
-## 2. Scaling Signals
+—
 
-Evaluate worker capacity using available operational metrics.
+## 2. Scope
 
-| Signal | What to monitor | Operational significance |
+This policy applies to asynchronous workloads across MedOrbits.
+
+| Domain | Example workload |
+|—|—|
+| Admissions | Application processing and counselling updates |
+| Student services | Profile synchronization |
+| Notifications | Email, SMS, and in-app delivery |
+| Documents | Document verification and processing |
+| Career services | Job alerts and internship notifications |
+| Recruitment | Candidate and employer workflow processing |
+| Payments | Payment reconciliation and status synchronization |
+| Analytics | Report generation and aggregation |
+| Integrations | Third-party API synchronization |
+| Administration | Scheduled maintenance and cleanup |
+
+The policy applies to Redis-backed queues, database-backed queues, RabbitMQ, and other supported message-processing systems.
+
+Implementation-specific scaling behavior must be documented separately.
+
+—
+
+## 3. Scaling Principles
+
+All worker deployments should follow these principles:
+
+1. **Demand-based scaling:** Scale according to actual queue workload.
+2. **Bounded concurrency:** Limit simultaneous job execution.
+3. **Resource awareness:** Respect CPU, memory, database, and network capacity.
+4. **Workload isolation:** Separate critical and non-critical jobs.
+5. **Backpressure:** Slow producers or consumers when downstream systems are overloaded.
+6. **Graceful shutdown:** Complete or safely release active work before termination.
+7. **Idempotency:** Prevent duplicate business effects.
+8. **Fairness:** Avoid starvation of low-volume queues.
+9. **Observability:** Measure queue depth, processing latency, failures, and resource utilization.
+10. **Controlled scaling:** Prevent rapid scale-up and scale-down oscillations.
+
+—
+
+## 4. Worker Architecture
+
+Recommended logical architecture:
+
+```mermaid
+flowchart TD
+    A[Application Events] —> B[Queue Broker]
+    B —> C[Queue Routing]
+    C —> D[Admission Workers]
+    C —> E[Notification Workers]
+    C —> F[Document Workers]
+    C —> G[Payment Workers]
+    C —> H[Recruitment Workers]
+    C —> I[Analytics Workers]
+
+    D —> J[Database]
+    E —> K[Email and SMS Providers]
+    F —> L[Document Storage]
+    G —> M[Payment Provider]
+    H —> J
+    I —> J
+
+    N[Monitoring] —> O[Scaling Controller]
+    B —> N
+    D —> N
+    E —> N
+    F —> N
+    G —> N
+    H —> N
+    I —> N
+    O —> P[Worker Replicas]
+```
+
+This is a logical architecture, not a representation of confirmed deployed infrastructure.
+
+### Architecture requirements
+
+- Producers must publish messages through approved queue interfaces.
+- Workers must consume only assigned workloads.
+- Critical workloads must have independent resource limits.
+- Queue acknowledgements must follow successful processing.
+- Failed jobs must follow the DLQ policy.
+- Worker scaling must not bypass queue-level retry limits.
+
+—
+
+## 5. Worker Categories
+
+Recommended worker groups:
+
+| Worker | Responsibility | Priority |
 |—|—|—|
-| Queue depth | Number of jobs waiting for processing | Indicates accumulated work and potential capacity shortfalls. |
-| Queue age | Age of the oldest pending job | Identifies delays that may threaten business deadlines. |
-| Processing latency | Time required to complete jobs | Helps identify slow processing and degraded dependencies. |
-| Throughput | Jobs completed per unit of time | Indicates actual processing capacity. |
-| Arrival rate | Jobs entering the queue per unit of time | Helps determine whether incoming work exceeds processing capacity. |
-| Failure rate | Failed jobs, retries, and retry exhaustion | Helps distinguish capacity problems from application or dependency failures. |
-| Worker utilization | CPU, memory, and other relevant resource consumption | Identifies worker-level resource constraints. |
-| Worker health | Active workers, unexpected restarts, and processing availability | Reveals unavailable or unstable processing capacity. |
-| Dependency capacity | Database connections, storage throughput, and external provider limits | Establishes the safe upper bound for worker concurrency. |
-| Business deadlines | Required completion times for critical jobs | Helps prioritize capacity where delays have the greatest impact. |
+| Admission worker | Admission and application workflows | High |
+| Notification worker | Email, SMS, and in-app notifications | Medium |
+| Document worker | Document processing and verification | High |
+| Payment worker | Payment status and reconciliation | Critical |
+| Recruitment worker | Job and candidate workflows | Medium |
+| Analytics worker | Reports and aggregations | Low |
+| Integration worker | Third-party synchronization | Medium |
+| Maintenance worker | Scheduled cleanup and maintenance | Low |
 
-Do not scale workers based on queue depth alone. Consider arrival rate, processing rate, job complexity, dependency health, and the age of outstanding work.
+Use separate queues or routing groups where workload isolation is necessary.
 
-## 3. Scaling Strategy
+Do not allow high-volume analytics jobs to consume all resources required by payment or admission workflows.
 
-### 3.1 Scale Out
+—
 
-Consider increasing worker capacity when:
+## 6. Scaling Strategies
 
-- Queue depth or oldest-job age remains elevated.
-- Incoming jobs consistently exceed processing capacity.
-- Processing latency threatens agreed service objectives.
-- Worker utilization remains high and additional capacity is available.
-- Critical workloads are at risk of missing their deadlines.
-- A sustained workload increase exceeds the capacity of the existing worker configuration.
+### 6.1 Vertical scaling
 
-Before scaling out:
+Increase resources assigned to an existing worker instance.
 
-1. Confirm that the backlog is caused by insufficient processing capacity rather than repeated failures or a slow dependency.
-2. Verify that the database, connection pools, storage systems, and external providers can support additional concurrency.
-3. Check whether jobs can safely execute in parallel.
-4. Confirm that additional workers will not cause duplicate processing or race conditions.
-5. Estimate the expected impact on throughput, resource consumption, and operating cost.
+Examples:
 
-Increasing worker count will not necessarily improve throughput when the bottleneck is a database, external provider, or serialized operation.
+- Increase CPU allocation.
+- Increase memory allocation.
+- Increase connection capacity where safe.
 
-### 3.2 Scale In
+Use vertical scaling when:
 
-Consider reducing worker capacity when:
+- Individual jobs require more memory.
+- Processing is CPU-intensive.
+- The workload cannot be efficiently distributed.
+- A temporary capacity increase is appropriate.
 
-- Queue depth and queue age remain low.
-- Processing capacity consistently exceeds workload demand.
-- Resource utilization is unnecessarily high.
-- Reduced capacity can still meet expected workload and recovery requirements.
+Limitations:
 
-Scale in gradually to avoid interrupting active jobs or causing unnecessary processing delays.
+- Larger instances can increase cost.
+- A single instance remains a failure domain.
+- More CPU does not solve database bottlenecks.
+- More memory does not fix external provider rate limits.
 
-Before removing capacity, confirm that active work can finish safely, workers handle shutdown signals correctly, and the remaining capacity can absorb normal workload fluctuations.
+### 6.2 Horizontal scaling
 
-### 3.3 Fixed Capacity
+Increase the number of worker instances.
 
-If the hosting environment does not support automatic scaling, define a reviewed worker-capacity setting and adjust it through the documented deployment process.
+Example:
 
-Document:
+```text
+Notification queue
+    |
+    +— Worker 1
+    +— Worker 2
+    +— Worker 3
+    +— Worker 4
+```
 
-- The configured worker count or instance size.
-- Maximum concurrency per worker.
-- Expected processing capacity.
-- Relevant resource limits.
-- Conditions requiring manual scaling.
-- The authorized owner for capacity changes.
+Use horizontal scaling when:
 
-Do not assume automatic scaling is available unless it has been configured and verified.
+- Jobs can execute independently.
+- Work can be partitioned safely.
+- Queue depth increases.
+- Processing latency exceeds the service objective.
+- Downstream capacity supports additional concurrency.
 
-## 4. Concurrency and Resource Limits
+Horizontal scaling is generally preferred for independent background jobs.
 
-Worker concurrency must be bounded and appropriate for each job type.
+### 6.3 Autoscaling
 
-- Set maximum concurrency based on measured processing behavior.
-- Account for database connection limits and connection-pool capacity.
-- Respect external provider rate limits.
-- Consider memory consumption for document processing and other resource-intensive tasks.
-- Prevent one high-volume job type from exhausting capacity needed by critical workflows.
-- Use separate worker pools or priority queues where supported and justified.
-- Avoid unbounded job execution and uncontrolled parallelism.
-- Set suitable execution timeouts for individual jobs.
-- Ensure that concurrent workers cannot perform conflicting updates without appropriate coordination.
-- Reserve sufficient capacity for essential application operations.
+Autoscaling changes worker replica counts according to measured workload and infrastructure capacity.
 
-### 4.1 Capacity Planning
+Possible signals:
 
-Estimate the capacity required to process expected workload and recover from backlog accumulation.
+- Queue depth.
+- Oldest message age.
+- Processing latency.
+- Worker utilization.
+- CPU utilization.
+- Memory pressure.
+- Processing throughput.
+- Downstream service capacity.
 
-For a stable workload, a basic queue-stability condition is:
+Never use CPU utilization as the only scaling signal for asynchronous systems.
+
+—
+
+## 7. Initial Scaling Configuration
+
+The following values are proposed starting points for testing.
+
+They are not measured production capacity or guaranteed throughput.
+
+| Worker category | Minimum replicas | Maximum replicas | Initial concurrency |
+|—|—:|—:|—:|
+| Admission | 1 | 5 | 3 |
+| Notification | 1 | 8 | 5 |
+| Document | 1 | 5 | 2 |
+| Payment | 1 | 3 | 2 |
+| Recruitment | 1 | 5 | 3 |
+| Analytics | 0 | 4 | 2 |
+| Integration | 1 | 5 | 2 |
+| Maintenance | 0 | 2 | 1 |
+
+### Configuration requirements
+
+- Every queue must have a defined maximum replica count.
+- Every worker must have bounded concurrency.
+- Minimum replicas must reflect availability requirements.
+- Zero-replica workers require an explicit startup-latency policy.
+- Payment workers must use conservative concurrency.
+- Document workers must account for memory-intensive operations.
+- Analytics workers must not starve critical workflows.
+
+Tune these settings using production-like load tests.
+
+—
+
+## 8. Queue-Based Scaling
+
+Queue depth is an important signal for determining whether additional workers are needed.
+
+### 8.1 Queue depth
+
+Define:
 
 \[
-\lambda < \mu
+Q = \text{Number of pending messages}
 \]
 
-Where:
-
-- \(\lambda\) is the average job arrival rate.
-- \(\mu\) is the aggregate job processing rate.
-
-If the arrival rate persistently exceeds the processing rate, the backlog will grow. If both rates are approximately equal, there may be insufficient spare capacity to recover from spikes or outages.
-
-For planning purposes, estimate aggregate throughput using measured per-worker throughput and the number of workers. Do not assume throughput increases linearly with worker count; shared dependencies, locks, and contention can reduce the benefit of additional workers.
-
-Document actual concurrency limits, resource allocations, and capacity assumptions in the relevant deployment configuration.
-
-## 5. Queue Priorities and Workload Isolation
-
-Where the queue implementation supports prioritization or separate queues:
-
-- Prioritize time-sensitive work according to business requirements.
-- Prevent non-critical bulk jobs from starving critical tasks.
-- Isolate resource-intensive workloads when necessary.
-- Monitor queue depth and processing latency separately for important job categories.
-- Ensure prioritization does not cause indefinite delays for lower-priority jobs.
-- Establish appropriate capacity boundaries for workloads with different resource requirements.
-
-Possible workload categories include:
-
-- Time-sensitive notifications and reminders.
-- Application and admission-related processing.
-- Document processing.
-- Bulk or maintenance jobs.
-- External API operations.
-
-These are examples, not confirmation that MedOrbits currently uses separate queues or worker pools. Document actual queue names, routing rules, and priority behavior only after verifying the implementation.
-
-## 6. Reliability During Scaling
-
-Scaling must not compromise job delivery or processing correctness.
-
-- Ensure workers handle shutdown signals gracefully.
-- Allow active jobs to finish within configured limits or return them safely for retry.
-- Ensure interrupted jobs are not silently lost.
-- Use idempotency safeguards for operations that may be retried.
-- Configure bounded retries and appropriate backoff.
-- Route exhausted jobs to the documented failure-handling mechanism, where implemented.
-- Verify that deployment or scaling events do not trigger duplicate external side effects.
-- Ensure job acknowledgement and persistence behavior are understood.
-- Avoid terminating workers while they are performing non-repeatable operations without a recovery strategy.
-- Confirm that workers can reconnect safely after temporary dependency failures.
-
-For retry behavior and failed-job recovery, follow:
-
-- `retry-policy.md`
-- `dead-letter-policy.md`
-
-Do not assume that a graceful shutdown or a successful worker restart guarantees that every in-flight job was completed correctly.
-
-## 7. Monitoring and Alerting
-
-Monitor worker scaling behavior using available metrics.
-
-- [ ] Queue depth and oldest-job age.
-- [ ] Job arrival rate, throughput, and processing latency.
-- [ ] Worker count and active concurrency.
-- [ ] CPU, memory, and relevant resource utilization.
-- [ ] Retry rates and terminal job failures.
-- [ ] Worker restarts and unexpected shutdowns.
-- [ ] Database connection utilization and query latency.
-- [ ] External provider throttling or rate-limit errors.
-- [ ] Scheduled-job delays and missed deadlines.
-- [ ] Dead-letter volume, where supported.
-- [ ] Cost and resource consumption where measurable.
-
-Configure alerts using established operating baselines and service objectives. Avoid unnecessary scaling actions triggered by short-lived workload spikes.
-
-Each actionable alert should identify the affected workload, severity, responsible owner, and relevant runbook where supported.
-
-Do not mark monitoring or alerting as operational until the metrics are available and alert delivery has been verified.
-
-## 8. Scaling Procedure
-
-### Step 1 — Review Workload
-
-Review queue metrics, job arrival rate, processing throughput, oldest-job age, and failure patterns.
-
-Identify which job types are affected and whether the issue threatens a business deadline.
-
-### Step 2 — Identify the Bottleneck
-
-Determine whether the backlog is caused by:
+A rising queue depth may indicate:
 
 - Insufficient worker capacity.
-- Slow or failing database operations.
-- External provider throttling or outages.
-- Repeated job failures or retry storms.
-- Resource-intensive jobs.
-- Lock contention or serialized processing.
-- An unusually high rate of incoming work.
+- Slow processing.
+- Increased producer traffic.
+- Downstream service delays.
+- Worker failures.
 
-### Step 3 — Assess Downstream Capacity
+Queue depth must be interpreted alongside message age and processing throughput.
 
-Check database health, connection limits, external provider capacity, worker memory requirements, and other shared resources.
+### 8.2 Queue age
 
-Do not increase concurrency beyond what dependencies can safely support.
+The age of the oldest pending message helps detect delayed processing.
 
-### Step 4 — Select a Scaling Action
+\[
+A = T_{\text{now}} - T_{\text{oldest message}}
+\]
 
-Choose an appropriate action based on the identified bottleneck. Options may include:
+Queue age is often more meaningful than depth alone.
 
-- Increasing or decreasing worker count.
-- Adjusting concurrency within reviewed limits.
-- Isolating resource-intensive workloads.
-- Temporarily limiting non-critical job intake.
-- Fixing slow operations or repeated failures.
-- Pausing unsafe processing while a dependency recovers.
+A large queue with fast processing may be acceptable temporarily, while a small queue with very old messages may indicate a serious problem.
 
-Apply only controls supported by the actual implementation.
+### 8.3 Target queue depth
 
-### Step 5 — Apply the Change
+Define queue targets for each workload.
 
-Use the documented hosting or deployment workflow.
+| Queue | Proposed initial target |
+|—|—:|
+| Admissions | 50 pending messages |
+| Notifications | 200 pending messages |
+| Documents | 30 pending messages |
+| Payments | 20 pending messages |
+| Recruitment | 100 pending messages |
+| Analytics | 500 pending messages |
+| Integrations | 100 pending messages |
 
-Record significant changes to worker count, concurrency, resource allocation, or job routing.
+These are provisional tuning values. They must be validated against job duration, arrival rate, business priority, and downstream capacity.
 
-### Step 6 — Observe the Results
+—
 
-Monitor throughput, queue age, error rates, resource utilization, and downstream dependency health.
+## 9. Autoscaling Decision Model
 
-Confirm that the backlog is declining without causing database saturation, external provider throttling, or other degradation.
+A conceptual scaling model:
 
-### Step 7 — Reassess
+```text
+IF oldest_message_age exceeds target:
+    increase worker capacity
 
-If the backlog continues growing after scaling, investigate the underlying bottleneck rather than continually increasing worker count.
+ELSE IF queue_depth exceeds target:
+    increase worker capacity
 
-### Step 8 — Record the Outcome
+ELSE IF queue_depth is low
+AND worker utilization is low
+AND cooldown has elapsed:
+    decrease worker capacity
 
-Document the reason for scaling, changes applied, observed results, and any follow-up work.
+ALWAYS:
+    enforce minimum and maximum replicas
+    enforce resource limits
+    respect downstream service capacity
+```
 
-## 9. Operational Safety
+### Scaling controls
 
-- Avoid scaling beyond database or provider capacity.
-- Do not delete queued jobs to reduce backlog without an approved recovery decision.
-- Avoid bulk replay during an active dependency outage.
-- Preserve job identifiers and correlation information during investigation.
-- Restrict access to worker controls and operational dashboards.
-- Exclude secrets and unnecessary personal data from logs.
-- Record significant capacity changes and related incidents.
-- Verify that scaling changes do not bypass authorization or application-level validation.
-- Review costs and resource limits when capacity is increased.
-- Maintain a recovery plan for worker crashes, interrupted jobs, and dependency outages.
+| Control | Recommended behavior |
+|—|—|
+| Minimum replicas | Always enforced |
+| Maximum replicas | Always enforced |
+| Scale-up cooldown | 30 seconds |
+| Scale-down cooldown | 300 seconds |
+| Scale-up increment | Controlled increase |
+| Scale-down increment | Gradual decrease |
+| Worker readiness | Required before accepting work |
+| Shutdown grace period | Based on maximum job duration |
 
-If scaling coincides with increasing errors or downstream degradation, stop further capacity increases and reassess the cause.
+Cooldowns are proposed starting values, not universal settings.
 
-## 10. Operational Review Checklist
+### Scaling safeguards
 
-- [ ] Worker deployment model and scaling capabilities are documented.
-- [ ] Queue depth, arrival rate, throughput, and oldest-job age are observable where supported.
-- [ ] Concurrency and resource limits are defined.
-- [ ] Database and external dependency limits are considered.
-- [ ] Graceful shutdown behavior is tested.
-- [ ] In-flight job recovery behavior is understood.
-- [ ] Retry and dead-letter handling are documented.
-- [ ] Critical workloads have appropriate processing priorities where supported.
-- [ ] Scaling changes are monitored and recorded.
-- [ ] Worker recovery is tested in staging.
-- [ ] Capacity assumptions are reviewed as workload grows.
-- [ ] Scaling permissions and operational ownership are defined.
-- [ ] Resource and cost implications are reviewed before significant increases.
+- Avoid rapid replica oscillations.
+- Use separate scale-up and scale-down thresholds.
+- Do not scale down workers with active jobs.
+- Account for worker startup time.
+- Respect queue visibility and acknowledgement timeouts.
+- Stop scaling when downstream services are saturated.
+- Prevent scaling from bypassing provider rate limits.
 
-## 11. Related Documentation
+—
 
-Verify that these files exist and reflect the current implementation before relying on them.
+## 10. Concurrency Management
 
-- `infrastructure/queues/README.md` — Queue operations overview.
-- `infrastructure/queues/retry-policy.md` — Retry eligibility, backoff, and retry exhaustion.
-- `infrastructure/queues/dead-letter-policy.md` — Failed-job investigation, replay, and retention.
-- `infrastructure/monitoring/alerting.md` — Alerting and escalation policy.
-- `infrastructure/monitoring/health-checks.md` — Health-check design and verification.
-- `infrastructure/deployment/staging.md` — Staging validation.
-- `infrastructure/deployment/production.md` — Production release checklist.
-- `infrastructure/deployment/rollback.md` — Rollback and recovery procedures.
+Concurrency determines how many jobs a worker processes simultaneously.
 
-## 12. Maintenance Policy
+### 10.1 Concurrency limits
 
-Review this policy whenever queue infrastructure, worker deployment, job volume, processing requirements, or hosting capabilities change.
+Set concurrency according to job characteristics.
 
-Reassess capacity assumptions after significant workload changes, repeated backlogs, dependency incidents, or major changes to job complexity.
+| Workload | Concurrency strategy |
+|—|—|
+| Simple notifications | Moderate, provider-limited |
+| Database-heavy jobs | Conservative |
+| Document conversion | Low, memory-aware |
+| Payment reconciliation | Low, idempotency-protected |
+| Analytics | Bounded parallel execution |
+| External API synchronization | Provider-rate-limited |
 
-Periodically test worker shutdown, recovery, retry behavior, and scaling procedures in a non-production environment. Record test outcomes and corrective actions.
+### 10.2 Database protection
 
-**Implementation note:** This document defines operational guidance, not proof that autoscaling, multiple worker pools, queue prioritization, or specific metrics are implemented. Verify actual capabilities and configuration before relying on them in production.
+Additional workers must not overwhelm MySQL.
 
-**MedOrbits — Reliable Processing, Controlled Scaling, Stable Operations**
+Before increasing worker concurrency:
+
+- Review connection-pool capacity.
+- Check active database connections.
+- Monitor query duration.
+- Monitor lock waits.
+- Monitor transaction duration.
+- Review slow-query logs.
+- Account for application-server connections.
+- Preserve capacity for interactive user requests.
+
+A practical capacity constraint is:
+
+\[
+C_{\text{workers}} \times C_{\text{connections per worker}}
++
+C_{\text{application}}
+\leq
+C_{\text{database safe limit}}
+\]
+
+Use measured safe connection limits, not the MySQL maximum connection setting alone.
+
+### 10.3 External provider protection
+
+For email, SMS, payments, and other integrations:
+
+- Respect provider quotas.
+- Implement rate limiting.
+- Use bounded retries.
+- Respect `Retry-After`.
+- Apply circuit breakers where appropriate.
+- Avoid retry storms.
+
+—
+
+## 11. Resource Limits
+
+Each worker deployment must define CPU and memory requests and limits.
+
+### Recommended starting policy
+
+| Worker type | Resource consideration |
+|—|—|
+| Notifications | Network and provider latency |
+| Admissions | Database connections and transaction duration |
+| Documents | Memory and CPU usage |
+| Payments | Database and external API reliability |
+| Recruitment | Database and notification throughput |
+| Analytics | CPU, memory, and query cost |
+| Integrations | Network concurrency and rate limits |
+
+Actual values must be determined through workload profiling.
+
+### Resource protection
+
+- Apply process memory limits.
+- Monitor CPU throttling.
+- Monitor worker restarts.
+- Prevent unbounded in-memory job buffering.
+- Limit individual payload sizes.
+- Use streaming for large document processing.
+- Avoid loading entire datasets into memory.
+- Separate resource-intensive jobs.
+
+—
+
+## 12. Backpressure and Load Shedding
+
+Backpressure protects downstream services when producers create work faster than workers can safely process it.
+
+### Backpressure mechanisms
+
+- Limit producer throughput.
+- Limit worker concurrency.
+- Apply queue capacity controls where supported.
+- Delay non-critical workloads.
+- Reduce analytics processing frequency.
+- Apply provider-specific rate limits.
+- Pause low-priority consumers during critical incidents.
+
+### Load-shedding priority
+
+| Priority | Workload | Policy |
+|—|—|—|
+| Critical | Payment reconciliation and security workflows | Preserve capacity |
+| High | Admission and document workflows | Protect processing capacity |
+| Medium | Notifications and recruitment | Controlled throttling |
+| Low | Analytics and non-essential maintenance | Defer if necessary |
+
+Never silently discard important business messages to reduce queue pressure.
+
+All rejected or deferred work must follow documented recovery behavior.
+
+—
+
+## 13. Graceful Shutdown
+
+Workers must support safe termination during deployment, scaling, and infrastructure maintenance.
+
+### Shutdown sequence
+
+1. Receive termination signal.
+2. Stop accepting new messages.
+3. Allow active jobs to complete within the grace period.
+4. Acknowledge successfully completed jobs.
+5. Release or safely retry unfinished jobs.
+6. Close database connections.
+7. Close broker connections.
+8. Flush logs and telemetry.
+9. Exit.
+
+### Requirements
+
+- Do not acknowledge unfinished messages.
+- Ensure message visibility or lease behavior is correct.
+- Avoid duplicate business effects.
+- Use idempotency keys.
+- Apply a defined shutdown timeout.
+- Handle `SIGTERM` and `SIGINT`.
+- Ensure deployments allow sufficient termination time.
+
+A forced termination must not result in silent message loss.
+
+—
+
+## 14. Worker Health Checks
+
+Each worker should expose or report its operational state.
+
+Recommended health states:
+
+| State | Meaning |
+|—|—|
+| Starting | Initializing dependencies |
+| Ready | Can safely process messages |
+| Busy | Processing work |
+| Degraded | Operating with reduced capability |
+| Draining | Completing active jobs before shutdown |
+| Unhealthy | Cannot safely process work |
+
+### Health-check requirements
+
+- Verify queue connectivity.
+- Verify required database connectivity.
+- Detect worker heartbeat loss.
+- Detect stalled jobs.
+- Monitor event-loop or process health where applicable.
+- Avoid using a single successful TCP connection as proof of application health.
+
+A worker should not be marked ready until all required dependencies are initialized.
+
+—
+
+## 15. Monitoring and Metrics
+
+Monitor each worker group independently.
+
+### Queue metrics
+
+| Metric | Description |
+|—|—|
+| `queue_messages_pending` | Pending messages |
+| `queue_messages_processing` | Active messages |
+| `queue_messages_completed_total` | Successfully completed jobs |
+| `queue_messages_failed_total` | Failed jobs |
+| `queue_oldest_message_age_seconds` | Oldest pending message age |
+| `queue_processing_duration_seconds` | Processing duration |
+
+### Worker metrics
+
+| Metric | Description |
+|—|—|
+| `worker_replicas_desired` | Desired replica count |
+| `worker_replicas_ready` | Ready worker count |
+| `worker_active_jobs` | Active jobs |
+| `worker_concurrency_limit` | Configured concurrency |
+| `worker_cpu_usage` | CPU consumption |
+| `worker_memory_usage_bytes` | Memory consumption |
+| `worker_restart_total` | Worker restarts |
+| `worker_shutdown_duration_seconds` | Graceful shutdown duration |
+
+### Scaling metrics
+
+- Scale-up events.
+- Scale-down events.
+- Autoscaling decision reason.
+- Scaling cooldown duration.
+- Queue backlog after scaling.
+- Processing throughput before and after scaling.
+- Downstream saturation indicators.
+
+Metrics must use bounded labels. Do not use user IDs, email addresses, document IDs, or other high-cardinality personal identifiers as metric labels.
+
+—
+
+## 16. Alerting
+
+Recommended alert conditions:
+
+| Condition | Suggested severity |
+|—|—|
+| Critical queue backlog | High |
+| Oldest message age exceeds target | High |
+| Worker group has zero ready replicas | Critical |
+| Worker restart loop | High |
+| Database connection saturation | High |
+| Payment queue delay | Critical |
+| DLQ growth spike | High |
+| Worker memory exhaustion | High |
+| Repeated scaling failures | High |
+| Analytics backlog | Medium |
+
+Alert thresholds must be calibrated using observed workload patterns.
+
+See:
+
+`infrastructure/queues/dead-letter-policy.md`
+
+for failure quarantine and DLQ handling requirements.
+
+—
+
+## 17. Security and Access Control
+
+Worker infrastructure must:
+
+- Use dedicated service identities.
+- Apply least-privilege database access.
+- Restrict queue publishing and consuming permissions.
+- Store credentials in an approved secret manager.
+- Rotate credentials according to policy.
+- Encrypt network connections where supported.
+- Validate incoming message schemas.
+- Reject unauthorized message sources.
+- Protect sensitive payloads.
+- Record administrative scaling and replay actions.
+
+Worker replicas must not automatically inherit unrestricted administrative privileges.
+
+—
+
+## 18. Deployment Considerations
+
+Worker deployments should support:
+
+- Independent scaling from web application instances.
+- Versioned worker images or packages.
+- Health-based readiness.
+- Graceful termination.
+- Controlled rolling deployments.
+- Queue compatibility during version transitions.
+- Configuration validation.
+- Rollback procedures.
+
+### Deployment checklist
+
+- [ ] Queue connectivity verified.
+- [ ] Worker dependencies installed.
+- [ ] Configuration validated.
+- [ ] Resource requests configured.
+- [ ] Resource limits configured.
+- [ ] Concurrency limits configured.
+- [ ] Health checks configured.
+- [ ] Graceful shutdown tested.
+- [ ] DLQ routing configured.
+- [ ] Monitoring configured.
+- [ ] Rollback procedure documented.
+
+—
+
+## 19. Load Testing
+
+Perform controlled load testing before changing production scaling limits.
+
+### Test scenarios
+
+1. Normal workload.
+2. Sudden queue backlog.
+3. Sustained high message arrival rate.
+4. Slow database responses.
+5. External provider rate limiting.
+6. Worker process termination.
+7. Broker connectivity interruption.
+8. DLQ growth.
+9. Scale-up and scale-down transitions.
+10. Recovery after infrastructure interruption.
+
+### Record results
+
+| Metric | Result |
+|—|—|
+| Incoming message rate | Record |
+| Completed message rate | Record |
+| Average processing duration | Record |
+| P95 processing duration | Record |
+| P99 processing duration | Record |
+| Maximum queue depth | Record |
+| Maximum queue age | Record |
+| Peak worker replicas | Record |
+| Peak CPU usage | Record |
+| Peak memory usage | Record |
+| Database connection usage | Record |
+| Failure rate | Record |
+| DLQ message count | Record |
+
+### Acceptance criteria
+
+- No silent message loss.
+- Retry limits are respected.
+- DLQ routing works.
+- Worker shutdown is safe.
+- Database capacity is respected.
+- Provider rate limits are respected.
+- Processing latency remains within approved targets.
+- Scaling does not produce uncontrolled oscillation.
+
+—
+
+## 20. Scaling Incident Response
+
+When worker capacity becomes insufficient:
+
+1. Identify affected queues.
+2. Review queue depth and oldest message age.
+3. Inspect ready and active worker counts.
+4. Review CPU and memory utilization.
+5. Check database connection capacity.
+6. Check external provider availability and quotas.
+7. Determine whether the bottleneck is worker capacity or a downstream dependency.
+8. Apply controlled scaling or throttling.
+9. Protect critical workflows.
+10. Monitor recovery.
+11. Record the incident and corrective actions.
+
+Do not blindly increase worker replicas when the database or external provider is already saturated.
+
+—
+
+## 21. Recommended Scaling Maturity
+
+| Level | Capability |
+|—|—|
+| Level 1 | Fixed worker instances and static concurrency |
+| Level 2 | Queue depth and worker monitoring |
+| Level 3 | Queue-based horizontal autoscaling |
+| Level 4 | Multi-signal autoscaling and downstream protection |
+| Level 5 | Predictive scaling, workload isolation, and automated capacity optimization |
+
+Progress between levels only after reliability, observability, and testing requirements are satisfied.
+
+—
+
+## 22. Operational Checklist
+
+### Configuration
+
+- [ ] Worker categories defined.
+- [ ] Queue ownership assigned.
+- [ ] Minimum and maximum replicas configured.
+- [ ] Concurrency limits configured.
+- [ ] CPU and memory limits configured.
+- [ ] Retry and DLQ policies configured.
+- [ ] Provider rate limits configured.
+
+### Reliability
+
+- [ ] Idempotency enforced.
+- [ ] Graceful shutdown tested.
+- [ ] Health checks implemented.
+- [ ] Backpressure implemented.
+- [ ] Database capacity protected.
+- [ ] Critical workloads isolated.
+
+### Observability
+
+- [ ] Queue depth monitored.
+- [ ] Queue age monitored.
+- [ ] Processing duration monitored.
+- [ ] Worker utilization monitored.
+- [ ] Scaling events recorded.
+- [ ] Alerts configured.
+
+### Operations
+
+- [ ] Load tests completed.
+- [ ] Scaling thresholds reviewed.
+- [ ] Deployment procedures documented.
+- [ ] Rollback procedure tested.
+- [ ] Incident ownership assigned.
+
+—
+
+## 23. Implementation Status
+
+This document defines the desired scaling policy. It does not confirm that autoscaling or the proposed worker groups are already deployed.
+
+Before declaring worker autoscaling production-ready, implement and verify:
+
+1. Queue-specific worker processes.
+2. Configurable concurrency.
+3. Queue-depth and age metrics.
+4. Worker health checks.
+5. Horizontal scaling integration.
+6. Minimum and maximum replica enforcement.
+7. Scale-up and scale-down cooldowns.
+8. Graceful shutdown.
+9. Database connection budgeting.
+10. Provider-specific rate limiting.
+11. Backpressure controls.
+12. Load and failure testing.
+
+The scaling controller must be compatible with the selected deployment platform and queue provider.
+
+—
+
+## 24. Ownership and Review
+
+| Responsibility | Suggested owner |
+|—|—|
+| Worker architecture | Platform engineering |
+| Queue configuration | Infrastructure engineering |
+| Database capacity | Database administrator |
+| Application job processing | Application engineering |
+| Payment workload controls | Finance engineering |
+| Security controls | Security owner |
+| Operational monitoring | Infrastructure operations |
+
+Review this policy whenever workload volume, queue architecture, database capacity, external provider limits, or deployment infrastructure changes.
+
+—
+
+**End of document — MedOrbits Global**

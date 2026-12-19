@@ -1,4 +1,3 @@
-
 /**
  * ============================================================================
  * MEDORBITS GLOBAL | CODEQL JAVASCRIPT INSECURE DESERIALIZATION DETECTION

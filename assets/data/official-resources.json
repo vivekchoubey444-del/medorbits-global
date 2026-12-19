@@ -1,52 +1,246 @@
-[
-  {
-    "name": "Ministry of Education",
-    "url": "https://www.education.gov.in",
-    "purpose": "Official ministry policies, notices and programmes"
+{
+  "$schema": "../../schemas/official-resources.schema.json",
+  "metadata": {
+    "datasetId": "MEDORBITS-OFFICIAL-RESOURCES",
+    "datasetName": "Official Education and Admission Resources",
+    "description": "Directory of official Indian education, regulatory, examination, scholarship, study abroad, counselling and institutional ranking resources.",
+    "version": "1.0.0",
+    "status": "draft",
+    "defaultCountry": "IN",
+    "defaultLanguage": "en",
+    "lastUpdated": null,
+    "maintainedBy": "MedOrbits Global"
   },
-  {
-    "name": "University Grants Commission",
-    "url": "https://www.ugc.gov.in",
-    "purpose": "University-related recognition information and notices"
+  "configuration": {
+    "enabled": true,
+    "publicListing": true,
+    "allowSearch": true,
+    "allowCategoryFilters": true,
+    "requireOfficialSourceVerification": true,
+    "requireEditorialApproval": true,
+    "automaticPublication": false,
+    "showLastVerifiedDate": true
   },
-  {
-    "name": "All India Council for Technical Education",
-    "url": "https://www.aicte-india.org",
-    "purpose": "Technical education information and applicable approvals"
+  "resources": [
+    {
+      "id": "OFFICIAL-RES-001",
+      "name": "Ministry of Education",
+      "slug": "ministry-of-education",
+      "url": "https://www.education.gov.in",
+      "purpose": "Official ministry policies, notices and programmes",
+      "category": "government_education",
+      "resourceType": "government_portal",
+      "countryCode": "IN",
+      "publisher": "Government of India",
+      "verification": {
+        "status": "pending",
+        "officialDomainConfirmed": false,
+        "lastVerifiedAt": null,
+        "verifiedBy": null
+      },
+      "status": "active"
+    },
+    {
+      "id": "OFFICIAL-RES-002",
+      "name": "University Grants Commission",
+      "slug": "university-grants-commission",
+      "url": "https://www.ugc.gov.in",
+      "purpose": "University-related recognition information and notices",
+      "category": "higher_education_regulation",
+      "resourceType": "regulatory_authority",
+      "countryCode": "IN",
+      "publisher": "University Grants Commission",
+      "verification": {
+        "status": "pending",
+        "officialDomainConfirmed": false,
+        "lastVerifiedAt": null,
+        "verifiedBy": null
+      },
+      "status": "active"
+    },
+    {
+      "id": "OFFICIAL-RES-003",
+      "name": "All India Council for Technical Education",
+      "slug": "all-india-council-for-technical-education",
+      "url": "https://www.aicte-india.org",
+      "purpose": "Technical education information and applicable approvals",
+      "category": "technical_education_regulation",
+      "resourceType": "regulatory_authority",
+      "countryCode": "IN",
+      "publisher": "All India Council for Technical Education",
+      "verification": {
+        "status": "pending",
+        "officialDomainConfirmed": false,
+        "lastVerifiedAt": null,
+        "verifiedBy": null
+      },
+      "status": "active"
+    },
+    {
+      "id": "OFFICIAL-RES-004",
+      "name": "National Medical Commission",
+      "slug": "national-medical-commission",
+      "url": "https://www.nmc.org.in",
+      "purpose": "Medical education regulation and official notices",
+      "category": "medical_education_regulation",
+      "resourceType": "regulatory_authority",
+      "countryCode": "IN",
+      "publisher": "National Medical Commission",
+      "verification": {
+        "status": "pending",
+        "officialDomainConfirmed": false,
+        "lastVerifiedAt": null,
+        "verifiedBy": null
+      },
+      "status": "active"
+    },
+    {
+      "id": "OFFICIAL-RES-005",
+      "name": "National Testing Agency",
+      "slug": "national-testing-agency",
+      "url": "https://nta.ac.in",
+      "purpose": "Examination notices and services for examinations it administers",
+      "category": "entrance_examinations",
+      "resourceType": "examination_authority",
+      "countryCode": "IN",
+      "publisher": "National Testing Agency",
+      "verification": {
+        "status": "pending",
+        "officialDomainConfirmed": false,
+        "lastVerifiedAt": null,
+        "verifiedBy": null
+      },
+      "status": "active"
+    },
+    {
+      "id": "OFFICIAL-RES-006",
+      "name": "National Scholarship Portal",
+      "slug": "national-scholarship-portal",
+      "url": "https://scholarships.gov.in",
+      "purpose": "Government scholarship scheme information and applications",
+      "category": "scholarships",
+      "resourceType": "government_service_portal",
+      "countryCode": "IN",
+      "publisher": "Government of India",
+      "verification": {
+        "status": "pending",
+        "officialDomainConfirmed": false,
+        "lastVerifiedAt": null,
+        "verifiedBy": null
+      },
+      "status": "active"
+    },
+    {
+      "id": "OFFICIAL-RES-007",
+      "name": "Study in India",
+      "slug": "study-in-india",
+      "url": "https://studyinindia.gov.in",
+      "purpose": "Official Study in India programme information",
+      "category": "international_education",
+      "resourceType": "education_programme_portal",
+      "countryCode": "IN",
+      "publisher": "Government of India",
+      "verification": {
+        "status": "pending",
+        "officialDomainConfirmed": false,
+        "lastVerifiedAt": null,
+        "verifiedBy": null
+      },
+      "status": "active"
+    },
+    {
+      "id": "OFFICIAL-RES-008",
+      "name": "JoSAA",
+      "slug": "josaa",
+      "url": "https://josaa.nic.in",
+      "purpose": "Counselling for programmes and seats administered by JoSAA",
+      "category": "admission_and_counselling",
+      "resourceType": "counselling_authority",
+      "countryCode": "IN",
+      "publisher": "Joint Seat Allocation Authority",
+      "verification": {
+        "status": "pending",
+        "officialDomainConfirmed": false,
+        "lastVerifiedAt": null,
+        "verifiedBy": null
+      },
+      "status": "active"
+    },
+    {
+      "id": "OFFICIAL-RES-009",
+      "name": "Medical Counselling Committee",
+      "slug": "medical-counselling-committee",
+      "url": "https://mcc.nic.in",
+      "purpose": "Medical counselling for seats and rounds administered by MCC",
+      "category": "medical_admission_and_counselling",
+      "resourceType": "counselling_authority",
+      "countryCode": "IN",
+      "publisher": "Medical Counselling Committee",
+      "verification": {
+        "status": "pending",
+        "officialDomainConfirmed": false,
+        "lastVerifiedAt": null,
+        "verifiedBy": null
+      },
+      "status": "active"
+    },
+    {
+      "id": "OFFICIAL-RES-010",
+      "name": "National Institutional Ranking Framework",
+      "slug": "national-institutional-ranking-framework",
+      "url": "https://www.nirfindia.org",
+      "purpose": "Published institutional ranking information; not a substitute for recognition checks",
+      "category": "institutional_rankings",
+      "resourceType": "ranking_information_portal",
+      "countryCode": "IN",
+      "publisher": "National Institutional Ranking Framework",
+      "verification": {
+        "status": "pending",
+        "officialDomainConfirmed": false,
+        "lastVerifiedAt": null,
+        "verifiedBy": null
+      },
+      "status": "active"
+    }
+  ],
+  "categories": [
+    "government_education",
+    "higher_education_regulation",
+    "technical_education_regulation",
+    "medical_education_regulation",
+    "entrance_examinations",
+    "scholarships",
+    "international_education",
+    "admission_and_counselling",
+    "medical_admission_and_counselling",
+    "institutional_rankings"
+  ],
+  "dataQuality": {
+    "requireUniqueIds": true,
+    "requireUniqueSlugs": true,
+    "requireHttps": true,
+    "requireOfficialDomainVerification": true,
+    "requirePurpose": true,
+    "requirePublisher": true,
+    "requireVerificationBeforePublication": true,
+    "preserveOriginalUrls": true,
+    "unknownValuePolicy": "Use null for unknown values. Do not mark a resource verified without checking its official ownership and current availability."
   },
-  {
-    "name": "National Medical Commission",
-    "url": "https://www.nmc.org.in",
-    "purpose": "Medical education regulation and official notices"
+  "statistics": {
+    "totalResources": 10,
+    "verifiedResources": 0,
+    "pendingResources": 10,
+    "activeResources": 10,
+    "lastCalculatedAt": null,
+    "calculationPolicy": "Calculate dynamically from the resources array."
   },
-  {
-    "name": "National Testing Agency",
-    "url": "https://nta.ac.in",
-    "purpose": "Examination notices and services for examinations it administers"
+  "maintenance": {
+    "reviewFrequency": "Quarterly",
+    "changeLog": [],
+    "maintainedBy": "MedOrbits Global Data Administration"
   },
-  {
-    "name": "National Scholarship Portal",
-    "url": "https://scholarships.gov.in",
-    "purpose": "Government scholarship scheme information and applications"
-  },
-  {
-    "name": "Study in India",
-    "url": "https://studyinindia.gov.in",
-    "purpose": "Official Study in India programme information"
-  },
-  {
-    "name": "JoSAA",
-    "url": "https://josaa.nic.in",
-    "purpose": "Counselling for programmes and seats administered by JoSAA"
-  },
-  {
-    "name": "Medical Counselling Committee",
-    "url": "https://mcc.nic.in",
-    "purpose": "Medical counselling for seats and rounds administered by MCC"
-  },
-  {
-    "name": "National Institutional Ranking Framework",
-    "url": "https://www.nirfindia.org",
-    "purpose": "Published institutional ranking information; not a substitute for recognition checks"
+  "disclaimer": {
+    "message": "MedOrbits Global provides these links for informational purposes. Users should confirm admission rules, recognition, eligibility, deadlines and application procedures directly with the relevant official authority.",
+    "rankingDisclaimer": "Institutional rankings are not equivalent to statutory recognition, accreditation or approval of a specific programme."
   }
-]
+}

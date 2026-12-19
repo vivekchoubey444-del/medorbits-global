@@ -1,8 +1,8 @@
-MedOrbits JavaScript Modules
+##MedOrbits JavaScript Modules
 
-Directory: /assets/js/
-Project: MedOrbits
-Purpose: Shared frontend functionality, form processing, browser storage, accessibility, security utilities, and page initialization.
+**Directory**: /assets/js/
+**Project**: MedOrbits
+**Purpose**: Shared frontend functionality, form processing, browser storage, accessibility, security utilities, and page initialization.
 
 ⸻
 

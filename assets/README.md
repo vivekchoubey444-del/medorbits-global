@@ -1,10 +1,10 @@
-MedOrbits — Assets Architecture & Resource Guide
+##MedOrbits — Assets Architecture & Resource Guide
 
-File: assets/README.md
-Project: MedOrbits
-Website: https://www.medorbits.in/
-Version: 1.0.0
-Status: Architecture documentation — verify actual files before marking implementation complete.
+**File**: assets/README.md
+**Project**: MedOrbits
+**Website**: https://www.medorbits.in/
+**Version**: 1.0.0
+**Status**: Architecture documentation — verify actual files before marking implementation complete.
 
 ⸻
 

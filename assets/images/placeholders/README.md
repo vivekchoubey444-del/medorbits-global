@@ -1,12 +1,10 @@
-MedOrbits Placeholder Images
+##MedOrbits Placeholder Images
 
-Canonical directory: /assets/images/placeholders/
-Project: MedOrbits
-Document version: 1.0.0
+**Canonical directory**: /assets/images/placeholders/
+**Project**: MedOrbits
+**Document version**: 1.0.0
 
-Purpose
-
-Store neutral fallback images used when an optional image is missing, unavailable, or intentionally not provided. Placeholders must be clearly generic and must not be mistaken for genuine people, institutions, testimonials, or official announcements.
+**Purpose** : Store neutral fallback images used when an optional image is missing, unavailable, or intentionally not provided. Placeholders must be clearly generic and must not be mistaken for genuine people, institutions, testimonials, or official announcements.
 
 Recommended structure
 

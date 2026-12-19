@@ -1,4 +1,3 @@
-
 # Guides Directory — MedOrbits
 
 **Project:** MedOrbits  

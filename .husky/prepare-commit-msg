@@ -1,149 +1,138 @@
 #!/usr/bin/env sh
-
 # =============================================================================
-# MEDORBITS -- PREPARE COMMIT MESSAGE
+# MEDORBITS GLOBAL
 # File: /.husky/prepare-commit-msg
-# Version: 2.0.0
-# Runtime: POSIX Shell
+# Version: 1.0.0
 #
 # Purpose:
-#   1. Validate Git commit message preparation arguments.
-#   2. Preserve Git-generated merge and squash messages.
-#   3. Validate existing commit message file accessibility.
-#   4. Enforce message size limits.
-#   5. Prevent empty or malformed initial subjects.
-#   6. Preserve Conventional Commit compatibility.
+#   Prepare commit message context before commit creation.
 #
 # Git arguments:
 #   $1 = Commit message file
-#   $2 = Message source (optional)
+#   $2 = Commit message source (optional)
 #   $3 = Commit SHA (optional)
 #
-# Supported types:
-#   feat, fix, docs, style, refactor, perf,
-#   test, build, ci, chore, revert, security
+# Sources may include:
+#   message, template, merge, squash, commit
+#
+# Policy:
+#   - Preserve user-written commit messages.
+#   - Preserve Git-generated merge and squash messages.
+#   - Never overwrite existing message content.
+#   - Support optional commit preparation automation.
+#   - Leave final validation to commit-msg.
 # =============================================================================
 
 set -eu
 
-PROJECT_NAME="MedOrbits"
-
-MAX_SUBJECT_LENGTH=100
-MAX_MESSAGE_SIZE=10000
-
 # -----------------------------------------------------------------------------
-# 01. ARGUMENT VALIDATION
+# 01. Resolve repository paths
 # -----------------------------------------------------------------------------
 
-if [ "$#" -lt 1 ] || [ "$#" -gt 3 ]; then
-    echo "$PROJECT_NAME: Invalid prepare-commit-msg arguments."
-    exit 1
-fi
+HOOK_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 
-COMMIT_MSG_FILE=$1
-MESSAGE_SOURCE=${2-}
-
-if [ ! -f "$COMMIT_MSG_FILE" ] || [ ! -r "$COMMIT_MSG_FILE" ]; then
-    echo "$PROJECT_NAME: Commit message file is missing or unreadable."
+if ! PROJECT_ROOT="$(git -C "$HOOK_DIR" rev-parse --show-toplevel 2>/dev/null)"; then
+    echo "ERROR: Unable to resolve MedOrbits repository root." >&2
     exit 1
 fi
 
 # -----------------------------------------------------------------------------
-# 02. MESSAGE SIZE VALIDATION
+# 02. Validate Git hook arguments
 # -----------------------------------------------------------------------------
 
-MESSAGE_SIZE=$(wc -c < "$COMMIT_MSG_FILE" | tr -d '[:space:]')
+COMMIT_MSG_FILE="${1:-}"
+MESSAGE_SOURCE="${2:-message}"
+COMMIT_SHA="${3:-}"
 
-case "$MESSAGE_SIZE" in
-    ''|*[!0-9]*)
-        echo "$PROJECT_NAME: Unable to determine message size."
-        exit 1
+if [ -z "$COMMIT_MSG_FILE" ]; then
+    echo "ERROR: Commit message file argument is missing." >&2
+    exit 1
+fi
+
+case "$COMMIT_MSG_FILE" in
+    /*)
+        ;;
+    *)
+        COMMIT_MSG_FILE="$PROJECT_ROOT/$COMMIT_MSG_FILE"
         ;;
 esac
 
-if [ "$MESSAGE_SIZE" -gt "$MAX_MESSAGE_SIZE" ]; then
-    echo "$PROJECT_NAME: Commit message exceeds ${MAX_MESSAGE_SIZE} bytes."
+if [ ! -f "$COMMIT_MSG_FILE" ]; then
+    echo "ERROR: Commit message file does not exist." >&2
     exit 1
 fi
 
 # -----------------------------------------------------------------------------
-# 03. PRESERVE GIT-GENERATED MESSAGES
+# 03. Resolve commit rules
 # -----------------------------------------------------------------------------
 
-case "$MESSAGE_SOURCE" in
-    merge|squash|template|message)
-        echo "$PROJECT_NAME: Preserving Git-generated commit message."
-        exit 0
-        ;;
-esac
+COMMIT_RULES="$PROJECT_ROOT/.husky/config/commit-rules.json"
 
-# -----------------------------------------------------------------------------
-# 04. SUBJECT EXTRACTION
-# -----------------------------------------------------------------------------
-
-SUBJECT=$(sed -n '1p' "$COMMIT_MSG_FILE")
-
-if [ -z "$SUBJECT" ]; then
-    echo "$PROJECT_NAME: Commit subject cannot be empty."
+if [ ! -f "$COMMIT_RULES" ]; then
+    echo "ERROR: MedOrbits commit rules configuration is missing." >&2
     exit 1
 fi
 
-case "$SUBJECT" in
-    \#*)
-        echo "$PROJECT_NAME: Commit subject cannot be a Git comment."
-        exit 1
-        ;;
-esac
-
-# -----------------------------------------------------------------------------
-# 05. SUBJECT LENGTH VALIDATION
-# -----------------------------------------------------------------------------
-
-SUBJECT_LENGTH=$(printf '%s' "$SUBJECT" | wc -c | tr -d '[:space:]')
-
-case "$SUBJECT_LENGTH" in
-    ''|*[!0-9]*)
-        echo "$PROJECT_NAME: Unable to determine subject length."
-        exit 1
-        ;;
-esac
-
-if [ "$SUBJECT_LENGTH" -gt "$MAX_SUBJECT_LENGTH" ]; then
-    echo "$PROJECT_NAME: Subject exceeds ${MAX_SUBJECT_LENGTH} bytes."
+if ! command -v node >/dev/null 2>&1; then
+    echo "ERROR: Node.js is required for commit preparation." >&2
     exit 1
 fi
 
 # -----------------------------------------------------------------------------
-# 06. CONVENTIONAL COMMIT FORMAT
+# 04. Validate commit rules configuration
 # -----------------------------------------------------------------------------
 
-COMMIT_PATTERN='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert|security)(\([a-zA-Z0-9._/-]+\))?!?: .+'
-
-if ! printf '%s\n' "$SUBJECT" | grep -Eq "$COMMIT_PATTERN"; then
-    echo "$PROJECT_NAME: Commit message does not follow Conventional Commits."
-    echo "Required format: type(scope): description"
+if ! node -e '
+    const fs = require("node:fs");
+    JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+' "$COMMIT_RULES"; then
+    echo "ERROR: Commit rules configuration contains invalid JSON." >&2
     exit 1
 fi
 
 # -----------------------------------------------------------------------------
-# 07. SUBJECT WHITESPACE VALIDATION
+# 05. Export commit context
 # -----------------------------------------------------------------------------
 
-TRIMMED_SUBJECT=$(printf '%s' "$SUBJECT" | sed 's/[[:space:]]*$//')
+export MEDORBITS_COMMIT_MESSAGE_FILE="$COMMIT_MSG_FILE"
+export MEDORBITS_COMMIT_MESSAGE_SOURCE="$MESSAGE_SOURCE"
+export MEDORBITS_COMMIT_SHA="$COMMIT_SHA"
+export MEDORBITS_COMMIT_RULES="$COMMIT_RULES"
 
-if [ "$SUBJECT" != "$TRIMMED_SUBJECT" ]; then
-    echo "$PROJECT_NAME: Subject must not end with whitespace."
+# -----------------------------------------------------------------------------
+# 06. Optional commit preparation integration
+# -----------------------------------------------------------------------------
+
+PREPARATION_SCRIPT="$PROJECT_ROOT/scripts/git/prepare-commit-message.js"
+
+if [ -f "$PREPARATION_SCRIPT" ]; then
+    node "$PREPARATION_SCRIPT" \
+        --message-file "$COMMIT_MSG_FILE" \
+        --source "$MESSAGE_SOURCE" \
+        --rules "$COMMIT_RULES" \
+        ${COMMIT_SHA:+"$COMMIT_SHA"}
+fi
+
+# -----------------------------------------------------------------------------
+# 07. Verify message file remains available
+# -----------------------------------------------------------------------------
+
+if [ ! -f "$COMMIT_MSG_FILE" ]; then
+    echo "ERROR: Commit preparation removed the message file." >&2
     exit 1
 fi
 
 # -----------------------------------------------------------------------------
-# 08. SUCCESS
+# 08. Completion
 # -----------------------------------------------------------------------------
 
-echo "$PROJECT_NAME: Commit message preparation validation passed."
+echo "MedOrbits: Commit message preparation completed."
+
+# Final message validation is performed by:
+# .husky/commit-msg
 
 exit 0
 
 # =============================================================================
-# END OF MEDORBITS PREPARE COMMIT MESSAGE
+# END OF MEDORBITS PREPARE-COMMIT-MSG HOOK
 # =============================================================================

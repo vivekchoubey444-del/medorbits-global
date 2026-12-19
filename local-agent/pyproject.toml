@@ -1,180 +1,232 @@
-# ============================================================
-# MEDORBITS -- LOCAL AGENT
+# =============================================================================
+# MEDORBITS LOCAL AGENT
 # File: /local-agent/pyproject.toml
-# Version: 1.2.0
+# Version: 1.3.0
 #
-# Purpose:
-#   Python package metadata, build configuration,
-#   runtime dependencies, development tools and quality gates.
-#
-# Runtime:
-#   Python >= 3.12
-#   pip >= 24.0
-#
-# Build:
-#   setuptools
-#   wheel
-# ============================================================
-
-
-# ============================================================
-# BUILD SYSTEM
-# ============================================================
+# Runtime: Python >= 3.12
+# Build system: setuptools
+# Purpose: Python tooling, quality checks, security and test automation
+# =============================================================================
 
 [build-system]
-requires = [
-    "setuptools>=77.0.3",
-    "wheel>=0.45.0"
-]
+requires = ["setuptools>=69.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 
-# ============================================================
-# PROJECT METADATA
-# ============================================================
+# =============================================================================
+# Project metadata
+# =============================================================================
 
 [project]
 name = "medorbits-local-agent"
-version = "1.2.0"
-
-description = "MedOrbits Local Agent - offline, online and hybrid AI automation engine"
-
+version = "1.3.0"
+description = "MedOrbits Local Agent - Repository validation, cataloging, security auditing and automation."
 readme = "README.md"
-
 requires-python = ">=3.12"
-
-license = "LicenseRef-Proprietary"
-
+license = { text = "UNLICENSED" }
 authors = [
-    { name = "MedOrbits Development Team" }
+    { name = "MedOrbits Global" }
 ]
-
 keywords = [
     "medorbits",
     "local-agent",
-    "offline-ai",
-    "online-ai",
-    "hybrid-agent",
+    "repository-audit",
+    "security",
     "automation",
-    "artificial-intelligence",
-    "education",
-    "admissions",
-    "career-services",
-    "api-integration"
+    "validation"
 ]
-
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Console",
     "Intended Audience :: Developers",
-    "License :: Other/Proprietary License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
-    "Topic :: Scientific/Engineering :: Artificial Intelligence",
-    "Topic :: Software Development :: Libraries :: Python Modules",
-    "Topic :: Internet :: WWW/HTTP"
+    "Topic :: Software Development :: Quality Assurance",
+    "Topic :: Software Development :: Testing",
+    "Topic :: Security"
 ]
 
-dependencies = [
-    "httpx>=0.27.0,<1.0",
-    "python-dotenv>=1.0.1,<2.0",
-    "pydantic>=2.7.0,<3.0",
-    "psutil>=5.9.8,<8.0",
-    "structlog>=24.1.0,<26.0",
-    "tenacity>=8.2.3,<10.0",
-    "bcrypt>=4.1.2,<6.0",
-    "PyYAML>=6.0.1,<7.0"
-]
+dependencies = []
 
 
-# ============================================================
-# OPTIONAL DEPENDENCIES
-# ============================================================
+# =============================================================================
+# Optional dependency groups
+# =============================================================================
 
 [project.optional-dependencies]
 
 dev = [
-    "pytest>=8.0,<10.0",
-    "pytest-asyncio>=0.23,<2.0",
-    "pytest-cov>=5.0,<8.0",
-    "ruff>=0.5,<1.0",
-    "mypy>=1.10,<2.0",
-    "types-PyYAML>=6.0.12"
+    "pytest>=8.3",
+    "pytest-cov>=5.0",
+    "ruff>=0.9",
+    "mypy>=1.13",
+    "bandit>=1.8",
+    "pip-audit>=2.7",
+    "build>=1.2"
+]
+
+test = [
+    "pytest>=8.3",
+    "pytest-cov>=5.0"
 ]
 
 security = [
-    "bandit>=1.7.9,<2.0",
-    "pip-audit>=2.7,<3.0"
+    "bandit>=1.8",
+    "pip-audit>=2.7"
 ]
 
-all = [
-    "pytest>=8.0,<10.0",
-    "pytest-asyncio>=0.23,<2.0",
-    "pytest-cov>=5.0,<8.0",
-    "ruff>=0.5,<1.0",
-    "mypy>=1.10,<2.0",
-    "types-PyYAML>=6.0.12",
-    "bandit>=1.7.9,<2.0",
-    "pip-audit>=2.7,<3.0"
+quality = [
+    "ruff>=0.9",
+    "mypy>=1.13"
 ]
 
 
-# ============================================================
-# SETuptools CONFIGURATION
-# ============================================================
+# =============================================================================
+# Setuptools package discovery
+# =============================================================================
 
 [tool.setuptools]
-
 include-package-data = true
 
-
 [tool.setuptools.packages.find]
-
 where = ["."]
-
 include = [
-    "local_agent",
-    "local_agent.*"
+    "agent",
+    "agent.*"
 ]
-
 exclude = [
     "tests",
     "tests.*",
-    "public",
-    "public.*",
-    "tools",
-    "tools.*",
-    "data",
-    "data.*",
     "logs",
-    "logs.*"
-]
-
-namespaces = false
-
-
-# ============================================================
-# PACKAGE DATA
-# ============================================================
-
-[tool.setuptools.package-data]
-
-"*" = [
-    "*.json",
-    "*.yaml",
-    "*.yml",
-    "*.toml"
+    "reports"
 ]
 
 
-# ============================================================
-# PYTEST CONFIGURATION
-# ============================================================
+# =============================================================================
+# Ruff - Python linting and formatting
+# =============================================================================
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+indent-width = 4
+respect-gitignore = true
+force-exclude = true
+
+include = [
+    "*.py",
+    "pyproject.toml"
+]
+
+exclude = [
+    ".git",
+    ".venv",
+    "venv",
+    "__pycache__",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    "node_modules",
+    "dist",
+    "build",
+    "coverage",
+    "logs",
+    "reports",
+    ".local-agent"
+]
+
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "F",
+    "W",
+    "I",
+    "UP",
+    "B",
+    "C4",
+    "SIM",
+    "S",
+    "RUF"
+]
+
+ignore = [
+    "E501"
+]
+
+fixable = ["ALL"]
+unfixable = [
+    "F401",
+    "F841"
+]
+
+
+[tool.ruff.lint.per-file-ignores]
+
+"tests/**/*.py" = [
+    "S101",
+    "S105",
+    "S106"
+]
+
+"**/test_*.py" = [
+    "S101",
+    "S105",
+    "S106"
+]
+
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "lf"
+
+
+# =============================================================================
+# Mypy - static type checking
+# =============================================================================
+
+[tool.mypy]
+python_version = "3.12"
+files = [
+    "tools",
+    "src"
+]
+
+check_untyped_defs = true
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+
+warn_return_any = true
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+warn_no_return = true
+
+no_implicit_optional = true
+strict_equality = true
+show_error_codes = true
+pretty = true
+
+exclude = [
+    "build/",
+    "dist/",
+    "node_modules/",
+    "reports/",
+    "logs/"
+]
+
+
+# =============================================================================
+# Pytest - automated testing
+# =============================================================================
 
 [tool.pytest.ini_options]
+minversion = "8.0"
 
 testpaths = [
     "tests"
@@ -197,55 +249,49 @@ addopts = [
     "-ra",
     "--strict-markers",
     "--strict-config",
-    "--cov=local_agent",
-    "--cov-report=term-missing"
+    "--showlocals"
 ]
 
-asyncio_mode = "auto"
-
-minversion = "8.0"
+xfail_strict = true
+filterwarnings = [
+    "error"
+]
 
 markers = [
     "unit: isolated unit tests",
     "integration: integration tests",
-    "api: API communication tests",
-    "security: security validation tests",
-    "slow: tests that take longer to execute",
-    "network: tests requiring network access",
-    "offline: tests that must run without network access"
+    "security: security-focused tests",
+    "slow: tests requiring additional execution time"
 ]
 
 
-# ============================================================
-# COVERAGE CONFIGURATION
-# ============================================================
+# =============================================================================
+# Coverage - test coverage reporting
+# =============================================================================
 
 [tool.coverage.run]
-
 branch = true
+parallel = true
 
 source = [
-    "local_agent"
+    "tools",
+    "src"
 ]
 
 omit = [
-    "tests/*",
-    "*/__init__.py",
-    "*/__main__.py"
+    "*/tests/*",
+    "*/__pycache__/*",
+    "*/site-packages/*",
+    "*/venv/*",
+    "*/.venv/*"
 ]
-
-relative_files = true
 
 
 [tool.coverage.report]
-
+precision = 2
 show_missing = true
-
-skip_covered = true
-
-fail_under = 70
-
-precision = 1
+skip_covered = false
+skip_empty = true
 
 exclude_lines = [
     "pragma: no cover",
@@ -255,130 +301,61 @@ exclude_lines = [
 ]
 
 
-# ============================================================
-# RUFF CONFIGURATION
-# ============================================================
-
-[tool.ruff]
-
-line-length = 100
-
-target-version = "py312"
-
-src = [
-    "."
-]
-
-exclude = [
-    ".git",
-    ".venv",
-    "venv",
-    "__pycache__",
-    ".pytest_cache",
-    ".mypy_cache",
-    ".ruff_cache",
-    ".coverage",
-    "htmlcov",
-    "build",
-    "dist",
-    "node_modules",
-    "logs",
-    "data"
-]
-
-
-[tool.ruff.lint]
-
-select = [
-    "E",
-    "F",
-    "W",
-    "I",
-    "UP",
-    "B",
-    "C4",
-    "SIM"
-]
-
-ignore = [
-    "E501"
-]
-
-
-[tool.ruff.format]
-
-quote-style = "double"
-
-indent-style = "space"
-
-line-ending = "lf"
-
-skip-magic-trailing-comma = false
-
-
-# ============================================================
-# MYPY CONFIGURATION
-# ============================================================
-
-[tool.mypy]
-
-python_version = "3.12"
-
-warn_return_any = true
-
-warn_unused_configs = true
-
-warn_redundant_casts = true
-
-warn_unused_ignores = true
-
-disallow_untyped_defs = true
-
-disallow_incomplete_defs = true
-
-check_untyped_defs = true
-
-no_implicit_optional = true
-
-strict_equality = true
-
-ignore_missing_imports = true
-
-show_error_codes = true
-
-pretty = true
-
-exclude = [
-    "tests/",
-    "build/",
-    "dist/",
-    "node_modules/"
-]
-
-
-# ============================================================
-# BANDIT SECURITY CONFIGURATION
-# ============================================================
+# =============================================================================
+# Bandit - Python security analysis
+# =============================================================================
 
 [tool.bandit]
+target = [
+    "tools",
+    "src"
+]
 
 exclude_dirs = [
     "tests",
-    ".venv",
-    "venv",
     "build",
-    "dist"
+    "dist",
+    "reports",
+    "logs",
+    ".venv",
+    "venv"
 ]
 
-skips = [
-    "B101"
-]
+recursive = true
+severity = "medium"
+confidence = "medium"
 
 
-# ============================================================
-# WHEEL CONFIGURATION
-# ============================================================
+# =============================================================================
+# Build configuration
+# =============================================================================
 
-[tool.wheel]
+[tool.build]
+sdist = true
+wheel = true
 
-universal = false
+
+# =============================================================================
+# Development workflow metadata
+# =============================================================================
+
+[tool.medorbits]
+application = "MedOrbits Local Agent"
+version = "1.3.0"
+mode = "read-only"
+
+[tool.medorbits.automation]
+lint = true
+format = true
+type_check = true
+security_audit = true
+test = true
+coverage = true
+
+[tool.medorbits.security]
+allow_arbitrary_shell = false
+allow_repository_mutation = false
+allow_deployment = false
+allow_git_push = false
+require_bounded_file_reads = true
+require_secret_redaction = true

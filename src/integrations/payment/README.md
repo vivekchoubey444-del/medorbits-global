@@ -1,4 +1,3 @@
-
 # MedOrbits — Payment Integration
 
 **Directory:** `src/integrations/payment/`

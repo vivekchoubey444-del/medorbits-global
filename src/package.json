@@ -8,13 +8,17 @@
   "license": "UNLICENSED",
 
   "engines": {
-    "node": ">=22.0.0",
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
     "npm": ">=10.8.0"
   },
 
   "exports": {
+    ".": "./index.js",
+    "./exports": "./exports.js",
     "./types": "./types/index.js",
     "./utils": "./utils/index.js",
     "./config": "./config/index.js"
-  }
+  },
+
+  "sideEffects": false
 }

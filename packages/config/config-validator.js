@@ -1,820 +1,900 @@
-/**
- * MedOrbits -- Configuration Validator
- * File: /config/config-validator.js
- * Version: 1.0.0
- *
- * Purpose:
- *   Validate application configuration before startup.
- *
- * Responsibilities:
- *   - Validate runtime and application settings.
- *   - Enforce PostgreSQL-only database configuration.
- *   - Validate authentication and session secrets.
- *   - Validate URLs, ports, booleans, and numeric settings.
- *   - Validate CORS and production security settings.
- *   - Validate optional integration configuration.
- *   - Report actionable configuration errors.
- *
- * Notes:
- *   - This module does not load .env files.
- *   - This module does not connect to PostgreSQL.
- *   - Environment variables are read from process.env by default.
- */
-
 'use strict';
 
-const REQUIRED_SECRETS = [
-  'JWT_SECRET',
-  'SESSION_SECRET',
-  'REFRESH_TOKEN_SECRET'
-];
+/**
+ * =============================================================================
+ * MEDORBITS GLOBAL
+ * File: /packages/config/config-validator.js
+ * Module: Configuration Validator
+ * Version: 1.0.0
+ * Runtime: Node.js >= 20
+ *
+ * RESPONSIBILITIES
+ *   - Validate configuration against JSON Schema Draft 2020-12.
+ *   - Validate default and environment-specific configurations.
+ *   - Validate resolved configuration after merging.
+ *   - Enforce environment-specific security requirements.
+ *   - Validate database, server, authentication and integration settings.
+ *   - Return structured validation results.
+ *
+ * DEPENDENCIES
+ *   npm install ajv ajv-formats
+ *
+ * SECURITY
+ *   - Never print secret values.
+ *   - Never silently accept invalid production configuration.
+ *   - Never modify the supplied configuration.
+ * =============================================================================
+ */
 
-const BOOLEAN_KEYS = [
-  'DB_ENABLED',
-  'DB_SSL',
-  'DB_SSL_REJECT_UNAUTHORIZED',
-  'DB_AUTO_SYNC',
-  'DB_AUTO_MIGRATE',
-  'DB_RUN_MIGRATIONS_ON_START',
-  'DB_SEED_AUTO',
-  'DB_SEED_ON_START',
-  'CORS_CREDENTIALS',
-  'COOKIE_SECURE',
-  'COOKIE_HTTP_ONLY',
-  'RATE_LIMIT_ENABLED',
-  'SMTP_ENABLED',
-  'REDIS_ENABLED',
-  'RAZORPAY_ENABLED',
-  'STRIPE_ENABLED',
-  'AI_ENABLED',
-  'CAPTCHA_ENABLED',
-  'JOBS_ENABLED',
-  'WORKERS_ENABLED',
-  'SCHEDULER_ENABLED',
-  'HEALTH_CHECK_ENABLED',
-  'ALLOW_INSECURE_COOKIES',
-  'ALLOW_PRODUCTION_TEST_DATABASE',
-  'TEST_DATABASE_ENABLED',
-  'TEST_ALLOW_EXTERNAL_NETWORK',
-  'TEST_ALLOW_PRODUCTION_ENDPOINTS',
-  'TEST_ALLOW_REAL_PAYMENTS',
-  'TEST_ALLOW_REAL_EMAIL',
-  'TEST_ALLOW_REAL_AI'
-];
+import Ajv2020 from 'ajv/dist/2020.js';
+import addFormats from 'ajv-formats';
 
-const POSITIVE_NUMBER_KEYS = [
-  'PORT',
-  'DB_PORT',
-  'DB_POOL_MAX',
-  'DB_CONNECTION_TIMEOUT_MS',
-  'DB_IDLE_TIMEOUT_MS',
-  'DB_QUERY_TIMEOUT_MS',
-  'DB_STATEMENT_TIMEOUT_MS',
-  'DB_RETRY_ATTEMPTS',
-  'DB_RETRY_DELAY_MS',
-  'RATE_LIMIT_WINDOW_MS',
-  'RATE_LIMIT_MAX',
-  'JOB_CONCURRENCY',
-  'SESSION_MAX_AGE',
-  'JWT_EXPIRES_IN_SECONDS',
-  'REFRESH_TOKEN_EXPIRES_IN_SECONDS'
-];
+// =============================================================================
+// CONSTANTS
+// =============================================================================
 
-const NON_NEGATIVE_NUMBER_KEYS = [
-  'DB_POOL_MIN',
-  'DB_POOL_IDLE_TIMEOUT_MS',
-  'LOG_MAX_FILES',
-  'LOG_MAX_SIZE_MB'
-];
+const SUPPORTED_ENVIRONMENTS = Object.freeze([
+  'default',
+  'development',
+  'production',
+  'test'
+]);
 
-const URL_KEYS = [
-  'APP_URL',
-  'API_BASE_URL',
-  'DATABASE_URL',
-  'TEST_DATABASE_URL',
-  'REDIS_URL',
-  'SMTP_URL',
-  'RAZORPAY_WEBHOOK_URL',
-  'STRIPE_WEBHOOK_URL',
-  'AI_API_URL'
-];
+const SUPPORTED_DATABASE_DRIVERS = Object.freeze([
+  'postgresql',
+  'postgres',
+  'pg',
+  'mysql',
+  'mariadb'
+]);
 
-const EMAIL_KEYS = [
-  'SMTP_FROM_EMAIL',
-  'SUPPORT_EMAIL',
-  'ADMIN_EMAIL'
-];
+const SECRET_MINIMUM_LENGTH = 32;
 
-const PLACEHOLDER_SECRET_PATTERNS = [
-  /^change[-_ ]?me$/i,
-  /^your[-_ ]/i,
-  /^replace[-_ ]/i,
-  /^example$/i,
-  /^placeholder$/i,
-  /^secret$/i,
-  /^password$/i,
-  /^123456/,
-  /^test$/i
-];
+const REQUIRED_PRODUCTION_SECRETS = Object.freeze([
+  {
+    path: 'security.session.secret',
+    label: 'SESSION_SECRET'
+  },
+  {
+    path: 'security.jwt.accessSecret',
+    label: 'JWT_ACCESS_SECRET'
+  },
+  {
+    path: 'security.jwt.refreshSecret',
+    label: 'JWT_REFRESH_SECRET'
+  }
+]);
 
-class ConfigurationValidationError extends Error {
-  constructor(errors = [], warnings = []) {
-    super(
-      `Configuration validation failed:\n${errors
-        .map((error, index) => `${index + 1}. ${error}`)
-        .join('\n')}`
-    );
+const SECRET_ENVIRONMENT_REFERENCES = Object.freeze({
+  'security.session.secretEnv': 'SESSION_SECRET',
+  'security.jwt.accessSecretEnv': 'JWT_ACCESS_SECRET',
+  'security.jwt.refreshSecretEnv': 'JWT_REFRESH_SECRET',
+  'database.passwordEnv': 'DATABASE_PASSWORD',
+  'database.urlEnv': 'DATABASE_URL',
+  'payments.secretKeyEnv': 'PAYMENT_SECRET_KEY',
+  'payments.webhookSecretEnv': 'PAYMENT_WEBHOOK_SECRET',
+  'integrations.ai.apiKeyEnv': 'AI_API_KEY'
+});
 
-    this.name = 'ConfigurationValidationError';
-    this.code = 'CONFIGURATION_VALIDATION_FAILED';
-    this.errors = errors;
-    this.warnings = warnings;
+const BLOCKED_KEYS = new Set([
+  '__proto__',
+  'prototype',
+  'constructor'
+]);
+
+// =============================================================================
+// ERROR CLASS
+// =============================================================================
+
+export class ConfigValidationError extends Error {
+  constructor(message, options = {}) {
+    super(message, options);
+
+    this.name = 'ConfigValidationError';
+    this.code = options.code || 'CONFIG_VALIDATION_ERROR';
+    this.errors = options.errors || [];
   }
 }
 
-function isPresent(value) {
-  return value !== undefined &&
-    value !== null &&
-    String(value).trim() !== '';
-}
+// =============================================================================
+// BASIC HELPERS
+// =============================================================================
 
-function parseBoolean(value) {
-  if (typeof value === 'boolean') {
-    return value;
-  }
-
-  if (typeof value !== 'string') {
-    return null;
-  }
-
-  const normalized = value.trim().toLowerCase();
-
-  if (['true', '1', 'yes', 'on'].includes(normalized)) {
-    return true;
-  }
-
-  if (['false', '0', 'no', 'off'].includes(normalized)) {
+function isPlainObject(value) {
+  if (value === null || typeof value !== 'object') {
     return false;
   }
 
-  return null;
-}
+  const prototype = Object.getPrototypeOf(value);
 
-function parseNumber(value) {
-  if (!isPresent(value)) {
-    return null;
-  }
-
-  const parsed = Number(value);
-
-  return Number.isFinite(parsed) ? parsed : null;
-}
-
-function isValidUrl(value, protocols = ['http:', 'https:']) {
-  if (!isPresent(value)) {
-    return false;
-  }
-
-  try {
-    const parsed = new URL(value);
-
-    return protocols.includes(parsed.protocol);
-  } catch {
-    return false;
-  }
-}
-
-function isValidEmail(value) {
-  if (!isPresent(value)) {
-    return false;
-  }
-
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value).trim());
-}
-
-function isPlaceholderSecret(value) {
-  const secret = String(value || '').trim();
-
-  if (!secret) {
-    return true;
-  }
-
-  return PLACEHOLDER_SECRET_PATTERNS.some((pattern) =>
-    pattern.test(secret)
+  return (
+    prototype === Object.prototype ||
+    prototype === null
   );
 }
 
-function addError(errors, message) {
-  errors.push(message);
+function hasOwn(object, key) {
+  return Object.prototype.hasOwnProperty.call(object, key);
 }
 
-function addWarning(warnings, message) {
-  warnings.push(message);
+function getPath(object, dottedPath) {
+  return dottedPath.split('.').reduce(
+    (current, segment) => {
+      if (
+        current === null ||
+        current === undefined ||
+        !hasOwn(current, segment)
+      ) {
+        return undefined;
+      }
+
+      return current[segment];
+    },
+    object
+  );
 }
 
-function validateRequired(env, errors) {
-  const required = [
-    'NODE_ENV',
-    'APP_NAME',
-    'APP_URL',
-    'PORT',
-    'DB_CLIENT',
-    'DB_ENABLED'
-  ];
+function addError(errors, path, code, message) {
+  errors.push({
+    path,
+    code,
+    message
+  });
+}
 
-  for (const key of required) {
-    if (!isPresent(env[key])) {
-      addError(errors, `Missing required environment variable: ${key}`);
+function validateSafeKeys(value, errors, currentPath = '') {
+  if (Array.isArray(value)) {
+    value.forEach((item, index) => {
+      validateSafeKeys(
+        item,
+        errors,
+        `${currentPath}[${index}]`
+      );
+    });
+
+    return;
+  }
+
+  if (!isPlainObject(value)) {
+    return;
+  }
+
+  for (const [key, child] of Object.entries(value)) {
+    const path = currentPath
+      ? `${currentPath}.${key}`
+      : key;
+
+    if (BLOCKED_KEYS.has(key)) {
+      addError(
+        errors,
+        path,
+        'UNSAFE_CONFIGURATION_KEY',
+        'Configuration contains a prohibited object key.'
+      );
+
+      continue;
     }
+
+    validateSafeKeys(child, errors, path);
   }
 }
 
-function validateRuntime(env, errors) {
-  const allowedEnvironments = [
-    'development',
-    'test',
-    'production'
-  ];
+// =============================================================================
+// AJV INITIALIZATION
+// =============================================================================
 
-  if (
-    isPresent(env.NODE_ENV) &&
-    !allowedEnvironments.includes(env.NODE_ENV.trim().toLowerCase())
-  ) {
-    addError(
-      errors,
-      'NODE_ENV must be development, test, or production.'
+function createAjv() {
+  const ajv = new Ajv2020({
+    allErrors: true,
+    strict: true,
+    strictSchema: true,
+    validateFormats: true,
+    allowUnionTypes: true,
+    messages: true
+  });
+
+  addFormats(ajv);
+
+  return ajv;
+}
+
+function normalizeAjvErrors(ajvErrors = []) {
+  return ajvErrors.map(error => {
+    const path = error.instancePath || '/';
+
+    return {
+      path,
+      code: error.keyword
+        ? `SCHEMA_${error.keyword.toUpperCase()}`
+        : 'SCHEMA_VALIDATION_ERROR',
+      message: error.message || 'Configuration schema validation failed.',
+      keyword: error.keyword || null,
+      params: error.params || {}
+    };
+  });
+}
+
+// =============================================================================
+// SCHEMA COMPILATION
+// =============================================================================
+
+export function compileConfigSchema(
+  schema,
+  options = {}
+) {
+  if (!isPlainObject(schema)) {
+    throw new ConfigValidationError(
+      'Configuration schema must be a JSON object.',
+      {
+        code: 'INVALID_CONFIGURATION_SCHEMA'
+      }
     );
   }
 
-  if (
-    isPresent(env.PORT) &&
-    (
-      parseNumber(env.PORT) === null ||
-      parseNumber(env.PORT) < 1 ||
-      parseNumber(env.PORT) > 65535
-    )
-  ) {
-    addError(errors, 'PORT must be an integer between 1 and 65535.');
-  }
+  const ajv = options.ajv || createAjv();
 
-  if (
-    isPresent(env.HOST) &&
-    typeof env.HOST !== 'string'
-  ) {
-    addError(errors, 'HOST must be a valid hostname or IP address.');
-  }
-}
-
-function validateBooleans(env, errors) {
-  for (const key of BOOLEAN_KEYS) {
-    if (!isPresent(env[key])) {
-      continue;
-    }
-
-    if (parseBoolean(env[key]) === null) {
-      addError(
-        errors,
-        `${key} must be a valid boolean: true or false.`
-      );
-    }
+  try {
+    return {
+      ajv,
+      validate: ajv.compile(schema)
+    };
+  } catch (error) {
+    throw new ConfigValidationError(
+      'Unable to compile the configuration JSON Schema.',
+      {
+        code: 'SCHEMA_COMPILATION_FAILED',
+        cause: error
+      }
+    );
   }
 }
 
-function validateNumbers(env, errors) {
-  for (const key of POSITIVE_NUMBER_KEYS) {
-    if (!isPresent(env[key])) {
-      continue;
-    }
+// =============================================================================
+// SCHEMA VALIDATION
+// =============================================================================
 
-    const value = parseNumber(env[key]);
-
-    if (value === null || value <= 0 || !Number.isInteger(value)) {
-      addError(errors, `${key} must be a positive integer.`);
-    }
+export function validateAgainstSchema(
+  config,
+  compiledValidator
+) {
+  if (typeof compiledValidator !== 'function') {
+    throw new ConfigValidationError(
+      'A compiled JSON Schema validator is required.',
+      {
+        code: 'SCHEMA_VALIDATOR_MISSING'
+      }
+    );
   }
 
-  for (const key of NON_NEGATIVE_NUMBER_KEYS) {
-    if (!isPresent(env[key])) {
-      continue;
-    }
+  const errors = [];
 
-    const value = parseNumber(env[key]);
+  if (!isPlainObject(config)) {
+    addError(
+      errors,
+      '/',
+      'INVALID_CONFIGURATION_ROOT',
+      'Configuration must be a JSON object.'
+    );
 
-    if (value === null || value < 0 || !Number.isInteger(value)) {
-      addError(errors, `${key} must be a non-negative integer.`);
-    }
+    return {
+      valid: false,
+      errors
+    };
   }
 
-  if (
-    isPresent(env.DB_POOL_MIN) &&
-    isPresent(env.DB_POOL_MAX)
-  ) {
-    const min = parseNumber(env.DB_POOL_MIN);
-    const max = parseNumber(env.DB_POOL_MAX);
+  validateSafeKeys(config, errors);
 
-    if (min !== null && max !== null && min > max) {
-      addError(
-        errors,
-        'DB_POOL_MIN cannot be greater than DB_POOL_MAX.'
-      );
-    }
+  if (errors.length > 0) {
+    return {
+      valid: false,
+      errors
+    };
   }
+
+  const valid = compiledValidator(config);
+
+  if (!valid) {
+    errors.push(
+      ...normalizeAjvErrors(
+        compiledValidator.errors
+      )
+    );
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors
+  };
 }
 
-function validateDatabase(env, errors, warnings) {
-  const enabled = parseBoolean(env.DB_ENABLED);
+// =============================================================================
+// ENVIRONMENT VALIDATION
+// =============================================================================
 
-  if (enabled === false) {
-    addWarning(
-      warnings,
-      'Database integration is disabled. Database-dependent features may not work.'
+function validateEnvironmentName(config, expectedEnvironment, errors) {
+  const name = config.name;
+
+  if (!SUPPORTED_ENVIRONMENTS.includes(name)) {
+    addError(
+      errors,
+      'name',
+      'UNSUPPORTED_ENVIRONMENT',
+      'Configuration has an unsupported environment name.'
     );
 
     return;
   }
 
   if (
-    isPresent(env.DB_CLIENT) &&
-    env.DB_CLIENT.trim().toLowerCase() !== 'postgres'
+    expectedEnvironment &&
+    name !== 'default' &&
+    name !== expectedEnvironment
   ) {
     addError(
       errors,
-      'DB_CLIENT must be postgres. This application configuration is PostgreSQL-only.'
+      'name',
+      'ENVIRONMENT_NAME_MISMATCH',
+      'Configuration name does not match the selected environment.'
     );
   }
 
-  if (isPresent(env.DB_PORT)) {
-    const port = parseNumber(env.DB_PORT);
+  const nodeEnv = config.environment?.nodeEnv;
 
-    if (port === null || port < 1 || port > 65535) {
-      addError(
-        errors,
-        'DB_PORT must be an integer between 1 and 65535.'
-      );
-    }
-  }
-
-  const hasDatabaseUrl = isPresent(env.DATABASE_URL);
-  const hasIndividualSettings = [
-    'DB_HOST',
-    'DB_NAME',
-    'DB_USER'
-  ].every((key) => isPresent(env[key]));
-
-  if (!hasDatabaseUrl && !hasIndividualSettings) {
+  if (
+    nodeEnv &&
+    expectedEnvironment &&
+    name !== 'default' &&
+    nodeEnv !== expectedEnvironment
+  ) {
     addError(
       errors,
-      'Configure DATABASE_URL or provide DB_HOST, DB_NAME, and DB_USER.'
+      'environment.nodeEnv',
+      'NODE_ENV_MISMATCH',
+      'environment.nodeEnv does not match the selected environment.'
+    );
+  }
+}
+
+// =============================================================================
+// DATABASE VALIDATION
+// =============================================================================
+
+function validateDatabase(config, errors) {
+  const database = config.database;
+
+  if (!isPlainObject(database)) {
+    addError(
+      errors,
+      'database',
+      'DATABASE_CONFIGURATION_MISSING',
+      'Database configuration is required.'
+    );
+
+    return;
+  }
+
+  const driver = String(
+    database.driver || ''
+  ).toLowerCase();
+
+  if (!SUPPORTED_DATABASE_DRIVERS.includes(driver)) {
+    addError(
+      errors,
+      'database.driver',
+      'UNSUPPORTED_DATABASE_DRIVER',
+      'Database driver must be PostgreSQL or MySQL.'
     );
   }
 
-  if (hasDatabaseUrl) {
-    try {
-      const databaseUrl = new URL(env.DATABASE_URL);
+  const hasConnectionUrl =
+    typeof database.url === 'string' &&
+    database.url.trim().length > 0;
 
+  if (!hasConnectionUrl) {
+    for (const field of [
+      'host',
+      'database',
+      'username'
+    ]) {
       if (
-        !['postgres:', 'postgresql:'].includes(databaseUrl.protocol)
+        typeof database[field] !== 'string' ||
+        !database[field].trim()
       ) {
         addError(
           errors,
-          'DATABASE_URL must use the postgres:// or postgresql:// protocol.'
-        );
-      }
-    } catch {
-      addError(errors, 'DATABASE_URL is not a valid URL.');
-    }
-  }
-
-  if (
-    env.NODE_ENV === 'production' &&
-    parseBoolean(env.DB_SSL) === false
-  ) {
-    addWarning(
-      warnings,
-      'DB_SSL is disabled in production. Confirm that the database connection is protected by an appropriate private network or transport security.'
-    );
-  }
-
-  if (
-    parseBoolean(env.DB_AUTO_SYNC) === true &&
-    env.NODE_ENV === 'production'
-  ) {
-    addError(
-      errors,
-      'DB_AUTO_SYNC must be false in production. Use reviewed database migrations.'
-    );
-  }
-
-  if (
-    parseBoolean(env.DB_AUTO_MIGRATE) === true &&
-    env.NODE_ENV === 'production'
-  ) {
-    addError(
-      errors,
-      'DB_AUTO_MIGRATE must be false in production. Run migrations through a controlled deployment process.'
-    );
-  }
-
-  if (
-    parseBoolean(env.DB_SEED_ON_START) === true &&
-    env.NODE_ENV === 'production'
-  ) {
-    addError(
-      errors,
-      'DB_SEED_ON_START must be false in production.'
-    );
-  }
-}
-
-function validateSecrets(env, errors, warnings) {
-  const environment = String(env.NODE_ENV || '').toLowerCase();
-
-  if (environment === 'production') {
-    for (const key of REQUIRED_SECRETS) {
-      if (!isPresent(env[key])) {
-        addError(
-          errors,
-          `${key} is required in production.`
-        );
-
-        continue;
-      }
-
-      if (isPlaceholderSecret(env[key])) {
-        addError(
-          errors,
-          `${key} contains a placeholder or default value.`
-        );
-      }
-
-      if (String(env[key]).length < 32) {
-        addError(
-          errors,
-          `${key} must contain at least 32 characters in production.`
-        );
-      }
-    }
-  } else {
-    for (const key of REQUIRED_SECRETS) {
-      if (!isPresent(env[key])) {
-        addWarning(
-          warnings,
-          `${key} is not configured. Authentication or session features may fail if enabled.`
+          `database.${field}`,
+          'DATABASE_FIELD_REQUIRED',
+          `Database ${field} is required when no connection URL is provided.`
         );
       }
     }
   }
 
   if (
-    environment === 'production' &&
-    isPresent(env.COOKIE_SECRET) &&
-    (
-      isPlaceholderSecret(env.COOKIE_SECRET) ||
-      String(env.COOKIE_SECRET).length < 32
-    )
+    database.pool &&
+    isPlainObject(database.pool)
   ) {
-    addError(
-      errors,
-      'COOKIE_SECRET must be a non-placeholder secret of at least 32 characters.'
-    );
-  }
-}
-
-function validateUrls(env, errors) {
-  for (const key of URL_KEYS) {
-    if (!isPresent(env[key])) {
-      continue;
-    }
-
-    if (key === 'DATABASE_URL') {
-      continue;
-    }
-
-    if (key === 'TEST_DATABASE_URL') {
-      try {
-        const parsed = new URL(env[key]);
-
-        if (
-          !['postgres:', 'postgresql:'].includes(parsed.protocol)
-        ) {
-          addError(
-            errors,
-            'TEST_DATABASE_URL must use the PostgreSQL URL protocol.'
-          );
-        }
-      } catch {
-        addError(errors, 'TEST_DATABASE_URL is not a valid URL.');
-      }
-
-      continue;
-    }
-
-    const protocols = key === 'REDIS_URL'
-      ? ['redis:', 'rediss:']
-      : ['http:', 'https:'];
-
-    if (!isValidUrl(env[key], protocols)) {
-      addError(errors, `${key} is not a valid URL.`);
-    }
-  }
-}
-
-function validateCors(env, errors, warnings) {
-  const corsValue =
-    env.CORS_ALLOWED_ORIGINS ||
-    env.CORS_ORIGIN ||
-    env.ALLOWED_ORIGINS;
-
-  if (!isPresent(corsValue)) {
-    if (env.NODE_ENV === 'production') {
-      addError(
-        errors,
-        'Configure CORS_ALLOWED_ORIGINS for production.'
-      );
-    }
-
-    return;
-  }
-
-  const origins = String(corsValue)
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean);
-
-  for (const origin of origins) {
-    if (origin === '*') {
-      if (parseBoolean(env.CORS_CREDENTIALS) === true) {
-        addError(
-          errors,
-          'Wildcard CORS origins cannot be used with credentialed requests.'
-        );
-      }
-
-      if (env.NODE_ENV === 'production') {
-        addError(
-          errors,
-          'Wildcard CORS origins are not permitted in production.'
-        );
-      }
-
-      continue;
-    }
-
-    if (!isValidUrl(origin, ['http:', 'https:'])) {
-      addError(
-        errors,
-        `Invalid CORS origin: ${origin}`
-      );
-    }
+    const { min, max } = database.pool;
 
     if (
-      env.NODE_ENV === 'production' &&
-      origin.startsWith('http://')
+      Number.isInteger(min) &&
+      Number.isInteger(max) &&
+      min > max
     ) {
-      addWarning(
-        warnings,
-        `Production CORS origin uses HTTP: ${origin}`
-      );
-    }
-  }
-}
-
-function validateCookies(env, errors, warnings) {
-  const environment = String(env.NODE_ENV || '').toLowerCase();
-
-  if (
-    environment === 'production' &&
-    parseBoolean(env.COOKIE_SECURE) === false
-  ) {
-    addError(
-      errors,
-      'COOKIE_SECURE must be true in production.'
-    );
-  }
-
-  if (
-    environment === 'production' &&
-    parseBoolean(env.ALLOW_INSECURE_COOKIES) === true
-  ) {
-    addError(
-      errors,
-      'ALLOW_INSECURE_COOKIES must be false in production.'
-    );
-  }
-
-  if (
-    environment === 'production' &&
-    parseBoolean(env.COOKIE_HTTP_ONLY) === false
-  ) {
-    addWarning(
-      warnings,
-      'COOKIE_HTTP_ONLY is disabled. Review the security implications.'
-    );
-  }
-}
-
-function validateIntegrations(env, errors, warnings) {
-  const integrations = [
-    {
-      enabled: 'SMTP_ENABLED',
-      required: ['SMTP_HOST', 'SMTP_PORT', 'SMTP_FROM_EMAIL'],
-      name: 'SMTP'
-    },
-    {
-      enabled: 'RAZORPAY_ENABLED',
-      required: ['RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET'],
-      name: 'Razorpay'
-    },
-    {
-      enabled: 'STRIPE_ENABLED',
-      required: ['STRIPE_SECRET_KEY'],
-      name: 'Stripe'
-    },
-    {
-      enabled: 'AI_ENABLED',
-      required: ['AI_API_URL', 'AI_API_KEY'],
-      name: 'AI'
-    },
-    {
-      enabled: 'REDIS_ENABLED',
-      required: ['REDIS_URL'],
-      name: 'Redis'
-    },
-    {
-      enabled: 'CAPTCHA_ENABLED',
-      required: ['CAPTCHA_SECRET_KEY'],
-      name: 'CAPTCHA'
-    }
-  ];
-
-  for (const integration of integrations) {
-    const enabled = parseBoolean(env[integration.enabled]);
-
-    if (enabled !== true) {
-      continue;
-    }
-
-    const missing = integration.required.filter(
-      (key) => !isPresent(env[key])
-    );
-
-    if (missing.length > 0) {
       addError(
         errors,
-        `${integration.name} is enabled but missing: ${missing.join(', ')}.`
+        'database.pool',
+        'INVALID_DATABASE_POOL_RANGE',
+        'Database pool minimum cannot exceed its maximum.'
       );
     }
   }
-
-  for (const key of EMAIL_KEYS) {
-    if (isPresent(env[key]) && !isValidEmail(env[key])) {
-      addError(errors, `${key} is not a valid email address.`);
-    }
-  }
-
-  if (
-    parseBoolean(env.RAZORPAY_ENABLED) === true &&
-    isPresent(env.RAZORPAY_KEY_SECRET) &&
-    isPlaceholderSecret(env.RAZORPAY_KEY_SECRET)
-  ) {
-    addError(errors, 'RAZORPAY_KEY_SECRET contains a placeholder value.');
-  }
-
-  if (
-    parseBoolean(env.STRIPE_ENABLED) === true &&
-    isPresent(env.STRIPE_SECRET_KEY) &&
-    isPlaceholderSecret(env.STRIPE_SECRET_KEY)
-  ) {
-    addError(errors, 'STRIPE_SECRET_KEY contains a placeholder value.');
-  }
 }
 
-function validateTestSafety(env, errors) {
-  if (env.NODE_ENV !== 'test') {
+// =============================================================================
+// SERVER VALIDATION
+// =============================================================================
+
+function validateServer(config, errors) {
+  const server = config.server;
+
+  if (!isPlainObject(server)) {
+    addError(
+      errors,
+      'server',
+      'SERVER_CONFIGURATION_MISSING',
+      'Server configuration is required.'
+    );
+
     return;
   }
 
-  const unsafeFlags = [
-    'TEST_ALLOW_PRODUCTION_ENDPOINTS',
-    'TEST_ALLOW_REAL_PAYMENTS',
-    'TEST_ALLOW_REAL_EMAIL',
-    'TEST_ALLOW_REAL_AI'
-  ];
-
-  for (const key of unsafeFlags) {
-    if (parseBoolean(env[key]) === true) {
-      addError(
-        errors,
-        `${key} must be false in the test environment.`
-      );
-    }
-  }
-
   if (
-    parseBoolean(env.TEST_DATABASE_ENABLED) === true &&
-    isPresent(env.DATABASE_URL)
-  ) {
-    try {
-      const databaseUrl = new URL(env.DATABASE_URL);
-      const databaseName = databaseUrl.pathname.replace(/^\/+/, '');
-
-      if (!databaseName.toLowerCase().includes('test')) {
-        addError(
-          errors,
-          'Test DATABASE_URL must point to a clearly named test database.'
-        );
-      }
-    } catch {
-      // DATABASE_URL format is reported by validateDatabase().
-    }
-  }
-
-  if (
-    parseBoolean(env.ALLOW_PRODUCTION_TEST_DATABASE) === true
+    !Number.isInteger(server.port) ||
+    server.port < 0 ||
+    server.port > 65535
   ) {
     addError(
       errors,
-      'ALLOW_PRODUCTION_TEST_DATABASE must never be enabled in test mode.'
+      'server.port',
+      'INVALID_SERVER_PORT',
+      'Server port must be between 0 and 65535.'
+    );
+  }
+
+  if (
+    config.name !== 'test' &&
+    server.port === 0
+  ) {
+    addError(
+      errors,
+      'server.port',
+      'EPHEMERAL_PORT_NOT_ALLOWED',
+      'An ephemeral server port is only permitted in the test environment.'
     );
   }
 }
 
-function validateLegacyDatabaseSettings(env, errors) {
-  const legacyKeys = [
-    'MONGODB_URI',
-    'MONGO_URI',
-    'MONGO_URL',
-    'MONGODB_URL'
-  ];
+// =============================================================================
+// PRODUCTION SECURITY VALIDATION
+// =============================================================================
 
-  for (const key of legacyKeys) {
-    if (isPresent(env[key])) {
+function validateProduction(config, errors) {
+  if (config.name !== 'production') {
+    return;
+  }
+
+  if (config.security?.httpsOnly !== true) {
+    addError(
+      errors,
+      'security.httpsOnly',
+      'PRODUCTION_HTTPS_REQUIRED',
+      'HTTPS-only mode must be enabled in production.'
+    );
+  }
+
+  if (config.security?.session?.secure !== true) {
+    addError(
+      errors,
+      'security.session.secure',
+      'PRODUCTION_SECURE_COOKIE_REQUIRED',
+      'Production session cookies must use secure mode.'
+    );
+  }
+
+  if (config.security?.helmetEnabled !== true) {
+    addError(
+      errors,
+      'security.helmetEnabled',
+      'PRODUCTION_HELMET_REQUIRED',
+      'Helmet security middleware must be enabled in production.'
+    );
+  }
+
+  if (config.security?.rateLimitEnabled !== true) {
+    addError(
+      errors,
+      'security.rateLimitEnabled',
+      'PRODUCTION_RATE_LIMIT_REQUIRED',
+      'Rate limiting must be enabled in production.'
+    );
+  }
+
+  if (config.api?.response?.includeDebugDetails === true) {
+    addError(
+      errors,
+      'api.response.includeDebugDetails',
+      'PRODUCTION_DEBUG_DETAILS_ENABLED',
+      'Detailed debug responses must be disabled in production.'
+    );
+  }
+
+  for (const secret of REQUIRED_PRODUCTION_SECRETS) {
+    const value = getPath(config, secret.path);
+
+    if (
+      typeof value !== 'string' ||
+      value.length < SECRET_MINIMUM_LENGTH
+    ) {
       addError(
         errors,
-        `${key} is not supported. MedOrbits uses PostgreSQL configuration.`
+        secret.path,
+        'PRODUCTION_SECRET_INVALID',
+        `${secret.label} must be configured with at least ${SECRET_MINIMUM_LENGTH} characters.`
       );
     }
   }
-}
 
-function validateConfiguration(env = process.env, options = {}) {
-  const errors = [];
-  const warnings = [];
-
-  if (!env || typeof env !== 'object') {
-    throw new TypeError(
-      'Configuration environment must be an object.'
+  if (
+    config.payments?.enabled === true &&
+    config.payments?.mode !== 'live'
+  ) {
+    addError(
+      errors,
+      'payments.mode',
+      'PRODUCTION_PAYMENT_MODE_MISMATCH',
+      'Enabled production payments must use the live mode.'
     );
   }
 
-  validateRequired(env, errors);
-  validateRuntime(env, errors);
-  validateBooleans(env, errors);
-  validateNumbers(env, errors);
-  validateDatabase(env, errors, warnings);
-  validateSecrets(env, errors, warnings);
-  validateUrls(env, errors);
-  validateCors(env, errors, warnings);
-  validateCookies(env, errors, warnings);
-  validateIntegrations(env, errors, warnings);
-  validateTestSafety(env, errors);
-  validateLegacyDatabaseSettings(env, errors);
-
-  const result = {
-    valid: errors.length === 0,
-    environment: env.NODE_ENV || 'unknown',
-    application: env.APP_NAME || 'MedOrbits',
-    database: 'postgres',
-    errors,
-    warnings
-  };
-
-  if (errors.length > 0 && options.throwOnError !== false) {
-    throw new ConfigurationValidationError(errors, warnings);
+  if (
+    config.payments?.enabled === true &&
+    config.payments?.webhookSignatureRequired !== true
+  ) {
+    addError(
+      errors,
+      'payments.webhookSignatureRequired',
+      'PAYMENT_SIGNATURE_REQUIRED',
+      'Production payment webhooks must require signature verification.'
+    );
   }
 
-  return result;
+  if (
+    config.uploads?.enabled === true &&
+    config.uploads?.privateByDefault !== true
+  ) {
+    addError(
+      errors,
+      'uploads.privateByDefault',
+      'PRODUCTION_PRIVATE_UPLOADS_REQUIRED',
+      'Production uploads must be private by default.'
+    );
+  }
+
+  if (
+    config.uploads?.enabled === true &&
+    !['object', 's3'].includes(config.uploads?.storage)
+  ) {
+    addError(
+      errors,
+      'uploads.storage',
+      'PRODUCTION_OBJECT_STORAGE_REQUIRED',
+      'Production uploads must use configured private object storage.'
+    );
+  }
+
+  if (
+    config.logging?.level === 'debug' ||
+    config.logging?.level === 'trace'
+  ) {
+    addError(
+      errors,
+      'logging.level',
+      'PRODUCTION_VERBOSE_LOGGING',
+      'Debug and trace logging are not permitted by this production policy.'
+    );
+  }
 }
 
-function assertValidConfiguration(env = process.env) {
-  return validateConfiguration(env, {
-    throwOnError: true
+// =============================================================================
+// TEST ENVIRONMENT VALIDATION
+// =============================================================================
+
+function validateTestEnvironment(config, errors) {
+  if (config.name !== 'test') {
+    return;
+  }
+
+  const databaseName = config.database?.database;
+  const connectionUrl = config.database?.url;
+
+  let resolvedDatabaseName = databaseName;
+
+  if (connectionUrl) {
+    try {
+      resolvedDatabaseName = decodeURIComponent(
+        new URL(connectionUrl).pathname.replace(/^\/+/, '')
+      );
+    } catch {
+      addError(
+        errors,
+        'database.url',
+        'INVALID_TEST_DATABASE_URL',
+        'Test database URL is invalid.'
+      );
+    }
+  }
+
+  if (
+    typeof resolvedDatabaseName !== 'string' ||
+    !/(^|[_-])test($|[_-])/i.test(resolvedDatabaseName)
+  ) {
+    addError(
+      errors,
+      'database.database',
+      'UNSAFE_TEST_DATABASE',
+      'Test configuration must use a dedicated database with a test identifier.'
+    );
+  }
+
+  if (config.payments?.mode === 'live') {
+    addError(
+      errors,
+      'payments.mode',
+      'LIVE_PAYMENTS_FORBIDDEN',
+      'Live payment mode is forbidden in tests.'
+    );
+  }
+
+  if (
+    config.payments?.simulateSuccess === true &&
+    config.payments?.enabled !== false
+  ) {
+    addError(
+      errors,
+      'payments.simulateSuccess',
+      'UNSAFE_PAYMENT_SIMULATION',
+      'Payment success simulation must not be enabled for real payment integrations.'
+    );
+  }
+
+  if (
+    config.email?.enabled === true &&
+    config.email?.provider !== 'mock'
+  ) {
+    addError(
+      errors,
+      'email.provider',
+      'REAL_EMAIL_FORBIDDEN',
+      'Tests must use a mock email provider.'
+    );
+  }
+
+  if (
+    config.testing?.externalServices?.realPayments === true ||
+    config.testing?.externalServices?.realEmail === true ||
+    config.testing?.externalServices?.realSms === true ||
+    config.testing?.externalServices?.realAiRequests === true
+  ) {
+    addError(
+      errors,
+      'testing.externalServices',
+      'REAL_EXTERNAL_SERVICE_FORBIDDEN',
+      'Real external integrations are not permitted by the test policy.'
+    );
+  }
+}
+
+// =============================================================================
+// FEATURE CONSISTENCY VALIDATION
+// =============================================================================
+
+function validateFeatureConsistency(config, errors) {
+  if (
+    config.features?.payments === true &&
+    config.payments?.enabled !== true
+  ) {
+    addError(
+      errors,
+      'features.payments',
+      'PAYMENT_FEATURE_CONFIGURATION_MISMATCH',
+      'The payments feature is enabled but the payment integration is disabled.'
+    );
+  }
+
+  if (
+    config.features?.aiAssistant === true &&
+    config.integrations?.ai?.enabled !== true
+  ) {
+    addError(
+      errors,
+      'features.aiAssistant',
+      'AI_FEATURE_CONFIGURATION_MISMATCH',
+      'The AI assistant feature is enabled but the AI integration is disabled.'
+    );
+  }
+
+  if (
+    config.cache?.enabled === true &&
+    config.cache?.provider === 'redis' &&
+    config.redis?.enabled !== true
+  ) {
+    addError(
+      errors,
+      'cache.provider',
+      'REDIS_CACHE_CONFIGURATION_MISMATCH',
+      'Redis caching is enabled but the Redis service is disabled.'
+    );
+  }
+
+  if (
+    config.notifications?.worker?.enabled === true &&
+    config.notifications?.enabled !== true
+  ) {
+    addError(
+      errors,
+      'notifications.worker.enabled',
+      'NOTIFICATION_WORKER_CONFIGURATION_MISMATCH',
+      'The notification worker cannot run while notifications are disabled.'
+    );
+  }
+
+  if (
+    config.database?.migrations?.autoRun === true &&
+    config.name === 'production'
+  ) {
+    addError(
+      errors,
+      'database.migrations.autoRun',
+      'AUTOMATIC_PRODUCTION_MIGRATIONS_FORBIDDEN',
+      'Production migrations must be executed through a controlled deployment step.'
+    );
+  }
+}
+
+// =============================================================================
+// FULL CONFIGURATION VALIDATION
+// =============================================================================
+
+/**
+ * Validate a configuration object.
+ *
+ * @param {object} config
+ * @param {object} options
+ * @param {Function} options.schemaValidator Compiled Ajv validator.
+ * @param {string} options.environment Expected environment.
+ * @returns {{valid: boolean, errors: Array, environment: string|null}}
+ */
+export function validateConfig(
+  config,
+  {
+    schemaValidator,
+    environment
+  } = {}
+) {
+  const errors = [];
+
+  if (!isPlainObject(config)) {
+    addError(
+      errors,
+      '/',
+      'INVALID_CONFIGURATION_ROOT',
+      'Configuration must be a plain JSON object.'
+    );
+
+    return {
+      valid: false,
+      errors,
+      environment: null
+    };
+  }
+
+  validateSafeKeys(config, errors);
+
+  if (errors.length > 0) {
+    return {
+      valid: false,
+      errors,
+      environment: config.name || null
+    };
+  }
+
+  if (typeof schemaValidator === 'function') {
+    const schemaResult = validateAgainstSchema(
+      config,
+      schemaValidator
+    );
+
+    errors.push(...schemaResult.errors);
+  }
+
+  validateEnvironmentName(
+    config,
+    environment,
+    errors
+  );
+
+  validateDatabase(config, errors);
+  validateServer(config, errors);
+  validateProduction(config, errors);
+  validateTestEnvironment(config, errors);
+  validateFeatureConsistency(config, errors);
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    environment: config.name || null
+  };
+}
+
+// =============================================================================
+// VALIDATION ASSERTION
+// =============================================================================
+
+export function assertValidConfig(config, options = {}) {
+  const result = validateConfig(config, options);
+
+  if (!result.valid) {
+    const summary = result.errors
+      .map(error => `${error.path}: ${error.message}`)
+      .join('; ');
+
+    throw new ConfigValidationError(
+      `Configuration validation failed: ${summary}`,
+      {
+        code: 'CONFIGURATION_VALIDATION_FAILED',
+        errors: result.errors
+      }
+    );
+  }
+
+  return config;
+}
+
+// =============================================================================
+// VALIDATION SUMMARY
+// =============================================================================
+
+export function getValidationSummary(result) {
+  if (!result || typeof result.valid !== 'boolean') {
+    throw new ConfigValidationError(
+      'A valid validation result is required.'
+    );
+  }
+
+  return Object.freeze({
+    valid: result.valid,
+    environment: result.environment || null,
+    errorCount: result.errors?.length || 0,
+    errors: (result.errors || []).map(error => ({
+      path: error.path,
+      code: error.code,
+      message: error.message
+    }))
   });
 }
 
-function getConfigurationReport(env = process.env) {
-  return validateConfiguration(env, {
-    throwOnError: false
-  });
-}
+// =============================================================================
+// DEFAULT EXPORT
+// =============================================================================
 
-module.exports = {
-  ConfigurationValidationError,
-  validateConfiguration,
-  assertValidConfiguration,
-  getConfigurationReport,
-  parseBoolean,
-  parseNumber,
-  isValidUrl,
-  isValidEmail
-};
+export const configValidator = Object.freeze({
+  compileConfigSchema,
+  validateAgainstSchema,
+  validateConfig,
+  assertValidConfig,
+  getValidationSummary,
+  normalizeAjvErrors
+});
+
+export default configValidator;

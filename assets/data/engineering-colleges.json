@@ -1,1 +1,317 @@
-[]
+{
+  "$schema": "../../schemas/engineering-colleges.schema.json",
+  "schemaVersion": "1.0.0",
+  "datasetId": "MEDORBITS-ENGINEERING-COLLEGES",
+  "datasetName": "Engineering Colleges Catalogue",
+  "description": "Centralized catalogue of engineering and technology institutions, including institutional profiles, programmes, regulatory information, admissions, fees, facilities and career services.",
+  "version": "1.0.0",
+  "status": "draft",
+  "lastUpdated": null,
+  "generatedAt": null,
+  "defaultCountryCode": "IN",
+  "defaultCurrency": "INR",
+  "metadata": {
+    "owner": "MedOrbits Global",
+    "maintainer": "MedOrbits Engineering Education Data Management",
+    "encoding": "UTF-8",
+    "format": "JSON",
+    "visibility": "public",
+    "dataClassification": "public-reference",
+    "verificationRequired": true,
+    "publicationRequiresApproval": true
+  },
+  "relatedDatasets": [
+    {
+      "dataset": "colleges.json",
+      "path": "./colleges.json",
+      "relationship": "Master college records and institutional identifiers"
+    },
+    {
+      "dataset": "universities.json",
+      "path": "./universities.json",
+      "relationship": "University affiliations and university information"
+    },
+    {
+      "dataset": "deemed-university.json",
+      "path": "./deemed-university.json",
+      "relationship": "Deemed-to-be university records"
+    },
+    {
+      "dataset": "courses.json",
+      "path": "./courses.json",
+      "relationship": "Engineering and technology course definitions"
+    },
+    {
+      "dataset": "admission-processes.json",
+      "path": "./admission-processes.json",
+      "relationship": "Engineering admission procedures"
+    },
+    {
+      "dataset": "application-checklist.json",
+      "path": "./application-checklist.json",
+      "relationship": "Engineering admission application checklists"
+    },
+    {
+      "dataset": "entrance-exams.json",
+      "path": "./entrance-exams.json",
+      "relationship": "Engineering entrance examinations"
+    },
+    {
+      "dataset": "college-fees.json",
+      "path": "./college-fees.json",
+      "relationship": "College-wise engineering fee structures"
+    },
+    {
+      "dataset": "scholarships.json",
+      "path": "./scholarships.json",
+      "relationship": "Engineering scholarships and financial assistance"
+    },
+    {
+      "dataset": "hostels.json",
+      "path": "./hostels.json",
+      "relationship": "Student accommodation and hostel information"
+    },
+    {
+      "dataset": "jobs.json",
+      "path": "./jobs.json",
+      "relationship": "Engineering employment opportunities"
+    },
+    {
+      "dataset": "internships.json",
+      "path": "./internships.json",
+      "relationship": "Engineering internship opportunities"
+    },
+    {
+      "dataset": "career-options.json",
+      "path": "./career-options.json",
+      "relationship": "Engineering career pathways"
+    },
+    {
+      "dataset": "countries.json",
+      "path": "./countries.json",
+      "relationship": "Country reference information"
+    },
+    {
+      "dataset": "states.json",
+      "path": "./states.json",
+      "relationship": "State and regional reference information"
+    }
+  ],
+  "filterConfiguration": {
+    "searchFields": [
+      "name",
+      "shortName",
+      "slug",
+      "description",
+      "location.city",
+      "location.state",
+      "universityName",
+      "branches.name",
+      "specializations"
+    ],
+    "filters": [
+      "countryCode",
+      "stateCode",
+      "city",
+      "ownership",
+      "institutionType",
+      "universityType",
+      "engineeringDisciplines",
+      "degreeLevels",
+      "entranceExamIds",
+      "accreditation",
+      "recognitionStatus",
+      "hostelAvailability",
+      "placementAvailability",
+      "admissionStatus"
+    ],
+    "sortOptions": [
+      "name_ascending",
+      "name_descending",
+      "state_ascending",
+      "established_year_ascending"
+    ]
+  },
+  "institutionTypes": [
+    "iit",
+    "nit",
+    "iiit",
+    "government_engineering_college",
+    "government_aided_engineering_college",
+    "private_engineering_college",
+    "deemed_university",
+    "state_university",
+    "central_university",
+    "private_university",
+    "autonomous_institute",
+    "polytechnic",
+    "other"
+  ],
+  "engineeringDisciplines": [
+    "computer_science_engineering",
+    "information_technology",
+    "artificial_intelligence",
+    "data_science",
+    "machine_learning",
+    "cyber_security",
+    "electronics_communication",
+    "electrical_engineering",
+    "mechanical_engineering",
+    "civil_engineering",
+    "chemical_engineering",
+    "biotechnology",
+    "biomedical_engineering",
+    "aerospace_engineering",
+    "automobile_engineering",
+    "mechatronics",
+    "robotics",
+    "instrumentation_control",
+    "environmental_engineering",
+    "agricultural_engineering",
+    "mining_engineering",
+    "metallurgical_engineering",
+    "petroleum_engineering",
+    "industrial_engineering",
+    "other"
+  ],
+  "degreeLevels": [
+    "diploma",
+    "undergraduate",
+    "postgraduate",
+    "doctoral",
+    "certificate"
+  ],
+  "regulatoryAuthorities": [
+    {
+      "name": "All India Council for Technical Education",
+      "shortName": "AICTE",
+      "website": "https://www.aicte-india.org",
+      "applicability": "Technical education approvals and regulatory functions, as applicable"
+    },
+    {
+      "name": "University Grants Commission",
+      "shortName": "UGC",
+      "website": "https://www.ugc.gov.in",
+      "applicability": "University recognition and higher education regulation"
+    },
+    {
+      "name": "National Board of Accreditation",
+      "shortName": "NBA",
+      "website": "https://www.nbaind.org",
+      "applicability": "Programme accreditation"
+    },
+    {
+      "name": "National Assessment and Accreditation Council",
+      "shortName": "NAAC",
+      "website": "https://www.naac.gov.in",
+      "applicability": "Institutional accreditation"
+    }
+  ],
+  "engineeringColleges": [],
+  "recordStructure": {
+    "requiredFields": [
+      "id",
+      "collegeId",
+      "name",
+      "slug",
+      "countryCode",
+      "institutionType",
+      "ownership",
+      "location",
+      "officialWebsite",
+      "status",
+      "sources"
+    ],
+    "optionalFields": [
+      "shortName",
+      "description",
+      "establishedYear",
+      "universityId",
+      "universityName",
+      "branches",
+      "courseIds",
+      "entranceExamIds",
+      "admissionProcessIds",
+      "feeReferences",
+      "accreditation",
+      "recognition",
+      "facilities",
+      "hostelInformation",
+      "placementInformation",
+      "internshipInformation",
+      "researchInformation",
+      "internationalInformation",
+      "contact",
+      "media",
+      "seo"
+    ]
+  },
+  "placementDataPolicy": {
+    "requireAcademicSession": true,
+    "requireOfficialSource": true,
+    "distinguishMedianAndAverageSalary": true,
+    "distinguishHighestAndAverageSalary": true,
+    "includePlacementPercentageOnlyWhenSupported": true,
+    "preventGuaranteedPlacementClaims": true,
+    "historicalDataMustBeSessionSpecific": true
+  },
+  "verificationPolicy": {
+    "allowedStatuses": [
+      "draft",
+      "pending_review",
+      "verified",
+      "published",
+      "archived",
+      "rejected"
+    ],
+    "publicationRequirements": [
+      "Institution identity confirmed",
+      "Engineering programmes checked",
+      "University affiliation reviewed",
+      "Applicable regulatory requirements reviewed",
+      "Accreditation claims verified",
+      "Entrance examination information checked",
+      "Admission procedures reviewed",
+      "Fee information supported by official sources",
+      "Placement data supported by published evidence",
+      "Source references recorded",
+      "Schema validation completed",
+      "Publication approved"
+    ]
+  },
+  "dataQualityRules": {
+    "uniqueCollegeIds": true,
+    "uniqueCollegeSlugs": true,
+    "validateMasterCollegeReferences": true,
+    "validateUniversityReferences": true,
+    "validateCourseReferences": true,
+    "validateEntranceExamReferences": true,
+    "validateAdmissionReferences": true,
+    "validateFeeReferences": true,
+    "validateAccreditationValidity": true,
+    "requireOfficialSourcesForPublication": true,
+    "preventUnsupportedRankingClaims": true,
+    "preventUnsupportedPlacementClaims": true
+  },
+  "statistics": {
+    "totalEngineeringColleges": 0,
+    "publishedColleges": 0,
+    "verifiedColleges": 0,
+    "governmentColleges": 0,
+    "privateColleges": 0,
+    "statesCovered": 0,
+    "engineeringDisciplinesCovered": 0,
+    "lastCalculatedAt": null
+  },
+  "maintenance": {
+    "reviewFrequency": "periodic",
+    "reviewOnRegulatoryUpdate": true,
+    "reviewOnAccreditationChange": true,
+    "reviewOnCourseChange": true,
+    "reviewOnAdmissionNotification": true,
+    "reviewPlacementDataAnnually": true,
+    "archiveClosedInstitutions": true,
+    "preserveHistoricalRecords": true
+  },
+  "disclaimer": "Engineering institution recognition, programme approvals, accreditation, admission eligibility, fees, rankings and placement outcomes may change. Applicants should verify institutional and programme-specific information through the relevant official authorities and institutions."
+}

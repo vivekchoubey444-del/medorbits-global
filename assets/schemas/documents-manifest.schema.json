@@ -1,4 +1,3 @@
-
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medorbits.in/schemas/documents-manifest.schema.json",
@@ -21,14 +20,20 @@
     },
     "version": {
       "type": "string",
-      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
     },
     "date": {
-      "type": ["string", "null"],
+      "type": [
+        "string",
+        "null"
+      ],
       "format": "date"
     },
     "dateTime": {
-      "type": ["string", "null"],
+      "type": [
+        "string",
+        "null"
+      ],
       "format": "date-time"
     },
     "countryCode": {
@@ -39,12 +44,12 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 500,
-      "pattern": "^(?!/)(?![A-Za-z]:)(?!.*\\\\)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*(?:^|/)\\.(?:/|$))(?!.*//)(?!.*\\s$).+$",
-      "description": "Repository-relative POSIX path. Rejects absolute paths, drive-prefixed paths, backslashes, dot-directory traversal, empty path segments, and trailing whitespace."
+      "pattern": "^(?!/)(?![A-Za-z]:)(?!.*\\\\)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)(?!.*[\\u0000-\\u001F\\u007F])(?!.*\\s$).+$",
+      "description": "Repository-relative POSIX path. Rejects absolute paths, drive-prefixed paths, backslashes, dot-directory traversal, empty path segments, control characters and trailing whitespace."
     },
     "documentDirectory": {
       "type": "string",
-      "minLength": 16,
+      "minLength": 17,
       "maxLength": 300,
       "pattern": "^assets/documents/(?:[a-z0-9]+(?:-[a-z0-9]+)*/)*$",
       "description": "MedOrbits document directory. Must begin with assets/documents/ and end with a slash."
@@ -92,7 +97,8 @@
       "oneOf": [
         {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "maxLength": 150
         },
         {
           "type": "object",
@@ -102,23 +108,28 @@
           "properties": {
             "name": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "maxLength": 150
             },
             "designDirection": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "maxLength": 500
             },
             "designSystem": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "maxLength": 150
             },
             "primaryColour": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "maxLength": 50
             },
             "secondaryColour": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "maxLength": 50
             }
           },
           "additionalProperties": true
@@ -138,27 +149,31 @@
       "properties": {
         "name": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "maxLength": 300
         },
         "title": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "maxLength": 300
         },
         "description": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "maxLength": 2000
         },
         "purpose": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "maxLength": 2000
         },
         "brand": {
-          "type": "string",
-          "minLength": 1
+          "$ref": "#/$defs/brand"
         },
         "designSystem": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "maxLength": 150
         },
         "directory": {
           "$ref": "#/$defs/documentDirectory"
@@ -171,7 +186,8 @@
         },
         "maintainedBy": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "maxLength": 200
         },
         "language": {
           "type": "string",
@@ -180,10 +196,15 @@
         },
         "defaultFormat": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "maxLength": 50
         },
         "academicYear": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 30
         },
         "updatedAt": {
           "$ref": "#/$defs/dateTime"
@@ -196,7 +217,8 @@
         },
         "disclaimer": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "maxLength": 3000
         }
       },
       "additionalProperties": true
@@ -213,11 +235,13 @@
         },
         "title": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "maxLength": 300
         },
         "name": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "maxLength": 300
         },
         "path": {
           "$ref": "#/$defs/safeRelativePath"
@@ -230,7 +254,8 @@
         },
         "description": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "maxLength": 2000
         }
       },
       "additionalProperties": true
@@ -243,15 +268,18 @@
       "properties": {
         "title": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "maxLength": 300
         },
         "name": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "maxLength": 300
         },
         "type": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "maxLength": 100
         },
         "url": {
           "type": "string",
@@ -272,14 +300,14 @@
         "string",
         "null"
       ],
-      "pattern": "^(sha256:[a-fA-F0-9]{64})?$"
+      "pattern": "^sha256:[a-fA-F0-9]{64}$"
     },
     "filename": {
       "type": "string",
       "minLength": 1,
       "maxLength": 255,
-      "pattern": "^[A-Za-z0-9][A-Za-z0-9._ -]*$",
-      "description": "A plain filename without directory separators. Must begin with an alphanumeric character."
+      "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9._ -]*[A-Za-z0-9])?$",
+      "description": "Plain filename without directory separators. Must begin and end with an alphanumeric character."
     },
     "documentFields": {
       "type": "object",
@@ -489,14 +517,16 @@
           "type": "array",
           "items": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 1000
           }
         },
         "rules": {
           "type": "array",
           "items": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 1000
           }
         }
       },
@@ -516,14 +546,16 @@
           "type": "array",
           "items": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 1000
           }
         },
         "rules": {
           "type": "array",
           "items": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 1000
           }
         }
       },
@@ -570,9 +602,17 @@
         }
       },
       "not": {
-        "required": [
-          "package",
-          "documents"
+        "anyOf": [
+          {
+            "required": [
+              "package"
+            ]
+          },
+          {
+            "required": [
+              "documents"
+            ]
+          }
         ]
       },
       "additionalProperties": true
@@ -699,9 +739,17 @@
         }
       },
       "not": {
-        "required": [
-          "metadata",
-          "resources"
+        "anyOf": [
+          {
+            "required": [
+              "metadata"
+            ]
+          },
+          {
+            "required": [
+              "resources"
+            ]
+          }
         ]
       },
       "additionalProperties": true

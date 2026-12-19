@@ -1,38 +1,193 @@
-# IDE
+# =============================================================================
+# MEDORBITS GLOBAL
+# File: /assets/.gitignore
+# Version: 2.0.0
+#
+# Purpose:
+#   Exclude temporary, generated and machine-specific asset files.
+#
+# Policy:
+#   Track source assets and approved production-ready media.
+#   Ignore temporary exports, caches and local-only files.
+# =============================================================================
+
+
+# -----------------------------------------------------------------------------
+# IDE AND EDITORS
+# -----------------------------------------------------------------------------
+
 .idea/
 .vscode/
 *.swp
 *.swo
 *~
+*.swn
+*.bak
+*.orig
 
-# OS
+
+# -----------------------------------------------------------------------------
+# OPERATING SYSTEM
+# -----------------------------------------------------------------------------
+
 .DS_Store
+.AppleDouble
+.LSOverride
 Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.Spotlight-V100/
+.Trashes/
 
-# Node
+
+# -----------------------------------------------------------------------------
+# NODE.JS
+# -----------------------------------------------------------------------------
+
 node_modules/
-npm-debug.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
 *.tgz
-package-lock.json
 
-# Python
+# Lockfiles belong at the appropriate package or workspace root.
+# Do not ignore package-lock.json inside asset directories by default.
+
+
+# -----------------------------------------------------------------------------
+# PYTHON
+# -----------------------------------------------------------------------------
+
 __pycache__/
-*.pyc
-*.pyo
+*.py[cod]
 *.egg-info/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.venv/
+venv/
 
-# Environment
+
+# -----------------------------------------------------------------------------
+# ENVIRONMENT AND LOCAL CONFIGURATION
+# -----------------------------------------------------------------------------
+
 .env
-.env.local
+.env.*
+!.env.example
+!.env.template
 *.local
 
-# Build
+
+# -----------------------------------------------------------------------------
+# BUILD AND GENERATED OUTPUT
+# -----------------------------------------------------------------------------
+
 dist/
 build/
 out/
-
-# Temporary
-*.tmp
-*.log
+coverage/
+.next/
+.nuxt/
 .cache/
+.parcel-cache/
+.vite/
+
+
+# -----------------------------------------------------------------------------
+# TEMPORARY FILES
+# -----------------------------------------------------------------------------
+
+*.tmp
+*.temp
+*.log
+*.cache
+*.pid
+*.seed
+*.bak
+*.old
+*.orig
+*.rej
+*.part
+*.partial
+*.lock
+
+
+# -----------------------------------------------------------------------------
+# IMAGE AND DESIGN TOOL TEMPORARY FILES
+# -----------------------------------------------------------------------------
+
+*.xcf~
+*.psd~
+*.ai~
+*.indd~
+*.blend1
+*.blend2
+*.kra~
+*.aseprite-backup
+
+
+# -----------------------------------------------------------------------------
+# MEDIA PROCESSING TEMPORARY FILES
+# -----------------------------------------------------------------------------
+
+*.part.mp4
+*.partial.mp4
+*.tmp.mp4
+*.tmp.mov
+*.tmp.webm
+*.tmp.webp
+*.tmp.png
+*.tmp.jpg
+*.tmp.jpeg
+*.tmp.svg
+
+
+# -----------------------------------------------------------------------------
+# GENERATED THUMBNAILS AND PREVIEWS
+# -----------------------------------------------------------------------------
+
+.thumbnails/
+.previews/
+.generated/
+.asset-cache/
+.asset-tmp/
+
+
+# -----------------------------------------------------------------------------
+# TEMPORARY EXPORTS
+# -----------------------------------------------------------------------------
+
+exports/tmp/
+exports/temp/
+exports/drafts/
+exports/preview/
+
+
+# -----------------------------------------------------------------------------
+# LOCAL UPLOADS AND RUNTIME DATA
+# -----------------------------------------------------------------------------
+
+uploads/tmp/
+uploads/temp/
+uploads/staging/
+runtime/
+temp/
+tmp/
+
+
+# -----------------------------------------------------------------------------
+# SECURITY AND DIAGNOSTIC OUTPUT
+# -----------------------------------------------------------------------------
+
+*.trace
+*.dump
+*.stackdump
+*.prof
+*.heapsnapshot
+
+
+# -----------------------------------------------------------------------------
+# END OF FILE
+# -----------------------------------------------------------------------------

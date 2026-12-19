@@ -1,1 +1,501 @@
-[]
+{
+  "$schema": "../../schemas/semi-government-colleges.schema.json",
+  "metadata": {
+    "datasetId": "MEDORBITS-SEMI-GOVERNMENT-COLLEGES",
+    "datasetName": "Semi-Government and Government-Aided Colleges Catalogue",
+    "description": "Structured directory of government-aided, grant-in-aid, publicly supported and eligible public-private partnership educational institutions.",
+    "version": "1.0.0",
+    "status": "draft",
+    "defaultCountry": "IN",
+    "defaultCurrency": "INR",
+    "defaultLanguage": "en",
+    "timezone": "Asia/Kolkata",
+    "lastUpdated": null,
+    "maintainedBy": "MedOrbits Global"
+  },
+  "relatedDatasets": [
+    "./colleges.json",
+    "./universities.json",
+    "./government.json",
+    "./government-colleges.json",
+    "./government-university.json",
+    "./private.json",
+    "./private-colleges.json",
+    "./private-university.json",
+    "./courses.json",
+    "./engineering-colleges.json",
+    "./management-colleges.json",
+    "./nursing-colleges.json",
+    "./paramedical-colleges.json",
+    "./deemed-university.json",
+    "./entrance-exams.json",
+    "./admission-processes.json",
+    "./application-checklist.json",
+    "./college-fees.json",
+    "./scholarships.json",
+    "./hostels.json",
+    "./countries.json",
+    "./states.json",
+    "./locations.json",
+    "./documents.json",
+    "./jobs.json",
+    "./internships.json",
+    "./career-options.json",
+    "./seat-matrix.json",
+    "./pathways.json"
+  ],
+  "configuration": {
+    "enabled": true,
+    "publicListing": true,
+    "allowSearch": true,
+    "allowFilters": true,
+    "allowComparison": true,
+    "allowLocationBasedSearch": true,
+    "allowCourseBasedSearch": true,
+    "allowFeeBasedSearch": true,
+    "allowAdmissionEnquiries": true,
+    "requireOwnershipVerification": true,
+    "requireFundingVerification": true,
+    "requireRecognitionVerification": true,
+    "requireOfficialSources": true,
+    "requireEditorialApproval": true,
+    "automaticPublication": false,
+    "defaultSort": "name_ascending",
+    "defaultPageSize": 12,
+    "maximumPageSize": 100,
+    "supportedViews": [
+      "grid",
+      "list",
+      "map"
+    ]
+  },
+  "classification": {
+    "institutionTypes": [
+      "government_aided_college",
+      "grant_in_aid_college",
+      "publicly_funded_private_college",
+      "semi_government_college",
+      "public_private_partnership_college",
+      "autonomous_government_aided_college",
+      "other_publicly_supported_college"
+    ],
+    "ownershipTypes": [
+      "private_trust",
+      "private_society",
+      "private_company",
+      "religious_trust",
+      "university_managed",
+      "government_owned",
+      "public_private_partnership",
+      "other"
+    ],
+    "fundingTypes": [
+      "full_government_grant",
+      "partial_government_grant",
+      "recurring_grant_in_aid",
+      "non_recurring_grant",
+      "salary_grant",
+      "infrastructure_grant",
+      "scholarship_support",
+      "public_private_partnership_funding",
+      "other_public_support"
+    ],
+    "fundingAuthorities": [
+      "central_government",
+      "state_government",
+      "union_territory_administration",
+      "education_department",
+      "relevant_ministry",
+      "public_university",
+      "local_authority",
+      "statutory_body",
+      "other"
+    ],
+    "institutionStatuses": [
+      "active",
+      "temporarily_suspended",
+      "closed",
+      "under_review",
+      "unverified"
+    ],
+    "verificationStatuses": [
+      "verified",
+      "partially_verified",
+      "pending",
+      "unverified",
+      "rejected",
+      "expired"
+    ]
+  },
+  "ownershipAndFundingPolicy": {
+    "governmentAided": "An institution may be privately owned or managed while receiving government grants. Government-aided status must not be represented as direct government ownership.",
+    "grantInAid": "Record the grant type, funding authority, applicable period and official evidence separately.",
+    "publicPrivatePartnership": "Record PPP institutions separately and identify the respective public and private partners.",
+    "governmentOwned": "Include government-owned institutions in this catalogue only when they meet the project's defined semi-government classification; otherwise link them to government-colleges.json.",
+    "autonomousStatus": "Autonomous status does not independently establish ownership or funding classification.",
+    "fundingVerification": "Do not classify an institution as semi-government solely because its fees are subsidized or it receives student scholarships."
+  },
+  "academicStandards": {
+    "recognitionPolicy": "Verify institutional recognition and programme-specific approvals with the applicable statutory or regulatory authority.",
+    "affiliationPolicy": "Record the affiliating university independently from ownership and funding status.",
+    "accreditationPolicy": "Keep accreditation separate from statutory recognition, affiliation and public funding.",
+    "programmeApprovalPolicy": "Verify each regulated programme separately.",
+    "intakePolicy": "Approved intake must be documented for the relevant academic session.",
+    "feePolicy": "Distinguish government-regulated fees, institutionally determined fees, tuition, deposits and optional charges."
+  },
+  "searchConfiguration": {
+    "searchableFields": [
+      "name",
+      "slug",
+      "shortName",
+      "institutionType",
+      "ownership.type",
+      "funding.type",
+      "funding.authority",
+      "location.state",
+      "location.district",
+      "location.city",
+      "programmes.name",
+      "university.name"
+    ],
+    "filters": [
+      "countryCode",
+      "stateCode",
+      "district",
+      "city",
+      "institutionType",
+      "ownershipType",
+      "fundingType",
+      "fundingAuthority",
+      "programmeCategory",
+      "recognitionStatus",
+      "accreditationStatus",
+      "admissionStatus",
+      "hostelAvailable"
+    ],
+    "sortOptions": [
+      "name_ascending",
+      "name_descending",
+      "established_year",
+      "location",
+      "fundingType",
+      "programme_count"
+    ]
+  },
+  "semiGovernmentColleges": [],
+  "recordStructure": {
+    "id": "SEMI-GOV-COL-000001",
+    "collegeId": "INST-000001",
+    "name": null,
+    "slug": null,
+    "shortName": null,
+    "institutionType": "government_aided_college",
+    "ownership": {
+      "type": "private_society",
+      "legalEntityName": null,
+      "managementName": null,
+      "registrationNumber": null,
+      "registrationAuthority": null,
+      "registrationDate": null,
+      "ownershipEvidenceUrl": null,
+      "verificationStatus": "unverified"
+    },
+    "funding": {
+      "type": "partial_government_grant",
+      "fundingAuthority": null,
+      "department": null,
+      "ministry": null,
+      "grantReferenceNumber": null,
+      "grantType": null,
+      "grantAmount": null,
+      "currency": "INR",
+      "fundingPeriod": {
+        "startDate": null,
+        "endDate": null
+      },
+      "recurringGrant": null,
+      "salaryGrant": null,
+      "infrastructureGrant": null,
+      "officialFundingSourceUrl": null,
+      "verificationStatus": "unverified"
+    },
+    "management": {
+      "type": "society",
+      "name": null,
+      "registrationNumber": null,
+      "website": null,
+      "address": null,
+      "contactEmail": null,
+      "contactPhone": null
+    },
+    "establishedYear": null,
+    "institutionStatus": "unverified",
+    "description": null,
+    "contact": {
+      "officialWebsite": null,
+      "email": [],
+      "phone": [],
+      "admissionPage": null,
+      "contactPage": null
+    },
+    "location": {
+      "countryCode": "IN",
+      "country": "India",
+      "stateCode": null,
+      "state": null,
+      "district": null,
+      "city": null,
+      "locality": null,
+      "postalCode": null,
+      "address": null,
+      "locationId": null,
+      "coordinates": {
+        "latitude": null,
+        "longitude": null
+      },
+      "timezone": "Asia/Kolkata"
+    },
+    "university": {
+      "universityId": null,
+      "name": null,
+      "affiliationType": null,
+      "affiliationReference": null,
+      "affiliationStatus": "unverified",
+      "validFrom": null,
+      "validUntil": null
+    },
+    "recognition": {
+      "applicableAuthorities": [],
+      "institutionalStatus": "unverified",
+      "referenceNumbers": [],
+      "validForSession": null,
+      "officialSourceUrls": [],
+      "verifiedAt": null
+    },
+    "accreditation": {
+      "status": "unverified",
+      "bodies": [],
+      "grades": [],
+      "validFrom": null,
+      "validUntil": null,
+      "officialSourceUrls": []
+    },
+    "programmes": [
+      {
+        "programmeId": null,
+        "courseId": null,
+        "name": null,
+        "category": null,
+        "qualificationLevel": null,
+        "programmeType": null,
+        "duration": {
+          "value": null,
+          "unit": "years"
+        },
+        "studyMode": "full_time",
+        "eligibility": {
+          "qualifications": [],
+          "requiredSubjects": [],
+          "minimumMarks": {
+            "value": null,
+            "scale": null,
+            "categoryWise": []
+          },
+          "ageCriteria": {
+            "minimum": null,
+            "maximum": null,
+            "asOnDate": null
+          },
+          "entranceExamIds": [],
+          "additionalRequirements": []
+        },
+        "admission": {
+          "admissionProcessIds": [],
+          "admissionAuthority": null,
+          "selectionMethod": null,
+          "counsellingRequired": null,
+          "applicationUrl": null,
+          "academicSession": null,
+          "status": "unverified"
+        },
+        "intake": {
+          "approvedSeats": null,
+          "academicSession": null,
+          "approvalReference": null,
+          "officialSourceUrl": null,
+          "verificationStatus": "unverified"
+        },
+        "fees": {
+          "feeRecordIds": [],
+          "currency": "INR",
+          "annualTuitionFee": null,
+          "totalProgrammeFee": null,
+          "hostelFee": null,
+          "lastVerifiedAt": null
+        },
+        "professionalRecognition": {
+          "applicable": null,
+          "authority": null,
+          "status": "unverified",
+          "referenceNumber": null,
+          "validForSession": null,
+          "officialSourceUrl": null
+        },
+        "sources": []
+      }
+    ],
+    "facilities": {
+      "library": null,
+      "laboratories": [],
+      "researchFacilities": [],
+      "computerFacilities": null,
+      "auditorium": null,
+      "transport": null,
+      "sports": null,
+      "medicalCentre": null,
+      "otherFacilities": []
+    },
+    "hostel": {
+      "available": null,
+      "hostelIds": [],
+      "separateAccommodation": null,
+      "capacity": null,
+      "annualFee": null,
+      "currency": "INR",
+      "facilities": []
+    },
+    "studentSupport": {
+      "scholarshipIds": [],
+      "financialAidAvailable": null,
+      "careerGuidance": null,
+      "placementSupport": null,
+      "internshipAssistance": null,
+      "jobAssistance": null,
+      "otherServices": []
+    },
+    "placements": {
+      "available": null,
+      "academicSession": null,
+      "placementRate": null,
+      "totalGraduates": null,
+      "studentsPlaced": null,
+      "medianSalary": null,
+      "averageSalary": null,
+      "highestSalary": null,
+      "currency": "INR",
+      "recruiters": [],
+      "officialReportUrl": null,
+      "verificationStatus": "unverified"
+    },
+    "relatedRecords": {
+      "masterCollegeId": "INST-000001",
+      "universityId": null,
+      "governmentInstitutionId": null,
+      "privateInstitutionId": null,
+      "courseIds": [],
+      "entranceExamIds": [],
+      "admissionProcessIds": [],
+      "feeRecordIds": [],
+      "scholarshipIds": [],
+      "hostelIds": [],
+      "careerOptionIds": [],
+      "jobCategoryIds": [],
+      "internshipIds": []
+    },
+    "media": {
+      "logo": null,
+      "coverImage": null,
+      "gallery": [],
+      "brochureUrl": null,
+      "imageAltText": []
+    },
+    "sources": [
+      {
+        "sourceId": null,
+        "publisher": null,
+        "title": null,
+        "url": null,
+        "sourceType": "official",
+        "publishedAt": null,
+        "accessedAt": null,
+        "notes": null
+      }
+    ],
+    "verification": {
+      "status": "unverified",
+      "verifiedBy": null,
+      "verifiedAt": null,
+      "lastReviewedAt": null,
+      "nextReviewAt": null,
+      "verificationNotes": []
+    },
+    "publication": {
+      "status": "draft",
+      "featured": false,
+      "priority": "normal",
+      "publishedAt": null,
+      "expiresAt": null
+    },
+    "seo": {
+      "title": null,
+      "description": null,
+      "keywords": [],
+      "canonicalUrl": null
+    },
+    "createdAt": null,
+    "updatedAt": null
+  },
+  "dataQuality": {
+    "requireUniqueIds": true,
+    "requireUniqueSlugs": true,
+    "requireMasterCollegeReference": true,
+    "requireOwnershipEvidence": true,
+    "requireFundingEvidence": true,
+    "requireFundingPeriod": true,
+    "requireOfficialWebsiteForPublication": true,
+    "requireRecognitionVerification": true,
+    "requireProgrammeVerification": true,
+    "requireSessionSpecificIntake": true,
+    "requireSourceForFees": true,
+    "requireSourceForFunding": true,
+    "requireSourceForPlacementStatistics": true,
+    "rejectUnverifiedPublicClaims": true,
+    "unknownValuePolicy": "Use null for unknown values. Never use zero to represent missing information.",
+    "duplicatePolicy": "Use collegeId to connect specialized records to the master colleges catalogue. Do not duplicate institutional identity.",
+    "classificationPolicy": "Determine ownership and public funding independently. Government assistance alone does not establish government ownership."
+  },
+  "statistics": {
+    "totalInstitutions": 0,
+    "activeInstitutions": 0,
+    "verifiedInstitutions": 0,
+    "governmentAidedInstitutions": 0,
+    "grantInAidInstitutions": 0,
+    "publicPrivatePartnershipInstitutions": 0,
+    "totalProgrammes": 0,
+    "lastCalculatedAt": null,
+    "calculationPolicy": "Calculate statistics dynamically from verified semiGovernmentColleges records without double-counting institutions."
+  },
+  "maintenance": {
+    "reviewFrequency": "Quarterly and before each admission cycle",
+    "updateTriggers": [
+      "New grant-in-aid institution added",
+      "Ownership or management changes",
+      "Government grant approval or withdrawal",
+      "Funding authority changes",
+      "University affiliation changes",
+      "Recognition or accreditation changes",
+      "Programme approval changes",
+      "Academic session changes",
+      "Fee revision",
+      "Institution closure or suspension"
+    ],
+    "changeLog": [],
+    "maintainedBy": "MedOrbits Global Data Administration"
+  },
+  "disclaimer": {
+    "title": "Semi-Government and Government-Aided College Information",
+    "message": "The term semi-government may be used differently by institutions and authorities. MedOrbits Global classifies institutions using documented ownership, management and funding arrangements. Government grants, subsidized fees or public support do not automatically make a privately managed institution government-owned. Recognition, programme approvals, admission rules and fees must be verified through official authorities.",
+    "officialVerificationRequired": true
+  }
+}
+

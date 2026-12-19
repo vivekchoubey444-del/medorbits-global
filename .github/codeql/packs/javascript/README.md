@@ -1,4 +1,3 @@
-
 # MedOrbits Global — JavaScript CodeQL Pack
 
 **Version:** 1.0.0  

@@ -1,10 +1,10 @@
-MedOrbits — CSS Architecture & Styling Guide
+#MedOrbits — CSS Architecture & Styling Guide
 
-File: assets/css/README.md
-Project: MedOrbits
-Website: https://www.medorbits.in/
-Version: 1.1.0
-Status: Architecture documentation; implementation must be verified against the repository.
+**File**: assets/css/README.md
+**Project**: MedOrbits
+**Website**: https://www.medorbits.in/
+**Version**: 1.1.0
+**Status**: Architecture documentation; implementation must be verified against the repository.
 
 ⸻
 

@@ -1,4 +1,3 @@
-
 /**
  * ============================================================================
  * MEDORBITS GLOBAL | CODEQL JAVASCRIPT HARDCODED SECRETS DETECTION

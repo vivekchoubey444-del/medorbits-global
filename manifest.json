@@ -1,12 +1,15 @@
 {
+  "$schema": "https://json.schemastore.org/web-manifest-combined.json",
   "id": "/",
-  "name": "medorbits",
+  "name": "MedOrbits -- Medical Education, Admissions & Career Guidance",
   "short_name": "MedOrbits",
-  "description": "MedOrbits -- Medical Education, Admissions, Student Services and Career Guidance Platform",
+  "description": "MedOrbits -- Medical Education, Admissions, Student Services and Career Guidance Platform.",
   "lang": "en-IN",
   "dir": "ltr",
+
   "start_url": "/?source=pwa",
   "scope": "/",
+
   "display": "standalone",
   "display_override": [
     "standalone",
@@ -14,14 +17,18 @@
     "browser"
   ],
   "orientation": "portrait-primary",
+
   "background_color": "#F3EEE7",
   "theme_color": "#713B50",
+
   "categories": [
     "education",
     "medical",
     "productivity"
   ],
+
   "prefer_related_applications": false,
+
   "icons": [
     {
       "src": "/assets/icons/icon-72x72.png",
@@ -84,6 +91,7 @@
       "purpose": "maskable"
     }
   ],
+
   "shortcuts": [
     {
       "name": "Explore Courses",
@@ -138,35 +146,7 @@
       ]
     }
   ],
+
   "screenshots": [],
-  "related_applications": [],
-  "package": {
-    "name": "medorbits",
-    "version": "3.2.2",
-    "private": false,
-    "license": "MIT",
-    "description": "MedOrbits -- Medical Education, Admissions, Student Services and Career Guidance Platform",
-    "engines": {
-      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
-      "npm": ">=10.9.0"
-    },
-    "repository": {
-      "type": "git",
-      "url": "https://github.com/vivekchoubey444-del/medorbits-global.git"
-    },
-    "packageManager": "npm",
-    "packageManagerVersion": "10.9.0"
-  },
-  "version": "3.2.2",
-  "private": false,
-  "license": "MIT",
-  "engines": {
-    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
-    "npm": ">=10.9.0"
-  },
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/vivekchoubey444-del/medorbits-global.git"
-  },
-  "packageManager": "npm@10.9.0"
+  "related_applications": []
 }

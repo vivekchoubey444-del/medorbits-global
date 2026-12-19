@@ -1,438 +1,485 @@
+MedOrbits Document Policies
 
-# MedOrbits — Policies Directory
+Package: MedOrbits Document Policies
+Directory: assets/documents/policies/
+Primary Purpose: Document governance and policy management
+Brand: MedOrbits Global
+Classification: Public and internal policy documentation
+Maintained by: MedOrbits
+Status: Documentation framework
 
-**Directory:** `/assets/documents/policies/`  
-**Project:** MedOrbits  
-**Document:** Policy Document Management Guidelines  
-**Version:** 1.0.0  
-**Last Updated:** 2026-10-24
+⸻
 
-—
+1. Purpose
 
-## 1. Purpose
+The policies/ directory contains policy documents governing the creation, review, approval, publication, distribution, maintenance, and retirement of documents across the MedOrbits platform.
 
-The `/assets/documents/policies/` directory organizes approved policy documents published or referenced by the MedOrbits website.
+These policies establish consistent standards for:
 
-It provides a consistent location for public-facing policies, user notices, service terms, disclaimers, and other documents that explain how MedOrbits operates and how users should interact with its services.
+* Document creation and editorial quality.
+* Educational and admissions information.
+* Career guidance and recruitment services.
+* Public-facing information and disclaimers.
+* Privacy and personal information protection.
+* Information security and access control.
+* Copyright, licensing, and intellectual property.
+* Official-source verification.
+* Document accessibility and presentation.
+* Version control and change management.
+* Retention, archival, and withdrawal.
+* Quality assurance and compliance monitoring.
 
-Policy documents must be accurate, clearly written, appropriately authorized, accessible, and maintained according to applicable legal and operational requirements.
+The policies are intended to support consistent operations across MedOrbits websites, applications, document libraries, downloadable resources, and associated services.
 
-**Important:** The directory structure and filenames in this README are recommendations. They do not confirm that the example policy documents already exist or have been legally reviewed.
+Important: A policy document describes an intended governance requirement. It does not prove that a technical control, operational process, legal approval, or compliance certification has been implemented.
 
-—
+2. Directory Structure
 
-## 2. Recommended Directory Structure
+The following structure is a recommended starting point. It does not assert that every listed file already exists.
 
-```text
 assets/
 └── documents/
+    ├── README.md
     └── policies/
         ├── README.md
+        ├── MANIFEST.json
+        ├── manifest.schema.json
+        ├── document-governance-policy.md
+        ├── document-publication-policy.md
+        ├── content-verification-policy.md
         ├── privacy-policy.md
-        ├── terms-of-service.md
-        ├── disclaimer.md
-        ├── cookie-policy.md
-        ├── data-retention-policy.md
-        ├── accessibility-statement.md
-        ├── refund-and-cancellation-policy.md
-        ├── document-submission-policy.md
-        ├── recruitment-service-policy.md
-        ├── policy-review-register.md
-        └── archive/
-```
-
-Create only the files required by the project. Do not publish a policy merely because a corresponding filename appears in this example.
-
-### Directory responsibilities
+        ├── data-protection-policy.md
+        ├── information-security-policy.md
+        ├── access-control-policy.md
+        ├── copyright-and-licensing-policy.md
+        ├── accessibility-policy.md
+        ├── editorial-policy.md
+        ├── disclaimer-policy.md
+        ├── version-control-policy.md
+        ├── retention-and-archival-policy.md
+        ├── document-review-policy.md
+        ├── incident-reporting-policy.md
+        └── change-management-policy.md
 
-| File or directory | Purpose |
-|—|—|
-| `README.md` | Explains the directory structure and policy maintenance process |
-| `privacy-policy.md` | Explains applicable personal-data processing practices |
-| `terms-of-service.md` | Describes applicable website and service terms |
-| `disclaimer.md` | Clarifies the scope and limitations of information and services |
-| `cookie-policy.md` | Documents cookie and similar technology practices, where applicable |
-| `data-retention-policy.md` | Describes applicable data retention and deletion practices |
-| `accessibility-statement.md` | Explains accessibility commitments and available support |
-| `refund-and-cancellation-policy.md` | Describes refund and cancellation terms for applicable paid services |
-| `document-submission-policy.md` | Explains document submission requirements and handling practices |
-| `recruitment-service-policy.md` | Documents relevant recruitment service practices |
-| `policy-review-register.md` | Tracks policy ownership, review dates, and publication status |
-| `archive/` | Stores superseded policies when retention is necessary and appropriate |
+The structure may evolve as governance requirements become more detailed.
 
-These files are examples, not confirmation of existing policies or current business practices.
+File responsibilities
 
-—
+File	Responsibility
+README.md	Explains the policy directory and its operating rules.
+MANIFEST.json	Registers policy documents and their metadata.
+manifest.schema.json	Defines the validation structure for the policy manifest.
+*-policy.md	Contains an individual policy document.
 
-## 3. Scope
+Policy documents may be maintained in Markdown, PDF, or another approved format. Where multiple formats exist, identify the authoritative version.
 
-Policies in this directory may relate to:
+3. Policy Classification
 
-- Website usage and user responsibilities.
-- Privacy and personal-data processing.
-- Application preparation and document submission.
-- Educational and admission guidance.
-- Healthcare information and educational resources.
-- Career guidance and recruitment services.
-- Paid services, refunds, and cancellations.
-- Cookies and website technologies.
-- Accessibility and user support.
-- Document retention and information security.
+Classify policy documents according to their intended audience and distribution requirements.
 
-Only publish policies relevant to services that MedOrbits actually provides.
+Classification	Description	Distribution
+Public	Approved policies intended for website visitors and users.	Public
+Internal	Operational guidance for authorized personnel.	Restricted
+Confidential	Sensitive business or operational documentation.	Restricted
+Restricted	Documents containing protected security, legal, or administrative information.	Strictly controlled
 
-—
+Do not place confidential or restricted documents in a publicly served frontend asset directory.
 
-## 4. Policy Accuracy and Approval
+Public asset warning: Files under a publicly served assets/ directory may be accessible to anyone who knows or discovers their URL. Hiding a link in the user interface does not provide access control.
 
-A policy must describe actual practices and approved business rules.
+Store restricted documents in appropriately protected backend storage.
 
-Before publication:
+4. Policy Document Standards
 
-1. Confirm the policy’s purpose and scope.
-2. Verify the operational practices it describes.
-3. Check applicable legal and regulatory requirements.
-4. Obtain appropriate internal or professional review.
-5. Confirm that links, contact details, and referenced procedures work.
-6. Assign a version and effective date where appropriate.
-7. Publish the approved version.
-8. Record the review and publication status.
+Every formal policy should contain the following information where applicable:
 
-Do not invent legal obligations, contractual terms, business commitments, or regulatory approvals.
+Field	Description
+Policy title	Official policy name.
+Policy ID	Stable unique identifier.
+Version	Current document version.
+Status	Draft, in review, approved, published, or retired.
+Owner	Responsible department or role.
+Approver	Authorized approval role.
+Effective date	Date the approved policy becomes effective.
+Review date	Date of the latest completed review.
+Next review date	Scheduled review date, if established.
+Scope	Departments, services, users, or systems covered.
+Purpose	Reason for the policy.
+Requirements	Rules and expected controls.
+Responsibilities	Roles accountable for implementation.
+Exceptions	Permitted exception process.
+Related policies	Links to associated documents.
+Change history	Record of material revisions.
 
-Policies with legal, privacy, financial, healthcare, or employment implications should receive appropriate qualified review before publication.
+Do not invent approval records, effective dates, review dates, or responsible personnel.
 
-—
+5. Policy Lifecycle
 
-## 5. Writing and Formatting Standards
+Use a controlled lifecycle for policy documents.
 
-Policy documents should be clear, precise, and easy to navigate.
+Status	Meaning	Public availability
+draft	Being prepared.	No
+in-review	Under formal review.	No
+approved	Approval has been recorded.	Not automatically
+published	Approved and released for its intended audience.	According to classification
+under-revision	Existing policy is being revised.	Existing approved version may remain active if still valid
+suspended	Temporarily withdrawn from normal use.	No
+retired	No longer current.	No active promotion
+archived	Retained for historical or audit purposes.	No active promotion
 
-### Recommended structure
+A document must not be treated as approved merely because it exists in the repository.
 
-Where appropriate, include:
+Publication must follow the applicable approval and distribution procedure.
 
-1. Policy title.
-2. Purpose.
-3. Scope.
-4. Definitions.
-5. Policy requirements.
-6. Roles and responsibilities.
-7. Procedures or user instructions.
-8. Exceptions and limitations.
-9. Contact or support information.
-10. Effective date and revision history.
+6. Governance and Ownership
 
-Not every policy needs every section. Adapt the structure to the document’s purpose.
+Each policy should have an accountable owner.
 
-### Writing guidelines
+Responsibilities should be assigned according to the organization’s actual operating structure.
 
-- Use plain language wherever possible.
-- Define specialized terminology.
-- Separate requirements from recommendations.
-- Use headings that accurately describe each section.
-- Avoid contradictory statements.
-- Identify relevant limitations and exceptions.
-- Use consistent terminology across policies.
-- Distinguish current requirements from future plans.
-- Avoid guarantees that the organization cannot substantiate.
+Policy owner
 
-—
+The policy owner is responsible for:
 
-## 6. Privacy and Personal Data
+* Maintaining the policy.
+* Reviewing operational relevance.
+* Identifying required changes.
+* Coordinating subject-matter reviews.
+* Maintaining supporting records.
+* Initiating periodic review.
 
-Privacy-related policies must reflect the actual personal-data practices of MedOrbits.
+Reviewer
 
-Where applicable, document:
+The reviewer is responsible for:
 
-- Categories of personal data collected.
-- Purposes and applicable legal bases for processing.
-- Collection methods and relevant user interactions.
-- Data sharing and service-provider involvement.
-- Retention and deletion practices.
-- Security safeguards.
-- User rights and available request procedures.
-- Contact details for privacy-related enquiries.
-- Applicable requirements for children or other protected users.
+* Checking clarity and consistency.
+* Identifying gaps and conflicts.
+* Checking relevant source material.
+* Recording review comments.
+* Recommending approval or revision.
 
-Do not claim that data is encrypted, never shared, automatically deleted, or stored in a particular location unless the statement has been verified.
+Approver
 
-Do not include real applicant records, identity documents, medical records, credentials, or other confidential information in public policy files.
+The approver must have the authority assigned by MedOrbits governance arrangements.
 
-—
+Approval records should identify the approval role, decision, and date.
 
-## 7. Terms of Service and Disclaimers
+Do not represent an informal review as formal approval.
 
-Terms and disclaimers must accurately describe the relationship between MedOrbits and its users.
+7. Legal and Regulatory Accuracy
 
-For education, admissions, healthcare information, and career services:
+Policies dealing with legal, regulatory, educational, employment, immigration, financial, or data-protection matters must be checked against applicable authoritative sources.
 
-- Distinguish informational guidance from official decisions.
-- Do not imply affiliation with a government authority or institution without authorization.
-- Do not guarantee admission, employment, eligibility, or financial outcomes.
-- Identify important service limitations.
-- Explain user responsibilities where relevant.
-- Ensure that terms are consistent with the services actually offered.
-- Obtain appropriate legal review before relying on contractual or liability-related language.
+Depending on the subject, relevant sources may include:
 
-A disclaimer does not automatically remove legal responsibilities or override applicable law.
+* Applicable legislation and official government publications.
+* Government departments and regulatory authorities.
+* Education and professional regulators.
+* Official institutional policies.
+* Data-protection and cybersecurity authorities.
+* Official employment and recruitment requirements.
+* Authoritative copyright and licensing documentation.
 
-—
+When a policy applies to a particular jurisdiction, identify that jurisdiction clearly.
 
-## 8. Refunds, Cancellations, and Paid Services
+Do not present general information as a universal legal requirement.
 
-If MedOrbits offers paid services, any published refund or cancellation policy must reflect the actual approved commercial terms.
+Do not claim that MedOrbits is certified, licensed, accredited, or legally compliant unless the relevant status has been independently established.
 
-Where relevant, clarify:
+Policies should be reviewed when applicable laws, regulations, official requirements, or operating practices change.
 
-- Which services are covered.
-- Applicable fees and payment conditions.
-- Cancellation procedures.
-- Refund eligibility and exclusions.
-- Relevant time limits.
-- Expected processing procedures.
-- Contact methods for payment disputes.
-- Any mandatory rights under applicable law.
+8. Privacy and Data Protection
 
-Do not publish example refund periods, non-refundable conditions, or payment guarantees as actual terms unless they have been approved and verified.
+MedOrbits policy documentation must support responsible handling of personal information.
 
-—
+Privacy requirements should address:
 
-## 9. Educational, Healthcare, and Recruitment Policies
+* Purpose limitation.
+* Data minimization.
+* Appropriate collection and use.
+* Notice and transparency.
+* Access restrictions.
+* Data accuracy.
+* Secure storage and transmission.
+* Retention and deletion.
+* Authorized disclosures.
+* Individual rights and request handling.
+* Third-party processing.
+* Incident response.
 
-Policies associated with education, healthcare information, and recruitment must be especially careful about accuracy and user expectations.
+Do not include real applicant information, identity documents, medical records, financial statements, passwords, or authentication tokens in public policy files.
 
-### Educational and admissions information
+Personal information must be handled through approved systems with suitable technical and organizational safeguards.
 
-- Verify current requirements against the relevant official authority.
-- Identify the applicable academic year where needed.
-- Distinguish MedOrbits guidance from official institutional decisions.
-- Avoid unsupported claims about eligibility, fees, deadlines, or admission outcomes.
+The applicable privacy requirements must be determined according to the jurisdictions, services, and data-processing activities involved.
 
-### Healthcare information
+9. Information Security
 
-- Distinguish general educational information from individualized medical advice.
-- Avoid unsupported treatment claims or guarantees.
-- Identify appropriate limitations where necessary.
-- Obtain relevant review for medical or clinical claims.
+Policy documents addressing security should establish requirements for protecting MedOrbits information and systems.
 
-### Recruitment and career services
+Recommended control areas include:
 
-- Describe actual services and limitations.
-- Avoid guaranteeing employment or selection.
-- Handle candidate information appropriately.
-- Use fair and relevant recruitment procedures.
-- Follow applicable employment and privacy requirements.
+* Authentication and authorization.
+* Least-privilege access.
+* Secure credential management.
+* Encryption where appropriate.
+* Secure software development.
+* Dependency management.
+* Logging and monitoring.
+* Backup and recovery.
+* Vulnerability management.
+* Incident detection and response.
+* Secure document distribution.
+* Third-party access management.
 
-—
+Never publish credentials, private keys, API tokens, database connection strings, internal security configurations, or sensitive infrastructure information.
 
-## 10. Document Submission and Retention
+A policy describing a security control does not demonstrate that the control is operational. Implementation should be verified independently.
 
-Policies concerning document submission must describe the actual submission channels and handling arrangements.
+10. Copyright and Licensing
 
-Where applicable, explain:
+All documents must respect applicable copyright and licensing requirements.
 
-- Which documents are requested and why.
-- Accepted file formats and size limits.
-- How documents should be submitted.
-- Who may access submitted information.
-- How documents are stored and protected.
-- Applicable retention and deletion procedures.
-- How users can request help or report a problem.
+Before publishing externally sourced material:
 
-**Security requirement:** Never place completed application forms, passports, identity documents, medical records, or other private user uploads in a publicly accessible policy directory.
+1. Identify the original creator or rights holder.
+2. Review the applicable licence or permission.
+3. Confirm whether redistribution is allowed.
+4. Preserve required attribution.
+5. Respect modification and commercial-use restrictions.
+6. Record relevant licence information.
+7. Avoid distributing material where rights are unclear.
 
-Use appropriately secured storage for sensitive records.
+Do not assume that publicly accessible content is free to reproduce.
 
-—
+Fonts, illustrations, photographs, icons, templates, and third-party documents must have appropriate usage rights.
 
-## 11. Policy Versions and Review Register
+11. Editorial and Content Quality
 
-Maintain a record of policy status and revisions.
+Policy documents should use professional, precise, consistent language.
 
-A review register may use the following fields:
+Requirements include:
 
-| Field | Description |
-|—|—|
-| Policy ID | Stable identifier for the policy |
-| Policy title | Name of the document |
-| File path | Repository location |
-| Version | Current document version |
-| Owner | Responsible role or team |
-| Effective date | Date the policy takes effect |
-| Last reviewed | Date of the most recent review |
-| Next review | Planned review date, where applicable |
-| Status | Draft, under review, approved, published, or retired |
-| Approval record | Reference to the applicable approval |
+* Clear headings and logical organization.
+* Defined terminology.
+* Consistent naming conventions.
+* Accurate references.
+* Explicit responsibilities.
+* Unambiguous requirements.
+* Appropriate disclaimers.
+* Accessible formatting.
+* Consistent version information.
 
-Example structure:
+Distinguish mandatory requirements from recommendations.
 
-```text
-policy-review-register.md
-```
+Use terminology consistently:
 
-Do not mark a policy as approved or legally reviewed unless that status is supported by an actual review record.
+Term	Meaning
+Must	Mandatory requirement.
+Must not	Prohibition.
+Should	Recommended practice.
+Should not	Practice generally discouraged.
+May	Permitted option.
 
-—
+Avoid vague commitments that cannot be evaluated or implemented.
 
-## 12. Publication and Website Integration
+12. Accessibility
 
-Policies may be published as Markdown, HTML, or PDF depending on the website’s architecture.
+Policy documents should be usable by people with different accessibility requirements.
 
-Use clear, accessible links.
+Apply the following standards where relevant:
+
+* Logical heading hierarchy.
+* Descriptive link text.
+* Readable typography.
+* Sufficient color contrast.
+* Meaningful table headings.
+* Accessible PDF exports.
+* Alternative text for informative images.
+* Clear language and explanations.
+* Keyboard-accessible document interfaces.
+
+Do not communicate essential policy requirements using color alone.
+
+The visual design must not reduce readability or obscure legal and operational requirements.
+
+13. Document Version Control
+
+Maintain a stable identifier and version history for each policy.
+
+Recommended version format:
+
+MAJOR.MINOR.PATCH
+
+Version component	Meaning
+MAJOR	Significant policy restructuring or substantive changes.
+MINOR	Additional requirements or material clarifications.
+PATCH	Editorial corrections or non-substantive fixes.
 
 Example:
 
-```html
-<a href=“/assets/documents/policies/disclaimer.md”>
-  Read the disclaimer
-</a>
-```
+2.1.0
 
-This example is appropriate only if the Markdown file is intended to be served directly and the hosting configuration supports it. A rendered HTML policy page is often more suitable for public website navigation.
+Every material revision should record:
 
-### Integration rules
+* Previous version.
+* New version.
+* Change date.
+* Summary of changes.
+* Reason for change.
+* Review status.
+* Approval status where applicable.
 
-- Confirm the target file exists.
-- Prefer readable web pages for important policies.
-- Provide downloadable PDF versions where useful.
-- Use descriptive link text.
-- Ensure links work on mobile and desktop.
-- Keep the footer and relevant forms consistent with the current published policies.
-- Update all links when files move.
-- Do not expose private operational documents through public routes.
+Do not overwrite historical policy records when an audit or retention requirement requires preserving prior versions.
 
-—
+14. Review and Maintenance
 
-## 13. Accessibility
+Policies should be reviewed according to their subject matter, risk, and operational importance.
 
-Policy documents must be accessible to their intended audience.
+Review triggers include:
 
-- Use semantic headings and logical reading order.
-- Maintain sufficient text contrast.
-- Avoid excessively small text.
-- Use descriptive links.
-- Provide accessible alternatives where practical.
-- Ensure tables remain readable on small screens.
-- Avoid relying on colour alone to communicate status.
-- Use accessible PDF structure when distributing PDFs.
-- Test keyboard navigation and browser zoom.
-- Support required language versions where available.
+* Changes in applicable laws or regulations.
+* New services or business processes.
+* Changes in technology or infrastructure.
+* Security incidents.
+* Privacy incidents.
+* Audit findings.
+* Changes in organizational responsibilities.
+* User or stakeholder feedback.
+* Conflicts with other approved policies.
 
-If a translated policy is provided, ensure that it remains consistent with the approved source and clearly identify the applicable version.
+When a policy becomes inaccurate or unsuitable, suspend or withdraw it as appropriate.
 
-—
+Do not continue presenting retired policies as current requirements.
 
-## 14. Copyright and Third-Party Material
+15. Retention and Archival
 
-Before publishing policy content:
+Retain policy records according to applicable legal, operational, contractual, and audit requirements.
 
-- Confirm ownership or permission to reproduce third-party material.
-- Retain required attribution and copyright notices.
-- Verify the source of referenced documents.
-- Do not alter official documents in a way that misrepresents their meaning.
-- Identify external sources where appropriate.
-- Review embedded images, fonts, and other assets for licensing restrictions.
+The retention process should distinguish:
 
-Do not assume that a document is freely reusable because it is publicly available online.
+* Current approved policies.
+* Superseded policies.
+* Withdrawn policies.
+* Historical records.
+* Drafts and review comments.
+* Approval evidence.
 
-—
+Archived documents should be clearly marked as historical.
 
-## 15. Security and Confidentiality
+Do not delete records subject to a legal hold, audit requirement, or other applicable retention obligation.
 
-The policies directory should contain documents approved for repository storage and intended for their designated audience.
+Avoid keeping personal information longer than necessary.
 
-- Do not store passwords, access tokens, or credentials.
-- Do not include personal applicant records.
-- Do not publish confidential internal procedures without authorization.
-- Review document metadata and embedded content before publication.
-- Use access-controlled storage for restricted policy materials.
-- Keep public policy pages separate from confidential operational records.
-- Follow applicable privacy, security, and retention requirements.
+16. Incident Reporting
 
-Publicly served documents should be treated as accessible to anyone who can reach their URLs.
+Policy documents should identify the appropriate reporting process for relevant incidents.
 
-—
+Examples include:
 
-## 16. Maintenance Workflow
+* Unauthorized disclosure of personal information.
+* Suspected credential compromise.
+* Unauthorized document modification.
+* Publication of inaccurate or unsafe guidance.
+* Copyright complaints.
+* Unintended public exposure of restricted documents.
+* Security vulnerabilities.
+* Unauthorized access to internal resources.
 
-When creating or revising a policy:
+Incident procedures should define:
 
-1. Identify the reason for the change.
-2. Confirm the responsible policy owner.
-3. Review actual business practices and applicable requirements.
-4. Draft the revised content.
-5. Obtain required internal or professional review.
-6. Check links, dates, terminology, and contact details.
-7. Assign the appropriate version and effective date.
-8. Publish the approved document.
-9. Update the review register and website links.
-10. Retire superseded versions appropriately.
-11. Check any forms or workflows that refer to the policy.
-12. Record the change in the document’s revision history.
+1. Reporting channels.
+2. Initial containment responsibilities.
+3. Escalation requirements.
+4. Evidence preservation.
+5. Assessment and investigation.
+6. Required notifications.
+7. Corrective action.
+8. Closure and lessons learned.
 
-Review policies when relevant services, business practices, legal requirements, or user-facing workflows change.
+Do not publish confidential incident details in public policy documentation.
 
-—
+17. Website and Application Integration
 
-## 17. Pre-Publication Checklist
+Policy documents exposed through MedOrbits websites should be registered and distributed according to their classification.
 
-Before publishing a policy:
+Public policy pages may include:
 
-- [ ] The policy describes actual approved practices.
-- [ ] The document has an appropriate owner.
-- [ ] Legal or professional review has been obtained where necessary.
-- [ ] Dates, version numbers, and contact details are correct.
-- [ ] External references and links have been verified.
-- [ ] No unsupported guarantees or legal claims are included.
-- [ ] Privacy and security statements reflect actual practices.
-- [ ] Copyright and licensing requirements are satisfied.
-- [ ] Accessibility has been checked.
-- [ ] No confidential information is exposed.
-- [ ] The publication path is correct.
-- [ ] Related website pages and forms have been updated.
-- [ ] The review register reflects the actual approval status.
+* Privacy Policy.
+* Terms and Conditions.
+* Cookie Policy, where applicable.
+* Disclaimer.
+* Refund and Cancellation Policy.
+* Document Publication Policy.
+* Accessibility Statement.
+* Relevant service-specific policies.
 
-—
+Only approved and published versions should be displayed as current policy documents.
 
-## 18. Troubleshooting
+For restricted documents, use authenticated backend routes and server-side authorization.
 
-### Policy link does not work
+Do not rely on frontend visibility settings or hidden URLs to protect restricted content.
 
-Check the file path, filename capitalization, deployment output, and routing configuration.
+Website links should resolve to the intended current version and should handle unavailable documents gracefully.
 
-### Published policy is outdated
+18. Recommended Automated Validation
 
-Review the relevant requirements, obtain the necessary approval, publish the updated version, and remove or clearly label superseded content.
+Integrate policy-document checks into the repository’s existing validation and CI workflows.
 
-### Policy contradicts website content
+Recommended checks include:
 
-Review related pages, forms, checkout flows, and footer links. Resolve the inconsistency before continuing publication.
+* JSON syntax validation for MANIFEST.json.
+* JSON Schema validation against manifest.schema.json.
+* Unique policy IDs.
+* Unique document paths.
+* Valid version strings.
+* Valid lifecycle status values.
+* Valid date formats.
+* Existence checks for published files.
+* Classification and access-control checks.
+* Detection of broken internal references.
+* Detection of missing required metadata.
+* Detection of duplicate or obsolete policy records.
+* Consistency between manifest entries and directory contents.
 
-### Policy makes an unsupported legal claim
+Automated validation must not be treated as legal approval or substantive policy review.
 
-Remove or correct the claim and obtain appropriate qualified review before republishing.
+Document a validation command only after it has been implemented and tested in the repository.
 
-### Confidential information is discovered
+19. Release Checklist
 
-Remove public access promptly, investigate the exposure, and follow the applicable privacy incident procedure.
+Before publishing or updating a policy, confirm:
 
-—
+* [ ]	The policy has a stable identifier.
+* [ ]	Its purpose and scope are clearly defined.
+* [ ]	The owner and approval requirements are identified.
+* [ ]	Relevant source material has been checked.
+* [ ]	Legal and regulatory claims have been reviewed where applicable.
+* [ ]	Privacy and security implications have been assessed.
+* [ ]	Copyright and licensing requirements have been checked.
+* [ ]	The document is accessible and readable.
+* [ ]	Version and change information are accurate.
+* [ ]	The manifest has been updated.
+* [ ]	Schema and repository validation checks pass.
+* [ ]	The publication classification is correct.
+* [ ]	Public and restricted distribution paths are appropriate.
+* [ ]	The released version matches the approved document.
 
-## 19. Change Log
+20. Disclaimer
 
-### Version 1.0.0 — 2026-10-24
+This directory establishes documentation and governance standards for MedOrbits. It does not itself constitute legal advice, regulatory certification, security certification, or proof of compliance with any particular law or standard.
 
-- Established policy directory guidelines.
-- Defined recommended policy categories and document structure.
-- Added privacy, legal accuracy, and service-specific guidance.
-- Documented version control, accessibility, and publication standards.
-- Added security, maintenance, and quality-assurance checklists.
+Each policy must be reviewed against its actual purpose, operating environment, applicable jurisdiction, and relevant legal or contractual obligations.
 
-—
+Where professional legal, privacy, financial, security, or regulatory advice is required, obtain appropriate qualified review.
 
-## 20. Final Standard
+⸻
 
-Every policy published by MedOrbits must accurately describe approved practices, be appropriately reviewed, remain accessible, and be maintained with a clear revision history.
+Document Maintenance
 
-**Core principle:** Publish policies that reflect actual operations and applicable requirements. Never present an unverified draft, example, or proposed practice as an approved policy.
+Maintained by: MedOrbits
+Package: MedOrbits Document Policies
+Directory: assets/documents/policies/
+Classification: Public and internal policy documentation
+Review Frequency: According to policy risk and applicable change requirements
+Status: Documentation framework

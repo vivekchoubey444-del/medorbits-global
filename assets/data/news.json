@@ -1,2 +1,410 @@
+{
+  "$schema": "../../schemas/news.schema.json",
+  "metadata": {
+    "datasetId": "MEDORBITS-NEWS",
+    "datasetName": "News and Education Updates",
+    "description": "Central news and editorial content catalogue for education, admissions, examinations, scholarships, institutions, careers and employment updates.",
+    "version": "1.0.0",
+    "status": "draft",
+    "defaultLanguage": "en",
+    "defaultCountry": "IN",
+    "timezone": "Asia/Kolkata",
+    "lastUpdated": null,
+    "generatedAt": null,
+    "maintainedBy": "MedOrbits Global Editorial Team",
+    "license": null
+  },
+  "relatedDatasets": [
+    "./new-releases.json",
+    "./live-notifications.json",
+    "./courses.json",
+    "./colleges.json",
+    "./universities.json",
+    "./government-colleges.json",
+    "./government-university.json",
+    "./engineering-colleges.json",
+    "./management-colleges.json",
+    "./deemed-university.json",
+    "./abroad-university.json",
+    "./admission-processes.json",
+    "./entrance-exams.json",
+    "./scholarships.json",
+    "./college-fees.json",
+    "./jobs.json",
+    "./internships.json",
+    "./career-options.json",
+    "./countries.json",
+    "./states.json"
+  ],
+  "configuration": {
+    "enableNewsArticles": true,
+    "enableEducationUpdates": true,
+    "enableAdmissionNews": true,
+    "enableExaminationNews": true,
+    "enableScholarshipNews": true,
+    "enableCareerNews": true,
+    "enableInternationalNews": true,
+    "enableFeaturedArticles": true,
+    "enableBreakingNews": true,
+    "enableRelatedArticles": true,
+    "enableAuthorProfiles": true,
+    "enableReadingTime": true,
+    "enableComments": false,
+    "enableLocalization": true,
+    "requireEditorialApproval": true,
+    "requireSourceVerification": true
+  },
+  "classification": {
+    "categories": [
+      "education",
+      "medical",
+      "dental",
+      "ayush",
+      "paramedical",
+      "nursing",
+      "pharmacy",
+      "engineering",
+      "management",
+      "law",
+      "science",
+      "commerce",
+      "arts",
+      "admissions",
+      "entrance_exams",
+      "counselling",
+      "scholarships",
+      "universities",
+      "colleges",
+      "study_abroad",
+      "government_jobs",
+      "private_jobs",
+      "internships",
+      "careers",
+      "recruitment",
+      "technology",
+      "general"
+    ],
+    "articleTypes": [
+      "news",
+      "announcement",
+      "official_update",
+      "admission_update",
+      "exam_update",
+      "counselling_update",
+      "scholarship_update",
+      "career_update",
+      "institutional_update",
+      "editorial",
+      "explainer",
+      "interview",
+      "press_release",
+      "research_update"
+    ],
+    "priorities": [
+      "low",
+      "normal",
+      "high",
+      "urgent"
+    ],
+    "statuses": [
+      "draft",
+      "pending_review",
+      "pending_verification",
+      "scheduled",
+      "published",
+      "updated",
+      "archived",
+      "rejected"
+    ],
+    "visibilityTypes": [
+      "public",
+      "registered_users",
+      "internal"
+    ]
+  },
+  "articles": [],
+  "recordStructure": {
+    "id": "NEWS-000001",
+    "slug": null,
+    "title": null,
+    "subtitle": null,
+    "excerpt": null,
+    "summary": null,
+    "content": {
+      "introduction": null,
+      "body": null,
+      "sections": [],
+      "keyTakeaways": [],
+      "conclusion": null
+    },
+    "articleType": "news",
+    "category": "education",
+    "subcategory": null,
+    "tags": [],
+    "language": "en",
+    "countryCode": "IN",
+    "location": {
+      "locationId": null,
+      "countryCode": "IN",
+      "stateCode": null,
+      "stateName": null,
+      "district": null,
+      "city": null
+    },
+    "relatedEntities": {
+      "courseIds": [],
+      "collegeIds": [],
+      "universityIds": [],
+      "examIds": [],
+      "admissionProcessIds": [],
+      "scholarshipIds": [],
+      "jobIds": [],
+      "internshipIds": [],
+      "releaseIds": []
+    },
+    "author": {
+      "authorId": null,
+      "name": null,
+      "designation": null,
+      "profileImage": null,
+      "biography": null,
+      "profileUrl": null
+    },
+    "editorial": {
+      "editorId": null,
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "editorialNotes": [],
+      "factChecked": false,
+      "corrections": []
+    },
+    "sources": [
+      {
+        "sourceId": "NEWS-SOURCE-001",
+        "title": null,
+        "publisher": null,
+        "sourceType": "official",
+        "url": null,
+        "publishedAt": null,
+        "accessedAt": null,
+        "referenceNotes": null
+      }
+    ],
+    "media": {
+      "featuredImage": null,
+      "thumbnail": null,
+      "gallery": [],
+      "videoUrl": null,
+      "altText": null,
+      "imageCaption": null,
+      "imageCredit": null
+    },
+    "reading": {
+      "estimatedMinutes": null,
+      "wordCount": null,
+      "readingLevel": null
+    },
+    "publication": {
+      "status": "draft",
+      "priority": "normal",
+      "featured": false,
+      "breakingNews": false,
+      "pinned": false,
+      "visibility": "public",
+      "publishedAt": null,
+      "scheduledAt": null,
+      "updatedAt": null,
+      "expiresAt": null,
+      "archivedAt": null,
+      "timezone": "Asia/Kolkata"
+    },
+    "seo": {
+      "metaTitle": null,
+      "metaDescription": null,
+      "canonicalUrl": null,
+      "focusKeywords": [],
+      "robots": "index,follow",
+      "openGraph": {
+        "title": null,
+        "description": null,
+        "image": null,
+        "type": "article"
+      }
+    },
+    "relatedArticles": [],
+    "actions": [
+      {
+        "id": "NEWS-ACTION-001",
+        "label": null,
+        "type": "internal_link",
+        "url": null,
+        "target": "_self",
+        "enabled": true
+      }
+    ],
+    "analytics": {
+      "views": 0,
+      "uniqueViews": 0,
+      "shares": 0,
+      "bookmarks": 0,
+      "lastCalculatedAt": null
+    },
+    "createdAt": null,
+    "updatedAt": null
+  },
+  "editorialPolicy": {
+    "requireHeadline": true,
+    "requireSummary": true,
+    "requireAuthorOrEditorialOwner": true,
+    "requireSourceVerification": true,
+    "requirePublicationApproval": true,
+    "requirePublicationTimestamp": true,
+    "requireCorrectionHistory": true,
+    "policy": "News articles must be fact-checked and editorially approved before publication. Official admission notices, examination schedules, counselling dates, fees and regulatory updates must be supported by authoritative sources."
+  },
+  "sourceStandards": {
+    "preferredSources": [
+      "Official government portals",
+      "Official examination authorities",
+      "University Grants Commission",
+      "National Medical Commission",
+      "National Testing Agency",
+      "Medical counselling authorities",
+      "Official university websites",
+      "Official institutional notifications",
+      "Recognized research publishers"
+    ],
+    "sourceRequirements": [
+      "Store the original source URL.",
+      "Record the publisher and publication date when available.",
+      "Record the date the source was accessed.",
+      "Distinguish official announcements from secondary reporting.",
+      "Do not present unverified reports as confirmed facts."
+    ]
+  },
+  "displayConfiguration": {
+    "homepage": {
+      "enabled": true,
+      "sectionTitle": "Latest Education News",
+      "maximumItems": 6,
+      "showFeaturedFirst": true,
+      "showPublicationDate": true,
+      "showAuthor": true
+    },
+    "newsPage": {
+      "enabled": true,
+      "route": "/news",
+      "pageTitle": "Latest News and Updates",
+      "pagination": {
+        "enabled": true,
+        "defaultPageSize": 12,
+        "maximumPageSize": 48
+      }
+    },
+    "breakingNews": {
+      "enabled": true,
+      "maximumItems": 3,
+      "showOnHomepage": true
+    },
+    "filters": [
+      "category",
+      "subcategory",
+      "articleType",
+      "countryCode",
+      "location.stateCode",
+      "language",
+      "publication.status"
+    ],
+    "sorting": {
+      "defaultField": "publication.publishedAt",
+      "defaultDirection": "desc",
+      "featuredFirst": true
+    }
+  },
+  "localization": {
+    "enabled": true,
+    "defaultLocale": "en",
+    "fallbackLocale": "en",
+    "supportedLocales": [
+      "en",
+      "hi",
+      "bn",
+      "as",
+      "ne",
+      "mr",
+      "gu",
+      "pa",
+      "ur",
+      "or",
+      "fr",
+      "de",
+      "es"
+    ],
+    "translations": {}
+  },
+  "seo": {
+    "enabled": true,
+    "route": "/news",
+    "title": "Latest Education News and Admission Updates | MedOrbits Global",
+    "description": "Read the latest education news, medical admission updates, entrance examination announcements, scholarships and career opportunities.",
+    "robots": "index,follow",
+    "structuredData": {
+      "enabled": true,
+      "articleType": "NewsArticle",
+      "collectionType": "CollectionPage"
+    }
+  },
+  "analytics": {
+    "enabled": true,
+    "trackArticleViews": true,
+    "trackUniqueViews": true,
+    "trackShares": true,
+    "trackBookmarks": true,
+    "trackRelatedArticleClicks": true
+  },
+  "dataQuality": {
+    "requirements": [
+      "Every article must have a unique stable identifier.",
+      "Article slugs must be unique.",
+      "Published articles must contain a headline, summary and substantive content.",
+      "Source URLs must be valid and attributable.",
+      "Official announcements must retain their original source references.",
+      "Publication and update timestamps must use ISO 8601.",
+      "Admission and examination information must identify the applicable academic session.",
+      "Corrections must be recorded without silently removing material factual changes.",
+      "Images must include alternative text and appropriate usage rights.",
+      "Expired information must be updated, clearly contextualized or archived.",
+      "Unverified content must not be published as confirmed news.",
+      "Unknown information must be null rather than fabricated."
+    ],
+    "verificationPolicy": {
+      "sourceVerificationRequired": true,
+      "editorialReviewRequired": true,
+      "officialSourceRequiredForRegulatoryClaims": true,
+      "academicSessionRequiredForAdmissionNews": true,
+      "correctionHistoryRequired": true
+    }
+  },
+  "statistics": {
+    "totalArticles": 0,
+    "publishedArticles": 0,
+    "draftArticles": 0,
+    "featuredArticles": 0,
+    "breakingNewsArticles": 0,
+    "archivedArticles": 0,
+    "lastCalculatedAt": null,
+    "calculationPolicy": "Calculate all statistics dynamically from the articles array."
+  },
+  "maintenance": {
+    "updateFrequency": "Whenever verified news or official education updates become available",
+    "reviewFrequency": "Regular editorial review",
+    "changeLog": [],
+    "maintainer": "MedOrbits Global Editorial Team"
+  },
+  "disclaimer": {
+    "title": "News and Information Notice",
+    "message": "News articles are provided for informational and educational purposes. Admission criteria, examination schedules, counselling dates, fees and regulatory decisions may change. Readers should consult the original official notification or authorized institution before acting on reported information.",
+    "officialConfirmationRequired": true
+  }
+}
 
-[]

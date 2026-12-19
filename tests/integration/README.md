@@ -1,4 +1,3 @@
-
 # MedOrbits — Integration Tests
 
 **Directory:** `tests/integration/`  

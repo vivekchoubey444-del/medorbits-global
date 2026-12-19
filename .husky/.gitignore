@@ -1,21 +1,49 @@
 # =============================================================================
-# MEDORBITS -- HUSKY DIRECTORY GIT IGNORE
+# MEDORBITS GLOBAL
 # File: /.husky/.gitignore
-# Version: 2.0.0
-# Purpose: Exclude local runtime artifacts while preserving
-#          source-controlled hooks, scripts and configuration.
+# Version: 3.0.0
+#
+# Purpose:
+#   Exclude local Husky runtime artifacts while preserving
+#   source-controlled hooks, scripts and configuration.
+#
+# Policy:
+#   - Preserve executable Git hooks.
+#   - Preserve configuration JSON files.
+#   - Exclude runtime logs, caches and temporary artifacts.
+#   - Exclude local credentials and sensitive files.
+#   - Preserve approved example environment templates.
 # =============================================================================
 
-# 01. Runtime logs
+
+# -----------------------------------------------------------------------------
+# 01. OPERATING SYSTEM FILES
+# -----------------------------------------------------------------------------
+
+.DS_Store
+Thumbs.db
+desktop.ini
+
+
+# -----------------------------------------------------------------------------
+# 02. RUNTIME LOGS
+# -----------------------------------------------------------------------------
+
 /logs/*
 !/logs/.gitkeep
+
 *.log
 *.log.*
+
 npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*
 
-# 02. Temporary and backup files
+
+# -----------------------------------------------------------------------------
+# 03. TEMPORARY AND BACKUP FILES
+# -----------------------------------------------------------------------------
+
 *.tmp
 *.temp
 *.bak
@@ -27,19 +55,46 @@ pnpm-debug.log*
 *.swo
 *~
 
-# 03. Local diagnostics and caches
+
+# -----------------------------------------------------------------------------
+# 04. DEBUGGING AND DIAGNOSTIC ARTIFACTS
+# -----------------------------------------------------------------------------
+
 *.trace
 *.debug
 *.prof
 *.pid
+
+debug/
+temp/
+tmp/
+
 .reports/
 .cache/
 .tmp/
 .temp/
 
-# 04. Environment files and secrets
+
+# -----------------------------------------------------------------------------
+# 05. LOCAL EXECUTION DATA
+# -----------------------------------------------------------------------------
+
+sessions/
+runtime/
+working-copy/
+
+.repair-backups/
+.repair-temp/
+
+
+# -----------------------------------------------------------------------------
+# 06. ENVIRONMENT FILES AND SECRETS
+# -----------------------------------------------------------------------------
+
 .env
 .env.*
+
+# Preserve approved environment templates.
 !.env.example
 !.env.*.example
 
@@ -51,40 +106,90 @@ secrets/
 credentials/
 private/
 
-# 05. Generated security reports
+
+# -----------------------------------------------------------------------------
+# 07. GENERATED SECURITY AND AUDIT REPORTS
+# -----------------------------------------------------------------------------
+
 security-reports/
 audit-reports/
 secret-scan-results/
 dependency-audit-results/
 
-# 06. Local execution data
-sessions/
-runtime/
-working-copy/
-.repair-backups/
-.repair-temp/
 
-# 07. Preserve Husky source files
+# -----------------------------------------------------------------------------
+# 08. LOCAL EXECUTION ARTIFACTS AND CACHES
+# -----------------------------------------------------------------------------
+
+.cache/
+coverage/
+.nyc_output/
+
+__pycache__/
+*.py[cod]
+
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+node_modules/
+
+
+# -----------------------------------------------------------------------------
+# 09. HUSKY INTERNAL DIRECTORY
+# -----------------------------------------------------------------------------
+
+# Preserve Husky internal directory and its own ignore rules.
+!_/
+!_/.gitignore
+
+
+# -----------------------------------------------------------------------------
+# 10. PRESERVE HUSKY DOCUMENTATION
+# -----------------------------------------------------------------------------
+
 !README.md
+
+
+# -----------------------------------------------------------------------------
+# 11. PRESERVE EXECUTABLE GIT HOOKS
+# -----------------------------------------------------------------------------
 
 !pre-commit
 !prepare-commit-msg
 !commit-msg
 !applypatch-msg
+
 !post-commit
 !pre-push
 !post-checkout
 !post-merge
 !post-rewrite
 
-# 08. Preserve source directories
+
+# -----------------------------------------------------------------------------
+# 12. PRESERVE SOURCE DIRECTORIES
+# -----------------------------------------------------------------------------
+
 !scripts/
 !config/
 
-# Preserve tracked log placeholder
+
+# -----------------------------------------------------------------------------
+# 13. PRESERVE HUSKY CONFIGURATION
+# -----------------------------------------------------------------------------
+
+!config/*.json
+
+
+# -----------------------------------------------------------------------------
+# 14. PRESERVE LOG PLACEHOLDER
+# -----------------------------------------------------------------------------
+
 !logs/
 !logs/.gitkeep
 
+
 # =============================================================================
-# END OF MEDORBITS HUSKY GIT IGNORE
+# END OF MEDORBITS HUSKY DIRECTORY GIT IGNORE
 # =============================================================================

@@ -1,4 +1,3 @@
-
 'use strict';
 
 const { crudController } = require('./controller.helpers');

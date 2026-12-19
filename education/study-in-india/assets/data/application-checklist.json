@@ -1,42 +1,464 @@
-[
-  {
-    "group": "Identity",
-    "items": [
-      "Identity proof in the accepted format",
-      "Recent photograph and signature if requested",
-      "Consistent spelling of name and date of birth"
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "dataset": "medorbits.study-in-india.application-checklist",
+  "version": "2.0.0",
+  "title": "Study in India - Application Document Checklist",
+  "description": "Starter checklist of documents that applicants may need when applying to educational institutions in India.",
+  "academicSession": "2026-27",
+  "lastVerified": null,
+  "verificationStatus": "starter",
+  "language": "en",
+  "country": "India",
+  "disclaimer": "Document requirements vary by institution, course, admission authority, applicant category and academic session. Applicants must verify the current official admission notification before submission.",
+  "categories": [
+    {
+      "id": "identity",
+      "title": "Identity Documents",
+      "description": "Documents used to establish the applicant's identity.",
+      "items": [
+        {
+          "id": "identity-photo",
+          "name": "Recent passport-size photographs",
+          "required": "commonly_required",
+          "applicantTypes": ["domestic", "international"],
+          "notes": "Follow the institution's specified dimensions, background and file format."
+        },
+        {
+          "id": "identity-proof",
+          "name": "Government-issued identity proof",
+          "required": "commonly_required",
+          "applicantTypes": ["domestic"],
+          "examples": ["Aadhaar card", "Passport", "Voter ID", "Other accepted identity proof"],
+          "notes": "Submit only identity documents accepted by the relevant admission authority."
+        },
+        {
+          "id": "passport",
+          "name": "Valid passport",
+          "required": "conditional",
+          "applicantTypes": ["international"],
+          "notes": "Check passport validity requirements for the intended course and stay."
+        }
+      ]
+    },
+    {
+      "id": "academic",
+      "title": "Academic Documents",
+      "description": "Educational certificates and academic records.",
+      "items": [
+        {
+          "id": "class-10-marksheet",
+          "name": "Class 10 marksheet or certificate",
+          "required": "commonly_required",
+          "applicantTypes": ["domestic", "international"],
+          "notes": "May be used for date-of-birth verification and academic records."
+        },
+        {
+          "id": "class-12-marksheet",
+          "name": "Class 12 marksheet",
+          "required": "course_dependent",
+          "applicantTypes": ["domestic", "international"],
+          "notes": "Required for programmes where higher-secondary qualifications are an eligibility condition."
+        },
+        {
+          "id": "class-12-certificate",
+          "name": "Class 12 passing certificate",
+          "required": "course_dependent",
+          "applicantTypes": ["domestic", "international"],
+          "notes": "Check whether the institution requires the certificate separately from the marksheet."
+        },
+        {
+          "id": "graduation-marksheets",
+          "name": "Graduation marksheets",
+          "required": "course_dependent",
+          "applicantTypes": ["domestic", "international"],
+          "notes": "Generally relevant to postgraduate applications."
+        },
+        {
+          "id": "graduation-degree",
+          "name": "Graduation degree or provisional certificate",
+          "required": "course_dependent",
+          "applicantTypes": ["domestic", "international"],
+          "notes": "Subject to the institution's rules for applicants awaiting final results."
+        },
+        {
+          "id": "postgraduation-records",
+          "name": "Postgraduate academic records",
+          "required": "course_dependent",
+          "applicantTypes": ["domestic", "international"],
+          "notes": "May be required for doctoral or advanced postgraduate programmes."
+        },
+        {
+          "id": "transfer-certificate",
+          "name": "Transfer certificate",
+          "required": "institution_dependent",
+          "applicantTypes": ["domestic", "international"],
+          "notes": "Submit when required by the admitting institution."
+        },
+        {
+          "id": "migration-certificate",
+          "name": "Migration certificate",
+          "required": "institution_dependent",
+          "applicantTypes": ["domestic", "international"],
+          "notes": "May be required when changing universities or education boards."
+        },
+        {
+          "id": "character-certificate",
+          "name": "Character certificate",
+          "required": "institution_dependent",
+          "applicantTypes": ["domestic", "international"],
+          "notes": "Check the institution's prescribed format and validity period."
+        }
+      ]
+    },
+    {
+      "id": "entrance-examination",
+      "title": "Entrance Examination Documents",
+      "description": "Examination records required for applicable admission routes.",
+      "items": [
+        {
+          "id": "entrance-admit-card",
+          "name": "Entrance examination admit card",
+          "required": "entrance_dependent",
+          "applicantTypes": ["domestic", "international"],
+          "notes": "Required where specified by the examination or counselling authority."
+        },
+        {
+          "id": "entrance-scorecard",
+          "name": "Entrance examination scorecard or rank letter",
+          "required": "entrance_dependent",
+          "applicantTypes": ["domestic", "international"],
+          "notes": "Check the applicable examination, score validity and admission year."
+        },
+        {
+          "id": "entrance-result",
+          "name": "Official entrance examination result",
+          "required": "entrance_dependent",
+          "applicantTypes": ["domestic", "international"],
+          "notes": "Use the official result or score document accepted by the authority."
+        }
+      ]
+    },
+    {
+      "id": "reservation-and-domicile",
+      "title": "Category, Reservation and Domicile Documents",
+      "description": "Documents that may be needed for reservation, state quota or other eligibility claims.",
+      "items": [
+        {
+          "id": "caste-certificate",
+          "name": "Caste certificate",
+          "required": "conditional",
+          "applicantTypes": ["domestic"],
+          "categories": ["SC", "ST", "OBC"],
+          "notes": "Must meet the issuing authority and admission authority requirements."
+        },
+        {
+          "id": "ews-certificate",
+          "name": "Economically Weaker Section certificate",
+          "required": "conditional",
+          "applicantTypes": ["domestic"],
+          "categories": ["EWS"],
+          "notes": "Check the prescribed format, issuing authority and applicable financial year."
+        },
+        {
+          "id": "pwd-certificate",
+          "name": "Disability certificate or applicable disability documentation",
+          "required": "conditional",
+          "applicantTypes": ["domestic", "international"],
+          "categories": ["PwD"],
+          "notes": "Follow the admission authority's assessment and certification requirements."
+        },
+        {
+          "id": "domicile-certificate",
+          "name": "Domicile or residence certificate",
+          "required": "state_dependent",
+          "applicantTypes": ["domestic"],
+          "notes": "Required only where applicable to the relevant state admission route."
+        },
+        {
+          "id": "income-certificate",
+          "name": "Income certificate",
+          "required": "conditional",
+          "applicantTypes": ["domestic"],
+          "notes": "May be required for scholarships, fee concessions or specific admission categories."
+        },
+        {
+          "id": "category-supporting-documents",
+          "name": "Additional category-specific supporting documents",
+          "required": "conditional",
+          "applicantTypes": ["domestic"],
+          "notes": "Requirements vary by scheme, category and counselling authority."
+        }
+      ]
+    },
+    {
+      "id": "application",
+      "title": "Application and Admission Documents",
+      "description": "Documents associated with the application and admission process.",
+      "items": [
+        {
+          "id": "application-form",
+          "name": "Completed application form",
+          "required": "commonly_required",
+          "applicantTypes": ["domestic", "international"],
+          "notes": "Use the official institution or counselling portal."
+        },
+        {
+          "id": "application-fee-receipt",
+          "name": "Application fee payment receipt",
+          "required": "conditional",
+          "applicantTypes": ["domestic", "international"],
+          "notes": "Keep the official transaction confirmation."
+        },
+        {
+          "id": "counselling-registration",
+          "name": "Counselling registration confirmation",
+          "required": "counselling_dependent",
+          "applicantTypes": ["domestic", "international"],
+          "notes": "Applicable where admission uses an official counselling process."
+        },
+        {
+          "id": "allotment-letter",
+          "name": "Seat allotment letter",
+          "required": "after_allotment",
+          "applicantTypes": ["domestic", "international"],
+          "notes": "Required when a seat is allotted through a counselling or allocation process."
+        },
+        {
+          "id": "admission-confirmation",
+          "name": "Admission confirmation or joining document",
+          "required": "after_admission",
+          "applicantTypes": ["domestic", "international"],
+          "notes": "Follow the institution's reporting instructions."
+        },
+        {
+          "id": "undertaking",
+          "name": "Institution-specific undertaking or declaration",
+          "required": "institution_dependent",
+          "applicantTypes": ["domestic", "international"],
+          "notes": "Use the institution's prescribed document and format."
+        }
+      ]
+    },
+    {
+      "id": "international-applicants",
+      "title": "Additional Documents for International Applicants",
+      "description": "Additional documentation that may apply to applicants from outside India.",
+      "items": [
+        {
+          "id": "visa",
+          "name": "Appropriate Indian visa or applicable immigration authorization",
+          "required": "visa_dependent",
+          "applicantTypes": ["international"],
+          "notes": "Verify current visa requirements with official Indian immigration authorities."
+        },
+        {
+          "id": "foreign-academic-transcripts",
+          "name": "Foreign academic transcripts and certificates",
+          "required": "course_dependent",
+          "applicantTypes": ["international"],
+          "notes": "Submit documents in the format required by the institution."
+        },
+        {
+          "id": "equivalence-certificate",
+          "name": "Qualification equivalence documentation",
+          "required": "institution_dependent",
+          "applicantTypes": ["international"],
+          "notes": "Check whether an equivalence assessment is required for the qualification and programme."
+        },
+        {
+          "id": "document-translation",
+          "name": "Certified translation of documents",
+          "required": "language_dependent",
+          "applicantTypes": ["international"],
+          "notes": "May be required where original documents are not in an accepted language."
+        },
+        {
+          "id": "financial-support",
+          "name": "Financial support or sponsorship evidence",
+          "required": "visa_or_institution_dependent",
+          "applicantTypes": ["international"],
+          "notes": "Follow current visa and institutional requirements."
+        },
+        {
+          "id": "medical-insurance",
+          "name": "Health insurance documentation",
+          "required": "institution_or_visa_dependent",
+          "applicantTypes": ["international"],
+          "notes": "Check whether insurance is mandatory for the specific programme or stay."
+        }
+      ]
+    },
+    {
+      "id": "medical-and-professional",
+      "title": "Medical and Regulated Professional Programmes",
+      "description": "Additional documents that may apply to regulated professional programmes.",
+      "items": [
+        {
+          "id": "medical-fitness",
+          "name": "Medical fitness certificate",
+          "required": "institution_dependent",
+          "applicantTypes": ["domestic", "international"],
+          "notes": "Required only where specified by the institution or applicable authority."
+        },
+        {
+          "id": "professional-registration",
+          "name": "Professional registration or licence documentation",
+          "required": "course_dependent",
+          "applicantTypes": ["domestic", "international"],
+          "notes": "May apply to postgraduate or advanced professional programmes."
+        },
+        {
+          "id": "internship-completion",
+          "name": "Internship completion certificate",
+          "required": "course_dependent",
+          "applicantTypes": ["domestic", "international"],
+          "notes": "Relevant where completion of an internship is an eligibility requirement."
+        },
+        {
+          "id": "experience-certificate",
+          "name": "Work experience certificate",
+          "required": "course_dependent",
+          "applicantTypes": ["domestic", "international"],
+          "notes": "Submit when required for the programme or admission category."
+        }
+      ]
+    },
+    {
+      "id": "financial",
+      "title": "Financial and Payment Documents",
+      "description": "Records relating to admission payments and financial requirements.",
+      "items": [
+        {
+          "id": "fee-payment-receipt",
+          "name": "Admission or tuition fee payment receipt",
+          "required": "after_admission",
+          "applicantTypes": ["domestic", "international"],
+          "notes": "Retain the official receipt and transaction reference."
+        },
+        {
+          "id": "bank-details",
+          "name": "Bank account details",
+          "required": "scheme_dependent",
+          "applicantTypes": ["domestic", "international"],
+          "notes": "May be requested for scholarships, refunds or eligible financial assistance."
+        },
+        {
+          "id": "scholarship-documents",
+          "name": "Scholarship supporting documents",
+          "required": "scholarship_dependent",
+          "applicantTypes": ["domestic", "international"],
+          "notes": "Follow the scholarship provider's official checklist."
+        }
+      ]
+    }
+  ],
+  "uploadGuidelines": {
+    "allowedFormats": [
+      "PDF",
+      "JPG",
+      "JPEG",
+      "PNG"
+    ],
+    "recommendations": [
+      "Upload clear and readable scans.",
+      "Ensure that all document details are visible.",
+      "Avoid password-protected files unless the portal explicitly supports them.",
+      "Use the file size and resolution limits specified by the application portal.",
+      "Use the exact file naming and format requested by the institution.",
+      "Do not upload original physical documents unless specifically instructed."
+    ],
+    "security": [
+      "Use secure HTTPS upload endpoints.",
+      "Validate file type and content on the server.",
+      "Apply file size limits.",
+      "Scan uploaded files for malware.",
+      "Restrict access to private applicant documents.",
+      "Do not expose uploaded documents through public URLs."
     ]
   },
-  {
-    "group": "Academics",
-    "items": [
-      "Qualifying examination marksheets",
-      "Pass certificate if issued and required",
-      "Transfer or migration certificate if applicable"
-    ]
-  },
-  {
-    "group": "Selection",
-    "items": [
-      "Entrance admit card and scorecard if applicable",
-      "Application confirmation",
-      "Counselling registration or allotment documents if applicable"
-    ]
-  },
-  {
-    "group": "Eligibility-specific",
-    "items": [
-      "Domicile or residence proof if required",
-      "Category or disability certificate if applicable",
-      "Equivalence or language documentation if required"
-    ]
-  },
-  {
-    "group": "Records",
-    "items": [
-      "Fee receipt",
-      "Offer or admission letter",
-      "Copies of submitted forms and document-upload confirmations"
+  "applicantTypes": [
+    {
+      "id": "domestic",
+      "label": "Domestic applicant",
+      "description": "Applicant applying through an applicable Indian admission route."
+    },
+    {
+      "id": "international",
+      "label": "International applicant",
+      "description": "Applicant applying from outside India or through an international admission route."
+    }
+  ],
+  "requirementStatuses": [
+    "commonly_required",
+    "conditional",
+    "course_dependent",
+    "institution_dependent",
+    "entrance_dependent",
+    "state_dependent",
+    "counselling_dependent",
+    "after_allotment",
+    "after_admission",
+    "visa_dependent",
+    "language_dependent",
+    "visa_or_institution_dependent",
+    "institution_or_visa_dependent",
+    "scholarship_dependent",
+    "scheme_dependent"
+  ],
+  "workflow": [
+    {
+      "step": 1,
+      "id": "review-requirements",
+      "title": "Review admission requirements",
+      "description": "Read the latest official admission notification for the selected course and institution."
+    },
+    {
+      "step": 2,
+      "id": "prepare-documents",
+      "title": "Prepare documents",
+      "description": "Collect the documents applicable to the applicant's qualification and admission category."
+    },
+    {
+      "step": 3,
+      "id": "verify-documents",
+      "title": "Verify documents",
+      "description": "Check names, dates, certificates, marksheets and other details for consistency."
+    },
+    {
+      "step": 4,
+      "id": "complete-application",
+      "title": "Complete application",
+      "description": "Submit the application using the official portal or institution process."
+    },
+    {
+      "step": 5,
+      "id": "retain-confirmation",
+      "title": "Retain confirmation",
+      "description": "Save application numbers, payment receipts, acknowledgement and counselling records."
+    },
+    {
+      "step": 6,
+      "id": "complete-admission",
+      "title": "Complete admission",
+      "description": "Follow official allotment, document verification, reporting and fee payment instructions."
+    }
+  ],
+  "sourcePolicy": {
+    "preferredSources": [
+      "Official institution admission portal",
+      "Official university website",
+      "Relevant state counselling authority",
+      "Relevant national counselling authority",
+      "Official entrance examination authority",
+      "Relevant government department",
+      "Applicable regulatory authority"
+    ],
+    "rules": [
+      "Verify requirements for the correct academic session.",
+      "Do not treat this starter checklist as an official admission notification.",
+      "Do not assume every listed document is mandatory.",
+      "Confirm category-specific and domicile requirements with the relevant authority.",
+      "Update this dataset when verified official requirements change."
     ]
   }
-]
+}

@@ -1,4 +1,3 @@
-
 /**
  * MedOrbits -- Keyboard Navigation Accessibility Tests
  * File: tests/accessibility/keyboard-navigation.test.js

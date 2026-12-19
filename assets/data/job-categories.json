@@ -1,563 +1,1264 @@
-
 {
+  "$schema": "../../schemas/job-categories.schema.json",
   "metadata": {
-    "schemaVersion": "1.1.0",
-    "dataset": "job-categories",
-    "description": "Career category taxonomy for MedOrbits education, healthcare, technology, recruitment and employment discovery, with an explicit display priority ranking.",
-    "defaultCountryCode": "IN",
-    "currency": "INR",
-    "dateFormat": "YYYY-MM-DD",
-    "generatedOn": "2026-10-24",
-    "verificationPolicy": "Verify professional registration requirements, qualifications, licensing rules and official reference URLs against the relevant authority before relying on them.",
-    "priorityPolicy": {
-      "field": "priority",
-      "direction": "ascending",
-      "meaning": "Directory display order only; lower values appear first.",
-      "notAnIndicatorOf": [
-        "salary",
-        "job-demand",
-        "vacancy-count",
-        "employment-probability",
-        "career-prestige"
-      ],
-      "range": "1-35",
-      "uniqueValues": true
-    },
-    "notes": [
-      "Priority reflects the suggested MedOrbits directory order and is not a labour-market ranking.",
-      "regulated is true when a category generally involves regulated professional practice, false when it generally does not, or a descriptive string when requirements depend on the role.",
-      "Examples are illustrative job titles and do not indicate current vacancies.",
-      "Qualification and registration requirements vary by role, employer, jurisdiction and applicable law.",
-      "Official reference URLs are starting points for verification and do not guarantee that a particular job is available.",
-      "Do not publish invented salary ranges, vacancy counts or eligibility requirements.",
-      "Add new categories with unique IDs and priorities, and update the priority range when the dataset grows."
+    "datasetId": "MEDORBITS-JOB-CATEGORIES",
+    "datasetName": "Job Categories",
+    "description": "Master classification of employment sectors, job categories, professional roles and career pathways across domestic and international job markets.",
+    "version": "1.0.0",
+    "status": "draft",
+    "defaultCountry": "IN",
+    "defaultCurrency": "INR",
+    "language": "en",
+    "lastUpdated": null,
+    "generatedAt": null,
+    "maintainedBy": "MedOrbits Global",
+    "license": null
+  },
+  "relatedDatasets": [
+    "./jobs.json",
+    "./career-options.json",
+    "./internships.json",
+    "./courses.json",
+    "./countries.json",
+    "./states.json",
+    "./skills.json",
+    "./industries.json",
+    "./employment-types.json",
+    "./job-locations.json"
+  ],
+  "configuration": {
+    "hierarchicalCategories": true,
+    "allowSubcategories": true,
+    "allowMultipleSkills": true,
+    "allowMultipleIndustries": true,
+    "allowInternationalJobs": true,
+    "allowRemoteJobs": true,
+    "allowCategoryAliases": true,
+    "allowCategoryLocalization": true,
+    "allowInactiveCategories": true
+  },
+  "classification": {
+    "employmentLevels": [
+      "entry_level",
+      "junior",
+      "mid_level",
+      "senior",
+      "lead",
+      "manager",
+      "director",
+      "executive",
+      "specialist",
+      "consultant",
+      "intern",
+      "trainee",
+      "apprentice"
+    ],
+    "employmentTypes": [
+      "full_time",
+      "part_time",
+      "contract",
+      "temporary",
+      "permanent",
+      "freelance",
+      "internship",
+      "apprenticeship",
+      "consultancy",
+      "project_based"
+    ],
+    "workModes": [
+      "on_site",
+      "remote",
+      "hybrid",
+      "field_based",
+      "shift_based"
+    ],
+    "jobStatuses": [
+      "active",
+      "inactive",
+      "under_review",
+      "deprecated",
+      "unverified"
     ]
   },
-  "records": [
+  "categories": [
     {
-      "id": "medical-doctor",
-      "name": "Medical Doctor",
-      "sector": "Healthcare",
-      "priority": 1,
-      "examples": [
-        "Medical Officer",
-        "Resident Doctor",
-        "General Physician",
-        "Specialist Doctor",
-        "Emergency Medicine Physician"
-      ],
-      "regulated": true,
-      "referenceUrl": "https://www.nmc.org.in/"
+      "id": "JOB-CAT-001",
+      "code": "MEDICAL_HEALTHCARE",
+      "name": "Medical and Healthcare",
+      "slug": "medical-healthcare",
+      "description": "Clinical, medical, diagnostic and healthcare employment opportunities.",
+      "icon": "heart-pulse",
+      "parentId": null,
+      "displayOrder": 1,
+      "featured": true,
+      "status": "active",
+      "subcategories": [
+        {
+          "id": "JOB-SUB-001",
+          "code": "MEDICAL_DOCTOR",
+          "name": "Doctors and Physicians",
+          "slug": "doctors-physicians",
+          "description": "Medical practitioners and specialist physicians.",
+          "occupationExamples": [
+            "General Physician",
+            "Medical Officer",
+            "Resident Doctor",
+            "Medical Specialist",
+            "Consultant Physician"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-002",
+          "code": "SURGERY",
+          "name": "Surgery and Surgical Specialties",
+          "slug": "surgery",
+          "description": "Surgical and operative healthcare professions.",
+          "occupationExamples": [
+            "General Surgeon",
+            "Orthopedic Surgeon",
+            "Neurosurgeon",
+            "Cardiothoracic Surgeon",
+            "Surgical Assistant"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-003",
+          "code": "NURSING",
+          "name": "Nursing",
+          "slug": "nursing",
+          "description": "Professional nursing and patient-care roles.",
+          "occupationExamples": [
+            "Staff Nurse",
+            "Nursing Officer",
+            "ICU Nurse",
+            "Emergency Nurse",
+            "Nursing Supervisor"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-004",
+          "code": "DENTAL",
+          "name": "Dental Healthcare",
+          "slug": "dental",
+          "description": "Dental practice and oral healthcare professions.",
+          "occupationExamples": [
+            "Dental Surgeon",
+            "Dental Assistant",
+            "Dental Hygienist",
+            "Orthodontist",
+            "Prosthodontist"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-005",
+          "code": "PHARMACY",
+          "name": "Pharmacy",
+          "slug": "pharmacy",
+          "description": "Pharmaceutical dispensing, clinical pharmacy and industry roles.",
+          "occupationExamples": [
+            "Pharmacist",
+            "Clinical Pharmacist",
+            "Hospital Pharmacist",
+            "Drug Safety Associate",
+            "Pharmaceutical Executive"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-006",
+          "code": "ALLIED_HEALTH",
+          "name": "Allied Health and Paramedical",
+          "slug": "allied-health-paramedical",
+          "description": "Diagnostic, therapeutic and allied healthcare professions.",
+          "occupationExamples": [
+            "Medical Laboratory Technologist",
+            "Radiology Technologist",
+            "Operation Theatre Technologist",
+            "Physiotherapist",
+            "Occupational Therapist"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-007",
+          "code": "PUBLIC_HEALTH",
+          "name": "Public Health",
+          "slug": "public-health",
+          "description": "Community health, epidemiology and public health administration.",
+          "occupationExamples": [
+            "Public Health Officer",
+            "Epidemiologist",
+            "Health Program Manager",
+            "Community Health Officer",
+            "Public Health Researcher"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-008",
+          "code": "MEDICAL_ADMINISTRATION",
+          "name": "Medical Administration",
+          "slug": "medical-administration",
+          "description": "Healthcare operations, hospital management and administration.",
+          "occupationExamples": [
+            "Hospital Administrator",
+            "Medical Superintendent",
+            "Healthcare Operations Manager",
+            "Medical Records Officer"
+          ],
+          "status": "active"
+        }
+      ]
     },
     {
-      "id": "nursing",
-      "name": "Nursing",
-      "sector": "Healthcare",
-      "priority": 2,
-      "examples": [
-        "Staff Nurse",
-        "Nursing Officer",
-        "Clinical Nurse",
-        "Community Health Nurse",
-        "Nurse Educator"
-      ],
-      "regulated": true,
-      "referenceUrl": "https://indiannursingcouncil.org/"
+      "id": "JOB-CAT-002",
+      "code": "ENGINEERING",
+      "name": "Engineering and Technical",
+      "slug": "engineering-technical",
+      "description": "Engineering, infrastructure, manufacturing and technical employment.",
+      "icon": "drafting-compass",
+      "parentId": null,
+      "displayOrder": 2,
+      "featured": true,
+      "status": "active",
+      "subcategories": [
+        {
+          "id": "JOB-SUB-009",
+          "code": "CIVIL_ENGINEERING",
+          "name": "Civil Engineering",
+          "slug": "civil-engineering",
+          "description": "Construction, infrastructure and structural engineering.",
+          "occupationExamples": [
+            "Civil Engineer",
+            "Site Engineer",
+            "Structural Engineer",
+            "Quantity Surveyor",
+            "Project Engineer"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-010",
+          "code": "MECHANICAL_ENGINEERING",
+          "name": "Mechanical Engineering",
+          "slug": "mechanical-engineering",
+          "description": "Mechanical systems, manufacturing and industrial engineering.",
+          "occupationExamples": [
+            "Mechanical Engineer",
+            "Production Engineer",
+            "Maintenance Engineer",
+            "Design Engineer"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-011",
+          "code": "ELECTRICAL_ENGINEERING",
+          "name": "Electrical Engineering",
+          "slug": "electrical-engineering",
+          "description": "Electrical systems, power and industrial automation.",
+          "occupationExamples": [
+            "Electrical Engineer",
+            "Power Systems Engineer",
+            "Electrical Supervisor",
+            "Control Systems Engineer"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-012",
+          "code": "ELECTRONICS",
+          "name": "Electronics and Communication",
+          "slug": "electronics-communication",
+          "description": "Electronics, telecommunications and embedded systems.",
+          "occupationExamples": [
+            "Electronics Engineer",
+            "Telecom Engineer",
+            "Embedded Systems Engineer",
+            "Hardware Engineer"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-013",
+          "code": "CHEMICAL_ENGINEERING",
+          "name": "Chemical Engineering",
+          "slug": "chemical-engineering",
+          "description": "Chemical processing, industrial production and process engineering.",
+          "occupationExamples": [
+            "Chemical Engineer",
+            "Process Engineer",
+            "Production Chemist",
+            "Plant Engineer"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-014",
+          "code": "AUTOMOTIVE",
+          "name": "Automotive Engineering",
+          "slug": "automotive-engineering",
+          "description": "Vehicle engineering, automotive production and mobility technologies.",
+          "occupationExamples": [
+            "Automotive Engineer",
+            "Vehicle Design Engineer",
+            "Quality Engineer",
+            "Automotive Service Engineer"
+          ],
+          "status": "active"
+        }
+      ]
     },
     {
-      "id": "allied-health",
-      "name": "Allied Health and Diagnostics",
-      "sector": "Healthcare",
-      "priority": 3,
-      "examples": [
-        "Medical Laboratory Technologist",
-        "Radiology Technologist",
-        "Physiotherapist",
-        "Operation Theatre Technologist",
-        "Optometrist"
-      ],
-      "regulated": "role-dependent",
-      "referenceUrl": "https://www.mohfw.gov.in/"
+      "id": "JOB-CAT-003",
+      "code": "INFORMATION_TECHNOLOGY",
+      "name": "Information Technology",
+      "slug": "information-technology",
+      "description": "Software, IT infrastructure, cybersecurity and digital technology roles.",
+      "icon": "monitor",
+      "parentId": null,
+      "displayOrder": 3,
+      "featured": true,
+      "status": "active",
+      "subcategories": [
+        {
+          "id": "JOB-SUB-015",
+          "code": "SOFTWARE_DEVELOPMENT",
+          "name": "Software Development",
+          "slug": "software-development",
+          "description": "Software engineering, application development and programming.",
+          "occupationExamples": [
+            "Software Developer",
+            "Frontend Developer",
+            "Backend Developer",
+            "Full Stack Developer",
+            "Mobile App Developer"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-016",
+          "code": "DATA_ANALYTICS",
+          "name": "Data Science and Analytics",
+          "slug": "data-science-analytics",
+          "description": "Data engineering, analytics, statistics and machine learning.",
+          "occupationExamples": [
+            "Data Analyst",
+            "Data Scientist",
+            "Data Engineer",
+            "Business Intelligence Analyst",
+            "Machine Learning Engineer"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-017",
+          "code": "CYBERSECURITY",
+          "name": "Cybersecurity",
+          "slug": "cybersecurity",
+          "description": "Information security, risk management and cyber defence.",
+          "occupationExamples": [
+            "Security Analyst",
+            "Penetration Tester",
+            "Security Engineer",
+            "SOC Analyst",
+            "Information Security Manager"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-018",
+          "code": "CLOUD_DEVOPS",
+          "name": "Cloud Computing and DevOps",
+          "slug": "cloud-devops",
+          "description": "Cloud infrastructure, deployment automation and platform engineering.",
+          "occupationExamples": [
+            "Cloud Engineer",
+            "DevOps Engineer",
+            "Site Reliability Engineer",
+            "Platform Engineer",
+            "Cloud Architect"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-019",
+          "code": "AI_ML",
+          "name": "Artificial Intelligence",
+          "slug": "artificial-intelligence",
+          "description": "Artificial intelligence, machine learning and intelligent systems.",
+          "occupationExamples": [
+            "AI Engineer",
+            "Machine Learning Engineer",
+            "NLP Engineer",
+            "Computer Vision Engineer",
+            "AI Research Associate"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-020",
+          "code": "IT_SUPPORT",
+          "name": "IT Support and Networking",
+          "slug": "it-support-networking",
+          "description": "Technical support, network administration and IT operations.",
+          "occupationExamples": [
+            "IT Support Engineer",
+            "System Administrator",
+            "Network Engineer",
+            "Technical Support Executive",
+            "IT Operations Analyst"
+          ],
+          "status": "active"
+        }
+      ]
     },
     {
-      "id": "pharmacy",
-      "name": "Pharmacy",
-      "sector": "Healthcare",
-      "priority": 4,
-      "examples": [
-        "Pharmacist",
-        "Clinical Pharmacist",
-        "Quality Control Analyst",
-        "Drug Safety Associate",
-        "Regulatory Affairs Associate"
-      ],
-      "regulated": true,
-      "referenceUrl": "https://pci.nic.in/"
+      "id": "JOB-CAT-004",
+      "code": "MANAGEMENT_BUSINESS",
+      "name": "Management and Business",
+      "slug": "management-business",
+      "description": "Business management, operations, strategy and organizational leadership.",
+      "icon": "briefcase-business",
+      "parentId": null,
+      "displayOrder": 4,
+      "featured": true,
+      "status": "active",
+      "subcategories": [
+        {
+          "id": "JOB-SUB-021",
+          "code": "HUMAN_RESOURCES",
+          "name": "Human Resources",
+          "slug": "human-resources",
+          "description": "Recruitment, talent management and employee relations.",
+          "occupationExamples": [
+            "HR Executive",
+            "HR Manager",
+            "Talent Acquisition Specialist",
+            "Recruiter",
+            "HR Business Partner"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-022",
+          "code": "FINANCE_ACCOUNTING",
+          "name": "Finance and Accounting",
+          "slug": "finance-accounting",
+          "description": "Financial planning, accounting, audit and taxation.",
+          "occupationExamples": [
+            "Accountant",
+            "Financial Analyst",
+            "Auditor",
+            "Tax Consultant",
+            "Finance Manager"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-023",
+          "code": "MARKETING",
+          "name": "Marketing and Advertising",
+          "slug": "marketing-advertising",
+          "description": "Marketing strategy, brand management and advertising.",
+          "occupationExamples": [
+            "Marketing Executive",
+            "Brand Manager",
+            "Digital Marketing Specialist",
+            "Marketing Analyst",
+            "Advertising Manager"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-024",
+          "code": "SALES",
+          "name": "Sales and Business Development",
+          "slug": "sales-business-development",
+          "description": "Sales operations, client acquisition and business growth.",
+          "occupationExamples": [
+            "Sales Executive",
+            "Business Development Executive",
+            "Key Account Manager",
+            "Sales Manager",
+            "Relationship Manager"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-025",
+          "code": "OPERATIONS",
+          "name": "Business Operations",
+          "slug": "business-operations",
+          "description": "Business operations, process improvement and administration.",
+          "occupationExamples": [
+            "Operations Executive",
+            "Operations Manager",
+            "Business Analyst",
+            "Process Improvement Analyst",
+            "Administrative Officer"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-026",
+          "code": "SUPPLY_CHAIN",
+          "name": "Supply Chain and Logistics",
+          "slug": "supply-chain-logistics",
+          "description": "Procurement, logistics, warehousing and supply chain management.",
+          "occupationExamples": [
+            "Supply Chain Analyst",
+            "Logistics Manager",
+            "Procurement Executive",
+            "Warehouse Manager",
+            "Inventory Controller"
+          ],
+          "status": "active"
+        }
+      ]
     },
     {
-      "id": "public-health",
-      "name": "Public Health and Healthcare Administration",
-      "sector": "Healthcare",
-      "priority": 5,
-      "examples": [
-        "Public Health Officer",
-        "Epidemiology Associate",
-        "Health Programme Coordinator",
-        "Hospital Administrator",
-        "Healthcare Quality Executive"
-      ],
-      "regulated": "role-dependent",
-      "referenceUrl": "https://www.mohfw.gov.in/"
+      "id": "JOB-CAT-005",
+      "code": "EDUCATION",
+      "name": "Education and Training",
+      "slug": "education-training",
+      "description": "Teaching, academic administration, research and professional training.",
+      "icon": "graduation-cap",
+      "parentId": null,
+      "displayOrder": 5,
+      "featured": true,
+      "status": "active",
+      "subcategories": [
+        {
+          "id": "JOB-SUB-027",
+          "code": "SCHOOL_TEACHING",
+          "name": "School Teaching",
+          "slug": "school-teaching",
+          "description": "Teaching and academic support in schools.",
+          "occupationExamples": [
+            "Primary Teacher",
+            "Secondary Teacher",
+            "Subject Teacher",
+            "Special Education Teacher",
+            "Academic Coordinator"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-028",
+          "code": "HIGHER_EDUCATION",
+          "name": "Higher Education",
+          "slug": "higher-education",
+          "description": "University and college teaching and academic roles.",
+          "occupationExamples": [
+            "Assistant Professor",
+            "Associate Professor",
+            "Professor",
+            "Lecturer",
+            "Research Supervisor"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-029",
+          "code": "EDUCATION_ADMIN",
+          "name": "Education Administration",
+          "slug": "education-administration",
+          "description": "Academic administration and educational institution management.",
+          "occupationExamples": [
+            "Academic Administrator",
+            "Registrar",
+            "Admission Officer",
+            "Education Coordinator",
+            "School Administrator"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-030",
+          "code": "TRAINING_DEVELOPMENT",
+          "name": "Training and Development",
+          "slug": "training-development",
+          "description": "Professional training, learning design and skill development.",
+          "occupationExamples": [
+            "Corporate Trainer",
+            "Learning and Development Specialist",
+            "Instructional Designer",
+            "Training Coordinator"
+          ],
+          "status": "active"
+        }
+      ]
     },
     {
-      "id": "mental-health",
-      "name": "Mental Health and Psychology",
-      "sector": "Healthcare",
-      "priority": 6,
-      "examples": [
-        "Clinical Psychologist",
-        "Counselling Psychologist",
-        "Psychiatric Social Worker",
-        "Mental Health Programme Associate",
-        "Rehabilitation Professional"
-      ],
-      "regulated": "role-dependent",
-      "referenceUrl": "https://www.mohfw.gov.in/"
+      "id": "JOB-CAT-006",
+      "code": "GOVERNMENT_PUBLIC_SECTOR",
+      "name": "Government and Public Sector",
+      "slug": "government-public-sector",
+      "description": "Government recruitment, public administration and public-sector employment.",
+      "icon": "landmark",
+      "parentId": null,
+      "displayOrder": 6,
+      "featured": true,
+      "status": "active",
+      "subcategories": [
+        {
+          "id": "JOB-SUB-031",
+          "code": "CIVIL_SERVICES",
+          "name": "Civil Services",
+          "slug": "civil-services",
+          "description": "Civil administration and public service positions.",
+          "occupationExamples": [
+            "Administrative Officer",
+            "Civil Services Officer",
+            "Revenue Officer",
+            "Development Officer"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-032",
+          "code": "PUBLIC_HEALTH_JOBS",
+          "name": "Government Healthcare",
+          "slug": "government-healthcare",
+          "description": "Public hospitals, health departments and government healthcare recruitment.",
+          "occupationExamples": [
+            "Government Medical Officer",
+            "Government Staff Nurse",
+            "Public Health Officer",
+            "Laboratory Technician"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-033",
+          "code": "PUBLIC_BANKING",
+          "name": "Public Sector Banking",
+          "slug": "public-sector-banking",
+          "description": "Banking and financial services in public-sector institutions.",
+          "occupationExamples": [
+            "Bank Probationary Officer",
+            "Bank Clerk",
+            "Specialist Officer",
+            "Bank Manager"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-034",
+          "code": "DEFENCE_SERVICES",
+          "name": "Defence and Uniformed Services",
+          "slug": "defence-uniformed-services",
+          "description": "Defence, paramilitary and other uniformed public services.",
+          "occupationExamples": [
+            "Defence Officer",
+            "Technical Officer",
+            "Paramilitary Personnel",
+            "Police Officer",
+            "Fire Services Officer"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-035",
+          "code": "PUBLIC_SECTOR_ENTERPRISES",
+          "name": "Public Sector Enterprises",
+          "slug": "public-sector-enterprises",
+          "description": "Employment in government-owned public sector enterprises.",
+          "occupationExamples": [
+            "Graduate Engineer Trainee",
+            "Management Trainee",
+            "Finance Officer",
+            "Technical Executive"
+          ],
+          "status": "active"
+        }
+      ]
     },
     {
-      "id": "medical-research",
-      "name": "Medical Research and Clinical Trials",
-      "sector": "Healthcare",
-      "priority": 7,
-      "examples": [
-        "Clinical Research Coordinator",
-        "Clinical Trial Associate",
-        "Research Assistant",
-        "Clinical Data Coordinator",
-        "Pharmacovigilance Associate"
-      ],
-      "regulated": "role-dependent",
-      "referenceUrl": "https://cdsco.gov.in/"
+      "id": "JOB-CAT-007",
+      "code": "SCIENCE_RESEARCH",
+      "name": "Science and Research",
+      "slug": "science-research",
+      "description": "Scientific research, laboratory operations and applied sciences.",
+      "icon": "microscope",
+      "parentId": null,
+      "displayOrder": 7,
+      "featured": false,
+      "status": "active",
+      "subcategories": [
+        {
+          "id": "JOB-SUB-036",
+          "code": "LIFE_SCIENCES",
+          "name": "Life Sciences",
+          "slug": "life-sciences",
+          "description": "Biological sciences, biotechnology and related research.",
+          "occupationExamples": [
+            "Biotechnologist",
+            "Microbiologist",
+            "Molecular Biologist",
+            "Research Associate"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-037",
+          "code": "CHEMISTRY",
+          "name": "Chemistry",
+          "slug": "chemistry",
+          "description": "Chemical research, analytical testing and laboratory work.",
+          "occupationExamples": [
+            "Chemist",
+            "Analytical Chemist",
+            "Research Scientist",
+            "Quality Control Chemist"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-038",
+          "code": "PHYSICAL_SCIENCES",
+          "name": "Physical Sciences",
+          "slug": "physical-sciences",
+          "description": "Physics, mathematics and applied scientific research.",
+          "occupationExamples": [
+            "Physicist",
+            "Research Scientist",
+            "Mathematician",
+            "Scientific Analyst"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-039",
+          "code": "ENVIRONMENTAL_SCIENCE",
+          "name": "Environmental Science",
+          "slug": "environmental-science",
+          "description": "Environmental monitoring, sustainability and conservation.",
+          "occupationExamples": [
+            "Environmental Scientist",
+            "Environmental Consultant",
+            "Sustainability Analyst",
+            "Environmental Officer"
+          ],
+          "status": "active"
+        }
+      ]
     },
     {
-      "id": "software-development",
-      "name": "Software Development",
-      "sector": "Technology",
-      "priority": 8,
-      "examples": [
-        "Software Engineer",
-        "Frontend Developer",
-        "Backend Developer",
-        "Full-Stack Developer",
-        "Mobile App Developer"
-      ],
-      "regulated": false,
-      "referenceUrl": "https://www.ncs.gov.in/"
-    },
-    {
-      "id": "data-analytics",
-      "name": "Data and Analytics",
-      "sector": "Technology",
-      "priority": 9,
-      "examples": [
-        "Data Analyst",
-        "Business Intelligence Analyst",
-        "Data Engineer",
-        "Reporting Analyst",
-        "Analytics Consultant"
-      ],
-      "regulated": false,
-      "referenceUrl": "https://www.ncs.gov.in/"
-    },
-    {
-      "id": "artificial-intelligence",
-      "name": "Artificial Intelligence and Machine Learning",
-      "sector": "Technology",
-      "priority": 10,
-      "examples": [
-        "Machine Learning Engineer",
-        "AI Engineer",
-        "NLP Engineer",
-        "Computer Vision Engineer",
-        "AI Research Assistant"
-      ],
-      "regulated": false,
-      "referenceUrl": "https://www.ncs.gov.in/"
-    },
-    {
-      "id": "cybersecurity",
-      "name": "Cybersecurity and Information Security",
-      "sector": "Technology",
-      "priority": 11,
-      "examples": [
-        "Security Analyst",
-        "Penetration Tester",
-        "SOC Analyst",
-        "Security Engineer",
-        "Incident Response Analyst"
-      ],
-      "regulated": "role-dependent",
-      "referenceUrl": "https://www.cert-in.org.in/"
-    },
-    {
-      "id": "cloud-devops",
-      "name": "Cloud Computing and DevOps",
-      "sector": "Technology",
-      "priority": 12,
-      "examples": [
-        "Cloud Engineer",
-        "DevOps Engineer",
-        "Site Reliability Engineer",
-        "Platform Engineer",
-        "Cloud Administrator"
-      ],
-      "regulated": false,
-      "referenceUrl": "https://www.ncs.gov.in/"
-    },
-    {
-      "id": "it-support-networking",
-      "name": "IT Support and Networking",
-      "sector": "Technology",
-      "priority": 13,
-      "examples": [
-        "IT Support Engineer",
-        "Network Administrator",
-        "System Administrator",
-        "Helpdesk Technician",
-        "Technical Support Specialist"
-      ],
-      "regulated": false,
-      "referenceUrl": "https://www.ncs.gov.in/"
-    },
-    {
-      "id": "engineering",
-      "name": "Engineering and Technical Services",
-      "sector": "Engineering",
-      "priority": 14,
-      "examples": [
-        "Mechanical Engineer",
-        "Civil Engineer",
-        "Electrical Engineer",
-        "Electronics Engineer",
-        "Quality Engineer"
-      ],
-      "regulated": "role-dependent",
-      "referenceUrl": "https://www.ncs.gov.in/"
-    },
-    {
-      "id": "education",
-      "name": "Teaching and Education",
-      "sector": "Education",
-      "priority": 15,
-      "examples": [
-        "School Teacher",
-        "Lecturer",
-        "Academic Coordinator",
-        "Curriculum Developer",
-        "Educational Consultant"
-      ],
-      "regulated": "qualification-dependent",
-      "referenceUrl": "https://www.ugc.gov.in/"
-    },
-    {
-      "id": "research-academia",
-      "name": "Research and Academia",
-      "sector": "Education",
-      "priority": 16,
-      "examples": [
-        "Research Associate",
-        "Research Fellow",
-        "Laboratory Researcher",
-        "University Faculty",
-        "Research Project Coordinator"
-      ],
-      "regulated": "qualification-dependent",
-      "referenceUrl": "https://www.ugc.gov.in/"
-    },
-    {
-      "id": "administration",
-      "name": "Administration and Operations",
-      "sector": "Operations",
-      "priority": 17,
-      "examples": [
-        "Administrative Assistant",
-        "Operations Executive",
-        "Office Coordinator",
-        "Facilities Coordinator",
-        "Process Executive"
-      ],
-      "regulated": false,
-      "referenceUrl": "https://www.ncs.gov.in/"
-    },
-    {
-      "id": "recruitment",
-      "name": "Recruitment and Human Resources",
-      "sector": "Human Resources",
-      "priority": 18,
-      "examples": [
-        "Recruiter",
-        "Talent Acquisition Specialist",
-        "HR Executive",
-        "HR Business Partner",
-        "Recruitment Coordinator"
-      ],
-      "regulated": false,
-      "referenceUrl": "https://www.ncs.gov.in/"
-    },
-    {
-      "id": "government-administration",
-      "name": "Government and Civil Services",
-      "sector": "Government",
-      "priority": 19,
-      "examples": [
-        "Civil Services Officer",
-        "Administrative Officer",
-        "Government Programme Officer",
-        "Section Officer",
-        "Public Administration Associate"
-      ],
-      "regulated": "eligibility-and-examination-dependent",
-      "referenceUrl": "https://upsc.gov.in/"
-    },
-    {
-      "id": "banking-finance",
-      "name": "Banking and Financial Services",
-      "sector": "Finance",
-      "priority": 20,
-      "examples": [
-        "Bank Probationary Officer",
-        "Bank Clerk",
-        "Credit Analyst",
-        "Relationship Manager",
-        "Financial Services Associate"
-      ],
-      "regulated": "role-dependent",
-      "referenceUrl": "https://www.ibps.in/"
-    },
-    {
-      "id": "accounting-audit",
-      "name": "Accounting, Audit and Taxation",
-      "sector": "Finance",
-      "priority": 21,
-      "examples": [
-        "Accountant",
-        "Audit Associate",
-        "Tax Consultant",
-        "Accounts Executive",
-        "Chartered Accountant"
-      ],
-      "regulated": "role-dependent",
-      "referenceUrl": "https://www.icai.org/"
-    },
-    {
-      "id": "sales-business-development",
-      "name": "Sales and Business Development",
-      "sector": "Business",
-      "priority": 22,
-      "examples": [
-        "Sales Executive",
-        "Business Development Executive",
-        "Account Manager",
-        "Inside Sales Representative",
-        "Key Account Manager"
-      ],
-      "regulated": false,
-      "referenceUrl": "https://www.ncs.gov.in/"
-    },
-    {
-      "id": "marketing-communications",
-      "name": "Marketing and Communications",
-      "sector": "Marketing",
-      "priority": 23,
-      "examples": [
-        "Digital Marketing Executive",
-        "Content Strategist",
-        "SEO Specialist",
-        "Public Relations Executive",
-        "Brand Marketing Associate"
-      ],
-      "regulated": false,
-      "referenceUrl": "https://www.ncs.gov.in/"
-    },
-    {
-      "id": "design-creative",
-      "name": "Design and Creative Services",
-      "sector": "Creative",
-      "priority": 24,
-      "examples": [
-        "Graphic Designer",
-        "UI Designer",
-        "UX Designer",
-        "Video Editor",
-        "Motion Graphics Designer"
-      ],
-      "regulated": false,
-      "referenceUrl": "https://www.ncs.gov.in/"
-    },
-    {
-      "id": "legal-compliance",
-      "name": "Legal Services and Compliance",
-      "sector": "Legal",
-      "priority": 25,
-      "examples": [
-        "Advocate",
-        "Legal Associate",
-        "Compliance Analyst",
-        "Contract Specialist",
-        "Corporate Legal Executive"
-      ],
-      "regulated": "role-dependent",
-      "referenceUrl": "https://www.barcouncilofindia.org/"
-    },
-    {
-      "id": "manufacturing-production",
-      "name": "Manufacturing and Production",
-      "sector": "Manufacturing",
-      "priority": 26,
-      "examples": [
-        "Production Supervisor",
-        "Manufacturing Engineer",
-        "Plant Operator",
-        "Production Planner",
-        "Assembly Technician"
-      ],
-      "regulated": "role-dependent",
-      "referenceUrl": "https://www.ncs.gov.in/"
-    },
-    {
-      "id": "skilled-trades",
-      "name": "Skilled Trades and Technical Vocations",
-      "sector": "Skilled Trades",
-      "priority": 27,
-      "examples": [
-        "Electrician",
-        "Fitter",
-        "Welder",
-        "Refrigeration Technician",
-        "Industrial Maintenance Technician"
-      ],
-      "regulated": "role-dependent",
-      "referenceUrl": "https://dgt.gov.in/"
-    },
-    {
-      "id": "logistics-supply-chain",
-      "name": "Logistics and Supply Chain",
-      "sector": "Logistics",
-      "priority": 28,
-      "examples": [
-        "Logistics Coordinator",
-        "Supply Chain Analyst",
-        "Warehouse Supervisor",
-        "Inventory Controller",
-        "Procurement Executive"
-      ],
-      "regulated": "role-dependent",
-      "referenceUrl": "https://www.ncs.gov.in/"
-    },
-    {
-      "id": "hospitality-tourism",
+      "id": "JOB-CAT-008",
+      "code": "HOSPITALITY_TOURISM",
       "name": "Hospitality and Tourism",
-      "sector": "Hospitality",
-      "priority": 29,
-      "examples": [
-        "Hotel Operations Executive",
-        "Front Office Associate",
-        "Travel Consultant",
-        "Tour Coordinator",
-        "Guest Relations Executive"
-      ],
-      "regulated": "role-dependent",
-      "referenceUrl": "https://tourism.gov.in/"
+      "slug": "hospitality-tourism",
+      "description": "Hospitality, travel, tourism and customer experience employment.",
+      "icon": "hotel",
+      "parentId": null,
+      "displayOrder": 8,
+      "featured": false,
+      "status": "active",
+      "subcategories": [
+        {
+          "id": "JOB-SUB-040",
+          "code": "HOTEL_MANAGEMENT",
+          "name": "Hotel Management",
+          "slug": "hotel-management",
+          "description": "Hotel operations, guest services and accommodation management.",
+          "occupationExamples": [
+            "Hotel Manager",
+            "Front Office Executive",
+            "Guest Relations Officer",
+            "Housekeeping Manager"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-041",
+          "code": "TRAVEL_TOURISM",
+          "name": "Travel and Tourism",
+          "slug": "travel-tourism",
+          "description": "Travel operations, tourism services and destination management.",
+          "occupationExamples": [
+            "Travel Consultant",
+            "Tour Manager",
+            "Travel Coordinator",
+            "Tourism Officer"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-042",
+          "code": "FOOD_BEVERAGE",
+          "name": "Food and Beverage",
+          "slug": "food-beverage",
+          "description": "Restaurant operations, food services and catering.",
+          "occupationExamples": [
+            "Restaurant Manager",
+            "Chef",
+            "Food Service Supervisor",
+            "Catering Manager"
+          ],
+          "status": "active"
+        }
+      ]
     },
     {
-      "id": "retail-customer-service",
-      "name": "Retail and Customer Service",
-      "sector": "Retail",
-      "priority": 30,
-      "examples": [
-        "Retail Associate",
-        "Store Manager",
-        "Customer Support Executive",
-        "Customer Success Associate",
-        "Contact Centre Agent"
-      ],
-      "regulated": false,
-      "referenceUrl": "https://www.ncs.gov.in/"
+      "id": "JOB-CAT-009",
+      "code": "MEDIA_CREATIVE",
+      "name": "Media and Creative",
+      "slug": "media-creative",
+      "description": "Media production, design, communication and creative industries.",
+      "icon": "palette",
+      "parentId": null,
+      "displayOrder": 9,
+      "featured": false,
+      "status": "active",
+      "subcategories": [
+        {
+          "id": "JOB-SUB-043",
+          "code": "GRAPHIC_DESIGN",
+          "name": "Graphic and Visual Design",
+          "slug": "graphic-visual-design",
+          "description": "Visual communication, digital design and creative production.",
+          "occupationExamples": [
+            "Graphic Designer",
+            "UI Designer",
+            "UX Designer",
+            "Visual Designer",
+            "Brand Designer"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-044",
+          "code": "CONTENT_MEDIA",
+          "name": "Content and Media Production",
+          "slug": "content-media-production",
+          "description": "Content creation, video production and media communication.",
+          "occupationExamples": [
+            "Content Writer",
+            "Video Editor",
+            "Content Creator",
+            "Photographer",
+            "Media Producer"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-045",
+          "code": "JOURNALISM",
+          "name": "Journalism and Communications",
+          "slug": "journalism-communications",
+          "description": "News reporting, public relations and communication.",
+          "occupationExamples": [
+            "Journalist",
+            "Reporter",
+            "News Editor",
+            "Public Relations Executive",
+            "Communications Specialist"
+          ],
+          "status": "active"
+        }
+      ]
     },
     {
-      "id": "agriculture-horticulture",
-      "name": "Agriculture and Horticulture",
-      "sector": "Agriculture",
-      "priority": 31,
-      "examples": [
-        "Agriculture Officer",
-        "Horticulture Assistant",
-        "Agronomist",
-        "Farm Manager",
-        "Agricultural Field Officer"
-      ],
-      "regulated": "role-dependent",
-      "referenceUrl": "https://agriwelfare.gov.in/"
+      "id": "JOB-CAT-010",
+      "code": "LEGAL_COMPLIANCE",
+      "name": "Legal and Compliance",
+      "slug": "legal-compliance",
+      "description": "Legal practice, corporate compliance and regulatory services.",
+      "icon": "scale",
+      "parentId": null,
+      "displayOrder": 10,
+      "featured": false,
+      "status": "active",
+      "subcategories": [
+        {
+          "id": "JOB-SUB-046",
+          "code": "LEGAL_PRACTICE",
+          "name": "Legal Practice",
+          "slug": "legal-practice",
+          "description": "Legal advisory, litigation and professional legal services.",
+          "occupationExamples": [
+            "Advocate",
+            "Legal Associate",
+            "Legal Consultant",
+            "Legal Researcher"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-047",
+          "code": "CORPORATE_COMPLIANCE",
+          "name": "Corporate Compliance",
+          "slug": "corporate-compliance",
+          "description": "Corporate governance, regulatory compliance and risk management.",
+          "occupationExamples": [
+            "Compliance Officer",
+            "Company Secretary",
+            "Risk Analyst",
+            "Corporate Legal Executive"
+          ],
+          "status": "active"
+        }
+      ]
     },
     {
-      "id": "social-work-development",
-      "name": "Social Work and Development Services",
-      "sector": "Social Services",
-      "priority": 32,
-      "examples": [
-        "Social Worker",
-        "Community Outreach Officer",
-        "Programme Coordinator",
-        "Development Project Associate",
-        "Case Worker"
-      ],
-      "regulated": "role-dependent",
-      "referenceUrl": "https://www.ncs.gov.in/"
+      "id": "JOB-CAT-011",
+      "code": "AGRICULTURE",
+      "name": "Agriculture and Food Sciences",
+      "slug": "agriculture-food-sciences",
+      "description": "Agriculture, horticulture, food technology and agribusiness.",
+      "icon": "sprout",
+      "parentId": null,
+      "displayOrder": 11,
+      "featured": false,
+      "status": "active",
+      "subcategories": [
+        {
+          "id": "JOB-SUB-048",
+          "code": "AGRICULTURAL_SCIENCE",
+          "name": "Agricultural Science",
+          "slug": "agricultural-science",
+          "description": "Agricultural research, farm management and crop science.",
+          "occupationExamples": [
+            "Agricultural Officer",
+            "Agronomist",
+            "Farm Manager",
+            "Agricultural Research Associate"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-049",
+          "code": "HORTICULTURE",
+          "name": "Horticulture",
+          "slug": "horticulture",
+          "description": "Fruit production, plantation management and horticultural science.",
+          "occupationExamples": [
+            "Horticulture Officer",
+            "Horticulturist",
+            "Plantation Manager",
+            "Nursery Manager"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-050",
+          "code": "FOOD_TECHNOLOGY",
+          "name": "Food Technology",
+          "slug": "food-technology",
+          "description": "Food processing, quality assurance and food safety.",
+          "occupationExamples": [
+            "Food Technologist",
+            "Food Safety Officer",
+            "Quality Assurance Executive",
+            "Food Research Associate"
+          ],
+          "status": "active"
+        }
+      ]
     },
     {
-      "id": "transportation-aviation",
-      "name": "Transportation and Aviation",
-      "sector": "Transportation",
-      "priority": 33,
-      "examples": [
-        "Logistics Driver",
-        "Flight Operations Assistant",
-        "Ground Handling Agent",
-        "Transport Coordinator",
-        "Aircraft Maintenance Technician"
-      ],
-      "regulated": "role-dependent",
-      "referenceUrl": "https://www.dgca.gov.in/"
+      "id": "JOB-CAT-012",
+      "code": "CUSTOMER_SERVICE",
+      "name": "Customer Service and BPO",
+      "slug": "customer-service-bpo",
+      "description": "Customer support, business process outsourcing and client services.",
+      "icon": "headset",
+      "parentId": null,
+      "displayOrder": 12,
+      "featured": false,
+      "status": "active",
+      "subcategories": [
+        {
+          "id": "JOB-SUB-051",
+          "code": "CUSTOMER_SUPPORT",
+          "name": "Customer Support",
+          "slug": "customer-support",
+          "description": "Customer assistance and service operations.",
+          "occupationExamples": [
+            "Customer Support Executive",
+            "Customer Success Associate",
+            "Client Service Executive",
+            "Customer Experience Specialist"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-052",
+          "code": "BPO_KPO",
+          "name": "BPO and KPO",
+          "slug": "bpo-kpo",
+          "description": "Business and knowledge process outsourcing roles.",
+          "occupationExamples": [
+            "Process Associate",
+            "Operations Associate",
+            "Research Analyst",
+            "Quality Analyst"
+          ],
+          "status": "active"
+        }
+      ]
     },
     {
-      "id": "environment-renewable-energy",
-      "name": "Environment and Renewable Energy",
-      "sector": "Environment",
-      "priority": 34,
-      "examples": [
-        "Environmental Analyst",
-        "Solar Technician",
-        "Renewable Energy Engineer",
-        "Environmental Compliance Associate",
-        "Sustainability Analyst"
-      ],
-      "regulated": "role-dependent",
-      "referenceUrl": "https://mnre.gov.in/"
+      "id": "JOB-CAT-013",
+      "code": "ARCHITECTURE_DESIGN",
+      "name": "Architecture and Planning",
+      "slug": "architecture-planning",
+      "description": "Architecture, urban planning and built-environment professions.",
+      "icon": "building-2",
+      "parentId": null,
+      "displayOrder": 13,
+      "featured": false,
+      "status": "active",
+      "subcategories": [
+        {
+          "id": "JOB-SUB-053",
+          "code": "ARCHITECTURE",
+          "name": "Architecture",
+          "slug": "architecture",
+          "description": "Building design, architectural planning and project development.",
+          "occupationExamples": [
+            "Architect",
+            "Junior Architect",
+            "Design Architect",
+            "Architectural Assistant"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-054",
+          "code": "URBAN_PLANNING",
+          "name": "Urban and Regional Planning",
+          "slug": "urban-regional-planning",
+          "description": "Urban development, regional planning and land-use management.",
+          "occupationExamples": [
+            "Urban Planner",
+            "Town Planner",
+            "Planning Analyst",
+            "Regional Development Officer"
+          ],
+          "status": "active"
+        }
+      ]
     },
     {
-      "id": "internships-apprenticeships",
-      "name": "Internships and Apprenticeships",
-      "sector": "Early Careers",
-      "priority": 35,
-      "examples": [
-        "Software Intern",
-        "Graduate Apprentice",
-        "Research Intern",
-        "Healthcare Administration Intern",
-        "Business Operations Intern"
-      ],
-      "regulated": "programme-dependent",
-      "referenceUrl": "https://www.apprenticeshipindia.gov.in/"
+      "id": "JOB-CAT-014",
+      "code": "BANKING_INSURANCE",
+      "name": "Banking and Insurance",
+      "slug": "banking-insurance",
+      "description": "Private banking, financial services, insurance and risk management.",
+      "icon": "wallet",
+      "parentId": null,
+      "displayOrder": 14,
+      "featured": false,
+      "status": "active",
+      "subcategories": [
+        {
+          "id": "JOB-SUB-055",
+          "code": "BANKING",
+          "name": "Banking",
+          "slug": "banking",
+          "description": "Retail, corporate and investment banking roles.",
+          "occupationExamples": [
+            "Banking Executive",
+            "Relationship Manager",
+            "Credit Analyst",
+            "Loan Officer"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-056",
+          "code": "INSURANCE",
+          "name": "Insurance",
+          "slug": "insurance",
+          "description": "Insurance underwriting, claims and advisory roles.",
+          "occupationExamples": [
+            "Insurance Advisor",
+            "Underwriter",
+            "Claims Officer",
+            "Insurance Analyst"
+          ],
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "id": "JOB-CAT-015",
+      "code": "INTERNATIONAL_JOBS",
+      "name": "International Employment",
+      "slug": "international-employment",
+      "description": "Overseas employment and international career opportunities across professional sectors.",
+      "icon": "globe",
+      "parentId": null,
+      "displayOrder": 15,
+      "featured": true,
+      "status": "active",
+      "subcategories": [
+        {
+          "id": "JOB-SUB-057",
+          "code": "OVERSEAS_HEALTHCARE",
+          "name": "Overseas Healthcare",
+          "slug": "overseas-healthcare",
+          "description": "Healthcare employment opportunities in international markets.",
+          "occupationExamples": [
+            "International Registered Nurse",
+            "Healthcare Assistant",
+            "Medical Laboratory Technologist",
+            "Healthcare Administrator"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-058",
+          "code": "OVERSEAS_ENGINEERING",
+          "name": "Overseas Engineering",
+          "slug": "overseas-engineering",
+          "description": "International engineering and technical employment.",
+          "occupationExamples": [
+            "International Civil Engineer",
+            "Mechanical Engineer",
+            "Electrical Engineer",
+            "Project Engineer"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-059",
+          "code": "OVERSEAS_IT",
+          "name": "Overseas IT and Technology",
+          "slug": "overseas-it-technology",
+          "description": "International software, IT and technology employment.",
+          "occupationExamples": [
+            "Software Engineer",
+            "Cloud Engineer",
+            "Data Analyst",
+            "Cybersecurity Analyst"
+          ],
+          "status": "active"
+        },
+        {
+          "id": "JOB-SUB-060",
+          "code": "OVERSEAS_HOSPITALITY",
+          "name": "Overseas Hospitality",
+          "slug": "overseas-hospitality",
+          "description": "International hospitality, tourism and food service employment.",
+          "occupationExamples": [
+            "Hotel Manager",
+            "Chef",
+            "Hospitality Supervisor",
+            "Guest Relations Executive"
+          ],
+          "status": "active"
+        }
+      ]
     }
-  ]
+  ],
+  "categoryRules": {
+    "uniqueIdentifiers": true,
+    "uniqueSlugs": true,
+    "parentCategoryRequired": false,
+    "subcategoriesMustReferenceParent": true,
+    "allowMultipleCategoriesPerJob": true,
+    "allowUncategorizedJobs": false,
+    "deprecatedCategoriesMustRemainResolvable": true
+  },
+  "jobMapping": {
+    "jobReferenceFields": [
+      "categoryId",
+      "subcategoryId",
+      "categoryCode",
+      "subcategoryCode"
+    ],
+    "careerReferenceFields": [
+      "careerCategoryIds",
+      "relatedJobCategoryIds"
+    ],
+    "internshipReferenceFields": [
+      "categoryId",
+      "subcategoryId"
+    ],
+    "matchingAttributes": [
+      "educationLevel",
+      "qualification",
+      "skills",
+      "experienceLevel",
+      "industry",
+      "employmentType",
+      "workMode",
+      "countryCode",
+      "location"
+    ]
+  },
+  "searchConfiguration": {
+    "searchableFields": [
+      "name",
+      "code",
+      "slug",
+      "description",
+      "occupationExamples"
+    ],
+    "filters": [
+      "category",
+      "subcategory",
+      "employmentType",
+      "employmentLevel",
+      "workMode",
+      "countryCode"
+    ],
+    "sortOptions": [
+      "displayOrder",
+      "name",
+      "featured"
+    ]
+  },
+  "localization": {
+    "enabled": true,
+    "defaultLocale": "en",
+    "translationStrategy": "locale-keyed content overrides",
+    "fallbackLocale": "en",
+    "translations": {}
+  },
+  "dataQuality": {
+    "requirements": [
+      "Every category and subcategory must have a stable unique identifier.",
+      "Category codes and slugs must be unique.",
+      "Subcategories must belong to a valid parent category.",
+      "Occupation examples are illustrative and must not be treated as job vacancies.",
+      "Job listings must reference valid category and subcategory identifiers.",
+      "Professional licensing requirements must be verified separately.",
+      "International employment listings must specify country-specific eligibility and work authorization requirements.",
+      "Deprecated categories must retain their identifiers for existing job records."
+    ],
+    "verificationPolicy": {
+      "categoryVerificationRequired": true,
+      "jobVacancyVerificationRequired": true,
+      "professionalLicensingVerificationRequired": true,
+      "internationalWorkAuthorizationVerificationRequired": true
+    }
+  },
+  "statistics": {
+    "totalCategories": 15,
+    "totalSubcategories": 60,
+    "activeCategories": 15,
+    "inactiveCategories": 0,
+    "lastCalculatedAt": null,
+    "calculationPolicy": "Recalculate category and subcategory totals from the categories array."
+  },
+  "maintenance": {
+    "updateFrequency": "As employment sectors and classification requirements change",
+    "reviewFrequency": "At least annually",
+    "changeLog": [],
+    "maintainer": "MedOrbits Global Career Services"
+  },
+  "disclaimer": {
+    "title": "Employment Classification Notice",
+    "message": "This dataset provides employment classification and illustrative occupation examples. It does not represent verified job vacancies, guaranteed employment, professional licensing approval or overseas work authorization.",
+    "officialConfirmationRequired": true
+  }
 }

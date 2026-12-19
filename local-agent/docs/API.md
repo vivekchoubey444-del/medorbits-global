@@ -1,4 +1,3 @@
-
 # MedOrbits Local Agent — API Documentation
 
 **File:** `/local-agent/docs/API.md`  

@@ -4,13 +4,13 @@
 # =============================================================================
 #
 # File:        deployment/.gitignore
-# Version:     3.0.0
+# Version:     3.1.0
 # Owner:       MedOrbits Engineering
 # Purpose:     Protect deployment secrets, runtime artifacts and local state.
 #
-# IMPORTANT:
-# This file applies to deployment/ and its descendants.
-# Repository-wide exclusions must also be configured in the root .gitignore.
+# Scope:
+# This file applies to deployment/ and all descendant directories.
+# Repository-wide exclusions belong in the root .gitignore.
 #
 # =============================================================================
 
@@ -19,7 +19,6 @@
 # 01. ENVIRONMENT FILES AND SECRETS
 # =============================================================================
 
-# Local environment files
 .env
 .env.*
 !.env.example
@@ -27,12 +26,10 @@
 !.env.sample
 !.env.*.sample
 
-# Production and staging credentials
-.env.production
-.env.staging
-.env.development.local
-.env.production.local
-.env.staging.local
+# Explicitly preserve approved templates.
+!.env.production.example
+!.env.staging.example
+!.env.development.example
 
 # Secret directories
 secrets/
@@ -87,7 +84,6 @@ azure-credentials.*
 *.orig
 *.rej
 
-# Editor temporary directories
 .fleet/
 .history/
 .project/
@@ -117,17 +113,16 @@ ehthumbs.db
 *.log.*
 logs/
 runtime-logs/
+
 *.pid
 *.pid.lock
 *.sock
 
-# Process and diagnostic output
 *.stackdump
 *.core
 core
 core.*
 
-# Application runtime state
 runtime/
 run/
 pids/
@@ -148,13 +143,11 @@ yarn-debug.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-# Package-manager temporary files
 .npmrc.local
 .yarn-integrity
 .pnp.*
 
-# Keep committed lockfiles.
-# Do not ignore package-lock.json.
+# Keep package-lock.json and other intentional lockfiles.
 
 
 # =============================================================================
@@ -204,7 +197,6 @@ tmp/
 *.temp
 *.partial
 
-# Generated application artifacts
 *.generated
 *.generated.*
 *.min.generated.*
@@ -212,10 +204,9 @@ tmp/
 # Generated bundles
 *.bundle.js
 *.bundle.css
-*.map
 
-# Keep intentionally version-controlled source maps if required.
-# Remove this exclusion if production debugging requires committed maps.
+# Source maps are not globally ignored.
+# Ignore specific generated maps only when necessary.
 
 
 # =============================================================================
@@ -232,49 +223,37 @@ docker-cache/
 *.tar.bz2
 *.docker
 
-# Container inspection and export artifacts
 container-inspect.json
 container-export/
 image-export/
 image-cache/
 
-# Local Compose overrides
 docker-compose.override.yml
 docker-compose.override.yaml
 
 
 # =============================================================================
-# 09. DEPLOYMENT REPORTS
+# 09. GENERATED DEPLOYMENT REPORTS
 # =============================================================================
-
-# Generated deployment reports
-deployment-report.json
-deployment-report-*.json
 
 deployment-report.generated.json
 deployment-report-*.generated.json
 
-# Generated health reports
 health-report.generated.json
 health-report-*.generated.json
 
-# Generated rollback reports
 rollback-report.generated.json
 rollback-report-*.generated.json
 
-# Generated release reports
 release-report.generated.json
 release-report-*.generated.json
 
-# Generated validation reports
 validation-report.generated.json
 validation-report-*.generated.json
 
-# Generated audit reports
 audit-report.generated.json
 audit-report-*.generated.json
 
-# Generated operational logs
 *.generated.log
 
 
@@ -282,14 +261,12 @@ audit-report-*.generated.json
 # 10. BACKUPS AND DATABASE DUMPS
 # =============================================================================
 
-# Backup directories
 backups/
 backup/
 database-backups/
 db-backups/
 recovery-backups/
 
-# Database dumps
 *.backup
 *.backup.*
 *.bak
@@ -306,16 +283,13 @@ recovery-backups/
 *.sqlite3
 *.db
 
-# PostgreSQL exports
 *.pgdump
 *.pgsql
 
-# Database snapshots
 *.snapshot
 *.snapshot.*
 
-# Keep migration source files and migration metadata.
-# Do not ignore the application's migrations directory.
+# Preserve migration source files and migration metadata.
 
 
 # =============================================================================
@@ -329,13 +303,11 @@ letsencrypt/
 acme/
 acme-challenge/
 
-# Private TLS material
 privkey.pem
 fullchain.pem
 chain.pem
 cert.pem
 
-# Local certificate authority
 ca-private/
 ca-secrets/
 
@@ -353,7 +325,6 @@ deployment.state.tmp
 *.lock.tmp
 *.state.tmp
 
-# Temporary release state
 release.tmp/
 release-staging/
 deployment-staging/
@@ -366,13 +337,16 @@ deployment-temp/
 
 terraform.tfstate
 terraform.tfstate.*
+
 .terraform/
+
+# Keep .terraform.lock.hcl tracked for reproducible provider versions.
+# Ignore only local backup copies.
 .terraform.lock.hcl.backup
 
 pulumi.*.yaml.bak
 pulumi.*.json.bak
 
-# Local infrastructure plans
 *.tfplan
 *.plan
 
@@ -382,27 +356,26 @@ pulumi.*.json.bak
 # =============================================================================
 
 # Temporary generated status files
-Status/*.tmp
-Status/*.temp
-Status/*.generated.*
-Status/*.local.*
+status/*.tmp
+status/*.temp
+status/*.generated.*
+status/*.local.*
 
 # Local operational state
-Status/local/
-Status/runtime/
-Status/cache/
+status/local/
+status/runtime/
+status/cache/
 
-# Preserve intentionally maintained operational records:
+# Preserve authoritative operational records:
 #
-# Status/README.md
-# Status/deployment-status.json
-# Status/release-history.json
-# Status/incident-log.json
-# Status/health-report.json
-# Status/rollback-history.json
+# status/README.md
+# status/deployment-status.json
+# status/health-report.json
+# status/incident-log.json
+# status/release-history.json
+# status/rollback-history.json
 #
-# These records may contain operational information.
-# Review them for sensitive data before committing.
+# Review records for sensitive information before committing.
 
 
 # =============================================================================
@@ -419,10 +392,8 @@ debug-dumps/
 *.profile
 *.har
 
-# Local HTTP capture files
-*.http
-*.response
-*.request
+# Do not globally ignore .http, .request or .response files.
+# They may contain intentional API test fixtures.
 
 
 # =============================================================================
@@ -434,30 +405,23 @@ debug-dumps/
 .cloudflare/
 .render-cache/
 
-# Local cloud deployment metadata
 cloudflare-deploy.local.json
 render-deploy.local.json
 
-# Temporary deployment archives
 deployment-package-*.zip
 deployment-artifact-*.zip
 
 
 # =============================================================================
-# 17. MANUAL REVIEW EXCLUSIONS
+# 17. LOCAL OPERATOR NOTES
 # =============================================================================
 
-# Local operator notes
 operator-notes.local.md
 deployment-notes.local.md
 incident-notes.local.md
 
-# Temporary checklists
 checklist.local.*
 approval.local.*
-
-# These files are local working copies and should not replace
-# the authoritative repository documentation.
 
 
 # =============================================================================
@@ -466,6 +430,6 @@ approval.local.*
 #
 # MEDORBITS GLOBAL
 # DEPLOYMENT DIRECTORY GITIGNORE
-# Version: 3.0.0
+# Version: 3.1.0
 #
 # =============================================================================

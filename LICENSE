@@ -3,7 +3,7 @@
                     PROPRIETARY SOFTWARE LICENSE
 ===============================================================================
 
-Copyright (c) 2026 [LEGAL COPYRIGHT HOLDER].
+Copyright (c) 2026 [FULL LEGAL NAME OR REGISTERED ENTITY].
 All rights reserved.
 
 Project: MedOrbits Global
@@ -14,10 +14,11 @@ Effective Date: 15 December 2026
 IMPORTANT NOTICE
 ----------------
 
-This repository and its contents are proprietary. No permission is granted to
-use, copy, modify, merge, publish, distribute, sublicense, sell, or create
-derivative works from the Software except as expressly permitted in a separate
-written agreement signed by the copyright holder.
+This repository and its contents are proprietary and confidential where
+applicable. No license or permission is granted to use, copy, modify, merge,
+publish, distribute, sublicense, sell, or create derivative works from the
+Software except as expressly authorized in a separate written agreement
+signed by the Copyright Holder.
 
 1. DEFINITIONS
 --------------
@@ -25,14 +26,18 @@ written agreement signed by the copyright holder.
 "Software" means this repository and all source code, object code, scripts,
 workflows, configuration files, documentation, designs, interfaces, assets,
 data structures, and other materials distributed with or as part of the
-MedOrbits Global project.
+MedOrbits Global project, excluding third-party materials governed by their
+own licenses.
 
-"Copyright Holder" means the person or legal entity identified in the copyright
-notice above, or its lawful successor or assignee.
+"Copyright Holder" means the person or legal entity identified in the
+copyright notice above, or its lawful successor or assignee.
 
-"Authorized User" means a person who has received express written permission
-from the Copyright Holder to access or use the Software, subject to the terms
-of that permission.
+"Authorized User" means a person or entity that has received express written
+permission from the Copyright Holder to access or use the Software, subject
+to the terms and limitations of that permission.
+
+"Written Authorization" means a written agreement or permission expressly
+issued and signed by the Copyright Holder or an authorized representative.
 
 2. OWNERSHIP
 ------------
@@ -40,22 +45,27 @@ of that permission.
 The Software is licensed, not sold.
 
 All rights, title, and interest in and to the Software, including all
-intellectual property rights, remain with the Copyright Holder and its
-licensors. No ownership interest is transferred to any recipient by access to,
-receipt of, or use of the Software.
+intellectual property rights owned by the Copyright Holder, remain with the
+Copyright Holder and its licensors.
+
+No ownership interest is transferred to any recipient by access to, receipt
+of, or use of the Software.
 
 Any rights not expressly granted in writing are reserved.
 
 3. RESTRICTIONS
 ---------------
 
-Unless the Copyright Holder has given prior written authorization, you may not:
+Unless the Copyright Holder has provided prior Written Authorization, you
+may not:
 
   a. Copy, reproduce, publish, distribute, or publicly display the Software;
 
-  b. Modify, adapt, translate, or create derivative works based on the Software;
+  b. Modify, adapt, translate, or create derivative works based on the
+     Software;
 
-  c. Sell, rent, lease, sublicense, assign, or commercially exploit the Software;
+  c. Sell, rent, lease, sublicense, assign, or commercially exploit the
+     Software;
 
   d. Make the Software available to any third party, including through a
      hosted service, public repository, mirror, or download location;
@@ -75,19 +85,21 @@ Unless the Copyright Holder has given prior written authorization, you may not:
 4. LIMITED AUTHORIZED USE
 -------------------------
 
-If you have received written authorization, you may use the Software only:
+An Authorized User may use the Software only:
 
-  a. For the purpose stated in the written authorization;
+  a. For the purpose expressly stated in the Written Authorization;
 
   b. Within the scope, duration, and environment specified in that
      authorization; and
 
-  c. In compliance with all applicable security, confidentiality, and
+  c. In compliance with applicable security, confidentiality, and
      operational requirements.
 
 Access to a repository, organization, deployment environment, or development
-workspace does not by itself grant a license to copy, modify, redistribute,
+workspace does not, by itself, grant permission to copy, modify, redistribute,
 or commercially exploit the Software.
+
+No additional rights shall be implied from access or possession.
 
 5. THIRD-PARTY MATERIALS
 ------------------------
@@ -95,25 +107,27 @@ or commercially exploit the Software.
 The Software may include or depend on third-party software, libraries,
 frameworks, fonts, datasets, or other materials.
 
-Those materials remain subject to their own applicable licenses and notices.
-This License does not replace, expand, or restrict rights granted directly
-under a third-party license. Third-party notices and license obligations must
-be preserved and followed.
+Those materials remain subject to their respective licenses, notices, and
+terms. This License does not replace, expand, or restrict rights granted
+directly under a third-party license.
+
+All applicable third-party notices and license obligations must be preserved
+and followed.
 
 6. CONFIDENTIALITY AND SECURITY
 -------------------------------
 
 Non-public source code, credentials, deployment details, security information,
 business information, and internal documentation must be protected against
-unauthorized access and disclosure.
+unauthorized access, use, and disclosure.
 
 Nothing in this License authorizes access to credentials, production systems,
-personal information, or confidential information. Any such access requires
+personal information, or confidential information. Such access requires
 separate authorization and must comply with applicable privacy and security
 requirements.
 
 7. DISCLAIMER OF WARRANTIES
----------------------------
+----------------------------
 
 TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE SOFTWARE IS PROVIDED
 "AS IS" AND "AS AVAILABLE", WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
@@ -131,10 +145,10 @@ PARTICULAR PURPOSE.
 --------------------------
 
 TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE COPYRIGHT HOLDER SHALL
-NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, EXEMPLARY,
-OR PUNITIVE DAMAGES, OR FOR LOSS OF PROFITS, REVENUE, DATA, GOODWILL, BUSINESS
-OPPORTUNITY, OR BUSINESS INTERRUPTION, ARISING OUT OF OR RELATING TO THE
-SOFTWARE OR THIS LICENSE.
+NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL,
+EXEMPLARY, OR PUNITIVE DAMAGES, OR FOR LOSS OF PROFITS, REVENUE, DATA,
+GOODWILL, BUSINESS OPPORTUNITY, OR BUSINESS INTERRUPTION, ARISING OUT OF OR
+RELATING TO THE SOFTWARE OR THIS LICENSE.
 
 WHERE LIABILITY CANNOT LAWFULLY BE EXCLUDED, IT SHALL BE LIMITED TO THE
 MINIMUM EXTENT PERMITTED BY APPLICABLE LAW.
@@ -142,9 +156,9 @@ MINIMUM EXTENT PERMITTED BY APPLICABLE LAW.
 9. TERMINATION
 --------------
 
-Any permission granted under this License or a separate authorization may be
-terminated if its conditions are breached, subject to applicable law and any
-mandatory notice or cure requirements.
+Any permission granted under this License or a separate authorization may
+be terminated if its conditions are breached, subject to applicable law and
+any mandatory notice or cure requirements.
 
 Upon termination, the recipient must stop the unauthorized use and
 distribution of the Software and, where legally permitted and reasonably
@@ -161,21 +175,23 @@ This License does not grant permission to use the MedOrbits name, logo,
 trademarks, service marks, branding, or other identifying materials except
 where separately authorized in writing.
 
-11. GOVERNING LAW
------------------
+11. GOVERNING LAW AND JURISDICTION
+----------------------------------
 
-This License shall be interpreted under the laws applicable in the
-jurisdiction agreed in a separate written agreement between the parties.
-Nothing in this section excludes mandatory consumer or other protections
-that cannot lawfully be excluded.
+This License shall be governed by and interpreted in accordance with the
+laws of [SPECIFY COUNTRY AND, WHERE APPLICABLE, STATE].
+
+The courts of [SPECIFY CITY AND JURISDICTION] shall have jurisdiction over
+disputes arising from this License, subject to applicable law and any
+mandatory jurisdictional requirements.
 
 12. ENTIRE AGREEMENT AND SEVERABILITY
 -------------------------------------
 
-This License describes the default terms governing unauthorized and
-unlicensed use of the Software. A separate written agreement signed by the
-Copyright Holder may grant additional or different rights and will control
-to the extent of any express conflict.
+This License describes the default terms governing use of the Software.
+A separate written agreement signed by the Copyright Holder may grant
+additional or different rights and will control to the extent of any express
+conflict.
 
 If any provision is held unenforceable, it shall be modified to the minimum
 extent necessary to make it enforceable, and the remaining provisions shall
@@ -185,7 +201,14 @@ continue in effect.
 ---------------------------
 
 For commercial licensing, partnership, redistribution, source-code access,
-or other permissions, obtain written authorization from the Copyright Holder.
+or other permissions, obtain Written Authorization from the Copyright
+Holder.
+
+Contact:
+
+Copyright Holder: [FULL LEGAL NAME OR REGISTERED ENTITY]
+Email: [OFFICIAL LICENSING OR LEGAL EMAIL]
+Website: https://medorbits.in
 
 Do not assume that silence, public visibility, repository access, or receipt
 of a copy constitutes permission.

@@ -1,11 +1,56 @@
+'use strict';
+
 /**
- * MedOrbits module scaffold: src/workers/email.worker.js
- * This module was empty in the source archive. Implement the feature-specific
- * behavior before wiring it into production routes.
+ * MedOrbits Global
+ * Worker: email.worker.js
+ * Version: 3.2.2
+ *
+ * Processes queued email delivery jobs.
  */
-export const moduleName = "Email Worker";
-export const isImplemented = false;
-export function assertImplemented() {
-  throw new Error(`${moduleName} is not implemented yet; refusing to report a false success.`);
+
+const logger = require('../utils/logger');
+
+async function processEmailWorker(job, services = {}) {
+  if (!job || typeof job !== 'object') {
+    throw new TypeError('A valid email job is required.');
+  }
+
+  const { id, to, subject, template, data = {} } = job;
+
+  if (!id || !to || !subject) {
+    throw new Error('Email id, recipient and subject are required.');
+  }
+
+  if (typeof services.sendEmail !== 'function') {
+    throw new Error('Email service sendEmail() is required.');
+  }
+
+  try {
+    const result = await services.sendEmail({
+      to,
+      subject,
+      template,
+      data,
+      idempotencyKey: `email:${id}`,
+    });
+
+    logger.info?.('Email delivery completed.', { emailId: id });
+
+    return {
+      success: true,
+      emailId: id,
+      messageId: result?.messageId ?? null,
+    };
+  } catch (error) {
+    logger.error?.('Email delivery failed.', {
+      emailId: id,
+      message: error.message,
+    });
+
+    throw error;
+  }
 }
-export default { moduleName, isImplemented, assertImplemented };
+
+module.exports = {
+  processEmailWorker,
+};

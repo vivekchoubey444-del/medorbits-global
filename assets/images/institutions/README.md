@@ -1,10 +1,10 @@
-MedOrbits Institution Images
+#MedOrbits Institution Images
 
-Directory: assets/images/institutions/
-Project: MedOrbits
-Category: Institution, College, University, and Campus Imagery
-Brand Theme: Royal Burgundy and Champagne Gold
-Documentation Version: 1.1.0
+**Directory**: assets/images/institutions/
+**Project**: MedOrbits
+**Category**: Institution, College, University, and Campus Imagery
+**Brand Theme**: Royal Burgundy and Champagne Gold
+**Documentation Version**: 1.1.0
 
 ⸻
 

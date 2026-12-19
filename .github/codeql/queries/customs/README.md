@@ -1,4 +1,3 @@
-
 # MedOrbits Global | Custom CodeQL Queries
 
 **Version:** 1.0.0  

@@ -1,38 +1,116 @@
-# IDE
-.idea/
-.vscode/
+# =============================================================================
+# MedOrbits Global
+# File: /migrations/.gitignore
+# Purpose: Ignore generated and sensitive migration artifacts.
+# =============================================================================
+
+# ---------------------------------------------------------------------------
+# Environment and secrets
+# ---------------------------------------------------------------------------
+
+.env
+.env.*
+!.env.example
+!.env.template
+
+*.pem
+*.key
+*.p12
+*.pfx
+
+# ---------------------------------------------------------------------------
+# Logs and diagnostics
+# ---------------------------------------------------------------------------
+
+*.log
+*.log.*
+logs/
+debug/
+diagnostics/
+
+# ---------------------------------------------------------------------------
+# Generated reports
+# ---------------------------------------------------------------------------
+
+/reports/validation/*.json
+/reports/execution/*.json
+/reports/rollback/*.json
+/reports/schema-audit/*.json
+/reports/performance/*.json
+/reports/archive/*.json
+
+# Preserve report templates.
+!/reports/templates/
+!/reports/templates/*.json
+
+# Preserve directory placeholders.
+!/reports/validation/.gitkeep
+!/reports/execution/.gitkeep
+!/reports/rollback/.gitkeep
+!/reports/schema-audit/.gitkeep
+!/reports/performance/.gitkeep
+!/reports/archive/.gitkeep
+
+# ---------------------------------------------------------------------------
+# Temporary and intermediate files
+# ---------------------------------------------------------------------------
+
+*.tmp
+*.temp
+*.bak
+*.backup
 *.swp
 *.swo
 *~
 
-# OS
+.tmp/
+temp/
+temporary/
+
+# ---------------------------------------------------------------------------
+# Database exports and local database files
+# ---------------------------------------------------------------------------
+
+*.dump
+*.backup.sql
+*.sql.gz
+*.sqlite
+*.sqlite3
+*.db
+
+# ---------------------------------------------------------------------------
+# Test and coverage artifacts
+# ---------------------------------------------------------------------------
+
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+
+# ---------------------------------------------------------------------------
+# Runtime and operating-system files
+# ---------------------------------------------------------------------------
+
 .DS_Store
 Thumbs.db
+desktop.ini
 
-# Node
-node_modules/
-npm-debug.log
-*.tgz
-package-lock.json
+# ---------------------------------------------------------------------------
+# Editor and IDE files
+# ---------------------------------------------------------------------------
 
-# Python
-__pycache__/
-*.pyc
-*.pyo
-*.egg-info/
-.pytest_cache/
+.idea/
+.vscode/
+*.code-workspace
 
-# Environment
-.env
-.env.local
-*.local
+# ---------------------------------------------------------------------------
+# Preserve migration source files
+# ---------------------------------------------------------------------------
 
-# Build
-dist/
-build/
-out/
+!*.sql
+!README.md
+!.gitkeep
+!/reports/.gitkeep
 
-# Temporary
-*.tmp
-*.log
-.cache/
+!/reports/README.md
+

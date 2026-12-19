@@ -1,4 +1,3 @@
-
 /**
  * MedOrbits -- Shared Formatting Utilities
  * File: /src/js/utils/formatters.js

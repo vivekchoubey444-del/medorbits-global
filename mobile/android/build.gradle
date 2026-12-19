@@ -1,4 +1,76 @@
-// Top-level Android build configuration.
-plugins {
-    id 'com.android.application' version '8.6.1' apply false
+/*
+ * =============================================================================
+ * MEDORBITS GLOBAL -- ANDROID ROOT BUILD CONFIGURATION
+ *
+ * File: mobile/android/build.gradle
+ * Version: 3.2.2
+ *
+ * Framework: Capacitor 7
+ * Android Gradle Plugin: 8.7.2
+ * Gradle: 8.11.1
+ * Java: 21 toolchain recommended
+ * =============================================================================
+ */
+
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.7.2'
+    }
 }
+
+/*
+ * =============================================================================
+ * PROJECT-WIDE ANDROID CONFIGURATION
+ * =============================================================================
+ */
+
+ext {
+    // Android SDK configuration
+    compileSdkVersion = 35
+    targetSdkVersion = 35
+    minSdkVersion = 23
+
+    // AndroidX dependencies
+    androidxAppCompatVersion = '1.7.0'
+    androidxCoordinatorLayoutVersion = '1.2.0'
+    coreSplashScreenVersion = '1.0.1'
+
+    // Testing dependencies
+    junitVersion = '4.13.2'
+    androidxJunitVersion = '1.2.1'
+    androidxEspressoCoreVersion = '3.6.1'
+}
+
+/*
+ * =============================================================================
+ * REPOSITORIES
+ * =============================================================================
+ */
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+/*
+ * =============================================================================
+ * ROOT PROJECT CLEAN TASK
+ * =============================================================================
+ */
+
+tasks.register('clean', Delete) {
+    delete rootProject.layout.buildDirectory
+}
+
+/*
+ * =============================================================================
+ * END OF FILE
+ * =============================================================================
+ */

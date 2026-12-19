@@ -1,4 +1,3 @@
-
 /**
  * MedOrbits -- Applications API Tests
  * File: tests/api/applications.api.test.js

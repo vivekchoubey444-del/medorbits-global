@@ -1,31 +1,99 @@
 {
-  "description": "Test files verified to pass under Node's built-in runner. `npm test` runs only these. All other *.test.js files are scaffolds that currently fail and are tracked via `npm run test:pending` until their endpoints, databases or modules exist.",
-  "files": [
-    "openai/tests/api-security.test.js",
-    "src/tests/accessibility/color-contrast.test.js",
-    "src/tests/accessibility/forms.accessibility.test.js",
-    "src/tests/accessibility/keyboard-navigation.test.js",
-    "src/tests/accessibility/navigation.accessibility.test.js",
-    "src/tests/accessibility/screen-reader.test.js",
-    "src/tests/api/applications.api.test.js",
-    "src/tests/api/auth.api.test.js",
-    "src/tests/database/connection.test.js",
-    "src/tests/integration/payments/concurrent-refunds.integration.test.js",
-    "src/tests/security/payment-webhook.security.test.js",
-    "src/tests/security/privilege-escalation.security.test.js",
-    "src/tests/security/rate-limit.security.test.js",
-    "src/tests/security/unauthorized-downloads.security.test.js",
-    "tests/accessibility/keyboard-navigation.test.js",
-    "tests/api/applications.api.test.js",
-    "tests/api/auth.api.test.js",
-    "tests/api/documents.route.test.js",
-    "tests/api/enquiry.route.test.js",
-    "tests/database/connection.test.js",
-    "tests/integration/payments/concurrent-refunds.integration.test.js",
-    "tests/security/payment-webhook.security.test.js",
-    "tests/security/privilege-escalation.security.test.js",
-    "tests/security/rate-limit.security.test.js",
-    "tests/security/unauthorized-downloads.security.test.js",
-    "tests/unit/policies/policy-utils.test.js"
-  ]
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "schemaVersion": "1.0.0",
+  "name": "medorbits-ci-test-suite",
+  "description": "Explicit allowlist of test files approved for execution by the CI test command using Node.js built-in test runner. Only files listed in verified.files are included in the standard test suite. Other test files remain pending until their required endpoints, databases, services, or modules are implemented and verified.",
+  "project": {
+    "name": "MedOrbits",
+    "minimumNodeVersion": "22.19.0",
+    "testRunner": "node:test",
+    "moduleFormat": "esm"
+  },
+  "execution": {
+    "defaultCommand": "node --test",
+    "allowlistOnly": true,
+    "failOnMissingFiles": true,
+    "failOnDuplicateEntries": true,
+    "failOnEmptySuite": true,
+    "failOnSyntaxErrors": true,
+    "failOnTestFailures": true,
+    "failOnUnexpectedFiles": false
+  },
+  "verified": {
+    "description": "Explicitly approved test files for the standard CI test command. Inclusion indicates intended suite membership; it does not independently prove that a file currently passes.",
+    "files": [
+      "openai/tests/api-security.test.js",
+      "src/tests/accessibility/color-contrast.test.js",
+      "src/tests/accessibility/forms.accessibility.test.js",
+      "src/tests/accessibility/keyboard-navigation.test.js",
+      "src/tests/accessibility/navigation.accessibility.test.js",
+      "src/tests/accessibility/screen-reader.test.js",
+      "src/tests/api/applications.api.test.js",
+      "src/tests/api/auth.api.test.js",
+      "src/tests/database/connection.test.js",
+      "src/tests/integration/payments/concurrent-refunds.integration.test.js",
+      "src/tests/security/payment-webhook.security.test.js",
+      "src/tests/security/privilege-escalation.security.test.js",
+      "src/tests/security/rate-limit.security.test.js",
+      "src/tests/security/unauthorized-downloads.security.test.js",
+      "tests/accessibility/keyboard-navigation.test.js",
+      "tests/api/applications.api.test.js",
+      "tests/api/auth.api.test.js",
+      "tests/api/documents.route.test.js",
+      "tests/api/enquiry.route.test.js",
+      "tests/database/connection.test.js",
+      "tests/integration/payments/concurrent-refunds.integration.test.js",
+      "tests/security/payment-webhook.security.test.js",
+      "tests/security/privilege-escalation.security.test.js",
+      "tests/security/rate-limit.security.test.js",
+      "tests/security/unauthorized-downloads.security.test.js",
+      "tests/unit/policies/policy-utils.test.js"
+    ]
+  },
+  "pending": {
+    "description": "Test files not approved for standard CI execution. These may be incomplete scaffolds or require unavailable infrastructure. They must be tracked separately and must not silently enter the verified suite.",
+    "discovery": {
+      "patterns": [
+        "**/*.test.js",
+        "**/*.spec.js"
+      ],
+      "excludeVerifiedFiles": true,
+      "excludeDirectories": [
+        "node_modules",
+        "coverage",
+        "dist",
+        "build",
+        ".git"
+      ]
+    },
+    "executionCommand": "npm run test:pending",
+    "allowFailures": true,
+    "requiredForRelease": false
+  },
+  "validation": {
+    "requireRelativePaths": true,
+    "requireJavaScriptFiles": true,
+    "rejectAbsolutePaths": true,
+    "rejectParentDirectoryTraversal": true,
+    "rejectDuplicatePaths": true,
+    "verifyFilesExist": true,
+    "verifyPathsRemainInsideRepository": true
+  },
+  "reporting": {
+    "format": [
+      "spec",
+      "junit"
+    ],
+    "includePendingCount": true,
+    "includeVerifiedCount": true,
+    "includeMissingFiles": true,
+    "includeExecutionDuration": true
+  },
+  "governance": {
+    "policy": "explicit-test-suite-allowlist",
+    "automaticPromotion": false,
+    "requireSuccessfulExecutionBeforePromotion": true,
+    "requireReviewBeforePromotion": true,
+    "preserveHistoricalTestStatus": true
+  }
 }

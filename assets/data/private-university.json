@@ -1,1 +1,538 @@
-[]
+{
+  "$schema": "../../schemas/private-university.schema.json",
+  "metadata": {
+    "datasetId": "MEDORBITS-PRIVATE-UNIVERSITIES",
+    "datasetName": "Private Universities Catalogue",
+    "description": "Structured directory of privately established and managed universities, their campuses, academic programmes, recognition, admissions, fees, scholarships and student services.",
+    "version": "1.0.0",
+    "status": "draft",
+    "defaultCountry": "IN",
+    "defaultCurrency": "INR",
+    "defaultLanguage": "en",
+    "timezone": "Asia/Kolkata",
+    "lastUpdated": null,
+    "maintainedBy": "MedOrbits Global"
+  },
+  "relatedDatasets": [
+    "./universities.json",
+    "./colleges.json",
+    "./private-colleges.json",
+    "./government-university.json",
+    "./government-colleges.json",
+    "./government.json",
+    "./deemed-university.json",
+    "./courses.json",
+    "./entrance-exams.json",
+    "./admission-processes.json",
+    "./application-checklist.json",
+    "./college-fees.json",
+    "./scholarships.json",
+    "./hostels.json",
+    "./documents.json",
+    "./countries.json",
+    "./states.json",
+    "./locations.json",
+    "./jobs.json",
+    "./internships.json",
+    "./career-options.json",
+    "./pathways.json"
+  ],
+  "configuration": {
+    "enabled": true,
+    "publicListing": true,
+    "allowSearch": true,
+    "allowFilters": true,
+    "allowComparison": true,
+    "allowLocationBasedSearch": true,
+    "allowCourseBasedSearch": true,
+    "allowFeeBasedSearch": true,
+    "allowAdmissionEnquiries": true,
+    "requireVerificationBeforePublication": true,
+    "requireOfficialSources": true,
+    "defaultSort": "name_ascending",
+    "defaultPageSize": 12,
+    "maximumPageSize": 100,
+    "supportedViews": [
+      "grid",
+      "list",
+      "map"
+    ]
+  },
+  "classification": {
+    "universityTypes": [
+      "state_private_university",
+      "private_university_established_by_state_act",
+      "specialized_private_university",
+      "private_university",
+      "other"
+    ],
+    "ownershipTypes": [
+      "private_trust",
+      "private_society",
+      "private_company",
+      "private_foundation",
+      "private_individual",
+      "other_private"
+    ],
+    "administrativeLevels": [
+      "state",
+      "national",
+      "international"
+    ],
+    "academicLevels": [
+      "certificate",
+      "diploma",
+      "undergraduate",
+      "postgraduate",
+      "doctoral",
+      "postdoctoral",
+      "professional",
+      "continuing_education"
+    ],
+    "verificationStatuses": [
+      "verified",
+      "partially_verified",
+      "pending",
+      "unverified",
+      "rejected",
+      "expired"
+    ],
+    "institutionStatuses": [
+      "active",
+      "temporarily_suspended",
+      "closed",
+      "under_review",
+      "unverified"
+    ],
+    "recognitionAuthorities": [
+      "University Grants Commission",
+      "National Medical Commission",
+      "Dental Council of India",
+      "All India Council for Technical Education",
+      "Pharmacy Council of India",
+      "Indian Nursing Council",
+      "National Commission for Allied and Healthcare Professions",
+      "Bar Council of India",
+      "Relevant State Government",
+      "Other Applicable Statutory Authority"
+    ],
+    "accreditationBodies": [
+      "NAAC",
+      "NBA",
+      "Other recognized accreditation body"
+    ]
+  },
+  "legalAndRecognitionPolicy": {
+    "universityStatusPolicy": "Verify the legal establishment and university status through applicable legislation and authoritative regulatory records.",
+    "ugcPolicy": "Record applicable UGC recognition and statutory status independently of institutional ownership.",
+    "professionalApprovalPolicy": "Professional programme approvals must be verified separately with the relevant regulatory authority.",
+    "accreditationPolicy": "Accreditation is separate from university establishment, statutory recognition and programme approval.",
+    "ownershipPolicy": "Private ownership must be supported by legal or official institutional evidence.",
+    "campusPolicy": "Record campuses and off-campus centres separately and verify their legal authorization where applicable.",
+    "programmePolicy": "Do not assume that a university's legal status automatically approves every programme it offers."
+  },
+  "searchConfiguration": {
+    "searchableFields": [
+      "name",
+      "slug",
+      "shortName",
+      "universityType",
+      "ownership.type",
+      "location.state",
+      "location.city",
+      "faculties.name",
+      "schools.name",
+      "departments.name",
+      "programmes.name"
+    ],
+    "filters": [
+      "countryCode",
+      "stateCode",
+      "city",
+      "universityType",
+      "ownershipType",
+      "academicLevel",
+      "programmeCategory",
+      "recognitionStatus",
+      "accreditationStatus",
+      "admissionStatus",
+      "hostelAvailable",
+      "internationalStudentSupport"
+    ],
+    "sortOptions": [
+      "name_ascending",
+      "name_descending",
+      "established_year",
+      "location",
+      "programme_count"
+    ]
+  },
+  "privateUniversities": [],
+  "recordStructure": {
+    "id": "PRIVATE-UNIV-000001",
+    "universityId": "UNIV-000001",
+    "name": null,
+    "slug": null,
+    "shortName": null,
+    "universityType": "state_private_university",
+    "ownership": {
+      "type": "private_trust",
+      "legalEntityName": null,
+      "managementName": null,
+      "registrationNumber": null,
+      "registrationAuthority": null,
+      "registrationDate": null,
+      "ownershipEvidenceUrl": null
+    },
+    "establishedYear": null,
+    "legalEstablishment": {
+      "establishmentActName": null,
+      "actNumber": null,
+      "establishmentDate": null,
+      "stateGazetteUrl": null,
+      "legalStatus": "unverified"
+    },
+    "institutionStatus": "unverified",
+    "description": null,
+    "contact": {
+      "officialWebsite": null,
+      "email": [],
+      "phone": [],
+      "admissionPage": null,
+      "contactPage": null,
+      "internationalOfficeUrl": null
+    },
+    "location": {
+      "countryCode": "IN",
+      "country": "India",
+      "stateCode": null,
+      "state": null,
+      "district": null,
+      "city": null,
+      "locality": null,
+      "postalCode": null,
+      "address": null,
+      "locationId": null,
+      "coordinates": {
+        "latitude": null,
+        "longitude": null
+      },
+      "timezone": "Asia/Kolkata"
+    },
+    "headquarters": {
+      "address": null,
+      "city": null,
+      "district": null,
+      "state": null,
+      "postalCode": null,
+      "countryCode": "IN"
+    },
+    "recognition": {
+      "ugc": {
+        "applicable": true,
+        "status": "unverified",
+        "recognitionCategory": null,
+        "referenceNumber": null,
+        "officialSourceUrl": null,
+        "verifiedAt": null
+      },
+      "otherStatutoryRecognition": [],
+      "legalEstablishmentStatus": "unverified",
+      "recognitionNotes": []
+    },
+    "accreditation": {
+      "status": "unverified",
+      "bodies": [],
+      "grades": [],
+      "validFrom": null,
+      "validUntil": null,
+      "officialSourceUrls": []
+    },
+    "campuses": [
+      {
+        "campusId": null,
+        "name": null,
+        "campusType": "main",
+        "address": null,
+        "city": null,
+        "district": null,
+        "state": null,
+        "countryCode": "IN",
+        "locationId": null,
+        "coordinates": {
+          "latitude": null,
+          "longitude": null
+        },
+        "officialWebsite": null,
+        "legalAuthorizationStatus": "unverified",
+        "officialSourceUrl": null
+      }
+    ],
+    "academicStructure": {
+      "academicLevels": [],
+      "faculties": [
+        {
+          "facultyId": null,
+          "name": null,
+          "dean": null,
+          "departments": [],
+          "programmeIds": []
+        }
+      ],
+      "schools": [],
+      "departments": [],
+      "researchCentres": []
+    },
+    "programmes": [
+      {
+        "programmeId": null,
+        "courseId": null,
+        "name": null,
+        "category": null,
+        "qualificationLevel": "undergraduate",
+        "programmeType": null,
+        "duration": {
+          "value": null,
+          "unit": "years"
+        },
+        "studyMode": "full_time",
+        "campusId": null,
+        "eligibility": {
+          "qualifications": [],
+          "requiredSubjects": [],
+          "minimumMarks": {
+            "value": null,
+            "scale": null,
+            "categoryWise": []
+          },
+          "ageCriteria": {
+            "minimum": null,
+            "maximum": null,
+            "asOnDate": null
+          },
+          "entranceExamIds": [],
+          "additionalRequirements": []
+        },
+        "admission": {
+          "admissionProcessIds": [],
+          "selectionMethod": null,
+          "counsellingRequired": null,
+          "applicationUrl": null,
+          "academicSession": null,
+          "status": "unverified"
+        },
+        "intake": {
+          "approvedSeats": null,
+          "academicSession": null,
+          "approvalReference": null,
+          "officialSourceUrl": null,
+          "verificationStatus": "unverified"
+        },
+        "fees": {
+          "feeRecordIds": [],
+          "currency": "INR",
+          "annualTuitionFee": null,
+          "totalProgrammeFee": null,
+          "hostelFee": null,
+          "lastVerifiedAt": null
+        },
+        "professionalRecognition": {
+          "applicable": null,
+          "authority": null,
+          "status": "unverified",
+          "referenceNumber": null,
+          "validForSession": null,
+          "officialSourceUrl": null
+        },
+        "sources": []
+      }
+    ],
+    "admissions": {
+      "admissionProcessIds": [],
+      "applicationChecklistIds": [],
+      "entranceExamIds": [],
+      "admissionAuthority": null,
+      "admissionPortal": null,
+      "counsellingDetails": null,
+      "internationalAdmissionAvailable": null,
+      "academicSessions": []
+    },
+    "feesAndFunding": {
+      "feeRecordIds": [],
+      "scholarshipIds": [],
+      "financialAidAvailable": null,
+      "installmentOptions": null,
+      "refundPolicyUrl": null,
+      "officialFeeUrl": null
+    },
+    "facilities": {
+      "library": null,
+      "laboratories": [],
+      "researchFacilities": [],
+      "computerFacilities": null,
+      "auditorium": null,
+      "sports": null,
+      "transport": null,
+      "medicalCentre": null,
+      "otherFacilities": []
+    },
+    "hostel": {
+      "available": null,
+      "hostelIds": [],
+      "separateAccommodation": null,
+      "capacity": null,
+      "annualFee": null,
+      "currency": "INR",
+      "facilities": []
+    },
+    "research": {
+      "available": null,
+      "researchCentres": [],
+      "doctoralProgrammesAvailable": null,
+      "researchAreas": [],
+      "researchPublicationsUrl": null
+    },
+    "international": {
+      "internationalAdmissions": null,
+      "internationalOffice": null,
+      "internationalStudentSupport": null,
+      "exchangeProgrammes": [],
+      "internationalPartnerships": [],
+      "languageOfInstruction": [],
+      "visaGuidanceUrl": null
+    },
+    "placements": {
+      "available": null,
+      "academicSession": null,
+      "placementRate": null,
+      "totalGraduates": null,
+      "studentsPlaced": null,
+      "medianSalary": null,
+      "averageSalary": null,
+      "highestSalary": null,
+      "currency": "INR",
+      "recruiters": [],
+      "officialReportUrl": null,
+      "verificationStatus": "unverified"
+    },
+    "studentSupport": {
+      "careerGuidance": null,
+      "internshipAssistance": null,
+      "jobAssistance": null,
+      "counsellingServices": null,
+      "disabilitySupport": null,
+      "otherServices": []
+    },
+    "media": {
+      "logo": null,
+      "coverImage": null,
+      "gallery": [],
+      "brochureUrl": null,
+      "imageAltText": []
+    },
+    "rankings": [],
+    "relatedRecords": {
+      "masterUniversityId": "UNIV-000001",
+      "collegeIds": [],
+      "privateCollegeIds": [],
+      "deemedUniversityId": null,
+      "governmentInstitutionId": null,
+      "courseIds": [],
+      "entranceExamIds": [],
+      "admissionProcessIds": [],
+      "feeRecordIds": [],
+      "scholarshipIds": [],
+      "hostelIds": [],
+      "careerOptionIds": [],
+      "jobCategoryIds": [],
+      "internshipIds": []
+    },
+    "sources": [
+      {
+        "sourceId": null,
+        "publisher": null,
+        "title": null,
+        "url": null,
+        "sourceType": "official",
+        "publishedAt": null,
+        "accessedAt": null,
+        "notes": null
+      }
+    ],
+    "verification": {
+      "status": "unverified",
+      "verifiedBy": null,
+      "verifiedAt": null,
+      "lastReviewedAt": null,
+      "nextReviewAt": null,
+      "verificationNotes": []
+    },
+    "publication": {
+      "status": "draft",
+      "featured": false,
+      "priority": "normal",
+      "publishedAt": null,
+      "expiresAt": null
+    },
+    "seo": {
+      "title": null,
+      "description": null,
+      "keywords": [],
+      "canonicalUrl": null
+    },
+    "createdAt": null,
+    "updatedAt": null
+  },
+  "dataQuality": {
+    "requireUniqueIds": true,
+    "requireUniqueSlugs": true,
+    "requireMasterUniversityReference": true,
+    "requireLegalEstablishmentEvidence": true,
+    "requireOfficialWebsiteForPublication": true,
+    "requireRecognitionVerification": true,
+    "requireProgrammeVerification": true,
+    "requireCampusAuthorization": true,
+    "requireSessionSpecificIntake": true,
+    "requireSourceForFees": true,
+    "requireSourceForPlacementStatistics": true,
+    "rejectUnverifiedPublicClaims": true,
+    "unknownValuePolicy": "Use null for unknown values. Never use zero to represent missing information.",
+    "duplicatePolicy": "Use universityId to link specialized private university records to the master universities catalogue. Avoid duplicating university identity.",
+    "legalStatusPolicy": "Do not classify an institution as a recognized private university solely because it uses the word university in its name.",
+    "programmePolicy": "University recognition does not automatically establish approval of every professional programme or campus."
+  },
+  "statistics": {
+    "totalUniversities": 0,
+    "activeUniversities": 0,
+    "verifiedUniversities": 0,
+    "totalCampuses": 0,
+    "totalProgrammes": 0,
+    "totalFaculties": 0,
+    "lastCalculatedAt": null,
+    "calculationPolicy": "Calculate all statistics dynamically from verified privateUniversities records."
+  },
+  "maintenance": {
+    "reviewFrequency": "Quarterly and before each admission cycle",
+    "updateTriggers": [
+      "New private university established",
+      "Changes to establishment legislation",
+      "UGC recognition or statutory status changes",
+      "Ownership or management changes",
+      "New campus or off-campus centre",
+      "Programme approval changes",
+      "University affiliation changes",
+      "Academic session changes",
+      "Fee revisions",
+      "Accreditation changes",
+      "Institution closure or suspension"
+    ],
+    "changeLog": [],
+    "maintainedBy": "MedOrbits Global Data Administration"
+  },
+  "disclaimer": {
+    "title": "Private University Information",
+    "message": "Private ownership does not by itself establish legal university status, statutory recognition, accreditation or approval of individual programmes. Students must verify the university's establishment, applicable regulatory status, campus authorization, programme approvals, eligibility, fees and admission procedures with official authorities for the relevant academic session.",
+    "officialVerificationRequired": true
+  }
+}
+

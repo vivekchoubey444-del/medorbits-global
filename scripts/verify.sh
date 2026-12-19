@@ -1,53 +1,52 @@
 #!/usr/bin/env bash
 #
-# MedOrbits -- Repository Verification Orchestrator
+# =============================================================================
+# MEDORBITS GLOBAL
 # File: scripts/verify.sh
-# Version: 3.0.0
+# Version: 3.1.0
 # Policy: MO-VERIFY-001
 #
-# Purpose:
-#   Execute repository validation checks in a predictable order.
-#   Produce human-readable or machine-readable results.
-#   Return CI-compatible exit codes.
+# PURPOSE
+#   Centralized repository verification orchestrator.
 #
-# Usage:
-#   bash scripts/verify.sh
-#   bash scripts/verify.sh --strict
-#   bash scripts/verify.sh --json
-#   bash scripts/verify.sh --strict --json
-#   bash scripts/verify.sh --help
+# FEATURES
+#   - Node.js and npm prerequisite validation.
+#   - Lockfile validation.
+#   - JSON validation.
+#   - Data validation.
+#   - HTML validation.
+#   - Internal link validation.
+#   - Security configuration audit.
+#   - Human-readable and JSON reports.
+#   - CI-compatible exit codes.
+#   - Signal-aware execution.
 #
-# Options:
-#   --strict    Enable strict JSON validation.
-#   --json      Print a machine-readable JSON summary.
-#   --help      Display usage information.
-#
-# Environment:
-#   NODE_BINARY    Node.js executable (default: node).
-#   NPM_BINARY     npm executable (default: npm).
-#
-# Runtime requirements:
+# REQUIREMENTS
+#   Bash >= 4.0
 #   Node.js >= 22.13.0
-#   npm     >= 10.8.0
+#   npm >= 10.8.0
 #
-# Exit codes:
+# EXIT CODES
 #   0  All checks passed.
-#   1  One or more validation checks failed.
+#   1  Validation failure.
 #   2  Configuration or prerequisite error.
+#   130 Interrupted by SIGINT.
+#   143 Terminated by SIGTERM.
 #
-# Safety:
+# SAFETY
 #   - Does not install packages.
 #   - Does not modify application source files.
 #   - Does not execute database migrations.
 #   - Does not delete repository files.
-#   - Does not bypass failing checks.
-#   - Does not expose secrets in its JSON summary.
-#
+#   - Does not bypass failed checks.
+#   - Does not intentionally print environment secrets.
+# =============================================================================
 
 set -uo pipefail
 
-readonly SCRIPT_VERSION="3.0.0"
+readonly SCRIPT_VERSION="3.1.0"
 readonly SCRIPT_NAME="verify.sh"
+readonly POLICY_ID="MO-VERIFY-001"
 
 readonly MIN_NODE_MAJOR=22
 readonly MIN_NODE_MINOR=13
@@ -72,6 +71,8 @@ NPM_BINARY="${NPM_BINARY:-npm}"
 
 STRICT=0
 JSON_OUTPUT=0
+INTERRUPTED=0
+EXIT_STATUS=0
 
 FAIL=0
 TOTAL=0
@@ -79,55 +80,71 @@ PASSED=0
 FAILED=0
 SKIPPED=0
 
+START_TIME=$SECONDS
+
 declare -a CHECK_NAMES=()
 declare -a CHECK_STATUSES=()
 declare -a CHECK_DETAILS=()
 
-START_TIME=$SECONDS
+ACTIVE_PID=""
 
-# ------------------------------------------------------------
+NODE_VERSION=""
+NPM_VERSION=""
+
+# -----------------------------------------------------------------------------
 # Output helpers
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
 
 info() {
-  printf '[INFO] %s\n' "$*"
+  if (( JSON_OUTPUT == 0 )); then
+    printf '[INFO] %s\n' "$*"
+  fi
 }
 
 warn() {
-  printf '[WARN] %s\n' "$*" >&2
+  if (( JSON_OUTPUT == 0 )); then
+    printf '[WARN] %s\n' "$*" >&2
+  fi
 }
 
 error() {
-  printf '[ERROR] %s\n' "$*" >&2
+  if (( JSON_OUTPUT == 0 )); then
+    printf '[ERROR] %s\n' "$*" >&2
+  fi
 }
 
 pass() {
-  printf '[PASS] %s\n' "$*"
+  if (( JSON_OUTPUT == 0 )); then
+    printf '[PASS] %s\n' "$*"
+  fi
 }
 
 fail() {
-  printf '[FAIL] %s\n' "$*" >&2
+  if (( JSON_OUTPUT == 0 )); then
+    printf '[FAIL] %s\n' "$*" >&2
+  fi
 }
 
 usage() {
   cat <<'EOF'
-MedOrbits Repository Verification
+MedOrbits Global Repository Verification
 
 Usage:
   bash scripts/verify.sh [options]
 
 Options:
   --strict    Enable strict JSON validation.
-  --json      Print a JSON summary at the end.
+  --json      Print a machine-readable JSON summary.
   --help      Display this help message.
 
 Environment:
-  NODE_BINARY    Override the Node.js executable.
-  NPM_BINARY     Override the npm executable.
+  NODE_BINARY    Node.js executable (default: node).
+  NPM_BINARY     npm executable (default: npm).
 
 Runtime requirements:
-  Node.js >= 22.13.0
-  npm     >= 10.8.0
+  Bash          >= 4.0
+  Node.js       >= 22.13.0
+  npm           >= 10.8.0
 
 Validation sequence:
   1. Lockfile validation
@@ -138,15 +155,17 @@ Validation sequence:
   6. Security configuration audit
 
 Exit codes:
-  0  All checks passed.
-  1  One or more checks failed.
-  2  Configuration or prerequisite error.
+  0    All checks passed.
+  1    Validation failure.
+  2    Configuration or prerequisite error.
+  130  Interrupted by SIGINT.
+  143  Terminated by SIGTERM.
 EOF
 }
 
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
 # Argument parsing
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
 
 for arg in "$@"; do
   case "$arg" in
@@ -171,9 +190,43 @@ for arg in "$@"; do
   esac
 done
 
-# ------------------------------------------------------------
-# Version validation
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
+# Prerequisite checks
+# -----------------------------------------------------------------------------
+
+if [[ ! -d "$ROOT_DIR" ]]; then
+  error "Repository root does not exist."
+  exit 2
+fi
+
+if (( BASH_VERSINFO[0] < 4 )); then
+  error "Bash >= 4.0 is required."
+  exit 2
+fi
+
+if ! command -v "$NODE_BINARY" >/dev/null 2>&1; then
+  error "Node.js executable not found: $NODE_BINARY"
+  exit 2
+fi
+
+if ! command -v "$NPM_BINARY" >/dev/null 2>&1; then
+  error "npm executable not found: $NPM_BINARY"
+  exit 2
+fi
+
+NODE_VERSION="$("$NODE_BINARY" --version 2>/dev/null)" || {
+  error "Unable to determine Node.js version."
+  exit 2
+}
+
+NPM_VERSION="$("$NPM_BINARY" --version 2>/dev/null)" || {
+  error "Unable to determine npm version."
+  exit 2
+}
+
+# -----------------------------------------------------------------------------
+# Semantic version validation
+# -----------------------------------------------------------------------------
 
 validate_version() {
   local label="$1"
@@ -219,37 +272,6 @@ validate_version() {
   return 0
 }
 
-# ------------------------------------------------------------
-# Prerequisite validation
-# ------------------------------------------------------------
-
-if [[ ! -d "$ROOT_DIR" ]]; then
-  error "Repository root does not exist: $ROOT_DIR"
-  exit 2
-fi
-
-if ! command -v "$NODE_BINARY" >/dev/null 2>&1; then
-  error "Node.js executable not found: $NODE_BINARY"
-  error "Install Node.js or configure NODE_BINARY."
-  exit 2
-fi
-
-if ! command -v "$NPM_BINARY" >/dev/null 2>&1; then
-  error "npm executable not found: $NPM_BINARY"
-  error "Install npm or configure NPM_BINARY."
-  exit 2
-fi
-
-NODE_VERSION="$("$NODE_BINARY" --version 2>/dev/null)" || {
-  error "Unable to determine Node.js version."
-  exit 2
-}
-
-NPM_VERSION="$("$NPM_BINARY" --version 2>/dev/null)" || {
-  error "Unable to determine npm version."
-  exit 2
-}
-
 if ! validate_version \
   "Node.js" \
   "$NODE_VERSION" \
@@ -272,15 +294,41 @@ if ! validate_version \
   exit 2
 fi
 
-# Ensure all relative commands execute from the repository root.
 cd -- "$ROOT_DIR" || {
   error "Unable to enter repository root."
   exit 2
 }
 
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
+# Signal handling
+# -----------------------------------------------------------------------------
+
+handle_signal() {
+  local signal="$1"
+  local exit_code="$2"
+
+  if (( INTERRUPTED == 1 )); then
+    return
+  fi
+
+  INTERRUPTED=1
+  EXIT_STATUS="$exit_code"
+
+  if (( JSON_OUTPUT == 0 )); then
+    warn "Received $signal. Stopping verification."
+  fi
+
+  if [[ -n "$ACTIVE_PID" ]]; then
+    kill -TERM "$ACTIVE_PID" 2>/dev/null || true
+  fi
+}
+
+trap 'handle_signal SIGINT 130' INT
+trap 'handle_signal SIGTERM 143' TERM
+
+# -----------------------------------------------------------------------------
 # Result recording
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
 
 record_result() {
   local label="$1"
@@ -308,16 +356,17 @@ record_result() {
       ;;
 
     *)
-      error "Internal error: unknown result status: $status"
       FAILED=$((FAILED + 1))
       FAIL=1
+      CHECK_STATUSES[$((TOTAL - 1))]="FAIL"
+      CHECK_DETAILS[$((TOTAL - 1))]="Internal result status error"
       ;;
   esac
 }
 
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
 # JSON escaping
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
 
 json_escape() {
   local value="$1"
@@ -327,13 +376,15 @@ json_escape() {
   value="${value//$'\n'/\\n}"
   value="${value//$'\r'/\\r}"
   value="${value//$'\t'/\\t}"
+  value="${value//$'\b'/\\b}"
+  value="${value//$'\f'/\\f}"
 
   printf '%s' "$value"
 }
 
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
 # Check execution
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
 
 run() {
   local label="$1"
@@ -341,35 +392,51 @@ run() {
 
   local status=0
 
+  if (( INTERRUPTED == 1 )); then
+    record_result "$label" "SKIP" "Interrupted before execution"
+    return 0
+  fi
+
   if (( JSON_OUTPUT == 0 )); then
     printf '\n'
     printf '%s\n' "============================================================"
     printf '== %s\n' "$label"
     printf '%s\n' "============================================================"
+  fi
 
-    if "$@"; then
-      pass "$label"
-      record_result "$label" "PASS"
-    else
-      status=$?
-      fail "$label (exit code: $status)"
-      record_result "$label" "FAIL" "exit code: $status"
-    fi
+  if (( JSON_OUTPUT == 0 )); then
+    "$@" &
+    ACTIVE_PID=$!
+    wait "$ACTIVE_PID"
+    status=$?
+    ACTIVE_PID=""
   else
-    if "$@" >/dev/null 2>&1; then
-      record_result "$label" "PASS"
-    else
-      status=$?
-      record_result "$label" "FAIL" "exit code: $status"
-    fi
+    "$@" >/dev/null 2>&1 &
+    ACTIVE_PID=$!
+    wait "$ACTIVE_PID"
+    status=$?
+    ACTIVE_PID=""
+  fi
+
+  if (( INTERRUPTED == 1 )); then
+    record_result "$label" "SKIP" "Interrupted"
+    return 0
+  fi
+
+  if (( status == 0 )); then
+    pass "$label"
+    record_result "$label" "PASS"
+  else
+    fail "$label (exit code: $status)"
+    record_result "$label" "FAIL" "exit code: $status"
   fi
 
   return 0
 }
 
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
 # Node.js validation script runner
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
 
 run_node_script() {
   local label="$1"
@@ -378,30 +445,29 @@ run_node_script() {
 
   local script_path="$SCRIPT_DIR/$script"
 
-  if [[ ! -f "$script_path" ]]; then
-    if (( JSON_OUTPUT == 0 )); then
-      error "Required validation script is missing: scripts/$script"
-    fi
+  if (( INTERRUPTED == 1 )); then
+    record_result "$label" "SKIP" "Interrupted before execution"
+    return 0
+  fi
 
-    record_result "$label" "FAIL" "missing scripts/$script"
+  if [[ ! -f "$script_path" ]]; then
+    error "Required validation script is missing: scripts/$script"
+    record_result "$label" "FAIL" "Missing validation script"
     return 0
   fi
 
   if [[ ! -r "$script_path" ]]; then
-    if (( JSON_OUTPUT == 0 )); then
-      error "Validation script is not readable: scripts/$script"
-    fi
-
-    record_result "$label" "FAIL" "unreadable scripts/$script"
+    error "Validation script is not readable: scripts/$script"
+    record_result "$label" "FAIL" "Unreadable validation script"
     return 0
   fi
 
   run "$label" "$NODE_BINARY" "$script_path" "$@"
 }
 
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
 # Verification banner
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
 
 if (( JSON_OUTPUT == 0 )); then
   printf '\n'
@@ -410,6 +476,7 @@ if (( JSON_OUTPUT == 0 )); then
   printf '%s\n' "============================================================"
 
   printf 'Version       : %s\n' "$SCRIPT_VERSION"
+  printf 'Policy        : %s\n' "$POLICY_ID"
   printf 'Repository    : %s\n' "$ROOT_DIR"
   printf 'Node.js       : %s\n' "$NODE_VERSION"
   printf 'npm           : %s\n' "$NPM_VERSION"
@@ -426,9 +493,9 @@ if (( JSON_OUTPUT == 0 )); then
   printf '%s\n' "============================================================"
 fi
 
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
 # Validation sequence
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
 
 JSON_ARGS=()
 
@@ -436,49 +503,45 @@ if (( STRICT == 1 )); then
   JSON_ARGS+=(--strict)
 fi
 
-# 1. Lockfile validation
-
 run_node_script \
   "Lockfile validation" \
   "validate-lockfile.js" \
   --all
-
-# 2. JSON validation
 
 run_node_script \
   "JSON validation" \
   "validate-json.js" \
   "${JSON_ARGS[@]}"
 
-# 3. Data validation
-
 run_node_script \
   "Data validation" \
   "validate-data.mjs"
-
-# 4. HTML validation
 
 run_node_script \
   "HTML validation" \
   "validate-html.mjs"
 
-# 5. Link validation
-
 run_node_script \
   "Link validation" \
   "check-links.mjs"
-
-# 6. Security configuration audit
 
 run_node_script \
   "Security configuration audit" \
   "check-security.mjs"
 
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
 # Final summary
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
 
 DURATION=$((SECONDS - START_TIME))
+
+if (( INTERRUPTED == 1 )); then
+  FINAL_RESULT="INTERRUPTED"
+elif (( FAIL == 0 )); then
+  FINAL_RESULT="PASS"
+else
+  FINAL_RESULT="FAIL"
+fi
 
 if (( JSON_OUTPUT == 1 )); then
   printf '{\n'
@@ -488,6 +551,9 @@ if (( JSON_OUTPUT == 1 )); then
 
   printf '  "version": "%s",\n' \
     "$(json_escape "$SCRIPT_VERSION")"
+
+  printf '  "policy": "%s",\n' \
+    "$(json_escape "$POLICY_ID")"
 
   printf '  "node": "%s",\n' \
     "$(json_escape "$NODE_VERSION")"
@@ -513,7 +579,7 @@ if (( JSON_OUTPUT == 1 )); then
     escaped_name="$(json_escape "${CHECK_NAMES[$i]}")"
     escaped_detail="$(json_escape "${CHECK_DETAILS[$i]}")"
 
-    printf '    {"name": "%s", "status": "%s", "detail": "%s"}' \
+    printf '    {"name":"%s","status":"%s","detail":"%s"}' \
       "$escaped_name" \
       "${CHECK_STATUSES[$i]}" \
       "$escaped_detail"
@@ -526,13 +592,7 @@ if (( JSON_OUTPUT == 1 )); then
   done
 
   printf '  ],\n'
-
-  if (( FAIL == 0 )); then
-    printf '  "result": "PASS"\n'
-  else
-    printf '  "result": "FAIL"\n'
-  fi
-
+  printf '  "result": "%s"\n' "$FINAL_RESULT"
   printf '}\n'
 
 else
@@ -563,23 +623,34 @@ else
 
   printf '\n'
 
-  if (( FAIL == 0 )); then
-    printf '%s\n' "RESULT: ALL CHECKS PASSED"
-  else
-    printf '%s\n' "RESULT: VERIFICATION FAILED"
-    printf '%s\n' \
-      "Review the failed checks before merging or deploying."
-  fi
+  case "$FINAL_RESULT" in
+    PASS)
+      printf '%s\n' "RESULT: ALL CHECKS PASSED"
+      ;;
+
+    FAIL)
+      printf '%s\n' "RESULT: VERIFICATION FAILED"
+      printf '%s\n' "Review failed checks before merging or deploying."
+      ;;
+
+    INTERRUPTED)
+      printf '%s\n' "RESULT: VERIFICATION INTERRUPTED"
+      ;;
+  esac
 
   printf '%s\n' "============================================================"
 fi
 
-# ------------------------------------------------------------
-# Exit status
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
+# CI-compatible exit status
+# -----------------------------------------------------------------------------
 
-if (( FAIL == 0 )); then
-  exit 0
+if (( INTERRUPTED == 1 )); then
+  exit "$EXIT_STATUS"
 fi
 
-exit 1
+if (( FAIL != 0 )); then
+  exit 1
+fi
+
+exit 0

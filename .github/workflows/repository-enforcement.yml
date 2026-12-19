@@ -1,0 +1,79 @@
+name: MedOrbits Repository Enforcement
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - develop
+  pull_request:
+    branches:
+      - main
+      - master
+      - develop
+  schedule:
+    # Monday 03:30 UTC = Monday 09:00 Asia/Kolkata.
+    - cron: "30 3 * * 1"
+  workflow_dispatch:
+    inputs:
+      security_audit:
+        description: Run additional secret-pattern and npm production audit checks
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repository-enforcement-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  enforce:
+    name: Repository enforcement
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Make enforcement script executable
+        run: chmod +x tools/ENFORCE.sh
+
+      - name: Run repository enforcement
+        shell: bash
+        env:
+          ENFORCE_REPORT_DIR: ${{ runner.temp }}/medorbits-enforce-reports
+        run: |
+          set -Eeuo pipefail
+          if [[ "${{ github.event_name }}" == "schedule" ]]; then
+            bash tools/ENFORCE.sh --security
+          elif [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.security_audit }}" == "true" ]]; then
+            bash tools/ENFORCE.sh --security
+          else
+            bash tools/ENFORCE.sh
+          fi
+
+      - name: Upload enforcement reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-enforcement-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/medorbits-enforce-reports/
+          if-no-files-found: warn
+          retention-days: 30

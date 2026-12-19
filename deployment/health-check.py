@@ -4,97 +4,67 @@
 # DEPLOYMENT HEALTH CHECK
 # =============================================================================
 #
-# File:        deployment/health-check.py
-# Version:     3.0.0
-# Status:      Production-oriented
-# Python:      >= 3.9
+# File:         deployment/health-check.py
+# Version:      3.1.0
+# Status:       Production-oriented
+# Python:       >= 3.9
 # Dependencies: Python standard library only
 #
-# =============================================================================
 # PURPOSE
-# =============================================================================
+#   - Check frontend and backend HTTP availability.
+#   - Validate HTTP response status codes.
+#   - Optionally validate JSON health responses.
+#   - Retry failed requests with configurable intervals.
+#   - Restrict URL schemes and reject embedded credentials.
+#   - Restrict unsafe redirects and HTTPS downgrades.
+#   - Optionally enforce an endpoint hostname allowlist.
+#   - Limit response body size.
+#   - Produce machine-readable JSON reports.
+#   - Save reports atomically.
+#   - Return meaningful exit codes for CI/CD pipelines.
 #
-# - Check frontend and backend HTTP availability.
-# - Validate HTTP response status codes.
-# - Optionally validate JSON health responses.
-# - Retry failed requests with configurable intervals.
-# - Restrict URL schemes and reject embedded credentials.
-# - Restrict unsafe redirects and HTTPS downgrades.
-# - Optionally enforce an endpoint hostname allowlist.
-# - Limit response body size.
-# - Produce machine-readable JSON reports.
-# - Save reports atomically.
-# - Return meaningful exit codes for CI/CD pipelines.
-#
-# =============================================================================
 # DEFAULT ENDPOINTS
-# =============================================================================
+#   http://127.0.0.1:3000/api/health
 #
-# Frontend:
-#   http://127.0.0.1:3000/health
-#
-# Backend:
-#   http://127.0.0.1:4000/health
-#
-# Docker gateway:
-#   http://127.0.0.1/gateway-health
-#   http://127.0.0.1/api/health
-#
-# =============================================================================
-# USAGE
-# =============================================================================
-#
-# Default checks:
+# EXAMPLES
 #   python deployment/health-check.py
 #
-# Check a specific endpoint:
 #   python deployment/health-check.py \
-#       —url http://localhost:3000/health
+#       —url http://localhost:3000/api/health
 #
-# Check multiple endpoints:
 #   python deployment/health-check.py \
-#       —url http://localhost:3000/health \
+#       —url http://localhost:3000/api/health \
 #       —url http://localhost:4000/health
 #
-# Docker gateway:
 #   python deployment/health-check.py \
-#       —url http://localhost/gateway-health \
-#       —url http://localhost/api/health
+#       —require-healthy-status
 #
-# Require JSON health status:
-#   python deployment/health-check.py —require-healthy-status
-#
-# JSON output:
 #   python deployment/health-check.py —json
 #
-# Save a report:
 #   python deployment/health-check.py \
 #       —json \
 #       —report reports/health-report.json
 #
-# Hostname allowlist:
 #   python deployment/health-check.py \
-#       —url https://api.medorbits.in/health \
+#       —url https://api.medorbits.in/api/health \
 #       —allowed-host api.medorbits.in
 #
-# =============================================================================
 # EXIT CODES
-# =============================================================================
-#
-# 0 = All endpoints healthy
-# 1 = One or more endpoints unhealthy
-# 2 = Invalid configuration or execution failure
+#   0 = All endpoints healthy
+#   1 = One or more endpoints unhealthy
+#   2 = Invalid configuration or execution failure
 #
 # =============================================================================
-
 
 from __future__ import annotations
 
 import argparse
+import ipaddress
 import json
 import logging
 import os
 import re
+import socket
 import sys
 import tempfile
 import time
@@ -116,28 +86,21 @@ from urllib.request import (
 # =============================================================================
 
 APP_NAME = “MedOrbits”
-
-APP_VERSION = “3.0.0”
+APP_VERSION = “3.1.0”
 
 DEFAULT_TIMEOUT = 10
-
 DEFAULT_RETRIES = 3
-
 DEFAULT_INTERVAL = 3
 
 MAX_RESPONSE_BYTES = 1024 * 1024
-
 MAX_REDIRECTS = 5
-
 MAX_RETRIES = 20
-
 MAX_TIMEOUT = 300
 
-USER_AGENT = “MedOrbits-HealthCheck/3.0”
+USER_AGENT = “MedOrbits-HealthCheck/3.1”
 
 DEFAULT_URLS = [
-    “http://127.0.0.1:3000/health”,
-    “http://127.0.0.1:4000/health”,
+    “http://127.0.0.1:3000/api/health”,
 ]
 
 HEALTHY_STATUSES = {
@@ -162,16 +125,18 @@ LOG_NAME = “medorbits.health”
 # =============================================================================
 
 def configure_logging() -> logging.Logger:
-    “””
-    Configure logging.
+    “””Configure logging on stderr.”””
 
-    Invalid LOG_LEVEL values fall back to INFO.
-    Logs are written to stderr so JSON stdout remains machine-readable.
-    “””
+    requested_level = os.getenv(
+        “LOG_LEVEL”,
+        “INFO”,
+    ).upper()
 
-    requested_level = os.getenv(“LOG_LEVEL”, “INFO”).upper()
-
-    level = getattr(logging, requested_level, logging.INFO)
+    level = getattr(
+        logging,
+        requested_level,
+        logging.INFO,
+    )
 
     if not isinstance(level, int):
         level = logging.INFO
@@ -198,19 +163,12 @@ class HealthResult:
     “””Result of one endpoint health check.”””
 
     url: str
-
     healthy: bool
-
     status_code: Optional[int]
-
     response_time_ms: float
-
     attempts: int
-
     message: str
-
     checked_at: str
-
     response_data: Optional[Dict[str, Any]] = None
 
 
@@ -233,7 +191,7 @@ def utc_timestamp() -> str:
 
 
 # =============================================================================
-# 06. URL VALIDATION
+# 06. HOSTNAME UTILITIES
 # =============================================================================
 
 def normalize_hostname(hostname: str) -> str:
@@ -241,6 +199,68 @@ def normalize_hostname(hostname: str) -> str:
 
     return hostname.rstrip(“.”).lower()
 
+
+def validate_hostname(hostname: str) -> str:
+    “””
+    Validate an allowlist hostname.
+
+    Supports DNS names and IP addresses.
+    Does not accept URL schemes, ports or paths.
+    “””
+
+    if not isinstance(hostname, str):
+        raise ValueError(“Hostname must be a string.”)
+
+    candidate = hostname.strip()
+
+    if not candidate:
+        raise ValueError(“Hostname cannot be empty.”)
+
+    if any(
+        character.isspace() or ord(character) < 32
+        for character in candidate
+    ):
+        raise ValueError(“Hostname contains invalid characters.”)
+
+    if any(character in candidate for character in “/\\@?#”):
+        raise ValueError(“Hostname must not contain URL components.”)
+
+    candidate = normalize_hostname(candidate)
+
+    if candidate.startswith(“[“) and candidate.endswith(“]”):
+        candidate = candidate[1:-1]
+
+    try:
+        return str(ipaddress.ip_address(candidate))
+
+    except ValueError:
+        pass
+
+    if len(candidate) > 253:
+        raise ValueError(“Hostname exceeds the permitted length.”)
+
+    labels = candidate.split(“.”)
+
+    for label in labels:
+
+        if not label or len(label) > 63:
+            raise ValueError(“Invalid hostname label.”)
+
+        if label.startswith(“-“) or label.endswith(“-“):
+            raise ValueError(“Invalid hostname label.”)
+
+        if not re.fullmatch(
+            r”[a-zA-Z0-9-]+”,
+            label,
+        ):
+            raise ValueError(“Invalid hostname characters.”)
+
+    return candidate
+
+
+# =============================================================================
+# 07. URL VALIDATION
+# =============================================================================
 
 def validate_url(
     url: str,
@@ -276,9 +296,7 @@ def validate_url(
         parsed = urlsplit(candidate)
 
         scheme = parsed.scheme.lower()
-
         hostname = parsed.hostname
-
         port = parsed.port
 
     except ValueError as exc:
@@ -304,8 +322,9 @@ def validate_url(
     normalized_hostname = normalize_hostname(hostname)
 
     if allowed_hosts:
+
         normalized_allowlist = {
-            normalize_hostname(host)
+            validate_hostname(host)
             for host in allowed_hosts
         }
 
@@ -318,23 +337,22 @@ def validate_url(
 
 
 # =============================================================================
-# 07. SAFE REDIRECT HANDLER
+# 08. SAFE REDIRECT HANDLER
 # =============================================================================
 
 class SafeRedirectHandler(HTTPRedirectHandler):
     “””
-    Restrict HTTP redirects.
+    Restrict redirects.
 
     Rules:
       - Only HTTP and HTTPS targets.
       - No HTTPS-to-HTTP downgrade.
       - No redirects to a different hostname.
       - Optional hostname allowlist applies to redirect targets.
-      - urllib’s built-in redirect count is limited.
+      - urllib’s redirect count is limited.
     “””
 
     max_redirections = MAX_REDIRECTS
-
     max_repeats = MAX_REDIRECTS
 
     def __init__(
@@ -357,6 +375,7 @@ class SafeRedirectHandler(HTTPRedirectHandler):
     ) -> Optional[Request]:
 
         try:
+
             old_url = validate_url(
                 request.full_url,
                 self.allowed_hosts,
@@ -368,16 +387,15 @@ class SafeRedirectHandler(HTTPRedirectHandler):
             )
 
             old_parsed = urlsplit(old_url)
-
             new_parsed = urlsplit(target_url)
 
         except ValueError as exc:
+
             raise URLError(
                 “Rejected unsafe redirect.”
             ) from exc
 
         old_scheme = old_parsed.scheme.lower()
-
         new_scheme = new_parsed.scheme.lower()
 
         old_hostname = normalize_hostname(
@@ -409,7 +427,7 @@ class SafeRedirectHandler(HTTPRedirectHandler):
 
 
 # =============================================================================
-# 08. HTTP OPENER
+# 09. HTTP OPENER
 # =============================================================================
 
 def create_http_opener(
@@ -423,7 +441,7 @@ def create_http_opener(
 
 
 # =============================================================================
-# 09. JSON RESPONSE UTILITIES
+# 10. JSON RESPONSE UTILITIES
 # =============================================================================
 
 def parse_json_response(
@@ -437,12 +455,16 @@ def parse_json_response(
     “””
 
     try:
-        decoded = json.loads(body.decode(“utf-8”))
+
+        decoded = json.loads(
+            body.decode(“utf-8”)
+        )
 
     except (
         UnicodeDecodeError,
         json.JSONDecodeError,
     ):
+
         return None
 
     if isinstance(decoded, dict):
@@ -455,9 +477,9 @@ def sanitize_response_data(
     payload: Optional[Dict[str, Any]],
 ) -> Optional[Dict[str, Any]]:
     “””
-    Keep only safe, operationally useful response fields.
+    Keep only operationally useful response fields.
 
-    This avoids copying arbitrary health endpoint response content
+    Avoids copying arbitrary health endpoint response content
     into CI logs and persisted reports.
     “””
 
@@ -502,7 +524,7 @@ def validate_health_payload(
 
 
 # =============================================================================
-# 10. HTTP RESPONSE READING
+# 11. HTTP RESPONSE READING
 # =============================================================================
 
 def read_limited_response(response: Any) -> bytes:
@@ -513,7 +535,9 @@ def read_limited_response(response: Any) -> bytes:
     responses without downloading the entire body.
     “””
 
-    body = response.read(MAX_RESPONSE_BYTES + 1)
+    body = response.read(
+        MAX_RESPONSE_BYTES + 1
+    )
 
     if len(body) > MAX_RESPONSE_BYTES:
         raise ValueError(
@@ -524,7 +548,7 @@ def read_limited_response(response: Any) -> bytes:
 
 
 # =============================================================================
-# 11. ENDPOINT HEALTH CHECK
+# 12. ENDPOINT HEALTH CHECK
 # =============================================================================
 
 def check_endpoint(
@@ -553,13 +577,10 @@ def check_endpoint(
     )
 
     last_message = “Health check failed.”
-
     last_status = None
-
     last_payload = None
 
     total_elapsed = 0.0
-
     attempts_made = 0
 
     checked_at = utc_timestamp()
@@ -588,7 +609,6 @@ def check_endpoint(
             ) as response:
 
                 status_code = response.status
-
                 body = read_limited_response(response)
 
             elapsed = (
@@ -602,8 +622,8 @@ def check_endpoint(
             if status_code != expected_status:
 
                 last_message = (
-                    “Unexpected HTTP status: “
-                    f”{status_code}; expected {expected_status}.”
+                    f”Unexpected HTTP status: {status_code}; “
+                    f”expected {expected_status}.”
                 )
 
                 last_payload = None
@@ -612,7 +632,9 @@ def check_endpoint(
 
                 payload = parse_json_response(body)
 
-                last_payload = sanitize_response_data(payload)
+                last_payload = sanitize_response_data(
+                    payload
+                )
 
                 if require_healthy_status:
 
@@ -731,8 +753,7 @@ def check_endpoint(
             total_elapsed += elapsed
 
             last_message = (
-                “Unexpected check error: “
-                f”{type(exc).__name__}.”
+                f”Unexpected check error: {type(exc).__name__}.”
             )
 
             logger.debug(
@@ -767,7 +788,7 @@ def check_endpoint(
 
 
 # =============================================================================
-# 12. REPORT GENERATION
+# 13. REPORT GENERATION
 # =============================================================================
 
 def build_report(
@@ -806,7 +827,7 @@ def build_report(
 
 
 # =============================================================================
-# 13. HUMAN-READABLE REPORT
+# 14. HUMAN-READABLE REPORT
 # =============================================================================
 
 def print_human_report(
@@ -857,7 +878,7 @@ def print_human_report(
 
 
 # =============================================================================
-# 14. JSON REPORT
+# 15. JSON REPORT
 # =============================================================================
 
 def print_json_report(
@@ -875,7 +896,7 @@ def print_json_report(
 
 
 # =============================================================================
-# 15. ATOMIC REPORT STORAGE
+# 16. ATOMIC REPORT STORAGE
 # =============================================================================
 
 def save_report(
@@ -927,7 +948,6 @@ def save_report(
             )
 
             report_file.write(“\n”)
-
             report_file.flush()
 
             os.fsync(
@@ -958,7 +978,7 @@ def save_report(
 
 
 # =============================================================================
-# 16. CLI ARGUMENTS
+# 17. CLI ARGUMENTS
 # =============================================================================
 
 def parse_arguments() -> argparse.Namespace:
@@ -976,9 +996,7 @@ def parse_arguments() -> argparse.Namespace:
         action=“append”,
         dest=“urls”,
         metavar=“URL”,
-        help=(
-            “Endpoint URL. Can be supplied multiple times.”
-        ),
+        help=“Endpoint URL. Can be supplied multiple times.”,
     )
 
     parser.add_argument(
@@ -1012,9 +1030,7 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument(
         “—require-healthy-status”,
         action=“store_true”,
-        help=(
-            “Require JSON status to be ok, healthy or up.”
-        ),
+        help=“Require JSON status to be ok, healthy or up.”,
     )
 
     parser.add_argument(
@@ -1050,13 +1066,13 @@ def parse_arguments() -> argparse.Namespace:
 
 
 # =============================================================================
-# 17. CONFIGURATION VALIDATION
+# 18. CONFIGURATION VALIDATION
 # =============================================================================
 
 def validate_arguments(
     args: argparse.Namespace,
 ) -> List[str]:
-    “””Validate CLI arguments before making network requests.”””
+    “””Validate CLI arguments before network requests.”””
 
     if not 1 <= args.timeout <= MAX_TIMEOUT:
         raise HealthCheckConfigurationError(
@@ -1100,22 +1116,19 @@ def validate_arguments(
 
         for host in allowed_hosts:
 
-            if (
-                not isinstance(host, str)
-                or not host.strip()
-                or “/“ in host
-                or “:” in host
-                or any(character.isspace() for character in host)
-            ):
+            try:
+                validate_hostname(host)
+
+            except ValueError as exc:
                 raise HealthCheckConfigurationError(
-                    “Allowed host entries must be hostnames “
-                    “without schemes, ports or paths.”
-                )
+                    f”Invalid allowed hostname: {exc}”
+                ) from exc
 
     # Validate every endpoint before performing network operations.
     for url in urls:
 
         try:
+
             validate_url(
                 url,
                 allowed_hosts,
@@ -1131,7 +1144,7 @@ def validate_arguments(
 
 
 # =============================================================================
-# 18. APPLICATION ENTRYPOINT
+# 19. APPLICATION ENTRYPOINT
 # =============================================================================
 
 def main() -> int:
@@ -1219,7 +1232,7 @@ def main() -> int:
 
 
 # =============================================================================
-# 19. SCRIPT EXECUTION
+# 20. SCRIPT EXECUTION
 # =============================================================================
 
 if __name__ == “__main__”:

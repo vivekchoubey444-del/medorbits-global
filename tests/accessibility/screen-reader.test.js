@@ -1,4 +1,3 @@
-
 /**
  * MedOrbits -- Screen Reader Accessibility Tests
  * File: tests/accessibility/screen-reader.test.js

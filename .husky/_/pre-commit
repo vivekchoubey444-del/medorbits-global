@@ -1,5 +1,17 @@
 #!/usr/bin/env sh
-# MedOrbits - Husky pre-commit hook
-# Managed by Husky. Do not edit manually.
+# ============================================================
+# MEDORBITS GLOBAL
+# File: /.husky/_/pre-commit
+# Version: 1.0.0
+#
+# Purpose:
+#   Husky internal Git hook bootstrap.
+#
+# Hook:
+#   pre-commit
+#
+# Description:
+#   Loads the configured Husky hook environment.
+# ============================================================
 
 . "$(dirname "$0")/h"

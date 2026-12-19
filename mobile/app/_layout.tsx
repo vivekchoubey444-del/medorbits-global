@@ -1,115 +1,187 @@
-import { Stack } from "expo-router";
+import React from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 import {
-  Platform,
-  StatusBar,
-  StyleSheet,
-  View,
-} from "react-native";
-import { SafeAreaProvider } from "react-native-safe-area-context";
+  Stack,
+  usePathname,
+  useRouter,
+} from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import {
+  SafeAreaProvider,
+} from 'react-native-safe-area-context';
 
 const COLORS = {
-  background: "#F7F1EF",
-  surface: "#FFF9F6",
-  primary: "#762E42",
-  border: "#EADBD9",
+  forest: '#162D25',
+  forestLight: '#203B30',
+  gold: '#D6B779',
+  cream: '#F5EBD8',
+  sand: '#E8DDC9',
 };
+
+const SCREEN_OPTIONS = {
+  headerShown: false,
+  animation: Platform.OS === 'ios' ? 'default' as const : 'fade_from_bottom' as const,
+  contentStyle: {
+    backgroundColor: COLORS.cream,
+  },
+  gestureEnabled: true,
+};
+
+function NavigationShell() {
+  const pathname = usePathname();
+  const router = useRouter();
+
+  /*
+   * Global navigation shell.
+   *
+   * Authentication and authorization must be enforced by a
+   * dedicated session provider and protected route groups.
+   * Hiding a screen or redirecting based only on a pathname
+   * is not an authentication security boundary.
+   */
+
+  return (
+    <View style={styles.container}>
+      <StatusBar
+        style="light"
+        backgroundColor={COLORS.forest}
+        translucent={false}
+      />
+
+      <Stack
+        screenOptions={SCREEN_OPTIONS}
+      >
+        {/* Initial route */}
+
+        <Stack.Screen
+          name="index"
+          options={{
+            title: 'MedOrbits',
+          }}
+        />
+
+        {/* Authentication */}
+
+        <Stack.Screen
+          name="(auth)"
+          options={{
+            headerShown: false,
+            gestureEnabled: false,
+          }}
+        />
+
+        {/* Main application */}
+
+        <Stack.Screen
+          name="(tabs)"
+          options={{
+            headerShown: false,
+            gestureEnabled: false,
+          }}
+        />
+
+        {/* Application management */}
+
+        <Stack.Screen
+          name="applications/index"
+          options={{
+            title: 'My Applications',
+          }}
+        />
+
+        <Stack.Screen
+          name="applications/[id]"
+          options={{
+            title: 'Application Details',
+          }}
+        />
+
+        <Stack.Screen
+          name="applications/[id]/documents"
+          options={{
+            title: 'Application Documents',
+          }}
+        />
+
+        {/* Settings */}
+
+        <Stack.Screen
+          name="settings/index"
+          options={{
+            title: 'Settings',
+          }}
+        />
+
+        <Stack.Screen
+          name="settings/security"
+          options={{
+            title: 'Security',
+          }}
+        />
+
+        {/* Profile and support */}
+
+        <Stack.Screen
+          name="profile"
+          options={{
+            title: 'My Profile',
+          }}
+        />
+
+        <Stack.Screen
+          name="support"
+          options={{
+            title: 'Support',
+          }}
+        />
+
+        <Stack.Screen
+          name="help"
+          options={{
+            title: 'Help Centre',
+          }}
+        />
+
+        {/* Legal */}
+
+        <Stack.Screen
+          name="legal/privacy"
+          options={{
+            title: 'Privacy Policy',
+          }}
+        />
+
+        <Stack.Screen
+          name="legal/terms"
+          options={{
+            title: 'Terms of Service',
+          }}
+        />
+
+        {/* Fallback */}
+
+        <Stack.Screen
+          name="+not-found"
+          options={{
+            title: 'Page Not Found',
+          }}
+        />
+      </Stack>
+    </View>
+  );
+}
 
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
-      <View style={styles.root}>
-        <StatusBar
-          barStyle="dark-content"
-          backgroundColor={COLORS.background}
-          translucent={false}
-        />
-
-        <Stack
-          initialRouteName="(tabs)"
-          screenOptions={{
-            headerShown: false,
-            contentStyle: {
-              backgroundColor: COLORS.background,
-            },
-            animation: Platform.OS === "ios" ? "default" : "fade",
-            gestureEnabled: true,
-            freezeOnBlur: true,
-          }}
-        >
-          {/* Main application */}
-          <Stack.Screen
-            name="(tabs)"
-            options={{
-              headerShown: false,
-              animation: "fade",
-            }}
-          />
-
-          {/* Authentication */}
-          <Stack.Screen
-            name="(auth)/login"
-            options={{
-              headerShown: false,
-              presentation: "card",
-              animation: "slide_from_right",
-            }}
-          />
-
-          <Stack.Screen
-            name="(auth)/register"
-            options={{
-              headerShown: false,
-              presentation: "card",
-              animation: "slide_from_right",
-            }}
-          />
-
-          <Stack.Screen
-            name="(auth)/forgot-password"
-            options={{
-              headerShown: false,
-              presentation: "card",
-              animation: "slide_from_right",
-            }}
-          />
-
-          {/* Application details */}
-          <Stack.Screen
-            name="applications/[id]"
-            options={{
-              headerShown: false,
-              presentation: "card",
-              animation: "slide_from_right",
-            }}
-          />
-
-          {/* Settings */}
-          <Stack.Screen
-            name="settings/index"
-            options={{
-              headerShown: false,
-              presentation: "card",
-              animation: "slide_from_right",
-            }}
-          />
-
-          {/* Not found */}
-          <Stack.Screen
-            name="+not-found"
-            options={{
-              headerShown: false,
-              presentation: "card",
-            }}
-          />
-        </Stack>
-      </View>
+      <NavigationShell />
     </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
+  container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.cream,
   },
 });

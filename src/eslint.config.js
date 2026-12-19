@@ -1,341 +1,580 @@
 /**
- * MedOrbits -- ESLint Flat Configuration
- * File: /eslint.config.js
+ * =============================================================================
+ * MEDORBITS -- SOURCE ESLINT CONFIGURATION
+ * =============================================================================
  *
- * Runtime: Node.js >= 22
- * ESLint: >= 9
- * Module system: ES Modules
+ * File: src/eslint.config.js
+ * Version: 1.0.0
  *
  * Purpose:
- * - Enforce consistent JavaScript standards.
- * - Validate Node.js and browser-side JavaScript.
- * - Support ES modules and modern ECMAScript.
- * - Apply separate rules to tests and configuration files.
- * - Ignore generated, dependency and build directories.
+ *   - Enforce JavaScript code quality across the source directory.
+ *   - Detect undefined variables and unsafe coding patterns.
+ *   - Enforce consistent error handling.
+ *   - Support Node.js backend source files.
+ *   - Support both ESM and CommonJS syntax during migration.
+ *
+ * Requirements:
+ *   - ESLint 9+
+ *   - @eslint/js
+ *   - globals
+ *
+ * Usage from repository root:
+ *   npx eslint src --config src/eslint.config.js
+ *
+ * Fix automatically:
+ *   npx eslint src --config src/eslint.config.js --fix
+ * =============================================================================
  */
 
-import js from "@eslint/js";
-import globals from "globals";
+import js from '@eslint/js';
+import globals from 'globals';
 
-/* -------------------------------------------------------------------------- */
-/* Shared configuration                                                       */
-/* -------------------------------------------------------------------------- */
+const SOURCE_FILES = [
+  '**/*.js',
+  '**/*.mjs',
+  '**/*.cjs',
+];
 
-const commonRules = {
-  "array-callback-return": "error",
-  "constructor-super": "error",
-  "curly": ["error", "all"],
-  "default-case-last": "error",
-  "eqeqeq": ["error", "always"],
-  "for-direction": "error",
-  "getter-return": "error",
-  "no-alert": "warn",
-  "no-caller": "error",
-  "no-duplicate-imports": "error",
-  "no-else-return": "error",
-  "no-empty": ["error", { allowEmptyCatch: false }],
-  "no-eval": "error",
-  "no-extend-native": "error",
-  "no-extra-bind": "error",
-  "no-fallthrough": "error",
-  "no-implied-eval": "error",
-  "no-invalid-this": "error",
-  "no-lone-blocks": "error",
-  "no-new-func": "error",
-  "no-new-wrappers": "error",
-  "no-octal": "error",
-  "no-proto": "error",
-  "no-return-await": "error",
-  "no-self-compare": "error",
-  "no-template-curly-in-string": "error",
-  "no-throw-literal": "error",
-  "no-unmodified-loop-condition": "error",
-  "no-unneeded-ternary": "error",
-  "no-unreachable": "error",
-  "no-unused-expressions": "error",
-  "no-useless-call": "error",
-  "no-useless-catch": "error",
-  "no-useless-concat": "error",
-  "no-useless-escape": "error",
-  "no-useless-return": "error",
-  "prefer-const": "error",
-  "prefer-promise-reject-errors": "error",
-  "require-await": "off",
-  "valid-typeof": "error"
-};
+const IGNORED_PATHS = [
+  '**/node_modules/**',
+  '**/coverage/**',
+  '**/dist/**',
+  '**/build/**',
+  '**/.cache/**',
+  '**/tmp/**',
+  '**/temp/**',
+  '**/generated/**',
+  '**/vendor/**',
+  '**/*.min.js',
+  '**/*.bundle.js',
+  '**/*.map',
+];
 
-/* -------------------------------------------------------------------------- */
-/* Formatting and maintainability                                             */
-/* -------------------------------------------------------------------------- */
+const config = [
+  // ---------------------------------------------------------------------------
+  // 1. Global ignore rules
+  // ---------------------------------------------------------------------------
 
-const styleRules = {
-  "array-bracket-spacing": ["error", "never"],
-  "arrow-spacing": ["error", { before: true, after: true }],
-  "block-spacing": ["error", "always"],
-  "comma-dangle": ["error", "always-multiline"],
-  "comma-spacing": ["error", { before: false, after: true }],
-  "computed-property-spacing": ["error", "never"],
-  "eol-last": ["error", "always"],
-  "key-spacing": ["error", { beforeColon: false, afterColon: true }],
-  "keyword-spacing": ["error", { before: true, after: true }],
-  "no-multiple-empty-lines": [
-    "error",
-    { max: 2, maxEOF: 0 }
-  ],
-  "no-trailing-spaces": "error",
-  "object-curly-spacing": ["error", "always"],
-  "operator-linebreak": ["error", "after"],
-  "quotes": [
-    "error",
-    "double",
-    { avoidEscape: true }
-  ],
-  "semi": ["error", "always"],
-  "space-before-blocks": "error",
-  "space-before-function-paren": [
-    "error",
-    {
-      anonymous: "always",
-      named: "never",
-      asyncArrow: "always"
-    }
-  ],
-  "space-infix-ops": "error",
-  "spaced-comment": [
-    "error",
-    "always",
-    { markers: ["/"] }
-  ]
-};
-
-/* -------------------------------------------------------------------------- */
-/* Configuration export                                                       */
-/* -------------------------------------------------------------------------- */
-
-export default [
   {
-    ignores: [
-      "**/node_modules/**",
-      "**/dist/**",
-      "**/build/**",
-      "**/coverage/**",
-      "**/.next/**",
-      "**/.nuxt/**",
-      "**/.output/**",
-      "**/vendor/**",
-      "**/tmp/**",
-      "**/temp/**",
-      "**/uploads/**",
-      "**/storage/**",
-      "**/logs/**",
-      "**/*.min.js",
-      "**/*.bundle.js",
-      "**/package-lock.json",
-      "**/pnpm-lock.yaml",
-      "**/yarn.lock"
-    ]
+    ignores: IGNORED_PATHS,
   },
 
-  /* ------------------------------------------------------------------------ */
-  /* JavaScript recommended rules                                             */
-  /* ------------------------------------------------------------------------ */
+  // ---------------------------------------------------------------------------
+  // 2. Base JavaScript recommendations
+  // ---------------------------------------------------------------------------
+
+  js.configs.recommended,
+
+  // ---------------------------------------------------------------------------
+  // 3. MedOrbits source configuration
+  // ---------------------------------------------------------------------------
 
   {
-    ...js.configs.recommended,
-    files: ["**/*.js", "**/*.mjs", "**/*.cjs"]
-  },
-
-  /* ------------------------------------------------------------------------ */
-  /* Main application source -- ESM                                             */
-  /* ------------------------------------------------------------------------ */
-
-  {
-    files: [
-      "src/**/*.js",
-      "src/**/*.mjs",
-      "app/**/*.js",
-      "api/**/*.js",
-      "routes/**/*.js",
-      "controllers/**/*.js",
-      "services/**/*.js",
-      "models/**/*.js",
-      "middleware/**/*.js",
-      "config/**/*.js"
-    ],
+    files: SOURCE_FILES,
 
     languageOptions: {
-      ecmaVersion: "latest",
-      sourceType: "module",
+      ecmaVersion: 'latest',
+
+      sourceType: 'module',
 
       globals: {
         ...globals.node,
-        ...globals.es2022
-      }
+        ...globals.es2021,
+      },
+
+      parserOptions: {
+        ecmaFeatures: {
+          jsx: false,
+        },
+      },
     },
 
     rules: {
-      ...commonRules,
-      ...styleRules,
+      // =======================================================================
+      // A. Correctness and reliability
+      // =======================================================================
 
-      "no-console": "warn",
-      "no-debugger": "error",
+      'no-undef': 'error',
 
-      "no-unused-vars": [
-        "error",
+      'no-unreachable': 'error',
+
+      'no-unexpected-multiline': 'error',
+
+      'no-unmodified-loop-condition': 'error',
+
+      'no-constant-condition': [
+        'error',
         {
-          vars: "all",
-          args: "none",
-          caughtErrors: "none",
-          ignoreRestSiblings: true,
-          varsIgnorePattern: "^_",
-          argsIgnorePattern: "^_",
-          caughtErrorsIgnorePattern: "^_"
-        }
+          checkLoops: false,
+        },
       ],
 
-      "no-restricted-globals": [
-        "error",
-        "event",
-        "fdescribe",
-        "fit"
-      ]
-    }
-  },
+      'no-dupe-keys': 'error',
 
-  /* ------------------------------------------------------------------------ */
-  /* Browser-side JavaScript                                                   */
-  /* ------------------------------------------------------------------------ */
+      'no-dupe-else-if': 'error',
 
-  {
-    files: [
-      "public/**/*.js",
-      "assets/**/*.js",
-      "frontend/**/*.js",
-      "client/**/*.js"
-    ],
+      'no-duplicate-case': 'error',
 
-    languageOptions: {
-      ecmaVersion: "latest",
-      sourceType: "module",
+      'no-fallthrough': 'error',
 
-      globals: {
-        ...globals.browser,
-        ...globals.es2022
-      }
-    },
+      'no-self-assign': 'error',
 
-    rules: {
-      ...commonRules,
-      ...styleRules,
+      'no-self-compare': 'error',
 
-      "no-console": "warn",
-      "no-debugger": "error",
+      'no-sparse-arrays': 'error',
 
-      "no-unused-vars": [
-        "error",
+      'no-template-curly-in-string': 'error',
+
+      'valid-typeof': 'error',
+
+      'use-isnan': 'error',
+
+      'require-yield': 'error',
+
+      'constructor-super': 'error',
+
+      'no-class-assign': 'error',
+
+      'no-const-assign': 'error',
+
+      'no-dupe-class-members': 'error',
+
+      'no-new-native-nonconstructor': 'error',
+
+      'no-promise-executor-return': 'error',
+
+      'no-async-promise-executor': 'error',
+
+      // =======================================================================
+      // B. Variables and declarations
+      // =======================================================================
+
+      'no-unused-vars': [
+        'error',
         {
-          vars: "all",
-          args: "none",
-          caughtErrors: "none",
+          vars: 'all',
+          args: 'after-used',
+          caughtErrors: 'all',
           ignoreRestSiblings: true,
-          varsIgnorePattern: "^_",
-          argsIgnorePattern: "^_"
-        }
-      ]
-    }
+          varsIgnorePattern: '^_',
+          argsIgnorePattern: '^_',
+          caughtErrorsIgnorePattern: '^_',
+        },
+      ],
+
+      'no-use-before-define': [
+        'error',
+        {
+          functions: false,
+          classes: true,
+          variables: true,
+        },
+      ],
+
+      'no-var': 'error',
+
+      'prefer-const': 'error',
+
+      'no-shadow': 'error',
+
+      'no-redeclare': 'error',
+
+      'no-implicit-globals': 'error',
+
+      'no-delete-var': 'error',
+
+      // =======================================================================
+      // C. Equality and type safety
+      // =======================================================================
+
+      eqeqeq: [
+        'error',
+        'always',
+        {
+          null: 'ignore',
+        },
+      ],
+
+      'no-eq-null': 'off',
+
+      'valid-typeof': 'error',
+
+      'typeof-compare': 'off',
+
+      'no-unsafe-negation': 'error',
+
+      'no-unsafe-optional-chaining': [
+        'error',
+        {
+          disallowArithmeticOperators: true,
+        },
+      ],
+
+      'no-unnecessary-type-assertion': 'off',
+
+      // =======================================================================
+      // D. Security-conscious JavaScript practices
+      // =======================================================================
+
+      'no-eval': 'error',
+
+      'no-implied-eval': 'error',
+
+      'no-new-func': 'error',
+
+      'no-script-url': 'error',
+
+      'no-with': 'error',
+
+      'no-proto': 'error',
+
+      'no-extend-native': 'error',
+
+      'no-global-assign': 'error',
+
+      'no-iterator': 'error',
+
+      'no-caller': 'error',
+
+      'no-octal-escape': 'error',
+
+      'no-buffer-constructor': 'error',
+
+      'no-unsafe-finally': 'error',
+
+      'no-return-assign': 'error',
+
+      'no-return-await': 'error',
+
+      'no-param-reassign': [
+        'error',
+        {
+          props: true,
+          ignorePropertyModificationsFor: [
+            'req',
+            'res',
+            'response',
+            'state',
+          ],
+        },
+      ],
+
+      'no-restricted-globals': [
+        'error',
+        {
+          name: 'event',
+          message: 'Use an explicitly named event parameter.',
+        },
+      ],
+
+      'no-restricted-properties': [
+        'error',
+        {
+          object: 'Math',
+          property: 'random',
+          message: 'Do not use Math.random() for security-sensitive identifiers.',
+        },
+      ],
+
+      // =======================================================================
+      // E. Error handling and promises
+      // =======================================================================
+
+      'no-throw-literal': 'error',
+
+      'no-useless-catch': 'error',
+
+      'prefer-promise-reject-errors': 'error',
+
+      'no-await-in-loop': 'warn',
+
+      'no-async-promise-executor': 'error',
+
+      'require-atomic-updates': 'error',
+
+      'no-promise-executor-return': 'error',
+
+      // =======================================================================
+      // F. Node.js and backend reliability
+      // =======================================================================
+
+      'no-path-concat': 'error',
+
+      'no-process-exit': 'warn',
+
+      'no-sync': [
+        'warn',
+        {
+          allowAtRootLevel: false,
+        },
+      ],
+
+      'handle-callback-err': [
+        'error',
+        '^(err|error)$',
+      ],
+
+      'no-new': 'off',
+
+      'no-console': [
+        'warn',
+        {
+          allow: [
+            'warn',
+            'error',
+          ],
+        },
+      ],
+
+      // =======================================================================
+      // G. Code complexity and maintainability
+      // =======================================================================
+
+      complexity: [
+        'warn',
+        {
+          max: 15,
+        },
+      ],
+
+      'max-depth': [
+        'warn',
+        {
+          max: 4,
+        },
+      ],
+
+      'max-nested-callbacks': [
+        'warn',
+        {
+          max: 4,
+        },
+      ],
+
+      'max-params': [
+        'warn',
+        {
+          max: 5,
+        },
+      ],
+
+      'max-statements': [
+        'warn',
+        {
+          max: 50,
+          ignoreTopLevelFunctions: true,
+        },
+      ],
+
+      'max-lines-per-function': [
+        'off',
+        {
+          max: 100,
+          skipBlankLines: true,
+          skipComments: true,
+        },
+      ],
+
+      'max-lines': [
+        'off',
+        {
+          max: 600,
+          skipBlankLines: true,
+          skipComments: true,
+        },
+      ],
+
+      // =======================================================================
+      // H. Consistency and formatting
+      // =======================================================================
+
+      indent: [
+        'error',
+        2,
+        {
+          SwitchCase: 1,
+          VariableDeclarator: 1,
+          outerIIFEBody: 1,
+        },
+      ],
+
+      quotes: [
+        'error',
+        'single',
+        {
+          avoidEscape: true,
+          allowTemplateLiterals: true,
+        },
+      ],
+
+      semi: [
+        'error',
+        'always',
+      ],
+
+      comma-dangle: [
+        'error',
+        'always-multiline',
+      ],
+
+      'comma-spacing': [
+        'error',
+        {
+          before: false,
+          after: true,
+        },
+      ],
+
+      'key-spacing': [
+        'error',
+        {
+          beforeColon: false,
+          afterColon: true,
+        },
+      ],
+
+      'object-curly-spacing': [
+        'error',
+        'always',
+      ],
+
+      'array-bracket-spacing': [
+        'error',
+        'never',
+      ],
+
+      'space-before-blocks': 'error',
+
+      'space-before-function-paren': [
+        'error',
+        {
+          anonymous: 'always',
+          named: 'never',
+          asyncArrow: 'always',
+        },
+      ],
+
+      'keyword-spacing': 'error',
+
+      'operator-linebreak': [
+        'error',
+        'before',
+      ],
+
+      'eol-last': [
+        'error',
+        'always',
+      ],
+
+      'no-trailing-spaces': 'error',
+
+      'no-multiple-empty-lines': [
+        'error',
+        {
+          max: 2,
+          maxEOF: 0,
+        },
+      ],
+
+      'padded-blocks': [
+        'error',
+        'never',
+      ],
+
+      // =======================================================================
+      // I. Modern JavaScript preferences
+      // =======================================================================
+
+      'prefer-template': 'warn',
+
+      'prefer-rest-params': 'error',
+
+      'prefer-spread': 'error',
+
+      'prefer-arrow-callback': 'warn',
+
+      'object-shorthand': [
+        'error',
+        'always',
+      ],
+
+      'no-useless-concat': 'error',
+
+      'no-useless-return': 'error',
+
+      'no-useless-rename': 'error',
+
+      'no-else-return': [
+        'error',
+        {
+          allowElseIf: false,
+        },
+      ],
+
+      'no-lonely-if': 'error',
+
+      'no-unneeded-ternary': 'error',
+
+      'no-useless-computed-key': 'error',
+
+      // =======================================================================
+      // J. Explicitly relaxed rules
+      // =======================================================================
+
+      // Backend applications may legitimately use console during development.
+      // Prefer the project's centralized logger in production code.
+
+      // Formatting rules are maintained here without requiring Prettier.
+    },
   },
 
-  /* ------------------------------------------------------------------------ */
-  /* CommonJS files                                                            */
-  /* ------------------------------------------------------------------------ */
+  // ---------------------------------------------------------------------------
+  // 4. CommonJS compatibility
+  // ---------------------------------------------------------------------------
 
   {
     files: [
-      "**/*.cjs",
-      "scripts/**/*.js",
-      "scripts/**/*.cjs"
+      '**/*.cjs',
     ],
 
     languageOptions: {
-      ecmaVersion: "latest",
-      sourceType: "commonjs",
+      sourceType: 'commonjs',
 
       globals: {
         ...globals.node,
-        ...globals.es2022
-      }
+      },
     },
-
-    rules: {
-      ...commonRules,
-      ...styleRules
-    }
   },
 
-  /* ------------------------------------------------------------------------ */
-  /* Test files                                                                */
-  /* ------------------------------------------------------------------------ */
+  // ---------------------------------------------------------------------------
+  // 5. Test source exceptions
+  // ---------------------------------------------------------------------------
 
   {
     files: [
-      "**/*.test.js",
-      "**/*.spec.js",
-      "**/__tests__/**/*.js",
-      "tests/**/*.js"
+      '**/*.test.js',
+      '**/*.spec.js',
+      '**/__tests__/**/*.js',
+      '**/tests/**/*.js',
     ],
 
-    languageOptions: {
-      ecmaVersion: "latest",
-      sourceType: "module",
-
-      globals: {
-        ...globals.node,
-        ...globals.es2022,
-        ...globals.jest,
-        ...globals.mocha
-      }
-    },
-
     rules: {
-      ...commonRules,
-      ...styleRules,
+      'no-console': 'off',
 
-      "no-console": "off",
-      "no-unused-expressions": "off"
-    }
-  },
+      'no-unused-expressions': 'off',
 
-  /* ------------------------------------------------------------------------ */
-  /* Configuration and tooling files                                          */
-  /* ------------------------------------------------------------------------ */
-
-  {
-    files: [
-      "*.config.js",
-      "*.config.mjs",
-      "*.config.cjs",
-      ".github/**/*.js",
-      "scripts/**/*.mjs"
-    ],
-
-    languageOptions: {
-      ecmaVersion: "latest",
-      sourceType: "module",
-
-      globals: {
-        ...globals.node,
-        ...globals.es2022
-      }
+      'max-nested-callbacks': [
+        'warn',
+        {
+          max: 6,
+        },
+      ],
     },
-
-    rules: {
-      ...commonRules,
-      ...styleRules,
-      "no-console": "off"
-    }
   },
-
-  /* ------------------------------------------------------------------------ */
-  /* JSON and generated data are intentionally not parsed as JavaScript.      */
-  /* ------------------------------------------------------------------------ */
 ];
+
+export default config;
+
+// =============================================================================
+// END OF FILE
+// =============================================================================

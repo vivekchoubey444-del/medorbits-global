@@ -1,131 +1,361 @@
 {
-  "version": "2.1.0",
-  "name": "MedOrbits Localization Registry",
-  "description": "Central registry for supported languages, locale metadata, translation loading and fallback policies.",
-  "defaultLocale": "en",
-  "fallbackLocale": "en",
-  "encoding": "UTF-8",
-  "format": "JSON",
-  "settings": {
-    "loadStrategy": "on-demand",
-    "persistPreference": true,
-    "storageKey": "medorbits_locale",
-    "detectBrowserLanguage": true,
-    "fallbackOnMissingTranslation": true,
-    "hideUnavailableLocales": true,
-    "requireRegistryValidation": true,
-    "requireTranslationValidation": true,
-    "caseSensitiveKeys": true,
-    "allowUnregisteredLocales": false
+  "$schema": "./schema.json",
+  "registry": {
+    "name": "MedOrbits Global Locale Registry",
+    "version": "1.0.0",
+    "defaultLocale": "en",
+    "fallbackLocale": "en",
+    "encoding": "UTF-8",
+    "format": "json",
+    "totalLocales": 23,
+    "lastUpdated": "2026-12-19"
   },
-  "locales": {
-    "en": {
-      "language": "English",
-      "nativeName": "English",
-      "direction": "ltr",
-      "file": "/locales/en.json",
-      "status": "metadata-only",
-      "isDefault": true,
-      "selectable": false
-    },
-    "as": {
-      "language": "Assamese",
-      "nativeName": "অসমীয়া",
-      "direction": "ltr",
-      "file": "/locales/as.json",
-      "status": "metadata-only",
-      "selectable": false
-    },
-    "bn": {
-      "language": "Bengali",
-      "nativeName": "বাংলা",
-      "direction": "ltr",
-      "file": "/locales/bn.json",
-      "status": "metadata-only",
-      "selectable": false
-    },
-    "hi": {
-      "language": "Hindi",
-      "nativeName": "हिन्दी",
-      "direction": "ltr",
-      "file": "/locales/hi.json",
-      "status": "metadata-only",
-      "selectable": false
-    },
-    "ky": {
-      "language": "Kyrgyz",
-      "nativeName": "Кыргызча",
-      "direction": "ltr",
-      "file": "/locales/ky.json",
-      "status": "metadata-only",
-      "selectable": false
-    },
-    "mr": {
-      "language": "Marathi",
-      "nativeName": "मराठी",
-      "direction": "ltr",
-      "file": "/locales/mr.json",
-      "status": "metadata-only",
-      "selectable": false
-    },
-    "ne": {
-      "language": "Nepali",
-      "nativeName": "नेपाली",
-      "direction": "ltr",
-      "file": "/locales/ne.json",
-      "status": "metadata-only",
-      "selectable": false
-    }
-  },
-  "productionPolicy": {
-    "onlyProductionReadyLocalesSelectable": true,
-    "metadataOnlyLocalesSelectable": false,
-    "missingFileDisablesLocale": true,
-    "missingTranslationFallsBackToEnglish": true,
-    "requireCompleteTranslationDictionary": true,
-    "requireExactKeyParity": true,
-    "requirePlaceholderParity": true,
-    "requireMetadataValidation": true,
-    "requireNativeLanguageReview": true,
-    "requireUtf8Encoding": true
-  },
-  "validation": {
-    "requiredFields": [
-      "locale",
-      "language",
-      "nativeName",
-      "direction",
-      "file",
-      "status"
-    ],
-    "allowedDirections": [
+  "configuration": {
+    "defaultDirection": "ltr",
+    "supportedDirections": [
       "ltr",
       "rtl"
     ],
-    "allowedStatuses": [
-      "metadata-only",
-      "in-progress",
-      "review",
-      "production-ready",
-      "disabled"
-    ],
-    "localeCodeFormat": "ISO 639-1",
-    "translationFormat": "JSON"
-  },
-  "runtime": {
-    "preferencePriority": [
-      "user-selection",
-      "saved-preference",
-      "browser-language",
-      "default-locale"
-    ],
-    "fallbackChain": [
+    "caseSensitive": false,
+    "allowAutomaticDetection": true,
+    "allowUserSelection": true,
+    "loadStrategy": "on-demand",
+    "fallbackStrategy": [
       "requested-locale",
-      "fallback-locale",
-      "default-locale"
+      "en",
+      "caller-fallback",
+      "translation-key"
     ],
-    "updateDocumentLanguage": true,
-    "updateDocumentDirection": true,
-    "sanitizeLocaleInput": true
+    "persistPreference": true,
+    "preferenceStorageKey": "medorbits_locale",
+    "authenticatedPreference": "user-profile",
+    "anonymousPreference": "local-storage",
+    "cache": {
+      "enabled": true,
+      "versioned": true,
+      "cacheKeyPrefix": "medorbits-locale",
+      "serviceWorkerSupport": true
+    }
+  },
+  "locales": [
+    {
+      "code": "en",
+      "name": "English",
+      "nativeName": "English",
+      "file": "./en.json",
+      "direction": "ltr",
+      "status": "available",
+      "fallback": null,
+      "selectable": true,
+      "reviewStatus": "approved",
+      "version": "1.0.0"
+    },
+    {
+      "code": "hi",
+      "name": "Hindi",
+      "nativeName": "हिन्दी",
+      "file": "./hi.json",
+      "direction": "ltr",
+      "status": "in_progress",
+      "fallback": "en",
+      "selectable": false,
+      "reviewStatus": "pending",
+      "version": "1.0.0"
+    },
+    {
+      "code": "bn",
+      "name": "Bengali",
+      "nativeName": "বাংলা",
+      "file": "./bn.json",
+      "direction": "ltr",
+      "status": "in_progress",
+      "fallback": "en",
+      "selectable": false,
+      "reviewStatus": "pending",
+      "version": "1.0.0"
+    },
+    {
+      "code": "as",
+      "name": "Assamese",
+      "nativeName": "অসমীয়া",
+      "file": "./as.json",
+      "direction": "ltr",
+      "status": "in_progress",
+      "fallback": "en",
+      "selectable": false,
+      "reviewStatus": "pending",
+      "version": "1.0.0"
+    },
+    {
+      "code": "ne",
+      "name": "Nepali",
+      "nativeName": "नेपाली",
+      "file": "./ne.json",
+      "direction": "ltr",
+      "status": "planned",
+      "fallback": "en",
+      "selectable": false,
+      "reviewStatus": "not_started",
+      "version": "1.0.0"
+    },
+    {
+      "code": "mr",
+      "name": "Marathi",
+      "nativeName": "मराठी",
+      "file": "./mr.json",
+      "direction": "ltr",
+      "status": "planned",
+      "fallback": "en",
+      "selectable": false,
+      "reviewStatus": "not_started",
+      "version": "1.0.0"
+    },
+    {
+      "code": "gu",
+      "name": "Gujarati",
+      "nativeName": "ગુજરાતી",
+      "file": "./gu.json",
+      "direction": "ltr",
+      "status": "planned",
+      "fallback": "en",
+      "selectable": false,
+      "reviewStatus": "not_started",
+      "version": "1.0.0"
+    },
+    {
+      "code": "pa",
+      "name": "Punjabi",
+      "nativeName": "ਪੰਜਾਬੀ",
+      "file": "./pa.json",
+      "direction": "ltr",
+      "status": "planned",
+      "fallback": "en",
+      "selectable": false,
+      "reviewStatus": "not_started",
+      "version": "1.0.0"
+    },
+    {
+      "code": "ur",
+      "name": "Urdu",
+      "nativeName": "اردو",
+      "file": "./ur.json",
+      "direction": "rtl",
+      "status": "planned",
+      "fallback": "en",
+      "selectable": false,
+      "reviewStatus": "not_started",
+      "version": "1.0.0"
+    },
+    {
+      "code": "or",
+      "name": "Odia",
+      "nativeName": "ଓଡ଼ିଆ",
+      "file": "./or.json",
+      "direction": "ltr",
+      "status": "planned",
+      "fallback": "en",
+      "selectable": false,
+      "reviewStatus": "not_started",
+      "version": "1.0.0"
+    },
+    {
+      "code": "ps",
+      "name": "Pashto",
+      "nativeName": "پښتو",
+      "file": "./ps.json",
+      "direction": "rtl",
+      "status": "planned",
+      "fallback": "en",
+      "selectable": false,
+      "reviewStatus": "not_started",
+      "version": "1.0.0"
+    },
+    {
+      "code": "fa",
+      "name": "Persian",
+      "nativeName": "فارسی",
+      "file": "./fa.json",
+      "direction": "rtl",
+      "status": "planned",
+      "fallback": "en",
+      "selectable": false,
+      "reviewStatus": "not_started",
+      "version": "1.0.0"
+    },
+    {
+      "code": "fr",
+      "name": "French",
+      "nativeName": "Français",
+      "file": "./fr.json",
+      "direction": "ltr",
+      "status": "planned",
+      "fallback": "en",
+      "selectable": false,
+      "reviewStatus": "not_started",
+      "version": "1.0.0"
+    },
+    {
+      "code": "de",
+      "name": "German",
+      "nativeName": "Deutsch",
+      "file": "./de.json",
+      "direction": "ltr",
+      "status": "planned",
+      "fallback": "en",
+      "selectable": false,
+      "reviewStatus": "not_started",
+      "version": "1.0.0"
+    },
+    {
+      "code": "es",
+      "name": "Spanish",
+      "nativeName": "Español",
+      "file": "./es.json",
+      "direction": "ltr",
+      "status": "planned",
+      "fallback": "en",
+      "selectable": false,
+      "reviewStatus": "not_started",
+      "version": "1.0.0"
+    },
+    {
+      "code": "zh",
+      "name": "Chinese",
+      "nativeName": "中文",
+      "file": "./zh.json",
+      "direction": "ltr",
+      "status": "planned",
+      "fallback": "en",
+      "selectable": false,
+      "reviewStatus": "not_started",
+      "version": "1.0.0"
+    },
+    {
+      "code": "ar",
+      "name": "Arabic",
+      "nativeName": "العربية",
+      "file": "./ar.json",
+      "direction": "rtl",
+      "status": "planned",
+      "fallback": "en",
+      "selectable": false,
+      "reviewStatus": "not_started",
+      "version": "1.0.0"
+    },
+    {
+      "code": "ru",
+      "name": "Russian",
+      "nativeName": "Русский",
+      "file": "./ru.json",
+      "direction": "ltr",
+      "status": "planned",
+      "fallback": "en",
+      "selectable": false,
+      "reviewStatus": "not_started",
+      "version": "1.0.0"
+    },
+    {
+      "code": "ka",
+      "name": "Georgian",
+      "nativeName": "ქართული",
+      "file": "./ka.json",
+      "direction": "ltr",
+      "status": "planned",
+      "fallback": "en",
+      "selectable": false,
+      "reviewStatus": "not_started",
+      "version": "1.0.0"
+    },
+    {
+      "code": "kk",
+      "name": "Kazakh",
+      "nativeName": "Қазақша",
+      "file": "./kk.json",
+      "direction": "ltr",
+      "status": "planned",
+      "fallback": "en",
+      "selectable": false,
+      "reviewStatus": "not_started",
+      "version": "1.0.0"
+    },
+    {
+      "code": "uz",
+      "name": "Uzbek",
+      "nativeName": "Oʻzbekcha",
+      "file": "./uz.json",
+      "direction": "ltr",
+      "status": "planned",
+      "fallback": "en",
+      "selectable": false,
+      "reviewStatus": "not_started",
+      "version": "1.0.0"
+    },
+    {
+      "code": "ky",
+      "name": "Kyrgyz",
+      "nativeName": "Кыргызча",
+      "file": "./ky.json",
+      "direction": "ltr",
+      "status": "planned",
+      "fallback": "en",
+      "selectable": false,
+      "reviewStatus": "not_started",
+      "version": "1.0.0"
+    },
+    {
+      "code": "id",
+      "name": "Indonesian",
+      "nativeName": "Bahasa Indonesia",
+      "file": "./id.json",
+      "direction": "ltr",
+      "status": "planned",
+      "fallback": "en",
+      "selectable": false,
+      "reviewStatus": "not_started",
+      "version": "1.0.0"
+    }
+  ],
+  "rtlLocales": [
+    "ur",
+    "ps",
+    "fa",
+    "ar"
+  ],
+  "statusDefinitions": {
+    "available": "Translation reviewed and approved for production use.",
+    "in_progress": "Translation content exists but is awaiting review or completion.",
+    "review": "Translation is undergoing linguistic and functional review.",
+    "disabled": "Translation is temporarily unavailable for selection.",
+    "planned": "Translation is registered but has not yet been developed."
+  },
+  "reviewStatusDefinitions": {
+    "not_started": "Translation review has not started.",
+    "pending": "Awaiting review.",
+    "in_review": "Currently undergoing review.",
+    "approved": "Approved for production use.",
+    "rejected": "Requires corrections before approval."
+  },
+  "fallbackRules": {
+    "order": [
+      "requested-locale",
+      "en",
+      "caller-fallback",
+      "translation-key"
+    ],
+    "missingTranslation": "Use English translation when the requested locale key is missing.",
+    "missingLocaleFile": "Load the English locale file.",
+    "invalidLocale": "Reject the locale and use the default locale.",
+    "disabledLocale": "Do not allow user selection; use English fallback."
+  },
+  "security": {
+    "allowArbitraryPaths": false,
+    "allowRemoteLocaleFiles": false,
+    "allowExecutableTranslations": false,
+    "validateLocaleCode": true,
+    "validateRegistryEntry": true,
+    "validateFilePath": true,
+    "rejectPrototypeKeys": true,
+    "escapeUntrustedValues": true,
+    "allowHtmlInTranslations": false
   }
 }

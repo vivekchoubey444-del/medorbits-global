@@ -1,10 +1,12 @@
-
 # MedOrbits Repository Folder Structure
 
-**Document:** `docs/architecture/repository-structure.md`  
+**Document:** `docs/architecture/folder-structure.md`  
+**Project:** MedOrbits Global  
 **Scope:** Top-level directories, module ownership, security boundaries, and repository maintenance  
 **Status:** Architecture reference — verify against the current repository before treating paths as implemented  
 **Runtime baseline:** Node.js 20 or later, subject to the actual project configuration
+
+—
 
 ## 1. Purpose
 
@@ -91,8 +93,8 @@ MedOrbits/
 │   │   ├── README.md
 │   │   └── openapi.yaml
 │   └── architecture/
-│       ├── repository-structure.md
-│       └── application-data-flow.md
+│       ├── data-flow.md
+│       └── folder-structure.md
 ├── .gitignore
 ├── package.json
 ├── package-lock.json
@@ -252,8 +254,8 @@ docs/
 │   ├── README.md
 │   └── openapi.yaml
 └── architecture/
-    ├── repository-structure.md
-    └── application-data-flow.md
+    ├── data-flow.md
+    └── folder-structure.md
 ```
 
 Requirements:
@@ -376,5 +378,7 @@ A repository-structure change is complete when:
 4. Relevant tests and validation pass.
 5. Documentation matches the resulting repository.
 6. No accidental secrets, private files, or production data are introduced.
+
+—
 
 **Maintenance principle:** Keep the MedOrbits repository modular, secure, documented, and consistent with the actual implementation. Avoid duplicate sources of truth and never describe planned components as completed functionality.

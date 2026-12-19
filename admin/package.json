@@ -1,11 +1,27 @@
 {
-  "name": "admin",
-  "version": "3.2.1",
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "@medorbits/admin",
+  "version": "1.0.0",
   "private": true,
-  "description": "MedOrbits package: admin",
+  "description": "MedOrbits Global -- Administration Portal",
+  "license": "UNLICENSED",
+  "type": "module",
   "engines": {
-    "node": ">=22.13.0",
-    "npm": ">=10.8.0"
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
   },
-  "type": "module"
+  "scripts": {
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check:json": "node -e \"const fs=require('node:fs');const path=require('node:path');function walk(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){if(['node_modules','.git','dist','build'].includes(e.name))continue;const p=path.join(d,e.name);if(e.isDirectory())walk(p);else if(e.name.endsWith('.json'))JSON.parse(fs.readFileSync(p,'utf8'));}}walk('.');console.log('JSON validation passed.');\"",
+    "check": "npm run lint && npm run format:check && npm run check:json",
+    "audit": "npm audit",
+    "audit:fix": "npm audit fix"
+  },
+  "devDependencies": {
+    "eslint": "^9.0.0",
+    "prettier": "^3.0.0"
+  }
 }

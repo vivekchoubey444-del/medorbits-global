@@ -1,1 +1,485 @@
-[]
+{
+  "$schema": "../../schemas/nursing-colleges.schema.json",
+  "metadata": {
+    "datasetId": "MEDORBITS-NURSING-COLLEGES",
+    "datasetName": "Nursing Colleges Catalogue",
+    "description": "Structured directory of nursing colleges, nursing schools and institutions offering recognized nursing education programmes.",
+    "version": "1.0.0",
+    "status": "draft",
+    "defaultCountry": "IN",
+    "defaultCurrency": "INR",
+    "defaultLanguage": "en",
+    "timezone": "Asia/Kolkata",
+    "lastUpdated": null,
+    "maintainedBy": "MedOrbits Global"
+  },
+  "relatedDatasets": [
+    "./colleges.json",
+    "./universities.json",
+    "./government-colleges.json",
+    "./government-university.json",
+    "./government.json",
+    "./courses.json",
+    "./entrance-exams.json",
+    "./admission-processes.json",
+    "./application-checklist.json",
+    "./college-fees.json",
+    "./scholarships.json",
+    "./hostels.json",
+    "./countries.json",
+    "./states.json",
+    "./locations.json",
+    "./jobs.json",
+    "./internships.json",
+    "./career-options.json",
+    "./documents.json"
+  ],
+  "configuration": {
+    "enabled": true,
+    "publicListing": true,
+    "allowSearch": true,
+    "allowFilters": true,
+    "allowComparison": true,
+    "allowCourseBasedSearch": true,
+    "allowLocationBasedSearch": true,
+    "allowFeeBasedSearch": true,
+    "allowAdmissionEnquiries": true,
+    "requireVerificationBeforePublication": true,
+    "requireOfficialSources": true,
+    "defaultSort": "name_ascending",
+    "defaultPageSize": 12,
+    "maximumPageSize": 100,
+    "supportedViews": [
+      "grid",
+      "list",
+      "map"
+    ]
+  },
+  "classification": {
+    "institutionTypes": [
+      "nursing_college",
+      "nursing_school",
+      "university_nursing_department",
+      "medical_college_nursing_department",
+      "hospital_based_nursing_school",
+      "autonomous_nursing_institution",
+      "specialized_nursing_institution",
+      "other"
+    ],
+    "ownershipTypes": [
+      "central_government",
+      "state_government",
+      "union_territory_administration",
+      "government_aided",
+      "private",
+      "trust",
+      "society",
+      "university_managed",
+      "hospital_managed",
+      "public_private_partnership",
+      "other"
+    ],
+    "programmeTypes": [
+      "ANM",
+      "GNM",
+      "BSc_Nursing",
+      "Post_Basic_BSc_Nursing",
+      "MSc_Nursing",
+      "NPCC",
+      "Nurse_Practitioner",
+      "PhD_Nursing",
+      "certificate",
+      "diploma",
+      "other"
+    ],
+    "specializations": [
+      "medical_surgical_nursing",
+      "community_health_nursing",
+      "child_health_nursing",
+      "obstetrics_and_gynaecological_nursing",
+      "mental_health_nursing",
+      "psychiatric_nursing",
+      "critical_care_nursing",
+      "oncology_nursing",
+      "neonatal_nursing",
+      "paediatric_nursing",
+      "geriatric_nursing",
+      "emergency_nursing",
+      "cardiac_nursing",
+      "nephrology_nursing",
+      "other"
+    ],
+    "recognitionAuthorities": [
+      "Indian Nursing Council",
+      "State Nursing Council",
+      "Relevant University",
+      "Relevant Government Authority"
+    ],
+    "accreditationBodies": [
+      "NAAC",
+      "NBA",
+      "Other recognized accreditation body"
+    ],
+    "institutionStatuses": [
+      "active",
+      "temporarily_suspended",
+      "closed",
+      "under_review",
+      "unverified"
+    ],
+    "verificationStatuses": [
+      "verified",
+      "partially_verified",
+      "pending",
+      "unverified",
+      "rejected",
+      "expired"
+    ]
+  },
+  "academicStandards": {
+    "programmeApprovalPolicy": "Verify programme-specific approval and intake for the relevant academic session with the applicable nursing authority.",
+    "affiliationPolicy": "Record the affiliating university or examining authority separately from professional recognition.",
+    "clinicalTrainingPolicy": "Record clinical training hospitals and facilities only when supported by official institutional or regulatory information.",
+    "accreditationPolicy": "Accreditation, university affiliation and professional recognition must be represented as separate attributes.",
+    "intakePolicy": "Annual intake must be session-specific and supported by an authoritative source."
+  },
+  "searchConfiguration": {
+    "searchableFields": [
+      "name",
+      "slug",
+      "institutionType",
+      "ownership",
+      "city",
+      "district",
+      "state",
+      "country",
+      "programmes.name",
+      "programmes.type",
+      "specializations",
+      "university.name"
+    ],
+    "filters": [
+      "country",
+      "state",
+      "district",
+      "city",
+      "institutionType",
+      "ownership",
+      "programmeType",
+      "specialization",
+      "recognitionStatus",
+      "accreditationStatus",
+      "hostelAvailable",
+      "clinicalTrainingAvailable",
+      "admissionStatus"
+    ],
+    "sortOptions": [
+      "name_ascending",
+      "name_descending",
+      "established_year",
+      "location",
+      "ownership",
+      "programme_count"
+    ]
+  },
+  "nursingColleges": [],
+  "recordStructure": {
+    "id": "NURS-COL-000001",
+    "collegeId": "INST-000001",
+    "name": null,
+    "slug": null,
+    "shortName": null,
+    "institutionType": "nursing_college",
+    "ownership": {
+      "type": "private",
+      "ownerName": null,
+      "fundingAuthority": null,
+      "managementName": null
+    },
+    "establishedYear": null,
+    "institutionStatus": "unverified",
+    "description": null,
+    "contact": {
+      "officialWebsite": null,
+      "email": [],
+      "phone": [],
+      "admissionPage": null,
+      "contactPage": null
+    },
+    "location": {
+      "countryCode": "IN",
+      "country": "India",
+      "stateCode": null,
+      "state": null,
+      "district": null,
+      "city": null,
+      "locality": null,
+      "postalCode": null,
+      "address": null,
+      "locationId": null,
+      "coordinates": {
+        "latitude": null,
+        "longitude": null
+      },
+      "timezone": "Asia/Kolkata"
+    },
+    "university": {
+      "universityId": null,
+      "name": null,
+      "affiliationType": null,
+      "affiliationReference": null,
+      "affiliationStatus": "unverified",
+      "validFrom": null,
+      "validUntil": null
+    },
+    "recognition": {
+      "indianNursingCouncil": {
+        "applicable": true,
+        "status": "unverified",
+        "referenceNumber": null,
+        "validForSession": null,
+        "officialSourceUrl": null,
+        "verifiedAt": null
+      },
+      "stateNursingCouncil": {
+        "name": null,
+        "status": "unverified",
+        "referenceNumber": null,
+        "validForSession": null,
+        "officialSourceUrl": null,
+        "verifiedAt": null
+      },
+      "otherApprovals": []
+    },
+    "accreditation": {
+      "status": "unverified",
+      "bodies": [],
+      "grades": [],
+      "validFrom": null,
+      "validUntil": null,
+      "officialSourceUrl": null
+    },
+    "programmes": [
+      {
+        "programmeId": null,
+        "courseId": null,
+        "name": null,
+        "type": "BSc_Nursing",
+        "qualificationLevel": null,
+        "duration": {
+          "value": null,
+          "unit": "years"
+        },
+        "studyMode": "full_time",
+        "specializations": [],
+        "eligibility": {
+          "qualifications": [],
+          "requiredSubjects": [],
+          "minimumMarks": {
+            "value": null,
+            "scale": null,
+            "categoryWise": []
+          },
+          "ageCriteria": {
+            "minimum": null,
+            "maximum": null,
+            "asOnDate": null
+          },
+          "entranceExamIds": [],
+          "additionalRequirements": []
+        },
+        "admission": {
+          "admissionProcessIds": [],
+          "admissionAuthority": null,
+          "selectionMethod": null,
+          "counsellingRequired": null,
+          "applicationUrl": null,
+          "session": null,
+          "status": "unverified"
+        },
+        "intake": {
+          "approvedSeats": null,
+          "academicSession": null,
+          "approvalReference": null,
+          "officialSourceUrl": null,
+          "verificationStatus": "unverified"
+        },
+        "fees": {
+          "feeRecordIds": [],
+          "currency": "INR",
+          "annualTuitionFee": null,
+          "totalProgrammeFee": null,
+          "hostelFee": null,
+          "lastVerifiedAt": null
+        },
+        "clinicalTraining": {
+          "available": null,
+          "trainingHospitalIds": [],
+          "hospitalNames": [],
+          "clinicalHours": null,
+          "trainingDetails": null,
+          "verificationStatus": "unverified"
+        },
+        "recognitionStatus": "unverified",
+        "sources": []
+      }
+    ],
+    "facilities": {
+      "library": null,
+      "nursingSkillsLaboratory": null,
+      "simulationLaboratory": null,
+      "computerLaboratory": null,
+      "anatomyLaboratory": null,
+      "communityHealthFacilities": null,
+      "auditorium": null,
+      "transport": null,
+      "sports": null,
+      "otherFacilities": []
+    },
+    "clinicalFacilities": {
+      "available": null,
+      "ownHospital": null,
+      "affiliatedHospitals": [],
+      "communityTrainingCentres": [],
+      "specialtyUnits": [],
+      "verificationStatus": "unverified"
+    },
+    "hostel": {
+      "available": null,
+      "hostelIds": [],
+      "separateAccommodation": null,
+      "capacity": null,
+      "annualFee": null,
+      "currency": "INR",
+      "facilities": []
+    },
+    "studentSupport": {
+      "scholarshipIds": [],
+      "financialAid": [],
+      "placementSupport": null,
+      "careerGuidance": null,
+      "internationalStudentSupport": null,
+      "otherServices": []
+    },
+    "faculty": {
+      "totalFaculty": null,
+      "principalName": null,
+      "facultyDetailsUrl": null,
+      "lastVerifiedAt": null
+    },
+    "placements": {
+      "available": null,
+      "academicSession": null,
+      "placementRate": null,
+      "totalGraduates": null,
+      "studentsPlaced": null,
+      "recruiters": [],
+      "medianSalary": null,
+      "currency": "INR",
+      "officialReportUrl": null,
+      "verificationStatus": "unverified"
+    },
+    "media": {
+      "logo": null,
+      "coverImage": null,
+      "gallery": [],
+      "brochureUrl": null,
+      "imageAltText": []
+    },
+    "rankings": [],
+    "relatedRecords": {
+      "masterCollegeId": "INST-000001",
+      "universityId": null,
+      "governmentInstitutionId": null,
+      "courseIds": [],
+      "entranceExamIds": [],
+      "admissionProcessIds": [],
+      "feeRecordIds": [],
+      "scholarshipIds": [],
+      "hostelIds": [],
+      "jobCategoryIds": [],
+      "internshipIds": []
+    },
+    "sources": [
+      {
+        "sourceId": null,
+        "publisher": null,
+        "title": null,
+        "url": null,
+        "sourceType": "official",
+        "publishedAt": null,
+        "accessedAt": null,
+        "notes": null
+      }
+    ],
+    "verification": {
+      "status": "unverified",
+      "verifiedBy": null,
+      "verifiedAt": null,
+      "lastReviewedAt": null,
+      "nextReviewAt": null,
+      "verificationNotes": []
+    },
+    "publication": {
+      "status": "draft",
+      "featured": false,
+      "priority": "normal",
+      "publishedAt": null,
+      "expiresAt": null
+    },
+    "seo": {
+      "title": null,
+      "description": null,
+      "keywords": [],
+      "canonicalUrl": null
+    },
+    "createdAt": null,
+    "updatedAt": null
+  },
+  "dataQuality": {
+    "requireUniqueIds": true,
+    "requireUniqueSlugs": true,
+    "requireMasterCollegeReference": true,
+    "requireOfficialWebsiteForPublication": true,
+    "requireProgrammeVerification": true,
+    "requireSessionSpecificIntake": true,
+    "requireSourceForRecognition": true,
+    "requireSourceForFees": true,
+    "requireSourceForPlacementStatistics": true,
+    "rejectUnverifiedPublicClaims": true,
+    "unknownValuePolicy": "Use null for unknown values. Do not use zero to represent missing information.",
+    "duplicatePolicy": "Use collegeId to link specialized nursing records to the master colleges catalogue. Avoid creating duplicate institutional identities."
+  },
+  "statistics": {
+    "totalInstitutions": 0,
+    "activeInstitutions": 0,
+    "governmentInstitutions": 0,
+    "privateInstitutions": 0,
+    "verifiedInstitutions": 0,
+    "totalProgrammes": 0,
+    "totalApprovedSeats": 0,
+    "lastCalculatedAt": null,
+    "calculationPolicy": "Calculate statistics dynamically from verified nursingColleges records and session-specific programme intake."
+  },
+  "maintenance": {
+    "reviewFrequency": "Quarterly and before each admission cycle",
+    "updateTriggers": [
+      "New institution approval",
+      "Change in nursing programme recognition",
+      "Change in university affiliation",
+      "Change in approved intake",
+      "New academic session",
+      "Fee revision",
+      "Institution closure or suspension",
+      "Change in clinical training arrangements"
+    ],
+    "changeLog": [],
+    "maintainedBy": "MedOrbits Global Data Administration"
+  },
+  "disclaimer": {
+    "title": "Nursing Institution Information",
+    "message": "Institutional listings, nursing programme recognition, approved intake, affiliation, admission eligibility and fees must be independently verified for the relevant academic session through the applicable official authorities and institutions. A listing in this catalogue does not itself establish regulatory approval or professional registration eligibility.",
+    "officialVerificationRequired": true
+  }
+}
+

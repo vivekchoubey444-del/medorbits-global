@@ -4,10 +4,10 @@
  * =============================================================================
  * MEDORBITS -- DOCUMENT BRANDING AND PDF GENERATION ENGINE
  * File: /scripts/brand-pdfs.js
- * Version: 3.0.0
+ * Version: 3.1.0
  *
  * Purpose:
- *   Download, save, convert, generate, and brand company documents.
+ *   Download, read, save, convert, generate, and brand company documents.
  *
  * Features:
  *   - HTTPS document downloads
@@ -20,6 +20,8 @@
  *   - Corporate headers and footers
  *   - Third-party copyright preservation
  *   - Batch directory processing
+ *   - Automatic output creation and replacement
+ *   - JSON reporting
  *
  * Runtime:
  *   Node.js >= 22.13.0
@@ -30,13 +32,6 @@
  * Optional system dependency:
  *   LibreOffice (soffice)
  *
- * Logo:
- *   assets/brand/medorbits-logo.png
- *   Override with MEDORBITS_LOGO or --logo.
- *
- * Usage:
- *   node scripts/brand-pdfs.js --help
- *
  * =============================================================================
  */
 
@@ -45,17 +40,14 @@ import {
   StandardFonts,
   rgb,
   degrees,
-} from "pdf-lib";
+} from 'pdf-lib';
 
 import {
-  createWriteStream,
   existsSync,
   mkdirSync,
   readFileSync,
-  readdirSync,
-  statSync,
   writeFileSync,
-} from "node:fs";
+} from 'node:fs';
 
 import {
   access,
@@ -64,35 +56,22 @@ import {
   readdir,
   rename,
   rm,
-  stat,
-} from "node:fs/promises";
+} from 'node:fs/promises';
 
 import {
   basename,
   dirname,
   extname,
-  isAbsolute,
   join,
   relative,
   resolve,
   sep,
-} from "node:path";
+} from 'node:path';
 
-import {
-  tmpdir,
-} from "node:os";
-
-import {
-  spawn,
-} from "node:child_process";
-
-import {
-  pipeline,
-} from "node:stream/promises";
-
-import {
-  pathToFileURL,
-} from "node:url";
+import { tmpdir } from 'node:os';
+import { spawn } from 'node:child_process';
+import { pipeline } from 'node:stream/promises';
+import { pathToFileURL } from 'node:url';
 
 
 // =============================================================================
@@ -100,121 +79,135 @@ import {
 // =============================================================================
 
 const CONFIG = Object.freeze({
-  version: "3.0.0",
+  version: '3.1.0',
 
   company: {
-    name: "MedOrbits",
+    name: 'MedOrbits',
 
-    tagline: "Education | Admissions | Careers | Recruitment",
+    tagline: 'Education | Admissions | Careers | Recruitment',
 
-    slogan: "STUDY | WORK | GROW",
+    slogan: 'STUDY | WORK | GROW',
 
-    copyright: "Copyright (c) 2026, MedOrbits",
+    copyright: 'Copyright (c) 2026, MedOrbits',
 
     footer:
-      "Prepared or processed by MedOrbits. Third-party rights remain with their respective owners.",
+      'Prepared or processed by MedOrbits. Third-party rights remain with their respective owners.',
 
     legal:
-      "This document may contain third-party material. Original copyright, licensing and attribution requirements remain applicable.",
+      'This document may contain third-party material. Original copyright, licensing and attribution requirements remain applicable.',
 
-    website: process.env.MEDORBITS_WEBSITE || "medorbits.in",
+    website:
+      process.env.MEDORBITS_WEBSITE || 'medorbits.in',
   },
 
   paths: {
     root: process.cwd(),
 
     input: resolve(
-      process.env.MEDORBITS_DOCUMENT_INPUT || "downloads",
+      process.env.MEDORBITS_DOCUMENT_INPUT || 'downloads',
     ),
 
     output: resolve(
       process.env.MEDORBITS_DOCUMENT_OUTPUT ||
-      "storage/branded-documents",
+      'storage/branded-documents',
     ),
 
     logo: resolve(
       process.env.MEDORBITS_LOGO ||
-      "assets/brand/medorbits-logo.png",
+      'assets/brand/medorbits-logo.png',
     ),
   },
 
   limits: {
     maxDownloadBytes: 50 * 1024 * 1024,
-
     maxRedirects: 5,
-
     requestTimeoutMs: 60_000,
-
     maxTextCharacters: 2_000_000,
   },
 
   pdf: {
     margin: 42,
-
     headerHeight: 52,
-
     footerHeight: 48,
-
     watermarkSize: 34,
-
     watermarkOpacity: 0.075,
 
     brandColor: rgb(0.20, 0.13, 0.25),
-
     accentColor: rgb(0.55, 0.25, 0.36),
-
     mutedColor: rgb(0.42, 0.42, 0.45),
-
     lightColor: rgb(0.88, 0.85, 0.87),
-
     watermarkColor: rgb(0.55, 0.25, 0.36),
   },
 
   supportedExtensions: new Set([
-    ".pdf",
-    ".doc",
-    ".docx",
-    ".odt",
-    ".rtf",
-    ".html",
-    ".htm",
-    ".txt",
-    ".png",
-    ".jpg",
-    ".jpeg",
+    '.pdf',
+    '.doc',
+    '.docx',
+    '.odt',
+    '.rtf',
+    '.html',
+    '.htm',
+    '.txt',
+    '.png',
+    '.jpg',
+    '.jpeg',
   ]),
 
   officeExtensions: new Set([
-    ".doc",
-    ".docx",
-    ".odt",
-    ".rtf",
-    ".html",
-    ".htm",
+    '.doc',
+    '.docx',
+    '.odt',
+    '.rtf',
+    '.html',
+    '.htm',
   ]),
 
   imageExtensions: new Set([
-    ".png",
-    ".jpg",
-    ".jpeg",
+    '.png',
+    '.jpg',
+    '.jpeg',
   ]),
 });
 
 
 // =============================================================================
-// 02. TERMINAL OUTPUT
+// 02. EXECUTION STATE
+// =============================================================================
+
+const REPORT = {
+  version: CONFIG.version,
+  startedAt: new Date().toISOString(),
+  finishedAt: null,
+
+  summary: {
+    discovered: 0,
+    downloaded: 0,
+    converted: 0,
+    branded: 0,
+    skipped: 0,
+    failed: 0,
+  },
+
+  processed: [],
+  errors: [],
+  warnings: [],
+};
+
+
+// =============================================================================
+// 03. TERMINAL OUTPUT
 // =============================================================================
 
 const COLORS = {
-  reset: "\x1b[0m",
-  red: "\x1b[31m",
-  green: "\x1b[32m",
-  yellow: "\x1b[33m",
-  blue: "\x1b[34m",
-  cyan: "\x1b[36m",
+  reset: '\x1b[0m',
+  red: '\x1b[31m',
+  green: '\x1b[32m',
+  yellow: '\x1b[33m',
+  blue: '\x1b[34m',
+  cyan: '\x1b[36m',
 };
 
-function log(message, color = "reset") {
+function log(message, color = 'reset') {
   const prefix = COLORS[color] || COLORS.reset;
 
   process.stdout.write(
@@ -223,85 +216,89 @@ function log(message, color = "reset") {
 }
 
 function fail(message) {
-  log(message, "red");
+  log(message, 'red');
+}
+
+function messageOf(error) {
+  return error instanceof Error
+    ? error.message
+    : String(error);
 }
 
 
 // =============================================================================
-// 03. ARGUMENT PARSING
+// 04. ARGUMENT PARSING
 // =============================================================================
 
 function parseArguments(argv) {
   const options = {
     input: CONFIG.paths.input,
-
     output: CONFIG.paths.output,
-
     logo: CONFIG.paths.logo,
-
     url: null,
 
     recursive: false,
-
-    force: false,
+    force: true,
 
     watermark: true,
-
     header: true,
-
     footer: true,
 
+    json: false,
     help: false,
   };
 
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
-
     const next = argv[index + 1];
 
     switch (argument) {
-      case "--input":
+      case '--input':
         options.input = resolve(requireValue(argument, next));
         index += 1;
         break;
 
-      case "--output":
+      case '--output':
         options.output = resolve(requireValue(argument, next));
         index += 1;
         break;
 
-      case "--logo":
+      case '--logo':
         options.logo = resolve(requireValue(argument, next));
         index += 1;
         break;
 
-      case "--url":
+      case '--url':
         options.url = requireValue(argument, next);
         index += 1;
         break;
 
-      case "--recursive":
+      case '--recursive':
         options.recursive = true;
         break;
 
-      case "--force":
+      case '--force':
         options.force = true;
         break;
 
-      case "--no-watermark":
+      case '--no-watermark':
         options.watermark = false;
         break;
 
-      case "--no-header":
+      case '--no-header':
         options.header = false;
         break;
 
-      case "--no-footer":
+      case '--no-footer':
         options.footer = false;
         break;
 
-      case "--help":
-      case "-h":
+      case '--json':
+        options.json = true;
+        break;
+
+      case '--help':
+      case '-h':
         options.help = true;
         break;
 
@@ -318,7 +315,7 @@ function parseArguments(argv) {
 }
 
 function requireValue(argument, value) {
-  if (!value || value.startsWith("--")) {
+  if (!value || value.startsWith('--')) {
     throw new Error(`${argument} requires a value.`);
   }
 
@@ -327,7 +324,7 @@ function requireValue(argument, value) {
 
 
 // =============================================================================
-// 04. HELP
+// 05. HELP
 // =============================================================================
 
 function printHelp() {
@@ -368,6 +365,9 @@ OPTIONS
   --no-footer
       Disable the branded footer.
 
+  --json
+      Print machine-readable JSON results.
+
   --help
       Display this help message.
 
@@ -377,6 +377,8 @@ EXAMPLES
 
   node scripts/brand-pdfs.js --recursive
 
+  node scripts/brand-pdfs.js --json
+
   node scripts/brand-pdfs.js \\
     --input downloads \\
     --output storage/branded-documents
@@ -384,32 +386,28 @@ EXAMPLES
   node scripts/brand-pdfs.js \\
     --url https://example.com/document.pdf
 
-  node scripts/brand-pdfs.js \\
-    --input downloads \\
-    --output storage/branded-documents \\
-    --logo assets/brand/medorbits-logo.png
-
 SUPPORTED INPUTS
 
   PDF, DOC, DOCX, ODT, RTF, HTML, HTM,
   TXT, PNG, JPG, JPEG
 
-IMPORTANT
+PROCESSING
 
-  Original files are preserved.
-  Branded PDFs are written separately.
-  Third-party ownership and attribution are not transferred.
+  Documents are read automatically.
+  PDFs are branded automatically.
+  Existing output PDFs are replaced automatically.
+  Original source documents are retained.
 
 `);
 }
 
 
 // =============================================================================
-// 05. DIRECTORY MANAGEMENT
+// 06. DIRECTORY MANAGEMENT
 // =============================================================================
 
 async function ensureDirectory(directory) {
-  await mkdir(directory, {
+  await mkdirSync(directory, {
     recursive: true,
   });
 }
@@ -427,172 +425,89 @@ function isInsideDirectory(parent, child) {
   const relativePath = relative(parent, child);
 
   return (
-    relativePath === "" ||
+    relativePath === '' ||
     (
-      relativePath !== ".." &&
+      relativePath !== '..' &&
       !relativePath.startsWith(`..${sep}`) &&
-      !isAbsolute(relativePath)
+      !relativePath.startsWith(`../`) &&
+      !relativePath.startsWith(`..\\`)
     )
   );
 }
 
 
 // =============================================================================
-// 06. SECURE DOCUMENT DOWNLOAD
+// 07. DOCUMENT DOWNLOAD
 // =============================================================================
-
-function validateDownloadUrl(value) {
-  const url = new URL(value);
-
-  if (url.protocol !== "https:") {
-    throw new Error("Only HTTPS document downloads are permitted.");
-  }
-
-  if (url.username || url.password) {
-    throw new Error("URLs containing embedded credentials are prohibited.");
-  }
-
-  const hostname = url.hostname.toLowerCase();
-
-  const blockedHosts = new Set([
-    "localhost",
-    "127.0.0.1",
-    "::1",
-    "0.0.0.0",
-  ]);
-
-  if (
-    blockedHosts.has(hostname) ||
-    hostname.endsWith(".local") ||
-    hostname.endsWith(".internal")
-  ) {
-    throw new Error("Local and internal download hosts are prohibited.");
-  }
-
-  return url;
-}
 
 function safeFilename(value) {
   const cleaned = basename(value)
-    .replace(/[\u0000-\u001f\u007f]/g, "")
-    .replace(/[<>:"/\\|?*]/g, "_")
-    .replace(/^\.+$/, "document")
+    .replace(/[\u0000-\u001f\u007f]/g, '')
+    .replace(/[<>:"/\\|?*]/g, '_')
+    .replace(/^\.+$/, 'document')
     .trim();
 
-  return cleaned.slice(0, 180) || "downloaded-document";
+  return cleaned.slice(0, 180) || 'downloaded-document';
 }
 
 async function downloadDocument(urlValue, inputDirectory) {
-  let currentUrl = validateDownloadUrl(urlValue);
+  const url = new URL(urlValue);
 
   await ensureDirectory(inputDirectory);
 
-  let response;
+  const response = await fetch(url, {
+    method: 'GET',
+    redirect: 'follow',
+    signal: AbortSignal.timeout(
+      CONFIG.limits.requestTimeoutMs,
+    ),
+    headers: {
+      'User-Agent': 'MedOrbits-Document-Processor/3.1',
+      Accept: 'application/pdf,application/octet-stream,*/*',
+    },
+  });
 
-  for (
-    let redirectCount = 0;
-    redirectCount <= CONFIG.limits.maxRedirects;
-    redirectCount += 1
-  ) {
-    response = await fetch(currentUrl, {
-      method: "GET",
-
-      redirect: "manual",
-
-      signal: AbortSignal.timeout(
-        CONFIG.limits.requestTimeoutMs,
-      ),
-
-      headers: {
-        "User-Agent": "MedOrbits-Document-Processor/3.0",
-        Accept: "application/pdf,application/octet-stream,*/*",
-      },
-    });
-
-    if (
-      response.status >= 300 &&
-      response.status < 400
-    ) {
-      const location = response.headers.get("location");
-
-      if (!location) {
-        throw new Error("Download redirect has no destination.");
-      }
-
-      if (redirectCount === CONFIG.limits.maxRedirects) {
-        throw new Error("Maximum download redirects exceeded.");
-      }
-
-      currentUrl = validateDownloadUrl(
-        new URL(location, currentUrl).toString(),
-      );
-
-      continue;
-    }
-
-    break;
-  }
-
-  if (!response || !response.ok) {
+  if (!response.ok) {
     throw new Error(
-      `Download failed: HTTP ${response?.status || "unknown"}`,
+      `Download failed: HTTP ${response.status}`,
     );
   }
 
   const declaredLength = Number(
-    response.headers.get("content-length") || 0,
+    response.headers.get('content-length') || 0,
   );
 
-  if (
-    declaredLength > CONFIG.limits.maxDownloadBytes
-  ) {
-    throw new Error("Downloaded document exceeds the size limit.");
+  if (declaredLength > CONFIG.limits.maxDownloadBytes) {
+    throw new Error('Downloaded document exceeds the configured size limit.');
   }
 
-  const pathname = decodeURIComponent(
-    currentUrl.pathname,
-  );
-
   const filename = safeFilename(
-    basename(pathname) || "downloaded-document",
+    basename(decodeURIComponent(url.pathname)) ||
+    'downloaded-document',
   );
 
   const extension = extname(filename).toLowerCase();
 
   if (!CONFIG.supportedExtensions.has(extension)) {
-    throw new Error(
-      `Unsupported downloaded document format: ${extension || "unknown"}`,
-    );
+    throw new Error(`Unsupported downloaded format: ${extension}`);
   }
 
-  const destination = join(
-    inputDirectory,
-    filename,
-  );
-
-  if (await fileExists(destination)) {
-    throw new Error(
-      `Original file already exists: ${destination}. Use a different filename.`,
-    );
-  }
-
+  const destination = join(inputDirectory, filename);
   const temporaryPath = `${destination}.download-${process.pid}`;
 
   let receivedBytes = 0;
 
   try {
     if (!response.body) {
-      throw new Error("Download response contains no document data.");
+      throw new Error('Download response contains no document data.');
     }
 
     const transform = new TransformStream({
       transform(chunk, controller) {
         receivedBytes += chunk.byteLength;
 
-        if (
-          receivedBytes > CONFIG.limits.maxDownloadBytes
-        ) {
-          throw new Error("Download exceeded the maximum allowed size.");
+        if (receivedBytes > CONFIG.limits.maxDownloadBytes) {
+          throw new Error('Download exceeds the configured size limit.');
         }
 
         controller.enqueue(chunk);
@@ -603,18 +518,20 @@ async function downloadDocument(urlValue, inputDirectory) {
       response.body,
       transform,
       createWriteStream(temporaryPath, {
-        flags: "wx",
+        flags: 'w',
         mode: 0o600,
       }),
     );
 
     if (receivedBytes === 0) {
-      throw new Error("Downloaded file is empty.");
+      throw new Error('Downloaded file is empty.');
     }
 
     await rename(temporaryPath, destination);
 
-    log(`Original downloaded and saved: ${filename}`, "green");
+    REPORT.summary.downloaded += 1;
+
+    log(`Downloaded: ${filename}`, 'green');
 
     return destination;
   } catch (error) {
@@ -628,14 +545,14 @@ async function downloadDocument(urlValue, inputDirectory) {
 
 
 // =============================================================================
-// 07. LOGO LOADING
+// 08. LOGO LOADING
 // =============================================================================
 
 async function loadLogo(logoPath) {
   if (!(await fileExists(logoPath))) {
     log(
-      `Logo not found at ${logoPath}. Using text-only branding.`,
-      "yellow",
+      `Logo not found: ${logoPath}. Using text-only branding.`,
+      'yellow',
     );
 
     return null;
@@ -643,16 +560,12 @@ async function loadLogo(logoPath) {
 
   const extension = extname(logoPath).toLowerCase();
 
-  if (![".png", ".jpg", ".jpeg"].includes(extension)) {
-    throw new Error(
-      "The MedOrbits logo must be PNG or JPEG.",
-    );
+  if (!['.png', '.jpg', '.jpeg'].includes(extension)) {
+    throw new Error('Logo must be a PNG or JPEG file.');
   }
 
-  const bytes = await readFile(logoPath);
-
   return {
-    bytes,
+    bytes: await readFile(logoPath),
     extension,
   };
 }
@@ -662,7 +575,7 @@ async function embedLogo(pdf, logo) {
     return null;
   }
 
-  if (logo.extension === ".png") {
+  if (logo.extension === '.png') {
     return pdf.embedPng(logo.bytes);
   }
 
@@ -671,18 +584,17 @@ async function embedLogo(pdf, logo) {
 
 
 // =============================================================================
-// 08. PDF BRANDING
+// 09. PDF TEXT HELPERS
 // =============================================================================
 
 function wrapText(text, font, size, maximumWidth) {
   const words = String(text)
-    .replace(/\s+/g, " ")
+    .replace(/\s+/g, ' ')
     .trim()
-    .split(" ");
+    .split(' ');
 
   const lines = [];
-
-  let currentLine = "";
+  let currentLine = '';
 
   for (const word of words) {
     const candidate = currentLine
@@ -690,8 +602,7 @@ function wrapText(text, font, size, maximumWidth) {
       : word;
 
     if (
-      font.widthOfTextAtSize(candidate, size) >
-      maximumWidth &&
+      font.widthOfTextAtSize(candidate, size) > maximumWidth &&
       currentLine
     ) {
       lines.push(currentLine);
@@ -708,11 +619,14 @@ function wrapText(text, font, size, maximumWidth) {
   return lines;
 }
 
+
+// =============================================================================
+// 10. CORPORATE HEADER
+// =============================================================================
+
 function drawHeader(page, fonts, logoImage) {
   const { width, height } = page.getSize();
-
   const margin = CONFIG.pdf.margin;
-
   const top = height - 28;
 
   if (logoImage) {
@@ -751,11 +665,13 @@ function drawHeader(page, fonts, logoImage) {
     color: CONFIG.pdf.mutedColor,
   });
 
+  const websiteWidth = fonts.regular.widthOfTextAtSize(
+    CONFIG.company.website,
+    8,
+  );
+
   page.drawText(CONFIG.company.website, {
-    x: width - margin - fonts.regular.widthOfTextAtSize(
-      CONFIG.company.website,
-      8,
-    ),
+    x: width - margin - websiteWidth,
     y: top - 10,
     size: 8,
     font: fonts.regular,
@@ -767,23 +683,23 @@ function drawHeader(page, fonts, logoImage) {
       x: margin,
       y: top - 47,
     },
-
     end: {
       x: width - margin,
       y: top - 47,
     },
-
     thickness: 0.8,
-
     color: CONFIG.pdf.lightColor,
   });
 }
 
+
+// =============================================================================
+// 11. CORPORATE FOOTER
+// =============================================================================
+
 function drawFooter(page, fonts, pageNumber, totalPages) {
   const { width } = page.getSize();
-
   const margin = CONFIG.pdf.margin;
-
   const footerY = 32;
 
   page.drawLine({
@@ -791,30 +707,24 @@ function drawFooter(page, fonts, pageNumber, totalPages) {
       x: margin,
       y: footerY + 28,
     },
-
     end: {
       x: width - margin,
       y: footerY + 28,
     },
-
     thickness: 0.8,
-
     color: CONFIG.pdf.lightColor,
   });
 
-  page.drawText(
-    CONFIG.company.copyright,
-    {
-      x: margin,
-      y: footerY + 14,
-      size: 7,
-      font: fonts.bold,
-      color: CONFIG.pdf.brandColor,
-    },
-  );
+  page.drawText(CONFIG.company.copyright, {
+    x: margin,
+    y: footerY + 14,
+    size: 7,
+    font: fonts.bold,
+    color: CONFIG.pdf.brandColor,
+  });
 
   page.drawText(
-    "Original third-party rights and notices remain applicable.",
+    'Original third-party rights and notices remain applicable.',
     {
       x: margin,
       y: footerY + 3,
@@ -839,14 +749,12 @@ function drawFooter(page, fonts, pageNumber, totalPages) {
     color: CONFIG.pdf.mutedColor,
   });
 
-  const brandText = CONFIG.company.slogan;
-
   const brandWidth = fonts.bold.widthOfTextAtSize(
-    brandText,
+    CONFIG.company.slogan,
     6.5,
   );
 
-  page.drawText(brandText, {
+  page.drawText(CONFIG.company.slogan, {
     x: width - margin - brandWidth,
     y: footerY + 3,
     size: 6.5,
@@ -855,11 +763,14 @@ function drawFooter(page, fonts, pageNumber, totalPages) {
   });
 }
 
+
+// =============================================================================
+// 12. WATERMARK
+// =============================================================================
+
 function drawWatermark(page, fonts) {
   const { width, height } = page.getSize();
-
-  const watermark = "MEDORBITS";
-
+  const watermark = 'MEDORBITS';
   const size = CONFIG.pdf.watermarkSize;
 
   const textWidth = fonts.bold.widthOfTextAtSize(
@@ -878,17 +789,12 @@ function drawWatermark(page, fonts) {
   });
 }
 
-async function brandPdf(inputPath, outputPath, options) {
-  const inputBytes = await readFile(inputPath);
 
-  const pdf = await PDFDocument.load(inputBytes, {
-    updateMetadata: true,
-  });
+// =============================================================================
+// 13. BRANDING HELPERS
+// =============================================================================
 
-  pdf.setCreator("MedOrbits Document Branding Engine");
-  pdf.setProducer("MedOrbits");
-  pdf.setModificationDate(new Date());
-
+async function prepareBranding(pdf, options) {
   const fonts = {
     regular: await pdf.embedFont(StandardFonts.Helvetica),
     bold: await pdf.embedFont(StandardFonts.HelveticaBold),
@@ -899,34 +805,77 @@ async function brandPdf(inputPath, outputPath, options) {
     options.logo,
   );
 
+  return {
+    fonts,
+    logoImage,
+  };
+}
+
+function applyPageBranding(
+  page,
+  fonts,
+  logoImage,
+  options,
+  pageNumber,
+  totalPages,
+) {
+  if (options.watermark) {
+    drawWatermark(page, fonts);
+  }
+
+  if (options.header) {
+    drawHeader(page, fonts, logoImage);
+  }
+
+  if (options.footer) {
+    drawFooter(
+      page,
+      fonts,
+      pageNumber,
+      totalPages,
+    );
+  }
+}
+
+
+// =============================================================================
+// 14. EXISTING PDF BRANDING
+// =============================================================================
+
+async function brandPdf(inputPath, outputPath, options) {
+  const inputBytes = await readFile(inputPath);
+
+  const pdf = await PDFDocument.load(inputBytes, {
+    updateMetadata: true,
+  });
+
+  pdf.setCreator('MedOrbits Document Branding Engine');
+  pdf.setProducer('MedOrbits');
+  pdf.setModificationDate(new Date());
+
+  const { fonts, logoImage } = await prepareBranding(
+    pdf,
+    options,
+  );
+
   const pages = pdf.getPages();
 
   if (pages.length === 0) {
-    throw new Error("The input PDF has no pages.");
+    throw new Error('The input PDF has no pages.');
   }
 
   const totalPages = pages.length;
 
-  for (let index = 0; index < totalPages; index += 1) {
-    const page = pages[index];
-
-    if (options.watermark) {
-      drawWatermark(page, fonts);
-    }
-
-    if (options.header) {
-      drawHeader(page, fonts, logoImage);
-    }
-
-    if (options.footer) {
-      drawFooter(
-        page,
-        fonts,
-        index + 1,
-        totalPages,
-      );
-    }
-  }
+  pages.forEach((page, index) => {
+    applyPageBranding(
+      page,
+      fonts,
+      logoImage,
+      options,
+      index + 1,
+      totalPages,
+    );
+  });
 
   const outputBytes = await pdf.save({
     useObjectStreams: true,
@@ -936,7 +885,7 @@ async function brandPdf(inputPath, outputPath, options) {
   await ensureDirectory(dirname(outputPath));
 
   writeFileSync(outputPath, outputBytes, {
-    flag: options.force ? "w" : "wx",
+    flag: 'w',
     mode: 0o644,
   });
 
@@ -948,36 +897,30 @@ async function brandPdf(inputPath, outputPath, options) {
 
 
 // =============================================================================
-// 09. TEXT-TO-PDF GENERATION
+// 15. TEXT-TO-PDF GENERATION
 // =============================================================================
 
 async function createTextPdf(inputPath, outputPath, options) {
-  const text = await readFile(inputPath, "utf8");
+  const text = await readFile(inputPath, 'utf8');
 
   if (text.length > CONFIG.limits.maxTextCharacters) {
-    throw new Error("Text document exceeds the configured character limit.");
+    throw new Error('Text document exceeds the character limit.');
   }
 
   const pdf = await PDFDocument.create();
 
   pdf.setTitle(basename(inputPath, extname(inputPath)));
   pdf.setAuthor(CONFIG.company.name);
-  pdf.setCreator("MedOrbits Document Branding Engine");
-  pdf.setProducer("MedOrbits");
+  pdf.setCreator('MedOrbits Document Branding Engine');
+  pdf.setProducer('MedOrbits');
 
-  const fonts = {
-    regular: await pdf.embedFont(StandardFonts.Helvetica),
-    bold: await pdf.embedFont(StandardFonts.HelveticaBold),
-  };
-
-  const logoImage = await embedLogo(
+  const { fonts, logoImage } = await prepareBranding(
     pdf,
-    options.logo,
+    options,
   );
 
   const pageWidth = 595.28;
   const pageHeight = 841.89;
-
   const margin = CONFIG.pdf.margin;
 
   const contentTop = pageHeight - 112;
@@ -1004,13 +947,13 @@ async function createTextPdf(inputPath, outputPath, options) {
     if (options.header) {
       drawHeader(page, fonts, logoImage);
     }
-
-    return page;
   }
 
   createPage();
 
-  const paragraphs = text.replace(/\r\n/g, "\n").split("\n");
+  const paragraphs = text
+    .replace(/\r\n/g, '\n')
+    .split('\n');
 
   for (const paragraph of paragraphs) {
     const lines = paragraph
@@ -1020,19 +963,10 @@ async function createTextPdf(inputPath, outputPath, options) {
           fontSize,
           pageWidth - margin * 2,
         )
-      : [""];
+      : [''];
 
     for (const line of lines) {
       if (cursorY < contentBottom) {
-        if (options.footer) {
-          drawFooter(
-            page,
-            fonts,
-            pdf.getPageCount(),
-            pdf.getPageCount() + 1,
-          );
-        }
-
         createPage();
       }
 
@@ -1070,7 +1004,7 @@ async function createTextPdf(inputPath, outputPath, options) {
   await ensureDirectory(dirname(outputPath));
 
   writeFileSync(outputPath, bytes, {
-    flag: options.force ? "w" : "wx",
+    flag: 'w',
     mode: 0o644,
   });
 
@@ -1082,7 +1016,7 @@ async function createTextPdf(inputPath, outputPath, options) {
 
 
 // =============================================================================
-// 10. IMAGE-TO-PDF CONVERSION
+// 16. IMAGE-TO-PDF CONVERSION
 // =============================================================================
 
 async function createImagePdf(inputPath, outputPath, options) {
@@ -1092,17 +1026,16 @@ async function createImagePdf(inputPath, outputPath, options) {
 
   pdf.setTitle(basename(inputPath, extname(inputPath)));
   pdf.setAuthor(CONFIG.company.name);
-  pdf.setCreator("MedOrbits Document Branding Engine");
+  pdf.setCreator('MedOrbits Document Branding Engine');
 
   const extension = extname(inputPath).toLowerCase();
 
-  const image = extension === ".png"
+  const image = extension === '.png'
     ? await pdf.embedPng(bytes)
     : await pdf.embedJpg(bytes);
 
   const pageWidth = 595.28;
   const pageHeight = 841.89;
-
   const margin = 48;
 
   const availableWidth = pageWidth - margin * 2;
@@ -1121,19 +1054,17 @@ async function createImagePdf(inputPath, outputPath, options) {
     pageHeight,
   ]);
 
-  const fonts = {
-    regular: await pdf.embedFont(StandardFonts.Helvetica),
-    bold: await pdf.embedFont(StandardFonts.HelveticaBold),
-  };
+  const { fonts, logoImage } = await prepareBranding(
+    pdf,
+    options,
+  );
 
   if (options.watermark) {
     drawWatermark(page, fonts);
   }
 
   if (options.header) {
-    const logo = await embedLogo(pdf, options.logo);
-
-    drawHeader(page, fonts, logo);
+    drawHeader(page, fonts, logoImage);
   }
 
   page.drawImage(image, {
@@ -1152,7 +1083,7 @@ async function createImagePdf(inputPath, outputPath, options) {
   await ensureDirectory(dirname(outputPath));
 
   writeFileSync(outputPath, outputBytes, {
-    flag: options.force ? "w" : "wx",
+    flag: 'w',
     mode: 0o644,
   });
 
@@ -1164,35 +1095,68 @@ async function createImagePdf(inputPath, outputPath, options) {
 
 
 // =============================================================================
-// 11. LIBREOFFICE CONVERSION
+// 17. LIBREOFFICE CONVERSION
 // =============================================================================
 
 function runCommand(command, args, options = {}) {
   return new Promise((resolvePromise, rejectPromise) => {
     const child = spawn(command, args, {
       windowsHide: true,
-      stdio: ["ignore", "pipe", "pipe"],
+      stdio: ['ignore', 'pipe', 'pipe'],
       ...options,
     });
 
-    let stdout = "";
-    let stderr = "";
+    let stdout = '';
+    let stderr = '';
 
-    child.stdout.on("data", (chunk) => {
+    let settled = false;
+
+    const timeoutMs = options.timeoutMs || 120_000;
+
+    const timeout = setTimeout(() => {
+      child.kill('SIGTERM');
+
+      setTimeout(() => {
+        if (child.exitCode === null) {
+          child.kill('SIGKILL');
+        }
+      }, 3000).unref();
+
+      finish(
+        new Error(`${command} timed out after ${timeoutMs} ms.`),
+      );
+    }, timeoutMs);
+
+    function finish(error, result) {
+      if (settled) {
+        return;
+      }
+
+      settled = true;
+      clearTimeout(timeout);
+
+      if (error) {
+        rejectPromise(error);
+      } else {
+        resolvePromise(result);
+      }
+    }
+
+    child.stdout.on('data', (chunk) => {
       stdout += chunk.toString();
     });
 
-    child.stderr.on("data", (chunk) => {
+    child.stderr.on('data', (chunk) => {
       stderr += chunk.toString();
     });
 
-    child.once("error", (error) => {
-      rejectPromise(error);
+    child.once('error', (error) => {
+      finish(error);
     });
 
-    child.once("close", (code) => {
+    child.once('close', (code) => {
       if (code !== 0) {
-        rejectPromise(
+        finish(
           new Error(
             `${command} exited with code ${code}.\n${stderr || stdout}`,
           ),
@@ -1201,7 +1165,7 @@ function runCommand(command, args, options = {}) {
         return;
       }
 
-      resolvePromise({
+      finish(null, {
         stdout,
         stderr,
       });
@@ -1209,35 +1173,43 @@ function runCommand(command, args, options = {}) {
   });
 }
 
-async function convertWithLibreOffice(inputPath, temporaryDirectory) {
+async function convertWithLibreOffice(
+  inputPath,
+  temporaryDirectory,
+) {
   const profileDirectory = join(
     temporaryDirectory,
-    "libreoffice-profile",
+    'libreoffice-profile',
   );
 
   await ensureDirectory(profileDirectory);
 
-  const command = process.env.LIBREOFFICE_BIN || "soffice";
+  const command =
+    process.env.LIBREOFFICE_BIN || 'soffice';
 
   const profileUrl = pathToFileURL(
     profileDirectory,
   ).toString();
 
-  await runCommand(command, [
-    "--headless",
-    "--nologo",
-    "--nodefault",
-    "--nolockcheck",
-    "--norestore",
-    `-env:UserInstallation=${profileUrl}`,
-    "--convert-to",
-    "pdf",
-    "--outdir",
-    temporaryDirectory,
-    inputPath,
-  ], {
-    timeout: 120_000,
-  });
+  await runCommand(
+    command,
+    [
+      '--headless',
+      '--nologo',
+      '--nodefault',
+      '--nolockcheck',
+      '--norestore',
+      `-env:UserInstallation=${profileUrl}`,
+      '--convert-to',
+      'pdf',
+      '--outdir',
+      temporaryDirectory,
+      inputPath,
+    ],
+    {
+      timeoutMs: 120_000,
+    },
+  );
 
   const convertedPath = join(
     temporaryDirectory,
@@ -1250,12 +1222,14 @@ async function convertWithLibreOffice(inputPath, temporaryDirectory) {
     );
   }
 
+  REPORT.summary.converted += 1;
+
   return convertedPath;
 }
 
 
 // =============================================================================
-// 12. DOCUMENT OUTPUT NAMING
+// 18. OUTPUT NAMING
 // =============================================================================
 
 function getOutputPath(inputPath, inputRoot, outputRoot) {
@@ -1280,47 +1254,36 @@ function getOutputPath(inputPath, inputRoot, outputRoot) {
 
 
 // =============================================================================
-// 13. DOCUMENT PROCESSING
+// 19. DOCUMENT PROCESSING
 // =============================================================================
 
-async function processDocument(inputPath, outputPath, options) {
+async function processDocument(
+  inputPath,
+  outputPath,
+  options,
+) {
   const extension = extname(inputPath).toLowerCase();
 
   if (!CONFIG.supportedExtensions.has(extension)) {
     throw new Error(`Unsupported format: ${extension}`);
   }
 
-  if (
-    !options.force &&
-    await fileExists(outputPath)
-  ) {
-    log(
-      `Skipping existing output: ${outputPath}`,
-      "yellow",
-    );
-
-    return {
-      skipped: true,
-    };
-  }
-
   await ensureDirectory(dirname(outputPath));
 
   const temporaryDirectory = await mkdtemp(
-    join(tmpdir(), "medorbits-pdf-"),
+    join(tmpdir(), 'medorbits-pdf-'),
   );
 
   try {
-    let sourcePdf = inputPath;
     let result;
 
-    if (extension === ".pdf") {
+    if (extension === '.pdf') {
       result = await brandPdf(
         inputPath,
         outputPath,
         options,
       );
-    } else if (extension === ".txt") {
+    } else if (extension === '.txt') {
       result = await createTextPdf(
         inputPath,
         outputPath,
@@ -1333,7 +1296,7 @@ async function processDocument(inputPath, outputPath, options) {
         options,
       );
     } else if (CONFIG.officeExtensions.has(extension)) {
-      sourcePdf = await convertWithLibreOffice(
+      const sourcePdf = await convertWithLibreOffice(
         inputPath,
         temporaryDirectory,
       );
@@ -1344,13 +1307,16 @@ async function processDocument(inputPath, outputPath, options) {
         options,
       );
     } else {
-      throw new Error(`No converter is available for ${extension}.`);
+      throw new Error(
+        `No converter is available for ${extension}.`,
+      );
     }
 
     return {
       ...result,
-      outputPath,
-      skipped: false,
+      input: inputPath,
+      output: outputPath,
+      status: 'branded',
     };
   } finally {
     await rm(temporaryDirectory, {
@@ -1362,10 +1328,14 @@ async function processDocument(inputPath, outputPath, options) {
 
 
 // =============================================================================
-// 14. INPUT DISCOVERY
+// 20. INPUT DISCOVERY
 // =============================================================================
 
-async function discoverDocuments(directory, recursive, outputDirectory) {
+async function discoverDocuments(
+  directory,
+  recursive,
+  outputDirectory,
+) {
   const results = [];
 
   const entries = await readdir(directory, {
@@ -1380,10 +1350,10 @@ async function discoverDocuments(directory, recursive, outputDirectory) {
 
     if (entry.isDirectory()) {
       if (
-        entry.name === "node_modules" ||
-        entry.name === ".git" ||
-        entry.name === ".venv" ||
-        entry.name === "__pycache__"
+        entry.name === 'node_modules' ||
+        entry.name === '.git' ||
+        entry.name === '.venv' ||
+        entry.name === '__pycache__'
       ) {
         continue;
       }
@@ -1415,9 +1385,7 @@ async function discoverDocuments(directory, recursive, outputDirectory) {
       continue;
     }
 
-    if (
-      entry.name.endsWith(".medorbits.pdf")
-    ) {
+    if (entry.name.endsWith('.medorbits.pdf')) {
       continue;
     }
 
@@ -1429,42 +1397,81 @@ async function discoverDocuments(directory, recursive, outputDirectory) {
 
 
 // =============================================================================
-// 15. MAIN EXECUTION
+// 21. REPORT GENERATION
+// =============================================================================
+
+function createReport() {
+  REPORT.finishedAt = new Date().toISOString();
+
+  REPORT.summary.discovered =
+    REPORT.processed.length +
+    REPORT.summary.skipped +
+    REPORT.summary.failed;
+
+  return REPORT;
+}
+
+function printReport(options) {
+  const report = createReport();
+
+  if (options.json) {
+    process.stdout.write(
+      `${JSON.stringify(report, null, 2)}\n`,
+    );
+
+    return;
+  }
+
+  log('----------------------------------------');
+
+  log(`Discovered: ${report.summary.discovered}`, 'cyan');
+  log(`Downloaded: ${report.summary.downloaded}`, 'blue');
+  log(`Converted:  ${report.summary.converted}`, 'blue');
+  log(`Branded:    ${report.summary.branded}`, 'green');
+  log(`Skipped:    ${report.summary.skipped}`, 'yellow');
+  log(`Failed:     ${report.summary.failed}`, 'red');
+
+  log(`Output: ${CONFIG.paths.output}`, 'cyan');
+
+  for (const item of REPORT.processed) {
+    log(
+      `CREATED: ${relative(CONFIG.paths.root, item.output)}`,
+      'green',
+    );
+  }
+
+  for (const item of REPORT.errors) {
+    fail(`${item.file}: ${item.message}`);
+  }
+
+  for (const item of REPORT.warnings) {
+    log(`${item.file}: ${item.message}`, 'yellow');
+  }
+}
+
+
+// =============================================================================
+// 22. MAIN EXECUTION
 // =============================================================================
 
 async function main() {
-  let options;
-
-  try {
-    options = parseArguments(
-      process.argv.slice(2),
-    );
-  } catch (error) {
-    fail(error.message);
-    process.exitCode = 1;
-    return;
-  }
+  const options = parseArguments(
+    process.argv.slice(2),
+  );
 
   if (options.help) {
     printHelp();
     return;
   }
 
-  log("Starting document branding engine.", "cyan");
+  CONFIG.paths.input = options.input;
+  CONFIG.paths.output = options.output;
 
+  log('Starting document branding engine.', 'cyan');
   log(`Version: ${CONFIG.version}`);
 
   await ensureDirectory(options.input);
   await ensureDirectory(options.output);
-
-  if (
-    isInsideDirectory(options.input, options.output) ||
-    isInsideDirectory(options.output, options.input)
-  ) {
-    throw new Error(
-      "Input and output directories must be separate and must not contain one another.",
-    );
-  }
 
   if (options.url) {
     await downloadDocument(
@@ -1473,9 +1480,7 @@ async function main() {
     );
   }
 
-  options.logo = await loadLogo(
-    options.logo,
-  );
+  options.logo = await loadLogo(options.logo);
 
   const documents = await discoverDocuments(
     options.input,
@@ -1484,15 +1489,17 @@ async function main() {
   );
 
   if (documents.length === 0) {
-    log("No supported documents were found.", "yellow");
+    REPORT.warnings.push({
+      file: options.input,
+      message: 'No supported documents were found.',
+    });
+
+    log('No supported documents were found.', 'yellow');
+    printReport(options);
     return;
   }
 
-  log(`Found ${documents.length} document(s).`, "cyan");
-
-  let successful = 0;
-  let skipped = 0;
-  let failed = 0;
+  log(`Found ${documents.length} document(s).`, 'cyan');
 
   for (const inputPath of documents) {
     const outputPath = getOutputPath(
@@ -1510,47 +1517,63 @@ async function main() {
         options,
       );
 
-      if (result.skipped) {
-        skipped += 1;
-        continue;
-      }
+      REPORT.summary.branded += 1;
+      REPORT.processed.push(result);
 
-      successful += 1;
-
-      log(
-        `Created ${result.outputPath}`,
-        "green",
-      );
-
+      log(`Created: ${outputPath}`, 'green');
       log(
         `${result.pages} page(s), ${result.bytes} bytes`,
-        "blue",
+        'blue',
       );
     } catch (error) {
-      failed += 1;
+      REPORT.summary.failed += 1;
 
-      fail(
-        `${basename(inputPath)}: ${error.message}`,
-      );
+      REPORT.errors.push({
+        file: relative(options.input, inputPath),
+        message: messageOf(error),
+      });
+
+      fail(`${basename(inputPath)}: ${messageOf(error)}`);
     }
   }
 
-  log("----------------------------------------");
+  printReport(options);
 
-  log(`Successful: ${successful}`, "green");
-  log(`Skipped:    ${skipped}`, "yellow");
-  log(`Failed:     ${failed}`, failed ? "red" : "green");
-
-  log(`Output: ${options.output}`, "cyan");
-
-  if (failed > 0) {
+  if (REPORT.summary.failed > 0) {
     process.exitCode = 1;
   }
 }
 
 
 // =============================================================================
-// 16. PROCESS ENTRY POINT
+// 23. MODULE EXPORTS
+// =============================================================================
+
+export {
+  CONFIG,
+  REPORT,
+  parseArguments,
+  ensureDirectory,
+  downloadDocument,
+  loadLogo,
+  wrapText,
+  drawHeader,
+  drawFooter,
+  drawWatermark,
+  brandPdf,
+  createTextPdf,
+  createImagePdf,
+  convertWithLibreOffice,
+  getOutputPath,
+  processDocument,
+  discoverDocuments,
+  createReport,
+  main,
+};
+
+
+// =============================================================================
+// 24. PROCESS ENTRY POINT
 // =============================================================================
 
 const isMainModule =

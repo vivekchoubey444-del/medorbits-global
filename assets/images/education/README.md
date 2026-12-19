@@ -1,10 +1,10 @@
-MedOrbits Education Images
+##MedOrbits Education Images
 
-Directory: assets/images/education/
-Project: MedOrbits
-Category: Education, Academic Programmes and Student Guidance
-Brand Theme: Royal Burgundy and Champagne Gold
-Documentation Version: 1.0.0
+**Directory**: assets/images/education/
+**Project**: MedOrbits
+**Category**: Education, Academic Programmes and Student Guidance
+**Brand Theme**: Royal Burgundy and Champagne Gold
+**Documentation Version**: 1.0.0
 
 ⸻
 

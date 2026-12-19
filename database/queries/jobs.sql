@@ -1,711 +1,209 @@
-
 -- =============================================================================
--- MedOrbits: Jobs and Recruitment Queries
+-- MEDORBITS GLOBAL
 -- File: database/queries/jobs.sql
--- Database: MySQL 8.0.16+
--- Engine: InnoDB
---
--- PURPOSE
---   Reusable queries for job discovery, employer management, and recruitment.
---
--- EXPECTED TABLES
---   jobs
---   job_applications
---   users
---
--- OPTIONAL TABLES
---   employers
---
--- SCHEMA ASSUMPTIONS
---   jobs:
---     id, public_id, employer_id, title, slug, description, requirements,
---     responsibilities, job_type, employment_type, work_mode, category,
---     experience_min_years, experience_max_years, location, state, city,
---     salary_min, salary_max, salary_currency, status, published_at,
---     application_deadline, created_at, updated_at
---
---   job_applications:
---     id, public_id, job_id, applicant_id, cover_letter, resume_file_id,
---     status, applied_at, updated_at
---
--- SECURITY
---   Use prepared statements and bound parameters.
---   Enforce authentication, authorization, ownership, and rate limits in the
---   application layer.
---   Public queries must not expose applicant contact details or private files.
+-- Version: 1.0.0
+-- Database: MySQL 8.0+
+-- Purpose: Job listings, recruitment and job application queries
+-- Access: Read-only
 -- =============================================================================
 
+USE medorbits_dev;
 
--- =============================================================================
--- 1. PUBLIC JOB LISTINGS
---
--- Parameters:
---   1. page size
---   2. offset
---
--- Only published, non-expired jobs are returned.
--- =============================================================================
-
+-- 1. Recent job listings
 SELECT
-    j.public_id,
-    j.title,
-    j.slug,
-    j.description,
-    j.requirements,
-    j.responsibilities,
-    j.job_type,
-    j.employment_type,
-    j.work_mode,
-    j.category,
-    j.experience_min_years,
-    j.experience_max_years,
-    j.location,
-    j.state,
-    j.city,
-    j.salary_min,
-    j.salary_max,
-    j.salary_currency,
-    j.published_at,
-    j.application_deadline,
-    j.created_at
-FROM jobs AS j
-WHERE j.status = 'published'
-  AND (
-      j.application_deadline IS NULL
-      OR j.application_deadline >= CURRENT_DATE
-  )
-ORDER BY j.published_at DESC, j.id DESC
-LIMIT ? OFFSET ?;
-
-
--- =============================================================================
--- 2. GET A PUBLIC JOB BY SLUG
---
--- Parameters:
---   1. job slug
--- =============================================================================
-
-SELECT
-    j.public_id,
-    j.title,
-    j.slug,
-    j.description,
-    j.requirements,
-    j.responsibilities,
-    j.job_type,
-    j.employment_type,
-    j.work_mode,
-    j.category,
-    j.experience_min_years,
-    j.experience_max_years,
-    j.location,
-    j.state,
-    j.city,
-    j.salary_min,
-    j.salary_max,
-    j.salary_currency,
-    j.published_at,
-    j.application_deadline
-FROM jobs AS j
-WHERE j.slug = ?
-  AND j.status = 'published'
-  AND (
-      j.application_deadline IS NULL
-      OR j.application_deadline >= CURRENT_DATE
-  )
-LIMIT 1;
-
-
--- =============================================================================
--- 3. SEARCH AND FILTER PUBLIC JOBS
---
--- Parameters:
---   1. search term, or NULL
---   2. search term again
---   3. category, or NULL
---   4. employment type, or NULL
---   5. work mode, or NULL
---   6. state, or NULL
---   7. city, or NULL
---   8. minimum experience, or NULL
---   9. maximum experience, or NULL
---  10. minimum salary, or NULL
---  11. page size
---  12. offset
---
--- Validate the page size and offset in the application layer.
--- Use a separate full-text index/search service for large catalogues.
--- =============================================================================
-
-SELECT
-    j.public_id,
-    j.title,
-    j.slug,
-    j.description,
-    j.job_type,
-    j.employment_type,
-    j.work_mode,
-    j.category,
-    j.experience_min_years,
-    j.experience_max_years,
-    j.location,
-    j.state,
-    j.city,
-    j.salary_min,
-    j.salary_max,
-    j.salary_currency,
-    j.published_at,
-    j.application_deadline
-FROM jobs AS j
-WHERE j.status = 'published'
-  AND (
-      j.application_deadline IS NULL
-      OR j.application_deadline >= CURRENT_DATE
-  )
-  AND (
-      ? IS NULL
-      OR j.title LIKE CONCAT('%', ?, '%')
-      OR j.description LIKE CONCAT('%', ?, '%')
-  )
-  AND (? IS NULL OR j.category = ?)
-  AND (? IS NULL OR j.employment_type = ?)
-  AND (? IS NULL OR j.work_mode = ?)
-  AND (? IS NULL OR j.state = ?)
-  AND (? IS NULL OR j.city = ?)
-  AND (
-      ? IS NULL
-      OR j.experience_max_years IS NULL
-      OR j.experience_max_years >= ?
-  )
-  AND (
-      ? IS NULL
-      OR j.experience_min_years IS NULL
-      OR j.experience_min_years <= ?
-  )
-  AND (? IS NULL OR j.salary_max >= ?)
-ORDER BY j.published_at DESC, j.id DESC
-LIMIT ? OFFSET ?;
-
-
--- =============================================================================
--- 4. COUNT PUBLIC JOBS
---
--- Parameters:
---   1. optional category
---   2. optional employment type
---   3. optional work mode
---   4. optional state
--- =============================================================================
-
-SELECT COUNT(*) AS total_jobs
-FROM jobs AS j
-WHERE j.status = 'published'
-  AND (
-      j.application_deadline IS NULL
-      OR j.application_deadline >= CURRENT_DATE
-  )
-  AND (? IS NULL OR j.category = ?)
-  AND (? IS NULL OR j.employment_type = ?)
-  AND (? IS NULL OR j.work_mode = ?)
-  AND (? IS NULL OR j.state = ?);
-
-
--- =============================================================================
--- 5. EMPLOYER DASHBOARD JOB LIST
---
--- Parameters:
---   1. authenticated employer user ID
---   2. page size
---   3. offset
---
--- Assumption:
---   jobs.employer_id references users.id.
---   If employers have their own table, use the correct ownership relationship.
--- =============================================================================
-
-SELECT
-    j.id,
-    j.public_id,
-    j.title,
-    j.slug,
-    j.status,
-    j.job_type,
-    j.employment_type,
-    j.work_mode,
-    j.published_at,
-    j.application_deadline,
-    j.created_at,
-    j.updated_at,
-    COUNT(ja.id) AS application_count
-FROM jobs AS j
-LEFT JOIN job_applications AS ja
-    ON ja.job_id = j.id
-WHERE j.employer_id = ?
-GROUP BY
-    j.id,
-    j.public_id,
-    j.title,
-    j.slug,
-    j.status,
-    j.job_type,
-    j.employment_type,
-    j.work_mode,
-    j.published_at,
-    j.application_deadline,
-    j.created_at,
-    j.updated_at
-ORDER BY j.created_at DESC, j.id DESC
-LIMIT ? OFFSET ?;
-
-
--- =============================================================================
--- 6. GET A SINGLE EMPLOYER-OWNED JOB
---
--- Parameters:
---   1. job public UUID
---   2. authenticated employer user ID
---
--- Ownership is enforced in the query.
--- =============================================================================
-
-SELECT
-    j.*
-FROM jobs AS j
-WHERE j.public_id = ?
-  AND j.employer_id = ?
-LIMIT 1;
-
-
--- =============================================================================
--- 7. CREATE A DRAFT JOB
---
--- Parameters:
---   1. public UUID
---   2. employer user ID from authenticated server-side context
---   3. title
---   4. slug
---   5. description
---   6. requirements
---   7. responsibilities
---   8. job type
---   9. employment type
---  10. work mode
---  11. category
---  12. minimum experience
---  13. maximum experience
---  14. location
---  15. state
---  16. city
---  17. minimum salary
---  18. maximum salary
---  19. currency
---  20. application deadline
---
--- A draft must be reviewed and validated before publication.
--- =============================================================================
-
-INSERT INTO jobs (
+    id,
     public_id,
-    employer_id,
     title,
     slug,
-    description,
-    requirements,
-    responsibilities,
-    job_type,
-    employment_type,
-    work_mode,
-    category,
-    experience_min_years,
-    experience_max_years,
+    employer_id,
     location,
-    state,
-    city,
-    salary_min,
-    salary_max,
-    salary_currency,
+    employment_type,
     status,
-    application_deadline,
-    created_at,
-    updated_at
-)
-VALUES (
-    ?,
-    ?,
-    ?,
-    ?,
-    ?,
-    ?,
-    ?,
-    ?,
-    ?,
-    ?,
-    ?,
-    ?,
-    ?,
-    ?,
-    ?,
-    ?,
-    ?,
-    ?,
-    ?,
-    'draft',
-    ?,
-    CURRENT_TIMESTAMP(3),
-    CURRENT_TIMESTAMP(3)
-);
+    created_at
+FROM jobs
+ORDER BY created_at DESC
+LIMIT 100;
 
 
--- =============================================================================
--- 8. UPDATE AN EMPLOYER-OWNED DRAFT
---
--- Parameters:
---   1. title
---   2. description
---   3. requirements
---   4. responsibilities
---   5. job type
---   6. employment type
---   7. work mode
---   8. category
---   9. minimum experience
---  10. maximum experience
---  11. location
---  12. state
---  13. city
---  14. minimum salary
---  15. maximum salary
---  16. currency
---  17. application deadline
---  18. job public UUID
---  19. authenticated employer user ID
---
--- Check affected-row count. Zero rows means the job is missing, not owned
--- by the employer, or no longer a draft.
--- =============================================================================
-
-UPDATE jobs
-SET
-    title = ?,
-    description = ?,
-    requirements = ?,
-    responsibilities = ?,
-    job_type = ?,
-    employment_type = ?,
-    work_mode = ?,
-    category = ?,
-    experience_min_years = ?,
-    experience_max_years = ?,
-    location = ?,
-    state = ?,
-    city = ?,
-    salary_min = ?,
-    salary_max = ?,
-    salary_currency = ?,
-    application_deadline = ?,
-    updated_at = CURRENT_TIMESTAMP(3)
+-- 2. Get job by public ID
+SELECT
+    *
+FROM jobs
 WHERE public_id = ?
-  AND employer_id = ?
-  AND status = 'draft';
+LIMIT 1;
 
 
--- =============================================================================
--- 9. PUBLISH AN EMPLOYER-OWNED JOB
---
--- Parameters:
---   1. job public UUID
---   2. authenticated employer user ID
---
--- Before execution, validate required fields and employer eligibility.
--- If moderation is required, transition to pending_review instead.
--- =============================================================================
-
-UPDATE jobs
-SET
-    status = 'published',
-    published_at = CURRENT_TIMESTAMP(3),
-    updated_at = CURRENT_TIMESTAMP(3)
-WHERE public_id = ?
-  AND employer_id = ?
-  AND status = 'draft'
-  AND CHAR_LENGTH(TRIM(title)) > 0
-  AND CHAR_LENGTH(TRIM(description)) > 0;
-
-
--- =============================================================================
--- 10. CLOSE AN EMPLOYER-OWNED JOB
---
--- Parameters:
---   1. job public UUID
---   2. authenticated employer user ID
---
--- Assumes the jobs status enum/check permits 'closed'.
--- =============================================================================
-
-UPDATE jobs
-SET
-    status = 'closed',
-    updated_at = CURRENT_TIMESTAMP(3)
-WHERE public_id = ?
-  AND employer_id = ?
-  AND status = 'published';
-
-
--- =============================================================================
--- 11. APPLY FOR A JOB
---
--- Parameters:
---   1. application public UUID
---   2. job internal ID
---   3. authenticated applicant user ID
---   4. cover letter
---   5. authorized resume file identifier, or NULL
---
--- Requirements:
---   - Validate that the applicant is eligible.
---   - Validate resume ownership and file status in the application layer.
---   - Add a UNIQUE(job_id, applicant_id) constraint if only one application
---     per applicant per job is allowed.
---   - Verify that exactly one row was inserted.
--- =============================================================================
-
-INSERT INTO job_applications (
+-- 3. Search jobs by title
+SELECT
+    id,
     public_id,
-    job_id,
-    applicant_id,
-    cover_letter,
-    resume_file_id,
+    title,
+    location,
+    employment_type,
+    status
+FROM jobs
+WHERE title LIKE ?
+  AND status = 'published'
+ORDER BY created_at DESC
+LIMIT 100;
+
+
+-- 4. Filter published jobs by location
+SELECT
+    id,
+    public_id,
+    title,
+    location,
+    employment_type,
+    created_at
+FROM jobs
+WHERE location LIKE ?
+  AND status = 'published'
+ORDER BY created_at DESC
+LIMIT 100;
+
+
+-- 5. Filter jobs by employment type
+SELECT
+    id,
+    public_id,
+    title,
+    location,
+    employment_type,
+    created_at
+FROM jobs
+WHERE employment_type = ?
+  AND status = 'published'
+ORDER BY created_at DESC
+LIMIT 100;
+
+
+-- 6. Jobs posted by an employer
+SELECT
+    id,
+    public_id,
+    title,
+    location,
+    employment_type,
     status,
-    applied_at,
-    updated_at
-)
+    created_at
+FROM jobs
+WHERE employer_id = ?
+ORDER BY created_at DESC
+LIMIT 100;
+
+
+-- 7. Job status summary
 SELECT
-    ?,
-    j.id,
-    u.id,
-    ?,
-    ?,
-    'submitted',
-    CURRENT_TIMESTAMP(3),
-    CURRENT_TIMESTAMP(3)
-FROM jobs AS j
-INNER JOIN users AS u
-    ON u.id = ?
-WHERE j.id = ?
-  AND j.status = 'published'
-  AND (
-      j.application_deadline IS NULL
-      OR j.application_deadline >= CURRENT_DATE
-  )
-  AND u.account_status = 'active';
+    status,
+    COUNT(*) AS job_count
+FROM jobs
+GROUP BY status
+ORDER BY job_count DESC;
 
 
--- =============================================================================
--- 12. LIST AN APPLICANT'S JOB APPLICATIONS
---
--- Parameters:
---   1. authenticated applicant user ID
---   2. page size
---   3. offset
---
--- Does not expose private employer or applicant information.
--- =============================================================================
-
+-- 8. Published job count by employment type
 SELECT
-    ja.public_id AS application_public_id,
-    ja.status AS application_status,
-    ja.applied_at,
-    ja.updated_at,
-    j.public_id AS job_public_id,
-    j.title AS job_title,
-    j.slug AS job_slug,
-    j.category,
-    j.employment_type,
-    j.work_mode,
-    j.location,
-    j.state,
-    j.city,
-    j.status AS job_status
-FROM job_applications AS ja
-INNER JOIN jobs AS j
-    ON j.id = ja.job_id
-WHERE ja.applicant_id = ?
-ORDER BY ja.applied_at DESC, ja.id DESC
-LIMIT ? OFFSET ?;
+    employment_type,
+    COUNT(*) AS job_count
+FROM jobs
+WHERE status = 'published'
+GROUP BY employment_type
+ORDER BY job_count DESC;
 
 
--- =============================================================================
--- 13. GET JOB APPLICATIONS FOR AN EMPLOYER-OWNED JOB
---
--- Parameters:
---   1. job public UUID
---   2. authenticated employer user ID
---   3. page size
---   4. offset
---
--- Applicant contact information is intentionally omitted.
--- Retrieve it only through an authorized, audited recruitment workflow.
--- =============================================================================
-
+-- 9. Recently published jobs
 SELECT
-    ja.public_id AS application_public_id,
-    ja.status AS application_status,
-    ja.cover_letter,
-    ja.applied_at,
-    j.public_id AS job_public_id,
-    j.title AS job_title
-FROM job_applications AS ja
-INNER JOIN jobs AS j
-    ON j.id = ja.job_id
-WHERE j.public_id = ?
-  AND j.employer_id = ?
-ORDER BY ja.applied_at DESC, ja.id DESC
-LIMIT ? OFFSET ?;
+    id,
+    public_id,
+    title,
+    location,
+    employment_type,
+    published_at
+FROM jobs
+WHERE status = 'published'
+ORDER BY published_at DESC
+LIMIT 100;
 
 
--- =============================================================================
--- 14. UPDATE APPLICATION STATUS
---
--- Parameters:
---   1. new application status
---   2. application public UUID
---   3. job owner user ID
---
--- IMPORTANT:
---   Validate allowed status transitions in a service transaction.
---   Record the status transition in a job-application history table if present.
---   This query intentionally does not accept arbitrary applicant IDs.
--- =============================================================================
-
-UPDATE job_applications AS ja
-INNER JOIN jobs AS j
-    ON j.id = ja.job_id
-SET
-    ja.status = ?,
-    ja.updated_at = CURRENT_TIMESTAMP(3)
-WHERE ja.public_id = ?
-  AND j.employer_id = ?
-  AND ja.status IN ('submitted', 'under_review');
-
-
--- =============================================================================
--- 15. WITHDRAW AN APPLICANT'S JOB APPLICATION
---
--- Parameters:
---   1. authenticated applicant user ID
---   2. application public UUID
---
--- Assumes 'withdrawn' is a permitted job-application status.
--- =============================================================================
-
-UPDATE job_applications
-SET
-    status = 'withdrawn',
-    updated_at = CURRENT_TIMESTAMP(3)
-WHERE applicant_id = ?
-  AND public_id = ?
-  AND status IN ('submitted', 'under_review');
-
-
--- =============================================================================
--- 16. JOB APPLICATION COUNTS BY STATUS
---
--- Parameters:
---   1. authenticated employer user ID
---
--- Requires permission to view recruitment reports.
--- =============================================================================
-
+-- 10. Job applications by job
+-- Requires a job_applications table and matching foreign keys.
 SELECT
-    j.public_id AS job_public_id,
-    j.title AS job_title,
-    ja.status AS application_status,
-    COUNT(*) AS application_count
-FROM jobs AS j
-INNER JOIN job_applications AS ja
-    ON ja.job_id = j.id
-WHERE j.employer_id = ?
-GROUP BY j.id, j.public_id, j.title, ja.status
-ORDER BY j.title, ja.status;
-
-
--- =============================================================================
--- 17. RECRUITMENT SUMMARY
---
--- Parameters:
---   1. start timestamp
---   2. exclusive end timestamp
---
--- Restricted to authorized reporting roles.
--- =============================================================================
-
-SELECT
-    DATE(j.published_at) AS publication_date,
-    COUNT(DISTINCT j.id) AS published_job_count,
+    j.id AS job_id,
+    j.title,
     COUNT(ja.id) AS application_count
-FROM jobs AS j
-LEFT JOIN job_applications AS ja
-    ON ja.job_id = j.id
-   AND ja.applied_at >= ?
-   AND ja.applied_at < ?
-WHERE j.published_at >= ?
-  AND j.published_at < ?
-GROUP BY DATE(j.published_at)
-ORDER BY publication_date DESC;
+FROM jobs j
+LEFT JOIN job_applications ja ON ja.job_id = j.id
+GROUP BY j.id, j.title
+ORDER BY application_count DESC;
 
 
--- =============================================================================
--- 18. POSSIBLE DUPLICATE JOB APPLICATIONS
---
--- Parameters:
---   1. authenticated applicant user ID
---   2. job internal ID
---
--- Check before inserting if the schema does not enforce a unique pair.
--- A UNIQUE constraint is still required to prevent concurrent duplicates.
--- =============================================================================
+-- 11. Applications submitted for a specific job
+SELECT
+    ja.id,
+    ja.job_id,
+    ja.applicant_id,
+    ja.status,
+    ja.created_at
+FROM job_applications ja
+WHERE ja.job_id = ?
+ORDER BY ja.created_at DESC
+LIMIT 100;
 
+
+-- 12. Applicant's job application history
+SELECT
+    ja.id,
+    ja.job_id,
+    j.title AS job_title,
+    ja.status,
+    ja.created_at
+FROM job_applications ja
+JOIN jobs j ON j.id = ja.job_id
+WHERE ja.applicant_id = ?
+ORDER BY ja.created_at DESC
+LIMIT 100;
+
+
+-- 13. Job application status summary
+SELECT
+    status,
+    COUNT(*) AS application_count
+FROM job_applications
+GROUP BY status
+ORDER BY application_count DESC;
+
+
+-- 14. Jobs with no applications
+SELECT
+    j.id,
+    j.public_id,
+    j.title,
+    j.status,
+    j.created_at
+FROM jobs j
+LEFT JOIN job_applications ja ON ja.job_id = j.id
+WHERE ja.id IS NULL
+ORDER BY j.created_at DESC;
+
+
+-- 15. Duplicate job public IDs
 SELECT
     public_id,
-    status,
-    applied_at
-FROM job_applications
-WHERE applicant_id = ?
-  AND job_id = ?
-ORDER BY applied_at DESC, id DESC;
+    COUNT(*) AS duplicate_count
+FROM jobs
+GROUP BY public_id
+HAVING COUNT(*) > 1;
 
 
 -- =============================================================================
--- 19. RECOMMENDED INDEXES
---
--- Review existing indexes and migrations before creating these.
+-- SECURITY AND SCHEMA NOTES
 -- =============================================================================
-
--- CREATE UNIQUE INDEX uq_jobs_public_id
---     ON jobs (public_id);
---
--- CREATE UNIQUE INDEX uq_jobs_slug
---     ON jobs (slug);
---
--- CREATE INDEX idx_jobs_status_deadline_published
---     ON jobs (status, application_deadline, published_at);
---
--- CREATE INDEX idx_jobs_employer_created
---     ON jobs (employer_id, created_at);
---
--- CREATE UNIQUE INDEX uq_job_applications_public_id
---     ON job_applications (public_id);
---
--- CREATE UNIQUE INDEX uq_job_applications_job_applicant
---     ON job_applications (job_id, applicant_id);
---
--- CREATE INDEX idx_job_applications_applicant_applied
---     ON job_applications (applicant_id, applied_at);
---
--- CREATE INDEX idx_job_applications_job_status
---     ON job_applications (job_id, status);
-
-
--- =============================================================================
--- END OF JOBS QUERIES
+-- 1. Use prepared statements for every ? parameter.
+-- 2. Verify employer ownership before returning employer-specific records.
+-- 3. Restrict applicant data to authorized recruiters and administrators.
+-- 4. Validate pagination values in the application service.
+-- 5. Confirm jobs and job_applications columns against actual migrations.
+-- 6. The job_applications relationship is an assumed schema contract.
+-- 7. Do not deploy queries 10-15 until that relationship is implemented.
 -- =============================================================================

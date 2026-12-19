@@ -1,1 +1,279 @@
-[]
+{
+  "$schema": "../../schemas/government.schema.json",
+  "metadata": {
+    "datasetId": "MEDORBITS-GOVERNMENT-INSTITUTIONS",
+    "datasetName": "Government Institutions and Education Bodies",
+    "description": "Master catalogue of government-owned, government-administered and government-aided institutions and education bodies.",
+    "version": "1.0.0",
+    "status": "draft",
+    "defaultCountry": "IN",
+    "defaultCurrency": "INR",
+    "language": "en",
+    "lastUpdated": null,
+    "generatedAt": null,
+    "maintainedBy": "MedOrbits Global",
+    "license": null
+  },
+  "relatedDatasets": [
+    "./government-colleges.json",
+    "./government-university.json",
+    "./colleges.json",
+    "./universities.json",
+    "./engineering-colleges.json",
+    "./deemed-university.json",
+    "./courses.json",
+    "./admission-processes.json",
+    "./entrance-exams.json",
+    "./college-fees.json",
+    "./scholarships.json",
+    "./hostels.json",
+    "./countries.json",
+    "./states.json"
+  ],
+  "classification": {
+    "institutionCategories": [
+      "university",
+      "college",
+      "engineering_institute",
+      "medical_institute",
+      "dental_institute",
+      "nursing_institute",
+      "pharmacy_institute",
+      "law_institute",
+      "management_institute",
+      "agricultural_institute",
+      "polytechnic",
+      "research_institute",
+      "vocational_institute",
+      "technical_institute",
+      "other_educational_institution"
+    ],
+    "ownershipTypes": [
+      "central_government",
+      "state_government",
+      "union_territory_administration",
+      "local_authority",
+      "government_aided",
+      "public_statutory_authority",
+      "public_university",
+      "public_private_partnership",
+      "other_public_authority"
+    ],
+    "administrativeLevels": [
+      "central",
+      "state",
+      "union_territory",
+      "district",
+      "local",
+      "other"
+    ],
+    "fundingTypes": [
+      "fully_government_funded",
+      "partially_government_funded",
+      "government_grant_aided",
+      "self_financed",
+      "mixed_funding",
+      "unknown"
+    ],
+    "institutionStatuses": [
+      "active",
+      "inactive",
+      "under_establishment",
+      "merged",
+      "renamed",
+      "closed",
+      "under_review",
+      "unverified"
+    ],
+    "verificationStatuses": [
+      "verified",
+      "partially_verified",
+      "pending",
+      "unverified",
+      "rejected",
+      "outdated"
+    ]
+  },
+  "institutions": [],
+  "recordStructure": {
+    "id": "GOV-INST-000001",
+    "name": null,
+    "slug": null,
+    "shortName": null,
+    "institutionCategory": null,
+    "institutionSubcategory": null,
+    "ownership": null,
+    "administrativeLevel": null,
+    "fundingType": "unknown",
+    "countryCode": "IN",
+    "establishedYear": null,
+    "administrativeAuthority": {
+      "governmentName": null,
+      "ministry": null,
+      "department": null,
+      "fundingAuthority": null,
+      "controllingAuthority": null,
+      "officialReferenceUrl": null
+    },
+    "legalStatus": {
+      "establishingAct": null,
+      "actNumber": null,
+      "actYear": null,
+      "gazetteReference": null,
+      "statutoryAuthority": null,
+      "officialDocumentUrl": null
+    },
+    "location": {
+      "stateCode": null,
+      "stateName": null,
+      "district": null,
+      "city": null,
+      "address": null,
+      "postalCode": null,
+      "latitude": null,
+      "longitude": null
+    },
+    "officialWebsite": null,
+    "officialEmail": null,
+    "officialPhone": null,
+    "parentInstitutionId": null,
+    "universityId": null,
+    "collegeId": null,
+    "specializedDataset": null,
+    "specializedRecordId": null,
+    "academicInformation": {
+      "academicLevels": [],
+      "courseIds": [],
+      "departments": [],
+      "faculties": [],
+      "specializations": []
+    },
+    "recognition": {
+      "recognitionAuthorities": [],
+      "recognitionNumbers": [],
+      "recognitionStatus": "unverified",
+      "officialReferenceUrls": []
+    },
+    "accreditation": [],
+    "admissions": {
+      "admissionProcessIds": [],
+      "entranceExamIds": [],
+      "admissionPortal": null,
+      "officialNotificationUrl": null
+    },
+    "financialInformation": {
+      "feeReferenceIds": [],
+      "scholarshipReferenceIds": [],
+      "officialFeeUrl": null
+    },
+    "facilities": [],
+    "hostelInformation": {
+      "available": null,
+      "hostelReferenceIds": [],
+      "officialInformationUrl": null
+    },
+    "research": {
+      "researchAreas": [],
+      "researchCentres": [],
+      "researchPortal": null
+    },
+    "studentServices": {
+      "careerServices": null,
+      "placementServices": null,
+      "studentSupport": null,
+      "grievancePortal": null
+    },
+    "contact": {
+      "admissionOffice": null,
+      "administrationOffice": null,
+      "publicRelationsOffice": null
+    },
+    "media": {
+      "logo": null,
+      "banner": null,
+      "gallery": []
+    },
+    "officialSources": [],
+    "status": "unverified",
+    "verification": {
+      "status": "unverified",
+      "verifiedBy": null,
+      "verifiedAt": null,
+      "verificationNotes": [],
+      "nextReviewDate": null
+    },
+    "createdAt": null,
+    "updatedAt": null
+  },
+  "governanceRules": {
+    "ownershipClassification": [
+      "Government-owned institutions must have documentary evidence of ownership or statutory establishment.",
+      "Government-aided institutions must not be classified as directly government-owned.",
+      "Public-private partnership institutions must retain a separate ownership classification.",
+      "Autonomous status does not independently establish government ownership.",
+      "Funding authority and administrative control must be recorded separately."
+    ],
+    "crossDatasetPolicy": {
+      "governmentColleges": "./government-colleges.json",
+      "governmentUniversities": "./government-university.json",
+      "masterCollegeCatalogue": "./colleges.json",
+      "masterUniversityCatalogue": "./universities.json",
+      "linkingPolicy": "Use stable institution IDs to link specialized records to their master catalogue records.",
+      "duplicatePolicy": "Do not create duplicate institutional identities across datasets."
+    },
+    "verificationPolicy": {
+      "preferredSources": [
+        "Official central government portals",
+        "Official state government portals",
+        "Relevant ministry or department",
+        "University Grants Commission",
+        "National Medical Commission",
+        "Dental Council of India",
+        "All India Council for Technical Education",
+        "Official institutional websites",
+        "Official establishing legislation and gazette notifications"
+      ],
+      "publicationRequirement": "Verify institutional identity, ownership, administrative authority and applicable recognition before publishing a record as verified."
+    }
+  },
+  "dataQuality": {
+    "requirements": [
+      "Every institution must have a unique stable ID.",
+      "Institution names must match official records.",
+      "Ownership and funding classifications must be independently supported.",
+      "Institutional status must be current and source-backed.",
+      "Recognition and accreditation must not be treated as interchangeable.",
+      "Course-level approvals must be verified independently.",
+      "Unknown values must use null rather than fabricated information.",
+      "Official URLs must point to relevant institutional or government sources.",
+      "Academic and admission information must identify the applicable session."
+    ],
+    "privacyPolicy": {
+      "publicDataset": true,
+      "personalApplicantDataAllowed": false,
+      "sensitiveIdentityDataAllowed": false,
+      "policy": "Do not store student applications, personal documents, identity numbers or private contact information in this public institutional dataset."
+    }
+  },
+  "statistics": {
+    "totalInstitutions": 0,
+    "governmentOwned": 0,
+    "governmentAided": 0,
+    "publicPrivatePartnership": 0,
+    "verifiedInstitutions": 0,
+    "pendingVerification": 0,
+    "lastCalculatedAt": null,
+    "calculationPolicy": "Calculate statistics dynamically from the institutions array."
+  },
+  "maintenance": {
+    "updateFrequency": "Whenever official institutional information changes",
+    "reviewFrequency": "At least annually",
+    "changeLog": [],
+    "maintainer": "MedOrbits Global Data Team"
+  },
+  "disclaimer": {
+    "title": "Government Institution Information Notice",
+    "message": "Institution ownership, funding, administrative control, recognition and academic approvals may change. Users must verify current details through official government, regulatory and institutional sources before making admission or financial decisions.",
+    "officialConfirmationRequired": true
+  }
+}

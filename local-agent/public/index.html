@@ -1,28 +1,28 @@
-
 <!doctype html>
 <html lang="en-IN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#123B67">
-  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#071827">
+  <meta name="color-scheme" content="dark">
 
   <title>MedOrbits Local Agent | Repository Control Center</title>
 
   <meta
     name="description"
-    content="MedOrbits Local Agent -- a local-first repository diagnostics, validation, and security monitoring dashboard."
+    content="MedOrbits Local Agent -- a local-first repository diagnostics, validation and security monitoring dashboard."
   >
 
   <meta name="application-name" content="MedOrbits Local Agent">
-  <meta name="robots" content="noindex,nofollow">
-  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="same-origin">
 
   <link rel="icon" href="/favicon.ico">
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/assets/css/global-enhancements.css">
 
   <script defer src="/main.js"></script>
-  <link rel="stylesheet" href="/assets/css/global-enhancements.css">
+  <script defer src="/assets/js/global-enhancements.js"></script>
 </head>
 
 <body>
@@ -33,13 +33,8 @@
     <!-- Sidebar -->
     <aside class="sidebar" aria-label="Main navigation">
 
-      <a
-        class="brand"
-        href="/"
-        aria-label="MedOrbits Local Agent home"
-      >
+      <a class="brand" href="/" aria-label="MedOrbits Local Agent home">
         <span class="brand-mark" aria-hidden="true">M</span>
-
         <span>
           <strong>MedOrbits</strong>
           <small>LOCAL AGENT</small>
@@ -72,7 +67,6 @@
 
       <div class="sidebar-note">
         <span class="pulse" aria-hidden="true"></span>
-
         <div>
           <b>Safe mode enabled</b>
           <small>Read-only diagnostics</small>
@@ -97,7 +91,6 @@
         </div>
 
         <div class="top-actions">
-
           <span
             id="connection"
             class="connection offline"
@@ -120,10 +113,12 @@
       </header>
 
       <!-- Overview -->
-      <section class="hero-panel" id="overview" aria-labelledby="hero-title">
-
+      <section
+        class="hero-panel"
+        id="overview"
+        aria-labelledby="hero-title"
+      >
         <div class="hero-copy">
-
           <div class="hero-kicker">
             <span class="live-dot" aria-hidden="true"></span>
             LOCAL REPOSITORY AGENT
@@ -146,7 +141,6 @@
             <span id="modeLabel">Mode: read-only</span>
             <span id="runtimeLabel">Runtime: --</span>
           </div>
-
         </div>
 
         <div class="hero-orbit" aria-hidden="true">
@@ -161,12 +155,10 @@
           <b class="orbit-tag tag-two">CHECK</b>
           <b class="orbit-tag tag-three">AUDIT</b>
         </div>
-
       </section>
 
       <!-- Metrics -->
       <section class="metric-grid" aria-label="Agent metrics">
-
         <article class="metric-card">
           <span class="metric-icon" aria-hidden="true">◉</span>
           <span class="metric-label">Active tasks</span>
@@ -194,7 +186,6 @@
           <strong id="totalMetric" aria-live="polite">--</strong>
           <small>Session history</small>
         </article>
-
       </section>
 
       <!-- Operations and system status -->
@@ -205,7 +196,6 @@
           class="panel operations-panel"
           aria-labelledby="operations-title"
         >
-
           <div class="panel-heading">
             <div>
               <div class="eyebrow">APPROVED OPERATIONS</div>
@@ -223,17 +213,14 @@
           <div class="operation-list">
 
             <article class="operation-card">
-
               <div class="operation-icon blue" aria-hidden="true">⌕</div>
 
               <div class="operation-info">
                 <h4>Repository validation</h4>
-
                 <p>
                   Check expected structure, required files,
                   configuration and repository rules.
                 </p>
-
                 <small>Repository validation task</small>
               </div>
 
@@ -245,21 +232,17 @@
               >
                 Run validation <span aria-hidden="true">→</span>
               </button>
-
             </article>
 
             <article class="operation-card">
-
               <div class="operation-icon gold" aria-hidden="true">◇</div>
 
               <div class="operation-info">
                 <h4>Security audit</h4>
-
                 <p>
                   Inspect repository files for common security
                   and secret-handling risks.
                 </p>
-
                 <small>Repository security audit</small>
               </div>
 
@@ -271,20 +254,16 @@
               >
                 Run audit <span aria-hidden="true">→</span>
               </button>
-
             </article>
 
             <article class="operation-card">
-
               <div class="operation-icon violet" aria-hidden="true">{ }</div>
 
               <div class="operation-info">
                 <h4>Syntax check</h4>
-
                 <p>
                   Run configured syntax and static validation checks.
                 </p>
-
                 <small>JavaScript, Python and JSON checks</small>
               </div>
 
@@ -296,20 +275,16 @@
               >
                 Run check <span aria-hidden="true">→</span>
               </button>
-
             </article>
 
             <article class="operation-card">
-
               <div class="operation-icon teal" aria-hidden="true">▤</div>
 
               <div class="operation-info">
                 <h4>File catalog</h4>
-
                 <p>
                   Build a bounded inventory of repository files.
                 </p>
-
                 <small>Repository inventory task</small>
               </div>
 
@@ -321,14 +296,12 @@
               >
                 Build catalog <span aria-hidden="true">→</span>
               </button>
-
             </article>
 
           </div>
 
           <div class="notice">
             <span aria-hidden="true">ⓘ</span>
-
             <p>
               <b>Execution boundary:</b>
               These operations are intended for inspection and reporting.
@@ -336,7 +309,6 @@
               push commits or execute arbitrary commands.
             </p>
           </div>
-
         </section>
 
         <!-- Runtime health -->
@@ -345,7 +317,6 @@
           id="security"
           aria-labelledby="health-title"
         >
-
           <div class="panel-heading">
             <div>
               <div class="eyebrow">SYSTEM STATUS</div>
@@ -388,19 +359,15 @@
           </div>
 
           <div class="security-box">
-
             <div class="shield" aria-hidden="true">✓</div>
-
             <div>
               <b>Protected execution</b>
-
               <p>
                 Fixed task allowlist · no shell interpolation ·
                 bounded request size · task timeout ·
                 loopback access by default.
               </p>
             </div>
-
           </div>
 
           <button
@@ -418,9 +385,7 @@
             class="capabilities"
             hidden
           ></div>
-
         </section>
-
       </section>
 
       <!-- Task history -->
@@ -429,16 +394,13 @@
         id="history"
         aria-labelledby="history-title"
       >
-
         <div class="panel-heading">
-
           <div>
             <div class="eyebrow">ACTIVITY</div>
             <h3 id="history-title">Recent task history</h3>
           </div>
 
           <div class="history-actions">
-
             <span id="historyCount">0 tasks</span>
 
             <button
@@ -448,13 +410,10 @@
             >
               Show all
             </button>
-
           </div>
-
         </div>
 
         <div class="table-wrap">
-
           <table>
             <caption class="visually-hidden">
               Recent repository agent tasks and their execution results.
@@ -478,23 +437,17 @@
                 </td>
               </tr>
             </tbody>
-
           </table>
-
         </div>
-
       </section>
 
       <!-- Guidance -->
       <section class="bottom-grid">
-
         <section class="panel" aria-labelledby="workflow-title">
-
           <div class="eyebrow">HOW IT WORKS</div>
           <h3 id="workflow-title">Controlled task execution</h3>
 
           <div class="steps">
-
             <div>
               <b>01</b>
               <span>
@@ -518,13 +471,10 @@
                 <small>Read the task result and inspect its output.</small>
               </span>
             </div>
-
           </div>
-
         </section>
 
         <section class="panel" aria-labelledby="operator-title">
-
           <div class="eyebrow">OPERATOR NOTE</div>
           <h3 id="operator-title">Not an autonomous repair bot</h3>
 
@@ -538,18 +488,14 @@
           <span class="doc-link">
             See README.md in the project folder for setup details.
           </span>
-
         </section>
-
       </section>
 
       <footer>
         © 2026 MedOrbits · Local Agent
         <span>Dashboard refreshes task state automatically.</span>
       </footer>
-
     </main>
-
   </div>
 
   <!-- Task details -->
@@ -559,9 +505,7 @@
     aria-labelledby="dialogTitle"
     aria-describedby="dialogMeta"
   >
-
     <div class="dialog-head">
-
       <div>
         <div class="eyebrow">TASK DETAILS</div>
         <h3 id="dialogTitle">Task output</h3>
@@ -575,7 +519,6 @@
       >
         ×
       </button>
-
     </div>
 
     <div id="dialogMeta" class="dialog-meta"></div>
@@ -587,7 +530,6 @@
     >No output available.</pre>
 
     <div class="dialog-actions">
-
       <button
         id="copyOutput"
         class="button secondary"
@@ -603,9 +545,7 @@
       >
         Close
       </button>
-
     </div>
-
   </dialog>
 
   <!-- Notifications -->
@@ -616,7 +556,5 @@
     aria-live="polite"
     aria-atomic="true"
   ></div>
-
-  <script src="/assets/js/global-enhancements.js" defer></script>
 </body>
 </html>

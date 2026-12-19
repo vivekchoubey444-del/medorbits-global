@@ -1,278 +1,788 @@
-
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medorbits.in/schemas/fee-guides-catalogue.schema.json",
-  "title": "MedOrbits Fee Guides Application Catalogue",
-  "description": "Validated application-facing catalogue generated from the authoritative MedOrbits Fee Guides manifest.",
+  "title": "MedOrbits Global Fee Guides Catalogue",
+  "description": "Validation schema for the central catalogue of course, college, university and admission fee guides.",
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "$schema",
     "schemaVersion",
-    "generatedFrom",
-    "package",
-    "updatedAt",
-    "categories",
-    "documents"
+    "catalogueId",
+    "lastUpdated",
+    "currency",
+    "feeGuides"
   ],
   "properties": {
-    "$schema": {
-      "type": "string",
-      "const": "../schemas/fee-guides-catalogue.schema.json"
-    },
     "schemaVersion": {
-      "$ref": "#/$defs/version"
-    },
-    "generatedFrom": {
       "type": "string",
-      "const": "assets/documents/fee-guides/MANIFEST.json"
+      "minLength": 1,
+      "maxLength": 20,
+      "default": "1.0.0"
     },
-    "package": {
+    "catalogueId": {
       "type": "string",
-      "const": "MedOrbits Fee Guides"
+      "pattern": "^[A-Z0-9][A-Z0-9_-]{2,63}$"
     },
-    "updatedAt": {
-      "$ref": "#/$defs/dateTime"
+    "title": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 160
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "lastUpdated": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "academicSession": {
+      "$ref": "#/$defs/academicSession"
+    },
+    "currency": {
+      "$ref": "#/$defs/currency"
+    },
+    "supportedCurrencies": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/currency"
+      }
     },
     "categories": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/category"
+        "$ref": "#/$defs/feeCategory"
+      },
+      "uniqueItems": true
+    },
+    "filters": {
+      "$ref": "#/$defs/filterConfiguration"
+    },
+    "feeGuides": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/feeGuide"
       }
     },
-    "documents": {
+    "sources": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/document"
+        "$ref": "#/$defs/source"
       }
+    },
+    "disclaimer": {
+      "type": "string",
+      "maxLength": 3000
+    },
+    "metadata": {
+      "$ref": "#/$defs/metadata"
     }
   },
   "$defs": {
-    "version": {
-      "type": "string",
-      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
+    "academicSession": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label",
+        "startYear",
+        "endYear"
+      ],
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 30
+        },
+        "startYear": {
+          "type": "integer",
+          "minimum": 2000,
+          "maximum": 2100
+        },
+        "endYear": {
+          "type": "integer",
+          "minimum": 2000,
+          "maximum": 2101
+        },
+        "isCurrent": {
+          "type": "boolean",
+          "default": false
+        }
+      }
     },
-    "date": {
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "examples": [
+        "INR",
+        "USD",
+        "EUR",
+        "GBP"
+      ]
+    },
+    "amount": {
       "type": [
-        "string",
+        "number",
         "null"
       ],
-      "format": "date"
+      "minimum": 0,
+      "maximum": 1000000000000
     },
-    "dateTime": {
-      "type": [
-        "string",
-        "null"
+    "amountRange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "minimum",
+        "maximum"
       ],
-      "format": "date-time"
+      "properties": {
+        "minimum": {
+          "$ref": "#/$defs/amount"
+        },
+        "maximum": {
+          "$ref": "#/$defs/amount"
+        },
+        "isApproximate": {
+          "type": "boolean",
+          "default": false
+        },
+        "displayLabel": {
+          "type": "string",
+          "maxLength": 100
+        }
+      }
     },
-    "slug": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 120,
-      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
-    },
-    "countryCode": {
-      "type": "string",
-      "pattern": "^[A-Z]{2}$"
-    },
-    "relativePath": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 500,
-      "pattern": "^(?!/)(?![A-Za-z]:)(?!.*\\\\)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*(?:^|/)\\.(?:/|$))(?!.*//)(?!.*\\s$).+$",
-      "description": "Repository-relative POSIX path. Absolute paths, drive prefixes, backslashes, traversal segments, empty segments, and trailing whitespace are not permitted."
-    },
-    "filename": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 255,
-      "pattern": "^[A-Za-z0-9][A-Za-z0-9._ -]*[A-Za-z0-9]$|^[A-Za-z0-9]$",
-      "description": "A plain filename without path separators, leading dots, or trailing spaces or dots."
-    },
-    "category": {
+    "feeCategory": {
       "type": "object",
       "additionalProperties": false,
       "required": [
         "id",
-        "label",
-        "description"
+        "label"
       ],
       "properties": {
         "id": {
-          "$ref": "#/$defs/slug"
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
         },
         "label": {
           "type": "string",
-          "minLength": 1,
-          "maxLength": 120
+          "minLength": 2,
+          "maxLength": 100
         },
         "description": {
           "type": "string",
-          "minLength": 1,
+          "maxLength": 500
+        },
+        "displayOrder": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "isActive": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "institution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "type"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "slug": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "government",
+            "private",
+            "deemed",
+            "central",
+            "state",
+            "autonomous",
+            "university",
+            "other"
+          ]
+        },
+        "code": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "website": {
+          "type": "string",
+          "format": "uri"
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        }
+      }
+    },
+    "location": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "country": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "countryCode": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        },
+        "state": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "stateCode": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "district": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "postalCode": {
+          "type": "string",
+          "maxLength": 20
+        }
+      }
+    },
+    "course": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "level"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "slug": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "level": {
+          "type": "string",
+          "enum": [
+            "certificate",
+            "diploma",
+            "undergraduate",
+            "postgraduate",
+            "doctoral",
+            "super-speciality",
+            "other"
+          ]
+        },
+        "discipline": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "duration": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "degree": {
+          "type": "string",
+          "maxLength": 100
+        }
+      }
+    },
+    "feeComponent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "category",
+        "amount",
+        "frequency"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{1,63}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "amount": {
+          "$ref": "#/$defs/amount"
+        },
+        "amountRange": {
+          "$ref": "#/$defs/amountRange"
+        },
+        "frequency": {
+          "type": "string",
+          "enum": [
+            "one-time",
+            "annual",
+            "semester",
+            "term",
+            "monthly",
+            "quarterly",
+            "per-year",
+            "per-course",
+            "refundable",
+            "variable",
+            "other"
+          ]
+        },
+        "isMandatory": {
+          "type": "boolean",
+          "default": true
+        },
+        "isRefundable": {
+          "type": "boolean",
+          "default": false
+        },
+        "isOptional": {
+          "type": "boolean",
+          "default": false
+        },
+        "applicableFrom": {
+          "type": "string",
+          "format": "date"
+        },
+        "applicableUntil": {
+          "type": "string",
+          "format": "date"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "amount"
+          ]
+        },
+        {
+          "required": [
+            "amountRange"
+          ]
+        }
+      ]
+    },
+    "feeBreakdown": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "components"
+      ],
+      "properties": {
+        "components": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/feeComponent"
+          }
+        },
+        "totalAmount": {
+          "$ref": "#/$defs/amount"
+        },
+        "totalRange": {
+          "$ref": "#/$defs/amountRange"
+        },
+        "totalFrequency": {
+          "type": "string",
+          "enum": [
+            "one-time",
+            "annual",
+            "semester",
+            "term",
+            "monthly",
+            "quarterly",
+            "per-year",
+            "per-course",
+            "other"
+          ]
+        },
+        "calculationNotes": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      }
+    },
+    "eligibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "categories": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "uniqueItems": true
+        },
+        "domicile": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "quota": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "gender": {
+          "type": "string",
+          "enum": [
+            "all",
+            "male",
+            "female",
+            "other"
+          ]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      }
+    },
+    "admissionContext": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "admissionType": {
+          "type": "string",
+          "enum": [
+            "merit",
+            "entrance-exam",
+            "counselling",
+            "management",
+            "institutional",
+            "international",
+            "other"
+          ]
+        },
+        "quota": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "counsellingAuthority": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "round": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1500
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "url"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "publisher": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "documentType": {
+          "type": "string",
+          "enum": [
+            "official-notification",
+            "fee-circular",
+            "prospectus",
+            "college-website",
+            "university-website",
+            "government-website",
+            "brochure",
+            "other"
+          ]
+        },
+        "publishedAt": {
+          "type": "string",
+          "format": "date"
+        },
+        "accessedAt": {
+          "type": "string",
+          "format": "date"
+        },
+        "isOfficial": {
+          "type": "boolean",
+          "default": false
+        },
+        "notes": {
+          "type": "string",
           "maxLength": 1000
         }
       }
     },
-    "documentStatus": {
-      "type": "string",
-      "enum": [
-        "planned",
-        "draft",
-        "in_review",
-        "verified",
-        "published",
-        "under_review",
-        "outdated",
-        "archived",
-        "withdrawn"
-      ]
-    },
-    "document": {
+    "feeGuide": {
       "type": "object",
       "additionalProperties": false,
       "required": [
         "id",
         "title",
-        "filename",
-        "path",
-        "category",
-        "description",
-        "keywords",
-        "programmes",
-        "audience",
-        "countryCodes",
-        "academicYear",
-        "status",
-        "sizeBytes",
-        "lastVerified",
-        "featured",
-        "relatedDocumentIds"
+        "slug",
+        "academicSession",
+        "currency",
+        "institution",
+        "course",
+        "feeBreakdown",
+        "status"
       ],
       "properties": {
         "id": {
-          "$ref": "#/$defs/slug"
+          "type": "string",
+          "pattern": "^[A-Z0-9][A-Z0-9_-]{2,63}$"
         },
         "title": {
           "type": "string",
-          "minLength": 1,
+          "minLength": 5,
           "maxLength": 200
         },
-        "filename": {
-          "$ref": "#/$defs/filename"
+        "slug": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
         },
-        "path": {
-          "$ref": "#/$defs/relativePath"
+        "summary": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "academicSession": {
+          "$ref": "#/$defs/academicSession"
+        },
+        "currency": {
+          "$ref": "#/$defs/currency"
+        },
+        "institution": {
+          "$ref": "#/$defs/institution"
+        },
+        "course": {
+          "$ref": "#/$defs/course"
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        },
+        "admissionContext": {
+          "$ref": "#/$defs/admissionContext"
+        },
+        "eligibility": {
+          "$ref": "#/$defs/eligibility"
+        },
+        "feeBreakdown": {
+          "$ref": "#/$defs/feeBreakdown"
         },
         "category": {
-          "$ref": "#/$defs/slug"
-        },
-        "description": {
           "type": "string",
-          "minLength": 1,
-          "maxLength": 2000
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "uniqueItems": true
+        },
+        "sourceIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "uniqueItems": true
+        },
+        "validFrom": {
+          "type": "string",
+          "format": "date"
+        },
+        "validUntil": {
+          "type": "string",
+          "format": "date"
+        },
+        "verifiedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "verificationStatus": {
+          "type": "string",
+          "enum": [
+            "verified",
+            "partially-verified",
+            "unverified",
+            "expired",
+            "under-review"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "published",
+            "archived",
+            "inactive"
+          ]
+        },
+        "isFeatured": {
+          "type": "boolean",
+          "default": false
+        },
+        "displayOrder": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "seo": {
+          "$ref": "#/$defs/seo"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    },
+    "filterConfiguration": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enableCourseFilter": {
+          "type": "boolean",
+          "default": true
+        },
+        "enableInstitutionFilter": {
+          "type": "boolean",
+          "default": true
+        },
+        "enableLocationFilter": {
+          "type": "boolean",
+          "default": true
+        },
+        "enableSessionFilter": {
+          "type": "boolean",
+          "default": true
+        },
+        "enableQuotaFilter": {
+          "type": "boolean",
+          "default": true
+        },
+        "enableFeeRangeFilter": {
+          "type": "boolean",
+          "default": true
+        },
+        "enableVerificationFilter": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "seo": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "metaTitle": {
+          "type": "string",
+          "maxLength": 70
+        },
+        "metaDescription": {
+          "type": "string",
+          "maxLength": 320
         },
         "keywords": {
           "type": "array",
-          "uniqueItems": true,
           "items": {
             "type": "string",
-            "minLength": 1,
             "maxLength": 80
-          }
-        },
-        "programmes": {
-          "type": "array",
-          "uniqueItems": true,
-          "items": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120
-          }
-        },
-        "audience": {
-          "type": "array",
-          "minItems": 1,
-          "uniqueItems": true,
-          "items": {
-            "type": "string",
-            "enum": [
-              "students",
-              "parents",
-              "applicants",
-              "graduates",
-              "international-students",
-              "education-counsellors",
-              "institutions",
-              "general-public"
-            ]
-          }
-        },
-        "countryCodes": {
-          "type": "array",
-          "uniqueItems": true,
-          "items": {
-            "$ref": "#/$defs/countryCode"
-          }
-        },
-        "academicYear": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "maxLength": 20,
-          "pattern": "^(?:\\d{4}(?:-\\d{2,4})?)$"
-        },
-        "status": {
-          "$ref": "#/$defs/documentStatus"
-        },
-        "sizeBytes": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "minimum": 0
-        },
-        "lastVerified": {
-          "$ref": "#/$defs/date"
-        },
-        "featured": {
-          "type": "boolean"
-        },
-        "relatedDocumentIds": {
-          "type": "array",
-          "uniqueItems": true,
-          "items": {
-            "$ref": "#/$defs/slug"
-          }
-        }
-      },
-      "allOf": [
-        {
-          "if": {
-            "properties": {
-              "status": {
-                "const": "published"
-              }
-            },
-            "required": [
-              "status"
-            ]
           },
-          "then": {
-            "properties": {
-              "sizeBytes": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "lastVerified": {
-                "type": "string",
-                "format": "date"
-              }
-            }
-          }
+          "uniqueItems": true
+        },
+        "canonicalUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "indexable": {
+          "type": "boolean",
+          "default": true
         }
-      ]
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "generatedBy": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "generatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "version": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      }
     }
   }
 }

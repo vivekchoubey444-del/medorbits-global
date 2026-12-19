@@ -1,3 +1,57 @@
-# Migration files
-.DS_Store
+# =============================================================================
+# MEDORBITS GLOBAL
+# File: database/migrations/.gitignore
+# Purpose: Ignore temporary migration artifacts.
+# =============================================================================
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.secret
+*.key
+*.pem
+
+# Temporary migration files
+*.tmp
+*.temp
+*.bak
+*.backup
+*.swp
+*.swo
+*~
+
+# Migration execution logs
 *.log
+logs/
+
+# Local migration state
+.migration-state
+.migration-state.json
+migration-debug.json
+
+# Temporary database exports
+*.sql.tmp
+*.json.tmp
+*.dump
+*.backup
+
+# Test artifacts
+coverage/
+test-results/
+
+# Editor and operating system files
+.DS_Store
+Thumbs.db
+
+# =============================================================================
+# KEEP TRACKED
+# =============================================================================
+# Keep all version-controlled migration files:
+# - *.js
+# - *.sql
+# - README.md
+# - manager.js
+#
+# Never ignore historical migration source files.
+# =============================================================================

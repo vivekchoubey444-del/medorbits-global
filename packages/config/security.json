@@ -1,166 +1,51 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "name": "MedOrbits Security Configuration",
+  "$schema": "./config-schema.json",
+  "name": "security",
   "version": "1.0.0",
-  "description": "Centralized security policies, application protection controls, authentication requirements, data protection, monitoring, and deployment security for MedOrbits.",
-  "metadata": {
-    "project": "MedOrbits",
-    "policyId": "MO-SEC-CONFIG-001",
-    "status": "proposed",
-    "classification": "internal",
-    "owner": "MedOrbits Engineering",
-    "lastUpdated": "2026-12-13"
-  },
-  "governance": {
-    "securityByDefault": true,
-    "leastPrivilege": true,
-    "defenseInDepth": true,
-    "failClosed": true,
-    "secureDevelopmentLifecycle": true,
-    "requireSecurityReview": true,
-    "requireDocumentedExceptions": true,
-    "prohibitHardcodedCredentials": true,
-    "prohibitUnauthorizedSecurityChanges": true
-  },
-  "environment": {
-    "allowed": [
-      "development",
-      "test",
-      "staging",
-      "production"
-    ],
-    "production": {
-      "debug": false,
-      "exposeStackTraces": false,
-      "exposeInternalErrors": false,
-      "allowInsecureTransport": false,
-      "requireSecureCookies": true,
-      "requireValidatedSecrets": true,
-      "requireSecurityHeaders": true
+  "description": "MedOrbits Global centralized application security policy",
+  "security": {
+    "mode": "strict",
+    "headers": {
+      "enabled": true,
+      "contentSecurityPolicy": {
+        "enabled": true,
+        "directives": {
+          "defaultSrc": ["'self'"],
+          "baseUri": ["'self'"],
+          "formAction": ["'self'"],
+          "frameAncestors": ["'none'"],
+          "objectSrc": ["'none'"],
+          "scriptSrc": ["'self'"],
+          "styleSrc": ["'self'", "'unsafe-inline'"],
+          "imgSrc": ["'self'", "data:", "https:"],
+          "fontSrc": ["'self'", "data:"],
+          "connectSrc": ["'self'", "https:"],
+          "upgradeInsecureRequests": []
+        }
+      },
+      "strictTransportSecurity": {
+        "enabled": true,
+        "maxAgeSeconds": 31536000,
+        "includeSubDomains": true,
+        "preload": false
+      },
+      "xContentTypeOptions": true,
+      "xFrameOptions": "DENY",
+      "referrerPolicy": "strict-origin-when-cross-origin",
+      "crossOriginResourcePolicy": "same-origin",
+      "crossOriginOpenerPolicy": "same-origin"
     },
-    "development": {
-      "allowLocalTesting": true,
-      "allowInsecureLocalTransport": true,
-      "exposeStackTraces": true
-    },
-    "test": {
-      "useIsolatedCredentials": true,
-      "useMockExternalServices": true,
-      "prohibitProductionCredentials": true
-    }
-  },
-  "secrets": {
-    "management": {
-      "source": "environment",
-      "allowHardcodedSecrets": false,
-      "allowSecretsInSourceControl": false,
-      "allowSecretsInClientBundles": false,
-      "allowSecretsInLogs": false,
-      "requireCentralizedSecretManagementInProduction": true,
-      "requireRotationCapability": true
-    },
-    "requiredVariables": [
-      "DATABASE_URL",
-      "SESSION_SECRET",
-      "JWT_SECRET",
-      "RAZORPAY_KEY_ID",
-      "RAZORPAY_KEY_SECRET",
-      "RAZORPAY_WEBHOOK_SECRET"
-    ],
-    "handling": {
-      "minimumSecretLength": 32,
-      "rejectPlaceholderValues": true,
-      "rejectKnownWeakValues": true,
-      "neverReturnSecretValues": true,
-      "neverIncludeSecretsInErrorMessages": true,
-      "redactBeforeLogging": true
-    },
-    "rotation": {
-      "documentRotation": true,
-      "rotateAfterSuspectedExposure": true,
-      "revokeCompromisedCredentialsImmediately": true,
-      "recordRotationEvents": true
-    },
-    "protectedFiles": [
-      ".env",
-      ".env.local",
-      ".env.production",
-      "api/.env",
-      "api/.env.local",
-      "*.pem",
-      "*.key",
-      "*.p12",
-      "*.pfx"
-    ]
-  },
-  "transport": {
     "https": {
       "requiredInProduction": true,
       "redirectHttpToHttps": true,
-      "allowInsecureProductionTransport": false,
-      "minimumTlsVersion": "1.2",
-      "preferTlsVersion": "1.3",
-      "rejectInvalidCertificates": true
-    },
-    "hsts": {
-      "enabled": true,
-      "maxAgeSeconds": 31536000,
-      "includeSubDomains": true,
-      "preload": false
-    },
-    "cookies": {
-      "httpOnly": true,
-      "secureInProduction": true,
-      "sameSite": "lax",
-      "domain": null,
-      "path": "/",
-      "requireExplicitExpiration": true
-    },
-    "proxy": {
       "trustProxy": false,
-      "requireExplicitTrustedProxyConfiguration": true,
-      "trustForwardedHeadersOnlyFromTrustedProxies": true
-    }
-  },
-  "http": {
-    "securityHeaders": {
-      "enabled": true,
-      "helmet": true,
-      "contentTypeOptions": true,
-      "frameOptions": "DENY",
-      "referrerPolicy": "strict-origin-when-cross-origin",
-      "crossOriginResourcePolicy": "same-origin",
-      "crossOriginOpenerPolicy": "same-origin",
-      "removePoweredByHeader": true
-    },
-    "contentSecurityPolicy": {
-      "enabled": true,
-      "defaultSrc": [
-        "'self'"
-      ],
-      "baseUri": [
-        "'self'"
-      ],
-      "objectSrc": [
-        "'none'"
-      ],
-      "frameAncestors": [
-        "'none'"
-      ],
-      "formAction": [
-        "'self'"
-      ],
-      "upgradeInsecureRequests": true,
-      "allowUnsafeInline": false,
-      "allowUnsafeEval": false,
-      "reportOnly": false
+      "hstsEnabled": true
     },
     "cors": {
       "enabled": true,
-      "allowWildcardOrigin": false,
-      "allowCredentials": true,
-      "requireExplicitOrigins": true,
-      "allowedMethods": [
+      "credentials": true,
+      "originsEnv": "ALLOWED_ORIGINS",
+      "methods": [
         "GET",
         "POST",
         "PUT",
@@ -175,376 +60,260 @@
         "X-CSRF-Token"
       ],
       "exposedHeaders": [
-        "X-Request-ID"
+        "X-Request-ID",
+        "RateLimit-Limit",
+        "RateLimit-Remaining",
+        "RateLimit-Reset"
       ],
-      "maxAgeSeconds": 600
-    },
-    "request": {
-      "maxJsonBodyBytes": 1048576,
-      "maxUrlEncodedBodyBytes": 1048576,
-      "rejectMalformedJson": true,
-      "rejectUnexpectedContentTypes": true,
-      "validateContentLength": true,
-      "requireRequestId": true,
-      "rejectInvalidHttpMethods": true
-    }
-  },
-  "authentication": {
-    "enabled": true,
-    "passwords": {
-      "hashingAlgorithm": "bcrypt",
-      "minimumLength": 12,
-      "maximumLength": 128,
-      "requireSecureHashing": true,
-      "neverStorePlaintext": true,
-      "neverLogPasswords": true,
-      "allowPasswordRevealingResponses": false
-    },
-    "sessions": {
-      "enabled": true,
-      "regenerateAfterAuthentication": true,
-      "invalidateOnLogout": true,
-      "secureCookiesInProduction": true,
-      "idleTimeoutMinutes": 30,
-      "absoluteTimeoutHours": 12,
-      "preventSessionFixation": true
-    },
-    "tokens": {
-      "algorithm": "HS256",
-      "requireExpiration": true,
-      "requireIssuer": true,
-      "requireAudience": true,
-      "verifySignature": true,
-      "rejectExpiredTokens": true,
-      "rejectMalformedTokens": true,
-      "accessTokenLifetimeMinutes": 15,
-      "refreshTokenLifetimeDays": 7,
-      "storeRefreshTokensSecurely": true,
-      "supportTokenRevocation": true
-    },
-    "multiFactorAuthentication": {
-      "enabled": true,
-      "requiredForAdministrators": true,
-      "requiredForSensitiveOperations": true,
-      "allowRecoveryCodes": true,
-      "storeRecoveryCodesHashed": true
-    },
-    "accountProtection": {
-      "maximumFailedAttempts": 5,
-      "lockoutDurationMinutes": 15,
-      "progressiveDelay": true,
-      "preventUserEnumeration": true,
-      "requireEmailVerification": true,
-      "notifyOnSuspiciousLogin": true
-    }
-  },
-  "authorization": {
-    "enabled": true,
-    "model": "role-based-access-control",
-    "defaultPolicy": "deny",
-    "requireExplicitPermissions": true,
-    "checkAuthorizationOnEveryRequest": true,
-    "preventPrivilegeEscalation": true,
-    "preventInsecureDirectObjectReferences": true,
-    "roles": [
-      "super_admin",
-      "admin",
-      "admission_manager",
-      "counsellor",
-      "content_manager",
-      "support_agent",
-      "student",
-      "applicant"
-    ],
-    "administrativeAccess": {
-      "requireMfa": true,
-      "requireAuditLogging": true,
-      "requireStrongAuthentication": true,
-      "restrictSensitiveActions": true
-    }
-  },
-  "csrf": {
-    "enabled": true,
-    "requiredForCookieAuthenticatedRequests": true,
-    "tokenHeader": "X-CSRF-Token",
-    "sameSiteCookieProtection": true,
-    "validateOrigin": true,
-    "exemptions": [
-      "verified-webhook-endpoints"
-    ]
-  },
-  "rateLimiting": {
-    "enabled": true,
-    "trustForwardedIpOnlyBehindTrustedProxy": true,
-    "default": {
-      "windowMs": 900000,
-      "maximumRequests": 100
+      "maxAgeSeconds": 600,
+      "rejectUnknownOrigins": true
     },
     "authentication": {
+      "enabled": true,
+      "defaultStrategy": "jwt",
+      "allowAnonymousAccess": true,
+      "requireEmailVerification": true,
+      "requirePhoneVerification": false,
+      "session": {
+        "enabled": true,
+        "name": "medorbits.sid",
+        "secretEnv": "SESSION_SECRET",
+        "httpOnly": true,
+        "secureInProduction": true,
+        "sameSite": "lax",
+        "maxAgeMs": 86400000,
+        "rolling": true,
+        "resave": false,
+        "saveUninitialized": false
+      },
+      "jwt": {
+        "enabled": true,
+        "algorithm": "HS256",
+        "accessSecretEnv": "JWT_ACCESS_SECRET",
+        "refreshSecretEnv": "JWT_REFRESH_SECRET",
+        "accessExpiresIn": "15m",
+        "refreshExpiresIn": "7d",
+        "issuer": "medorbits",
+        "audience": "medorbits-users",
+        "clockToleranceSeconds": 30,
+        "allowNoneAlgorithm": false
+      },
+      "refreshTokens": {
+        "enabled": true,
+        "rotateOnUse": true,
+        "revokeOnLogout": true,
+        "reuseDetection": true,
+        "storeHashedTokens": true
+      },
+      "multiFactorAuthentication": {
+        "enabled": false,
+        "requiredForAdministrators": true,
+        "methods": [
+          "totp",
+          "email"
+        ]
+      }
+    },
+    "authorization": {
+      "enabled": true,
+      "defaultPolicy": "deny",
+      "model": "role-and-permission",
+      "roles": [
+        "super_admin",
+        "admin",
+        "admission_manager",
+        "counsellor",
+        "recruiter",
+        "student",
+        "employer",
+        "partner",
+        "support_agent"
+      ],
+      "enforceResourceOwnership": true,
+      "enforceTenantIsolation": true,
+      "preventPrivilegeEscalation": true,
+      "requireExplicitPermissions": true
+    },
+    "password": {
+      "minLength": 12,
+      "maxLength": 128,
+      "requireUppercase": true,
+      "requireLowercase": true,
+      "requireNumber": true,
+      "requireSpecialCharacter": true,
+      "preventCommonPasswords": true,
+      "preventPasswordReuse": true,
+      "passwordHistoryCount": 5,
+      "hashing": {
+        "algorithm": "argon2id",
+        "memoryCost": 65536,
+        "timeCost": 3,
+        "parallelism": 1
+      },
+      "reset": {
+        "enabled": true,
+        "tokenExpiresMinutes": 15,
+        "singleUse": true,
+        "invalidateExistingSessions": true
+      },
+      "lockout": {
+        "enabled": true,
+        "maxFailedAttempts": 5,
+        "windowMinutes": 15,
+        "lockoutMinutes": 15
+      }
+    },
+    "csrf": {
+      "enabled": true,
+      "headerName": "X-CSRF-Token",
+      "cookieName": "medorbits.csrf",
+      "cookieHttpOnly": false,
+      "cookieSecureInProduction": true,
+      "sameSite": "strict",
+      "protectUnsafeMethods": true,
+      "excludePaths": [
+        "/health/live",
+        "/health/ready"
+      ]
+    },
+    "rateLimiting": {
+      "enabled": true,
+      "provider": "redis",
       "windowMs": 900000,
-      "maximumRequests": 10
+      "maxRequests": 100,
+      "standardHeaders": true,
+      "legacyHeaders": false,
+      "trustProxy": false,
+      "routes": {
+        "authentication": {
+          "windowMs": 900000,
+          "maxRequests": 10
+        },
+        "passwordReset": {
+          "windowMs": 3600000,
+          "maxRequests": 5
+        },
+        "registration": {
+          "windowMs": 3600000,
+          "maxRequests": 10
+        },
+        "generalApi": {
+          "windowMs": 900000,
+          "maxRequests": 100
+        },
+        "fileUpload": {
+          "windowMs": 3600000,
+          "maxRequests": 20
+        }
+      }
     },
-    "passwordReset": {
-      "windowMs": 3600000,
-      "maximumRequests": 5
+    "inputValidation": {
+      "enabled": true,
+      "rejectUnknownFields": true,
+      "sanitizeHtml": true,
+      "preventSqlInjection": true,
+      "preventNoSqlInjection": true,
+      "preventXss": true,
+      "maxRequestDepth": 10,
+      "maxStringLength": 20000
     },
-    "payment": {
-      "windowMs": 60000,
-      "maximumRequests": 20
+    "fileUpload": {
+      "enabled": true,
+      "maxFileSizeBytes": 10485760,
+      "maxFilesPerRequest": 10,
+      "allowedExtensions": [
+        ".pdf",
+        ".jpg",
+        ".jpeg",
+        ".png",
+        ".webp"
+      ],
+      "allowedMimeTypes": [
+        "application/pdf",
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+      ],
+      "verifyFileSignature": true,
+      "generateRandomFilenames": true,
+      "storeOutsidePublicDirectory": true,
+      "virusScanning": {
+        "enabled": true,
+        "failClosed": true,
+        "provider": "clamav"
+      },
+      "preventExecutableUploads": true,
+      "preventPathTraversal": true
     },
-    "webhook": {
-      "windowMs": 60000,
-      "maximumRequests": 120
+    "api": {
+      "requireAuthenticationForPrivateRoutes": true,
+      "requireAuthorization": true,
+      "exposeStackTraces": false,
+      "exposeInternalErrors": false,
+      "disableServerHeader": true,
+      "maxPaginationLimit": 100,
+      "validateContentType": true,
+      "requireJsonForMutations": true
     },
-    "administrative": {
-      "windowMs": 60000,
-      "maximumRequests": 60
+    "database": {
+      "useParameterizedQueries": true,
+      "preventDynamicSqlConcatenation": true,
+      "encryptConnectionsInProduction": true,
+      "leastPrivilegeAccount": true,
+      "redactCredentialsInLogs": true,
+      "restrictAdministrativeOperations": true
     },
-    "returnRateLimitHeaders": true,
-    "avoidSensitiveInformationInResponses": true
-  },
-  "inputValidation": {
-    "enabled": true,
-    "validateRequestBody": true,
-    "validateQueryParameters": true,
-    "validatePathParameters": true,
-    "rejectUnknownProperties": true,
-    "preventMassAssignment": true,
-    "preventSqlInjection": true,
-    "preventNoSqlInjection": true,
-    "preventCommandInjection": true,
-    "preventPathTraversal": true,
-    "preventXss": true,
-    "normalizeAndValidateEmail": true,
-    "validateIdentifiers": true,
-    "useParameterizedDatabaseQueries": true
-  },
-  "database": {
-    "engine": "postgresql",
-    "requireEncryptedTransportInProduction": true,
-    "requireParameterizedQueries": true,
-    "leastPrivilegeDatabaseUser": true,
-    "disallowSuperuserApplicationConnections": true,
-    "requireConnectionTimeout": true,
-    "preventSensitiveQueryLogging": true,
-    "migrationSecurity": {
-      "validateBeforeRelease": true,
-      "neverExecuteUnreviewedMigrations": true,
-      "requireMigrationReview": true,
-      "automaticProductionMigrations": false,
-      "requireBackupBeforeDestructiveChanges": true,
-      "allowAutomaticRollback": false
+    "dataProtection": {
+      "encryptSensitiveDataAtRest": true,
+      "encryptDataInTransit": true,
+      "maskSensitiveFields": true,
+      "minimizePersonalDataCollection": true,
+      "restrictDocumentAccess": true,
+      "signedDocumentUrls": true,
+      "signedUrlExpirySeconds": 300,
+      "preventPublicDocumentIndexing": true
     },
-    "dataAccess": {
-      "enforceAuthorization": true,
-      "restrictBulkExports": true,
-      "auditSensitiveReads": true,
-      "auditSensitiveWrites": true
+    "audit": {
+      "enabled": true,
+      "recordAuthenticationEvents": true,
+      "recordAuthorizationFailures": true,
+      "recordAdministrativeActions": true,
+      "recordDocumentAccess": true,
+      "recordPaymentEvents": true,
+      "recordDataExports": true,
+      "includeRequestId": true,
+      "includeIpAddress": true,
+      "includeUserAgent": true,
+      "neverLogSecrets": true,
+      "retentionDays": 365
+    },
+    "privacy": {
+      "maskEmailInLogs": true,
+      "maskPhoneInLogs": true,
+      "maskGovernmentIdentifiers": true,
+      "restrictStudentRecords": true,
+      "restrictMedicalDocuments": true,
+      "restrictFinancialRecords": true,
+      "requireConsentForOptionalProcessing": true
+    },
+    "monitoring": {
+      "enabled": true,
+      "detectSuspiciousLoginAttempts": true,
+      "detectRepeatedAuthorizationFailures": true,
+      "detectUnusualDocumentAccess": true,
+      "alertOnPrivilegeChanges": true,
+      "alertOnAdministrativeAccountChanges": true
+    },
+    "production": {
+      "disableDebugMode": true,
+      "disableDetailedErrors": true,
+      "requireHttps": true,
+      "requireSecureCookies": true,
+      "requireStrongSecrets": true,
+      "requireDatabaseTls": true,
+      "disableTestPayments": true,
+      "disableMockAuthentication": true,
+      "disableDefaultCredentials": true
     }
-  },
-  "dataProtection": {
-    "classification": [
-      "public",
-      "internal",
-      "confidential",
-      "restricted"
-    ],
-    "principles": {
-      "dataMinimization": true,
-      "purposeLimitation": true,
-      "leastPrivilegeAccess": true,
-      "retentionLimits": true,
-      "secureDeletion": true
-    },
-    "encryption": {
-      "inTransit": true,
-      "atRest": true,
-      "algorithm": "AES-256-GCM",
-      "manageKeysOutsideSourceControl": true
-    },
-    "personalInformation": {
-      "minimizeCollection": true,
-      "restrictAdministrativeAccess": true,
-      "redactInLogs": true,
-      "requireAuthorizedExports": true
-    },
-    "backups": {
-      "encrypt": true,
-      "restrictAccess": true,
-      "verifyRestoration": true,
-      "auditAccess": true
-    }
-  },
-  "fileUploads": {
-    "enabled": true,
-    "maximumFileSizeBytes": 10485760,
-    "maximumFilesPerRequest": 5,
-    "allowedExtensions": [
-      ".pdf",
-      ".jpg",
-      ".jpeg",
-      ".png"
-    ],
-    "validateMimeType": true,
-    "validateFileSignature": true,
-    "rejectExecutableFiles": true,
-    "rejectDoubleExtensions": true,
-    "generateServerSideFilenames": true,
-    "preventPathTraversal": true,
-    "storeOutsidePublicWebRoot": true,
-    "requireMalwareScanning": true,
-    "quarantineUnscannedFiles": true,
-    "restrictDownloadAuthorization": true
-  },
-  "payments": {
-    "provider": "razorpay",
-    "credentialsFromEnvironment": true,
-    "verifyWebhookSignatures": true,
-    "requireIdempotency": true,
-    "validatePaymentAmountsServerSide": true,
-    "validateCurrencyServerSide": true,
-    "neverTrustClientPaymentStatus": true,
-    "preventDuplicatePaymentProcessing": true,
-    "auditPaymentStateChanges": true,
-    "neverLogPaymentCredentials": true,
-    "webhooks": {
-      "verifyRawRequestBody": true,
-      "verifySignatureBeforeProcessing": true,
-      "deduplicateEventIdentifiers": true,
-      "persistEventProcessingStatus": true,
-      "rejectInvalidSignatures": true
-    }
-  },
-  "externalServices": {
-    "outboundRequests": {
-      "allowlistRequired": true,
-      "validateDestinationHosts": true,
-      "blockPrivateNetworkDestinations": true,
-      "blockCloudMetadataEndpoints": true,
-      "preventDnsRebinding": true,
-      "requireTls": true,
-      "enforceRequestTimeouts": true
-    },
-    "email": {
-      "credentialsFromEnvironment": true,
-      "requireTls": true,
-      "avoidSensitiveDataInEmailLogs": true
-    }
-  },
-  "loggingAndMonitoring": {
-    "enabled": true,
-    "structuredLogging": true,
-    "securityEventLogging": true,
-    "auditLogging": true,
-    "includeTimestamp": true,
-    "includeRequestId": true,
-    "redactSensitiveValues": true,
-    "neverLogPasswords": true,
-    "neverLogAccessTokens": true,
-    "neverLogRefreshTokens": true,
-    "neverLogPrivateKeys": true,
-    "monitorAuthenticationFailures": true,
-    "monitorPrivilegeChanges": true,
-    "monitorPaymentEvents": true,
-    "monitorUnexpectedTraffic": true,
-    "alertOnCriticalSecurityEvents": true,
-    "retentionDays": 90
-  },
-  "audit": {
-    "enabled": true,
-    "events": [
-      "authentication_success",
-      "authentication_failure",
-      "logout",
-      "password_change",
-      "password_reset",
-      "mfa_change",
-      "role_change",
-      "permission_change",
-      "administrative_action",
-      "sensitive_data_access",
-      "data_export",
-      "payment_created",
-      "payment_verified",
-      "payment_failed",
-      "webhook_received",
-      "webhook_rejected",
-      "document_uploaded",
-      "document_downloaded",
-      "security_configuration_change"
-    ],
-    "immutableAuditRecords": true,
-    "recordActor": true,
-    "recordTimestamp": true,
-    "recordRequestId": true,
-    "recordOutcome": true,
-    "excludeSecretsAndSensitivePayloads": true
-  },
-  "dependencySecurity": {
-    "requireLockfiles": true,
-    "requireDependencyReview": true,
-    "requireVulnerabilityScanning": true,
-    "requireLicenseReview": true,
-    "requireIntegrityVerification": true,
-    "allowUnpinnedProductionDependencies": false,
-    "allowUnreviewedInstallScripts": false,
-    "requireAutomatedSecurityUpdates": true,
-    "blockKnownCriticalVulnerabilities": true,
-    "generateSoftwareBillOfMaterials": true
-  },
-  "headersAndBrowserSecurity": {
-    "preventClickjacking": true,
-    "preventMimeSniffing": true,
-    "restrictReferrerInformation": true,
-    "restrictBrowserFeatures": true,
-    "requireSecureResourceLoading": true,
-    "disableUnnecessaryBrowserPermissions": true
-  },
-  "incidentResponse": {
-    "enabled": true,
-    "requireIncidentClassification": true,
-    "requireDocumentedResponse": true,
-    "preserveRelevantEvidence": true,
-    "revokeCompromisedCredentials": true,
-    "rotateExposedSecrets": true,
-    "notifyResponsibleMaintainers": true,
-    "requirePostIncidentReview": true
-  },
-  "ciCd": {
-    "requireProtectedBranches": true,
-    "requirePullRequestReview": true,
-    "requireStatusChecks": true,
-    "requireSecretScanning": true,
-    "requireDependencyScanning": true,
-    "requireWorkflowPermissionReview": true,
-    "restrictDeploymentCredentials": true,
-    "requireProductionEnvironmentProtection": true,
-    "prohibitSecretsInWorkflowLogs": true,
-    "prohibitUnreviewedProductionDeployments": true
-  },
-  "validation": {
-    "failOnInvalidConfiguration": true,
-    "validateRequiredSecretsWithoutPrintingValues": true,
-    "validateSecurityHeaders": true,
-    "validateCorsOrigins": true,
-    "validateCookieSettings": true,
-    "validateAuthenticationSettings": true,
-    "validateAuthorizationSettings": true,
-    "validateDatabaseSecurity": true,
-    "validateUploadRestrictions": true,
-    "validatePaymentWebhookSecurity": true,
-    "validateLoggingRedaction": true,
-    "validateProductionTransport": true,
-    "rejectUnknownSecurityModes": true,
-    "neverExposeValidationSecrets": true
-  },
-  "exceptions": {
-    "allowTemporaryExceptions": true,
-    "requireWrittenJustification": true,
-    "requireRiskAssessment": true,
-    "requireApprover": true,
-    "requireExpirationDate": true,
-    "requireCompensatingControls": true,
-    "allowPermanentUnreviewedExceptions": false
   }
 }

@@ -1,60 +1,114 @@
-
 # MEDORBITS
-## NOTICE -- Copyright, Licensing & Third-Party Attributions
+## NOTICE -- Copyright, Licensing and Third-Party Attributions
 
 **Project:** MedOrbits  
 **Copyright:** © 2026 MedOrbits  
-**Primary License:** MIT License  
+**Primary Software License:** MIT License  
 **License File:** `LICENSE`  
-**Document:** `NOTICE`  
-**Status:** Supplementary Legal Notice  
-**Last Updated:** 6 December 2026
+**Notice File:** `NOTICE`  
+**Document Classification:** Supplementary Legal Notice  
+**Document Status:** Informational  
+**Last Updated:** 2026-12-06  
 
 ---
 
 ## 1. Purpose and Scope
 
-This NOTICE provides supplementary information concerning the copyright, licensing, attribution, intellectual property, branding, and permitted use of materials associated with the MedOrbits project.
+This NOTICE provides supplementary information concerning the copyright, licensing, attribution, intellectual property, branding and permitted use of materials associated with the MedOrbits project.
 
-MedOrbits is distributed under the MIT License, available in the repository's root `LICENSE` file, subject to the ownership rights, third-party licenses, permissions, agreements, and conditions applicable to individual materials.
+MedOrbits is distributed under the MIT License, available in the repository's root `LICENSE` file, subject to the ownership rights, third-party licenses, permissions, agreements and conditions applicable to individual materials.
 
-**Important:** This document is informational. It does not replace, amend, expand, or override the MIT License or any applicable third-party license, agreement, or terms of service.
+This document is intended to help users, contributors, maintainers and distributors understand the distinction between MedOrbits-owned materials and materials governed by independent third-party rights.
+
+> **Important:** This document is informational. It does not replace, amend, expand or override the MIT License or any applicable third-party license, agreement or terms of service.
+
+---
 
 ## 2. Project License
 
-Unless a separate copyright notice, license, or agreement states otherwise, the MIT License applies to copyrightable materials that MedOrbits owns or is legally authorized to distribute under that license.
+Unless a separate copyright notice, license or agreement states otherwise, the MIT License applies to copyrightable materials that MedOrbits owns or is legally authorized to distribute under that license.
 
-The presence of a file, component, resource, or other material in this repository does not, by itself, establish that MedOrbits owns it or has unrestricted rights to use, modify, or redistribute it.
+The presence of a file, component, resource or other material in this repository does not, by itself, establish that MedOrbits owns it or has unrestricted rights to use, modify or redistribute it.
 
-All users, contributors, maintainers, and distributors are responsible for:
+All users, contributors, maintainers and distributors are responsible for:
 
 - Complying with the applicable license terms.
 - Preserving required copyright and attribution notices.
 - Respecting third-party intellectual property rights.
 - Obtaining additional permissions where required.
 - Observing applicable contractual and legal restrictions.
+- Reviewing separate licensing conditions applicable to individual materials.
 
 The MIT License grants permissions subject to its stated conditions. It does not transfer ownership of the licensed materials.
 
+### 2.1 License Hierarchy
+
+The applicable licensing requirements must be determined for each individual component or resource.
+
+| Material | Applicable licensing basis |
+|---|---|
+| MedOrbits-owned source code | MIT License, subject to applicable ownership and notice requirements |
+| Third-party software | Respective software license |
+| Fonts and icons | Applicable font or asset license |
+| Images and illustrations | Applicable copyright, license or permission |
+| External datasets | Applicable dataset license and source conditions |
+| External APIs | Provider terms and applicable agreements |
+| Trademarks and branding | Rights of the respective trademark or brand owner |
+| Independently licensed documentation | Its applicable license or permission |
+
+Nothing in this NOTICE grants rights beyond those provided by the applicable license or agreement.
+
+---
+
 ## 3. Third-Party Software and Materials
 
-The MedOrbits project may incorporate, reference, integrate, or depend on materials supplied by third parties, including:
+The MedOrbits project may incorporate, reference, integrate or depend on materials supplied by third parties, including:
 
-- Software libraries, frameworks, packages, and developer tools.
-- Fonts, icons, illustrations, photographs, and other visual assets.
-- Open-source code, templates, datasets, and documentation.
-- External APIs, hosted services, and development platforms.
-- Other materials governed by independent licenses, permissions, agreements, or terms of service.
+- Software libraries, frameworks, packages and developer tools.
+- Fonts, icons, illustrations, photographs and other visual assets.
+- Open-source code, templates, datasets and documentation.
+- External APIs, hosted services and development platforms.
+- Other materials governed by independent licenses, permissions, agreements or terms of service.
 
 Such materials are not automatically covered by the MedOrbits MIT License.
 
-Their respective copyright notices, license texts, attribution requirements, redistribution conditions, and restrictions remain applicable.
+Their respective copyright notices, license texts, attribution requirements, redistribution conditions and restrictions remain applicable.
 
 Where a separate license or agreement governs a component, the applicable terms of that license or agreement must be followed.
 
+### 3.1 Third-Party Attribution
+
+Where required by an applicable license or agreement, MedOrbits distributions must preserve appropriate:
+
+- Copyright notices.
+- License texts.
+- Attribution statements.
+- Required acknowledgements.
+- Modification notices.
+- Source-distribution or accompanying-notice requirements.
+
+Attribution must not be presented in a manner that implies endorsement or affiliation without authorization.
+
+### 3.2 Third-Party License Records
+
+Maintainers should maintain appropriate records of third-party materials included in distributed releases.
+
+Where practical, these records should identify:
+
+- Component or resource name.
+- Original source or provider.
+- Version, where applicable.
+- Copyright holder, where known.
+- Applicable license.
+- Required attribution.
+- Redistribution restrictions.
+- Relevant license or source reference.
+
+---
+
 ## 4. Dependency Licensing and Compliance
 
-Before distributing or deploying a release, maintainers should review the licensing conditions of third-party components actually included in, bundled with, or distributed alongside that release.
+Before distributing or deploying a release, maintainers should review the licensing conditions of third-party components actually included in, bundled with or distributed alongside that release.
 
 Where applicable, the review should cover:
 
@@ -63,45 +117,68 @@ Where applicable, the review should cover:
 3. Third-party license texts and accompanying notices.
 4. Redistribution and source-disclosure obligations.
 5. Potential license incompatibilities or additional restrictions.
-6. Fonts, icons, images, datasets, and other external assets.
-7. Build tools, generated bundles, and redistributed artifacts.
+6. Fonts, icons, images, datasets and other external assets.
+7. Build tools, generated bundles and redistributed artifacts.
 
 A dependency listed in a package manifest is not necessarily included in every distribution.
 
-Licensing reviews should therefore reflect the actual release contents, dependency configuration, build process, and distribution model.
+Licensing reviews should therefore reflect the actual release contents, dependency configuration, build process and distribution model.
 
 Maintainers should keep reasonably current records of reviewed dependencies and applicable third-party notices.
+
+### 4.1 Dependency Review Considerations
+
+| Area | Review requirement |
+|---|---|
+| Direct Dependencies | Identify applicable license and distribution requirements |
+| Transitive Dependencies | Review relevant licenses and restrictions |
+| Development Dependencies | Determine whether tools or their output are redistributed |
+| Bundled Dependencies | Include required notices with distributed artifacts |
+| Generated Assets | Review applicable source and asset licensing |
+| Modified Components | Preserve required notices and modification statements |
+| External Services | Review applicable provider agreements and usage terms |
+
+Automated license scanners may assist with discovery and review. Their output does not independently establish legal compliance.
+
+---
 
 ## 5. Project Assets, Content and Branding
 
 MedOrbits may contain or distribute:
 
-- HTML, CSS, JavaScript, and other source code.
+- HTML, CSS, JavaScript and other source code.
 - Technical and user documentation.
 - Educational and informational resources.
 - Data files and structured datasets.
-- Images, photographs, illustrations, and icons.
-- Fonts, graphical elements, and other visual materials.
+- Images, photographs, illustrations and icons.
+- Fonts, graphical elements and other visual materials.
 
-The applicable license for each material depends on the rights MedOrbits holds and any separate license, notice, or agreement governing that material.
+The applicable license for each material depends on the rights MedOrbits holds and any separate license, notice or agreement governing that material.
 
-### 5.1 MedOrbits name and branding
+### 5.1 MedOrbits Name and Branding
 
-The MIT License does not, by itself, grant permission to use the MedOrbits name, logo, visual identity, or other protected branding beyond what is independently permitted by applicable law or expressly authorized by the relevant rights holder.
+The MIT License does not, by itself, grant permission to use the MedOrbits name, logo, visual identity or other protected branding beyond what is independently permitted by applicable law or expressly authorized by the relevant rights holder.
 
-Permission to use, modify, or redistribute project code does not imply:
+Permission to use, modify or redistribute project code does not imply:
 
 - Endorsement by MedOrbits.
 - Sponsorship or institutional affiliation.
 - Authorization to represent another organization.
 - Approval of derivative products or services.
 - Ownership of the MedOrbits brand or identity.
+- Permission to use official project marks in misleading promotional materials.
 
-### 5.2 Third-party trademarks and institutional assets
+Any separately protected branding remains subject to applicable intellectual property rights.
 
-Third-party names, logos, trademarks, institutional marks, and other protected assets remain subject to the rights and terms of their respective owners.
+### 5.2 Third-Party Trademarks and Institutional Assets
 
-Their inclusion in project materials does not imply ownership, endorsement, partnership, or authorization by those rights holders.
+Third-party names, logos, trademarks, institutional marks and other protected assets remain subject to the rights and terms of their respective owners.
+
+Their inclusion in project materials does not imply ownership, endorsement, partnership, sponsorship or authorization by those rights holders.
+
+Users and distributors are responsible for obtaining any additional permissions required for their intended use.
+
+---
 
 ## 6. External Services, APIs and Integrations
 
@@ -115,15 +192,15 @@ MedOrbits may integrate with external services and platforms, including:
 - Authentication and identity services.
 - Other third-party APIs and hosted applications.
 
-These integrations may be governed by independent terms of service, usage limits, licensing conditions, privacy requirements, security obligations, and commercial agreements.
+These integrations may be governed by independent terms of service, usage limits, licensing conditions, privacy requirements, security obligations and commercial agreements.
 
-Using the MedOrbits codebase does not automatically grant access to these services or authorize the use of their credentials, proprietary resources, data, or paid features.
+Using the MedOrbits codebase does not automatically grant access to these services or authorize the use of their credentials, proprietary resources, data or paid features.
 
-Users and operators must obtain the required accounts, credentials, permissions, and licenses and comply with the applicable service terms.
+Users and operators must obtain the required accounts, credentials, permissions and licenses and comply with applicable service terms.
 
-### Security and credential handling
+### 6.1 Security and Credential Handling
 
-API keys, access tokens, passwords, private keys, database credentials, payment secrets, and other sensitive information must be handled securely.
+API keys, access tokens, passwords, private keys, database credentials, payment secrets and other sensitive information must be handled securely.
 
 Such information must never be:
 
@@ -132,8 +209,13 @@ Such information must never be:
 - Included in published documentation or example configuration.
 - Exposed through application logs or error responses.
 - Shared without appropriate authorization.
+- Included in public issue reports or release artifacts.
 
 Credentials should be supplied through appropriately secured environment variables or dedicated secret-management systems.
+
+The use of third-party services must also comply with applicable provider security and privacy requirements.
+
+---
 
 ## 7. Educational Information and Data
 
@@ -146,11 +228,11 @@ MedOrbits may provide or reference educational and career-related information, i
 - Scholarships and educational opportunities.
 - Career guidance and recruitment resources.
 
-Such information may originate from official institutions, government publications, third-party databases, public resources, or other external sources.
+Such information may originate from official institutions, government publications, third-party databases, public resources or other external sources.
 
-The applicable copyright, licensing, attribution, and redistribution requirements must be respected.
+The applicable copyright, licensing, attribution and redistribution requirements must be respected.
 
-### 7.1 Accuracy and verification
+### 7.1 Accuracy and Verification
 
 The inclusion of information in MedOrbits does not, by itself, guarantee its:
 
@@ -160,11 +242,25 @@ The inclusion of information in MedOrbits does not, by itself, guarantee its:
 - Acceptance by an employer or government authority.
 - Suitability for a particular applicant or decision.
 
-Time-sensitive information should be independently verified with the relevant official institution, authority, or source before being relied upon.
+Time-sensitive information should be independently verified with the relevant official institution, authority or source before being relied upon.
 
-Estimates, illustrative examples, and general guidance should be clearly distinguished from confirmed requirements, official decisions, and published charges.
+Estimates, illustrative examples and general guidance should be clearly distinguished from confirmed requirements, official decisions and published charges.
 
 MedOrbits materials should not be represented as official institutional announcements unless that status has been independently established and authorized.
+
+### 7.2 Data and Source Attribution
+
+Where required or appropriate, educational and informational resources should identify:
+
+- Original source or issuing authority.
+- Applicable copyright or license information.
+- Publication or update date, where available.
+- Relevant attribution requirements.
+- Applicable restrictions on reproduction or redistribution.
+
+The public availability of information does not automatically establish permission to reproduce copyrighted material or redistribute a protected dataset.
+
+---
 
 ## 8. Warranty and License Interpretation
 
@@ -181,41 +277,82 @@ It does not:
 
 The software remains subject to the warranty disclaimer and limitation of liability stated in the applicable license.
 
-Third-party software, assets, data, and services remain subject to their respective licenses, agreements, and terms.
+Third-party software, assets, data and services remain subject to their respective licenses, agreements and terms.
 
 Where this NOTICE and an applicable license appear to differ, the license governing the relevant material must be consulted. This NOTICE does not override that license.
+
+Nothing in this document should be interpreted as granting rights that MedOrbits does not own or is not authorized to grant.
+
+---
 
 ## 9. Licensing Questions and Concerns
 
 Questions concerning the licensing or attribution of MedOrbits project materials should be directed to the project maintainers through a contact method published in:
 
 - The root `README.md`.
-- The official MedOrbits website: [https://medorbits.in](https://medorbits.in).
+- The official MedOrbits website: https://medorbits.in.
 
 Where possible, licensing inquiries should identify:
 
-- The relevant file, component, or resource.
+- The relevant file, component or resource.
 - The applicable copyright notice.
 - The source or origin of the material.
 - Any known license or attribution requirements.
 - The specific licensing concern.
+- The intended use or distribution context, where relevant.
 
-Do not include passwords, credentials, confidential records, private applicant documents, or unrelated personal information in licensing inquiries.
+Do not include passwords, credentials, confidential records, private applicant documents or unrelated personal information in licensing inquiries.
+
+### 9.1 Third-Party Rights Concerns
+
+Where a rights holder identifies a potential licensing or attribution issue, maintainers should review the relevant material and available evidence.
+
+Depending on the circumstances, appropriate actions may include:
+
+- Verifying the source and applicable license.
+- Correcting an attribution or notice.
+- Obtaining additional permission.
+- Replacing or removing the affected material.
+- Updating affected distributions and documentation.
+
+No action should be represented as completed until it has actually been carried out and verified.
+
+---
 
 ## 10. Maintainer Release Checklist
 
-Before publishing or distributing a release, maintainers should review the following items:
+Before publishing or distributing a release, maintainers should review the following items.
 
-- [ ] Root `LICENSE` and this `NOTICE`.
-- [ ] Direct and transitive dependency licenses.
-- [ ] Required third-party copyright and attribution notices.
-- [ ] Font, icon, illustration, and image permissions.
-- [ ] External content and dataset permissions.
-- [ ] Generated bundles and redistributed artifacts.
-- [ ] Applicable trademark and branding restrictions.
-- [ ] Separate license files supplied by third-party components.
-- [ ] External API and service terms where applicable.
-- [ ] Required license texts included in the release package.
+### 10.1 License and Ownership
+
+- [ ] Verify the root `LICENSE` file.
+- [ ] Verify this supplementary `NOTICE`.
+- [ ] Review the ownership and licensing basis of distributed project materials.
+- [ ] Confirm that separately licensed components are correctly identified.
+
+### 10.2 Third-Party Dependencies and Assets
+
+- [ ] Review direct and transitive dependency licenses.
+- [ ] Verify required third-party copyright and attribution notices.
+- [ ] Review font, icon, illustration and image permissions.
+- [ ] Review external content and dataset permissions.
+- [ ] Review generated bundles and redistributed artifacts.
+- [ ] Identify separate license files supplied by third-party components.
+- [ ] Verify applicable redistribution and source-disclosure requirements.
+
+### 10.3 Branding and External Services
+
+- [ ] Review applicable trademark and branding restrictions.
+- [ ] Review external API and service terms where applicable.
+- [ ] Verify that credentials are not included in distributed artifacts.
+- [ ] Review relevant provider restrictions and permissions.
+
+### 10.4 Release Documentation
+
+- [ ] Include required license texts in the release package.
+- [ ] Include required third-party attribution notices.
+- [ ] Maintain appropriate dependency and asset licensing records.
+- [ ] Record unresolved licensing concerns for maintainer review.
 
 This checklist is a maintenance recommendation. Completing it does not constitute legal certification or establish that a release is fully compliant with all applicable laws and licensing obligations.
 
@@ -227,19 +364,21 @@ This checklist is a maintenance recommendation. Completing it does not constitut
 |---|---|
 | Project | MedOrbits |
 | Copyright | © 2026 MedOrbits |
-| Primary software license | MIT License |
-| License file | `LICENSE` |
-| Supplementary notice | `NOTICE` |
-| Project website | https://medorbits.in |
-| Maintained by | MedOrbits Team |
+| Primary Software License | MIT License |
+| License File | `LICENSE` |
+| Supplementary Notice | `NOTICE` |
+| Project Website | https://medorbits.in |
+| Maintained By | MedOrbits Team |
 
 ---
 
 ## DISCLAIMER
 
-This document provides general licensing and attribution information. It is not legal advice and does not replace a review of the applicable license, agreement, or intellectual property rights.
+This document provides general licensing and attribution information. It is not legal advice and does not replace a review of the applicable license, agreement or intellectual property rights.
 
-The rights associated with each project component, third-party dependency, external asset, and distributed resource should be reviewed where necessary.
+The rights associated with each project component, third-party dependency, external asset and distributed resource should be reviewed where necessary.
+
+The applicability of any license or permission depends on the relevant rights, ownership and distribution circumstances.
 
 ---
 

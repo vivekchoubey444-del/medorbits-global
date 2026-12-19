@@ -61,7 +61,7 @@ File	Responsibility
 README.md	Documents package scope, policies, and maintenance requirements.
 MANIFEST.json	Catalogues resources and their metadata.
 manifest.schema.json	Defines package-specific manifest validation rules.
-*.pdf	Contains the actual educational guides approved for distribution.
+*.pdf	Contains actual educational guides approved for distribution.
 
 The shared schema is maintained at assets/documents/manifest.schema.json. The package schema may impose additional requirements for study-abroad resources.
 
@@ -92,7 +92,9 @@ The intended inventory contains 19 resources.
 18	Study Abroad Pre-Departure Guide	pre-departure-guide.pdf
 19	International Student Safety Guide	international-student-safety-guide.pdf
 
-This is the planned inventory. Update it as files are created, withdrawn, or retired. Do not advertise an inventory item as an available download until the corresponding file exists and has passed the publication checks.
+This is the planned inventory. Update it as files are created, withdrawn, or retired.
+
+Do not advertise an inventory item as an available download until the corresponding file exists and has passed the publication checks.
 
 4. Manifest Structure and Metadata
 
@@ -133,7 +135,7 @@ Use ISO 8601 date strings (YYYY-MM-DD) for date-only fields. Use null when a nul
 
 Use valid ISO 3166-1 alpha-2 country codes where the package schema supports destinationCountries.
 
-Examples include:
+Examples:
 
 * CA — Canada
 * DE — Germany
@@ -384,8 +386,6 @@ Before completing a release, confirm:
 * [ ]	The configured JSON and data validation commands pass.
 * [ ]	Public download URLs resolve to the intended PDFs.
 * [ ]	The deployed documents match the approved versions.
-
-⸻
 
 16. Disclaimer
 

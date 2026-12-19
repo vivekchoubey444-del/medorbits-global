@@ -1,252 +1,239 @@
 {
-  "schemaVersion": "1.0.0",
-  "site": "MedOrbits",
-  "title": "Official Documents Directory",
-  "basePath": "/official-documents/",
-  "lastUpdated": null,
-  "settings": {
-    "searchEnabled": true,
-    "categoryFilterEnabled": true,
-    "showLastVerified": true,
-    "showSourceLinks": true,
-    "showDownloadButtons": true,
-    "requireOfficialSource": true,
-    "openExternalLinksInNewTab": true
-  },
-  "categories": [
-    {
-      "id": "neet-ug",
-      "name": "NEET UG",
-      "icon": "graduation-cap",
-      "description": "NEET UG information bulletins, eligibility rules and examination resources."
-    },
-    {
-      "id": "mbbs-admission",
-      "name": "MBBS Admission",
-      "icon": "book-open",
-      "description": "Official MBBS admission notifications, brochures and admission guidelines."
-    },
-    {
-      "id": "counselling",
-      "name": "Counselling",
-      "icon": "clipboard-list",
-      "description": "Central and state counselling notifications, schedules and seat matrices."
-    },
-    {
-      "id": "domicile",
-      "name": "Domicile Certificates",
-      "icon": "map-pin",
-      "description": "Official domicile and residence certificate resources."
-    },
-    {
-      "id": "reservation",
-      "name": "Reservation & Category",
-      "icon": "users",
-      "description": "Official category, reservation and eligibility documentation."
-    },
-    {
-      "id": "scholarships",
-      "name": "Scholarships",
-      "icon": "award",
-      "description": "Government scholarship schemes and application guidelines."
-    },
-    {
-      "id": "documents",
-      "name": "Required Documents",
-      "icon": "folder-check",
-      "description": "Admission, identity, academic and verification document requirements."
-    },
-    {
-      "id": "international",
-      "name": "International Education",
-      "icon": "globe",
-      "description": "Official international admission and credential resources."
-    },
-    {
-      "id": "career",
-      "name": "Career & Recruitment",
-      "icon": "briefcase",
-      "description": "Government recruitment notices, examinations and career resources."
-    }
-  ],
-  "documents": [
-    {
-      "id": "neet-ug-information-bulletin",
-      "title": "NEET UG Information Bulletin",
-      "category": "neet-ug",
-      "description": "Official examination information, eligibility, application instructions and examination rules.",
-      "authority": "National Testing Agency",
-      "authorityWebsite": "https://nta.ac.in/",
-      "sourceUrl": "https://neet.nta.nic.in/",
-      "downloadUrl": null,
-      "localFile": null,
-      "fileType": "PDF",
-      "year": null,
-      "status": "pending-verification",
-      "lastVerified": null,
-      "tags": [
-        "NEET",
-        "UG",
-        "Eligibility",
-        "Examination"
-      ]
-    },
-    {
-      "id": "neet-ug-result",
-      "title": "NEET UG Result and Scorecard",
-      "category": "neet-ug",
-      "description": "Official examination result and candidate scorecard portal.",
-      "authority": "National Testing Agency",
-      "authorityWebsite": "https://nta.ac.in/",
-      "sourceUrl": "https://neet.nta.nic.in/",
-      "downloadUrl": null,
-      "localFile": null,
-      "fileType": "Web",
-      "year": null,
-      "status": "pending-verification",
-      "lastVerified": null,
-      "tags": [
-        "NEET",
-        "Result",
-        "Scorecard"
-      ]
-    },
-    {
-      "id": "mcc-counselling",
-      "title": "MCC Medical Counselling",
-      "category": "counselling",
-      "description": "Official counselling portal for applicable central medical counselling processes.",
-      "authority": "Medical Counselling Committee",
-      "authorityWebsite": "https://mcc.nic.in/",
-      "sourceUrl": "https://mcc.nic.in/",
-      "downloadUrl": null,
-      "localFile": null,
-      "fileType": "Web",
-      "year": null,
-      "status": "pending-verification",
-      "lastVerified": null,
-      "tags": [
-        "MCC",
-        "MBBS",
-        "Counselling",
-        "Medical"
-      ]
-    },
-    {
-      "id": "west-bengal-counselling",
-      "title": "West Bengal Medical Counselling",
-      "category": "counselling",
-      "description": "Official West Bengal medical admission and counselling resources.",
-      "authority": "West Bengal Medical Counselling Committee",
-      "authorityWebsite": "https://wbmcc.nic.in/",
-      "sourceUrl": "https://wbmcc.nic.in/",
-      "downloadUrl": null,
-      "localFile": null,
-      "fileType": "Web",
-      "year": null,
-      "status": "pending-verification",
-      "lastVerified": null,
-      "tags": [
-        "WBMCC",
-        "West Bengal",
-        "MBBS",
-        "BDS"
-      ]
-    },
-    {
-      "id": "nmc-regulations",
-      "title": "Medical Education Regulations",
-      "category": "mbbs-admission",
-      "description": "Official medical education regulations, standards and notifications.",
-      "authority": "National Medical Commission",
-      "authorityWebsite": "https://www.nmc.org.in/",
-      "sourceUrl": "https://www.nmc.org.in/",
-      "downloadUrl": null,
-      "localFile": null,
-      "fileType": "Web",
-      "year": null,
-      "status": "pending-verification",
-      "lastVerified": null,
-      "tags": [
-        "NMC",
-        "Medical Education",
-        "Regulations"
-      ]
-    },
-    {
-      "id": "aadhaar-services",
-      "title": "Aadhaar Services",
-      "category": "documents",
-      "description": "Official Aadhaar information and identity document services.",
-      "authority": "Unique Identification Authority of India",
-      "authorityWebsite": "https://uidai.gov.in/",
-      "sourceUrl": "https://uidai.gov.in/",
-      "downloadUrl": null,
-      "localFile": null,
-      "fileType": "Web",
-      "year": null,
-      "status": "pending-verification",
-      "lastVerified": null,
-      "tags": [
-        "Aadhaar",
-        "Identity",
-        "Verification"
-      ]
-    },
-    {
-      "id": "national-scholarship-portal",
-      "title": "National Scholarship Portal",
-      "category": "scholarships",
-      "description": "Official government scholarship application and information portal.",
-      "authority": "Government of India",
-      "authorityWebsite": "https://scholarships.gov.in/",
-      "sourceUrl": "https://scholarships.gov.in/",
-      "downloadUrl": null,
-      "localFile": null,
-      "fileType": "Web",
-      "year": null,
-      "status": "pending-verification",
-      "lastVerified": null,
-      "tags": [
-        "Scholarship",
-        "Government",
-        "Financial Assistance"
-      ]
-    }
-  ],
-  "documentStatus": {
-    "verified": "Verified against the issuing authority's official source.",
-    "pending-verification": "Added to the catalogue but not independently verified.",
-    "archived": "Historical document retained for reference.",
-    "expired": "No longer current for the stated application period."
-  },
-  "display": {
-    "title": "Official Documents & Resources",
-    "subtitle": "Access official notifications, admission brochures, eligibility guidelines and government resources.",
-    "searchPlaceholder": "Search documents, authorities or categories...",
-    "emptyMessage": "No matching documents found.",
-    "disclaimer": "MedOrbits is an independent education guidance platform. Documents and external links are provided for reference. Always verify current eligibility, deadlines and instructions with the issuing authority.",
-    "footerLabel": "MedOrbits Official Resources Directory"
-  },
-  "package": {
-    "name": "medorbits-official-documents",
-    "version": "3.2.2",
-    "private": true,
-    "license": "MIT",
-    "engines": {
-      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
-      "npm": ">=10.9.0"
-    },
-    "packageManager": "npm",
-    "packageManagerVersion": "10.9.0"
-  },
-  "name": "medorbits-official-documents",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "manifestVersion": "1.0.0",
+  "id": "medorbits-official-documents",
+  "name": "MedOrbits Official Documents",
+  "packageName": "medorbits-official-documents",
   "version": "3.2.2",
+  "project": "MedOrbits Global",
+  "description": "Official educational documents, verified admission resources, student guidance, and public information pages.",
   "private": true,
   "license": "MIT",
-  "engines": {
+  "moduleSystem": "ESM",
+  "runtime": {
     "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
-    "npm": ">=10.9.0"
+    "npm": ">=10.9.0",
+    "packageManager": "npm@10.9.0"
   },
-  "packageManager": "npm@10.9.0"
+  "status": {
+    "lifecycle": "development",
+    "productionReady": false,
+    "verificationRequired": true,
+    "lastUpdated": "2026-12-18"
+  },
+  "entryPoints": {
+    "home": "index.html",
+    "integrationGuide": "INTEGRATION.md",
+    "pageInventory": "ADDED-PAGES-INVENTORY.md",
+    "sharedScript": "../assets/js/official-documents.js",
+    "resourceDataset": "../assets/data/official-document-resources.json"
+  },
+  "directories": {
+    "pages": ".",
+    "scripts": "scripts/",
+    "tests": "tests/",
+    "assets": "../assets/",
+    "javascript": "../assets/js/",
+    "data": "../assets/data/",
+    "images": "../assets/images/documents/",
+    "documentation": "."
+  },
+  "files": {
+    "required": [
+      "package.json",
+      "manifest.json",
+      "INTEGRATION.md",
+      "ADDED-PAGES-INVENTORY.md"
+    ],
+    "integration": [
+      "../assets/js/official-documents.js",
+      "../assets/data/official-document-resources.json"
+    ],
+    "optional": [
+      "README.md",
+      "CHANGELOG.md",
+      "scripts/validate-resources.js",
+      "tests/"
+    ]
+  },
+  "capabilities": {
+    "staticHtmlPages": true,
+    "sharedResourceDataset": true,
+    "resourceSearch": true,
+    "categoryFiltering": true,
+    "resourceDeduplication": true,
+    "resourceRails": true,
+    "mobileNavigation": true,
+    "accessibleStatusMessages": true,
+    "progressiveEnhancement": true,
+    "checklistInteractions": "optional",
+    "dynamicCopyrightYear": true,
+    "safeResourceRendering": true,
+    "officialSourceVerification": true
+  },
+  "integration": {
+    "javascript": {
+      "path": "/assets/js/official-documents.js",
+      "defer": true,
+      "duplicateLoadingAllowed": false,
+      "initialization": "idempotent",
+      "progressiveEnhancement": true
+    },
+    "resources": {
+      "path": "/assets/data/official-document-resources.json",
+      "encoding": "UTF-8",
+      "contentType": "application/json",
+      "rootProperty": "resources",
+      "staticHtmlFallback": true,
+      "deduplicationField": "id"
+    },
+    "images": {
+      "path": "/assets/images/documents/",
+      "lazyLoading": true,
+      "allowedSchemes": [
+        "http",
+        "https"
+      ]
+    },
+    "html": {
+      "bodyAttribute": "data-resources-json",
+      "optionalControls": true,
+      "preserveExistingDesign": true,
+      "preserveStaticContent": true
+    }
+  },
+  "supportedElements": {
+    "ids": [
+      "currentYear",
+      "menuToggle",
+      "mainNav",
+      "documentSearch",
+      "documentCategory",
+      "resetDocuments",
+      "documentStatus",
+      "documentGrid"
+    ],
+    "classes": [
+      "resource-card",
+      "resource-rail",
+      "resource-track"
+    ],
+    "dataAttributes": [
+      "data-resources-json",
+      "data-category",
+      "data-resource-id",
+      "data-rail-prev",
+      "data-rail-next"
+    ]
+  },
+  "resourceSchema": {
+    "requiredFields": [
+      "id",
+      "title",
+      "category",
+      "description",
+      "url"
+    ],
+    "optionalFields": [
+      "categoryLabel",
+      "linkLabel",
+      "image",
+      "imageAlt",
+      "icon",
+      "keywords",
+      "rail",
+      "railLabel"
+    ],
+    "allowedUrlSchemes": [
+      "https",
+      "http"
+    ],
+    "preferredUrlScheme": "https",
+    "textRendering": "textContent",
+    "htmlInjection": false,
+    "uniqueIdentifier": "id"
+  },
+  "categories": [
+    "education",
+    "admissions",
+    "identity"
+  ],
+  "security": {
+    "publicDataset": true,
+    "secretsAllowed": false,
+    "personalDataAllowed": false,
+    "unverifiedOfficialClaimsAllowed": false,
+    "unsafeUrlSchemesAllowed": false,
+    "untrustedHtmlAllowed": false,
+    "externalLinkRel": [
+      "noopener",
+      "noreferrer"
+    ],
+    "sourceVerificationRequired": true,
+    "malformedRecordHandling": "skip-invalid-record",
+    "preserveStaticContentOnFailure": true
+  },
+  "accessibility": {
+    "semanticHtml": true,
+    "keyboardNavigation": true,
+    "screenReaderSupport": true,
+    "ariaLiveStatus": true,
+    "ariaExpandedNavigation": true,
+    "visibleFocusIndicators": true,
+    "reducedMotionSupport": true,
+    "responsiveLayout": true
+  },
+  "designPolicy": {
+    "preserveExistingHtml": true,
+    "preserveExistingCss": true,
+    "preservePageSpecificContent": true,
+    "allowUnrelatedRouteChanges": false,
+    "allowUnapprovedRedesign": false,
+    "requireResponsiveDesign": true
+  },
+  "validation": {
+    "json": "npm run check:json",
+    "javascript": "npm run check:syntax",
+    "package": "npm run check:package",
+    "all": "npm run check",
+    "tests": "npm test",
+    "securityAudit": "npm run audit"
+  },
+  "documentation": {
+    "integration": "INTEGRATION.md",
+    "pageInventory": "ADDED-PAGES-INVENTORY.md",
+    "readme": "README.md",
+    "changeLog": "CHANGELOG.md"
+  },
+  "deployment": {
+    "basePath": "/",
+    "supportsSubpathDeployment": true,
+    "requiresJsonContentType": true,
+    "requiresUtf8": true,
+    "requiresAssetVerification": true,
+    "requiresProductionLinkVerification": true,
+    "requiresAccessibilityTesting": true,
+    "requiresJavaScriptFailureTesting": true
+  },
+  "maintenance": {
+    "versionMustMatchPackage": true,
+    "updatePageInventory": true,
+    "documentBreakingChanges": true,
+    "verifyOfficialSources": true,
+    "reviewSharedScriptChanges": true,
+    "testAllAffectedPages": true
+  },
+  "ownership": {
+    "organization": "MedOrbits Global",
+    "maintainer": "MedOrbits Development Team",
+    "documentOwner": "MedOrbits Global"
+  },
+  "notes": [
+    "This manifest describes the intended Official Documents module architecture.",
+    "Listed capabilities must be verified against actual source files before being considered implemented.",
+    "The shared JavaScript and resource dataset are maintained outside the official-documents directory.",
+    "Existing page-specific HTML and CSS must remain the source of truth for presentation.",
+    "A valid HTTP or HTTPS URL does not establish that a resource is an official government source.",
+    "Production readiness requires functional, security, accessibility, and deployment verification."
+  ]
 }

@@ -1,388 +1,789 @@
+# MedOrbits Global — System Architecture Overview
 
-# MedOrbits System Architecture Overview
+**Document:** `docs/architecture/overview.md`  
+**Project:** MedOrbits Global  
+**Document type:** System Architecture  
+**Version:** 1.0.0  
+**Status:** Architecture reference — implementation verification required  
+**Runtime baseline:** Node.js 20 or later, subject to the actual project configuration
 
-**Project:** MedOrbits  
-**Architecture:** Layered web application  
-**Backend:** Node.js and Express-style application, where implemented  
-**Database:** MySQL, subject to configuration verification  
-**Document:** `docs/architecture/system-architecture.md`  
-**Status:** Logical architecture reference; implementation and deployment verification required
+—
 
 ## 1. Purpose
 
-MedOrbits is designed as an education and career services platform supporting public information, authenticated accounts, educational applications, career services, recruitment, subscriptions, administrative workflows, and backend APIs.
+This document defines the high-level system architecture of MedOrbits Global.
 
-The architecture separates presentation, HTTP request handling, business logic, persistence, external integrations, and operational responsibilities. These boundaries are intended to improve maintainability, security, testability, and future extensibility.
+MedOrbits is designed as an integrated education, admissions, student-services, and career-guidance platform.
 
-This document defines the intended architecture. It does not establish that every described module, integration, or operational capability is implemented or active.
+The architecture establishes the major application layers, their responsibilities, communication boundaries, security requirements, and operational dependencies.
 
-**Source of truth:** The checked-out source code, mounted routes, validated configuration, database schema, and deployed runtime determine actual implementation status.
+It provides a common reference for:
 
-## 2. Logical Architecture
+- Frontend application development.
+- Backend API development.
+- Database and persistence design.
+- Authentication and authorization.
+- Education and admission workflows.
+- Student application management.
+- Document processing.
+- Payment and subscription workflows.
+- Career guidance and recruitment services.
+- External provider integrations.
+- Deployment, testing, and maintenance.
+
+**Architecture principle:** The actual repository implementation and deployed configuration remain the source of truth. Proposed components described here must not be treated as operational until verified.
+
+## 2. System Objectives
+
+The architecture is intended to support the following objectives.
+
+### 2.1 Functional objectives
+
+- Provide structured educational information.
+- Present courses, colleges, universities, and institutions.
+- Support admission guidance and counselling workflows.
+- Collect and manage student enquiries.
+- Support student application processes.
+- Provide document submission and verification workflows.
+- Support subscription and payment operations where implemented.
+- Provide job, internship, and career guidance services.
+- Support administrative review and resource management.
+- Provide communication and notification capabilities.
+- Offer reporting and operational insights.
+
+### 2.2 Technical objectives
+
+- Modular application organization.
+- Separation of frontend and backend responsibilities.
+- Secure API communication.
+- Validated and controlled data access.
+- Consistent request and response handling.
+- Reusable business services.
+- Maintainable persistence abstractions.
+- Responsive frontend experiences.
+- Automated quality checks.
+- Observable application behavior.
+- Environment-specific deployment configuration.
+
+### 2.3 Security objectives
+
+- Server-side authentication and authorization.
+- Resource ownership enforcement.
+- Protection of private applicant documents.
+- Secure payment processing.
+- Input validation and output sanitization.
+- Secret management outside source control.
+- Auditability of sensitive operations.
+- Appropriate retention and access controls.
+
+## 3. System Context
+
+MedOrbits operates as an application platform connecting users with educational information, admission services, student support, and career opportunities.
+
+### 3.1 Primary user groups
+
+| User group | Typical responsibilities |
+|—|—|
+| Visitors | Browse public educational and service information |
+| Students | Explore courses and request admission guidance |
+| Applicants | Submit applications and supporting documents |
+| Registered users | Manage profiles and access authorized services |
+| Counsellors | Handle assigned counselling and guidance workflows |
+| Employers | Participate in recruitment and opportunity workflows, where enabled |
+| Administrators | Manage platform resources and operational workflows |
+| System operators | Maintain deployment, monitoring, and infrastructure |
+
+User roles and permissions must be implemented and verified in the backend. This table describes intended platform audiences.
+
+### 3.2 External systems
+
+Potential external dependencies include:
+
+- Payment providers.
+- Email delivery services.
+- SMS and messaging providers.
+- Identity and verification services.
+- Document-processing services.
+- Analytics platforms.
+- Maps and location services.
+- Recruitment and job distribution platforms.
+
+Each external integration requires a defined interface, credential policy, error-handling strategy, and operational owner.
+
+## 4. High-Level Architecture
+
+The platform is organized around layered responsibilities.
 
 ```mermaid
-flowchart TD
-    U[“Visitors and Users”]
-    E[“Employers”]
-    A[“Administrators”]
-
-    subgraph Presentation[“1. Presentation Layer”]
-        P[“Public Pages”]
-        AC[“Account Pages”]
-        ED[“Education and Career Pages”]
-        AD[“Admin Interface”]
-        AS[“Shared Public Assets”]
+flowchart TB
+    subgraph USERS[“User Access Layer”]
+        VISITOR[“Visitors”]
+        STUDENT[“Students and Applicants”]
+        STAFF[“Counsellors and Staff”]
+        ADMIN[“Administrators”]
     end
 
-    subgraph HTTP[“2. HTTP Application Layer”]
-        MW[“Security and Request Middleware”]
-        RT[“Routes and Controllers”]
+    subgraph FRONTEND[“Frontend Layer”]
+        WEB[“Public Website”]
+        ACCOUNT[“Account and Dashboard”]
+        EDUCATION[“Education and Admissions”]
+        CAREER[“Career Services”]
+        ADMINUI[“Administrative Interface”]
     end
 
-    subgraph Business[“3. Business Services Layer”]
-        US[“Users and Authentication”]
-        ES[“Education and Applications”]
-        CS[“Career and Employer Services”]
-        DS[“Documents and Notifications”]
-        PS[“Payments and Subscriptions”]
+    subgraph BACKEND[“Backend Application Layer”]
+        ENTRY[“HTTP API Entry”]
+        SECURITY[“Authentication and Authorization”]
+        ROUTES[“Routes and Middleware”]
+        CONTROLLERS[“Controllers”]
+        SERVICES[“Application Services”]
+        VALIDATORS[“Validators and Business Rules”]
+        REPOSITORIES[“Repositories”]
     end
 
-    subgraph Persistence[“4. Persistence Layer”]
-        DB[(“MySQL Database”)]
-        MIG[“SQL Migrations and Seeds”]
-        ST[“Private File Storage”]
+    subgraph DATA[“Data Layer”]
+        DATABASE[(“Application Database”)]
+        STORAGE[(“Private File Storage”)]
+        CACHE[(“Optional Cache”)]
     end
 
-    subgraph Integrations[“5. External Integrations”]
-        EM[“Email Provider”]
-        AI[“AI Provider”]
-        PG[“Payment Provider”]
+    subgraph OPERATIONS[“Integration and Operations”]
+        PROVIDERS[“External Providers”]
+        WORKERS[“Optional Background Workers”]
+        AUDIT[“Logs and Audit Records”]
     end
 
-    subgraph Operations[“6. Operations Layer”]
-        WK[“Background Workers and Jobs”]
-        MON[“Monitoring and Logs”]
-        CI[“Deployment and CI”]
-        BK[“Backups and Recovery”]
-    end
+    VISITOR —> WEB
+    STUDENT —> ACCOUNT
+    STUDENT —> EDUCATION
+    STUDENT —> CAREER
+    STAFF —> ACCOUNT
+    ADMIN —> ADMINUI
 
-    U —> P
-    U —> AC
-    U —> ED
-    E —> ED
-    A —> AD
+    WEB —> ENTRY
+    ACCOUNT —> ENTRY
+    EDUCATION —> ENTRY
+    CAREER —> ENTRY
+    ADMINUI —> ENTRY
 
-    P —> MW
-    AC —> MW
-    ED —> MW
-    AD —> MW
+    ENTRY —> SECURITY
+    SECURITY —> ROUTES
+    ROUTES —> CONTROLLERS
+    CONTROLLERS —> SERVICES
+    SERVICES —> VALIDATORS
+    VALIDATORS —> REPOSITORIES
 
-    MW —> RT
-    RT —> Business
+    REPOSITORIES —> DATABASE
+    SERVICES —> STORAGE
+    SERVICES —> CACHE
+    SERVICES —> PROVIDERS
+    SERVICES —> WORKERS
+    WORKERS —> PROVIDERS
 
-    Business —> DB
-    MIG —> DB
-    DS —> ST
-    Business —> EM
-    Business —> AI
-    PS <—> PG
-
-    Business —> WK
-    WK —> DB
-
-    HTTP —> MON
-    Business —> MON
-    WK —> MON
-
-    CI —> HTTP
-    BK —> DB
+    SERVICES —> AUDIT
+    CONTROLLERS —> AUDIT
 ```
 
-The diagram describes logical relationships, not verified runtime connections, deployment topology, or network boundaries. A diagram arrow does not establish that an integration is configured or operational.
+The diagram represents the intended logical architecture. Optional components must only be included in production architecture diagrams after implementation is confirmed.
 
-## 3. Architectural Layers
+## 5. Architectural Layers
 
-### 3.1 Presentation Layer
+### 5.1 Presentation layer
 
-**Responsibility:** Provide user interfaces and browser-side interaction.
+The presentation layer provides user-facing pages and interactive workflows.
 
-Expected areas include:
+Responsibilities:
 
-- Public information and landing pages.
-- Account registration, login, and dashboards.
-- Education, admissions, and study-abroad pages.
-- Job, internship, and employer pages.
-- Administrative interfaces.
-- Legal notices and policy pages.
-- Shared CSS, browser JavaScript, images, icons, and public data.
+- Public website content.
+- Education and course discovery.
+- College and university information.
+- Admission guidance interfaces.
+- Applicant forms.
+- Account dashboards.
+- Career and internship interfaces.
+- Administrative user interfaces.
+- Accessible navigation and responsive layouts.
 
-Requirements:
+Frontend code must not contain privileged business logic or server-side secrets.
 
-- Keep sensitive business rules out of browser-only logic.
-- Use documented API contracts for backend communication.
-- Provide accessible forms and clear loading, empty, success, and error states.
-- Do not embed server-side secrets or trust browser-submitted authorization decisions.
-- Keep private documents and sensitive data out of publicly served directories.
-- Enforce protected operations through backend authorization.
+### 5.2 API layer
 
-### 3.2 HTTP Application Layer
+The API layer provides controlled communication between the frontend and backend.
 
-**Responsibility:** Receive requests, apply middleware, route operations, and produce HTTP responses.
+Responsibilities:
 
-Expected responsibilities include:
+- HTTP request routing.
+- Request metadata handling.
+- Authentication middleware.
+- Authorization middleware.
+- Request validation.
+- Rate limiting.
+- Response generation.
+- Error normalization.
+- Request correlation.
 
-- Request parsing and size limits.
-- Security headers and rate limiting.
-- Request identification and safe logging.
-- Authentication and authorization.
-- Route definitions and controllers.
-- Request validation and error handling.
-- Consistent response formats.
-
-Controllers should coordinate HTTP requests and delegate business operations to services. Avoid duplicating business rules across controllers.
-
-Verify the actual middleware order, router prefixes, mounted routes, and error-handling behavior before documenting them as implemented.
-
-### 3.3 Business Services Layer
-
-**Responsibility:** Enforce application rules and coordinate domain operations.
-
-| Domain | Responsibility |
-|—|—|
-| Users and authentication | Account lifecycle, verification, sign-in, and session management |
-| Education | Courses, colleges, universities, and admissions |
-| Applications | Application creation, validation, review, and status transitions |
-| Careers | Jobs, internships, employer workflows, and career support |
-| Documents | Upload metadata, review, access control, and retention |
-| Notifications | Notification preferences, delivery, and status tracking |
-| Payments | Payment initiation, provider verification, and transaction state |
-| Subscriptions | Plan assignment, billing lifecycle, and entitlement management |
-| Administration | Authorized management operations and privileged changes |
-
-These are logical domains, not a requirement to create one service or microservice per row. They may be implemented as modules within a single Node.js application.
-
-Requirements:
-
-- Enforce business rules in trusted backend code.
-- Validate state transitions before persistence.
-- Keep provider-specific behavior behind integration boundaries.
-- Check ownership and authorization for every protected resource.
-- Make important business rules independently testable.
-- Return explicit, controlled errors for invalid operations.
-
-### 3.4 Persistence Layer
-
-**Responsibility:** Store and retrieve durable application data.
-
-The intended relational database is MySQL. Confirm the configured driver, server version, connection settings, schema, and migration process before relying on this assumption.
-
-Expected responsibilities include:
-
-- Database schema and versioned migrations.
-- Data access and query execution.
-- Transaction management.
-- Referential integrity and indexes.
-- Seed data and isolated test fixtures.
-- Data retention and recovery support.
-
-Requirements:
-
-- Use parameterized queries or an appropriate database abstraction.
-- Use transactions for related changes that must be atomic.
-- Enforce database constraints where appropriate.
-- Keep schema changes synchronized with migrations.
-- Avoid logging credentials or unnecessary sensitive values.
-- Test migration and recovery procedures against the actual database engine.
-
-Private files should use a suitable private-storage mechanism rather than treating the relational database as a file-storage service by default.
-
-### 3.5 Integration Layer
-
-**Responsibility:** Connect MedOrbits to external systems.
-
-Potential integrations include:
-
-- Email and verification-message providers.
-- AI services.
-- Payment-provider checkout and webhooks.
-- Private file-storage services.
-- Other business-required external APIs.
-
-Requirements:
-
-- Keep credentials in environment configuration or an appropriate secrets manager.
-- Validate external responses and provider events.
-- Configure timeouts and bounded retries.
-- Use idempotency for operations that may be repeated.
-- Handle provider outages and partial failures.
-- Never treat browser redirects as proof of payment.
-- Avoid leaking provider-specific secrets or internal error details.
-
-An integration is considered active only after its implementation, configuration, and operational behavior have been verified.
-
-### 3.6 Operations Layer
-
-**Responsibility:** Support deployment, reliability, maintenance, and observability.
-
-Expected capabilities include:
-
-- Automated testing and validation.
-- Deployment workflows.
-- Background workers and scheduled jobs.
-- Logging and monitoring.
-- Database backups and recovery.
-- Configuration and secret management.
-- Incident response and operational troubleshooting.
-
-Verify the actual hosting platform, queue system, scheduler, monitoring tools, backup process, and CI workflow. Do not infer operational readiness from the presence of a configuration file alone.
-
-## 4. Core Request Lifecycle
-
-A typical HTTP request follows this logical sequence:
-
-1. The client requests a public page or API resource.
-2. The server applies configured request-processing middleware.
-3. Authentication identifies the current user when required.
-4. Validation checks request parameters, headers, query values, and payloads.
-5. Authorization verifies permissions and resource ownership.
-6. A controller invokes the appropriate business service.
-7. The service applies business rules and coordinates persistence or integrations.
-8. Required database changes are committed using appropriate transaction boundaries.
-9. The server returns the documented response and HTTP status.
-10. Safe operational logs and relevant audit events are recorded.
-
-The exact sequence must match the implemented server. Middleware ordering should be reviewed carefully, especially for webhook raw-body capture, request parsing, rate limiting, authentication, and centralized error handling.
-
-## 5. Security Architecture
-
-Security controls apply across all layers.
-
-### Identity and access
-
-- Authenticate protected operations on the server.
-- Enforce authorization for private resources and sensitive actions.
-- Apply least-privilege permissions.
-- Validate session state, expiration, and renewal behavior.
-- Configure secure session-cookie attributes where cookie authentication is used.
-- Apply CSRF protection where relevant to cookie-authenticated state-changing requests.
-- Protect administrative operations with explicit role or permission checks.
-
-### Input and data protection
-
-- Validate and normalize untrusted input.
-- Use parameterized database operations.
-- Prevent mass assignment of protected fields.
-- Sanitize response data to avoid exposing private records.
-- Validate file content and enforce private-download authorization.
-- Keep secrets out of client-side code and version control.
-- Restrict access to administrative data, logs, and audit records.
-
-### Payments and asynchronous work
-
-- Verify payment-provider signatures using the actual provider protocol.
-- Validate amounts, currencies, transaction references, and permitted state transitions.
-- Apply idempotency to payment events and retryable jobs.
-- Protect workers and queues with appropriate access controls.
-- Record security-relevant outcomes without logging sensitive credentials.
-- Define recovery procedures for partial failures.
-
-## 6. Data Flow and Consistency
-
-### Database operations
-
-Use transactions where related database changes must be atomic. A database transaction cannot generally roll back an external email, payment, or file-storage operation.
-
-### Document handling
-
-Store private documents outside publicly browsable directories. Check authorization on each retrieval and mutation, and reconcile file metadata with actual storage state.
-
-### Payment processing
-
-Derive payment status from trusted server-side records after the required provider verification. Duplicate events and retries must not apply the same financial change more than once.
-
-### Background processing
-
-Workers should validate jobs, recheck relevant business conditions, and make repeatable operations idempotent where necessary. Use bounded retries and a documented process for exhausted jobs.
-
-### Durable asynchronous dispatch
-
-Where reliable delivery is necessary, consider a transactional outbox or equivalent durable dispatch mechanism. Update business state and create the dispatch record in the same database transaction, then publish the event asynchronously.
-
-This is an architectural option, not a claim that MedOrbits currently implements an outbox.
-
-## 7. API Contract and Documentation
-
-The intended API specification is:
+The API contract should be maintained in:
 
 `docs/api/openapi.yaml`
 
-Keep it aligned with:
+Only verified operations should be represented as implemented API functionality.
 
-- Actually mounted backend routes.
-- Request validation and response schemas.
-- Authentication and authorization requirements.
-- HTTP status codes and error envelopes.
-- Pagination and filtering behavior.
-- Payment-provider and webhook behavior.
+### 5.3 Application layer
 
-Validate the specification using the project’s selected validator in CI. Structural validation does not prove that an endpoint exists or behaves as documented. Backend review and integration tests remain necessary.
+The application layer implements business workflows.
 
-## 8. Testing Strategy
+Responsibilities include:
 
-The architecture should support testing at multiple levels:
+- Admission enquiry processing.
+- Application creation and updates.
+- Counselling workflows.
+- Document verification.
+- Student service management.
+- Subscription management.
+- Payment processing.
+- Career and internship workflows.
+- Notification orchestration.
+- Administrative operations.
 
-| Test type | Purpose |
+Business rules belong in trusted backend services, not browser-side code.
+
+### 5.4 Persistence layer
+
+The persistence layer manages structured application records.
+
+Responsibilities:
+
+- User and profile records.
+- Application records.
+- Education reference data.
+- Document metadata.
+- Payment and subscription records.
+- Career and recruitment records.
+- Notification records.
+- Audit records.
+
+Repositories should isolate persistence logic from HTTP handlers and business workflows.
+
+The actual database engine, schema, migration mechanism, and deployment configuration must be verified.
+
+### 5.5 Integration layer
+
+The integration layer communicates with external systems.
+
+Responsibilities:
+
+- Payment-provider communication.
+- Email and SMS delivery.
+- Identity verification.
+- Document processing.
+- Maps and location services.
+- Recruitment integrations.
+- External education data sources.
+
+Provider-specific behavior should be isolated behind application interfaces rather than embedded throughout controllers.
+
+## 6. Logical Module Architecture
+
+The platform can be organized into the following business domains.
+
+| Domain | Core responsibility |
 |—|—|
-| Unit | Verify isolated business rules and module behavior |
-| Integration | Verify service, repository, database, and integration boundaries |
-| API | Verify authentication, authorization, validation, and response contracts |
-| Database | Verify migrations, constraints, transactions, and integrity |
-| Security | Verify ownership enforcement, privilege boundaries, session behavior, and sensitive-data protection |
-| End-to-end | Verify important user journeys across frontend and backend |
-| Accessibility | Verify keyboard operation, labels, focus management, and responsive usability |
+| Website | Public pages and service discovery |
+| Accounts | Identity, profiles, sessions, and access |
+| Education | Courses, institutions, and academic information |
+| Admissions | Enquiries, applications, and counselling |
+| Student services | Documents, support, and student workflows |
+| Career | Jobs, internships, recruitment, and career guidance |
+| Payments | Transactions and provider communication |
+| Subscriptions | Plans, renewals, and entitlements |
+| Notifications | Email, SMS, and in-app communication |
+| Administration | Resource management and operational review |
+| Analytics | Aggregated operational and business reporting |
 
-Use synthetic test data and isolated resources. Never run destructive test procedures against production systems.
+These domains describe logical responsibilities. They do not require a separate deployment or database for each domain.
 
-Payment, document-upload, and background-job tests should include failure paths, retries, duplicate events, and partial-success scenarios where relevant.
+## 7. Repository Architecture
 
-## 9. Design Principles
+The repository is organized according to the responsibilities documented in:
 
-1. **Separation of concerns:** Keep presentation, HTTP handling, business logic, persistence, and integrations distinct.
-2. **Server-side authority:** Enforce permissions and business rules in trusted backend components.
-3. **Least privilege:** Grant users and services only the permissions they require.
-4. **Data integrity:** Use transactions, constraints, and idempotency where appropriate.
-5. **Privacy by design:** Minimize sensitive-data exposure and define retention policies.
-6. **Operational resilience:** Handle timeouts, retries, outages, and partial failures deliberately.
-7. **Documentation accuracy:** Distinguish proposed components from verified implementation.
-8. **Testability:** Keep important business rules and integration boundaries testable.
-9. **Maintainability:** Prefer clear module responsibilities and consistent interfaces.
-10. **Secure defaults:** Fail closed when required authorization, configuration, or verification is unavailable.
+`docs/architecture/folder-structure.md`
 
-## 10. Implementation Verification Checklist
+The intended separation is:
 
-- [ ] Confirm the actual Node.js version and HTTP framework configuration.
-- [ ] Verify mounted routes, router prefixes, and middleware ordering.
-- [ ] Confirm MySQL configuration, schema, and migration workflow.
-- [ ] Identify implemented domain services and data-access patterns.
-- [ ] Verify private file-storage and download controls.
-- [ ] Confirm active email, AI, and payment integrations.
-- [ ] Verify payment signature validation and idempotency behavior.
-- [ ] Confirm background-worker and scheduled-job execution.
-- [ ] Verify logging, monitoring, backup, and recovery procedures.
-- [ ] Validate OpenAPI documentation against mounted routes.
-- [ ] Run relevant automated, integration, and security tests.
-- [ ] Update this document when the architecture changes.
+```text
+MedOrbits/
+├── pages/
+├── account/
+├── education/
+├── career/
+├── admin/
+├── legal/
+├── assets/
+├── public/
+├── src/
+│   ├── routes/
+│   ├── controllers/
+│   ├── services/
+│   ├── repositories/
+│   ├── middleware/
+│   ├── validators/
+│   ├── models/
+│   ├── integrations/
+│   ├── jobs/
+│   ├── workers/
+│   ├── events/
+│   ├── config/
+│   └── utils/
+├── database/
+├── storage/
+├── scripts/
+├── tests/
+├── infrastructure/
+└── docs/
+```
 
-## 11. Definition of Done
+This is a conceptual architecture, not a verified repository inventory.
 
-An architectural change is ready for release when:
+Keep the actual directory structure aligned with the implemented application rather than introducing unused modules simply to match the diagram.
 
-1. The implementation matches the documented design.
-2. Authentication, authorization, and resource ownership are verified.
-3. Data consistency and partial-failure behavior are defined.
-4. Relevant automated and security tests pass.
-5. Operational recovery procedures are documented where needed.
-6. API documentation and deployment configuration are synchronized.
-7. Unimplemented or unverified capabilities are explicitly identified.
+## 8. Request Processing Architecture
 
-**Maintenance principle:** Keep MedOrbits modular, secure, testable, and operationally reliable. Architecture documentation must reflect the actual implementation and must not imply that planned components are already production-ready.
+The standard application request flow is:
+
+```mermaid
+flowchart TD
+    A[“Frontend Request”] —> B[“HTTP API Entry”]
+    B —> C[“Request Metadata and Security”]
+    C —> D[“Authentication”]
+    D —> E{“Authentication Required?”}
+    E — Yes —> F[“Validate Identity”]
+    E — No —> G[“Route Resolution”]
+    F —> H{“Identity Valid?”}
+    H — No —> I[“401 Response”]
+    H — Yes —> J[“Authorization”]
+    J —> K{“Access Allowed?”}
+    K — No —> L[“403 Response”]
+    K — Yes —> G
+    G —> M[“Controller”]
+    M —> N[“Request Validation”]
+    N —> O{“Valid Input?”}
+    O — No —> P[“Validation Response”]
+    O — Yes —> Q[“Application Service”]
+    Q —> R[“Repository and Integrations”]
+    R —> S[“Response Mapping”]
+    S —> T[“HTTP Response”]
+```
+
+The actual middleware order must be confirmed against the application bootstrap and route definitions.
+
+## 9. Data Architecture
+
+Data is divided into logical categories.
+
+### 9.1 Reference data
+
+Examples:
+
+- Courses.
+- Colleges.
+- Universities.
+- Countries.
+- States.
+- Entrance examinations.
+- Academic pathways.
+- Scholarships.
+- Admission guidance resources.
+
+Reference data may be maintained through static JSON, database records, or external sources depending on the implementation.
+
+### 9.2 Transactional data
+
+Examples:
+
+- Student enquiries.
+- Applications.
+- Counselling requests.
+- Document submissions.
+- Payment transactions.
+- Subscription changes.
+- Job applications.
+- Support requests.
+
+Transactional data must be validated, access-controlled, and persisted through trusted backend operations.
+
+### 9.3 Sensitive data
+
+Examples:
+
+- Authentication information.
+- Identity documents.
+- Academic certificates.
+- Financial records.
+- Private application information.
+- Administrative review records.
+
+Sensitive information requires stricter access controls, data minimization, secure storage, and appropriate retention policies.
+
+### 9.4 Data-flow documentation
+
+Detailed processing flows are maintained in:
+
+`docs/architecture/data-flow.md`
+
+That document describes request handling, persistence, document processing, payment workflows, integrations, logging, and data integrity.
+
+## 10. Authentication and Authorization Architecture
+
+Authentication verifies user identity.
+
+Authorization determines the actions and resources accessible to that identity.
+
+The intended security model includes:
+
+- Public access for explicitly public resources.
+- Authenticated access for account-specific workflows.
+- Role-based permissions where implemented.
+- Resource ownership checks.
+- Administrative permission boundaries.
+- Server-side enforcement of sensitive operations.
+
+```mermaid
+flowchart TD
+    A[“Incoming Request”] —> B{“Public Endpoint?”}
+    B — Yes —> C[“Apply Public Endpoint Controls”]
+    B — No —> D[“Authenticate User”]
+    D —> E{“Valid Identity?”}
+    E — No —> F[“401 Unauthorized”]
+    E — Yes —> G[“Evaluate Permissions”]
+    G —> H{“Permission Granted?”}
+    H — No —> I[“403 Forbidden”]
+    H — Yes —> J[“Verify Resource Ownership”]
+    J —> K{“Ownership or Access Valid?”}
+    K — No —> L[“Deny Access”]
+    K — Yes —> M[“Execute Operation”]
+    C —> M
+```
+
+Never rely on frontend visibility or user-submitted role identifiers to enforce access.
+
+## 11. Document Management Architecture
+
+The platform may handle:
+
+- Academic marksheets.
+- Certificates.
+- Identity documents.
+- Admission documents.
+- Application attachments.
+- Verification records.
+- Other authorized student files.
+
+Private documents should be stored separately from public frontend assets.
+
+Required controls include:
+
+- Server-side upload validation.
+- File size restrictions.
+- Content-type and file-signature verification.
+- Malware scanning where supported.
+- Private storage.
+- Access checks on downloads.
+- Controlled document retention.
+- Verification audit records.
+
+The document storage provider and processing pipeline must be confirmed before being documented as deployed functionality.
+
+## 12. Payment and Subscription Architecture
+
+Payment and subscription workflows must be controlled by the backend.
+
+The intended workflow is:
+
+1. The user selects a service or subscription plan.
+2. The backend loads the authoritative plan information.
+3. The backend calculates the payable amount.
+4. The backend initiates a provider payment request.
+5. The payment provider processes the transaction.
+6. The backend verifies the provider response or webhook.
+7. The backend records the transaction outcome.
+8. Subscription entitlements are updated according to verified payment state.
+9. The frontend retrieves the authoritative transaction status.
+
+Security requirements:
+
+- Verify payment-provider signatures.
+- Process webhook events idempotently.
+- Prevent duplicate financial operations.
+- Never trust browser redirects as proof of payment.
+- Calculate amounts on the server.
+- Keep provider credentials outside source control.
+- Record financial state transitions.
+
+A payment integration must not be described as operational until its provider configuration and backend verification logic are confirmed.
+
+## 13. External Integration Architecture
+
+External integrations should be isolated behind dedicated adapters or service interfaces.
+
+Potential integration categories include:
+
+| Integration | Intended use |
+|—|—|
+| Payment gateway | Transaction processing |
+| Email provider | Transactional email |
+| SMS provider | OTP and notifications |
+| Maps provider | Location and navigation services |
+| Identity provider | Verification workflows |
+| Document service | File inspection or processing |
+| Analytics provider | Aggregated metrics |
+| Recruitment provider | Job and employer workflows |
+
+Each integration should define:
+
+- Configuration and credentials.
+- Request and response formats.
+- Timeouts.
+- Error handling.
+- Retry policies.
+- Rate limits.
+- Logging requirements.
+- Data-sharing boundaries.
+
+Do not expose provider credentials to frontend code.
+
+## 14. Background Processing
+
+Asynchronous processing may be used for operations that should not block ordinary HTTP requests.
+
+Potential workloads:
+
+- Notification delivery.
+- Document processing.
+- Scheduled reminders.
+- Subscription renewal checks.
+- Report generation.
+- Data synchronization.
+- Analytics aggregation.
+
+Where implemented, background jobs should provide:
+
+- Validated job payloads.
+- Controlled retry policies.
+- Idempotent processing where necessary.
+- Failure tracking.
+- Dead-letter handling where supported.
+- Operational monitoring.
+
+The queue and worker technology must match the actual project configuration.
+
+## 15. Deployment Architecture
+
+The deployment architecture should separate public application access from private application resources.
+
+Conceptually:
+
+```mermaid
+flowchart TD
+    USER[“User Browser”] —> HTTPS[“HTTPS Entry”]
+    HTTPS —> WEB[“Frontend Hosting”]
+    HTTPS —> API[“Backend Application”]
+    API —> DB[(“Database”)]
+    API —> FILES[(“Private File Storage”)]
+    API —> EXT[“External Providers”]
+    API —> OBS[“Monitoring and Logging”]
+```
+
+### 15.1 Environments
+
+| Environment | Purpose |
+|—|—|
+| Local | Developer workstation |
+| Development | Shared development and integration |
+| Staging | Pre-production validation |
+| Production | Live application |
+
+Each environment should have independently managed:
+
+- API URLs.
+- Database connections.
+- Storage configuration.
+- Authentication secrets.
+- Provider credentials.
+- CORS allowlists.
+- Logging settings.
+- Rate-limit settings.
+
+### 15.2 Deployment safeguards
+
+- Keep secrets in protected environment configuration.
+- Use HTTPS in production.
+- Validate configuration during startup.
+- Apply database migrations through a controlled process.
+- Protect private storage and backups.
+- Monitor application health.
+- Define backup and recovery procedures.
+- Keep production access restricted.
+- Avoid exposing internal source and configuration files.
+
+The actual hosting provider, deployment topology, and runtime configuration must be verified against the repository and production environment.
+
+## 16. Security Architecture
+
+Security controls apply across all architectural layers.
+
+### 16.1 Application security
+
+- Validate all untrusted input.
+- Use parameterized database queries.
+- Sanitize error responses.
+- Prevent unauthorized mass assignment.
+- Enforce resource ownership.
+- Apply appropriate rate limits.
+- Protect sensitive state-changing operations.
+- Keep business logic on the server.
+
+### 16.2 Data security
+
+- Minimize personal information collection.
+- Restrict sensitive record access.
+- Protect private documents.
+- Apply appropriate encryption in transit and at rest.
+- Define data retention and deletion procedures.
+- Avoid unnecessary sensitive information in logs.
+
+### 16.3 Operational security
+
+- Store credentials outside source control.
+- Rotate exposed credentials.
+- Restrict production access.
+- Review dependency vulnerabilities.
+- Monitor suspicious activity.
+- Protect backups and operational logs.
+- Review security-sensitive changes before deployment.
+
+## 17. Reliability and Performance
+
+The architecture should support predictable performance and failure handling.
+
+Recommended practices:
+
+- Use pagination for large datasets.
+- Apply database indexes based on query patterns.
+- Avoid unnecessary database round trips.
+- Cache only data with a defined invalidation strategy.
+- Apply timeouts to external requests.
+- Use bounded retries.
+- Avoid duplicate background processing.
+- Monitor response latency and error rates.
+- Define backup and recovery objectives.
+- Use database transactions for related state changes.
+
+Performance mechanisms should be introduced according to measured application requirements rather than assumed to exist.
+
+## 18. Observability and Auditability
+
+Operational visibility should include:
+
+- Structured application logs.
+- Request correlation identifiers.
+- Error rates.
+- Response latency.
+- Service availability.
+- Database health.
+- External integration failures.
+- Background job outcomes.
+- Security-sensitive audit events.
+
+Application logs and audit records serve different purposes and should have appropriate access and retention controls.
+
+Never log passwords, access tokens, session cookies, private keys, or unnecessary sensitive applicant information.
+
+## 19. Testing Architecture
+
+The testing strategy should cover individual components and complete user workflows.
+
+| Test category | Purpose |
+|—|—|
+| Unit tests | Validate isolated functions and business rules |
+| Integration tests | Verify interactions between application layers |
+| API tests | Verify HTTP routes, request validation and responses |
+| Contract tests | Compare runtime behavior with OpenAPI contracts |
+| Database tests | Verify persistence and transactions |
+| Security tests | Verify authentication, authorization and access boundaries |
+| End-to-end tests | Verify complete user workflows |
+| Accessibility tests | Check accessible frontend behavior |
+| Performance tests | Identify response-time and capacity issues |
+
+Use synthetic test data and isolated test resources.
+
+Do not make production payment credentials or production applicant data prerequisites for ordinary CI execution.
+
+## 20. Architecture Decision Principles
+
+Architectural decisions should follow these principles:
+
+1. **Separation of concerns:** Keep presentation, business logic, persistence, and integrations distinct.
+2. **Single source of truth:** Avoid duplicate business records and conflicting configuration.
+3. **Security by design:** Enforce access controls at trusted backend boundaries.
+4. **Data integrity:** Preserve consistency across related operations.
+5. **Maintainability:** Prefer clear module ownership and predictable interfaces.
+6. **Scalability:** Introduce additional infrastructure when actual workload requires it.
+7. **Observability:** Make failures diagnosable without exposing sensitive information.
+8. **Testability:** Keep application logic independently testable.
+9. **Compatibility:** Review API and data changes for existing client impact.
+10. **Implementation accuracy:** Distinguish implemented capabilities from architectural proposals.
+
+## 21. Related Architecture Documents
+
+| Document | Responsibility |
+|—|—|
+| `docs/architecture/folder-structure.md` | Repository organization and module ownership |
+| `docs/architecture/data-flow.md` | Request, persistence and integration data flows |
+| `docs/architecture/overview.md` | High-level system architecture |
+| `docs/api/README.md` | API documentation standards |
+| `docs/api/openapi.yaml` | HTTP API contract |
+
+Future architecture documents may cover:
+
+- Database schema and entity relationships.
+- Security architecture.
+- Deployment architecture.
+- External integrations.
+- Authentication and authorization.
+- Backup and disaster recovery.
+
+Create these documents only when they provide a clear maintenance or implementation benefit.
+
+## 22. Architecture Verification Checklist
+
+- [ ] Frontend modules have defined responsibilities.
+- [ ] Backend routes are registered and mounted.
+- [ ] Controllers and services have clear boundaries.
+- [ ] Request validation is enforced server-side.
+- [ ] Authentication and authorization are enforced.
+- [ ] Resource ownership is checked.
+- [ ] Database configuration and schema are verified.
+- [ ] Private documents are stored securely.
+- [ ] Payment workflows verify provider events.
+- [ ] External integrations use protected credentials.
+- [ ] Background processing has documented failure handling where implemented.
+- [ ] Logging excludes secrets and unnecessary private data.
+- [ ] Deployment environments are separated.
+- [ ] Relevant automated tests are maintained.
+- [ ] Documentation reflects the actual implementation.
+
+## 23. Definition of Done
+
+An architecture change is complete when:
+
+1. Its architectural responsibility is documented.
+2. Dependencies and interfaces are identified.
+3. Data-flow and security implications are reviewed.
+4. Implementation and deployment configuration are consistent.
+5. Relevant automated tests pass.
+6. API and architecture documentation are updated.
+7. Unimplemented capabilities and unresolved dependencies are clearly identified.
+
+—
+
+**Maintenance principle:** MedOrbits Global should remain modular, secure, maintainable, observable, and aligned with its verified implementation. Architectural documentation must distinguish current capabilities from planned functionality.

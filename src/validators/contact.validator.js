@@ -1,4 +1,3 @@
-
 'use strict';
 
 const ALLOWED_FIELDS = Object.freeze([

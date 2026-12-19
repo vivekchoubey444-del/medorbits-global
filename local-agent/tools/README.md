@@ -1,18 +1,19 @@
-
 # MedOrbits Local Agent — Tools
 
-**Version:** 1.2.0  
+**Version:** 1.3.0  
 **Python:** 3.10+  
 **Node.js:** 22+ for the current optional JavaScript utilities  
 **Dependencies:** Python standard library for baseline tools
 
-This directory contains repository inspection, validation, security auditing, file cataloguing, and allowlisted task execution utilities.
+This directory contains repository inspection, validation, security auditing, file cataloguing, shared compatibility utilities, and allowlisted task execution tools.
 
-The tools are designed for local repository maintenance with conservative defaults. They do not execute arbitrary task descriptions, install dependencies, deploy applications, push Git changes, or execute generated source code.
+The utilities are designed for local repository maintenance with conservative defaults. They do not execute arbitrary task descriptions, install dependencies, deploy applications, push Git changes, or execute generated source code.
 
 —
 
-## 1. Available tools
+## 1. Overview
+
+### Available tools
 
 | File | Purpose | Default behaviour |
 |—|—|—|
@@ -24,6 +25,16 @@ The tools are designed for local repository maintenance with conservative defaul
 | `task_runner.py` | Run a fixed allowlist of repository utilities | Executes only predefined Python scripts |
 | `compatible_share.py` | Shared path, file and JSON utilities | No action unless explicitly called |
 
+### Core principles
+
+- Local-first repository inspection.
+- Read-only diagnostics by default.
+- Explicit report-writing operations.
+- Bounded file scanning and output.
+- Fixed task execution allowlist.
+- No arbitrary shell execution.
+- No automatic deployment or Git push.
+
 —
 
 ## 2. Requirements
@@ -31,9 +42,9 @@ The tools are designed for local repository maintenance with conservative defaul
 - Python 3.10 or newer.
 - Node.js 22 or newer for the current dashboard and optional JavaScript utilities.
 - A local repository accessible to the current operating-system user.
-- Python standard library for the baseline tools.
+- Python standard library for baseline tools.
 
-Check installed versions:
+### Check installed versions
 
 ```bash
 python —version
@@ -43,11 +54,11 @@ npm —version
 
 —
 
-## 3. Quick start
+## 3. Quick Start
 
 Run commands from the MedOrbits repository root.
 
-### Validate repository structure
+### 3.1 Validate repository structure
 
 ```bash
 python local-agent/tools/validate_repository.py .
@@ -59,9 +70,9 @@ JSON output:
 python local-agent/tools/validate_repository.py . —json
 ```
 
-### Generate a repository catalogue
+### 3.2 Generate a repository catalogue
 
-Preview the supported options:
+Preview supported options:
 
 ```bash
 python local-agent/tools/file_catalog.py —help
@@ -76,7 +87,7 @@ python local-agent/tools/file_catalog.py . \
 
 The default behaviour does not overwrite an existing report.
 
-### Run a security audit
+### 3.3 Run a security audit
 
 ```bash
 python local-agent/tools/security_audit.py .
@@ -88,7 +99,7 @@ Generate machine-readable results:
 python local-agent/tools/security_audit.py . —json
 ```
 
-### Check Python and JSON syntax
+### 3.4 Check Python and JSON syntax
 
 ```bash
 python local-agent/tools/syntax_check.py .
@@ -100,7 +111,7 @@ Generate JSON results:
 python local-agent/tools/syntax_check.py . —json
 ```
 
-### Run the allowlisted task runner
+### 3.5 Run the allowlisted task runner
 
 Run the default checks:
 
@@ -122,7 +133,7 @@ python local-agent/tools/task_runner.py . \
   —tasks catalog
 ```
 
-Use a JSON result:
+Generate JSON results:
 
 ```bash
 python local-agent/tools/task_runner.py . \
@@ -132,7 +143,7 @@ python local-agent/tools/task_runner.py . \
 
 —
 
-## 4. Running from the local-agent directory
+## 4. Running from the Local Agent Directory
 
 You can also run the tools from inside `local-agent/`.
 
@@ -146,7 +157,7 @@ python tools/syntax_check.py ..
 python tools/task_runner.py .. —tasks validate syntax security
 ```
 
-The repository root argument should identify the MedOrbits parent repository.
+### Package-mode execution
 
 Package-mode execution is also supported for tools with package-compatible imports:
 
@@ -158,13 +169,17 @@ python -m tools.syntax_check .. —help
 python -m tools.task_runner .. —help
 ```
 
+The repository root argument should identify the MedOrbits parent repository.
+
 —
 
-## 5. Repository manager
+## 5. Repository Manager
 
-`repository_manager.py` provides shared repository operations.
+**File:** `repository_manager.py`
 
-Main functions:
+Provides shared repository operations used by the other tools.
+
+### Main functions
 
 - `resolve_root()`
 - `resolve_inside_root()`
@@ -175,7 +190,9 @@ Main functions:
 
 The scanner excludes common dependency, cache, version-control, and build directories.
 
-Examples:
+### Examples
+
+Build a catalogue:
 
 ```bash
 python local-agent/tools/repository_manager.py . —catalog
@@ -198,20 +215,22 @@ python local-agent/tools/repository_manager.py . \
 
 —
 
-## 6. File catalogue
+## 6. File Catalogue
 
-`file_catalog.py` creates a metadata-only JSON report.
+**File:** `file_catalog.py`
 
-Catalogue entries include:
+Creates a metadata-only JSON report.
+
+### Catalogue information
 
 - Repository-relative path.
 - File size in bytes.
 - File extension.
 - Sensitive filename indicator.
 
-It does not read repository file contents.
+The catalogue does not read repository file contents.
 
-Example:
+### Example
 
 ```bash
 python local-agent/tools/file_catalog.py . \
@@ -225,11 +244,13 @@ Existing report files are not replaced unless explicit overwrite permission is s
 
 —
 
-## 7. Security audit
+## 7. Security Audit
 
-`security_audit.py` performs heuristic checks on supported text files.
+**File:** `security_audit.py`
 
-It looks for patterns associated with:
+Performs heuristic checks on supported text files.
+
+### Detection categories
 
 - Private keys.
 - API key assignments.
@@ -239,7 +260,7 @@ It looks for patterns associated with:
 - Common GitHub token formats.
 - AWS access key identifiers.
 
-Example:
+### Example
 
 ```bash
 python local-agent/tools/security_audit.py . \
@@ -248,7 +269,13 @@ python local-agent/tools/security_audit.py . \
   —max-total-bytes 50000000
 ```
 
-The report identifies the rule, file path, and line number.
+### Security report behaviour
+
+The report identifies:
+
+- Detection rule.
+- Repository-relative file path.
+- Line number.
 
 It does not print the detected secret value.
 
@@ -258,9 +285,13 @@ A clean scan does not prove that the repository contains no secrets.
 
 —
 
-## 8. Repository validation
+## 8. Repository Validation
 
-`validate_repository.py` checks:
+**File:** `validate_repository.py`
+
+Checks repository structure and basic configuration consistency.
+
+### Validation categories
 
 - Required files.
 - Expected directories.
@@ -270,7 +301,7 @@ A clean scan does not prove that the repository contains no secrets.
 - Node.js engine declarations.
 - Basic configuration consistency.
 
-Run:
+### Run validation
 
 ```bash
 python local-agent/tools/validate_repository.py .
@@ -286,15 +317,19 @@ Structural validation does not replace application testing, deployment verificat
 
 —
 
-## 9. Syntax checking
+## 9. Syntax Checking
 
-`syntax_check.py` validates:
+**File:** `syntax_check.py`
+
+Validates Python and JSON files without executing application code.
+
+### Supported checks
 
 - Python source using `ast.parse()`.
 - JSON files using strict JSON parsing.
 - UTF-8 file encoding.
 
-Example:
+### Example
 
 ```bash
 python local-agent/tools/syntax_check.py . \
@@ -309,11 +344,13 @@ JavaScript syntax checking should use the separate Node.js checker where availab
 
 —
 
-## 10. Task runner
+## 10. Task Runner
 
-`task_runner.py` runs only a fixed set of predefined tools.
+**File:** `task_runner.py`
 
-Available tasks:
+Runs only a fixed set of predefined repository tools.
+
+### Available tasks
 
 | Task | Script |
 |—|—|
@@ -322,7 +359,7 @@ Available tasks:
 | `security` | `security_audit.py` |
 | `syntax` | `syntax_check.py` |
 
-Default task selection:
+### Default task selection
 
 ```text
 validate
@@ -330,13 +367,30 @@ syntax
 security
 ```
 
-Examples:
+### Examples
+
+Run selected tasks:
 
 ```bash
 python local-agent/tools/task_runner.py . \
   —tasks validate security \
   —timeout 120
 ```
+
+Run all default checks:
+
+```bash
+python local-agent/tools/task_runner.py .
+```
+
+Run the catalogue separately:
+
+```bash
+python local-agent/tools/task_runner.py . \
+  —tasks catalog
+```
+
+### Execution controls
 
 The runner:
 
@@ -353,9 +407,13 @@ The `catalog` task writes a report and is therefore not included in the default 
 
 —
 
-## 11. Shared compatibility utilities
+## 11. Shared Compatibility Utilities
 
-`compatible_share.py` contains reusable helpers:
+**File:** `compatible_share.py`
+
+Contains reusable helpers for path validation, file access, JSON operations, and standardized operation results.
+
+### Available functions
 
 - `validate_path()`
 - `read_text()`
@@ -364,7 +422,7 @@ The `catalog` task writes a report and is therefore not included in the default 
 - `write_json_atomic()`
 - `operation_result()`
 
-Example:
+### Example
 
 ```python
 from tools.compatible_share import (
@@ -389,21 +447,21 @@ File replacement requires explicit `overwrite=True`.
 
 —
 
-## 12. Exit codes
+## 12. Exit Codes
 
 The utilities use the following general conventions:
 
 | Exit code | Meaning |
 |—|—|
-| `0` | Successful operation. |
-| `1` | Validation failure, potential findings, or task failure. |
-| `2` | Invalid configuration, incomplete scan, or execution error. |
+| `0` | Successful operation |
+| `1` | Validation failure, potential findings, or task failure |
+| `2` | Invalid configuration, incomplete scan, or execution error |
 
 Individual utilities may use a more specific interpretation. Refer to their command output and implementation.
 
 —
 
-## 13. Safety defaults
+## 13. Safety Defaults
 
 The tools follow these principles:
 
@@ -424,13 +482,15 @@ These controls reduce accidental damage but do not eliminate every filesystem ra
 
 ## 14. Verification
 
-Compile all Python tools:
+Run verification commands from the MedOrbits repository root.
+
+### 14.1 Compile all Python tools
 
 ```bash
 python -m compileall -q local-agent/tools
 ```
 
-Check individual utilities:
+### 14.2 Check individual utilities
 
 ```bash
 python -m py_compile local-agent/tools/repository_manager.py
@@ -442,14 +502,14 @@ python -m py_compile local-agent/tools/task_runner.py
 python -m py_compile local-agent/tools/compatible_share.py
 ```
 
-Run the main checks:
+### 14.3 Run the main checks
 
 ```bash
 python local-agent/tools/task_runner.py . \
   —tasks validate syntax security
 ```
 
-Run the catalogue separately:
+### 14.4 Generate the catalogue separately
 
 ```bash
 python local-agent/tools/file_catalog.py . \
@@ -479,6 +539,8 @@ Use version control, operating-system permissions, backups, and a complete proje
 
 —
 
-## 16. License
+## 16. License and Ownership
 
-This software is intended for the MedOrbits project. Refer to the project’s licensing and ownership terms before redistribution.
+This software is intended for the MedOrbits project.
+
+Refer to the project’s licensing and ownership terms before redistribution.

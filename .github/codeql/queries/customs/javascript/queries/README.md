@@ -1,4 +1,3 @@
-
 # MedOrbits Global | JavaScript Security Queries
 
 **Version:** 1.0.0  

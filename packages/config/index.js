@@ -1,295 +1,242 @@
+'use strict';
+
 /**
- * MedOrbits -- Central Configuration Entry Point
- * File: /config/index.js
- * Version: 3.1.0
+ * =============================================================================
+ * MEDORBITS GLOBAL
+ * File: /packages/config/index.js
+ * Version: 1.0.0
+ * Runtime: Node.js >= 20
  *
- * Purpose:
- * - Centralize configuration exports.
- * - Expose validated runtime environment.
- * - Expose immutable application constants.
- * - Provide configuration helper functions.
- * - Maintain consistent imports across modules.
+ * PURPOSE
+ *   - Provide a centralized configuration package entry point.
+ *   - Expose configuration loading and resolution.
+ *   - Expose environment validation and detection.
+ *   - Expose database connection management.
+ *   - Export shared configuration constants.
  *
- * Requirements:
- * - Node.js >= 22
- * - ES Modules
- *
- * Dependencies:
- * - ./environment.js
- * - ./constants.js
- *
- * Security:
- * - Never expose secrets through public API responses.
- * - Environment values are validated before export.
- * - No credentials are defined in this file.
+ * USAGE
+ *   import { loadConfig, getEnvironment } from './packages/config/index.js';
+ * =============================================================================
  */
 
-// ============================================================
-// RUNTIME ENVIRONMENT
-// ============================================================
+// =============================================================================
+// MODULE IMPORTS
+// =============================================================================
 
-import environment from "./environment.js";
+import * as constants from './constants.js';
+import * as loader from './config-loader.js';
+import * as resolver from './config-resolver.js';
+import * as validator from './config-validator.js';
+import * as environment from './environment.js';
+import * as environmentSchema from './env.schema.js';
+import * as database from './database.js';
 
-// ============================================================
-// APPLICATION CONSTANTS
-// ============================================================
-
-import constants from "./constants.js";
-
-// ============================================================
-// NAMED CONFIGURATION EXPORTS
-// ============================================================
+// =============================================================================
+// CONFIGURATION CONSTANTS
+// =============================================================================
 
 export {
-  environment,
-  constants,
-};
+  APPLICATION,
+  CONFIG_FILES,
+  CONFIG_DIRECTORIES,
+  ENVIRONMENTS,
+  SUPPORTED_ENVIRONMENTS,
+  ENVIRONMENT_ALIASES,
+  DATABASE_DRIVERS,
+  DATABASE_DRIVER_ALIASES,
+  DATABASE_DEFAULTS,
+  DATABASE_ENV_KEYS,
+  SERVER_DEFAULTS,
+  SERVER_LIMITS,
+  SECURITY_DEFAULTS,
+  SECURITY_LIMITS,
+  SESSION_DEFAULTS,
+  JWT_DEFAULTS,
+  SECURITY_ENV_KEYS,
+  RATE_LIMIT_DEFAULTS,
+  LOG_LEVELS,
+  SUPPORTED_LOG_LEVELS,
+  LOG_FORMATS,
+  LOGGING_DEFAULTS,
+  SENSITIVE_LOG_FIELDS,
+  REDIS_DEFAULTS,
+  CACHE_DEFAULTS,
+  UPLOAD_DEFAULTS,
+  ALLOWED_UPLOAD_MIME_TYPES,
+  STORAGE_PROVIDERS,
+  EMAIL_PROVIDERS,
+  EMAIL_DEFAULTS,
+  NOTIFICATION_CHANNELS,
+  NOTIFICATION_DEFAULTS,
+  PAYMENT_MODES,
+  PAYMENT_PROVIDERS,
+  PAYMENT_DEFAULTS,
+  INTEGRATION_DEFAULTS,
+  INTEGRATION_ENV_KEYS,
+  FEATURE_FLAGS,
+  DEFAULT_FEATURE_FLAGS,
+  API_DEFAULTS,
+  OBSERVABILITY_DEFAULTS,
+  TEST_DEFAULTS,
+  ENVIRONMENT_VARIABLES,
+  CONFIG_SECURITY,
+  CONFIG_CONSTANTS
+} from './constants.js';
 
-// ============================================================
-// ENVIRONMENT CONFIGURATION EXPORTS
-// ============================================================
+// =============================================================================
+// CONFIGURATION LOADER
+// =============================================================================
 
 export {
-  loadEnvironment,
-  getEnvironmentConfig,
-  EnvironmentConfigurationError,
-} from "./environment.js";
+  loadConfig,
+  getEnvironmentName,
+  isProduction as isConfigProduction,
+  isDevelopment as isConfigDevelopment,
+  isTest as isConfigTest,
+  getConfigSummary
+} from './config-loader.js';
 
-// ============================================================
-// APPLICATION CONSTANT EXPORTS
-// ============================================================
+// =============================================================================
+// CONFIGURATION RESOLVER
+// =============================================================================
 
-export * from "./constants.js";
+export {
+  ConfigResolverError,
+  isPlainObject,
+  cloneConfig,
+  deepMergeConfig,
+  normalizeEnvironmentName,
+  resolveEnvironmentReferences,
+  applyEnvironmentOverrides,
+  normalizeDatabaseDriver,
+  resolveConfig,
+  deepFreezeConfig,
+  configResolver
+} from './config-resolver.js';
 
-// ============================================================
-// NAMESPACE EXPORTS
-// ============================================================
+// =============================================================================
+// CONFIGURATION VALIDATOR
+// =============================================================================
 
-export * as Environment from "./environment.js";
+export {
+  ConfigValidationError,
+  compileConfigSchema,
+  validateAgainstSchema,
+  validateConfig,
+  assertValidConfig,
+  getValidationSummary,
+  configValidator
+} from './config-validator.js';
 
-export * as Constants from "./constants.js";
+// =============================================================================
+// ENVIRONMENT MANAGEMENT
+// =============================================================================
 
-// ============================================================
-// CONFIGURATION HELPERS
-// ============================================================
+export {
+  normalizeEnvironment,
+  getEnvironment,
+  isDevelopment,
+  isProduction,
+  isTest,
+  isNonProduction,
+  getEnvironmentDefaults,
+  validateCurrentEnvironment,
+  getEnvironmentSummary,
+  assertNonProduction,
+  assertProduction,
+  assertTest,
+  DEFAULT_ENVIRONMENT,
+  ENVIRONMENT_DEFAULTS
+} from './environment.js';
 
-/**
- * Get the complete validated runtime configuration.
- *
- * @returns {Readonly<object>}
- */
-export function getConfig() {
-  return environment;
-}
+// =============================================================================
+// ENVIRONMENT VARIABLE SCHEMAS
+// =============================================================================
 
-/**
- * Get application constants.
- *
- * @returns {Readonly<object>}
- */
-export function getConstants() {
-  return constants;
-}
-
-/**
- * Check whether the application is running in production.
- *
- * @returns {boolean}
- */
-export function isProductionEnvironment() {
-  return environment.IS_PRODUCTION;
-}
-
-/**
- * Check whether the application is running in development.
- *
- * @returns {boolean}
- */
-export function isDevelopmentEnvironment() {
-  return environment.IS_DEVELOPMENT;
-}
-
-/**
- * Check whether the application is running in test mode.
- *
- * @returns {boolean}
- */
-export function isTestEnvironment() {
-  return environment.IS_TEST;
-}
-
-/**
- * Check whether PostgreSQL is enabled.
- *
- * @returns {boolean}
- */
-export function isDatabaseEnabled() {
-  return environment.DB_ENABLED;
-}
-
-/**
- * Check whether publishing is enabled.
- *
- * @returns {boolean}
- */
-export function isPublishingEnabled() {
-  return environment.PUBLISHING_ENABLED;
-}
-
-/**
- * Get a validated environment value.
- *
- * @param {string} key
- * @returns {unknown}
- */
-export function getConfigValue(key) {
-  if (
-    typeof key !== "string" ||
-    !key.trim()
-  ) {
-    throw new TypeError(
-      "A valid configuration key is required.",
-    );
-  }
-
-  const normalizedKey = key.trim();
-
-  if (!Object.hasOwn(environment, normalizedKey)) {
-    throw new Error(
-      `Unknown configuration key: ${normalizedKey}`,
-    );
-  }
-
-  return environment[normalizedKey];
-}
-
-/**
- * Get a configuration value with a fallback.
- *
- * @param {string} key
- * @param {unknown} fallback
- * @returns {unknown}
- */
-export function getConfigValueOrDefault(
-  key,
-  fallback = undefined,
-) {
-  try {
-    return getConfigValue(key);
-  } catch (error) {
-    if (
-      error instanceof Error &&
-      error.message.startsWith("Unknown configuration key:")
-    ) {
-      return fallback;
-    }
-
-    throw error;
-  }
-}
-
-/**
- * Get safe application metadata.
- *
- * This deliberately excludes credentials and secrets.
- *
- * @returns {Readonly<object>}
- */
-export function getApplicationMetadata() {
-  return Object.freeze({
-    name: environment.APP_NAME,
-    version: environment.APP_VERSION,
-    description: environment.APP_DESCRIPTION,
-    environment: environment.NODE_ENV,
-    locale: environment.DEFAULT_LOCALE,
-    timezone: environment.DEFAULT_TIMEZONE,
-    currency: environment.DEFAULT_CURRENCY,
-    country: environment.DEFAULT_COUNTRY,
-    apiPrefix: environment.API_PREFIX,
-  });
-}
-
-/**
- * Get safe database configuration metadata.
- *
- * Does not expose DATABASE_URL or credentials.
- *
- * @returns {Readonly<object>}
- */
-export function getDatabaseConfiguration() {
-  return Object.freeze({
-    enabled: environment.DB_ENABLED,
-    client: environment.DB_CLIENT,
-    ssl: environment.DATABASE_SSL,
-    sslRejectUnauthorized:
-      environment.DATABASE_SSL_REJECT_UNAUTHORIZED,
-    poolMin: environment.DB_POOL_MIN,
-    poolMax: environment.DB_POOL_MAX,
-    connectionTimeout:
-      environment.DB_CONNECTION_TIMEOUT,
-    idleTimeout:
-      environment.DB_IDLE_TIMEOUT,
-    queryTimeout:
-      environment.DB_QUERY_TIMEOUT,
-    statementTimeout:
-      environment.DB_STATEMENT_TIMEOUT,
-    healthCheckEnabled:
-      environment.DB_HEALTH_CHECK_ENABLED,
-    autoSync: environment.DB_AUTO_SYNC,
-    autoMigrate: environment.DB_AUTO_MIGRATE,
-  });
-}
-
-/**
- * Get safe publishing configuration metadata.
- *
- * Does not expose authentication secrets.
- *
- * @returns {Readonly<object>}
- */
-export function getPublishingConfiguration() {
-  return Object.freeze({
-    enabled: environment.PUBLISHING_ENABLED,
-    authenticationRequired:
-      environment.PUBLISHING_REQUIRE_AUTH,
-    publicReadEnabled:
-      environment.PUBLISHING_ALLOW_PUBLIC_READ,
-    maxBodySize:
-      environment.PUBLISHING_MAX_BODY_SIZE,
-    maxRevisions:
-      environment.PUBLISHING_MAX_REVISIONS,
-    schedulerEnabled:
-      environment.PUBLISHING_SCHEDULER_ENABLED,
-    schedulerInterval:
-      environment.PUBLISHING_SCHEDULER_INTERVAL_MS,
-    schedulerBatchSize:
-      environment.PUBLISHING_SCHEDULER_BATCH_SIZE,
-  });
-}
-
-// ============================================================
-// DEFAULT CONFIGURATION EXPORT
-// ============================================================
-
-const config = Object.freeze({
-  environment,
-  constants,
-
-  getConfig,
-  getConstants,
-  getConfigValue,
-  getConfigValueOrDefault,
-
-  getApplicationMetadata,
-  getDatabaseConfiguration,
-  getPublishingConfiguration,
-
+export {
+  databaseEnvSchema,
+  serverEnvSchema,
+  securityEnvSchema,
+  redisEnvSchema,
+  emailEnvSchema,
+  paymentEnvSchema,
+  integrationEnvSchema,
+  storageEnvSchema,
+  observabilityEnvSchema,
+  envSchema,
+  validateEnvironment,
+  safeValidateEnvironment,
   isProductionEnvironment,
   isDevelopmentEnvironment,
-  isTestEnvironment,
+  isTestEnvironment
+} from './env.schema.js';
 
-  isDatabaseEnabled,
-  isPublishingEnabled,
+// =============================================================================
+// DATABASE MANAGEMENT
+// =============================================================================
+
+export {
+  getDatabaseConfig,
+  createDatabasePool,
+  testDatabaseConnection,
+  closeDatabaseConnection,
+  getDatabaseStatus,
+  queryDatabase,
+  withDatabaseTransaction
+} from './database.js';
+
+// =============================================================================
+// NAMESPACE EXPORTS
+// =============================================================================
+
+export {
+  constants,
+  loader,
+  resolver,
+  validator,
+  environment,
+  environmentSchema,
+  database
+};
+
+// =============================================================================
+// DEFAULT CONFIGURATION API
+// =============================================================================
+
+const config = Object.freeze({
+  constants,
+  loader,
+  resolver,
+  validator,
+  environment,
+  environmentSchema,
+  database,
+
+  // Configuration loading
+  load: loader.loadConfig,
+  getSummary: loader.getConfigSummary,
+
+  // Configuration resolution
+  resolve: resolver.resolveConfig,
+  merge: resolver.deepMergeConfig,
+
+  // Configuration validation
+  validate: validator.validateConfig,
+  assertValid: validator.assertValidConfig,
+
+  // Environment management
+  getEnvironment: environment.getEnvironment,
+  getEnvironmentDefaults: environment.getEnvironmentDefaults,
+  validateEnvironment: environment.validateCurrentEnvironment,
+
+  // Database management
+  getDatabaseConfig: database.getDatabaseConfig,
+  createDatabasePool: database.createDatabasePool,
+  testDatabaseConnection: database.testDatabaseConnection,
+  closeDatabaseConnection: database.closeDatabaseConnection,
+  getDatabaseStatus: database.getDatabaseStatus,
+  queryDatabase: database.queryDatabase,
+  withDatabaseTransaction: database.withDatabaseTransaction
 });
 
 export default config;

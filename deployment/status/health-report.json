@@ -1,87 +1,409 @@
-
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "project": "MedOrbits",
-  "reportVersion": "1.0.0",
-  "status": "not_checked",
-  "environment": "unknown",
-  "generatedAt": null,
+  "metadata": {
+    "project": "MedOrbits Global",
+    "file": "deployment/status/health-report.json",
+    "version": "1.0.0",
+    "reportType": "system-health",
+    "environment": "unknown",
+    "generatedAt": null,
+    "lastUpdatedAt": null,
+    "generatedBy": "health-monitoring-system",
+    "reportStatus": "not_generated",
+    "description": "Structured health assessment for MedOrbits Global application services and infrastructure."
+  },
   "summary": {
-    "totalChecks": 6,
-    "passed": 0,
-    "failed": 0,
-    "warnings": 0,
-    "skipped": 6
+    "overallStatus": "unknown",
+    "availabilityStatus": "unknown",
+    "readinessStatus": "unknown",
+    "securityStatus": "not_assessed",
+    "maintenanceMode": false,
+    "totalChecks": 0,
+    "passedChecks": 0,
+    "failedChecks": 0,
+    "warningChecks": 0,
+    "skippedChecks": 0,
+    "notRunChecks": 0,
+    "activeIncidents": 0,
+    "message": "Health assessment has not yet been executed."
   },
-  "configuration": {
-    "timeoutSeconds": 10,
-    "retries": 3,
-    "retryDelaySeconds": 2
-  },
-  "checks": {
-    "application": {
-      "name": "MedOrbits Application",
-      "status": "not_checked",
-      "url": null,
-      "expectedStatus": 200,
-      "actualStatus": null,
-      "responseTimeMs": null,
-      "attempts": 0,
-      "checkedAt": null,
-      "message": "Application health endpoint has not been checked."
+  "application": {
+    "name": "MedOrbits Global",
+    "status": "unknown",
+    "version": null,
+    "releaseId": null,
+    "commit": null,
+    "runtime": {
+      "name": "Node.js",
+      "version": null,
+      "minimumVersion": "20.0.0",
+      "status": "unknown"
     },
-    "api": {
-      "name": "MedOrbits API",
-      "status": "not_checked",
+    "uptimeSeconds": null,
+    "startedAt": null,
+    "lastRestartAt": null,
+    "environment": "unknown"
+  },
+  "services": {
+    "frontend": {
+      "name": "Frontend Application",
+      "type": "web",
+      "status": "unknown",
       "url": null,
-      "expectedStatus": 200,
-      "actualStatus": null,
+      "framework": "Vite",
+      "buildStatus": "unknown",
+      "lastBuildAt": null,
+      "lastHealthCheckAt": null,
       "responseTimeMs": null,
-      "attempts": 0,
-      "checkedAt": null,
-      "message": "API health endpoint has not been checked."
+      "httpStatus": null,
+      "message": null
+    },
+    "backend": {
+      "name": "Backend API",
+      "type": "api",
+      "status": "unknown",
+      "url": null,
+      "healthEndpoint": "/api/health",
+      "lastHealthCheckAt": null,
+      "responseTimeMs": null,
+      "httpStatus": null,
+      "processStatus": "unknown",
+      "message": null
     },
     "database": {
-      "name": "PostgreSQL Database",
-      "status": "not_checked",
-      "hostConfigured": false,
-      "connectionVerified": false,
-      "checkedAt": null,
-      "message": "Database connectivity has not been verified."
-    },
-    "frontend": {
-      "name": "MedOrbits Frontend",
-      "status": "not_checked",
-      "url": null,
-      "expectedStatus": 200,
-      "actualStatus": null,
+      "name": "Application Database",
+      "type": "database",
+      "status": "unknown",
+      "engine": null,
+      "version": null,
+      "connectionStatus": "unknown",
+      "queryStatus": "unknown",
+      "migrationStatus": "unknown",
+      "connectionPoolStatus": "unknown",
+      "lastHealthCheckAt": null,
       "responseTimeMs": null,
-      "attempts": 0,
-      "checkedAt": null,
-      "message": "Frontend endpoint has not been checked."
+      "message": null
     },
-    "https": {
-      "name": "HTTPS Availability",
-      "status": "not_checked",
-      "url": null,
-      "verified": false,
-      "checkedAt": null,
-      "message": "HTTPS availability has not been verified."
+    "documentStorage": {
+      "name": "Document Storage",
+      "type": "storage",
+      "status": "unknown",
+      "provider": null,
+      "connectionStatus": "unknown",
+      "readStatus": "unknown",
+      "writeStatus": "unknown",
+      "lastHealthCheckAt": null,
+      "message": null
     },
-    "securityHeaders": {
-      "name": "HTTP Security Headers",
-      "status": "not_checked",
-      "url": null,
-      "verified": false,
-      "missingHeaders": [],
-      "checkedAt": null,
-      "message": "Security headers have not been inspected."
+    "backgroundJobs": {
+      "name": "Background Job Processing",
+      "type": "worker",
+      "status": "unknown",
+      "workerStatus": "unknown",
+      "queueStatus": "unknown",
+      "pendingJobs": null,
+      "failedJobs": null,
+      "lastSuccessfulJobAt": null,
+      "lastHealthCheckAt": null
+    },
+    "externalIntegrations": {
+      "name": "External Integrations",
+      "type": "integration",
+      "status": "unknown",
+      "lastHealthCheckAt": null,
+      "providers": []
     }
   },
-  "errors": [],
-  "warnings": [
-    "This is an initial report; no health checks have been executed.",
-    "Configure the actual application, API, and frontend URLs before running checks."
-  ],
-  "overallMessage": "Health status is unknown until checks are executed."
+  "infrastructure": {
+    "hosting": {
+      "provider": null,
+      "region": null,
+      "status": "unknown",
+      "lastCheckedAt": null
+    },
+    "network": {
+      "status": "unknown",
+      "dnsStatus": "unknown",
+      "connectivityStatus": "unknown",
+      "tlsStatus": "unknown",
+      "lastCheckedAt": null
+    },
+    "resources": {
+      "cpuUsagePercent": null,
+      "memoryUsagePercent": null,
+      "diskUsagePercent": null,
+      "memoryAvailableBytes": null,
+      "diskAvailableBytes": null,
+      "status": "unknown",
+      "lastCheckedAt": null
+    }
+  },
+  "api": {
+    "status": "unknown",
+    "basePath": "/api",
+    "healthEndpoint": "/api/health",
+    "responseTimeMs": null,
+    "httpStatus": null,
+    "lastCheckedAt": null,
+    "endpoints": [
+      {
+        "name": "API Health",
+        "path": "/api/health",
+        "method": "GET",
+        "status": "not_run",
+        "httpStatus": null,
+        "responseTimeMs": null,
+        "checkedAt": null
+      },
+      {
+        "name": "Lead Submission",
+        "path": "/api/lead",
+        "method": "POST",
+        "status": "not_run",
+        "httpStatus": null,
+        "responseTimeMs": null,
+        "checkedAt": null
+      },
+      {
+        "name": "Contact Submission",
+        "path": "/api/contact",
+        "method": "POST",
+        "status": "not_run",
+        "httpStatus": null,
+        "responseTimeMs": null,
+        "checkedAt": null
+      },
+      {
+        "name": "Document Download",
+        "path": "/api/download",
+        "method": "GET",
+        "status": "not_run",
+        "httpStatus": null,
+        "responseTimeMs": null,
+        "checkedAt": null
+      }
+    ]
+  },
+  "databaseHealth": {
+    "status": "unknown",
+    "connectionAvailable": false,
+    "readQueryStatus": "not_run",
+    "writeQueryStatus": "not_run",
+    "migrationStatus": "unknown",
+    "pendingMigrations": null,
+    "failedMigrations": null,
+    "lastMigrationAt": null,
+    "lastBackupAt": null,
+    "backupStatus": "unknown",
+    "restoreTestStatus": "not_tested",
+    "lastCheckedAt": null
+  },
+  "storageHealth": {
+    "status": "unknown",
+    "totalStorageBytes": null,
+    "usedStorageBytes": null,
+    "availableStorageBytes": null,
+    "usagePercent": null,
+    "readTestStatus": "not_run",
+    "writeTestStatus": "not_run",
+    "integrityCheckStatus": "not_run",
+    "lastCheckedAt": null
+  },
+  "securityHealth": {
+    "status": "not_assessed",
+    "httpsStatus": "unknown",
+    "certificateStatus": "unknown",
+    "authenticationStatus": "unknown",
+    "authorizationStatus": "unknown",
+    "secretManagementStatus": "unknown",
+    "dependencyAuditStatus": "not_run",
+    "vulnerabilityCounts": {
+      "critical": null,
+      "high": null,
+      "moderate": null,
+      "low": null
+    },
+    "lastSecurityReviewAt": null,
+    "lastCheckedAt": null
+  },
+  "monitoring": {
+    "status": "unknown",
+    "loggingStatus": "unknown",
+    "metricsStatus": "unknown",
+    "alertingStatus": "unknown",
+    "lastLogEventAt": null,
+    "lastMetricCollectionAt": null,
+    "lastAlertAt": null,
+    "activeAlerts": 0
+  },
+  "performance": {
+    "status": "unknown",
+    "averageResponseTimeMs": null,
+    "p95ResponseTimeMs": null,
+    "p99ResponseTimeMs": null,
+    "errorRatePercent": null,
+    "requestCount": null,
+    "requestsPerSecond": null,
+    "measurementWindowSeconds": null,
+    "measuredAt": null
+  },
+  "healthChecks": {
+    "executionStatus": "not_run",
+    "startedAt": null,
+    "completedAt": null,
+    "durationMs": null,
+    "checks": [
+      {
+        "id": "application_process",
+        "category": "application",
+        "name": "Application Process",
+        "status": "not_run",
+        "critical": true,
+        "checkedAt": null,
+        "durationMs": null,
+        "message": null
+      },
+      {
+        "id": "frontend_availability",
+        "category": "frontend",
+        "name": "Frontend Availability",
+        "status": "not_run",
+        "critical": true,
+        "checkedAt": null,
+        "durationMs": null,
+        "message": null
+      },
+      {
+        "id": "api_liveness",
+        "category": "api",
+        "name": "API Liveness",
+        "status": "not_run",
+        "critical": true,
+        "checkedAt": null,
+        "durationMs": null,
+        "message": null
+      },
+      {
+        "id": "database_connectivity",
+        "category": "database",
+        "name": "Database Connectivity",
+        "status": "not_run",
+        "critical": true,
+        "checkedAt": null,
+        "durationMs": null,
+        "message": null
+      },
+      {
+        "id": "database_migrations",
+        "category": "database",
+        "name": "Database Migration Status",
+        "status": "not_run",
+        "critical": true,
+        "checkedAt": null,
+        "durationMs": null,
+        "message": null
+      },
+      {
+        "id": "document_storage",
+        "category": "storage",
+        "name": "Document Storage Availability",
+        "status": "not_run",
+        "critical": true,
+        "checkedAt": null,
+        "durationMs": null,
+        "message": null
+      },
+      {
+        "id": "https_certificate",
+        "category": "security",
+        "name": "HTTPS and TLS Certificate",
+        "status": "not_run",
+        "critical": true,
+        "checkedAt": null,
+        "durationMs": null,
+        "message": null
+      },
+      {
+        "id": "backup_availability",
+        "category": "recovery",
+        "name": "Backup Availability",
+        "status": "not_run",
+        "critical": true,
+        "checkedAt": null,
+        "durationMs": null,
+        "message": null
+      },
+      {
+        "id": "external_integrations",
+        "category": "integration",
+        "name": "External Integration Availability",
+        "status": "not_run",
+        "critical": false,
+        "checkedAt": null,
+        "durationMs": null,
+        "message": null
+      },
+      {
+        "id": "resource_capacity",
+        "category": "infrastructure",
+        "name": "Infrastructure Resource Capacity",
+        "status": "not_run",
+        "critical": false,
+        "checkedAt": null,
+        "durationMs": null,
+        "message": null
+      }
+    ]
+  },
+  "incidents": {
+    "status": "unknown",
+    "activeCount": 0,
+    "recentCount": 0,
+    "lastIncidentAt": null,
+    "records": []
+  },
+  "recommendations": [],
+  "reportHistory": [],
+  "statusDefinitions": {
+    "overall": [
+      "unknown",
+      "healthy",
+      "degraded",
+      "unavailable",
+      "maintenance"
+    ],
+    "service": [
+      "unknown",
+      "operational",
+      "degraded",
+      "unavailable",
+      "maintenance"
+    ],
+    "check": [
+      "not_run",
+      "passed",
+      "failed",
+      "warning",
+      "skipped"
+    ],
+    "security": [
+      "not_assessed",
+      "secure",
+      "warning",
+      "at_risk",
+      "compromised"
+    ]
+  },
+  "reportingPolicy": {
+    "timestampFormat": "ISO-8601 UTC",
+    "requireVerifiedResults": true,
+    "recordFailedChecks": true,
+    "recordWarnings": true,
+    "includeSensitiveData": false,
+    "includeCredentials": false,
+    "publicExposureAllowed": false,
+    "automaticGeneration": false,
+    "recommendedFrequency": "After deployment and at configured monitoring intervals",
+    "retentionDays": 90
+  }
 }

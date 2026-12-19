@@ -1,4 +1,3 @@
-
 # MedOrbits Global — Python Security Queries
 
 **Directory:** `.github/codeql/queries/customs/python/queries/`  

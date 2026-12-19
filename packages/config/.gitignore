@@ -1,294 +1,96 @@
-# ============================================================
-# MedOrbits -- Configuration Directory Git Ignore
-# File: /config/.gitignore
-# Version: 3.1.0
-#
-# Purpose:
-# - Prevent accidental commits of secrets and credentials.
-# - Exclude machine-specific configuration.
-# - Ignore temporary files, caches, and generated logs.
-# - Preserve shared configuration schemas and templates.
-# ============================================================
+# =============================================================================
+# MEDORBITS GLOBAL
+# File: /packages/config/.gitignore
+# Purpose: Configuration package ignore rules
+# =============================================================================
 
-
-# ------------------------------------------------------------
-# 1. ENVIRONMENT FILES
-# ------------------------------------------------------------
-
+# Environment secrets
 .env
 .env.*
 !.env.example
-!.env.sample
 !.env.template
-!.env.defaults
 
-# Environment-specific local overrides
-.env.local
-.env.development.local
-.env.test.local
-.env.staging.local
-.env.production.local
-
-
-# ------------------------------------------------------------
-# 2. LOCAL CONFIGURATION OVERRIDES
-# ------------------------------------------------------------
-
+# Local overrides
 *.local.json
-*.local.yaml
-*.local.yml
-*.local.toml
-
+*.local.js
 *.override.json
-*.override.yaml
-*.override.yml
-*.override.toml
+*.override.js
 
-config.local.*
-config.override.*
-
-
-# ------------------------------------------------------------
-# 3. SECRET AND CREDENTIAL FILES
-# ------------------------------------------------------------
-
-*.secret
-*.secrets
-*.secret.*
-*.credentials
-*.credentials.*
-
-*.key
+# Secret and credential files
 *.pem
+*.key
 *.p12
 *.pfx
-*.crt
-*.cer
-*.der
-*.jks
 *.keystore
+*.jks
+secrets/
+credentials/
+private/
 
-*.asc
-*.gpg
-*.pgp
-
-
-# ------------------------------------------------------------
-# 4. CLOUD PROVIDER CREDENTIALS
-# ------------------------------------------------------------
-
-credentials.json
-credentials.local.json
-
-service-account.json
-service-account-key.json
-
-firebase-adminsdk*.json
-gcloud-credentials.json
-aws-credentials
-aws-credentials.json
-
-azure-credentials.json
-azure-service-principal.json
-
-google-credentials.json
-google-service-account.json
-
-
-# ------------------------------------------------------------
-# 5. DATABASE PRIVATE CONFIGURATION
-# ------------------------------------------------------------
-
-database.local.json
-database.production.json
-database.staging.json
-database.credentials.json
-
-database.secrets.json
-database.private.json
-
-postgres.credentials.json
-postgres.private.json
-
-mongodb.credentials.json
-mysql.credentials.json
-
-redis.credentials.json
-
-
-# ------------------------------------------------------------
-# 6. AUTHENTICATION AND ENCRYPTION SECRETS
-# ------------------------------------------------------------
-
-session-secret*
-jwt-secret*
-auth-secret*
-token-secret*
-
-encryption-key*
-signing-key*
-private-key*
-
-refresh-token-secret*
-access-token-secret*
-
-csrf-secret*
-cookie-secret*
-webhook-secret*
-
-
-# ------------------------------------------------------------
-# 7. LOCAL RUNTIME AND DEPLOYMENT CONFIGURATION
-# ------------------------------------------------------------
-
+# Runtime configuration generated locally
 runtime.local.json
-runtime.development.json
-runtime.production.json
-runtime.staging.json
+security.local.json
+development.local.json
+production.local.json
+testing.local.json
 
-deployment.local.json
-deployment.development.json
-deployment.production.json
-deployment.staging.json
+# Logs
+logs/
+*.log
+*.log.*
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
 
-secrets.local.json
-secrets.production.json
-secrets.staging.json
-
-private.local.json
-private.production.json
-
-
-# ------------------------------------------------------------
-# 8. CERTIFICATES AND TLS MATERIAL
-# ------------------------------------------------------------
-
-certificates/
-certs/
-private-keys/
-tls/
-
-*.csr
-*.key.pem
-*.cert.pem
-*.chain.pem
-
-
-# ------------------------------------------------------------
-# 9. CACHE AND TEMPORARY FILES
-# ------------------------------------------------------------
-
-.cache/
-cache/
-
+# Temporary files
 tmp/
 temp/
-
+.cache/
+.cache-*/
 *.tmp
 *.temp
 *.bak
 *.backup
-*.old
-*.orig
-
 *.swp
 *.swo
 *~
 
-.npm/
-.eslintcache
-.turbo/
-
-
-# ------------------------------------------------------------
-# 10. GENERATED LOGS
-# ------------------------------------------------------------
-
-*.log
-logs/
-
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-
-debug.log
-
-
-# ------------------------------------------------------------
-# 11. TEST AND COVERAGE OUTPUT
-# ------------------------------------------------------------
-
+# Test artifacts
 coverage/
 .nyc_output/
-
-.pytest_cache/
-__pycache__/
-
-*.py[cod]
-*.pyo
-
 test-results/
 playwright-report/
-allure-results/
+junit.xml
+*.test-output.json
 
+# Generated reports
+reports/generated/
+*.report.html
+*.report.json
 
-# ------------------------------------------------------------
-# 12. IDE AND OPERATING SYSTEM FILES
-# ------------------------------------------------------------
-
-.DS_Store
-.DS_Store?
-
-Thumbs.db
-Desktop.ini
-
-.idea/
-.vscode/
-
-*.code-workspace
-
-
-# ------------------------------------------------------------
-# 13. GENERATED PACKAGE AND BUILD OUTPUT
-# ------------------------------------------------------------
-
-node_modules/
-
+# Build artifacts
 dist/
 build/
+out/
 
-*.tsbuildinfo
+# Dependency directories
+node_modules/
 
+# Editor and operating system files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
 
-# ------------------------------------------------------------
-# 14. PRESERVE SHARED CONFIGURATION SOURCE FILES
-# ------------------------------------------------------------
+# Environment-specific local databases
+*.sqlite
+*.sqlite3
+*.db
 
+# Preserve package documentation and schemas
 !.gitignore
-
-!package.json
-
-!environment.js
-!constants.js
-!env.schema.js
-!env.schema.json
-
-!index.js
-!index.d.ts
-!environment.d.ts
-
 !README.md
-
-
-# ------------------------------------------------------------
-# 15. PRESERVE SHARED EXAMPLE CONFIGURATION FILES
-# ------------------------------------------------------------
-
-!.env.example
-!.env.sample
-!.env.template
-
-# ------------------------------------------------------------
-# End of MedOrbits configuration ignore rules
-# ============================================================
+!manifest.json
+!package.json
+!*.schema.json
+!*.schema.js

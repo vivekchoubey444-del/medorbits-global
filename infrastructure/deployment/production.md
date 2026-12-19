@@ -1,508 +1,805 @@
-MedOrbits — Production Deployment Guide
+# MedOrbits Global — Production Deployment Runbook
 
-Document: infrastructure/deployment/production.md
-Application: MedOrbits
-Domain: https://www.medorbits.in/
-Runtime: Node.js 20+
-Backend: Express.js with ECMAScript modules
-Database: PostgreSQL
-Status: Deployment procedure and operational checklist
+**File:** `infrastructure/deployment/production.md`  
+**Version:** 1.0.0  
+**Environment:** Production  
+**Runtime:** Node.js >=20  
+**Backend:** Node.js / Express  
+**Database:** MySQL / InnoDB  
+**Deployment Platform:** Render (existing deployment target; verify current configuration)  
+**Domain:** `medorbits.in`  
+**Status:** Production Deployment Baseline  
+**Classification:** Internal
 
-Important: This document defines the intended production deployment process. It does not confirm that production infrastructure, secrets, database migrations, health checks, or deployment automation have been configured or verified.
+—
 
-1. Purpose
+## 1. Purpose
 
-This guide establishes a consistent procedure for deploying MedOrbits safely to a production environment.
+This document defines the controlled deployment procedure for releasing MedOrbits Global into production.
 
-The deployment process should prioritize:
+The objectives are to:
 
-* Application availability.
-* Data integrity.
-* Secure configuration.
-* Reliable database connectivity.
-* Reproducible builds and dependency installation.
-* Controlled releases and rollback.
-* Monitoring and incident response.
-* Protection of user information and uploaded documents.
+- Deploy stable application releases.
+- Protect production data.
+- Prevent configuration errors.
+- Validate application compatibility.
+- Execute database migrations safely.
+- Maintain service availability.
+- Verify deployment health.
+- Support rollback and recovery.
+- Maintain release audit records.
 
-Production changes must be deliberate, reviewable, and verifiable.
+All production deployments must follow this runbook.
 
-2. Production Architecture
+## 2. Deployment Scope
 
-The intended deployment architecture consists of:
+The deployment process may include:
 
-1. Client layer — browser-based MedOrbits website.
-2. Web or reverse-proxy layer — HTTPS termination and request forwarding, where configured.
-3. Application layer — Node.js and Express.js server.
-4. Database layer — PostgreSQL.
-5. File-storage layer — approved storage for uploaded documents, where required.
-6. Observability layer — application logs, health checks, metrics, and alerts where implemented.
-7. External integrations — approved email, payment, AI, or other providers where configured.
+| Component | Deployment responsibility |
+|—|—|
+| Backend API | Node.js / Express application |
+| Frontend | Web application |
+| Database | MySQL schema and migrations |
+| Background workers | Asynchronous processing |
+| Scheduled jobs | Recurring operations |
+| Cloudflare | DNS, routing, edge configuration |
+| Storage | Document and asset services |
+| Integrations | Payment, email, SMS, AI |
+| Monitoring | Logs, metrics, alerts |
 
-Illustrative architecture:
+Deploy only components that are actually configured and included in the release.
 
-Users
-  |
-  | HTTPS
-  v
-Domain / Reverse Proxy / Hosting Platform
-  |
-  v
-MedOrbits Express Application
-  |
-  +—— PostgreSQL
-  |
-  +—— Approved Document Storage
-  |
-  +—— Configured External Services
-  |
-  +—— Logs and Monitoring
+## 3. Production Architecture
 
-Actual hosting, storage, network boundaries, and external services must be verified against the deployed environment.
+```text
+                       Users
+                         |
+                         v
+                  Cloudflare DNS/CDN
+                         |
+                         v
+                  Production Domain
+                         |
+              +-———+-———+
+              |                     |
+              v                     v
+         Frontend Hosting       Backend API
+                                    |
+                                    v
+                              Express Server
+                                    |
+                 +——————+——————+
+                 |                  |                  |
+                 v                  v                  v
+               MySQL              Workers          Integrations
+                 |                  |                  |
+                 v                  v                  v
+              Backups             Queues            Providers
+                                    |
+                                    v
+                               Monitoring
+```
 
-3. Deployment Prerequisites
+This is the intended logical architecture. Actual traffic routing and hosting must be verified before deployment.
 
-Before deploying, confirm the following.
+A Cloudflare Worker is not automatically required for the existing Express backend. Use the Cloudflare configuration only if the Worker runtime and entry point have been implemented and tested.
 
-Application
+## 4. Production Deployment Principles
 
-* [ ]	The intended release is identified by a Git commit or immutable artifact.
-* [ ]	The correct repository and deployment branch are selected.
-* [ ]	Node.js 20 or later is supported by the application’s dependencies.
-* [ ]	package.json contains the correct start and build scripts.
-* [ ]	Required application entry points exist.
-* [ ]	Required environment variables are documented.
-* [ ]	No unresolved merge conflicts remain in the release.
-* [ ]	No unintended files or local development artifacts are included.
+1. Deploy only reviewed code.
+2. Protect production credentials.
+3. Validate changes in staging.
+4. Back up before risky database changes.
+5. Use controlled database migrations.
+6. Maintain release traceability.
+7. Avoid destructive operations during deployment.
+8. Verify critical application workflows.
+9. Maintain a tested rollback procedure.
+10. Record deployment outcomes.
 
-Database
+## 5. Production Environment
 
-* [ ]	PostgreSQL is available.
-* [ ]	The production database and application credentials are configured securely.
-* [ ]	Network access is restricted to authorized clients.
-* [ ]	Database schema and migrations have been reviewed.
-* [ ]	A backup and recovery procedure exists.
-* [ ]	Connection limits and timeouts are appropriate for the deployment.
+Recommended environment identifier:
 
-Infrastructure
+```text
+production
+```
 
-* [ ]	The deployment platform and runtime are confirmed.
-* [ ]	HTTPS is configured for public traffic.
-* [ ]	Domain and DNS configuration are verified.
-* [ ]	Required storage is persistent where necessary.
-* [ ]	Health checks are configured if supported.
-* [ ]	Logging and monitoring are available or their absence is documented.
-* [ ]	Rollback instructions have been reviewed.
+Production must use:
 
-Do not proceed with a production release if a critical prerequisite is unresolved.
+- Production database credentials.
+- Production authentication secrets.
+- Production payment credentials.
+- Production provider configurations.
+- Production domain origins.
+- Restricted administrative access.
+- Production monitoring.
+- Approved backup destinations.
 
-4. Environment Configuration
+Never reuse development or staging credentials.
 
-Production configuration must be provided through the hosting platform’s secret manager or another approved secure mechanism.
+## 6. Pre-Deployment Checklist
 
-Common configuration categories include:
+### 6.1 Source code
 
-Category	Examples
-Runtime	NODE_ENV, PORT, HOST
-Database	DATABASE_URL
-Authentication	SESSION_SECRET, token-signing keys
-CORS	Approved frontend origins
-External services	Provider endpoints and API keys
-File storage	Storage endpoint, bucket, and credentials
-Logging	Log level and output destination
-Health checks	Timeouts and dependency-check settings
+- [ ] Release branch reviewed.
+- [ ] Changes merged through approved pull requests.
+- [ ] No unresolved critical defects.
+- [ ] No accidental debug code.
+- [ ] No committed credentials.
+- [ ] Dependencies reviewed.
+- [ ] Git working tree and release commit verified.
 
-The names above are examples; the actual names and requirements must match the application code.
+### 6.2 Application validation
 
-Security rules
+- [ ] Node.js compatibility verified.
+- [ ] Dependencies install successfully.
+- [ ] Lint checks pass.
+- [ ] Unit tests pass.
+- [ ] Integration tests pass.
+- [ ] Build succeeds.
+- [ ] API startup verified.
+- [ ] Frontend build verified.
 
-* Never commit a production .env file.
-* Never put secrets in frontend JavaScript or public configuration.
-* Never print secret values in deployment logs.
-* Use separate credentials for development, testing, and production.
-* Use least-privilege database accounts.
-* Rotate exposed credentials immediately.
-* Fail startup when essential production settings are invalid.
-* Avoid insecure development defaults in production.
-* Do not assume that a variable is enforced merely because it appears in documentation.
+### 6.3 Database validation
 
-5. Build and Dependency Installation
+- [ ] MySQL connectivity verified.
+- [ ] Database backup verified.
+- [ ] Migration scripts reviewed.
+- [ ] Migration compatibility checked.
+- [ ] Destructive migrations approved.
+- [ ] Rollback or recovery plan available.
 
-Use the project’s lockfile to install reproducible dependencies.
+### 6.4 Infrastructure validation
 
-For an npm project with a committed, valid package-lock.json:
+- [ ] Hosting provider status checked.
+- [ ] Domain configuration verified.
+- [ ] TLS configuration verified.
+- [ ] Production secrets configured.
+- [ ] Storage access verified.
+- [ ] Monitoring available.
+- [ ] Alert notifications tested.
 
+## 7. Release Versioning
+
+Use a consistent versioning strategy.
+
+Recommended format:
+
+```text
+MAJOR.MINOR.PATCH
+```
+
+Examples:
+
+```text
+3.2.0
+3.2.1
+3.3.0
+4.0.0
+```
+
+Each production release should record:
+
+- Release version.
+- Git commit SHA.
+- Deployment timestamp.
+- Environment.
+- Deployment operator.
+- Database migration version.
+- Deployment result.
+
+Do not use an unverified Git commit as a production release identifier.
+
+## 8. Node.js Runtime Validation
+
+The project requires Node.js 20 or later.
+
+Verify runtime:
+
+```bash
+node —version
+npm —version
+```
+
+Check the project engine configuration:
+
+```json
+{
+  “engines”: {
+    “node”: “>=20.0.0”
+  }
+}
+```
+
+The hosting provider’s actual runtime must be compatible with the application dependencies.
+
+Prefer a supported Node.js LTS release for production and test the exact runtime before deployment.
+
+## 9. Dependency Installation
+
+Use the committed lockfile.
+
+For npm:
+
+```bash
 npm ci
+```
 
-If the application requires a build step, execute the documented build script:
+Do not replace deterministic installation with an uncontrolled dependency update during production deployment.
 
-npm run build
+Run:
 
-Only run this command when the corresponding script exists and is required by the application.
+```bash
+npm audit
+```
 
-Run the checks defined by the repository:
+Review vulnerabilities before release.
 
+Do not blindly execute:
+
+```bash
+npm audit fix —force
+```
+
+Major dependency upgrades require compatibility testing.
+
+## 10. Build and Test
+
+Execute the project’s configured scripts.
+
+Example:
+
+```bash
+npm run lint
 npm test
-npm run check
+npm run build
+```
 
-Execute only scripts that have been inspected and approved. A project may not define every command.
+These commands must match scripts actually defined in the relevant `package.json`.
 
-Do not regenerate or replace the lockfile during production deployment. Update dependencies and lockfiles through a separate, reviewed development change.
+For a monorepo, execute the appropriate workspace commands rather than assuming every package shares the root scripts.
 
-6. Application Startup
+### Required validation
 
-Start the application using the configured production entry point.
+- Backend startup.
+- Frontend build.
+- API route registration.
+- Database repository compatibility.
+- Authentication.
+- Authorization.
+- File upload validation.
+- Payment integration sandbox tests.
+- Critical admission workflows.
+- Health endpoints.
 
-For a project that defines the standard start script:
+## 11. Environment Variables and Secrets
 
+Production secrets must be configured in the hosting provider’s protected environment settings.
+
+Example variable names:
+
+```text
+NODE_ENV=production
+PORT=<platform-assigned-port>
+DATABASE_URL=<production-database-url>
+SESSION_SECRET=<strong-random-secret>
+JWT_SECRET=<strong-random-secret>
+AI_API_KEY=<protected-provider-key>
+PAYMENT_SECRET_KEY=<protected-payment-key>
+```
+
+These are illustrative names. Use only variables required by the actual application.
+
+### Security requirements
+
+- Never commit `.env` files.
+- Never print secrets in logs.
+- Never expose server credentials to frontend code.
+- Do not use placeholder secrets in production.
+- Restrict who can view and modify environment variables.
+- Rotate credentials after suspected exposure.
+- Use separate credentials for each environment.
+
+The application must validate required environment variables during startup.
+
+Do not silently fall back to development credentials.
+
+## 12. Database Pre-Deployment Procedure
+
+Before deploying database changes:
+
+1. Confirm the target database.
+2. Verify current schema version.
+3. Confirm backup completion.
+4. Review migration SQL.
+5. Check migration locking behavior.
+6. Test migration in staging.
+7. Estimate execution time.
+8. Confirm available storage.
+9. Obtain production approval.
+
+### Backup verification
+
+The documented backup implementation is located at:
+
+```text
+infrastructure/backup/mysql-backup.sh
+```
+
+Verify the latest backup and its checksum before high-risk migrations.
+
+### Migration requirements
+
+- Use version-controlled migrations.
+- Avoid manual schema changes.
+- Prefer backward-compatible changes.
+- Avoid long-running table locks.
+- Separate schema changes from large data backfills.
+- Record migration results.
+
+### Expand-and-contract migration pattern
+
+For risky schema changes:
+
+1. Add the new schema structure.
+2. Deploy code compatible with both structures.
+3. Migrate existing data.
+4. Verify data consistency.
+5. Switch application reads and writes.
+6. Remove obsolete structures in a later release.
+
+Never assume that rolling back application code automatically reverses a database migration.
+
+## 13. Production Deployment — Render
+
+Render is the documented deployment target in the current project context. Verify the actual service configuration before using these steps.
+
+### Pre-deployment
+
+Confirm:
+
+- Correct GitHub repository.
+- Correct production branch.
+- Correct service root directory.
+- Correct build command.
+- Correct start command.
+- Correct Node.js version.
+- Correct environment variables.
+- Correct health-check path.
+
+### Typical Node.js commands
+
+Build command:
+
+```bash
+npm ci
+```
+
+Start command:
+
+```bash
 npm start
+```
 
-The production server should:
+Use the commands configured in the actual Render service and project package scripts.
 
-* Bind to the host and port expected by the hosting platform.
-* Handle startup failures explicitly.
-* Validate essential configuration.
-* Establish database connections safely.
-* Avoid exposing debugging endpoints publicly.
-* Handle shutdown signals gracefully.
-* Close database pools and other resources on shutdown.
-* Avoid logging secrets or sensitive request data.
+### Deployment sequence
 
-Do not assume that the application uses a particular process manager or hosting platform. Follow the actual deployment configuration.
+1. Merge the approved release.
+2. Verify the target commit.
+3. Start deployment through the approved Render workflow.
+4. Review build logs.
+5. Review startup logs.
+6. Confirm the service binds to the platform-provided port.
+7. Confirm the health check succeeds.
+8. Run production smoke tests.
+9. Record the release.
 
-7. Database Deployment
+The application should bind to the platform-provided port and an appropriate network interface.
 
-Database changes require special care because application rollback does not automatically reverse schema changes or restore lost data.
+## 14. Frontend Deployment
 
-Before a migration
+The frontend must be built and deployed independently where the architecture uses separate hosting.
 
-1. Identify the migration and affected tables.
-2. Review the SQL or migration code.
-3. Confirm compatibility with the currently deployed application.
-4. Verify the latest backup and recovery procedure.
-5. Estimate locking and execution impact.
-6. Test the migration against a representative non-production database.
-7. Define the recovery plan.
+Example build:
 
-During deployment
+```bash
+npm ci
+npm run build
+```
 
-* Use the project’s established migration mechanism.
-* Do not assume that manually executing SQL is safe.
-* Avoid destructive schema changes in the same release as dependent application changes when a staged migration is possible.
-* Use a restricted database account.
-* Apply migrations in a controlled sequence.
-* Record the migration version and result without recording credentials.
+Verify:
 
-After migration
+- Production API base URL.
+- Asset paths.
+- SPA routing fallback.
+- HTTPS.
+- CORS compatibility.
+- Browser console errors.
+- Mobile responsiveness.
+- Authentication redirects.
+- Static asset caching.
 
-* Confirm migration success.
-* Verify expected tables, indexes, and constraints.
-* Check database connectivity from the application.
-* Run relevant smoke tests.
-* Review application logs for database errors.
+Never include server-side secrets in frontend build variables.
 
-Do not run unverified migrations directly against production.
+## 15. Cloudflare Deployment and DNS
 
-8. Release Procedure
+Where Cloudflare manages the production domain, verify:
 
-Use the following release sequence.
+- DNS records.
+- Proxy settings.
+- TLS mode.
+- Certificate status.
+- API hostname.
+- Origin connectivity.
+- WAF configuration.
+- Rate limiting.
+- Cache rules.
 
-Phase A — Prepare
+Expected domains:
 
-1. Confirm the intended commit and release notes.
-2. Review the diff for unintended changes.
-3. Check for unresolved merge conflicts.
-4. Run relevant automated tests.
-5. Validate configuration and dependency changes.
-6. Review security-sensitive changes.
-7. Confirm backup and rollback readiness.
+```text
+medorbits.in
+www.medorbits.in
+api.medorbits.in
+```
 
-Phase B — Deploy
+Verify that each record points to the actual hosting provider configuration.
 
-1. Deploy the approved commit or artifact.
-2. Supply the production environment configuration.
-3. Apply reviewed database migrations when required.
-4. Start or restart the application using the hosting platform’s supported process.
-5. Wait for the service to become ready.
-6. Inspect startup and dependency errors.
+Do not invent origin IP addresses or hostnames.
 
-Phase C — Verify
+### Wrangler deployment
 
-1. Request the configured health endpoint.
-2. Test critical public pages.
-3. Verify important API routes.
-4. Check authentication and authorization.
-5. Verify database-backed operations.
-6. Check relevant forms and application workflows.
-7. Review sanitized application logs.
-8. Confirm that monitoring and alerts are operating, where configured.
+Only if a compatible Worker is implemented:
 
-Phase D — Complete
+```bash
+npx wrangler deploy —env production
+```
 
-* Record the deployed commit or artifact identifier.
-* Record the deployment timestamp.
-* Record the migration version, if applicable.
-* Document skipped checks.
-* Monitor for elevated error rates.
-* Keep the rollback procedure available.
+Do not use this command as a substitute for deploying the existing Express application.
 
-A successful deployment command does not, by itself, prove that the application is healthy.
+## 16. Background Worker Deployment
 
-9. Health Checks and Smoke Tests
+Where workers are implemented, deploy them using their dedicated service configuration.
 
-Where supported, separate application liveness from readiness.
+Verify:
 
-Liveness
+- Correct queue provider.
+- Correct environment.
+- Database connectivity.
+- Worker concurrency.
+- Retry configuration.
+- Dead-letter handling.
+- Graceful shutdown.
+- Monitoring and heartbeat.
 
-Confirms that the application process is responsive.
+Do not start multiple worker processes unintentionally through both the API process and a separate worker service.
 
-Readiness
+Payment workers must verify transaction state before retrying ambiguous operations.
 
-Confirms that the application can accept normal requests and that essential dependencies are available.
+## 17. Post-Deployment Health Checks
 
-Smoke-test checklist
-
-* [ ]	The production domain resolves correctly.
-* [ ]	HTTPS works without certificate errors.
-* [ ]	The homepage loads.
-* [ ]	Static assets load correctly.
-* [ ]	Expected API endpoints respond.
-* [ ]	Invalid requests return appropriate error codes.
-* [ ]	Protected routes enforce authentication.
-* [ ]	User permissions are enforced.
-* [ ]	Database-backed features work.
-* [ ]	Upload workflows are checked if implemented.
-* [ ]	No sensitive information is exposed in errors.
-* [ ]	Logs contain no unexpected startup failures.
+After deployment, verify:
+
+### Application
+
+- [ ] Homepage loads.
+- [ ] API responds.
+- [ ] Health endpoint returns success.
+- [ ] Readiness endpoint returns success.
+- [ ] No startup errors.
+- [ ] No unexpected restart loops.
+
+### Authentication
+
+- [ ] Login works.
+- [ ] Session handling works.
+- [ ] Authorization rules work.
+- [ ] Password reset flow works where configured.
 
-Use only health-check endpoints that actually exist. Do not expose database details, credentials, internal stack traces, or private infrastructure information in public health responses.
+### Database
 
-10. Security Requirements
+- [ ] MySQL connectivity works.
+- [ ] Critical queries succeed.
+- [ ] Migrations completed.
+- [ ] No unexpected connection errors.
 
-Production deployments must follow these principles.
+### Business workflows
 
-Application security
+- [ ] Course and college search.
+- [ ] Admission guidance.
+- [ ] Application submission.
+- [ ] Document upload.
+- [ ] Payment sandbox or approved test.
+- [ ] Job listing and application.
+- [ ] Administrative dashboard.
+
+### Infrastructure
+
+- [ ] DNS resolves correctly.
+- [ ] HTTPS works.
+- [ ] CORS works.
+- [ ] Storage access works.
+- [ ] Workers are healthy.
+- [ ] Monitoring receives telemetry.
 
-* Validate and normalize user input.
-* Use parameterized database queries.
-* Enforce authentication and authorization on the server.
-* Apply appropriate request-size and rate limits.
-* Configure secure HTTP headers.
-* Use restrictive CORS policies.
-* Protect session cookies with suitable security attributes when cookie sessions are used.
-* Keep production error responses free of stack traces.
-* Avoid unrestricted file paths and arbitrary file access.
-* Validate uploaded files and restrict their storage and access.
+Do not create real customer payments or applications during routine smoke tests.
 
-Infrastructure security
+## 18. Production Monitoring
 
-* Expose only necessary network services.
-* Use HTTPS for public traffic.
-* Restrict database access to authorized networks.
-* Store secrets in an approved secret-management system.
-* Apply operating-system and runtime security updates.
-* Limit administrative access.
-* Review dependencies for known vulnerabilities.
-* Keep backups protected from unauthorized access.
+Monitor the release closely after deployment.
+
+Recommended observation areas:
 
-Privacy
+| Metric | What to verify |
+|—|—|
+| HTTP 5xx rate | No unexpected increase |
+| API latency | Within established baseline |
+| CPU utilization | No sustained saturation |
+| Memory utilization | No abnormal growth |
+| Database connections | Within connection budget |
+| Slow queries | No new critical queries |
+| Queue depth | No unexpected backlog |
+| Worker failures | No sustained increase |
+| Authentication | No unusual failure spike |
+| Payment processing | No reconciliation anomalies |
 
-* Do not log passwords, tokens, private documents, or full authentication headers.
-* Minimize collection of personal information.
-* Restrict access to uploaded documents.
-* Define retention and deletion policies.
-* Ensure operational reports do not disclose private user data.
+Related documentation:
 
-11. Uploaded Documents and Persistent Storage
+```text
+infrastructure/monitoring/
+├── README.md
+├── alerting.md
+└── health-checks.md
+```
 
-If MedOrbits supports document uploads:
+## 19. Deployment Rollback
 
-* Do not rely on temporary deployment filesystems for persistent storage.
-* Use an approved persistent storage service or managed volume.
-* Restrict file types, file sizes, and access permissions.
-* Generate safe storage names instead of trusting uploaded filenames.
-* Keep uploaded documents outside public web roots.
-* Verify user authorization before serving documents.
-* Scan uploads when appropriate for the application’s threat model.
-* Back up document storage according to an established retention policy.
-* Test document recovery separately from database recovery.
+Rollback should be initiated when a release causes significant service degradation or business-critical failures.
 
-Do not assume that uploaded documents are backed up merely because the database is backed up.
+### Rollback conditions
 
-12. Logging and Monitoring
+- Application cannot start.
+- Critical API routes fail.
+- Authentication is broken.
+- Database connection failures persist.
+- Major workflow regression occurs.
+- Unexpected payment processing behavior appears.
+- Severe security vulnerability is introduced.
 
-Monitor the deployed service using the capabilities actually configured.
+### Rollback procedure
 
-Useful signals include:
+1. Declare the deployment incident.
+2. Identify the last known-good release.
+3. Confirm the affected components.
+4. Stop further rollout.
+5. Roll back the application using the hosting provider’s supported deployment mechanism.
+6. Restore compatible configuration if necessary.
+7. Validate service health.
+8. Verify critical workflows.
+9. Notify stakeholders.
+10. Record the incident.
 
-* Application availability.
-* HTTP error rates.
-* Response latency.
-* Database connection failures.
-* Unexpected restarts.
-* Resource utilization.
-* Failed background jobs.
-* External provider failures.
-* Authentication and security events.
+### Database rollback
 
-Logs should be structured where practical and should exclude credentials, private documents, and sensitive request payloads.
+Database rollback requires separate consideration.
 
-Configure retention, access control, and alert thresholds according to operational needs.
+- Do not blindly reverse successful migrations.
+- Confirm whether the previous application version supports the current schema.
+- Restore data only through an approved recovery procedure.
+- Verify data integrity after recovery.
+- Preserve transaction and audit records.
 
-Do not treat the presence of a monitoring/ directory or README as proof that monitoring is active.
+A deployment rollback is not automatically a database restore.
 
-13. Backup and Recovery
+## 20. Emergency Deployment
 
-A production recovery strategy should account for:
+Emergency releases may be required for:
 
-* PostgreSQL data.
-* Uploaded documents and other persistent files.
-* Required configuration and secret recovery procedures.
-* Application artifacts and deployment identifiers.
-* Database migration history.
-* Relevant operational records.
+- Critical security vulnerabilities.
+- Data integrity issues.
+- Production outages.
+- Payment processing defects.
+- Authentication failures.
 
-Backup requirements
+Emergency process:
 
-* Automate backups only through a reviewed mechanism.
-* Protect backups using access controls and encryption where appropriate.
-* Keep independent copies according to the recovery policy.
-* Define retention periods.
-* Test restoration in a controlled environment.
-* Document recovery time and recovery point objectives when required.
+1. Record the incident.
+2. Identify the minimum required fix.
+3. Obtain authorized approval.
+4. Review the code change.
+5. Run essential tests.
+6. Back up before risky database changes.
+7. Deploy using the controlled production workflow.
+8. Verify recovery.
+9. Complete a post-incident review.
+
+Emergency deployment must not bypass security controls or authorization.
+
+## 21. Deployment Audit Record
+
+Maintain a release record for every production deployment.
 
-A Git repository backup is not a database backup. A database backup is not a document-storage backup.
+```text
+MEDORBITS GLOBAL
+PRODUCTION DEPLOYMENT RECORD
 
-Never assume that a backup is usable until its integrity and restoration process have been verified.
+Release version:
+Git commit SHA:
+Environment:
+Deployment platform:
+
+Deployment operator:
+Approval reference:
+
+Deployment start:
+Deployment completion:
+
+Application version:
+Node.js version:
+Database migration version:
 
-14. Rollback Procedure
-
-Rollback should be based on the deployment platform and database migration strategy.
-
-1. Identify the failing release and its deployment identifier.
-2. Confirm the previous known-good application artifact.
-3. Assess whether the database schema remains compatible with that artifact.
-4. Review recent migrations and persistent data changes.
-5. Roll back the application using the hosting platform’s supported mechanism.
-6. Restore database state only when necessary and under an approved recovery plan.
-7. Verify application health and critical workflows.
-8. Record the incident, impact, and recovery actions.
-
-Do not use git reset —hard, git clean, or broad filesystem restoration as routine production rollback mechanisms.
-
-Do not reverse database migrations blindly. Some schema or data changes are not safely reversible.
-
-15. Incident Response
-
-When a production incident occurs:
-
-1. Confirm the affected service and time window.
-2. Determine the user impact.
-3. Review sanitized logs and monitoring signals.
-4. Check recent deployments and configuration changes.
-5. Verify database and external dependency health.
-6. Preserve relevant evidence.
-7. Choose the smallest safe mitigation.
-8. Roll back or disable the affected feature when appropriate.
-9. Verify recovery.
-10. Document the root cause and follow-up actions.
-
-Do not make unreviewed destructive changes under pressure. Preserve evidence and user data.
-
-16. CI/CD Requirements
-
-A future automated deployment pipeline should:
-
-* Run on approved branches and release triggers.
-* Install dependencies reproducibly.
-* Run linting, tests, and applicable build checks.
-* Validate deployment configuration.
-* Keep credentials in protected CI secrets.
-* Require appropriate review and approvals.
-* Deploy immutable artifacts where supported.
-* Perform post-deployment health checks.
-* Record deployment results.
-* Provide a controlled rollback procedure.
-
-Production deployment must not be triggered by untrusted pull requests or arbitrary user-controlled scripts.
-
-Do not document a CI/CD workflow as operational until it has been implemented and tested.
-
-17. Environment Separation
-
-Keep development, testing, staging, and production separate.
-
-Environment	Purpose
-Development	Local implementation and debugging.
-Testing	Automated tests and controlled verification.
-Staging	Production-like pre-release validation.
-Production	Live user traffic and real data.
-
-Each environment should use its own credentials and appropriate access restrictions.
-
-Never copy production secrets into local development configuration. Do not use real user documents in test environments unless there is a documented, approved, privacy-preserving reason.
-
-18. Deployment Record
-
-Maintain a record for every production release.
-
-Suggested fields:
-
-Field	Value
-Release identifier	Record the actual deployed commit or artifact.
-Deployment timestamp	UTC timestamp.
-Deployment operator	Authorized operator or automation identity.
-Application version	Actual release version.
-Database migration	Actual migration version, if applicable.
-Health verification	Pass, fail, or not run.
-Smoke tests	Pass, fail, or not run.
-Rollback readiness	Verified or unverified.
-Known issues	Actual outstanding issues.
-
-Never fabricate a release identifier or mark a check as successful without evidence.
-
-19. Production Readiness Checklist
-
-Before deployment
-
-* [ ]	Release reviewed.
-* [ ]	Dependencies installed from the lockfile.
-* [ ]	Required tests passed.
-* [ ]	Production configuration validated.
-* [ ]	Secrets secured.
-* [ ]	Database migration reviewed.
-* [ ]	Backup and recovery plan confirmed.
-* [ ]	Rollback procedure understood.
-* [ ]	HTTPS and domain configuration checked.
-
-After deployment
-
-* [ ]	Application starts successfully.
-* [ ]	Health and readiness checks verified.
-* [ ]	Critical API endpoints tested.
-* [ ]	Authentication and authorization checked.
-* [ ]	Database-backed workflows verified.
-* [ ]	Logs reviewed for unexpected errors.
-* [ ]	Monitoring verified where configured.
-* [ ]	Deployment record completed.
-
-20. Known Limitations
-
-This guide is an operational reference, not evidence of a completed production deployment.
-
-The following must be verified against the real environment:
-
-* Hosting provider and deployment configuration.
-* Node.js runtime version.
-* Application start command.
-* Environment variable names and requirements.
-* PostgreSQL connectivity and migration mechanism.
-* Persistent document storage.
-* Health-check endpoints.
-* Logging and monitoring integration.
-* Backup and recovery implementation.
-* CI/CD and rollback automation.
-
-Update this document when deployment architecture or procedures change.
-
-Core principle: Deploy reviewed artifacts, protect production data, verify the live application, and maintain a tested recovery path.
+Build result:
+Deployment result:
+Health-check result:
+
+Smoke-test result:
+Monitoring status:
+
+Rollback required:
+Rollback result:
+
+Known issues:
+Follow-up actions:
+```
+
+Never include credentials or secrets in deployment records.
+
+## 22. Production Deployment Checklist
+
+### Release preparation
+
+- [ ] Release approved.
+- [ ] Source code reviewed.
+- [ ] Dependencies validated.
+- [ ] Tests passed.
+- [ ] Build passed.
+- [ ] Runtime verified.
+- [ ] Secrets reviewed.
+
+### Database
+
+- [ ] Backup verified.
+- [ ] Migrations reviewed.
+- [ ] Staging migration passed.
+- [ ] Production target confirmed.
+- [ ] Recovery procedure available.
+
+### Infrastructure
+
+- [ ] Hosting configuration verified.
+- [ ] DNS verified.
+- [ ] TLS verified.
+- [ ] Storage verified.
+- [ ] Worker configuration verified.
+- [ ] Monitoring available.
+
+### Release verification
+
+- [ ] Application started.
+- [ ] Health checks passed.
+- [ ] API smoke tests passed.
+- [ ] Frontend validated.
+- [ ] Authentication validated.
+- [ ] Critical business workflows tested.
+- [ ] Error rates reviewed.
+
+### Closure
+
+- [ ] Release record completed.
+- [ ] Deployment owner notified.
+- [ ] Monitoring reviewed.
+- [ ] Known issues documented.
+- [ ] Rollback readiness confirmed.
+
+## 23. Deployment Failure Handling
+
+| Failure | Recommended action |
+|—|—|
+| Dependency installation failure | Review lockfile and runtime |
+| Build failure | Review source and build logs |
+| Application startup failure | Review configuration and logs |
+| Database connection failure | Verify credentials and network |
+| Migration failure | Stop rollout and assess database state |
+| Health-check failure | Inspect application and dependencies |
+| DNS failure | Verify DNS records and provider configuration |
+| Worker failure | Review worker configuration and queue access |
+| High error rate | Investigate and roll back if required |
+
+Never repeatedly redeploy a failing release without identifying the failure cause.
+
+## 24. Production Security Requirements
+
+- Restrict deployment permissions.
+- Use protected production secrets.
+- Require reviewed changes.
+- Protect the main production branch.
+- Avoid direct database modifications.
+- Maintain audit records.
+- Restrict administrative interfaces.
+- Apply dependency security updates.
+- Review exposed endpoints.
+- Monitor authentication and authorization failures.
+
+Production deployments should use dedicated deployment credentials with the minimum required permissions.
+
+## 25. Deployment Frequency and Review
+
+Recommended operational review:
+
+| Activity | Frequency |
+|—|—|
+| Deployment health review | Every release |
+| Error trend review | Daily after release |
+| Dependency review | Weekly |
+| Security review | Monthly |
+| Deployment process review | Monthly |
+| Rollback procedure review | Quarterly |
+| Disaster recovery exercise | Quarterly |
+
+Deployment frequency should be based on release quality and operational readiness, not an arbitrary target.
+
+## 26. Related Documentation
+
+| Document | Purpose |
+|—|—|
+| `../monitoring/README.md` | Monitoring infrastructure |
+| `../monitoring/alerting.md` | Alerting policy |
+| `../monitoring/health-checks.md` | Health and readiness |
+| `../database/README.md` | Database architecture |
+| `../database/capacity-planning.md` | Database capacity |
+| `../database/maintenance.md` | Database maintenance |
+| `../backup/README.md` | Backup infrastructure |
+| `../backup/restore-drill.md` | Recovery testing |
+| `../cloudflare/README.md` | Cloudflare configuration |
+| `../queues/README.md` | Background processing |
+
+## 27. Implementation Status
+
+This document establishes the intended production deployment process.
+
+It does not confirm that:
+
+- Every release uses this workflow.
+- Production CI/CD approval is configured.
+- Render settings match the examples.
+- Cloudflare routes are active.
+- Database migrations are automated.
+- Worker deployments are configured.
+- Monitoring alerts are operational.
+- Rollback has been tested successfully.
+
+Update the implementation status only after verifying the actual repository and hosting configuration.
+
+## 28. Recommended Implementation Order
+
+1. Verify the production hosting service and deployment branch.
+2. Standardize production environment variables.
+3. Establish staging-to-production release controls.
+4. Validate database migration procedures.
+5. Configure deployment health checks.
+6. Integrate post-deployment smoke tests.
+7. Protect production deployment permissions.
+8. Test application rollback.
+9. Validate database recovery independently.
+10. Maintain release audit records.
+
+—
+
+**Maintainer:** MedOrbits Global Engineering  
+**Deployment Environment:** Production  
+**Runtime:** Node.js >=20  
+**Backend:** Express  
+**Database:** MySQL / InnoDB  
+**Review Frequency:** Before major releases and monthly

@@ -1,5 +1,3 @@
-Copy the following complete content into /assets/images/courses/README.md.
-
 # MedOrbits — Course Images
 **Directory:** `/assets/images/courses/`
 **Project:** MedOrbits

@@ -1,343 +1,176 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://medorbits.in/schemas/study-abroad-manifest.schema.json",
-  "title": "MedOrbits Study Abroad Guides Manifest",
-  "description": "Strict validation schema for the MedOrbits study-abroad guide package. Structural validation does not prove file existence, authenticity, or runtime publication authorization.",
+  "$id": "https://medorbits.in/schemas/study-abroad/manifest.schema.json",
+  "title": "MedOrbits Study Abroad Document Manifest",
+  "description": "Validation schema for the MedOrbits study-abroad document catalogue.",
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "$schema",
     "package",
-    "schemaVersion",
     "manifestVersion",
+    "schemaVersion",
     "directory",
     "purpose",
-    "brand",
-    "access",
-    "defaultFormat",
-    "academicYear",
-    "lastReviewed",
-    "statusDefinitions",
     "documents",
-    "accuracyPolicy",
-    "verificationPolicy",
-    "contentStandards",
-    "publishingChecklist",
-    "privacy",
+    "statistics",
     "maintenance"
   ],
   "properties": {
-    "$schema": {
-      "type": "string",
-      "const": "./manifest.schema.json"
-    },
     "package": {
-      "type": "string",
-      "const": "MedOrbits Study Abroad Guides"
-    },
-    "schemaVersion": {
-      "$ref": "#/$defs/version"
+      "const": "study-abroad"
     },
     "manifestVersion": {
-      "$ref": "#/$defs/version"
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "schemaVersion": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "schemaId": {
+      "type": "string",
+      "format": "uri"
     },
     "directory": {
-      "type": "string",
-      "const": "assets/documents/study-abroad/"
+      "const": "assets/documents/study-abroad"
     },
     "purpose": {
       "type": "string",
-      "minLength": 20
+      "minLength": 10
     },
     "brand": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "name",
-        "designDirection"
-      ],
-      "properties": {
-        "name": {
-          "type": "string",
-          "const": "MedOrbits"
-        },
-        "designDirection": {
-          "type": "string",
-          "const": "Royal Burgundy and Champagne Gold"
-        }
-      }
+      "$ref": "#/$defs/brand"
     },
     "access": {
-      "type": "string",
-      "const": "public"
+      "$ref": "#/$defs/access"
     },
-    "defaultFormat": {
-      "type": "string",
-      "const": "application/pdf"
+    "defaults": {
+      "$ref": "#/$defs/defaults"
     },
-    "academicYear": {
-      "$ref": "#/$defs/nullableString"
-    },
-    "lastReviewed": {
-      "$ref": "#/$defs/nullableDate"
-    },
-    "statusDefinitions": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "planned",
-        "draft",
-        "published",
-        "outdated",
-        "archived"
-      ],
-      "properties": {
-        "planned": {
-          "type": "string",
-          "minLength": 10
-        },
-        "draft": {
-          "type": "string",
-          "minLength": 10
-        },
-        "published": {
-          "type": "string",
-          "minLength": 10
-        },
-        "outdated": {
-          "type": "string",
-          "minLength": 10
-        },
-        "archived": {
-          "type": "string",
-          "minLength": 10
-        }
-      }
+    "documentSchema": {
+      "type": "object"
     },
     "documents": {
       "type": "array",
-      "minItems": 1,
-      "uniqueItems": true,
       "items": {
         "$ref": "#/$defs/document"
-      }
+      },
+      "uniqueItems": true
     },
-    "accuracyPolicy": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "requirementsVaryByDestinationAndApplicant",
-        "verifyImmigrationRulesWithOfficialSources",
-        "verifyWorkAndInsuranceRulesWithOfficialSources",
-        "verifyInstitutionalRecognition",
-        "admissionGuarantee",
-        "fundingGuarantee",
-        "visaApprovalGuarantee",
-        "employmentGuarantee",
-        "immigrationOutcomeGuarantee",
-        "providesLegalImmigrationOrFinancialAdvice",
-        "prohibitFalseDocuments",
-        "prohibitUnverifiedAgentPromises"
-      ],
-      "properties": {
-        "requirementsVaryByDestinationAndApplicant": {
-          "type": "boolean",
-          "const": true
-        },
-        "verifyImmigrationRulesWithOfficialSources": {
-          "type": "boolean",
-          "const": true
-        },
-        "verifyWorkAndInsuranceRulesWithOfficialSources": {
-          "type": "boolean",
-          "const": true
-        },
-        "verifyInstitutionalRecognition": {
-          "type": "boolean",
-          "const": true
-        },
-        "prohibitFalseDocuments": {
-          "type": "boolean",
-          "const": true
-        },
-        "prohibitUnverifiedAgentPromises": {
-          "type": "boolean",
-          "const": true
-        },
-        "admissionGuarantee": {
-          "type": "boolean",
-          "const": false
-        },
-        "fundingGuarantee": {
-          "type": "boolean",
-          "const": false
-        },
-        "visaApprovalGuarantee": {
-          "type": "boolean",
-          "const": false
-        },
-        "employmentGuarantee": {
-          "type": "boolean",
-          "const": false
-        },
-        "immigrationOutcomeGuarantee": {
-          "type": "boolean",
-          "const": false
-        },
-        "providesLegalImmigrationOrFinancialAdvice": {
-          "type": "boolean",
-          "const": false
-        }
-      }
+    "sourcePolicy": {
+      "$ref": "#/$defs/sourcePolicy"
     },
     "verificationPolicy": {
+      "$ref": "#/$defs/verificationPolicy"
+    },
+    "statusDefinitions": {
       "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "officialSourcesRequiredForPublication",
-        "verificationDateRequiredForTimeSensitiveInformation",
-        "destinationCountryRequiredWhenApplicable",
-        "academicYearOrIntakeRequiredWhenApplicable",
-        "recordOfficialSourceLinks",
-        "reviewWhenOfficialRequirementsChange",
-        "unverifiedResourcesMustNotBePublished",
-        "publishedResourcesRequireQualityAssurance"
-      ],
-      "properties": {
-        "officialSourcesRequiredForPublication": {
-          "type": "boolean",
-          "const": true
-        },
-        "verificationDateRequiredForTimeSensitiveInformation": {
-          "type": "boolean",
-          "const": true
-        },
-        "destinationCountryRequiredWhenApplicable": {
-          "type": "boolean",
-          "const": true
-        },
-        "academicYearOrIntakeRequiredWhenApplicable": {
-          "type": "boolean",
-          "const": true
-        },
-        "recordOfficialSourceLinks": {
-          "type": "boolean",
-          "const": true
-        },
-        "reviewWhenOfficialRequirementsChange": {
-          "type": "boolean",
-          "const": true
-        },
-        "unverifiedResourcesMustNotBePublished": {
-          "type": "boolean",
-          "const": true
-        },
-        "publishedResourcesRequireQualityAssurance": {
-          "type": "boolean",
-          "const": true
-        }
+      "additionalProperties": {
+        "type": "string"
       }
     },
     "contentStandards": {
-      "$ref": "#/$defs/nonEmptyStringList"
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
     },
     "publishingChecklist": {
-      "$ref": "#/$defs/nonEmptyStringList"
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
     },
     "privacy": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "publicResourcesOnly",
-        "prohibitedContent",
-        "privateRecordsStorage"
-      ],
-      "properties": {
-        "publicResourcesOnly": {
-          "type": "boolean",
-          "const": true
-        },
-        "prohibitedContent": {
-          "$ref": "#/$defs/nonEmptyStringList"
-        },
-        "privateRecordsStorage": {
-          "type": "string",
-          "minLength": 20
-        }
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "security": {
+      "type": "array",
+      "items": {
+        "type": "string"
       }
     },
     "maintenance": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "maintainedBy",
-        "keepManifestSynchronizedWithDirectory",
-        "reviewWhenGovernmentRulesChange",
-        "reviewWhenInstitutionalRequirementsChange",
-        "reviewTimeSensitiveContentPeriodically",
-        "removeOrMarkOutdatedResources",
-        "publishOnlyAfterQualityAssurance"
-      ],
-      "properties": {
-        "maintainedBy": {
-          "type": "string",
-          "const": "MedOrbits"
-        },
-        "keepManifestSynchronizedWithDirectory": {
-          "type": "boolean",
-          "const": true
-        },
-        "reviewWhenGovernmentRulesChange": {
-          "type": "boolean",
-          "const": true
-        },
-        "reviewWhenInstitutionalRequirementsChange": {
-          "type": "boolean",
-          "const": true
-        },
-        "reviewTimeSensitiveContentPeriodically": {
-          "type": "boolean",
-          "const": true
-        },
-        "removeOrMarkOutdatedResources": {
-          "type": "boolean",
-          "const": true
-        },
-        "publishOnlyAfterQualityAssurance": {
-          "type": "boolean",
-          "const": true
-        }
+      "$ref": "#/$defs/maintenance"
+    },
+    "statistics": {
+      "$ref": "#/$defs/statistics"
+    },
+    "changelog": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/changelogEntry"
       }
     }
   },
   "$defs": {
-    "version": {
-      "type": "string",
-      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
-    },
-    "nullableString": {
-      "type": [
-        "string",
-        "null"
-      ]
-    },
-    "nullableDate": {
-      "anyOf": [
-        {
-          "type": "string",
-          "format": "date"
+    "brand": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
         },
-        {
-          "type": "null"
+        "website": {
+          "type": "string",
+          "format": "uri"
+        },
+        "domain": {
+          "type": "string"
+        },
+        "publisher": {
+          "type": "string"
         }
-      ]
+      }
     },
-    "nonEmptyStringList": {
-      "type": "array",
-      "minItems": 1,
-      "items": {
-        "type": "string",
-        "minLength": 5
+    "access": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "defaultVisibility": {
+          "enum": [
+            "public",
+            "private",
+            "restricted"
+          ]
+        },
+        "authenticationRequired": {
+          "type": "boolean"
+        },
+        "allowDirectDownload": {
+          "type": "boolean"
+        }
+      }
+    },
+    "defaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "language": {
+          "type": "string",
+          "minLength": 2
+        },
+        "countryCode": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        },
+        "originCountry": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "timezone": {
+          "type": "string"
+        },
+        "dateFormat": {
+          "type": "string"
+        }
       }
     },
     "document": {
@@ -345,56 +178,333 @@
       "additionalProperties": false,
       "required": [
         "id",
-        "filename",
+        "slug",
         "title",
+        "description",
         "category",
         "status",
-        "description",
-        "academicYear",
-        "lastReviewed",
-        "lastVerified",
-        "destinationCountries",
-        "officialSources"
+        "publication",
+        "verification",
+        "file",
+        "officialSources",
+        "studyAbroad",
+        "seo",
+        "accessibility",
+        "tags",
+        "relatedDocuments",
+        "notes"
       ],
       "properties": {
         "id": {
           "type": "string",
           "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
         },
-        "filename": {
+        "slug": {
           "type": "string",
-          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*\\.pdf$"
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
         },
         "title": {
           "type": "string",
           "minLength": 3
         },
-        "category": {
-          "type": "string",
-          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        "description": {
+          "type": "string"
         },
-        "status": {
-          "type": "string",
+        "category": {
           "enum": [
-            "planned",
-            "draft",
-            "published",
-            "outdated",
-            "archived"
+            "overview",
+            "country-selection",
+            "university-selection",
+            "course-selection",
+            "admissions",
+            "entrance-examinations",
+            "documents",
+            "financial-planning",
+            "scholarships",
+            "student-visas",
+            "accommodation",
+            "pre-departure",
+            "post-arrival",
+            "work-and-career"
           ]
         },
-        "description": {
+        "status": {
+          "enum": [
+            "draft",
+            "in-review",
+            "approved",
+            "published",
+            "outdated",
+            "archived",
+            "withdrawn"
+          ]
+        },
+        "publication": {
+          "$ref": "#/$defs/publication"
+        },
+        "verification": {
+          "$ref": "#/$defs/verification"
+        },
+        "file": {
+          "$ref": "#/$defs/file"
+        },
+        "officialSources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/officialSource"
+          }
+        },
+        "studyAbroad": {
+          "$ref": "#/$defs/studyAbroad"
+        },
+        "seo": {
+          "$ref": "#/$defs/seo"
+        },
+        "accessibility": {
+          "$ref": "#/$defs/accessibility"
+        },
+        "tags": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "relatedDocuments": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "publication": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "language": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "publishedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "reviewedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "reviewedBy": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reviewCycleDays": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "pending",
+            "in-progress",
+            "verified",
+            "partially-verified",
+            "rejected",
+            "expired"
+          ]
+        },
+        "lastVerifiedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "nextReviewAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "verifiedBy": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "verificationNotes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "requiresReverification": {
+          "type": "boolean"
+        }
+      }
+    },
+    "file": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "filename": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "format": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "pdf",
+            "docx",
+            "html",
+            "md",
+            "null"
+          ]
+        },
+        "mimeType": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sizeBytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "checksum": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-fA-F0-9]{64}$"
+        },
+        "downloadUrl": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uri"
+        }
+      }
+    },
+    "officialSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "url",
+        "sourceType"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "url": {
           "type": "string",
-          "minLength": 20
+          "format": "uri"
         },
-        "academicYear": {
-          "$ref": "#/$defs/nullableString"
+        "sourceType": {
+          "enum": [
+            "government",
+            "immigration",
+            "embassy",
+            "university",
+            "regulator",
+            "scholarship-provider",
+            "official-examination-body",
+            "other"
+          ]
         },
-        "lastReviewed": {
-          "$ref": "#/$defs/nullableDate"
+        "countryCode": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[A-Z]{2}$"
         },
-        "lastVerified": {
-          "$ref": "#/$defs/nullableDate"
+        "accessedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "lastVerifiedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "studyAbroad": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "originCountry": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
         },
         "destinationCountries": {
           "type": "array",
@@ -404,84 +514,255 @@
             "pattern": "^[A-Z]{2}$"
           }
         },
-        "officialSources": {
+        "studyLevels": {
           "type": "array",
           "uniqueItems": true,
           "items": {
-            "$ref": "#/$defs/officialSource"
-          }
-        }
-      },
-      "allOf": [
-        {
-          "if": {
-            "properties": {
-              "status": {
-                "const": "published"
-              }
-            },
-            "required": [
-              "status"
+            "enum": [
+              "foundation",
+              "diploma",
+              "undergraduate",
+              "postgraduate",
+              "doctoral",
+              "professional",
+              "vocational",
+              "language-programme",
+              "other"
             ]
-          },
-          "then": {
-            "properties": {
-              "lastReviewed": {
-                "type": "string",
-                "format": "date"
-              },
-              "lastVerified": {
-                "type": "string",
-                "format": "date"
-              },
-              "officialSources": {
-                "type": "array",
-                "minItems": 1
-              }
-            }
+          }
+        },
+        "courseAreas": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "intakePeriods": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "visaCategories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "applicantTypes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "indian-student",
+              "international-student",
+              "exchange-student",
+              "working-professional",
+              "other"
+            ]
+          }
+        },
+        "currencyCodes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          }
+        },
+        "validityPeriod": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "countrySpecific": {
+          "type": "boolean"
+        },
+        "requiresCountryReview": {
+          "type": "boolean"
+        }
+      }
+    },
+    "seo": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "metaTitle": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 70
+        },
+        "metaDescription": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 200
+        },
+        "keywords": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "canonicalPath": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "indexable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "accessibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "languageDeclared": {
+          "type": "boolean"
+        },
+        "headingStructureReviewed": {
+          "type": "boolean"
+        },
+        "linksDescriptive": {
+          "type": "boolean"
+        },
+        "imagesHaveAltText": {
+          "type": "boolean"
+        },
+        "accessibleFormat": {
+          "type": "boolean"
+        },
+        "accessibilityNotes": {
+          "type": "array",
+          "items": {
+            "type": "string"
           }
         }
-      ]
+      }
     },
-    "officialSource": {
+    "sourcePolicy": {
+      "type": "object"
+    },
+    "verificationPolicy": {
+      "type": "object"
+    },
+    "maintenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "reviewFrequency": {
+          "type": "string"
+        },
+        "lastReviewedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "nextReviewAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "reviewTriggers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "statistics": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "totalDocuments": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "draft": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inReview": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "approved": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "published": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "outdated": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "archived": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "withdrawn": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "verified": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pendingVerification": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lastCalculatedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        }
+      }
+    },
+    "changelogEntry": {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "title",
-        "url",
-        "sourceType"
+        "version",
+        "date",
+        "changes"
       ],
       "properties": {
-        "title": {
+        "version": {
           "type": "string",
-          "minLength": 3
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
         },
-        "url": {
+        "date": {
           "type": "string",
-          "format": "uri",
-          "pattern": "^https://"
+          "format": "date"
         },
-        "sourceType": {
-          "type": "string",
-          "enum": [
-            "government",
-            "immigration-authority",
-            "education-regulator",
-            "institution",
-            "examination-authority",
-            "scholarship-provider",
-            "other-official"
-          ]
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         },
-        "accessedAt": {
-          "anyOf": [
-            {
-              "type": "string",
-              "format": "date"
-            },
-            {
-              "type": "null"
-            }
+        "author": {
+          "type": [
+            "string",
+            "null"
           ]
         }
       }

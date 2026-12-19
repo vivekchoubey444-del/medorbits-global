@@ -1,130 +1,420 @@
-
 {
-  "$schema": "../../schemas/payment-fixture.schema.json",
-  "description": "Synthetic MedOrbits payment fixtures for local development and automated tests only. No real payment credentials or transactions are included. Never use fixtures to confirm real payment or refund status.",
+  "fixtureVersion": "1.0.0",
+  "description": "Synthetic payment transaction fixtures for MedOrbits Global.",
+  "metadata": {
+    "name": "payments",
+    "entity": "payments",
+    "environment": "development",
+    "syntheticData": true,
+    "containsPersonalData": false,
+    "generatedFor": "MedOrbits Global",
+    "currency": "INR",
+    "notes": [
+      "All payment records are synthetic development data.",
+      "No real payment credentials or card information are included.",
+      "Gateway transaction identifiers are illustrative.",
+      "Never treat fixture payment records as proof of an actual financial transaction.",
+      "Payment amounts are examples and are not official MedOrbits service fees."
+    ]
+  },
   "payments": [
     {
-      "id": "PAY-TEST-0001",
-      "userId": "USR-TEST-0001",
-      "applicationId": "APP-TEST-0001",
-      "subscriptionId": null,
-      "purpose": "application_fee",
-      "provider": "razorpay",
-      "providerOrderId": "order_test_0001",
-      "providerPaymentId": "pay_test_0001",
-      "amount": 150000,
-      "currency": "INR",
-      "status": "succeeded",
-      "paymentMethod": "card",
-      "createdAt": "2026-01-15T09:25:00.000Z",
-      "updatedAt": "2026-01-15T09:26:00.000Z",
-      "paidAt": "2026-01-15T09:26:00.000Z",
-      "refundedAmount": 0,
-      "metadata": {
-        "source": "fixture",
-        "testCase": "successful_payment",
-        "synthetic": true,
-        "verified": false
-      }
-    },
-    {
-      "id": "PAY-TEST-0002",
-      "userId": "USR-TEST-0002",
-      "applicationId": "APP-TEST-0002",
-      "subscriptionId": null,
-      "purpose": "application_fee",
-      "provider": "razorpay",
-      "providerOrderId": "order_test_0002",
-      "providerPaymentId": null,
-      "amount": 250000,
-      "currency": "INR",
+      "id": "PAY-FIX-0001",
+      "paymentNumber": "MO-PAY-2026-0001",
+      "applicationId": "APP-FIX-0001",
+      "userId": "USER-FIX-0001",
+      "invoiceId": "INV-FIX-0001",
+      "paymentPurpose": "application_fee",
+      "description": "Illustrative application processing fee.",
+      "amount": {
+        "currency": "INR",
+        "subtotal": 1500,
+        "discount": 0,
+        "tax": 0,
+        "processingFee": 0,
+        "total": 1500,
+        "refunded": 0,
+        "netPaid": 0
+      },
+      "gateway": {
+        "provider": "razorpay",
+        "mode": "test",
+        "orderId": "order_fixture_0001",
+        "paymentId": null,
+        "signatureVerified": false
+      },
+      "paymentMethod": {
+        "type": null,
+        "provider": null,
+        "reference": null
+      },
       "status": "pending",
-      "paymentMethod": null,
-      "createdAt": "2026-02-02T10:55:00.000Z",
-      "updatedAt": "2026-02-02T10:55:00.000Z",
-      "paidAt": null,
-      "refundedAmount": 0,
+      "attempts": [
+        {
+          "attemptNumber": 1,
+          "status": "initiated",
+          "gatewayReference": "attempt_fixture_0001",
+          "attemptedAt": "2026-12-01T09:30:00.000Z",
+          "failureCode": null,
+          "failureReason": null
+        }
+      ],
+      "refunds": [],
+      "reconciliation": {
+        "status": "pending",
+        "reconciledAt": null,
+        "reconciledBy": null,
+        "gatewaySettlementReference": null
+      },
       "metadata": {
-        "source": "fixture",
-        "testCase": "pending_payment",
-        "synthetic": true,
-        "verified": false
-      }
+        "academicSession": "2026-27",
+        "courseId": "COURSE-MBBS-001",
+        "notes": "Synthetic pending payment."
+      },
+      "createdAt": "2026-12-01T09:30:00.000Z",
+      "updatedAt": "2026-12-01T09:30:00.000Z",
+      "paidAt": null,
+      "failedAt": null,
+      "cancelledAt": null
     },
     {
-      "id": "PAY-TEST-0003",
-      "userId": "USR-TEST-0003",
-      "applicationId": null,
-      "subscriptionId": "SUB-TEST-0001",
-      "purpose": "subscription",
-      "provider": "stripe",
-      "providerOrderId": "cs_test_0003",
-      "providerPaymentId": null,
-      "amount": 99900,
-      "currency": "INR",
+      "id": "PAY-FIX-0002",
+      "paymentNumber": "MO-PAY-2026-0002",
+      "applicationId": "APP-FIX-0002",
+      "userId": "USER-FIX-0002",
+      "invoiceId": "INV-FIX-0002",
+      "paymentPurpose": "application_fee",
+      "description": "Illustrative application processing fee.",
+      "amount": {
+        "currency": "INR",
+        "subtotal": 1500,
+        "discount": 0,
+        "tax": 0,
+        "processingFee": 0,
+        "total": 1500,
+        "refunded": 0,
+        "netPaid": 1500
+      },
+      "gateway": {
+        "provider": "razorpay",
+        "mode": "test",
+        "orderId": "order_fixture_0002",
+        "paymentId": "pay_fixture_0002",
+        "signatureVerified": true
+      },
+      "paymentMethod": {
+        "type": "upi",
+        "provider": "test_upi",
+        "reference": "UPI-FIX-0002"
+      },
+      "status": "paid",
+      "attempts": [
+        {
+          "attemptNumber": 1,
+          "status": "failed",
+          "gatewayReference": "attempt_fixture_0002a",
+          "attemptedAt": "2026-12-02T10:00:00.000Z",
+          "failureCode": "PAYMENT_FAILED",
+          "failureReason": "Synthetic failed payment attempt."
+        },
+        {
+          "attemptNumber": 2,
+          "status": "successful",
+          "gatewayReference": "attempt_fixture_0002b",
+          "attemptedAt": "2026-12-02T10:15:00.000Z",
+          "failureCode": null,
+          "failureReason": null
+        }
+      ],
+      "refunds": [],
+      "reconciliation": {
+        "status": "matched",
+        "reconciledAt": "2026-12-03T08:00:00.000Z",
+        "reconciledBy": "SYSTEM-FIX-0001",
+        "gatewaySettlementReference": "SETTLEMENT-FIX-0002"
+      },
+      "metadata": {
+        "academicSession": "2026-27",
+        "courseId": "COURSE-BDS-001",
+        "notes": "Synthetic successful payment after one failed attempt."
+      },
+      "createdAt": "2026-12-02T10:00:00.000Z",
+      "updatedAt": "2026-12-03T08:00:00.000Z",
+      "paidAt": "2026-12-02T10:15:00.000Z",
+      "failedAt": null,
+      "cancelledAt": null
+    },
+    {
+      "id": "PAY-FIX-0003",
+      "paymentNumber": "MO-PAY-2026-0003",
+      "applicationId": "APP-FIX-0003",
+      "userId": "USER-FIX-0003",
+      "invoiceId": "INV-FIX-0003",
+      "paymentPurpose": "application_fee",
+      "description": "Illustrative application fee with payment failure.",
+      "amount": {
+        "currency": "INR",
+        "subtotal": 1000,
+        "discount": 0,
+        "tax": 0,
+        "processingFee": 0,
+        "total": 1000,
+        "refunded": 0,
+        "netPaid": 0
+      },
+      "gateway": {
+        "provider": "razorpay",
+        "mode": "test",
+        "orderId": "order_fixture_0003",
+        "paymentId": null,
+        "signatureVerified": false
+      },
+      "paymentMethod": {
+        "type": "card",
+        "provider": "test_card",
+        "reference": null
+      },
       "status": "failed",
-      "paymentMethod": null,
-      "createdAt": "2026-03-01T08:00:00.000Z",
-      "updatedAt": "2026-03-01T08:02:00.000Z",
+      "attempts": [
+        {
+          "attemptNumber": 1,
+          "status": "failed",
+          "gatewayReference": "attempt_fixture_0003",
+          "attemptedAt": "2026-12-04T11:00:00.000Z",
+          "failureCode": "PAYMENT_DECLINED",
+          "failureReason": "Synthetic payment decline."
+        }
+      ],
+      "refunds": [],
+      "reconciliation": {
+        "status": "not_applicable",
+        "reconciledAt": null,
+        "reconciledBy": null,
+        "gatewaySettlementReference": null
+      },
+      "metadata": {
+        "academicSession": "2026-27",
+        "courseId": "COURSE-BAMS-001",
+        "notes": "Synthetic failed transaction."
+      },
+      "createdAt": "2026-12-04T11:00:00.000Z",
+      "updatedAt": "2026-12-04T11:05:00.000Z",
       "paidAt": null,
-      "refundedAmount": 0,
-      "failureCode": "payment_failed",
-      "metadata": {
-        "source": "fixture",
-        "testCase": "failed_payment",
-        "synthetic": true,
-        "verified": false
-      }
+      "failedAt": "2026-12-04T11:05:00.000Z",
+      "cancelledAt": null
     },
     {
-      "id": "PAY-TEST-0004",
-      "userId": "USR-TEST-0004",
-      "applicationId": "APP-TEST-0004",
-      "subscriptionId": null,
-      "purpose": "application_fee",
-      "provider": "razorpay",
-      "providerOrderId": "order_test_0004",
-      "providerPaymentId": "pay_test_0004",
-      "amount": 100000,
-      "currency": "INR",
+      "id": "PAY-FIX-0004",
+      "paymentNumber": "MO-PAY-2026-0004",
+      "applicationId": "APP-FIX-0004",
+      "userId": "USER-FIX-0004",
+      "invoiceId": "INV-FIX-0004",
+      "paymentPurpose": "consultancy_service",
+      "description": "Illustrative consultancy service payment.",
+      "amount": {
+        "currency": "INR",
+        "subtotal": 2000,
+        "discount": 0,
+        "tax": 0,
+        "processingFee": 0,
+        "total": 2000,
+        "refunded": 2000,
+        "netPaid": 0
+      },
+      "gateway": {
+        "provider": "razorpay",
+        "mode": "test",
+        "orderId": "order_fixture_0004",
+        "paymentId": "pay_fixture_0004",
+        "signatureVerified": true
+      },
+      "paymentMethod": {
+        "type": "netbanking",
+        "provider": "test_banking",
+        "reference": "BANK-FIX-0004"
+      },
       "status": "refunded",
-      "paymentMethod": "upi",
-      "createdAt": "2026-04-01T11:00:00.000Z",
-      "updatedAt": "2026-04-03T14:00:00.000Z",
-      "paidAt": "2026-04-01T11:02:00.000Z",
-      "refundedAmount": 100000,
-      "refundedAt": "2026-04-03T14:00:00.000Z",
+      "attempts": [
+        {
+          "attemptNumber": 1,
+          "status": "successful",
+          "gatewayReference": "attempt_fixture_0004",
+          "attemptedAt": "2026-12-05T12:00:00.000Z",
+          "failureCode": null,
+          "failureReason": null
+        }
+      ],
+      "refunds": [
+        {
+          "id": "REF-FIX-0004",
+          "refundNumber": "MO-REF-2026-0004",
+          "gatewayRefundId": "rfnd_fixture_0004",
+          "amount": 2000,
+          "currency": "INR",
+          "status": "processed",
+          "reason": "Synthetic refund scenario.",
+          "requestedAt": "2026-12-06T09:00:00.000Z",
+          "processedAt": "2026-12-06T12:00:00.000Z",
+          "processedBy": "STAFF-FIX-0002"
+        }
+      ],
+      "reconciliation": {
+        "status": "matched",
+        "reconciledAt": "2026-12-07T08:00:00.000Z",
+        "reconciledBy": "SYSTEM-FIX-0001",
+        "gatewaySettlementReference": "SETTLEMENT-FIX-0004"
+      },
       "metadata": {
-        "source": "fixture",
-        "testCase": "fully_refunded_payment",
-        "synthetic": true,
-        "verified": false
-      }
+        "academicSession": "2026-27",
+        "courseId": "COURSE-BUMS-001",
+        "notes": "Synthetic full refund scenario."
+      },
+      "createdAt": "2026-12-05T12:00:00.000Z",
+      "updatedAt": "2026-12-07T08:00:00.000Z",
+      "paidAt": "2026-12-05T12:00:00.000Z",
+      "failedAt": null,
+      "cancelledAt": null
     },
     {
-      "id": "PAY-TEST-0005",
-      "userId": "USR-TEST-0005",
+      "id": "PAY-FIX-0005",
+      "paymentNumber": "MO-PAY-2026-0005",
       "applicationId": null,
-      "subscriptionId": "SUB-TEST-0002",
-      "purpose": "subscription",
-      "provider": "stripe",
-      "providerOrderId": "cs_test_0005",
-      "providerPaymentId": "pi_test_0005",
-      "amount": 200000,
-      "currency": "INR",
-      "status": "partially_refunded",
-      "paymentMethod": "card",
-      "createdAt": "2026-05-10T07:30:00.000Z",
-      "updatedAt": "2026-05-12T12:00:00.000Z",
-      "paidAt": "2026-05-10T07:32:00.000Z",
-      "refundedAmount": 50000,
-      "refundedAt": "2026-05-12T12:00:00.000Z",
+      "userId": "USER-FIX-0005",
+      "invoiceId": "INV-FIX-0005",
+      "paymentPurpose": "document_service",
+      "description": "Illustrative document processing service payment.",
+      "amount": {
+        "currency": "INR",
+        "subtotal": 500,
+        "discount": 50,
+        "tax": 0,
+        "processingFee": 0,
+        "total": 450,
+        "refunded": 0,
+        "netPaid": 450
+      },
+      "gateway": {
+        "provider": "razorpay",
+        "mode": "test",
+        "orderId": "order_fixture_0005",
+        "paymentId": "pay_fixture_0005",
+        "signatureVerified": true
+      },
+      "paymentMethod": {
+        "type": "upi",
+        "provider": "test_upi",
+        "reference": "UPI-FIX-0005"
+      },
+      "status": "paid",
+      "attempts": [
+        {
+          "attemptNumber": 1,
+          "status": "successful",
+          "gatewayReference": "attempt_fixture_0005",
+          "attemptedAt": "2026-12-08T10:00:00.000Z",
+          "failureCode": null,
+          "failureReason": null
+        }
+      ],
+      "refunds": [],
+      "reconciliation": {
+        "status": "pending",
+        "reconciledAt": null,
+        "reconciledBy": null,
+        "gatewaySettlementReference": null
+      },
       "metadata": {
-        "source": "fixture",
-        "testCase": "partially_refunded_payment",
-        "synthetic": true,
-        "verified": false
-      }
+        "academicSession": "2026-27",
+        "courseId": null,
+        "notes": "Synthetic payment for a document-related service."
+      },
+      "createdAt": "2026-12-08T10:00:00.000Z",
+      "updatedAt": "2026-12-08T10:00:00.000Z",
+      "paidAt": "2026-12-08T10:00:00.000Z",
+      "failedAt": null,
+      "cancelledAt": null
     }
-  ]
+  ],
+  "paymentPurposeDefinitions": {
+    "application_fee": "Application submission or processing fee.",
+    "consultancy_service": "Consultancy or admission guidance service fee.",
+    "document_service": "Document-related service fee.",
+    "course_fee": "Course-related payment, where applicable.",
+    "booking_fee": "Booking or reservation payment.",
+    "other": "Other authorized payment purpose."
+  },
+  "paymentStatusDefinitions": {
+    "created": "Payment record has been created.",
+    "pending": "Payment is awaiting completion.",
+    "processing": "Payment is being processed by the gateway.",
+    "paid": "Payment has been confirmed.",
+    "failed": "Payment attempt failed.",
+    "cancelled": "Payment was cancelled.",
+    "partially_refunded": "A portion of the captured amount was refunded.",
+    "refunded": "The full captured amount was refunded.",
+    "disputed": "Payment is under dispute or chargeback review."
+  },
+  "paymentAttemptStatusDefinitions": {
+    "initiated": "Payment attempt has been initiated.",
+    "processing": "Payment attempt is being processed.",
+    "successful": "Payment attempt succeeded.",
+    "failed": "Payment attempt failed.",
+    "cancelled": "Payment attempt was cancelled."
+  },
+  "refundStatusDefinitions": {
+    "requested": "Refund has been requested.",
+    "pending": "Refund is awaiting processing.",
+    "processing": "Refund is being processed.",
+    "processed": "Refund has been processed by the gateway.",
+    "failed": "Refund processing failed.",
+    "cancelled": "Refund request was cancelled."
+  },
+  "reconciliationStatusDefinitions": {
+    "not_applicable": "Reconciliation is not applicable.",
+    "pending": "Payment is awaiting reconciliation.",
+    "matched": "Internal payment record matches gateway settlement data.",
+    "mismatched": "Internal and gateway records do not match.",
+    "failed": "Reconciliation process failed."
+  },
+  "paymentMethodTypes": [
+    "upi",
+    "card",
+    "netbanking",
+    "wallet",
+    "emi",
+    "bank_transfer",
+    "cash",
+    "other"
+  ],
+  "gatewayProviders": [
+    "razorpay",
+    "cashfree",
+    "stripe",
+    "manual",
+    "other"
+  ],
+  "financialIntegrityPolicy": {
+    "currencyStorage": "Store monetary values using integer minor units or an exact decimal database type. Do not use floating-point arithmetic for financial calculations.",
+    "amountRule": "total = subtotal - discount + tax + processingFee",
+    "netPaidRule": "netPaid = capturedAmount - refundedAmount",
+    "refundRule": "Total successful refunds must not exceed the captured amount.",
+    "paymentConfirmation": "Mark a payment paid only after trusted gateway verification or an authorized manual confirmation workflow.",
+    "signatureVerification": "Verify gateway signatures on the server using the provider's official verification procedure.",
+    "webhookSecurity": "Verify webhook authenticity and process events idempotently.",
+    "idempotency": "Use unique idempotency keys for payment creation and refund requests.",
+    "audit": "Record payment creation, capture, failure, refund, reconciliation and administrative changes.",
+    "sensitiveData": [
+      "Do not store card numbers.",
+      "Do not store CVV values.",
+      "Do not store UPI PINs.",
+      "Do not store banking passwords.",
+      "Do not store gateway API secrets."
+    ],
+    "fixtureRestrictions": [
+      "Never use synthetic payment records to grant real services.",
+      "Never treat a fixture gateway reference as a real transaction.",
+      "Use test gateway credentials in development.",
+      "Keep production payment credentials in a secure secret manager."
+    ]
+  }
 }

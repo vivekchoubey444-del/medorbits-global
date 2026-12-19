@@ -1,4 +1,3 @@
-
 # Staging Deployment
 
 **Project:** MedOrbits  

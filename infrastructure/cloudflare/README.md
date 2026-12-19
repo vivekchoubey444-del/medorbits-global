@@ -1,518 +1,526 @@
+# MedOrbits Global — Cloudflare Infrastructure
 
-# MedOrbits — Cloudflare Infrastructure
-
-**Project:** MedOrbits — Education · Medical Admissions · Official Resources · Careers  
-**Directory:** `infrastructure/cloudflare/`  
+**Directory:** `/infrastructure/cloudflare/`  
 **Platform:** Cloudflare  
-**Configuration:** Wrangler TOML  
-**Backend:** Express.js with ES modules  
-**Runtime:** Node.js 20+  
-**Database:** PostgreSQL
+**Configuration:** Wrangler  
+**Document Version:** 1.0.0  
+**Status:** Infrastructure documentation and deployment baseline
 
 —
 
 ## 1. Purpose
 
-This directory documents the Cloudflare infrastructure and deployment configuration used by MedOrbits.
+This directory contains configuration and operational documentation for deploying and managing MedOrbits Global infrastructure on Cloudflare.
 
-It provides guidance for:
+The infrastructure is intended to support:
 
-- Cloudflare Wrangler configuration and deployment.
-- DNS, custom domains, and HTTPS.
-- Static asset delivery and caching.
-- Cloudflare Workers and Pages architecture decisions.
-- Environment-specific configuration.
-- Security controls, secrets, and access permissions.
-- Deployment verification, troubleshooting, and recovery.
+- API routing and edge delivery.
+- Secure application access.
+- DNS and domain management.
+- Web application performance.
+- Traffic filtering and rate limiting.
+- Edge observability.
+- Development, staging, and production deployments.
+- Future integration with Cloudflare KV, R2, D1, and Queues.
 
-The objective is to make Cloudflare integration secure, maintainable, and consistent with the actual MedOrbits application architecture.
+Cloudflare configuration must remain separate from application business logic, database credentials, and private environment variables.
 
-**Implementation status:** This directory defines intended configuration and operational standards. Verify the actual Cloudflare account, DNS records, hosting architecture, build output, and deployed services before treating any procedure as implemented.
-
-—
-
-## 2. Directory Contents
-
-| File | Purpose |
-|—|—|
-| `README.md` | Index for Cloudflare infrastructure documentation |
-| `wrangler.toml` | Wrangler configuration for the intended Cloudflare deployment |
-
-Additional files may be introduced when the project adopts further Cloudflare features, such as environment-specific deployment workflows, routing, caching policies, or Worker source code.
-
-A Wrangler configuration file alone does not create a working deployment.
-
-—
-
-## 3. Architecture and Deployment Boundaries
-
-MedOrbits uses an Express.js backend and PostgreSQL. Cloudflare can provide DNS, HTTPS, caching, security controls, static asset delivery, and compatible Worker-based functionality.
-
-Choose the deployment architecture based on the application’s actual requirements.
-
-### Possible architecture
+## 2. Directory Structure
 
 ```text
-Visitors
-   |
-   v
-Cloudflare DNS / HTTPS / Security
-   |
-   +—————————+
-   |                           |
-   v                           v
-Static Frontend            Express.js API
-   |                           |
-   v                           v
-Public Build Assets        PostgreSQL
-                               |
-                               v
-                       Protected Application Data
+infrastructure/
+└── cloudflare/
+    ├── README.md
+    ├── wrangler.toml
+    ├── .gitignore
+    ├── deployments/
+    │   └── README.md
+    ├── dns/
+    │   └── README.md
+    ├── security/
+    │   └── README.md
+    ├── monitoring/
+    │   └── README.md
+    └── scripts/
+        └── README.md
 ```
 
-This is a conceptual architecture, not confirmation that these components have been deployed.
+The additional directories are organizational recommendations. Create them when their corresponding configuration or operational files are implemented.
 
-### Important distinctions
+## 3. Cloudflare Architecture
 
-- **Cloudflare DNS:** Resolves domain names to configured services.
-- **Cloudflare Workers:** Runs compatible server-side JavaScript or TypeScript at Cloudflare’s edge.
-- **Cloudflare Pages:** Hosts supported frontend builds and can integrate with Pages Functions.
-- **Static assets:** Public files such as HTML, CSS, JavaScript, images, and fonts.
-- **Express.js backend:** Requires a compatible Node.js hosting environment or a deliberate migration to a compatible runtime.
-- **PostgreSQL:** Must be accessed through an appropriate, supported database connection architecture.
+The intended high-level architecture is:
 
-Do not assume that an existing Express.js server can be deployed unchanged as a Worker or static Pages site.
+```text
+                    Internet
+                       |
+                       v
+              Cloudflare DNS / CDN
+                       |
+                       v
+              WAF / Security Rules
+                       |
+                       v
+              Cloudflare Edge
+                       |
+             +———+———+
+             |                   |
+             v                   v
+        Web Application       API Worker
+             |                   |
+             v                   v
+       Frontend Hosting     Backend Services
+                                 |
+                    +————+————+
+                    |            |            |
+                    v            v            v
+                 Database     Storage      Queues
+```
 
-—
+This is a logical architecture, not a statement that every component is currently provisioned or deployed.
 
-## 4. Wrangler Configuration
+## 4. Domain Configuration
 
-The primary configuration file is:
+Primary domain:
 
-[`wrangler.toml`](wrangler.toml)
+```text
+medorbits.in
+```
 
-Review it before deployment.
+Expected application endpoints:
 
-### Configuration responsibilities
+| Hostname | Intended purpose |
+|—|—|
+| `medorbits.in` | Main website |
+| `www.medorbits.in` | Website alias |
+| `api.medorbits.in` | API endpoint |
+| `staging.medorbits.in` | Staging website |
+| `staging-api.medorbits.in` | Staging API, if required |
 
-The file may define:
+Configure DNS records in the Cloudflare dashboard after verifying the origin hosting provider and deployment architecture.
 
-- Worker or application name.
-- Wrangler compatibility date.
-- Static asset directory.
-- Non-secret environment variables.
-- Environment-specific settings.
-- Observability options.
-- Routes and custom-domain configuration.
+### DNS requirements
 
-The exact properties depend on the Cloudflare product and Wrangler configuration format in use.
+- Enable HTTPS.
+- Configure appropriate proxy status.
+- Avoid conflicting DNS records.
+- Verify origin connectivity.
+- Use restrictive access rules for administrative services.
+- Configure DNSSEC where supported.
+- Review CAA records before enforcing certificate restrictions.
 
-### Configuration rules
+Do not create DNS records using guessed IP addresses or unverified origin hostnames.
 
-1. Confirm the intended deployment target before adding Worker-specific settings.
-2. Verify that the asset directory exists and contains only public files.
-3. Keep production and staging settings distinct.
-4. Do not store API keys, database passwords, or other secrets in TOML.
-5. Confirm that configured routes correspond to verified Cloudflare DNS and domain settings.
-6. Avoid enabling production traffic until deployment verification is complete.
-7. Keep configuration consistent with the actual application build process.
+## 5. Wrangler Configuration
 
-If the project changes from a Worker-based deployment to Cloudflare Pages or another architecture, update the configuration and this documentation together.
+Main configuration:
 
-—
+```text
+/infrastructure/cloudflare/wrangler.toml
+```
 
-## 5. Static Asset Management
+The configuration defines:
 
-Only publish files intended to be publicly accessible.
+- Worker name.
+- Worker entry point.
+- Compatibility date.
+- Runtime compatibility flags.
+- Development environment.
+- Staging environment.
+- Production environment.
+- Environment variables.
+- Observability.
+- Worker route.
+- CPU execution limit.
 
-Potential public assets include:
+Before deployment, verify that the configured Worker entry point exists.
 
-- Compiled HTML pages.
-- CSS stylesheets.
-- Browser-side JavaScript.
-- Public images and fonts.
-- Public, non-sensitive metadata.
+Example:
 
-Never expose the repository root or directories containing private information as public assets.
+```toml
+name = “medorbits-api”
+main = “../../src/worker.js”
+compatibility_date = “2026-12-19”
+```
 
-Do not publish:
+The Worker entry point must implement a valid Cloudflare Worker interface. An ordinary Express application cannot automatically run as a Cloudflare Worker without an appropriate compatibility or adaptation layer.
 
-- `.env` files.
-- Database dumps or backups.
-- Private documents and uploaded application files.
-- API keys, private certificates, or credentials.
-- Server-side source files that are not intended for public access.
-- Logs or internal configuration.
-- Test fixtures containing sensitive data.
+## 6. Environment Separation
 
-### Build directory verification
+MedOrbits should maintain separate environments.
 
-Before deployment:
-
-1. Run the actual frontend build command.
-2. Confirm the output directory.
-3. Inspect the generated files.
-4. Check for unexpected secrets or private data.
-5. Verify that frontend API requests target the intended environment.
-6. Deploy only the verified public build output.
-
-The asset path in `wrangler.toml` must match the actual MedOrbits build process. Do not assume that `dist/` exists without checking the repository.
-
-—
-
-## 6. Domains, DNS, and HTTPS
-
-Configure Cloudflare DNS and custom domains according to the actual hosting architecture.
-
-### Recommended controls
-
-- Verify domain ownership.
-- Confirm the intended DNS records.
-- Enable HTTPS for public application endpoints.
-- Use appropriate TLS settings.
-- Redirect HTTP traffic to HTTPS where supported and appropriate.
-- Verify certificates and hostname coverage.
-- Restrict access to sensitive administrative services.
-- Document DNS changes that affect production availability.
-
-Do not add production routes to Wrangler until the domain, zone, and target service have been verified.
-
-### DNS changes
-
-Before changing production DNS:
-
-1. Identify the current records and their purpose.
-2. Confirm the intended destination.
-3. Review proxy and TLS implications.
-4. Plan for propagation and caching behavior.
-5. Apply the change through authorized access.
-6. Verify the domain resolves correctly.
-7. Test HTTPS and application functionality.
-8. Record the change and recovery plan.
-
-Do not delete existing records without understanding which services depend on them.
-
-—
-
-## 7. Environment Separation
-
-Use separate configuration and credentials for staging and production.
-
-| Area | Staging | Production |
+| Environment | Purpose | Deployment |
 |—|—|—|
-| Purpose | Pre-release testing | Live service |
-| Domain | Dedicated staging hostname, if configured | Verified production domain |
-| Credentials | Staging-only | Restricted production secrets |
-| Data | Synthetic or approved sanitized data | Authorized operational data |
-| Deployment | Controlled test deployment | Approved release |
-| Verification | Integration and smoke tests | Health and critical workflow checks |
+| Development | Local development and testing | Manual or CI |
+| Staging | Pre-production validation | Controlled |
+| Production | Live application traffic | Protected deployment |
 
-The exact environment names and settings must match the actual Wrangler configuration and deployment workflow.
+### Environment rules
 
-### Environment variables
+Development:
 
-Only non-secret values should be stored in ordinary Wrangler variable configuration.
+- Debug logging permitted.
+- Test accounts and test data.
+- Relaxed rate limits only where safe.
+- No production credentials.
 
-Examples may include:
+Staging:
 
-- Application name.
-- Environment identifier.
-- Public application URL.
-- Public API base URL.
+- Production-like configuration.
+- Restricted access where appropriate.
+- Test integrations.
+- No uncontrolled production data exposure.
 
-Confirm the application’s actual configuration contract before adding variables.
+Production:
 
-### Secrets
+- Restricted deployment permissions.
+- Encrypted secrets.
+- Rate limiting enabled.
+- Monitoring enabled.
+- No debug logging.
+- Controlled rollback procedure.
 
-Use the appropriate Cloudflare secret configuration or approved hosting-provider secret manager for sensitive values.
+## 7. Secrets Management
 
-Never place the following in committed configuration files:
+Never commit private credentials to Git.
 
-- `DATABASE_URL` containing credentials.
-- `SESSION_SECRET`.
-- API keys.
-- Private tokens.
-- Private keys.
-- Authentication credentials.
+Use Wrangler secrets for sensitive values.
 
-The Express.js backend may require its own secret configuration outside Cloudflare. Configure secrets in the environment that actually runs the backend.
+Examples:
 
-—
+```bash
+npx wrangler secret put DATABASE_URL —env production
 
-## 8. Security and Access Control
+npx wrangler secret put SESSION_SECRET —env production
 
-Apply least-privilege access to Cloudflare and its associated deployment systems.
+npx wrangler secret put API_KEY —env production
+```
 
-### Account security
+Potential secrets include:
 
-- Enable strong authentication and multifactor authentication where available.
-- Limit account and zone administration to authorized maintainers.
-- Use scoped API tokens instead of broad account credentials where appropriate.
-- Rotate exposed credentials immediately.
-- Review permissions periodically.
-- Remove access when it is no longer required.
+| Secret | Purpose |
+|—|—|
+| `DATABASE_URL` | Database connection |
+| `SESSION_SECRET` | Session signing |
+| `JWT_SECRET` | Token signing, if used |
+| `AI_API_KEY` | AI provider authentication |
+| `PAYMENT_SECRET_KEY` | Payment provider authentication |
+| `STORAGE_SECRET` | External storage authentication |
+
+Only configure secrets that the deployed Worker actually requires.
+
+Never:
+
+- Put credentials in `wrangler.toml`.
+- Commit `.env` files.
+- Print secrets in deployment logs.
+- Expose server credentials in frontend variables.
+- Reuse development credentials in production.
+
+## 8. Security Requirements
+
+Cloudflare security configuration should follow these principles.
 
 ### Application security
 
-- Use HTTPS.
-- Protect administrative routes with application-level authorization.
-- Keep server-side credentials out of frontend assets.
-- Configure caching carefully for authenticated or personalized responses.
-- Avoid publicly caching private documents or user-specific information.
-- Validate user input in the backend.
-- Review request-size limits and rate-limiting requirements.
-- Avoid exposing internal errors and stack traces.
+- Enforce HTTPS.
+- Validate incoming requests.
+- Apply strict CORS policies.
+- Protect authentication endpoints.
+- Use rate limiting.
+- Validate request payloads.
+- Apply appropriate security headers.
+- Restrict administrative endpoints.
+- Avoid exposing internal service details.
 
-Cloudflare protections do not replace application-level authentication, authorization, validation, or database security.
+### API security
 
-### Caching
+Recommended API protections:
 
-Cache public, versioned assets where appropriate.
+- Authentication and authorization.
+- Request size limits.
+- Input validation.
+- Abuse prevention.
+- IP-based controls where appropriate.
+- API versioning.
+- Request correlation IDs.
+- Safe error responses.
 
-Avoid caching sensitive or user-specific responses unless a deliberate, reviewed cache policy guarantees correct isolation.
+CORS is not an authentication mechanism. Sensitive API operations must independently enforce authorization.
 
-Verify cache behavior after changing routes, headers, or asset configuration.
+### Healthcare and education data
 
-—
+MedOrbits may process student records, identity documents, educational applications, and other sensitive information.
 
-## 9. Deployment Workflow
+Therefore:
 
-Use a controlled and repeatable deployment process.
+- Do not log document contents.
+- Do not expose personal information in URLs.
+- Restrict access to uploaded documents.
+- Use short-lived access links where appropriate.
+- Apply least-privilege access controls.
+- Establish appropriate retention and deletion procedures.
+- Review applicable Indian data-protection requirements before production use.
 
-### Recommended workflow
+## 9. Cloudflare Resource Bindings
 
-1. Review the source and configuration changes.
-2. Run the required CI checks.
-3. Build the frontend using the configured build command.
-4. Verify the asset output and environment settings.
-5. Confirm the target Cloudflare account and deployment environment.
-6. Deploy to staging where configured.
-7. Run smoke tests and verify API connectivity.
-8. Approve the production release.
-9. Deploy the approved revision.
-10. Verify the production hostname, HTTPS, assets, and application workflows.
-11. Record the deployed revision and any known issues.
+Additional Cloudflare resources may be integrated as the architecture develops.
 
-### Wrangler commands
+| Resource | Intended use | Status |
+|—|—|—|
+| Workers | Edge application execution | Configuration baseline |
+| KV | Lightweight key-value storage | Not confirmed |
+| R2 | Object and document storage | Not confirmed |
+| D1 | SQLite-based database | Not confirmed |
+| Queues | Asynchronous job processing | Not confirmed |
+| Durable Objects | Stateful coordination | Not confirmed |
+| Analytics Engine | Application analytics | Not confirmed |
 
-The following are examples. Confirm the installed Wrangler version, configured project type, and available package scripts before running them.
+Do not add resource bindings until the resource exists and its identifiers have been verified.
 
-Check the CLI version:
+### Resource selection guidance
+
+- Use the existing application database as the authoritative system of record unless a deliberate migration is approved.
+- Do not migrate relational application data to D1 simply because it is available.
+- Use R2 only after defining document access, retention, encryption, and deletion requirements.
+- Use Queues only after selecting and implementing the corresponding worker processing architecture.
+- Use KV for suitable low-latency key-value use cases, not as a replacement for transactional relational data.
+
+## 10. Deployment
+
+### Prerequisites
+
+Install Node.js and npm, then install Wrangler in the project development environment.
+
+```bash
+npm install —save-dev wrangler
+```
+
+Authenticate:
+
+```bash
+npx wrangler login
+```
+
+Check the installed version:
 
 ```bash
 npx wrangler —version
 ```
 
-Validate the configuration where supported by the installed Wrangler version:
+Validate the configuration and entry point before deploying.
+
+### Local development
 
 ```bash
-npx wrangler deploy —dry-run
+npx wrangler dev —env development
 ```
 
-Deploy a Worker when the project is configured for that deployment target:
+### Development deployment
 
 ```bash
-npx wrangler deploy
+npx wrangler deploy —env development
 ```
 
-Deploy to a named environment only when that environment exists in the configuration and the project supports the intended command:
+### Staging deployment
 
 ```bash
 npx wrangler deploy —env staging
 ```
 
-These commands are not interchangeable with Cloudflare Pages deployment commands. Use the workflow appropriate to the actual target.
+### Production deployment
 
-Never assume that a successful dry run confirms DNS, secrets, database connectivity, or application health.
+```bash
+npx wrangler deploy —env production
+```
+
+Production deployments should be performed only after successful staging validation and approval.
+
+## 11. CI/CD Integration
+
+A future CI/CD workflow should perform:
+
+1. Dependency installation.
+2. Linting.
+3. Unit tests.
+4. Type checking, where applicable.
+5. Worker build validation.
+6. Wrangler configuration validation.
+7. Staging deployment.
+8. Staging smoke tests.
+9. Production approval.
+10. Production deployment.
+11. Post-deployment health checks.
+
+Production credentials must be stored in protected CI/CD secrets.
+
+Never expose deployment tokens in workflow logs.
+
+## 12. Observability and Monitoring
+
+Monitor:
+
+- Worker request volume.
+- Error rates.
+- HTTP response codes.
+- CPU execution time.
+- Request latency.
+- Authentication failures.
+- Rate-limit events.
+- Deployment failures.
+- External service failures.
+
+### Suggested alert conditions
+
+| Metric | Suggested alert |
+|—|—|
+| HTTP 5xx rate | Sustained abnormal increase |
+| API latency | Sustained threshold breach |
+| Worker errors | Unexpected increase |
+| Authentication failures | Suspicious activity |
+| CPU usage | Approaching configured limit |
+| Deployment | Failed production deployment |
+
+Thresholds should be established using actual traffic and baseline measurements rather than assumed values.
+
+## 13. Rollback Strategy
+
+Before production deployment:
+
+- Record the previous successful deployment.
+- Verify the new deployment in staging.
+- Confirm database compatibility.
+- Confirm environment variables and secrets.
+- Prepare a rollback decision process.
+
+Example:
+
+```bash
+npx wrangler deployments list —env production
+```
+
+Rollback should use a verified previous deployment through the supported Wrangler deployment rollback workflow.
+
+A Worker rollback does not automatically reverse database migrations or external data changes. Database changes must have their own recovery plan.
+
+## 14. Configuration Validation Checklist
+
+Before deployment:
+
+- [ ] Cloudflare account access verified.
+- [ ] Domain zone verified.
+- [ ] Wrangler installed.
+- [ ] Worker entry point exists.
+- [ ] Worker runtime compatibility checked.
+- [ ] Environment configuration reviewed.
+- [ ] Route ownership verified.
+- [ ] Required secrets configured.
+- [ ] No secrets committed to Git.
+- [ ] CORS origins verified.
+- [ ] Staging deployment tested.
+- [ ] API smoke tests passed.
+- [ ] Logging and monitoring reviewed.
+- [ ] Rollback procedure documented.
+
+## 15. Operational Commands
+
+```bash
+# Authenticate
+npx wrangler login
+
+# Check Wrangler version
+npx wrangler —version
+
+# Run local development server
+npx wrangler dev —env development
+
+# Deploy development
+npx wrangler deploy —env development
+
+# Deploy staging
+npx wrangler deploy —env staging
+
+# Deploy production
+npx wrangler deploy —env production
+
+# List production deployments
+npx wrangler deployments list —env production
+
+# View Worker logs
+npx wrangler tail —env production
+```
+
+Always verify command availability against the installed Wrangler version.
+
+## 16. Git and Credential Hygiene
+
+The Cloudflare infrastructure directory should contain:
+
+- Non-sensitive configuration.
+- Deployment documentation.
+- DNS documentation.
+- Security policies.
+- Monitoring guidance.
+- Operational scripts without embedded credentials.
+
+It must not contain:
+
+- Cloudflare API tokens.
+- Account passwords.
+- Private keys.
+- Production `.env` files.
+- Database passwords.
+- Payment credentials.
+- Unredacted incident exports.
+
+Use the repository’s root `.gitignore` and directory-specific ignore rules consistently.
+
+## 17. Production Readiness
+
+The following items require verification before describing the Cloudflare infrastructure as production-ready:
+
+| Area | Requirement |
+|—|—|
+| Worker | Valid entry point and successful deployment |
+| DNS | Correct records and origin routing |
+| TLS | HTTPS and certificate validation |
+| Security | WAF, access rules, and rate limits |
+| Secrets | Encrypted and environment-specific |
+| API | Authentication and authorization |
+| Monitoring | Logs, alerts, and error visibility |
+| CI/CD | Protected deployment workflow |
+| Recovery | Verified rollback process |
+| Compliance | Privacy and retention review |
+
+## 18. Implementation Status
+
+This directory documents the intended Cloudflare deployment baseline.
+
+The existence of `wrangler.toml` does not establish that:
+
+- A Worker has been deployed.
+- The domain has been connected.
+- DNS records are configured.
+- WAF rules are active.
+- KV, R2, D1, or Queues resources exist.
+- Production secrets are configured.
+- CI/CD deployment is operational.
+
+Update this section as each capability is implemented and verified.
+
+## 19. Recommended Next Steps
+
+1. Confirm whether Cloudflare will host only DNS/CDN or also the API.
+2. Verify the actual Worker entry point.
+3. Confirm the existing backend deployment architecture.
+4. Configure the Cloudflare zone and API hostname.
+5. Provision only the required Cloudflare resources.
+6. Validate development and staging deployments.
+7. Implement protected CI/CD deployment.
+8. Complete production security and recovery checks.
 
 —
 
-## 10. Verification Checklist
-
-### Configuration
-
-- [ ] The intended Cloudflare product and deployment target are confirmed.
-- [ ] Wrangler configuration matches the installed CLI and project architecture.
-- [ ] The build output directory exists.
-- [ ] Only public assets are included.
-- [ ] Environment-specific settings are correct.
-- [ ] No secrets are committed.
-
-### Domain and transport security
-
-- [ ] Domain ownership and DNS records are verified.
-- [ ] The correct production hostname is configured.
-- [ ] HTTPS works.
-- [ ] Certificates are valid for the intended hostnames.
-- [ ] Redirect and cache behavior are verified.
-
-### Application behavior
-
-- [ ] The frontend loads successfully.
-- [ ] Browser-side JavaScript and CSS load correctly.
-- [ ] API requests target the intended backend.
-- [ ] Authentication and protected routes behave correctly.
-- [ ] Critical forms and workflows work.
-- [ ] Private data is not publicly cached.
-- [ ] Backend health and database connectivity are verified independently.
-
-### Operations
-
-- [ ] Deployment logs are available to authorized maintainers.
-- [ ] The deployed revision is identifiable.
-- [ ] Recovery or rollback procedures are documented.
-- [ ] Monitoring and alerting are configured where required.
-- [ ] Staging and production credentials remain isolated.
-
-Only mark a control complete after verifying the actual deployed behavior.
-
-—
-
-## 11. Troubleshooting
-
-### Wrangler configuration fails to parse
-
-Check:
-
-- TOML syntax.
-- Property names supported by the installed Wrangler version.
-- Compatibility between the configuration and the chosen Cloudflare product.
-- Environment-specific configuration structure.
-- CLI version and project configuration.
-
-### Asset directory is missing
-
-Check the actual frontend build command and its output directory.
-
-Update the asset configuration only after verifying the correct public build path. Do not point the configuration at the repository root as a workaround.
-
-### Deployment succeeds but the website is unavailable
-
-Check:
-
-- The deployed service and revision.
-- DNS records and domain configuration.
-- HTTPS certificate status.
-- Asset path and build output.
-- Cloudflare deployment logs.
-- Browser network requests.
-- Frontend API base URL and backend availability.
-
-### API requests fail
-
-Check:
-
-- The backend’s actual hosting location.
-- API base URL configuration.
-- CORS allowlists.
-- HTTPS and mixed-content restrictions.
-- Authentication and cookie settings.
-- Backend health and database connectivity.
-
-A static asset deployment does not automatically deploy the Express.js API.
-
-### Environment variables or secrets are missing
-
-Check:
-
-- The correct deployment environment.
-- Secret names and configuration scope.
-- The service that actually consumes the variable.
-- Whether the value is configured as a secret or a non-secret variable.
-- The deployed revision and environment settings.
-
-Never print secret values into logs.
-
-### Incorrect caching behavior
-
-Check:
-
-- Cache rules.
-- Response headers.
-- Asset versioning.
-- Personalized or authenticated response handling.
-- Whether a private route is being treated as a public asset.
-
-Do not solve a private-data caching issue by relying solely on cache purges. Correct the underlying cache policy.
-
-—
-
-## 12. Rollback and Recovery
-
-If a Cloudflare deployment causes an outage:
-
-1. Identify the affected service, domain, and deployment revision.
-2. Determine whether the problem originates in assets, Worker code, DNS, caching, or the backend.
-3. Stop further rollout if necessary.
-4. Restore a known-good deployment or configuration using the supported recovery method.
-5. Verify DNS, HTTPS, and application functionality.
-6. Test critical API workflows.
-7. Check whether cached responses or client-side assets require additional handling.
-8. Record the incident, resolution, and preventive actions.
-
-DNS changes, application deployments, and database changes have different recovery implications. A Cloudflare rollback does not automatically reverse backend or database changes.
-
-For production incidents, follow the approved production incident-response process.
-
-—
-
-## 13. Related Documentation
-
-Review these files when available:
-
-### Cloudflare
-
-- [Wrangler Configuration](wrangler.toml)
-
-### Environment management
-
-- [Environment Management Index](../enviroments/README.md)
-- [Development Environment](../enviroments/development.md)
-- [Staging Environment](../enviroments/staging.md)
-- [Production Environment](../enviroments/production.md)
-
-### GitHub infrastructure
-
-- [GitHub Infrastructure Index](../github/README.md)
-- [CI Guide](../github/ci.md)
-- [Deployment Guide](../github/deployment.md)
-
-### Application documentation
-
-- `../../docs/ARCHITECTURE.md`
-- `../../docs/INTEGRATION.md`
-- `../../docs/SECURITY.md`
-- `../../docs/DEPLOYMENT.md`
-
-Verify that each referenced file exists and that the path and capitalization match the repository.
-
-—
-
-## 14. Maintenance
-
-Review this directory whenever:
-
-- The Cloudflare deployment target changes.
-- Wrangler configuration properties are updated.
-- The frontend build directory changes.
-- Domains, DNS records, or TLS settings change.
-- Cache rules or public asset policies change.
-- Environment variables or secrets change.
-- The backend hosting architecture changes.
-- Deployment workflows are modified.
-- Cloudflare security or runtime requirements change.
-
-Keep the documentation aligned with the actual Cloudflare configuration and deployment procedures.
-
-—
-
-## 15. Final Standard
-
-MedOrbits Cloudflare infrastructure should provide secure domain delivery, correctly scoped public assets, deliberate caching, protected configuration, and verified deployments.
-
-**Infrastructure principle:** Correct deployment boundaries, secure configuration, controlled routing, verified delivery, and recoverable changes.
-
-**Document owner:** MedOrbits maintainers  
-**Review cadence:** After significant infrastructure changes and periodically  
-**Implementation status:** Recommended standards; verify actual deployment  
-**Document status:** Cloudflare infrastructure documentation index
+**Maintainer:** MedOrbits Global Engineering  
+**Configuration file:** `wrangler.toml`  
+**Review frequency:** Before major infrastructure changes and production releases.

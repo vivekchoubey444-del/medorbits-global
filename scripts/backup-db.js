@@ -1,61 +1,83 @@
 #!/usr/bin/env node
-'use strict';
 
 /**
- * MedOrbits -- Database Backup Utility
+ * =============================================================================
+ * MEDORBITS GLOBAL
  * File: scripts/backup-db.js
+ * Version: 2.0.0
+ * Policy: MO-BACKUP-001
  *
- * Requirements:
- *   - Node.js 20+
- *   - PostgreSQL client utilities: pg_dump and pg_restore
- *   - DATABASE_URL environment variable
+ * PURPOSE
+ *   Secure PostgreSQL database backup and retention utility.
  *
- * Usage:
- *   node scripts/backup-db.js
- *   node scripts/backup-db.js --dry-run
- *   node scripts/backup-db.js --json
- *   node scripts/backup-db.js --keep=14
- *   node scripts/backup-db.js --output=storage/backups/database
+ * REQUIREMENTS
+ *   - Node.js >= 22.13.0
+ *   - PostgreSQL pg_dump and pg_restore
+ *   - DATABASE_URL
  *
- * Environment:
- *   DATABASE_URL
- *   PG_DUMP_PATH
- *   PG_RESTORE_PATH
- *   BACKUP_DIR
- *   BACKUP_KEEP
- *   BACKUP_TIMEOUT_MS
+ * FEATURES
+ *   - PostgreSQL custom-format backups.
+ *   - Archive integrity verification.
+ *   - Atomic backup finalization.
+ *   - Private temporary credential files.
+ *   - Symlink-aware destination validation.
+ *   - Concurrent execution protection.
+ *   - Configurable retention.
+ *   - Dry-run mode.
+ *   - JSON reporting.
+ *   - Signal-aware process termination.
  *
- * Safety:
- *   - Never logs DATABASE_URL or raw PostgreSQL stderr.
- *   - Uses custom-format PostgreSQL archives.
- *   - Uses private temporary credential/config files.
- *   - Rejects symlinked backup paths.
- *   - Verifies archives before finalizing them.
- *   - Prunes only matching backup files after successful verification.
+ * SAFETY
+ *   - Never logs DATABASE_URL or raw PostgreSQL output.
+ *   - Does not install packages.
+ *   - Does not modify application source files.
+ *   - Prunes only matching backup archives.
+ *   - Does not overwrite existing backup files.
+ *   - Does not automatically recover stale lock files.
  *
- * Note:
- *   Keep database backups outside public web roots and source control.
- *   A local backup is not an encrypted off-site backup.
+ * IMPORTANT
+ *   Local backups are not encrypted off-site backups.
+ *   Keep backups outside public web roots and source control.
+ * =============================================================================
  */
 
-const fs = require('node:fs');
-const path = require('node:path');
-const os = require('node:os');
-const crypto = require('node:crypto');
-const process = require('node:process');
-const { spawn } = require('node:child_process');
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import crypto from 'node:crypto';
+import process from 'node:process';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(__dirname, '..');
+const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(SCRIPT_DIR, '..');
+
+const VERSION = '2.0.0';
+const POLICY = 'MO-BACKUP-001';
 
 const DEFAULT_BACKUP_DIR = 'storage/backups/database';
 const DEFAULT_KEEP = 14;
+
 const DEFAULT_TIMEOUT_MS = 15 * 60 * 1000;
 const MIN_TIMEOUT_MS = 10_000;
 const MAX_TIMEOUT_MS = 2 * 60 * 60 * 1000;
+
 const MAX_CAPTURE_BYTES = 5 * 1024 * 1024;
+const FORCE_KILL_DELAY_MS = 5000;
+
+const BACKUP_PATTERN =
+  /^medorbits-db-\d{4}-\d{2}-\d{2}T.*\.dump$/;
+
+let activeChild = null;
+let interrupted = false;
+let interruptionSignal = null;
+
+const TEMP_FILES = new Set();
 
 function messageOf(error) {
-  return error instanceof Error ? error.message : String(error);
+  return error instanceof Error
+    ? error.message
+    : 'An unexpected backup error occurred.';
 }
 
 function isInside(parent, child) {
@@ -83,19 +105,21 @@ function parsePositiveInteger(value, name, maximum) {
     number < 1 ||
     number > maximum
   ) {
-    throw new Error(`${name} must be between 1 and ${maximum}.`);
+    throw new Error(
+      `${name} must be between 1 and ${maximum}.`
+    );
   }
 
   return number;
 }
 
-function parseCli(argv) {
+function parseCli(argv, env = process.env) {
   const options = {
     dryRun: false,
     json: false,
     help: false,
-    keep: process.env.BACKUP_KEEP || String(DEFAULT_KEEP),
-    output: process.env.BACKUP_DIR || DEFAULT_BACKUP_DIR,
+    keep: env.BACKUP_KEEP || String(DEFAULT_KEEP),
+    output: env.BACKUP_DIR || DEFAULT_BACKUP_DIR
   };
 
   const seen = new Set();
@@ -125,7 +149,9 @@ function parseCli(argv) {
     const [, key, value] = match;
 
     if (seen.has(key)) {
-      throw new Error(`Option --${key} was provided more than once.`);
+      throw new Error(
+        `Option --${key} was provided more than once.`
+      );
     }
 
     seen.add(key);
@@ -167,8 +193,13 @@ function resolveBackupDirectory(input) {
 }
 
 function assertNoSymlinkPath(target) {
+  if (!isInside(ROOT, target)) {
+    throw new Error('Backup path is outside the permitted repository root.');
+  }
+
   const relative = path.relative(ROOT, target);
   const components = relative.split(path.sep).filter(Boolean);
+
   let current = ROOT;
 
   for (const component of components) {
@@ -199,7 +230,7 @@ function ensureBackupDirectory(directory) {
 
   fs.mkdirSync(directory, {
     recursive: true,
-    mode: 0o700,
+    mode: 0o700
   });
 
   assertNoSymlinkPath(directory);
@@ -207,11 +238,23 @@ function ensureBackupDirectory(directory) {
   const stat = fs.lstatSync(directory);
 
   if (!stat.isDirectory() || stat.isSymbolicLink()) {
-    throw new Error('Backup destination must be a real directory.');
+    throw new Error(
+      'Backup destination must be a real directory.'
+    );
   }
 
   if (process.platform !== 'win32') {
     fs.chmodSync(directory, 0o700);
+  }
+}
+
+function decodeUrlPart(value, label) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    throw new Error(
+      `DATABASE_URL contains an invalid encoded ${label}.`
+    );
   }
 }
 
@@ -225,7 +268,9 @@ function parseDatabaseUrl(value) {
   try {
     url = new URL(value);
   } catch {
-    throw new Error('DATABASE_URL is not a valid connection URI.');
+    throw new Error(
+      'DATABASE_URL is not a valid connection URI.'
+    );
   }
 
   if (!['postgres:', 'postgresql:'].includes(url.protocol)) {
@@ -233,25 +278,48 @@ function parseDatabaseUrl(value) {
   }
 
   if (!url.hostname) {
-    throw new Error('DATABASE_URL must include a database hostname.');
+    throw new Error(
+      'DATABASE_URL must include a database hostname.'
+    );
   }
 
-  const database = decodeURIComponent(url.pathname.replace(/^\//, ''));
-  const username = decodeURIComponent(url.username);
-  const password = decodeURIComponent(url.password);
+  const database = decodeUrlPart(
+    url.pathname.replace(/^\//, ''),
+    'database name'
+  );
+
+  const username = decodeUrlPart(
+    url.username,
+    'username'
+  );
+
+  const password = decodeUrlPart(
+    url.password,
+    'password'
+  );
 
   if (!database) {
-    throw new Error('DATABASE_URL must include a database name.');
+    throw new Error(
+      'DATABASE_URL must include a database name.'
+    );
   }
 
   if (!username && password) {
-    throw new Error('DATABASE_URL has invalid authentication fields.');
+    throw new Error(
+      'DATABASE_URL has invalid authentication fields.'
+    );
   }
 
   const port = url.port || '5432';
 
-  if (!/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65535) {
-    throw new Error('DATABASE_URL contains an invalid port.');
+  if (
+    !/^\d+$/.test(port) ||
+    Number(port) < 1 ||
+    Number(port) > 65535
+  ) {
+    throw new Error(
+      'DATABASE_URL contains an invalid port.'
+    );
   }
 
   const allowedOptions = new Set([
@@ -262,7 +330,7 @@ function parseDatabaseUrl(value) {
     'application_name',
     'connect_timeout',
     'target_session_attrs',
-    'options',
+    'options'
   ]);
 
   const parameters = {};
@@ -270,12 +338,11 @@ function parseDatabaseUrl(value) {
   for (const [key, parameterValue] of url.searchParams.entries()) {
     if (!allowedOptions.has(key)) {
       throw new Error(
-        `Unsupported DATABASE_URL query parameter "${key}". ` +
-        'Configure it explicitly before using this backup utility.'
+        `Unsupported DATABASE_URL query parameter "${key}".`
       );
     }
 
-    if (Object.prototype.hasOwnProperty.call(parameters, key)) {
+    if (Object.hasOwn(parameters, key)) {
       throw new Error(
         `Duplicate DATABASE_URL query parameter "${key}".`
       );
@@ -284,16 +351,29 @@ function parseDatabaseUrl(value) {
     parameters[key] = parameterValue;
   }
 
-  if (parameters.sslmode &&
-      ![
-        'disable',
-        'allow',
-        'prefer',
-        'require',
-        'verify-ca',
-        'verify-full',
-      ].includes(parameters.sslmode)) {
-    throw new Error('DATABASE_URL contains an invalid sslmode.');
+  if (
+    parameters.sslmode &&
+    ![
+      'disable',
+      'allow',
+      'prefer',
+      'require',
+      'verify-ca',
+      'verify-full'
+    ].includes(parameters.sslmode)
+  ) {
+    throw new Error(
+      'DATABASE_URL contains an invalid sslmode.'
+    );
+  }
+
+  if (
+    parameters.connect_timeout &&
+    !/^\d+$/.test(parameters.connect_timeout)
+  ) {
+    throw new Error(
+      'DATABASE_URL contains an invalid connect_timeout.'
+    );
   }
 
   return {
@@ -302,7 +382,7 @@ function parseDatabaseUrl(value) {
     database,
     username,
     password,
-    parameters,
+    parameters
   };
 }
 
@@ -315,7 +395,9 @@ function getExecutable(name, override) {
     typeof override !== 'string' ||
     !path.isAbsolute(override)
   ) {
-    throw new Error(`${name} must be an absolute executable path.`);
+    throw new Error(
+      `${name} must be an absolute executable path.`
+    );
   }
 
   let stat;
@@ -333,44 +415,205 @@ function getExecutable(name, override) {
   return override;
 }
 
+function escapePgPass(value) {
+  return String(value)
+    .replace(/\\/g, '\\\\')
+    .replace(/:/g, '\\:');
+}
+
+function escapeServiceValue(value) {
+  const text = String(value);
+
+  if (/[\r\n\0]/.test(text)) {
+    throw new Error(
+      'A database connection setting contains invalid characters.'
+    );
+  }
+
+  return `"${text
+    .replace(/\\/g, '\\\\')
+    .replace(/"/g, '\\"')}"`;
+}
+
+function registerTemporaryFile(file) {
+  TEMP_FILES.add(file);
+  return file;
+}
+
+function removeTemporaryFile(file) {
+  try {
+    fs.unlinkSync(file);
+  } catch (error) {
+    if (error.code !== 'ENOENT') {
+      return false;
+    }
+  }
+
+  TEMP_FILES.delete(file);
+  return true;
+}
+
+function cleanupTemporaryFiles() {
+  for (const file of TEMP_FILES) {
+    removeTemporaryFile(file);
+  }
+}
+
+function createTemporaryCredentials(connection, randomId) {
+  const prefix = path.join(
+    os.tmpdir(),
+    `medorbits-pg-${process.pid}-${randomId}`
+  );
+
+  const serviceConfigPath = registerTemporaryFile(
+    `${prefix}.conf`
+  );
+
+  const passFilePath = registerTemporaryFile(
+    `${prefix}.pass`
+  );
+
+  const serviceLines = [
+    '[medorbits_backup]',
+    `host=${escapeServiceValue(connection.host)}`,
+    `port=${escapeServiceValue(connection.port)}`,
+    `dbname=${escapeServiceValue(connection.database)}`,
+    `user=${escapeServiceValue(connection.username)}`
+  ];
+
+  for (const [key, value] of Object.entries(connection.parameters)) {
+    serviceLines.push(
+      `${key}=${escapeServiceValue(value)}`
+    );
+  }
+
+  fs.writeFileSync(
+    serviceConfigPath,
+    `${serviceLines.join('\n')}\n`,
+    {
+      encoding: 'utf8',
+      flag: 'wx',
+      mode: 0o600
+    }
+  );
+
+  if (connection.password) {
+    const passLine = [
+      connection.host,
+      connection.port,
+      connection.database,
+      connection.username,
+      connection.password
+    ].map(escapePgPass).join(':');
+
+    fs.writeFileSync(
+      passFilePath,
+      `${passLine}\n`,
+      {
+        encoding: 'utf8',
+        flag: 'wx',
+        mode: 0o600
+      }
+    );
+  }
+
+  if (process.platform !== 'win32') {
+    fs.chmodSync(serviceConfigPath, 0o600);
+
+    if (connection.password) {
+      fs.chmodSync(passFilePath, 0o600);
+    }
+  }
+
+  return {
+    serviceConfigPath,
+    passFilePath
+  };
+}
+
+function createChildEnvironment(env, credentials) {
+  const childEnv = { ...env };
+
+  delete childEnv.PGPASSWORD;
+  delete childEnv.PGHOST;
+  delete childEnv.PGPORT;
+  delete childEnv.PGDATABASE;
+  delete childEnv.PGUSER;
+  delete childEnv.PGOPTIONS;
+  delete childEnv.PGSSLMODE;
+  delete childEnv.PGSSLROOTCERT;
+  delete childEnv.PGSSLCERT;
+  delete childEnv.PGSSLKEY;
+
+  childEnv.PGSERVICEFILE = credentials.serviceConfigPath;
+  childEnv.PGSERVICE = 'medorbits_backup';
+
+  if (fs.existsSync(credentials.passFilePath)) {
+    childEnv.PGPASSFILE = credentials.passFilePath;
+  } else {
+    delete childEnv.PGPASSFILE;
+  }
+
+  return childEnv;
+}
+
 function runCommand(command, args, options = {}) {
   const {
     timeoutMs = DEFAULT_TIMEOUT_MS,
     env = process.env,
-    captureStdout = false,
+    captureStdout = false
   } = options;
 
   return new Promise((resolve, reject) => {
+    if (interrupted) {
+      reject(new Error('Backup operation was interrupted.'));
+      return;
+    }
+
     let settled = false;
     let stdout = '';
     let timedOut = false;
+    let outputExceeded = false;
+    let forceKillTimer;
 
     const child = spawn(command, args, {
       cwd: ROOT,
       env,
       shell: false,
       windowsHide: true,
-      stdio: ['ignore', 'pipe', 'ignore'],
+      stdio: ['ignore', 'pipe', 'ignore']
     });
+
+    activeChild = child;
 
     function finish(error, result) {
       if (settled) return;
 
       settled = true;
+
       clearTimeout(timeout);
       clearTimeout(forceKillTimer);
 
-      if (error) reject(error);
-      else resolve(result);
+      if (activeChild === child) {
+        activeChild = null;
+      }
+
+      if (error) {
+        reject(error);
+      } else {
+        resolve(result);
+      }
     }
 
-    const timeout = setTimeout(() => {
-      timedOut = true;
+    function terminateChild() {
+      if (child.exitCode !== null || child.signalCode !== null) {
+        return;
+      }
 
       try {
         child.kill('SIGTERM');
       } catch {
-        // The process may already have exited.
+        // Process may already have exited.
       }
 
       forceKillTimer = setTimeout(() => {
@@ -378,30 +621,31 @@ function runCommand(command, args, options = {}) {
           try {
             child.kill('SIGKILL');
           } catch {
-            // The process may already have exited.
+            // Process may already have exited.
           }
         }
-      }, 5000);
+      }, FORCE_KILL_DELAY_MS);
 
       forceKillTimer.unref();
+    }
+
+    const timeout = setTimeout(() => {
+      timedOut = true;
+      terminateChild();
     }, timeoutMs);
 
-    let forceKillTimer;
     timeout.unref();
 
     child.stdout.on('data', (chunk) => {
-      if (!captureStdout) return;
+      if (!captureStdout || settled) return;
 
       stdout += chunk.toString('utf8');
 
-      if (Buffer.byteLength(stdout, 'utf8') > MAX_CAPTURE_BYTES) {
-        try {
-          child.kill('SIGTERM');
-        } catch {
-          // Ignore process-exit race.
-        }
-
-        finish(new Error('Command output exceeded the allowed limit.'));
+      if (
+        Buffer.byteLength(stdout, 'utf8') > MAX_CAPTURE_BYTES
+      ) {
+        outputExceeded = true;
+        terminateChild();
       }
     });
 
@@ -414,11 +658,25 @@ function runCommand(command, args, options = {}) {
     });
 
     child.on('close', (code, signal) => {
+      if (interrupted) {
+        finish(
+          new Error('Backup operation was interrupted.')
+        );
+        return;
+      }
+
       if (timedOut) {
         finish(
           new Error(
             `${path.basename(command)} timed out after ${timeoutMs} ms.`
           )
+        );
+        return;
+      }
+
+      if (outputExceeded) {
+        finish(
+          new Error('Command output exceeded the allowed limit.')
         );
         return;
       }
@@ -438,22 +696,6 @@ function runCommand(command, args, options = {}) {
   });
 }
 
-function escapePgPass(value) {
-  return String(value)
-    .replace(/\\/g, '\\\\')
-    .replace(/:/g, '\\:');
-}
-
-function escapeServiceValue(value) {
-  const text = String(value);
-
-  if (/[\r\n\0]/.test(text)) {
-    throw new Error('A database connection setting contains invalid characters.');
-  }
-
-  return `"${text.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
-}
-
 function createTimestamp(date = new Date()) {
   return date.toISOString().replace(/[:.]/g, '-');
 }
@@ -464,7 +706,7 @@ function listBackupFiles(directory) {
     .filter((entry) => {
       return (
         entry.isFile() &&
-        /^medorbits-db-\d{4}-\d{2}-\d{2}T.*\.dump$/.test(entry.name)
+        BACKUP_PATTERN.test(entry.name)
       );
     })
     .map((entry) => {
@@ -479,7 +721,7 @@ function listBackupFiles(directory) {
         file,
         name: entry.name,
         mtimeMs: stat.mtimeMs,
-        size: stat.size,
+        size: stat.size
       };
     })
     .filter(Boolean)
@@ -494,12 +736,13 @@ function pruneBackups(directory, keep) {
   const removed = [];
 
   for (const backup of obsolete) {
-    // Recheck immediately before deletion.
+    assertNoSymlinkPath(backup.file);
+
     const stat = fs.lstatSync(backup.file);
 
     if (stat.isSymbolicLink() || !stat.isFile()) {
       throw new Error(
-        `Refusing to remove a non-regular backup file: ${backup.name}`
+        `Refusing to remove a non-regular backup: ${backup.name}`
       );
     }
 
@@ -509,17 +752,76 @@ function pruneBackups(directory, keep) {
 
   return {
     existingBackups: backups.length,
-    removed,
+    removed
   };
+}
+
+function acquireBackupLock(directory) {
+  const lockPath = path.join(directory, '.backup.lock');
+
+  assertNoSymlinkPath(lockPath);
+
+  let descriptor;
+
+  try {
+    descriptor = fs.openSync(
+      lockPath,
+      'wx',
+      0o600
+    );
+  } catch (error) {
+    if (error.code === 'EEXIST') {
+      throw new Error(
+        'Another backup operation is active, or a stale lock file exists. ' +
+        'Inspect the lock before removing it.'
+      );
+    }
+
+    throw error;
+  }
+
+  try {
+    fs.writeFileSync(
+      descriptor,
+      JSON.stringify({
+        pid: process.pid,
+        startedAt: new Date().toISOString(),
+        host: os.hostname()
+      }) + '\n'
+    );
+
+    fs.fsyncSync(descriptor);
+  } finally {
+    fs.closeSync(descriptor);
+  }
+
+  return lockPath;
+}
+
+function releaseBackupLock(lockPath) {
+  if (!lockPath) return;
+
+  try {
+    assertNoSymlinkPath(lockPath);
+
+    const stat = fs.lstatSync(lockPath);
+
+    if (stat.isFile() && !stat.isSymbolicLink()) {
+      fs.unlinkSync(lockPath);
+    }
+  } catch {
+    // Best-effort lock cleanup.
+  }
 }
 
 async function backupDatabase({
   dryRun = false,
   keep = DEFAULT_KEEP,
   output = DEFAULT_BACKUP_DIR,
-  env = process.env,
+  env = process.env
 } = {}) {
   const connection = parseDatabaseUrl(env.DATABASE_URL);
+
   const backupDirectory = resolveBackupDirectory(output);
 
   const timeoutMs = parsePositiveInteger(
@@ -540,14 +842,25 @@ async function backupDatabase({
     1000
   );
 
-  const pgDump = getExecutable('pg_dump', env.PG_DUMP_PATH);
-  const pgRestore = getExecutable('pg_restore', env.PG_RESTORE_PATH);
+  const pgDump = getExecutable(
+    'pg_dump',
+    env.PG_DUMP_PATH
+  );
+
+  const pgRestore = getExecutable(
+    'pg_restore',
+    env.PG_RESTORE_PATH
+  );
 
   assertNoSymlinkPath(backupDirectory);
 
   const timestamp = createTimestamp();
   const backupName = `medorbits-db-${timestamp}.dump`;
-  const finalPath = path.join(backupDirectory, backupName);
+
+  const finalPath = path.join(
+    backupDirectory,
+    backupName
+  );
 
   if (dryRun) {
     return {
@@ -556,75 +869,40 @@ async function backupDatabase({
       backupFile: path.relative(ROOT, finalPath).split(path.sep).join('/'),
       retentionCount: retention,
       message:
-        'Configuration and paths validated. No backup or deletion was performed.',
+        'Configuration and paths validated. No backup or deletion was performed.'
     };
   }
 
   ensureBackupDirectory(backupDirectory);
 
-  if (fs.existsSync(finalPath)) {
-    throw new Error('Backup destination already exists.');
-  }
-
-  const randomId = crypto.randomBytes(12).toString('hex');
+  const randomId = crypto.randomBytes(16).toString('hex');
 
   const temporaryPath = path.join(
     backupDirectory,
     `.${backupName}.${process.pid}.${randomId}.tmp`
   );
 
-  const tempPrefix = path.join(
-    os.tmpdir(),
-    `medorbits-pg-${process.pid}-${randomId}`
-  );
+  const credentialsId = crypto.randomBytes(12).toString('hex');
 
-  const serviceConfigPath = `${tempPrefix}.conf`;
-  const passFilePath = `${tempPrefix}.pass`;
-
-  let temporaryCreated = false;
+  let lockPath = null;
+  let backupFinalized = false;
 
   try {
-    const serviceLines = [
-      '[medorbits_backup]',
-      `host=${escapeServiceValue(connection.host)}`,
-      `port=${escapeServiceValue(connection.port)}`,
-      `dbname=${escapeServiceValue(connection.database)}`,
-      `user=${escapeServiceValue(connection.username)}`,
-    ];
+    lockPath = acquireBackupLock(backupDirectory);
 
-    for (const [key, value] of Object.entries(connection.parameters)) {
-      serviceLines.push(`${key}=${escapeServiceValue(value)}`);
+    if (fs.existsSync(finalPath)) {
+      throw new Error('Backup destination already exists.');
     }
 
-    fs.writeFileSync(
-      serviceConfigPath,
-      `${serviceLines.join('\n')}\n`,
-      { encoding: 'utf8', flag: 'wx', mode: 0o600 }
+    const credentials = createTemporaryCredentials(
+      connection,
+      credentialsId
     );
 
-    const childEnv = { ...env };
-    delete childEnv.PGPASSWORD;
-    delete childEnv.PGDATABASE_URL;
-    childEnv.PGSERVICEFILE = serviceConfigPath;
-    childEnv.PGSERVICE = 'medorbits_backup';
-
-    if (connection.password) {
-      const passLine = [
-        connection.host,
-        connection.port,
-        connection.database,
-        connection.username,
-        connection.password,
-      ].map(escapePgPass).join(':');
-
-      fs.writeFileSync(
-        passFilePath,
-        `${passLine}\n`,
-        { encoding: 'utf8', flag: 'wx', mode: 0o600 }
-      );
-
-      childEnv.PGPASSFILE = passFilePath;
-    }
+    const childEnv = createChildEnvironment(
+      env,
+      credentials
+    );
 
     const dumpArgs = [
       '--format=custom',
@@ -632,25 +910,29 @@ async function backupDatabase({
       '--no-acl',
       '--file',
       temporaryPath,
-      '--dbname=service=medorbits_backup',
+      '--dbname=service=medorbits_backup'
     ];
 
     await runCommand(pgDump, dumpArgs, {
       timeoutMs,
-      env: childEnv,
+      env: childEnv
     });
 
-    temporaryCreated = true;
+    if (interrupted) {
+      throw new Error('Backup operation was interrupted.');
+    }
 
-    const tempStat = fs.lstatSync(temporaryPath);
+    assertNoSymlinkPath(temporaryPath);
+
+    const temporaryStat = fs.lstatSync(temporaryPath);
 
     if (
-      tempStat.isSymbolicLink() ||
-      !tempStat.isFile() ||
-      tempStat.size === 0
+      temporaryStat.isSymbolicLink() ||
+      !temporaryStat.isFile() ||
+      temporaryStat.size === 0
     ) {
       throw new Error(
-        'pg_dump did not produce a valid, non-empty regular file.'
+        'pg_dump did not produce a valid, non-empty regular archive.'
       );
     }
 
@@ -660,9 +942,13 @@ async function backupDatabase({
       {
         timeoutMs: Math.min(timeoutMs, 60_000),
         captureStdout: true,
-        env: childEnv,
+        env: childEnv
       }
     );
+
+    if (interrupted) {
+      throw new Error('Backup operation was interrupted.');
+    }
 
     if (process.platform !== 'win32') {
       fs.chmodSync(temporaryPath, 0o600);
@@ -675,52 +961,83 @@ async function backupDatabase({
     }
 
     fs.renameSync(temporaryPath, finalPath);
-    temporaryCreated = false;
+    backupFinalized = true;
 
-    const retentionResult = pruneBackups(backupDirectory, retention);
+    const finalStat = fs.lstatSync(finalPath);
+
+    if (
+      finalStat.isSymbolicLink() ||
+      !finalStat.isFile() ||
+      finalStat.size === 0
+    ) {
+      throw new Error(
+        'Final backup failed filesystem verification.'
+      );
+    }
+
+    let retentionResult = {
+      existingBackups: null,
+      removed: []
+    };
+
+    let retentionWarning = null;
+
+    try {
+      retentionResult = pruneBackups(
+        backupDirectory,
+        retention
+      );
+    } catch {
+      retentionWarning =
+        'Backup succeeded, but automatic retention cleanup failed. ' +
+        'Review the backup directory manually.';
+    }
 
     return {
       ok: true,
       dryRun: false,
+      version: VERSION,
+      policy: POLICY,
       backupFile: path.relative(ROOT, finalPath).split(path.sep).join('/'),
-      sizeBytes: fs.statSync(finalPath).size,
+      sizeBytes: finalStat.size,
       retentionCount: retention,
       removedBackups: retentionResult.removed,
-      message: 'Backup created and archive verification passed.',
+      retentionWarning,
+      message: 'Backup created and archive verification passed.'
     };
   } catch (error) {
-    if (temporaryCreated || fs.existsSync(temporaryPath)) {
+    if (!backupFinalized) {
       try {
-        fs.unlinkSync(temporaryPath);
+        if (fs.existsSync(temporaryPath)) {
+          assertNoSymlinkPath(temporaryPath);
+          fs.unlinkSync(temporaryPath);
+        }
       } catch {
-        // Best-effort cleanup.
+        // Best-effort partial archive cleanup.
       }
     }
 
     throw error;
   } finally {
-    for (const tempFile of [serviceConfigPath, passFilePath]) {
-      try {
-        fs.unlinkSync(tempFile);
-      } catch {
-        // Best-effort cleanup.
-      }
-    }
+    cleanupTemporaryFiles();
+    releaseBackupLock(lockPath);
   }
 }
 
 function printHelp() {
-  console.log(`MedOrbits Database Backup Utility
+  console.log(`MedOrbits Global Database Backup Utility
+Version: ${VERSION}
+Policy: ${POLICY}
 
 Usage:
   node scripts/backup-db.js [options]
 
 Options:
-  --dry-run          Validate configuration without writing or deleting backups
+  --dry-run          Validate configuration without writing or pruning
   --json             Print machine-readable JSON
   --keep=N           Number of backups to retain (default: 14)
   --output=PATH      Repository-relative backup directory
-  -h, --help         Show this help
+  -h, --help         Display this help
 
 Required environment:
   DATABASE_URL
@@ -731,7 +1048,26 @@ Optional environment:
   BACKUP_DIR
   BACKUP_KEEP
   BACKUP_TIMEOUT_MS
+
+Requirements:
+  Node.js >= 22.13.0
+  PostgreSQL pg_dump and pg_restore
 `);
+}
+
+function handleSignal(signal) {
+  if (interrupted) return;
+
+  interrupted = true;
+  interruptionSignal = signal;
+
+  if (!activeChild) return;
+
+  try {
+    activeChild.kill('SIGTERM');
+  } catch {
+    // Process may already have exited.
+  }
 }
 
 async function main() {
@@ -754,13 +1090,14 @@ async function main() {
     const result = await backupDatabase({
       dryRun: options.dryRun,
       keep: options.keep,
-      output: options.output,
+      output: options.output
     });
 
     if (options.json) {
       console.log(JSON.stringify(result, null, 2));
     } else {
-      console.log('MedOrbits Database Backup');
+      console.log('MedOrbits Global Database Backup');
+      console.log(`Version: ${VERSION}`);
       console.log(`Status: ${result.ok ? 'success' : 'failed'}`);
       console.log(`Dry run: ${result.dryRun ? 'yes' : 'no'}`);
       console.log(`Backup: ${result.backupFile}`);
@@ -775,12 +1112,18 @@ async function main() {
         );
       }
 
+      if (result.retentionWarning) {
+        console.warn(result.retentionWarning);
+      }
+
       console.log(result.message);
     }
   } catch (error) {
     const result = {
       ok: false,
-      error: messageOf(error),
+      version: VERSION,
+      policy: POLICY,
+      error: messageOf(error)
     };
 
     if (options.json) {
@@ -789,19 +1132,29 @@ async function main() {
       console.error(`[MedOrbits Backup] ${result.error}`);
     }
 
-    process.exitCode = 1;
+    process.exitCode = interrupted
+      ? interruptionSignal === 'SIGINT' ? 130 : 143
+      : 1;
   }
 }
 
-if (require.main === module) {
-  main();
-}
+process.on('SIGINT', () => handleSignal('SIGINT'));
+process.on('SIGTERM', () => handleSignal('SIGTERM'));
 
-module.exports = {
+main().catch((error) => {
+  console.error(`[MedOrbits Backup] ${messageOf(error)}`);
+  process.exitCode = interrupted
+    ? interruptionSignal === 'SIGINT' ? 130 : 143
+    : 1;
+});
+
+export {
   backupDatabase,
+  createTimestamp,
   isInside,
   parseCli,
-  parsePositiveInteger,
-  resolveBackupDirectory,
   parseDatabaseUrl,
+  parsePositiveInteger,
+  pruneBackups,
+  resolveBackupDirectory
 };

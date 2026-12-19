@@ -1,157 +1,504 @@
 {
+  "$schema": "../../schemas/jobs.schema.json",
   "metadata": {
-    "schemaVersion": "1.1.0",
-    "dataset": "jobs",
-    "description": "MedOrbits employment and career opportunities catalogue",
-    "defaultCountryCode": "IN",
-    "currency": "INR",
-    "dateFormat": "YYYY-MM-DD",
-    "generatedOn": "2026-12-12",
-    "verificationPolicy": "Verify every vacancy through the official employer or recruitment portal.",
-    "recordPolicy": "Catalogue entries are not guaranteed live vacancies.",
-    "categories": [
-      "general-employment",
-      "medical-healthcare",
-      "education-research",
-      "technical-engineering",
-      "employment-services"
+    "datasetId": "MEDORBITS-JOBS",
+    "datasetName": "Jobs and Employment Opportunities",
+    "description": "Structured job vacancy catalogue for domestic and international employment, recruitment, candidate matching and career assistance.",
+    "version": "1.0.0",
+    "status": "draft",
+    "defaultCountry": "IN",
+    "defaultCurrency": "INR",
+    "language": "en",
+    "lastUpdated": null,
+    "generatedAt": null,
+    "maintainedBy": "MedOrbits Global Career Services",
+    "license": null
+  },
+  "relatedDatasets": [
+    "./job-categories.json",
+    "./career-options.json",
+    "./internships.json",
+    "./courses.json",
+    "./skills.json",
+    "./industries.json",
+    "./employment-types.json",
+    "./job-locations.json",
+    "./countries.json",
+    "./states.json",
+    "./documents.json",
+    "./application-checklist.json"
+  ],
+  "configuration": {
+    "enableDomesticJobs": true,
+    "enableInternationalJobs": true,
+    "enableRemoteJobs": true,
+    "enableEmployerListings": true,
+    "enableCandidateApplications": true,
+    "enableApplicationTracking": true,
+    "enableSavedJobs": true,
+    "enableJobAlerts": true,
+    "enableRecruitmentServices": true,
+    "enableCareerAssistance": true,
+    "enableResumeAssistance": true,
+    "requireVacancyVerification": true,
+    "requireEmployerVerification": true,
+    "allowAnonymousApplications": false,
+    "defaultApplicationVisibility": "private"
+  },
+  "classification": {
+    "employmentTypes": [
+      "full_time",
+      "part_time",
+      "permanent",
+      "contract",
+      "temporary",
+      "freelance",
+      "internship",
+      "apprenticeship",
+      "consultancy",
+      "project_based"
+    ],
+    "workModes": [
+      "on_site",
+      "remote",
+      "hybrid",
+      "field_based",
+      "shift_based"
+    ],
+    "experienceLevels": [
+      "fresher",
+      "entry_level",
+      "junior",
+      "mid_level",
+      "senior",
+      "lead",
+      "manager",
+      "director",
+      "executive",
+      "specialist"
+    ],
+    "educationLevels": [
+      "secondary",
+      "higher_secondary",
+      "certificate",
+      "diploma",
+      "undergraduate",
+      "postgraduate",
+      "doctoral",
+      "professional",
+      "other"
+    ],
+    "salaryPeriods": [
+      "hourly",
+      "daily",
+      "weekly",
+      "monthly",
+      "annual",
+      "project_based",
+      "not_disclosed"
+    ],
+    "salaryDisclosureTypes": [
+      "fixed",
+      "range",
+      "negotiable",
+      "not_disclosed"
+    ],
+    "vacancyStatuses": [
+      "draft",
+      "pending_verification",
+      "verified",
+      "published",
+      "paused",
+      "filled",
+      "expired",
+      "rejected",
+      "archived"
+    ],
+    "applicationStatuses": [
+      "submitted",
+      "under_review",
+      "shortlisted",
+      "interview_scheduled",
+      "interview_completed",
+      "selected",
+      "rejected",
+      "withdrawn",
+      "on_hold"
     ]
   },
-  "records": [
-    {
-      "id": "JOB-IN-001",
-      "title": "Hospital Front Desk Executive",
-      "description": "Handle patient registration, appointments and front-desk coordination.",
-      "jobType": "full-time",
-      "employmentSector": "private",
-      "category": "medical-healthcare",
-      "experienceLevel": "entry-level",
-      "employer": "Private employer network",
-      "location": {
-        "city": "New Delhi",
-        "state": "Delhi",
-        "country": "India",
-        "countryCode": "IN"
-      },
-      "qualificationLevels": ["12th pass", "Graduate"],
-      "experienceLevels": ["0-2 years"],
-      "salaryINR": null,
-      "applicationUrl": null,
-      "vacancyNoticeUrl": null,
-      "deadline": null,
-      "status": "check-official-portal",
-      "verificationStatus": "unverified",
-      "lastVerified": null,
-      "createdAt": "2026-12-12",
-      "updatedAt": "2026-12-12"
+  "jobs": [],
+  "recordStructure": {
+    "id": "JOB-000001",
+    "referenceNumber": null,
+    "slug": null,
+    "title": null,
+    "shortTitle": null,
+    "summary": null,
+    "description": null,
+    "responsibilities": [],
+    "requirements": {
+      "essential": [],
+      "preferred": [],
+      "qualifications": [],
+      "skills": [],
+      "certifications": [],
+      "languages": [],
+      "minimumExperience": null,
+      "maximumExperience": null,
+      "educationLevel": null,
+      "specializations": []
     },
-    {
-      "id": "JOB-IN-002",
-      "title": "Pharmacy Sales Executive",
-      "description": "Assist customers, manage product enquiries and support pharmacy sales operations.",
-      "jobType": "full-time",
-      "employmentSector": "private",
-      "category": "medical-healthcare",
-      "experienceLevel": "entry-level",
-      "employer": "Private employer network",
-      "location": {
-        "city": "Noida",
-        "state": "Uttar Pradesh",
-        "country": "India",
-        "countryCode": "IN"
-      },
-      "qualificationLevels": ["12th pass", "Graduate"],
-      "experienceLevels": ["0-2 years"],
-      "salaryINR": null,
-      "applicationUrl": null,
-      "vacancyNoticeUrl": null,
-      "deadline": null,
-      "status": "check-official-portal",
-      "verificationStatus": "unverified",
-      "lastVerified": null,
-      "createdAt": "2026-12-12",
-      "updatedAt": "2026-12-12"
+    "classification": {
+      "categoryId": null,
+      "subcategoryId": null,
+      "categoryCode": null,
+      "subcategoryCode": null,
+      "industryId": null,
+      "occupationCode": null,
+      "employmentType": "full_time",
+      "experienceLevel": "entry_level",
+      "workMode": "on_site",
+      "educationLevel": null
     },
-    {
-      "id": "JOB-IN-003",
-      "title": "Junior Software Developer",
-      "description": "Support software development, testing, debugging and application maintenance.",
-      "jobType": "full-time",
-      "employmentSector": "private",
-      "category": "technical-engineering",
-      "experienceLevel": "entry-level",
-      "employer": "Private employer network",
-      "location": {
-        "city": "Bengaluru",
-        "state": "Karnataka",
-        "country": "India",
-        "countryCode": "IN"
-      },
-      "qualificationLevels": ["Diploma", "Graduate"],
-      "experienceLevels": ["0-2 years"],
-      "salaryINR": null,
-      "applicationUrl": null,
-      "vacancyNoticeUrl": null,
-      "deadline": null,
-      "status": "check-official-portal",
+    "employer": {
+      "employerId": null,
+      "name": null,
+      "slug": null,
+      "website": null,
+      "industry": null,
+      "organizationType": null,
+      "companySize": null,
+      "logo": null,
+      "description": null,
       "verificationStatus": "unverified",
-      "lastVerified": null,
-      "createdAt": "2026-12-12",
-      "updatedAt": "2026-12-12"
+      "employerProfileReference": null
     },
-    {
-      "id": "JOB-IN-004",
-      "title": "Teaching Assistant",
-      "description": "Assist faculty with classroom activities, student support and academic administration.",
-      "jobType": "full-time",
-      "employmentSector": "private",
-      "category": "education-research",
-      "experienceLevel": "entry-level",
-      "employer": "Educational institution network",
-      "location": {
-        "city": "Kolkata",
-        "state": "West Bengal",
-        "country": "India",
-        "countryCode": "IN"
-      },
-      "qualificationLevels": ["Graduate", "Postgraduate"],
-      "experienceLevels": ["0-2 years"],
-      "salaryINR": null,
-      "applicationUrl": null,
-      "vacancyNoticeUrl": null,
-      "deadline": null,
-      "status": "check-official-portal",
-      "verificationStatus": "unverified",
-      "lastVerified": null,
-      "createdAt": "2026-12-12",
-      "updatedAt": "2026-12-12"
+    "location": {
+      "countryCode": "IN",
+      "countryName": null,
+      "stateCode": null,
+      "stateName": null,
+      "district": null,
+      "city": null,
+      "address": null,
+      "postalCode": null,
+      "multipleLocations": [],
+      "remoteEligibleCountries": [],
+      "relocationAvailable": null,
+      "latitude": null,
+      "longitude": null
     },
-    {
-      "id": "JOB-IN-005",
-      "title": "Customer Support Associate",
-      "description": "Respond to customer enquiries and provide assistance through approved support channels.",
-      "jobType": "full-time",
-      "employmentSector": "private",
-      "category": "general-employment",
-      "experienceLevel": "entry-level",
-      "employer": "Private employer network",
-      "location": {
-        "city": "Gurugram",
-        "state": "Haryana",
-        "country": "India",
-        "countryCode": "IN"
-      },
-      "qualificationLevels": ["12th pass", "Graduate"],
-      "experienceLevels": ["0-2 years"],
-      "salaryINR": null,
+    "compensation": {
+      "disclosureType": "not_disclosed",
+      "minimumSalary": null,
+      "maximumSalary": null,
+      "currency": "INR",
+      "period": "not_disclosed",
+      "negotiable": null,
+      "incentives": [],
+      "benefits": [],
+      "additionalCompensation": []
+    },
+    "vacancy": {
+      "numberOfOpenings": null,
+      "numberOfPositionsFilled": null,
+      "genderEligibility": null,
+      "ageRequirement": null,
+      "nationalityRequirements": [],
+      "workAuthorizationRequired": null,
+      "visaSponsorship": null,
+      "joiningDate": null,
+      "shiftDetails": null,
+      "travelRequirement": null,
+      "applicationDeadline": null
+    },
+    "application": {
+      "applicationMethod": "platform",
       "applicationUrl": null,
-      "vacancyNoticeUrl": null,
-      "deadline": null,
-      "status": "check-official-portal",
-      "verificationStatus": "unverified",
-      "lastVerified": null,
-      "createdAt": "2026-12-12",
-      "updatedAt": "2026-12-12"
+      "applicationEmail": null,
+      "applicationInstructions": null,
+      "requiredDocumentIds": [],
+      "additionalDocuments": [],
+      "applicationChecklistReference": null,
+      "allowResumeUpload": true,
+      "allowCoverLetter": true,
+      "allowDirectContact": false,
+      "screeningQuestions": [],
+      "applicationDeadline": null
+    },
+    "selectionProcess": {
+      "stages": [],
+      "assessmentRequired": null,
+      "interviewModes": [],
+      "estimatedDuration": null,
+      "selectionAuthority": null
+    },
+    "careerInformation": {
+      "careerOptionIds": [],
+      "relatedCourseIds": [],
+      "careerPath": [],
+      "professionalRegistrationRequired": null,
+      "licensingAuthority": null,
+      "licensingRequirements": []
+    },
+    "internationalEmployment": {
+      "isInternational": false,
+      "destinationCountryCode": null,
+      "destinationCountry": null,
+      "recruitmentCountryCode": "IN",
+      "visaCategory": null,
+      "workPermitRequired": null,
+      "visaSponsorshipAvailable": null,
+      "qualificationRecognitionRequired": null,
+      "professionalRegistrationRequired": null,
+      "languageTestRequired": null,
+      "languageRequirements": [],
+      "officialImmigrationReference": null
+    },
+    "recruitment": {
+      "recruitmentAgencyId": null,
+      "recruitmentPartner": null,
+      "recruitmentServiceRequired": false,
+      "recruitmentAgreementReference": null,
+      "recruitmentFeeDisclosure": null
+    },
+    "media": {
+      "images": [],
+      "documents": [],
+      "videoUrl": null
+    },
+    "visibility": {
+      "public": true,
+      "featured": false,
+      "priority": "normal",
+      "searchable": true,
+      "showEmployerName": true
+    },
+    "verification": {
+      "status": "unverified",
+      "employerVerified": false,
+      "vacancyVerified": false,
+      "verifiedBy": null,
+      "verifiedAt": null,
+      "verificationMethod": null,
+      "verificationNotes": [],
+      "nextReviewDate": null
+    },
+    "publication": {
+      "status": "draft",
+      "publishedAt": null,
+      "expiresAt": null,
+      "pausedAt": null,
+      "archivedAt": null
+    },
+    "analytics": {
+      "views": 0,
+      "uniqueViews": 0,
+      "applications": 0,
+      "shortlisted": 0,
+      "interviews": 0,
+      "lastCalculatedAt": null
+    },
+    "sources": [],
+    "createdAt": null,
+    "updatedAt": null
+  },
+  "applicationManagement": {
+    "applicationIdFormat": "JOB-APP-{YEAR}-{SEQUENCE}",
+    "statuses": [
+      "submitted",
+      "under_review",
+      "shortlisted",
+      "interview_scheduled",
+      "interview_completed",
+      "selected",
+      "rejected",
+      "withdrawn",
+      "on_hold"
+    ],
+    "workflow": [
+      "application_submission",
+      "document_validation",
+      "initial_screening",
+      "shortlisting",
+      "interview",
+      "assessment",
+      "selection_decision",
+      "offer",
+      "joining"
+    ],
+    "privacy": {
+      "applicationsArePrivate": true,
+      "candidateConsentRequired": true,
+      "employerAccessRequiresAuthorization": true,
+      "documentAccessMustBeRestricted": true,
+      "auditLoggingRequired": true,
+      "retentionPolicyRequired": true
     }
-  ]
+  },
+  "employerManagement": {
+    "employerVerificationRequired": true,
+    "requiredVerificationFields": [
+      "legalOrganizationName",
+      "organizationType",
+      "officialWebsite",
+      "businessContact",
+      "authorizedRepresentative",
+      "recruitmentAuthorization"
+    ],
+    "verificationStatuses": [
+      "unverified",
+      "pending",
+      "verified",
+      "rejected",
+      "suspended",
+      "expired"
+    ]
+  },
+  "jobMatching": {
+    "enabled": true,
+    "matchingAttributes": [
+      "categoryId",
+      "subcategoryId",
+      "skills",
+      "qualifications",
+      "educationLevel",
+      "experienceLevel",
+      "employmentType",
+      "workMode",
+      "location",
+      "salaryExpectation",
+      "language",
+      "workAuthorization"
+    ],
+    "matchingPolicy": "Use declared candidate preferences and verified job requirements. Do not treat a match score as a guarantee of eligibility or selection."
+  },
+  "careerServices": {
+    "jobAssistance": {
+      "enabled": true,
+      "services": [
+        "job_search_guidance",
+        "profile_assistance",
+        "resume_review",
+        "application_guidance",
+        "interview_preparation"
+      ]
+    },
+    "recruitmentServices": {
+      "enabled": true,
+      "services": [
+        "employer_onboarding",
+        "vacancy_publication",
+        "candidate_shortlisting",
+        "interview_coordination",
+        "recruitment_support"
+      ]
+    },
+    "internationalCareerSupport": {
+      "enabled": true,
+      "services": [
+        "international_job_search",
+        "qualification_guidance",
+        "professional_registration_guidance",
+        "visa_process_information",
+        "international_interview_preparation"
+      ]
+    }
+  },
+  "searchConfiguration": {
+    "searchableFields": [
+      "title",
+      "summary",
+      "description",
+      "responsibilities",
+      "requirements.skills",
+      "employer.name",
+      "classification.categoryCode",
+      "classification.subcategoryCode",
+      "location.city",
+      "location.stateName",
+      "location.countryName"
+    ],
+    "filters": [
+      "categoryId",
+      "subcategoryId",
+      "employmentType",
+      "experienceLevel",
+      "workMode",
+      "educationLevel",
+      "location.countryCode",
+      "location.stateCode",
+      "compensation.currency",
+      "internationalEmployment.isInternational",
+      "verification.status",
+      "publication.status"
+    ],
+    "sortOptions": [
+      "publishedAt",
+      "applicationDeadline",
+      "createdAt",
+      "title",
+      "compensation.minimumSalary"
+    ],
+    "defaultSort": "publishedAt",
+    "defaultSortDirection": "desc"
+  },
+  "dataQuality": {
+    "requirements": [
+      "Every job must have a unique stable ID and reference number.",
+      "Every published job must have a valid title and description.",
+      "Published jobs must reference an active job category.",
+      "Employer identity and vacancy authenticity must be verified before publication.",
+      "Salary values must include a currency and compensation period.",
+      "Unknown salary values must remain null and must not be represented as zero.",
+      "Application deadlines must use ISO 8601 date or timestamp formats.",
+      "Expired vacancies must not remain available for new applications.",
+      "Professional licensing requirements must be checked for regulated occupations.",
+      "International vacancies must identify destination-country requirements.",
+      "Recruitment fees and charges must be transparently disclosed.",
+      "Job descriptions must not contain discriminatory or misleading eligibility criteria."
+    ],
+    "verificationPolicy": {
+      "draftJobsRequireVerificationBeforePublication": true,
+      "employerVerificationRequired": true,
+      "vacancyVerificationRequired": true,
+      "salaryVerificationRecommended": true,
+      "internationalRequirementsVerificationRequired": true,
+      "expiredVacanciesMustBeArchived": true
+    }
+  },
+  "security": {
+    "publicDatasetContainsPersonalData": false,
+    "candidateDocumentsStoredHere": false,
+    "employerCredentialsStoredHere": false,
+    "paymentInformationStoredHere": false,
+    "privateApplicationsStoredInDatabase": true,
+    "accessControlRequired": true,
+    "encryptionRequiredForPrivateDocuments": true,
+    "auditLoggingRequired": true,
+    "policy": "This public catalogue contains job vacancy information only. Candidate applications, personal information, employer credentials, uploaded documents and payment records must be stored in protected application services and databases."
+  },
+  "statistics": {
+    "totalJobs": 0,
+    "publishedJobs": 0,
+    "verifiedJobs": 0,
+    "pendingVerification": 0,
+    "featuredJobs": 0,
+    "internationalJobs": 0,
+    "remoteJobs": 0,
+    "expiredJobs": 0,
+    "lastCalculatedAt": null,
+    "calculationPolicy": "Calculate statistics dynamically from current job records and their publication and verification states."
+  },
+  "maintenance": {
+    "updateFrequency": "Whenever vacancies or employer details change",
+    "reviewFrequency": "Regular vacancy and employer verification",
+    "changeLog": [],
+    "maintainer": "MedOrbits Global Career Services"
+  },
+  "disclaimer": {
+    "title": "Employment and Recruitment Notice",
+    "message": "Job listings are subject to employer verification, vacancy availability, eligibility requirements and applicable employment laws. Publication of a vacancy does not guarantee recruitment or selection. International employment may require professional registration, qualification recognition, work permits and immigration approval. Candidates should verify all offers and recruitment charges before making payments.",
+    "officialConfirmationRequired": true
+  }
 }

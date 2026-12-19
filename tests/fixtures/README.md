@@ -1,4 +1,3 @@
-
 # MedOrbits — Test Fixtures
 
 **Directory:** `tests/fixtures/`

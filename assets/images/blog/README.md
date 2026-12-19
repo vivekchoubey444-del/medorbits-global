@@ -1,10 +1,10 @@
-MedOrbits Blog Images
+#MedOrbits Blog Images
 
-Directory: assets/images/blog/
-Project: MedOrbits
-Category: Blog Thumbnails, Article Illustrations, and Content Placeholders
-Brand Theme: Royal Burgundy and Champagne Gold
-Documentation Version: 1.1.0
+**Directory**: assets/images/blog/
+**Project**: MedOrbits
+**Category**: Blog Thumbnails, Article Illustrations, and Content Placeholders
+**Brand Theme**: Royal Burgundy and Champagne Gold
+**Documentation Version**: 1.1.0
 
 ⸻
 

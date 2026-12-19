@@ -1,1 +1,171 @@
-[]
+{
+  "$schema": "../../schemas/abroad-university.schema.json",
+  "schemaVersion": "1.0.0",
+  "datasetId": "MEDORBITS-ABROAD-UNIVERSITIES",
+  "datasetName": "International Universities Catalogue",
+  "description": "Structured catalogue of universities outside the user's home country for international education discovery, admissions, course information and student guidance.",
+  "version": "1.0.0",
+  "status": "draft",
+  "lastUpdated": null,
+  "generatedAt": null,
+  "defaultCurrency": "USD",
+  "supportedLanguages": [
+    "en"
+  ],
+  "metadata": {
+    "owner": "MedOrbits Global",
+    "maintainer": "MedOrbits Data Management",
+    "encoding": "UTF-8",
+    "format": "JSON",
+    "visibility": "public",
+    "dataClassification": "public-reference",
+    "verificationRequired": true,
+    "publicationRequiresApproval": true
+  },
+  "relatedDatasets": [
+    {
+      "dataset": "countries.json",
+      "path": "./countries.json",
+      "relationship": "Country codes, country names and geographical information",
+      "required": false
+    },
+    {
+      "dataset": "universities.json",
+      "path": "./universities.json",
+      "relationship": "Shared university records and institutional identifiers",
+      "required": false
+    },
+    {
+      "dataset": "courses.json",
+      "path": "./courses.json",
+      "relationship": "Course names, academic levels and qualification information",
+      "required": false
+    },
+    {
+      "dataset": "scholarships.json",
+      "path": "./scholarships.json",
+      "relationship": "Scholarship and financial-aid information",
+      "required": false
+    },
+    {
+      "dataset": "fees.json",
+      "path": "./fees.json",
+      "relationship": "Tuition fees and other education-related charges",
+      "required": false
+    },
+    {
+      "dataset": "entrance-exams.json",
+      "path": "./entrance-exams.json",
+      "relationship": "Entrance examinations and language proficiency requirements",
+      "required": false
+    }
+  ],
+  "filterConfiguration": {
+    "searchFields": [
+      "name",
+      "shortName",
+      "country.name",
+      "city",
+      "description",
+      "availablePrograms.field"
+    ],
+    "filters": [
+      "countryCode",
+      "continent",
+      "institutionType",
+      "academicLevels",
+      "availablePrograms.field",
+      "languageOfInstruction",
+      "scholarshipAvailability",
+      "internationalStudentSupport",
+      "recognitionStatus"
+    ],
+    "sortOptions": [
+      "name_ascending",
+      "name_descending",
+      "country_ascending"
+    ]
+  },
+  "universities": [],
+  "dataDefinitions": {
+    "university": {
+      "requiredFields": [
+        "id",
+        "name",
+        "slug",
+        "country",
+        "city",
+        "institutionType",
+        "officialWebsite",
+        "status",
+        "sources"
+      ],
+      "optionalFields": [
+        "shortName",
+        "description",
+        "establishedYear",
+        "campuses",
+        "academicLevels",
+        "availablePrograms",
+        "admissionRequirements",
+        "languageOfInstruction",
+        "tuitionFees",
+        "scholarships",
+        "internationalStudentSupport",
+        "accreditation",
+        "recognition",
+        "applicationInformation",
+        "contact",
+        "rankingInformation",
+        "media",
+        "seo"
+      ]
+    }
+  },
+  "recordStandards": {
+    "identifierFormat": "ABROAD-UNIV-000001",
+    "slugFormat": "lowercase-kebab-case",
+    "countryCodeStandard": "ISO-3166-1-alpha-2",
+    "currencyStandard": "ISO-4217",
+    "dateStandard": "ISO-8601",
+    "urlProtocol": "HTTPS",
+    "duplicateIdentifiersAllowed": false,
+    "officialSourceRequiredForPublication": true,
+    "unverifiedRankingClaimsAllowed": false
+  },
+  "verificationPolicy": {
+    "allowedStatuses": [
+      "draft",
+      "pending_review",
+      "verified",
+      "published",
+      "archived",
+      "rejected"
+    ],
+    "publicationRequirements": [
+      "Official university identity verified",
+      "Official website checked",
+      "Country and location confirmed",
+      "Institution recognition reviewed where applicable",
+      "Admission information supported by sources",
+      "Data structure validated",
+      "Publication approved"
+    ]
+  },
+  "sources": [],
+  "statistics": {
+    "totalUniversities": 0,
+    "publishedUniversities": 0,
+    "verifiedUniversities": 0,
+    "countriesCovered": 0,
+    "lastCalculatedAt": null
+  },
+  "maintenance": {
+    "reviewFrequency": "periodic",
+    "reviewOnOfficialUpdate": true,
+    "archiveObsoleteRecords": true,
+    "preserveHistoricalRecords": true
+  },
+  "disclaimer": "University admission requirements, tuition fees, recognition, scholarships, rankings and other institutional information may change. Students must verify important details through official university websites and relevant government or regulatory authorities."
+}
+

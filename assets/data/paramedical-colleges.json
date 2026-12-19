@@ -1,1 +1,509 @@
-[]
+{
+  "$schema": "../../schemas/paramedical-colleges.schema.json",
+  "metadata": {
+    "datasetId": "MEDORBITS-PARAMEDICAL-COLLEGES",
+    "datasetName": "Paramedical and Allied Health Colleges Catalogue",
+    "description": "Structured directory of institutions offering paramedical, allied health, diagnostic, rehabilitation and healthcare support education programmes.",
+    "version": "1.0.0",
+    "status": "draft",
+    "defaultCountry": "IN",
+    "defaultCurrency": "INR",
+    "defaultLanguage": "en",
+    "timezone": "Asia/Kolkata",
+    "lastUpdated": null,
+    "maintainedBy": "MedOrbits Global"
+  },
+  "relatedDatasets": [
+    "./colleges.json",
+    "./universities.json",
+    "./government-colleges.json",
+    "./government-university.json",
+    "./government.json",
+    "./courses.json",
+    "./entrance-exams.json",
+    "./admission-processes.json",
+    "./application-checklist.json",
+    "./college-fees.json",
+    "./scholarships.json",
+    "./hostels.json",
+    "./documents.json",
+    "./countries.json",
+    "./states.json",
+    "./locations.json",
+    "./jobs.json",
+    "./internships.json",
+    "./career-options.json",
+    "./job-categories.json"
+  ],
+  "configuration": {
+    "enabled": true,
+    "publicListing": true,
+    "allowSearch": true,
+    "allowFilters": true,
+    "allowComparison": true,
+    "allowLocationBasedSearch": true,
+    "allowCourseBasedSearch": true,
+    "allowFeeBasedSearch": true,
+    "allowAdmissionEnquiries": true,
+    "requireVerificationBeforePublication": true,
+    "requireOfficialSources": true,
+    "defaultSort": "name_ascending",
+    "defaultPageSize": 12,
+    "maximumPageSize": 100,
+    "supportedViews": [
+      "grid",
+      "list",
+      "map"
+    ]
+  },
+  "classification": {
+    "institutionTypes": [
+      "allied_health_college",
+      "paramedical_college",
+      "medical_college_department",
+      "university_department",
+      "hospital_based_institute",
+      "diagnostic_training_institute",
+      "rehabilitation_institute",
+      "autonomous_institute",
+      "other"
+    ],
+    "ownershipTypes": [
+      "central_government",
+      "state_government",
+      "union_territory_administration",
+      "government_aided",
+      "private",
+      "trust",
+      "society",
+      "university_managed",
+      "hospital_managed",
+      "public_private_partnership",
+      "other"
+    ],
+    "programmeCategories": [
+      "medical_laboratory_sciences",
+      "radiology_and_imaging",
+      "operation_theatre_and_anaesthesia",
+      "dialysis_technology",
+      "cardiac_care_technology",
+      "respiratory_care",
+      "emergency_and_trauma_care",
+      "physiotherapy",
+      "occupational_therapy",
+      "optometry",
+      "ophthalmic_technology",
+      "dental_assisting",
+      "health_information_management",
+      "nutrition_and_dietetics",
+      "public_health",
+      "rehabilitation_sciences",
+      "other_allied_health"
+    ],
+    "qualificationLevels": [
+      "certificate",
+      "diploma",
+      "advanced_diploma",
+      "undergraduate",
+      "postgraduate",
+      "doctoral",
+      "other"
+    ],
+    "programmeTypes": [
+      "certificate",
+      "diploma",
+      "advanced_diploma",
+      "BSc",
+      "BSc_Hons",
+      "Bachelor",
+      "Postgraduate_Diploma",
+      "MSc",
+      "Master",
+      "PhD",
+      "other"
+    ],
+    "studyModes": [
+      "full_time",
+      "part_time",
+      "distance",
+      "online",
+      "blended"
+    ],
+    "recognitionAuthorities": [
+      "National Commission for Allied and Healthcare Professions",
+      "Relevant State Allied and Healthcare Council",
+      "Relevant University",
+      "Relevant Government Authority",
+      "Other Applicable Professional Authority"
+    ],
+    "verificationStatuses": [
+      "verified",
+      "partially_verified",
+      "pending",
+      "unverified",
+      "rejected",
+      "expired"
+    ],
+    "institutionStatuses": [
+      "active",
+      "temporarily_suspended",
+      "closed",
+      "under_review",
+      "unverified"
+    ]
+  },
+  "academicStandards": {
+    "recognitionPolicy": "Verify the applicable regulatory framework, professional authority and programme requirements for each institution and qualification.",
+    "programmeApprovalPolicy": "Do not assume that institutional recognition automatically approves every allied health programme.",
+    "affiliationPolicy": "Record university affiliation and professional recognition as separate attributes.",
+    "clinicalTrainingPolicy": "Clinical placements, hospital arrangements and practical training facilities must be supported by official evidence.",
+    "intakePolicy": "Approved seats and annual intake must be recorded for the relevant academic session.",
+    "qualificationPolicy": "Do not treat every paramedical diploma, certificate or degree as equivalent to a regulated professional qualification."
+  },
+  "searchConfiguration": {
+    "searchableFields": [
+      "name",
+      "slug",
+      "shortName",
+      "institutionType",
+      "ownership.type",
+      "location.city",
+      "location.district",
+      "location.state",
+      "programmes.name",
+      "programmes.category",
+      "programmes.type",
+      "specializations",
+      "university.name"
+    ],
+    "filters": [
+      "countryCode",
+      "stateCode",
+      "district",
+      "city",
+      "institutionType",
+      "ownership",
+      "programmeCategory",
+      "programmeType",
+      "qualificationLevel",
+      "recognitionStatus",
+      "admissionStatus",
+      "hostelAvailable",
+      "clinicalTrainingAvailable"
+    ],
+    "sortOptions": [
+      "name_ascending",
+      "name_descending",
+      "established_year",
+      "location",
+      "ownership",
+      "programme_count"
+    ]
+  },
+  "paramedicalColleges": [],
+  "recordStructure": {
+    "id": "PARAMED-COL-000001",
+    "collegeId": "INST-000001",
+    "name": null,
+    "slug": null,
+    "shortName": null,
+    "institutionType": "paramedical_college",
+    "ownership": {
+      "type": "private",
+      "ownerName": null,
+      "managementName": null,
+      "fundingAuthority": null
+    },
+    "establishedYear": null,
+    "institutionStatus": "unverified",
+    "description": null,
+    "contact": {
+      "officialWebsite": null,
+      "email": [],
+      "phone": [],
+      "admissionPage": null,
+      "contactPage": null
+    },
+    "location": {
+      "countryCode": "IN",
+      "country": "India",
+      "stateCode": null,
+      "state": null,
+      "district": null,
+      "city": null,
+      "locality": null,
+      "postalCode": null,
+      "address": null,
+      "locationId": null,
+      "coordinates": {
+        "latitude": null,
+        "longitude": null
+      },
+      "timezone": "Asia/Kolkata"
+    },
+    "university": {
+      "universityId": null,
+      "name": null,
+      "affiliationType": null,
+      "affiliationReference": null,
+      "affiliationStatus": "unverified",
+      "validFrom": null,
+      "validUntil": null
+    },
+    "recognition": {
+      "applicableAuthority": null,
+      "status": "unverified",
+      "referenceNumber": null,
+      "validForSession": null,
+      "programmeSpecificApproval": true,
+      "officialSourceUrl": null,
+      "verifiedAt": null,
+      "otherApprovals": []
+    },
+    "accreditation": {
+      "status": "unverified",
+      "bodies": [],
+      "grades": [],
+      "validFrom": null,
+      "validUntil": null,
+      "officialSourceUrl": null
+    },
+    "programmes": [
+      {
+        "programmeId": null,
+        "courseId": null,
+        "name": null,
+        "category": "medical_laboratory_sciences",
+        "type": "BSc",
+        "qualificationLevel": "undergraduate",
+        "duration": {
+          "value": null,
+          "unit": "years"
+        },
+        "studyMode": "full_time",
+        "specializations": [],
+        "eligibility": {
+          "qualifications": [],
+          "requiredSubjects": [],
+          "minimumMarks": {
+            "value": null,
+            "scale": null,
+            "categoryWise": []
+          },
+          "ageCriteria": {
+            "minimum": null,
+            "maximum": null,
+            "asOnDate": null
+          },
+          "entranceExamIds": [],
+          "additionalRequirements": []
+        },
+        "admission": {
+          "admissionProcessIds": [],
+          "admissionAuthority": null,
+          "selectionMethod": null,
+          "counsellingRequired": null,
+          "applicationUrl": null,
+          "academicSession": null,
+          "status": "unverified"
+        },
+        "intake": {
+          "approvedSeats": null,
+          "academicSession": null,
+          "approvalReference": null,
+          "officialSourceUrl": null,
+          "verificationStatus": "unverified"
+        },
+        "fees": {
+          "feeRecordIds": [],
+          "currency": "INR",
+          "annualTuitionFee": null,
+          "totalProgrammeFee": null,
+          "hostelFee": null,
+          "lastVerifiedAt": null
+        },
+        "clinicalTraining": {
+          "available": null,
+          "trainingHospitalIds": [],
+          "hospitalNames": [],
+          "clinicalHours": null,
+          "internshipRequired": null,
+          "internshipDuration": null,
+          "trainingDetails": null,
+          "verificationStatus": "unverified"
+        },
+        "professionalRecognition": {
+          "authority": null,
+          "status": "unverified",
+          "referenceNumber": null,
+          "validForSession": null,
+          "officialSourceUrl": null
+        },
+        "careerOptions": [],
+        "sources": []
+      }
+    ],
+    "specializations": [],
+    "facilities": {
+      "library": null,
+      "medicalLaboratory": null,
+      "diagnosticLaboratory": null,
+      "radiologyLaboratory": null,
+      "simulationLaboratory": null,
+      "computerLaboratory": null,
+      "rehabilitationLaboratory": null,
+      "operationTheatreTrainingFacility": null,
+      "auditorium": null,
+      "transport": null,
+      "sports": null,
+      "otherFacilities": []
+    },
+    "clinicalFacilities": {
+      "available": null,
+      "ownHospital": null,
+      "affiliatedHospitals": [],
+      "diagnosticCentres": [],
+      "clinicalTrainingCentres": [],
+      "specialtyUnits": [],
+      "verificationStatus": "unverified"
+    },
+    "hostel": {
+      "available": null,
+      "hostelIds": [],
+      "separateAccommodation": null,
+      "capacity": null,
+      "annualFee": null,
+      "currency": "INR",
+      "facilities": []
+    },
+    "studentSupport": {
+      "scholarshipIds": [],
+      "financialAid": [],
+      "placementSupport": null,
+      "careerGuidance": null,
+      "internshipAssistance": null,
+      "otherServices": []
+    },
+    "faculty": {
+      "totalFaculty": null,
+      "principalName": null,
+      "facultyDetailsUrl": null,
+      "lastVerifiedAt": null
+    },
+    "placements": {
+      "available": null,
+      "academicSession": null,
+      "placementRate": null,
+      "totalGraduates": null,
+      "studentsPlaced": null,
+      "recruiters": [],
+      "medianSalary": null,
+      "currency": "INR",
+      "officialReportUrl": null,
+      "verificationStatus": "unverified"
+    },
+    "media": {
+      "logo": null,
+      "coverImage": null,
+      "gallery": [],
+      "brochureUrl": null,
+      "imageAltText": []
+    },
+    "rankings": [],
+    "relatedRecords": {
+      "masterCollegeId": "INST-000001",
+      "universityId": null,
+      "governmentInstitutionId": null,
+      "courseIds": [],
+      "entranceExamIds": [],
+      "admissionProcessIds": [],
+      "feeRecordIds": [],
+      "scholarshipIds": [],
+      "hostelIds": [],
+      "jobCategoryIds": [],
+      "internshipIds": []
+    },
+    "sources": [
+      {
+        "sourceId": null,
+        "publisher": null,
+        "title": null,
+        "url": null,
+        "sourceType": "official",
+        "publishedAt": null,
+        "accessedAt": null,
+        "notes": null
+      }
+    ],
+    "verification": {
+      "status": "unverified",
+      "verifiedBy": null,
+      "verifiedAt": null,
+      "lastReviewedAt": null,
+      "nextReviewAt": null,
+      "verificationNotes": []
+    },
+    "publication": {
+      "status": "draft",
+      "featured": false,
+      "priority": "normal",
+      "publishedAt": null,
+      "expiresAt": null
+    },
+    "seo": {
+      "title": null,
+      "description": null,
+      "keywords": [],
+      "canonicalUrl": null
+    },
+    "createdAt": null,
+    "updatedAt": null
+  },
+  "dataQuality": {
+    "requireUniqueIds": true,
+    "requireUniqueSlugs": true,
+    "requireMasterCollegeReference": true,
+    "requireOfficialWebsiteForPublication": true,
+    "requireProgrammeVerification": true,
+    "requireSessionSpecificIntake": true,
+    "requireSourceForRecognition": true,
+    "requireSourceForFees": true,
+    "requireSourceForPlacementStatistics": true,
+    "rejectUnverifiedPublicClaims": true,
+    "unknownValuePolicy": "Use null for unknown values. Never use zero to represent missing information.",
+    "duplicatePolicy": "Use collegeId to connect specialized paramedical records to the master colleges catalogue. Do not duplicate institutional identity.",
+    "approvalPolicy": "Verify applicable institutional and programme-level requirements separately. Do not assume one regulator or approval framework applies to every allied health programme."
+  },
+  "statistics": {
+    "totalInstitutions": 0,
+    "activeInstitutions": 0,
+    "governmentInstitutions": 0,
+    "privateInstitutions": 0,
+    "verifiedInstitutions": 0,
+    "totalProgrammes": 0,
+    "totalApprovedSeats": 0,
+    "lastCalculatedAt": null,
+    "calculationPolicy": "Calculate statistics dynamically from verified paramedicalColleges records and session-specific programme intake."
+  },
+  "maintenance": {
+    "reviewFrequency": "Quarterly and before each admission cycle",
+    "updateTriggers": [
+      "New institution established",
+      "Programme approval or recognition changes",
+      "University affiliation changes",
+      "Approved intake revision",
+      "New academic session",
+      "Fee revision",
+      "Clinical training arrangement changes",
+      "Institution closure or suspension"
+    ],
+    "changeLog": [],
+    "maintainedBy": "MedOrbits Global Data Administration"
+  },
+  "disclaimer": {
+    "title": "Paramedical and Allied Health Education Information",
+    "message": "Institutional listings, programme recognition, eligibility, approved intake, clinical training, fees and admission procedures must be independently verified for the relevant academic session with the applicable authorities and institutions. Inclusion in this catalogue does not itself establish regulatory approval, professional recognition or eligibility for professional registration.",
+    "officialVerificationRequired": true
+  }
+}
+

@@ -1,4 +1,3 @@
-
 # MedOrbits — Controllers Architecture
 
 **Directory:** `src/controllers/`  

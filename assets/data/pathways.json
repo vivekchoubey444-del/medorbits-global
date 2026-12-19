@@ -1,106 +1,559 @@
-[
-  {
-    "id": "medical-health",
-    "title": "Medicine and health sciences",
-    "category": "medical",
-    "examples": [
-      "Medicine",
-      "Dentistry",
-      "Nursing",
-      "Pharmacy",
-      "Allied health"
+{
+  "$schema": "../../schemas/pathways.schema.json",
+  "metadata": {
+    "datasetId": "MEDORBITS-PATHWAYS",
+    "datasetName": "Education and Career Pathways",
+    "description": "Structured pathways connecting educational qualifications, entrance examinations, admissions, courses, institutions, scholarships, professional development and career opportunities.",
+    "version": "1.0.0",
+    "status": "draft",
+    "defaultCountry": "IN",
+    "defaultLanguage": "en",
+    "defaultCurrency": "INR",
+    "timezone": "Asia/Kolkata",
+    "lastUpdated": null,
+    "maintainedBy": "MedOrbits Global"
+  },
+  "relatedDatasets": [
+    "./countries.json",
+    "./states.json",
+    "./locations.json",
+    "./courses.json",
+    "./colleges.json",
+    "./universities.json",
+    "./government-colleges.json",
+    "./government-university.json",
+    "./government.json",
+    "./deemed-university.json",
+    "./abroad-university.json",
+    "./engineering-colleges.json",
+    "./management-colleges.json",
+    "./nursing-colleges.json",
+    "./paramedical-colleges.json",
+    "./entrance-exams.json",
+    "./admission-processes.json",
+    "./application-checklist.json",
+    "./documents.json",
+    "./college-fees.json",
+    "./scholarships.json",
+    "./career-options.json",
+    "./job-categories.json",
+    "./jobs.json",
+    "./internships.json"
+  ],
+  "configuration": {
+    "enabled": true,
+    "publicListing": true,
+    "allowSearch": true,
+    "allowFilters": true,
+    "allowPathwayComparison": true,
+    "allowPersonalizedGuidance": true,
+    "allowCourseRecommendations": true,
+    "allowCareerExploration": true,
+    "allowInternationalPathways": true,
+    "allowAdmissionGuidance": true,
+    "allowScholarshipRecommendations": true,
+    "requireEligibilityVerification": true,
+    "requireOfficialSources": true,
+    "requireEditorialApproval": true,
+    "automaticPublication": false,
+    "defaultPageSize": 12,
+    "maximumPageSize": 100
+  },
+  "classification": {
+    "pathwayCategories": [
+      "school_to_college",
+      "undergraduate_education",
+      "postgraduate_education",
+      "doctoral_education",
+      "medical_education",
+      "dental_education",
+      "ayush_education",
+      "nursing_education",
+      "paramedical_and_allied_health",
+      "engineering_and_technology",
+      "management_and_business",
+      "law_and_legal_education",
+      "science_and_research",
+      "commerce_and_finance",
+      "arts_and_humanities",
+      "agriculture_and_veterinary",
+      "vocational_and_skill_development",
+      "study_abroad",
+      "career_transition",
+      "professional_development"
     ],
-    "verify": [
-      "Relevant regulator",
-      "Entrance authority",
-      "Counselling body",
-      "Institution prospectus"
+    "pathwayTypes": [
+      "academic",
+      "professional",
+      "vocational",
+      "admission",
+      "career",
+      "international",
+      "skill_development",
+      "research"
+    ],
+    "educationLevels": [
+      "secondary",
+      "higher_secondary",
+      "certificate",
+      "diploma",
+      "undergraduate",
+      "postgraduate",
+      "doctoral",
+      "postdoctoral",
+      "professional",
+      "continuing_education"
+    ],
+    "studyModes": [
+      "full_time",
+      "part_time",
+      "online",
+      "distance",
+      "blended",
+      "on_campus"
+    ],
+    "stepTypes": [
+      "education",
+      "eligibility_check",
+      "entrance_exam",
+      "application",
+      "counselling",
+      "document_submission",
+      "admission",
+      "course_completion",
+      "internship",
+      "clinical_training",
+      "licensing",
+      "certification",
+      "specialization",
+      "employment",
+      "higher_studies"
+    ],
+    "pathwayStatuses": [
+      "draft",
+      "active",
+      "under_review",
+      "archived",
+      "discontinued"
+    ],
+    "verificationStatuses": [
+      "verified",
+      "partially_verified",
+      "pending",
+      "unverified",
+      "rejected",
+      "expired"
     ]
   },
-  {
-    "id": "engineering-technology",
-    "title": "Engineering and technology",
-    "category": "technical",
-    "examples": [
-      "Engineering",
-      "Computing",
-      "Information technology",
-      "Data-related programmes"
+  "pathwayStructure": {
+    "id": "PATH-000001",
+    "slug": "example-education-pathway",
+    "title": null,
+    "shortTitle": null,
+    "description": null,
+    "summary": null,
+    "category": "undergraduate_education",
+    "type": "academic",
+    "countryCode": "IN",
+    "country": "India",
+    "applicableStates": [],
+    "educationLevel": "undergraduate",
+    "targetAudience": [
+      "school_students",
+      "class_12_passouts",
+      "graduates",
+      "working_professionals"
     ],
-    "verify": [
-      "Institution recognition",
-      "Programme approval where applicable",
-      "Entrance route",
-      "Current fee schedule"
+    "entryRequirements": {
+      "minimumEducationLevel": null,
+      "acceptedQualifications": [],
+      "requiredSubjects": [],
+      "minimumMarks": {
+        "value": null,
+        "scale": null,
+        "categoryWise": []
+      },
+      "ageCriteria": {
+        "minimum": null,
+        "maximum": null,
+        "asOnDate": null
+      },
+      "entranceExamIds": [],
+      "additionalRequirements": []
+    },
+    "steps": [
+      {
+        "stepId": "PATH-STEP-001",
+        "order": 1,
+        "title": null,
+        "description": null,
+        "stepType": "eligibility_check",
+        "required": true,
+        "estimatedDuration": {
+          "value": null,
+          "unit": "days"
+        },
+        "prerequisites": [],
+        "courseIds": [],
+        "entranceExamIds": [],
+        "admissionProcessIds": [],
+        "documentIds": [],
+        "institutionIds": [],
+        "action": {
+          "label": null,
+          "url": null
+        },
+        "notes": [],
+        "verificationStatus": "unverified"
+      }
+    ],
+    "availableCourses": [
+      {
+        "courseId": null,
+        "courseName": null,
+        "qualificationLevel": null,
+        "priority": "normal"
+      }
+    ],
+    "institutionReferences": {
+      "collegeIds": [],
+      "universityIds": [],
+      "governmentCollegeIds": [],
+      "governmentUniversityIds": [],
+      "engineeringCollegeIds": [],
+      "managementCollegeIds": [],
+      "nursingCollegeIds": [],
+      "paramedicalCollegeIds": [],
+      "deemedUniversityIds": [],
+      "abroadUniversityIds": []
+    },
+    "entranceExams": {
+      "requiredExamIds": [],
+      "optionalExamIds": [],
+      "acceptedExamIds": [],
+      "examGuidance": null
+    },
+    "admission": {
+      "admissionProcessIds": [],
+      "counsellingRequired": null,
+      "applicationChecklistIds": [],
+      "documentIds": [],
+      "applicationGuidance": null
+    },
+    "feesAndFunding": {
+      "feeRecordIds": [],
+      "estimatedTotalCost": {
+        "minimum": null,
+        "maximum": null,
+        "currency": "INR",
+        "academicSession": null
+      },
+      "scholarshipIds": [],
+      "financialAidAvailable": null,
+      "fundingGuidance": null
+    },
+    "duration": {
+      "minimum": null,
+      "maximum": null,
+      "unit": "years",
+      "includesInternship": null
+    },
+    "careerOutcomes": {
+      "careerOptionIds": [],
+      "jobCategoryIds": [],
+      "jobIds": [],
+      "internshipIds": [],
+      "jobRoles": [],
+      "employmentSectors": [],
+      "furtherStudyOptions": [],
+      "professionalRegistrationRequired": null,
+      "licensingRequirements": []
+    },
+    "internationalOptions": {
+      "available": false,
+      "destinationCountryCodes": [],
+      "universityIds": [],
+      "abroadUniversityIds": [],
+      "languageRequirements": [],
+      "visaRequirementsUrl": null,
+      "credentialRecognitionRequired": null,
+      "workAuthorizationRequired": null
+    },
+    "guidance": {
+      "careerGuidanceAvailable": true,
+      "admissionGuidanceAvailable": true,
+      "scholarshipGuidanceAvailable": true,
+      "jobAssistanceAvailable": true,
+      "recruitmentSupportAvailable": true,
+      "counsellingContactUrl": null,
+      "relatedServices": []
+    },
+    "media": {
+      "coverImage": null,
+      "icon": null,
+      "gallery": []
+    },
+    "seo": {
+      "title": null,
+      "description": null,
+      "keywords": [],
+      "canonicalUrl": null
+    },
+    "sources": [],
+    "verification": {
+      "status": "unverified",
+      "verifiedBy": null,
+      "verifiedAt": null,
+      "lastReviewedAt": null,
+      "nextReviewAt": null,
+      "verificationNotes": []
+    },
+    "publication": {
+      "status": "draft",
+      "featured": false,
+      "priority": "normal",
+      "publishedAt": null,
+      "expiresAt": null
+    },
+    "createdAt": null,
+    "updatedAt": null
+  },
+  "pathways": [],
+  "pathwayTemplates": [
+    {
+      "id": "PATH-TEMPLATE-001",
+      "name": "Class 12 to Undergraduate Education",
+      "category": "school_to_college",
+      "description": "Guidance from higher secondary education to undergraduate course selection and admission.",
+      "suggestedStepTypes": [
+        "eligibility_check",
+        "entrance_exam",
+        "application",
+        "counselling",
+        "document_submission",
+        "admission",
+        "course_completion"
+      ]
+    },
+    {
+      "id": "PATH-TEMPLATE-002",
+      "name": "Medical Education Pathway",
+      "category": "medical_education",
+      "description": "Guidance for eligible candidates exploring medical education and related admission processes.",
+      "suggestedStepTypes": [
+        "eligibility_check",
+        "entrance_exam",
+        "application",
+        "counselling",
+        "document_submission",
+        "admission",
+        "course_completion",
+        "internship",
+        "licensing"
+      ]
+    },
+    {
+      "id": "PATH-TEMPLATE-003",
+      "name": "Dental Education Pathway",
+      "category": "dental_education",
+      "description": "Guidance for dental education, entrance examinations, counselling and professional development.",
+      "suggestedStepTypes": [
+        "eligibility_check",
+        "entrance_exam",
+        "application",
+        "counselling",
+        "admission",
+        "course_completion",
+        "internship",
+        "licensing"
+      ]
+    },
+    {
+      "id": "PATH-TEMPLATE-004",
+      "name": "Nursing and Allied Health Pathway",
+      "category": "nursing_education",
+      "description": "Guidance for nursing and allied health education programmes, practical training and career opportunities.",
+      "suggestedStepTypes": [
+        "eligibility_check",
+        "entrance_exam",
+        "application",
+        "admission",
+        "course_completion",
+        "clinical_training",
+        "certification",
+        "employment"
+      ]
+    },
+    {
+      "id": "PATH-TEMPLATE-005",
+      "name": "Engineering Education Pathway",
+      "category": "engineering_and_technology",
+      "description": "Guidance for engineering programme selection, entrance examinations, counselling and employment preparation.",
+      "suggestedStepTypes": [
+        "eligibility_check",
+        "entrance_exam",
+        "application",
+        "counselling",
+        "admission",
+        "course_completion",
+        "internship",
+        "employment"
+      ]
+    },
+    {
+      "id": "PATH-TEMPLATE-006",
+      "name": "Management Education Pathway",
+      "category": "management_and_business",
+      "description": "Guidance for business and management education from undergraduate study to postgraduate programmes and careers.",
+      "suggestedStepTypes": [
+        "eligibility_check",
+        "entrance_exam",
+        "application",
+        "interview",
+        "admission",
+        "course_completion",
+        "internship",
+        "employment"
+      ]
+    },
+    {
+      "id": "PATH-TEMPLATE-007",
+      "name": "Study Abroad Pathway",
+      "category": "study_abroad",
+      "description": "Guidance for international university selection, applications, documentation and student visa procedures.",
+      "suggestedStepTypes": [
+        "eligibility_check",
+        "application",
+        "entrance_exam",
+        "document_submission",
+        "admission",
+        "certification"
+      ]
+    },
+    {
+      "id": "PATH-TEMPLATE-008",
+      "name": "Career Transition Pathway",
+      "category": "career_transition",
+      "description": "Guidance for graduates and working professionals exploring new qualifications, skills and career opportunities.",
+      "suggestedStepTypes": [
+        "eligibility_check",
+        "education",
+        "certification",
+        "internship",
+        "employment"
+      ]
+    }
+  ],
+  "personalization": {
+    "enabled": true,
+    "matchingCriteria": [
+      "currentEducation",
+      "academicSubjects",
+      "academicPerformance",
+      "entranceExamScores",
+      "countryPreference",
+      "statePreference",
+      "budgetRange",
+      "studyMode",
+      "careerInterest",
+      "preferredDuration",
+      "internationalStudyPreference"
+    ],
+    "recommendationPolicy": {
+      "showEligibilityWarnings": true,
+      "showAlternativeCourses": true,
+      "showEstimatedCosts": true,
+      "showScholarshipOptions": true,
+      "showCareerOutcomes": true,
+      "requireVerifiedEligibilityRules": true,
+      "doNotGuaranteeAdmission": true,
+      "doNotGuaranteeEmployment": true
+    },
+    "privacy": {
+      "collectOnlyNecessaryInformation": true,
+      "requireUserConsent": true,
+      "publicDatasetStoresPersonalProfiles": false,
+      "sensitiveDocumentsStoredInPublicJson": false
+    }
+  },
+  "searchConfiguration": {
+    "searchableFields": [
+      "title",
+      "shortTitle",
+      "description",
+      "category",
+      "type",
+      "country",
+      "educationLevel",
+      "targetAudience",
+      "availableCourses.courseName",
+      "steps.title",
+      "careerOutcomes.jobRoles"
+    ],
+    "filters": [
+      "category",
+      "type",
+      "countryCode",
+      "educationLevel",
+      "studyMode",
+      "duration",
+      "entranceExamRequired",
+      "internationalOptions.available",
+      "careerOutcomes.professionalRegistrationRequired"
+    ],
+    "sortOptions": [
+      "title_ascending",
+      "title_descending",
+      "duration",
+      "category",
+      "educationLevel"
     ]
   },
-  {
-    "id": "science-research",
-    "title": "Science and research",
-    "category": "academic",
-    "examples": [
-      "Physics",
-      "Chemistry",
-      "Biology",
-      "Mathematics",
-      "Research programmes"
-    ],
-    "verify": [
-      "Eligibility",
-      "Curriculum",
-      "Laboratory facilities",
-      "Research options"
-    ]
+  "dataQuality": {
+    "requireUniqueIds": true,
+    "requireUniqueSlugs": true,
+    "requireValidStepOrder": true,
+    "requireValidPrerequisites": true,
+    "requireCourseReferences": true,
+    "requireOfficialEligibilitySources": true,
+    "requireSessionSpecificAdmissionRules": true,
+    "requireSourceForCostEstimates": true,
+    "requireCareerOutcomeEvidence": true,
+    "rejectUnverifiedPublicClaims": true,
+    "unknownValuePolicy": "Use null for unknown values. Do not invent admission requirements, examination dates, course fees, employment outcomes or licensing conditions.",
+    "referencePolicy": "Pathways must reference master dataset IDs rather than duplicate full course, institution, examination, fee or scholarship records.",
+    "licensingPolicy": "Professional registration and licensing requirements must be verified independently for the relevant jurisdiction."
   },
-  {
-    "id": "business-commerce",
-    "title": "Business and commerce",
-    "category": "professional",
-    "examples": [
-      "Business administration",
-      "Commerce",
-      "Finance",
-      "Economics"
-    ],
-    "verify": [
-      "Awarding institution",
-      "Entry criteria",
-      "Internships",
-      "Published outcomes"
-    ]
+  "statistics": {
+    "totalPathways": 0,
+    "activePathways": 0,
+    "verifiedPathways": 0,
+    "academicPathways": 0,
+    "careerPathways": 0,
+    "internationalPathways": 0,
+    "lastCalculatedAt": null,
+    "calculationPolicy": "Calculate statistics dynamically from the pathways array."
   },
-  {
-    "id": "humanities-social-sciences",
-    "title": "Humanities and social sciences",
-    "category": "academic",
-    "examples": [
-      "Languages",
-      "History",
-      "Psychology",
-      "Sociology",
-      "Political science"
+  "maintenance": {
+    "reviewFrequency": "At least quarterly and before each major admission cycle",
+    "updateTriggers": [
+      "Changes in eligibility requirements",
+      "New entrance examination rules",
+      "Admission and counselling changes",
+      "Course duration or curriculum changes",
+      "Institution recognition changes",
+      "Fee and scholarship revisions",
+      "Professional licensing changes",
+      "Changes in employment or international requirements"
     ],
-    "verify": [
-      "Subject combinations",
-      "Eligibility",
-      "Fieldwork",
-      "Progression routes"
-    ]
+    "changeLog": [],
+    "maintainedBy": "MedOrbits Global Academic and Career Guidance Team"
   },
-  {
-    "id": "vocational-skills",
-    "title": "Vocational and skill-based learning",
-    "category": "skills",
-    "examples": [
-      "Technical certificates",
-      "Diplomas",
-      "Apprenticeship-linked learning"
-    ],
-    "verify": [
-      "Awarding body",
-      "Assessment standards",
-      "Practical training",
-      "Employer recognition"
-    ]
+  "disclaimer": {
+    "title": "Education and Career Pathway Disclaimer",
+    "message": "Pathways are intended for general educational and career guidance. Eligibility, admission, course recognition, professional registration, licensing, employment and international study requirements vary by institution, programme, academic session and jurisdiction. Users must verify applicable requirements with official authorities and institutions.",
+    "admissionGuarantee": false,
+    "employmentGuarantee": false,
+    "officialVerificationRequired": true
   }
-]
+}

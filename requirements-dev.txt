@@ -6,12 +6,12 @@
 #
 # Python compatibility: >=3.12
 #
-# Purpose:
+# PURPOSE
 #   Development tooling, automated testing, linting, formatting,
 #   static analysis, security auditing, configuration validation,
 #   API testing and CI quality assurance.
 #
-# IMPORTANT:
+# POLICY
 #   Development and CI environments only.
 #   Do not install this file in production.
 #   Install requirements.txt separately for application dependencies.
@@ -64,15 +64,6 @@ pytest-mock>=3.14.0,<4.0.0
 # Property-based testing.
 hypothesis>=6.100.0,<7.0.0
 
-# Code quality and static analysis
-ruff>=0.17.3,<1.0.0
-mypy>=1.11.0,<2.0.0
-bandit>=1.7.10,<2.0.0
-
-# -----------------------------------------------------------------------------
-# 06. HTTP MOCKING AND INTEGRATION TESTING
-# -----------------------------------------------------------------------------
-
 # HTTPX request mocking.
 respx>=0.21.0,<1.0.0
 
@@ -81,19 +72,17 @@ responses>=0.25.0,<1.0.0
 
 
 # -----------------------------------------------------------------------------
-# 07. LINTING, FORMATTING AND STATIC ANALYSIS
+# 06. LINTING, FORMATTING AND STATIC ANALYSIS
 # -----------------------------------------------------------------------------
 
-# Keep this minimum aligned with the repository's approved Ruff version.
+# Keep these minimums aligned with the repository's approved tool versions.
 ruff>=0.17.3,<1.0.0
-
 mypy>=1.15.0,<2.0.0
-
 pyright>=1.1.390,<2.0.0
 
 
 # -----------------------------------------------------------------------------
-# 08. SECURITY AND DEPENDENCY AUDITING
+# 07. SECURITY AND DEPENDENCY AUDITING
 # -----------------------------------------------------------------------------
 
 bandit>=1.8.0,<2.0.0
@@ -101,7 +90,7 @@ pip-audit>=2.7.3,<3.0.0
 
 
 # -----------------------------------------------------------------------------
-# 09. CONFIGURATION AND DOCUMENT VALIDATION
+# 08. CONFIGURATION AND DOCUMENT VALIDATION
 # -----------------------------------------------------------------------------
 
 # JSON Schema validation.
@@ -115,7 +104,7 @@ validate-pyproject>=0.24.0,<1.0.0
 
 
 # -----------------------------------------------------------------------------
-# 10. TYPE STUBS
+# 09. TYPE STUBS
 # -----------------------------------------------------------------------------
 
 types-requests>=2.32.0,<3.0.0
@@ -124,7 +113,7 @@ types-beautifulsoup4>=4.12.0,<5.0.0
 
 
 # -----------------------------------------------------------------------------
-# 11. REPOSITORY QUALITY AND AUTOMATION
+# 10. REPOSITORY QUALITY AND AUTOMATION
 # -----------------------------------------------------------------------------
 
 pre-commit>=4.0.0,<5.0.0
@@ -135,7 +124,7 @@ pip-tools>=7.4.0,<9.0.0
 
 
 # -----------------------------------------------------------------------------
-# 12. OPTIONAL DEVELOPMENT UTILITIES
+# 11. OPTIONAL DEVELOPMENT UTILITIES
 # -----------------------------------------------------------------------------
 
 # Install separately when required.
@@ -160,7 +149,7 @@ pip-tools>=7.4.0,<9.0.0
 
 
 # =============================================================================
-# 13. INSTALLATION
+# 12. INSTALLATION
 # =============================================================================
 
 # Linux / macOS:
@@ -183,7 +172,7 @@ pip-tools>=7.4.0,<9.0.0
 
 
 # =============================================================================
-# 14. DEPENDENCY VALIDATION
+# 13. DEPENDENCY VALIDATION
 # =============================================================================
 
 # Check installed dependency consistency:
@@ -200,7 +189,7 @@ pip-tools>=7.4.0,<9.0.0
 
 
 # =============================================================================
-# 15. TESTING AND COVERAGE
+# 14. TESTING AND COVERAGE
 # =============================================================================
 
 # Discover tests:
@@ -242,7 +231,7 @@ pip-tools>=7.4.0,<9.0.0
 
 
 # =============================================================================
-# 16. CODE QUALITY VALIDATION
+# 15. CODE QUALITY VALIDATION
 # =============================================================================
 
 # Ruff lint:
@@ -279,7 +268,7 @@ pip-tools>=7.4.0,<9.0.0
 
 
 # =============================================================================
-# 17. SECURITY AND CONFIGURATION VALIDATION
+# 16. SECURITY AND CONFIGURATION VALIDATION
 # =============================================================================
 
 # Bandit security analysis:
@@ -304,7 +293,7 @@ pip-tools>=7.4.0,<9.0.0
 
 
 # =============================================================================
-# 18. DEPENDENCY LOCKING
+# 17. DEPENDENCY LOCKING
 # =============================================================================
 
 # Version ranges are not reproducible locks.
@@ -336,7 +325,7 @@ pip-tools>=7.4.0,<9.0.0
 
 
 # =============================================================================
-# 19. DEVELOPMENT DEPENDENCY POLICY
+# 18. DEVELOPMENT DEPENDENCY POLICY
 # =============================================================================
 
 # 1. Keep production and development dependencies separate.

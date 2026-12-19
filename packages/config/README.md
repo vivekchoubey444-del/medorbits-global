@@ -1,280 +1,663 @@
-# MedOrbits — Configuration Guide
+# MedOrbits Global — Configuration Package
 
-**Directory:** `/config`  
-**Version:** 3.2.0  
-**Runtime:** Node.js >= 22  
-**Package Manager:** npm >= 10.8  
-**Module System:** ES Modules  
-**Database:** PostgreSQL 14+
+**Package:** `@medorbits/config`  
+**Version:** 1.0.0  
+**Runtime:** Node.js >= 20  
+**Module System:** ES Modules (ESM)  
+**Status:** Active Development
 
 —
 
 ## 1. Overview
 
-The `/config` directory centralizes MedOrbits application settings, environment validation, database connectivity, security policies, runtime constants, and environment-specific configuration.
+The MedOrbits Global Configuration Package provides a centralized configuration management system for the MedOrbits education, medical admissions, student services, and career guidance platform.
 
-Its purpose is to maintain consistent, secure, and manageable configuration across development, testing, and production environments.
+It manages:
 
-## 2. Directory Structure
+- Application configuration and environment profiles.
+- Environment variable loading and validation.
+- Configuration merging and resolution.
+- PostgreSQL and MySQL database connections.
+- Authentication and security policies.
+- Session and JWT configuration.
+- Structured application logging.
+- Runtime and process settings.
+- Redis, caching, and external integrations.
+- Production deployment configuration.
+- Automated configuration validation.
+
+The package separates configuration definitions from application business logic.
+
+## 2. Architecture
 
 ```text
-config/
-├── .gitignore
-├── README.md
+packages/config/
+│
 ├── package.json
-├── package-lock.json
+├── manifest.json
+├── README.md
+│
 ├── index.js
+├── index.d.ts
+│
 ├── constants.js
-├── environment.js
+├── config-loader.js
+├── config-resolver.js
+├── config-validator.js
+│
 ├── env.schema.js
 ├── env.schema.json
+├── config-schema.json
+│
+├── environment.js
 ├── database.js
 ├── logger.js
+│
+├── config-defaults.json
 ├── development.json
-├── development.schema.json
 ├── production.json
-├── production.schema.json
 ├── testing.json
-└── schemas/
+├── runtime.json
+├── security.json
+│
+├── environments/
+│   ├── development.json
+│   ├── production.json
+│   └── test.json
+│
+├── scripts/
+│   ├── validate-config.js
+│   └── validate-schemas.js
+│
+└── tests/
+    ├── config-loader.test.js
+    ├── config-resolver.test.js
+    ├── config-validator.test.js
+    ├── environment.test.js
+    ├── database.test.js
+    └── logger.test.js
 ```
 
-Schema files and additional configuration modules should be included as they are implemented.
+Some paths represent planned integration files. Create them before invoking scripts or imports that depend on them.
 
-## 3. Core Modules
+## 3. Installation
 
-| File | Responsibility |
-|—|—|
-| `index.js` | Central configuration exports |
-| `constants.js` | Shared application constants and defaults |
-| `environment.js` | Environment variable loading and validation |
-| `env.schema.js` | Environment validation engine |
-| `env.schema.json` | Environment variable schema |
-| `database.js` | PostgreSQL pool, queries and transactions |
-| `logger.js` | Structured logging and sensitive-data redaction |
-| `development.json` | Local development profile |
-| `production.json` | Production configuration profile |
-| `testing.json` | Isolated testing profile |
-| `package.json` | Package metadata and module exports |
+From the repository root:
 
-## 4. Requirements
+```bash
+npm install
+```
 
-Install dependencies from the repository root:
+Required dependencies:
+
+```bash
+npm install ajv ajv-formats zod
+```
+
+Install the database driver matching your deployment:
+
+PostgreSQL:
 
 ```bash
 npm install pg
 ```
 
-Recommended runtime:
+MySQL:
 
-- Node.js >= 22
-- npm >= 10.8
-- PostgreSQL >= 14
-- ES Modules enabled
+```bash
+npm install mysql2
+```
 
-The root `package.json` must declare `”type”: “module”`.
+The package uses ES modules. Ensure the package manifest includes:
 
-## 5. Environment Variables
+```json
+{
+  “type”: “module”
+}
+```
 
-Configuration is supplied through local environment files, deployment environments, or CI/CD secrets.
+## 4. Configuration Files
 
-| Variable | Purpose |
+| File | Responsibility |
 |—|—|
-| `NODE_ENV` | Runtime environment |
-| `PORT`, `HOST` | Server configuration |
-| `DATABASE_URL` | PostgreSQL connection |
-| `SESSION_SECRET` | Session signing |
-| `JWT_SECRET` | JWT signing |
-| `ADMIN_TOKEN` | Administrative authentication |
-| `APP_URL` | Application URL |
-| `ALLOWED_ORIGINS` | CORS configuration |
-| `LOG_LEVEL` | Logging verbosity |
-| `AI_API_KEY` | AI provider credential |
-| `SMTP_PASSWORD` | Email authentication |
-| `RAZORPAY_KEY_SECRET` | Razorpay credentials |
-| `STRIPE_SECRET_KEY` | Stripe credentials |
-| `STORAGE_PROVIDER` | File storage selection |
-| `AWS_SECRET_ACCESS_KEY` | AWS authentication |
-| `REDIS_URL` | Redis connection |
-| `SENTRY_DSN` | Error reporting |
+| `constants.js` | Shared configuration constants |
+| `config-loader.js` | Loads configuration profiles |
+| `config-resolver.js` | Merges defaults and resolves environment references |
+| `config-validator.js` | Validates resolved configuration |
+| `env.schema.js` | Runtime environment variable validation |
+| `env.schema.json` | JSON Schema for environment variables |
+| `config-schema.json` | JSON Schema for resolved configuration |
+| `environment.js` | Environment detection and runtime flags |
+| `database.js` | Database connection and transaction management |
+| `logger.js` | Structured application logging |
+| `config-defaults.json` | Shared configuration defaults |
+| `development.json` | Development profile |
+| `production.json` | Production profile |
+| `testing.json` | Testing profile |
+| `runtime.json` | Process and runtime policies |
+| `security.json` | Application security policies |
+| `manifest.json` | Package metadata and capabilities |
 
-Never commit real credentials or expose secrets in frontend code.
+## 5. Supported Environments
 
-## 6. Environment Profiles
+The package supports three primary environments.
 
-### Development — `development.json`
+### Development
 
-Designed for local development.
+Configuration:
 
-- Local PostgreSQL connectivity.
-- Debugging and development logging.
-- Local file storage.
-- Mock external integrations by default.
-- Development-specific CORS origins.
+```text
+development.json
+environments/development.json
+```
 
-### Production — `production.json`
+Features:
 
-Designed for deployed environments.
+- Debug logging.
+- Local frontend and backend development.
+- Local database connections.
+- Optional Redis.
+- Mockable external integrations.
+- Development-friendly error reporting.
 
-- HTTPS and secure cookies.
-- Restricted CORS and rate limiting.
-- PostgreSQL SSL verification.
-- Protected document storage.
-- Payment verification safeguards.
-- Backup and recovery requirements.
-- Sensitive-data redaction.
+### Production
 
-### Testing — `testing.json`
+Configuration:
 
-Designed for automated testing.
+```text
+production.json
+environments/production.json
+```
 
-- Isolated PostgreSQL database.
-- Deterministic test configuration.
+Features:
+
+- HTTPS enforcement.
+- Secure cookies.
+- Database TLS.
+- Structured JSON logging.
+- Production rate limiting.
+- Private document storage.
+- Controlled payment integration.
+- Restricted error exposure.
+
+### Testing
+
+Configuration:
+
+```text
+testing.json
+environments/test.json
+```
+
+Features:
+
+- Dedicated test database.
 - Mock external services.
-- No real payments or email delivery.
-- Test-only data and file storage.
-- Production database access disabled.
+- Isolated test users.
+- Temporary file storage.
+- Automated cleanup.
+- Test coverage.
+- Prevention of production credential usage.
 
-**Important:** These JSON profiles require an explicit configuration loader. Their presence does not automatically activate their settings.
+Set the environment:
 
-## 7. Loading Configuration
-
-Import the runtime environment module:
-
-```javascript
-import environment from “./config/environment.js”;
-
-console.log(environment.NODE_ENV);
-console.log(environment.PORT);
+```bash
+NODE_ENV=development
 ```
 
-Import shared configuration:
+For testing:
+
+```bash
+NODE_ENV=test
+```
+
+For production:
+
+```bash
+NODE_ENV=production
+```
+
+## 6. Environment Variables
+
+Create a root `.env` file using the repository’s `.env.example` as a reference.
+
+Example PostgreSQL configuration:
+
+```dotenv
+NODE_ENV=development
+
+DB_CLIENT=postgres
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_NAME=medorbits
+DB_USER=medorbits_app
+DB_PASSWORD=replace_with_local_password
+
+SESSION_SECRET=replace_with_a_random_secret_at_least_32_characters
+JWT_ACCESS_SECRET=replace_with_a_different_random_secret_at_least_32_characters
+JWT_REFRESH_SECRET=replace_with_another_random_secret_at_least_32_characters
+
+PORT=5000
+HOST=0.0.0.0
+
+LOG_LEVEL=debug
+LOG_FORMAT=pretty
+```
+
+Example MySQL configuration:
+
+```dotenv
+NODE_ENV=development
+
+DB_CLIENT=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_NAME=medorbits
+DB_USER=medorbits_app
+DB_PASSWORD=replace_with_local_password
+```
+
+Never commit real credentials to Git.
+
+For production, configure secrets through the hosting platform’s environment variable management.
+
+## 7. Configuration Loading
+
+Load the configuration:
 
 ```javascript
 import {
-  APP,
-  HTTP_STATUS,
-  USER_ROLES
-} from “./config/index.js”;
+  loadConfig
+} from ‘./packages/config/index.js’;
+
+const config = loadConfig();
 ```
 
-Load PostgreSQL functionality:
+The intended resolution sequence is:
+
+```text
+Environment Variables
+        |
+        v
+Environment Detection
+        |
+        v
+Load Shared Defaults
+        |
+        v
+Load Environment Profile
+        |
+        v
+Deep Merge Configuration
+        |
+        v
+Resolve Secret References
+        |
+        v
+Apply Environment Overrides
+        |
+        v
+Validate Configuration
+        |
+        v
+Freeze Resolved Configuration
+        |
+        v
+Application Bootstrap
+```
+
+The loader and resolver must be wired together to implement this sequence. Do not assume every step is active merely because the corresponding module exists.
+
+## 8. Configuration Validation
+
+Validate environment variables:
 
 ```javascript
 import {
-  initializeDatabase,
-  query,
-  transaction,
-  closeDatabase
-} from “./config/database.js”;
+  validateEnvironment
+} from ‘./packages/config/index.js’;
+
+const environment = validateEnvironment();
+
+console.log(‘Environment configuration is valid.’);
 ```
 
-Load the application logger:
+Validate resolved configuration:
 
 ```javascript
-import logger from “./config/logger.js”;
+import {
+  loadConfig,
+  validateConfig
+} from ‘./packages/config/index.js’;
 
-logger.info(“MedOrbits application initialized”);
+const config = loadConfig();
+
+validateConfig(config);
 ```
 
-Load `.env` files explicitly before importing modules that evaluate environment configuration, if using dotenv.
+Validation should cover:
 
-## 8. Database Standards
+- Required configuration values.
+- Supported environment names.
+- Database configuration.
+- Server ports and timeouts.
+- Security secrets.
+- Production security requirements.
+- Test database isolation.
+- Feature and integration consistency.
 
-MedOrbits uses PostgreSQL through the `pg` driver.
+## 9. Database Management
 
 The database module supports:
 
+- PostgreSQL.
+- MySQL.
 - Connection pooling.
-- Parameterized SQL queries.
-- Transaction management.
-- Health checks.
-- Pool statistics.
-- Graceful shutdown.
+- SSL configuration.
+- Connection testing.
+- Parameterized queries.
+- Transactions.
+- Graceful connection shutdown.
 
-Example:
+### Initialize database
 
 ```javascript
-const result = await query(
-  “SELECT id, email FROM users WHERE id = $1”,
-  [userId]
+import {
+  createDatabasePool,
+  testDatabaseConnection
+} from ‘./packages/config/index.js’;
+
+const pool = await createDatabasePool();
+
+const status = await testDatabaseConnection(pool);
+
+if (!status.connected) {
+  throw new Error(‘Database connection failed.’);
+}
+```
+
+### Execute a query
+
+```javascript
+import {
+  queryDatabase
+} from ‘./packages/config/index.js’;
+
+const result = await queryDatabase(
+  ‘SELECT * FROM students WHERE id = $1’,
+  [1]
 );
 ```
 
-Always use parameterized queries. Never concatenate untrusted input into SQL statements.
+**Important:** The placeholder syntax above is PostgreSQL-specific. MySQL uses `?` placeholders. Use repository methods that account for the configured database driver rather than sharing raw SQL between engines.
 
-Database tables and schema changes must be managed through a dedicated migration system.
+### Transaction
 
-## 9. Security Standards
+```javascript
+import {
+  withDatabaseTransaction
+} from ‘./packages/config/index.js’;
 
-All configuration and integrations must follow these requirements:
+await withDatabaseTransaction(async ({ query }) => {
+  await query(
+    ‘INSERT INTO audit_logs (action) VALUES ($1)’,
+    [‘student.created’]
+  );
+});
+```
 
-- Keep secrets outside version control.
-- Use separate credentials for each environment.
-- Enforce authentication and authorization.
-- Verify payment status server-side.
-- Validate webhook signatures.
-- Store student documents outside public directories.
-- Validate file extensions, MIME types, and file signatures.
-- Scan uploaded files before processing.
-- Redact sensitive information from logs.
-- Restrict access to administrative and personal data.
+The example SQL is PostgreSQL-specific. Adapt placeholders and SQL syntax for MySQL.
 
-Security settings require corresponding middleware and service implementations.
+### Close database
 
-## 10. Integration Boundaries
+```javascript
+import {
+  closeDatabaseConnection
+} from ‘./packages/config/index.js’;
 
-Configuration defines settings; application services enforce them.
+await closeDatabaseConnection();
+```
 
-| Capability | Required integration |
-|—|—|
-| Environment profiles | Configuration loader |
-| PostgreSQL | Database manager and migrations |
-| Authentication | Session and JWT services |
-| CORS and rate limits | HTTP middleware |
-| File scanning | Malware scanning service |
-| Cloud storage | Storage adapter |
-| Payments | Payment provider adapter |
-| Email | SMTP or email provider |
-| AI guidance | AI service |
-| Redis | Redis client |
-| Backups | Backup and recovery automation |
-| Monitoring | Health and error-reporting services |
+## 10. Logging
 
-Do not assume a feature is operational simply because its configuration flag is enabled.
+The logger provides structured application logging.
 
-## 11. Operational Checklist
+```javascript
+import logger from ‘./packages/config/logger.js’;
 
-**Development**
-- [ ] Configure environment variables.
-- [ ] Install dependencies.
-- [ ] Create the development database.
-- [ ] Run migrations.
-- [ ] Verify database connectivity.
-- [ ] Run application tests.
+logger.info(‘Application started’);
 
-**Production**
-- [ ] Configure deployment secrets.
-- [ ] Verify PostgreSQL SSL.
-- [ ] Configure HTTPS and CORS.
-- [ ] Verify authentication and authorization.
-- [ ] Verify document storage and scanning.
-- [ ] Configure backups and recovery.
-- [ ] Verify health endpoints.
-- [ ] Review security and application logs.
+logger.warn(‘Configuration fallback applied’);
 
-## 12. Maintenance Policy
+logger.error(‘Database operation failed’);
+```
 
-All configuration changes must be:
+Structured logging:
 
-1. Reviewed before merging.
-2. Validated against the appropriate schema.
-3. Tested in an isolated environment.
-4. Checked for secret exposure.
-5. Compatible with the application runtime.
-6. Documented when they change operational behavior.
+```javascript
+logger.info({
+  userId: ‘USER-1001’,
+  action: ‘student_registration’
+}, ‘Student registered’);
+```
 
-Keep configuration schemas, package exports, and this documentation synchronized with the actual implementation.
+Request-scoped logging:
+
+```javascript
+import {
+  createRequestLogger
+} from ‘./packages/config/logger.js’;
+
+const requestLogger = createRequestLogger(‘REQ-1001’);
+
+requestLogger.info(‘Request received’);
+```
+
+Supported levels:
+
+- fatal
+- error
+- warn
+- info
+- debug
+- trace
+- silent
+
+Recommended formats:
+
+| Environment | Format | Level |
+|—|—|—|
+| Development | pretty | debug |
+| Production | json | info |
+| Testing | json | error |
+
+Do not log passwords, tokens, session cookies, private keys, or database credentials.
+
+## 11. Security Configuration
+
+The security configuration defines policies for:
+
+- Authentication.
+- Authorization.
+- JWT.
+- Session management.
+- Password hashing.
+- Password reset.
+- Multi-factor authentication.
+- CSRF protection.
+- CORS.
+- Rate limiting.
+- Request validation.
+- File upload restrictions.
+- Document privacy.
+- Audit logging.
+
+Security settings must be implemented through actual middleware, service-layer checks, database permissions, and storage policies.
+
+A JSON setting alone does not enforce a security control.
+
+## 12. Runtime Configuration
+
+`runtime.json` defines:
+
+- Application startup requirements.
+- Graceful shutdown.
+- HTTP timeouts.
+- Health checks.
+- Resource monitoring.
+- Background workers.
+- Queue concurrency.
+- Cache behavior.
+- Telemetry.
+- Maintenance mode.
+
+Health endpoints and background workers must be implemented in the application before enabling their corresponding settings.
+
+## 13. Testing
+
+Run the configuration package tests:
+
+```bash
+npm test
+```
+
+Run tests with coverage:
+
+```bash
+npm run test:coverage
+```
+
+Validate syntax:
+
+```bash
+npm run check
+```
+
+Run lint:
+
+```bash
+npm run lint
+```
+
+Run configuration validation:
+
+```bash
+npm run validate:config
+```
+
+Run schema validation:
+
+```bash
+npm run validate:schemas
+```
+
+The validation scripts must exist in `scripts/` before running these commands.
+
+### Testing requirements
+
+- Use a dedicated test database.
+- Reject production database connections.
+- Mock external email delivery.
+- Mock payment providers.
+- Prevent accidental live transactions.
+- Isolate test users and records.
+- Clean temporary uploads.
+- Reset test caches.
+- Avoid external network dependencies unless explicitly required by an integration test.
+
+## 14. Application Integration
+
+Example Express application bootstrap:
+
+```javascript
+import express from ‘express’;
+
+import {
+  loadConfig,
+  validateConfig,
+  validateCurrentEnvironment,
+  createDatabasePool
+} from ‘./packages/config/index.js’;
+
+const config = loadConfig();
+
+validateCurrentEnvironment();
+validateConfig(config);
+
+const app = express();
+
+app.use(express.json());
+
+await createDatabasePool();
+
+const port = config.server.port || process.env.PORT || 5000;
+
+const server = app.listen(port, () => {
+  console.info(`MedOrbits API listening on port ${port}`);
+});
+```
+
+This is an integration outline. Adapt the bootstrap to the actual shape returned by `loadConfig()` and the existing server architecture. Avoid initializing the database twice if the existing application bootstrap already does so.
+
+## 15. Production Deployment Checklist
+
+Before production deployment:
+
+- [ ] Set `NODE_ENV=production`.
+- [ ] Configure strong session and JWT secrets.
+- [ ] Configure the correct database driver.
+- [ ] Configure production database TLS.
+- [ ] Verify database migrations.
+- [ ] Configure trusted proxy settings.
+- [ ] Enable HTTPS.
+- [ ] Configure secure cookies.
+- [ ] Configure allowed frontend origins.
+- [ ] Configure Redis if required.
+- [ ] Configure private object storage.
+- [ ] Verify email delivery.
+- [ ] Verify payment credentials and webhook signatures.
+- [ ] Verify rate limiting.
+- [ ] Verify audit logging.
+- [ ] Verify health checks.
+- [ ] Disable debug and detailed error output.
+- [ ] Test graceful shutdown.
+- [ ] Run security and dependency audits.
+
+## 16. Configuration Design Principles
+
+This package follows these principles:
+
+1. Centralized configuration ownership.
+2. Environment-specific configuration.
+3. Shared defaults.
+4. Explicit configuration resolution.
+5. Runtime validation.
+6. Secure secret management.
+7. No hardcoded production credentials.
+8. Database portability where supported.
+9. Predictable configuration precedence.
+10. Backward-compatible changes where practical.
+
+## 17. Maintenance
+
+When changing configuration:
+
+- Update `constants.js` when adding shared constants.
+- Update `config-schema.json` when changing resolved configuration.
+- Update `env.schema.js` and `env.schema.json` when adding environment variables.
+- Update the relevant environment profile.
+- Update `manifest.json` when adding modules or profiles.
+- Update tests for new behavior.
+- Update this README when public interfaces or workflows change.
+
+## 18. Ownership
+
+**Project:** MedOrbits Global  
+**Package:** `@medorbits/config`  
+**Responsibility:** Centralized application configuration and runtime support  
+**Runtime:** Node.js >= 20  
+**Module System:** ES Modules
 
 —
 
-**MedOrbits Configuration — Version 3.2.0**
+*MedOrbits Global — Medical Education, Admissions, Student Services and Career Guidance Platform.*

@@ -1,4 +1,3 @@
-
 # MedOrbits Global | Custom Actions Security Queries
 
 **Version:** 1.0.0  

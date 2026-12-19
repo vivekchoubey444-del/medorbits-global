@@ -1,85 +1,78 @@
 {
+  "$schema": "https://json.schemastore.org/package.json",
   "name": "@medorbits/config",
-  "version": "3.2.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "MedOrbits centralized runtime configuration, environment profiles, validation schemas, security policies, database settings, logging configuration, constants, and shared configuration utilities.",
   "type": "module",
+  "description": "Centralized configuration, environment validation, database management, security settings and logging for MedOrbits Global.",
+  "author": "MedOrbits Global",
   "license": "UNLICENSED",
   "engines": {
-    "node": ">=22.13.0",
-    "npm": ">=10.8.0"
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
   },
-  "sideEffects": false,
-  "files": [
-    "index.js",
-    "index.d.ts",
-    "environment.js",
-    "environment.d.ts",
-    "constants.js",
-    "constants.d.ts",
-    "database.js",
-    "database.d.ts",
-    "env.schema.js",
-    "env.schema.d.ts",
-    "env.schema.json",
-    "runtime.json",
-    "security.json",
-    "testing.json",
-    "logger.js",
-    "logger.d.ts",
-    "environments/",
-    "schemas/",
-    "policies/",
-    "README.md"
-  ],
+  "main": "./index.js",
+  "module": "./index.js",
+  "types": "./index.d.ts",
   "exports": {
     ".": {
       "types": "./index.d.ts",
       "import": "./index.js",
       "default": "./index.js"
     },
-    "./environment": {
-      "types": "./environment.d.ts",
-      "import": "./environment.js",
-      "default": "./environment.js"
-    },
-    "./constants": {
-      "types": "./constants.d.ts",
-      "import": "./constants.js",
-      "default": "./constants.js"
-    },
-    "./database": {
-      "types": "./database.d.ts",
-      "import": "./database.js",
-      "default": "./database.js"
-    },
-    "./env.schema": {
-      "types": "./env.schema.d.ts",
-      "import": "./env.schema.js",
-      "default": "./env.schema.js"
-    },
-    "./logger": {
-      "types": "./logger.d.ts",
-      "import": "./logger.js",
-      "default": "./logger.js"
-    },
-    "./runtime": "./runtime.json",
-    "./security": "./security.json",
-    "./testing": "./testing.json",
-    "./environments/*": "./environments/*.json",
-    "./schemas/*": "./schemas/*.json",
-    "./policies/*": "./policies/*.json",
-    "./env.schema.json": "./env.schema.json",
-    "./runtime.json": "./runtime.json",
-    "./security.json": "./security.json",
-    "./testing.json": "./testing.json",
-    "./package.json": "./package.json"
+    "./constants": "./constants.js",
+    "./config-loader": "./config-loader.js",
+    "./config-resolver": "./config-resolver.js",
+    "./config-validator": "./config-validator.js",
+    "./database": "./database.js",
+    "./environment": "./environment.js",
+    "./env-schema": "./env.schema.js",
+    "./logger": "./logger.js",
+    "./schemas/config": "./config-schema.json",
+    "./schemas/environment": "./env.schema.json",
+    "./profiles/development": "./development.json",
+    "./profiles/production": "./production.json",
+    "./profiles/testing": "./testing.json",
+    "./profiles/runtime": "./runtime.json",
+    "./profiles/security": "./security.json"
   },
-  "imports": {
-    "#config": "./index.js",
-    "#environment": "./environment.js",
-    "#constants": "./constants.js",
-    "#database": "./database.js",
-    "#env-schema": "./env.schema.js"
+  "files": [
+    "*.js",
+    "*.json",
+    "*.d.ts",
+    "environments/"
+  ],
+  "scripts": {
+    "check": "node --check index.js && node --check constants.js && node --check config-loader.js && node --check config-resolver.js && node --check config-validator.js && node --check database.js && node --check environment.js && node --check env.schema.js && node --check logger.js",
+    "test": "node --test",
+    "test:coverage": "node --experimental-test-coverage --test",
+    "validate:config": "node ./scripts/validate-config.js",
+    "validate:schemas": "node ./scripts/validate-schemas.js",
+    "lint": "eslint .",
+    "clean": "node -e \"import('node:fs').then(({rmSync}) => rmSync('coverage', {recursive:true, force:true}))\""
+  },
+  "dependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "zod": "^3.25.76"
+  },
+  "peerDependencies": {
+    "mysql2": "^3.14.0",
+    "pg": "^8.16.0"
+  },
+  "peerDependenciesMeta": {
+    "mysql2": {
+      "optional": true
+    },
+    "pg": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "eslint": "^9.30.0"
+  },
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "restricted"
   }
 }

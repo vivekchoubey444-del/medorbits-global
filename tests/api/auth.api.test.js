@@ -1,4 +1,3 @@
-
 /**
  * MedOrbits -- Authentication API Tests
  * File: tests/api/auth.api.test.js

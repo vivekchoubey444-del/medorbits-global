@@ -1,4 +1,3 @@
-
 # MedOrbits API Routes
 
 **Directory:** `src/routes/`  

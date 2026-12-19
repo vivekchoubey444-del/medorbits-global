@@ -1,294 +1,86 @@
+'use strict';
+
 /**
- * MedOrbits -- Configuration Loader
- * File: /config/config-loader.js
+ * =============================================================================
+ * MEDORBITS GLOBAL
+ * File: /packages/config/config-loader.js
+ * Module: Central Environment Configuration Loader
  * Version: 1.0.0
+ * Runtime: Node.js >= 20
  *
- * Purpose:
- *   Load, normalize, merge, and expose application configuration.
+ * RESPONSIBILITIES
+ *   - Load development, production, or test configuration.
+ *   - Resolve environment-variable references.
+ *   - Apply environment-variable overrides.
+ *   - Validate required configuration.
+ *   - Prevent unsafe test/production configuration.
+ *   - Expose a centralized immutable configuration object.
  *
- * Features:
- *   - Loads config-defaults.json.
- *   - Loads .env without overwriting existing process.env values.
- *   - Supports environment variable overrides.
- *   - Converts environment values to their expected types.
- *   - Performs recursive configuration merging.
- *   - Supports PostgreSQL-only database configuration.
- *   - Provides optional validation integration.
+ * ENVIRONMENT FILES
+ *   packages/config/environments/development.json
+ *   packages/config/environments/production.json
+ *   packages/config/environments/test.json
  *
- * Runtime:
- *   Node.js 22+
- *   ES Modules ("type": "module")
+ * SECURITY
+ *   - Never log secret values.
+ *   - Never silently fall back from production to development.
+ *   - Never load .env files inside this module.
+ *   - Load .env at the application bootstrap layer if required.
+ * =============================================================================
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// =============================================================================
+// PATHS AND CONSTANTS
+// =============================================================================
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const DEFAULTS_PATH = path.join(
+const ENVIRONMENTS_DIRECTORY = path.join(
   __dirname,
-  'config-defaults.json'
+  'environments'
 );
 
-const PROJECT_ROOT = path.resolve(__dirname, '..');
-
-const ENV_FILES = {
-  development: '.env',
-  test: '.env.test',
-  production: '.env'
-};
-
-const ENV_MAPPING = {
-  NODE_ENV: 'environment.NODE_ENV',
-  APP_ENV: 'environment.APP_ENV',
-  APP_NAME: 'environment.APP_NAME',
-  APP_VERSION: 'environment.APP_VERSION',
-  HOST: 'environment.HOST',
-  PORT: 'environment.PORT',
-  APP_URL: 'environment.APP_URL',
-  API_PREFIX: 'environment.API_PREFIX',
-  API_BASE_URL: 'environment.API_BASE_URL',
-  TRUST_PROXY: 'environment.TRUST_PROXY',
-  TIMEZONE: 'environment.TIMEZONE',
-  DEFAULT_LOCALE: 'environment.DEFAULT_LOCALE',
-  DEFAULT_COUNTRY: 'environment.DEFAULT_COUNTRY',
-
-  DB_ENABLED: 'database.enabled',
-  DB_CLIENT: 'database.client',
-  DB_HOST: 'database.host',
-  DB_PORT: 'database.port',
-  DB_NAME: 'database.name',
-  DB_USER: 'database.user',
-  DB_PASSWORD: 'database.password',
-  DATABASE_URL: 'database.url',
-  DB_SSL: 'database.ssl',
-  DB_SSL_REJECT_UNAUTHORIZED: 'database.sslRejectUnauthorized',
-  DB_POOL_MIN: 'database.pool.min',
-  DB_POOL_MAX: 'database.pool.max',
-  DB_CONNECTION_TIMEOUT_MS: 'database.connectionTimeoutMs',
-  DB_IDLE_TIMEOUT_MS: 'database.pool.idleTimeoutMs',
-  DB_QUERY_TIMEOUT_MS: 'database.queryTimeoutMs',
-  DB_STATEMENT_TIMEOUT_MS: 'database.statementTimeoutMs',
-  DB_RETRY_ATTEMPTS: 'database.retry.attempts',
-  DB_RETRY_DELAY_MS: 'database.retry.delayMs',
-  DB_AUTO_SYNC: 'database.autoSync',
-  DB_AUTO_MIGRATE: 'database.autoMigrate',
-  DB_RUN_MIGRATIONS_ON_START: 'database.runMigrationsOnStart',
-  DB_SEED_AUTO: 'database.seedAuto',
-  DB_SEED_ON_START: 'database.seedOnStart',
-  DB_LOGGING: 'database.logging',
-
-  JWT_SECRET: 'authentication.jwt.secret',
-  JWT_EXPIRES_IN_SECONDS: 'authentication.jwt.expiresInSeconds',
-  JWT_ISSUER: 'authentication.jwt.issuer',
-  JWT_AUDIENCE: 'authentication.jwt.audience',
-
-  REFRESH_TOKEN_SECRET: 'authentication.refreshToken.secret',
-  REFRESH_TOKEN_EXPIRES_IN_SECONDS:
-    'authentication.refreshToken.expiresInSeconds',
-
-  SESSION_SECRET: 'authentication.session.secret',
-  SESSION_NAME: 'authentication.session.name',
-  SESSION_MAX_AGE: 'authentication.session.maxAge',
-  COOKIE_HTTP_ONLY: 'authentication.session.httpOnly',
-  COOKIE_SECURE: 'authentication.session.secure',
-  COOKIE_SAME_SITE: 'authentication.session.sameSite',
-
-  PASSWORD_MIN_LENGTH: 'authentication.password.minimumLength',
-  PASSWORD_REQUIRE_UPPERCASE:
-    'authentication.password.requireUppercase',
-  PASSWORD_REQUIRE_LOWERCASE:
-    'authentication.password.requireLowercase',
-  PASSWORD_REQUIRE_NUMBER:
-    'authentication.password.requireNumber',
-  PASSWORD_REQUIRE_SPECIAL:
-    'authentication.password.requireSpecialCharacter',
-  PASSWORD_MAX_FAILED_ATTEMPTS:
-    'authentication.password.maxFailedAttempts',
-  PASSWORD_LOCKOUT_DURATION_MS:
-    'authentication.password.lockoutDurationMs',
-
-  CORS_ENABLED: 'cors.enabled',
-  CORS_CREDENTIALS: 'cors.credentials',
-  CORS_ALLOWED_ORIGINS: 'security.allowedOrigins',
-
-  HELMET_ENABLED: 'security.helmetEnabled',
-  CSP_ENABLED: 'security.contentSecurityPolicyEnabled',
-  HTTPS_ONLY: 'security.httpsOnly',
-  ALLOW_INSECURE_COOKIES: 'security.cookies.allowInsecureCookies',
-
-  RATE_LIMIT_ENABLED: 'security.rateLimit.enabled',
-  RATE_LIMIT_WINDOW_MS: 'security.rateLimit.windowMs',
-  RATE_LIMIT_MAX: 'security.rateLimit.maxRequests',
-
-  LOG_LEVEL: 'logging.level',
-  LOG_FORMAT: 'logging.format',
-  LOG_CONSOLE: 'logging.console',
-  LOG_FILE: 'logging.file',
-  LOG_DIRECTORY: 'logging.directory',
-  LOG_MAX_FILES: 'logging.maxFiles',
-  LOG_MAX_SIZE_MB: 'logging.maxSizeMb',
-
-  SMTP_ENABLED: 'integrations.smtp.enabled',
-  SMTP_HOST: 'integrations.smtp.host',
-  SMTP_PORT: 'integrations.smtp.port',
-  SMTP_SECURE: 'integrations.smtp.secure',
-  SMTP_USER: 'integrations.smtp.username',
-  SMTP_USERNAME: 'integrations.smtp.username',
-  SMTP_PASSWORD: 'integrations.smtp.password',
-  SMTP_FROM_NAME: 'integrations.smtp.fromName',
-  SMTP_FROM_EMAIL: 'integrations.smtp.fromEmail',
-  SMTP_REQUIRE_TLS: 'integrations.smtp.requireTls',
-
-  RAZORPAY_ENABLED: 'integrations.razorpay.enabled',
-  RAZORPAY_KEY_ID: 'integrations.razorpay.keyId',
-  RAZORPAY_KEY_SECRET: 'integrations.razorpay.keySecret',
-  RAZORPAY_WEBHOOK_SECRET: 'integrations.razorpay.webhookSecret',
-  RAZORPAY_WEBHOOK_URL: 'integrations.razorpay.webhookUrl',
-
-  STRIPE_ENABLED: 'integrations.stripe.enabled',
-  STRIPE_SECRET_KEY: 'integrations.stripe.secretKey',
-  STRIPE_PUBLISHABLE_KEY: 'integrations.stripe.publishableKey',
-  STRIPE_WEBHOOK_SECRET: 'integrations.stripe.webhookSecret',
-  STRIPE_WEBHOOK_URL: 'integrations.stripe.webhookUrl',
-
-  AI_ENABLED: 'integrations.ai.enabled',
-  AI_PROVIDER: 'integrations.ai.provider',
-  AI_API_URL: 'integrations.ai.apiUrl',
-  AI_API_KEY: 'integrations.ai.apiKey',
-  AI_MODEL: 'integrations.ai.model',
-  AI_TIMEOUT_MS: 'integrations.ai.timeoutMs',
-  AI_MAX_RETRIES: 'integrations.ai.maxRetries',
-
-  REDIS_ENABLED: 'integrations.redis.enabled',
-  REDIS_URL: 'integrations.redis.url',
-  REDIS_HOST: 'integrations.redis.host',
-  REDIS_PORT: 'integrations.redis.port',
-  REDIS_PASSWORD: 'integrations.redis.password',
-  REDIS_DATABASE: 'integrations.redis.database',
-  REDIS_TLS: 'integrations.redis.tls',
-
-  CAPTCHA_ENABLED: 'integrations.captcha.enabled',
-  CAPTCHA_PROVIDER: 'integrations.captcha.provider',
-  CAPTCHA_SITE_KEY: 'integrations.captcha.siteKey',
-  CAPTCHA_SECRET_KEY: 'integrations.captcha.secretKey',
-
-  STORAGE_PROVIDER: 'storage.provider',
-  STORAGE_UPLOAD_DIRECTORY: 'storage.uploadDirectory',
-  STORAGE_DOCUMENT_DIRECTORY: 'storage.documentDirectory',
-  STORAGE_TEMP_DIRECTORY: 'storage.temporaryDirectory',
-  STORAGE_MAX_FILE_SIZE_MB: 'storage.maxFileSizeMb',
-
-  JOBS_ENABLED: 'jobs.enabled',
-  JOB_CONCURRENCY: 'jobs.concurrency',
-  SCHEDULER_ENABLED: 'jobs.schedulerEnabled',
-  WORKERS_ENABLED: 'jobs.workersEnabled',
-  JOB_RETRY_ATTEMPTS: 'jobs.retryAttempts',
-  JOB_RETRY_DELAY_MS: 'jobs.retryDelayMs',
-
-  HEALTH_CHECK_ENABLED: 'health.enabled',
-  HEALTH_CHECK_DATABASE: 'health.databaseCheckEnabled',
-  HEALTH_PATH: 'health.path',
-  HEALTH_READINESS_PATH: 'health.readinessPath',
-  HEALTH_LIVENESS_PATH: 'health.livenessPath',
-
-  MONITORING_ENABLED: 'monitoring.enabled',
-  METRICS_ENABLED: 'monitoring.metricsEnabled',
-  METRICS_PATH: 'monitoring.metricsPath',
-  TRACING_ENABLED: 'monitoring.tracingEnabled',
-  ERROR_REPORTING_ENABLED: 'monitoring.errorReportingEnabled',
-  ERROR_REPORTING_DSN: 'monitoring.errorReportingDsn',
-
-  CACHE_ENABLED: 'cache.enabled',
-  CACHE_DEFAULT_TTL_SECONDS: 'cache.defaultTtlSeconds',
-  CACHE_MAX_ENTRIES: 'cache.maxEntries',
-
-  TEST_DATABASE_ENABLED: 'testing.databaseEnabled',
-  TEST_ALLOW_EXTERNAL_NETWORK: 'testing.allowExternalNetwork',
-  TEST_ALLOW_PRODUCTION_ENDPOINTS: 'testing.allowProductionEndpoints',
-  TEST_ALLOW_REAL_PAYMENTS: 'testing.allowRealPayments',
-  TEST_ALLOW_REAL_EMAIL: 'testing.allowRealEmail',
-  TEST_ALLOW_REAL_AI: 'testing.allowRealAi',
-  ALLOW_PRODUCTION_TEST_DATABASE:
-    'testing.allowProductionTestDatabase',
-  TEST_USE_SYNTHETIC_DATA: 'testing.useSyntheticData'
-};
-
-const BOOLEAN_ENV_KEYS = new Set([
-  'TRUST_PROXY',
-  'DB_ENABLED',
-  'DB_SSL',
-  'DB_SSL_REJECT_UNAUTHORIZED',
-  'DB_AUTO_SYNC',
-  'DB_AUTO_MIGRATE',
-  'DB_RUN_MIGRATIONS_ON_START',
-  'DB_SEED_AUTO',
-  'DB_SEED_ON_START',
-  'DB_LOGGING',
-  'COOKIE_HTTP_ONLY',
-  'COOKIE_SECURE',
-  'PASSWORD_REQUIRE_UPPERCASE',
-  'PASSWORD_REQUIRE_LOWERCASE',
-  'PASSWORD_REQUIRE_NUMBER',
-  'PASSWORD_REQUIRE_SPECIAL',
-  'CORS_ENABLED',
-  'CORS_CREDENTIALS',
-  'HELMET_ENABLED',
-  'CSP_ENABLED',
-  'HTTPS_ONLY',
-  'ALLOW_INSECURE_COOKIES',
-  'RATE_LIMIT_ENABLED',
-  'LOG_CONSOLE',
-  'LOG_FILE',
-  'SMTP_ENABLED',
-  'SMTP_SECURE',
-  'SMTP_REQUIRE_TLS',
-  'RAZORPAY_ENABLED',
-  'STRIPE_ENABLED',
-  'AI_ENABLED',
-  'REDIS_ENABLED',
-  'REDIS_TLS',
-  'CAPTCHA_ENABLED',
-  'JOBS_ENABLED',
-  'SCHEDULER_ENABLED',
-  'WORKERS_ENABLED',
-  'HEALTH_CHECK_ENABLED',
-  'HEALTH_CHECK_DATABASE',
-  'MONITORING_ENABLED',
-  'METRICS_ENABLED',
-  'TRACING_ENABLED',
-  'ERROR_REPORTING_ENABLED',
-  'CACHE_ENABLED',
-  'TEST_DATABASE_ENABLED',
-  'TEST_ALLOW_EXTERNAL_NETWORK',
-  'TEST_ALLOW_PRODUCTION_ENDPOINTS',
-  'TEST_ALLOW_REAL_PAYMENTS',
-  'TEST_ALLOW_REAL_EMAIL',
-  'TEST_ALLOW_REAL_AI',
-  'ALLOW_PRODUCTION_TEST_DATABASE',
-  'TEST_USE_SYNTHETIC_DATA'
+const SUPPORTED_ENVIRONMENTS = Object.freeze([
+  'development',
+  'production',
+  'test'
 ]);
 
-const ARRAY_ENV_KEYS = new Set([
-  'CORS_ALLOWED_ORIGINS'
-]);
+const DEFAULT_ENVIRONMENT = 'development';
 
-const SECRET_ENV_KEYS = new Set([
-  'DB_PASSWORD',
-  'JWT_SECRET',
-  'REFRESH_TOKEN_SECRET',
-  'SESSION_SECRET',
-  'SMTP_PASSWORD',
-  'RAZORPAY_KEY_SECRET',
-  'RAZORPAY_WEBHOOK_SECRET',
-  'STRIPE_SECRET_KEY',
-  'STRIPE_WEBHOOK_SECRET',
-  'AI_API_KEY',
-  'REDIS_PASSWORD',
-  'CAPTCHA_SECRET_KEY'
-]);
+const BOOLEAN_VALUES = Object.freeze({
+  true: true,
+  false: false,
+  '1': true,
+  '0': false,
+  yes: true,
+  no: false,
+  on: true,
+  off: false
+});
+
+// =============================================================================
+// ERROR CLASS
+// =============================================================================
+
+export class ConfigurationError extends Error {
+  constructor(message, options = {}) {
+    super(message, options);
+
+    this.name = 'ConfigurationError';
+    this.code = options.code || 'CONFIGURATION_ERROR';
+    this.statusCode = 500;
+  }
+}
+
+// =============================================================================
+// BASIC HELPERS
+// =============================================================================
 
 function isPlainObject(value) {
   return (
@@ -298,476 +90,75 @@ function isPlainObject(value) {
   );
 }
 
-function deepClone(value) {
-  if (Array.isArray(value)) {
-    return value.map(deepClone);
-  }
-
-  if (isPlainObject(value)) {
-    return Object.fromEntries(
-      Object.entries(value).map(([key, item]) => [
-        key,
-        deepClone(item)
-      ])
-    );
-  }
-
-  return value;
+function hasOwn(object, key) {
+  return Object.prototype.hasOwnProperty.call(object, key);
 }
 
-function deepMerge(target, source) {
-  const result = deepClone(target);
-
-  for (const [key, value] of Object.entries(source || {})) {
-    if (
-      isPlainObject(value) &&
-      isPlainObject(result[key])
-    ) {
-      result[key] = deepMerge(result[key], value);
-    } else {
-      result[key] = deepClone(value);
-    }
+function parseBoolean(value, fallback) {
+  if (typeof value === 'boolean') {
+    return value;
   }
 
-  return result;
+  if (typeof value !== 'string') {
+    return fallback;
+  }
+
+  const normalized = value.trim().toLowerCase();
+
+  if (hasOwn(BOOLEAN_VALUES, normalized)) {
+    return BOOLEAN_VALUES[normalized];
+  }
+
+  return fallback;
 }
 
-function setNestedValue(object, dottedPath, value) {
-  const keys = dottedPath.split('.');
-  let current = object;
-
-  for (let index = 0; index < keys.length - 1; index += 1) {
-    const key = keys[index];
-
-    if (!isPlainObject(current[key])) {
-      current[key] = {};
-    }
-
-    current = current[key];
+function parseInteger(value, fallback, name) {
+  if (value === undefined || value === null || value === '') {
+    return fallback;
   }
 
-  current[keys[keys.length - 1]] = value;
-}
+  const parsed = Number(value);
 
-function getNestedValue(object, dottedPath) {
-  return dottedPath
-    .split('.')
-    .reduce(
-      (current, key) => current?.[key],
-      object
-    );
-}
-
-function parseBoolean(value) {
-  const normalized = String(value).trim().toLowerCase();
-
-  if (['true', '1', 'yes', 'on'].includes(normalized)) {
-    return true;
-  }
-
-  if (['false', '0', 'no', 'off'].includes(normalized)) {
-    return false;
-  }
-
-  throw new TypeError(
-    `Invalid boolean environment value: ${value}`
-  );
-}
-
-function parseEnvValue(key, value, defaultValue) {
-  if (value === undefined || value === null) {
-    return defaultValue;
-  }
-
-  if (SECRET_ENV_KEYS.has(key)) {
-    return String(value);
-  }
-
-  if (BOOLEAN_ENV_KEYS.has(key)) {
-    return parseBoolean(value);
-  }
-
-  if (ARRAY_ENV_KEYS.has(key)) {
-    return String(value)
-      .split(',')
-      .map((item) => item.trim())
-      .filter(Boolean);
-  }
-
-  if (typeof defaultValue === 'number') {
-    const parsed = Number(value);
-
-    if (!Number.isFinite(parsed)) {
-      throw new TypeError(
-        `${key} must be a valid number.`
-      );
-    }
-
-    return parsed;
-  }
-
-  if (typeof defaultValue === 'boolean') {
-    return parseBoolean(value);
-  }
-
-  if (Array.isArray(defaultValue)) {
-    try {
-      const parsed = JSON.parse(value);
-
-      if (!Array.isArray(parsed)) {
-        throw new TypeError('Expected an array.');
-      }
-
-      return parsed;
-    } catch {
-      return String(value)
-        .split(',')
-        .map((item) => item.trim())
-        .filter(Boolean);
-    }
-  }
-
-  if (isPlainObject(defaultValue)) {
-    try {
-      const parsed = JSON.parse(value);
-
-      if (!isPlainObject(parsed)) {
-        throw new TypeError('Expected an object.');
-      }
-
-      return parsed;
-    } catch (error) {
-      throw new TypeError(
-        `${key} must contain valid JSON: ${error.message}`
-      );
-    }
-  }
-
-  return String(value);
-}
-
-function parseEnvFile(content) {
-  const result = {};
-
-  for (const originalLine of content.split(/\r?\n/)) {
-    const line = originalLine.trim();
-
-    if (!line || line.startsWith('#')) {
-      continue;
-    }
-
-    const normalizedLine = line.startsWith('export ')
-      ? line.slice(7).trim()
-      : line;
-
-    const separator = normalizedLine.indexOf('=');
-
-    if (separator === -1) {
-      continue;
-    }
-
-    const key = normalizedLine
-      .slice(0, separator)
-      .trim();
-
-    let value = normalizedLine
-      .slice(separator + 1)
-      .trim();
-
-    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) {
-      continue;
-    }
-
-    const quote = value[0];
-
-    if (
-      (quote === '"' || quote === "'") &&
-      value.endsWith(quote)
-    ) {
-      value = value.slice(1, -1);
-
-      if (quote === '"') {
-        value = value
-          .replace(/\\n/g, '\n')
-          .replace(/\\r/g, '\r')
-          .replace(/\\"/g, '"')
-          .replace(/\\\\/g, '\\');
-      }
-    } else {
-      value = value.replace(/\s+#.*$/, '').trim();
-    }
-
-    result[key] = value;
-  }
-
-  return result;
-}
-
-function loadEnvFile(filePath, options = {}) {
-  const {
-    override = false,
-    optional = true
-  } = options;
-
-  if (!fs.existsSync(filePath)) {
-    if (!optional) {
-      throw new Error(
-        `Environment file not found: ${filePath}`
-      );
-    }
-
-    return {
-      loaded: false,
-      path: filePath,
-      keys: []
-    };
-  }
-
-  const content = fs.readFileSync(filePath, 'utf8');
-  const parsed = parseEnvFile(content);
-  const loadedKeys = [];
-
-  for (const [key, value] of Object.entries(parsed)) {
-    if (
-      override ||
-      process.env[key] === undefined
-    ) {
-      process.env[key] = value;
-      loadedKeys.push(key);
-    }
-  }
-
-  return {
-    loaded: true,
-    path: filePath,
-    keys: loadedKeys
-  };
-}
-
-function loadDefaults(filePath = DEFAULTS_PATH) {
-  if (!fs.existsSync(filePath)) {
-    throw new Error(
-      `Configuration defaults file not found: ${filePath}`
-    );
-  }
-
-  let parsed;
-
-  try {
-    parsed = JSON.parse(
-      fs.readFileSync(filePath, 'utf8')
-    );
-  } catch (error) {
-    throw new Error(
-      `Unable to parse config-defaults.json: ${error.message}`
-    );
-  }
-
-  if (!isPlainObject(parsed)) {
-    throw new TypeError(
-      'Configuration defaults must be a JSON object.'
+  if (!Number.isSafeInteger(parsed)) {
+    throw new ConfigurationError(
+      `${name} must be a valid integer.`,
+      { code: 'INVALID_CONFIGURATION_INTEGER' }
     );
   }
 
   return parsed;
 }
 
-function applyEnvironmentOverrides(config, env = process.env) {
-  const result = deepClone(config);
-
-  for (const [envKey, configPath] of Object.entries(ENV_MAPPING)) {
-    if (env[envKey] === undefined) {
-      continue;
-    }
-
-    const currentDefault = getNestedValue(
-      result,
-      configPath
-    );
-
-    const converted = parseEnvValue(
-      envKey,
-      env[envKey],
-      currentDefault
-    );
-
-    setNestedValue(
-      result,
-      configPath,
-      converted
-    );
+function parseList(value) {
+  if (Array.isArray(value)) {
+    return value.map(String).map(item => item.trim()).filter(Boolean);
   }
 
-  /*
-   * Support legacy and alternate CORS variable names.
-   */
-  const corsOrigins =
-    env.CORS_ALLOWED_ORIGINS ??
-    env.CORS_ORIGIN ??
-    env.ALLOWED_ORIGINS;
-
-  if (corsOrigins !== undefined) {
-    setNestedValue(
-      result,
-      'security.allowedOrigins',
-      String(corsOrigins)
-        .split(',')
-        .map((origin) => origin.trim())
-        .filter(Boolean)
-    );
+  if (typeof value !== 'string') {
+    return [];
   }
 
-  /*
-   * Support the canonical database URL and optional
-   * test database URL without using MongoDB settings.
-   */
-  if (env.TEST_DATABASE_URL !== undefined) {
-    setNestedValue(
-      result,
-      'database.testUrl',
-      String(env.TEST_DATABASE_URL)
-    );
-  }
-
-  /*
-   * Support common application security aliases.
-   */
-  if (env.COOKIE_SAME_SITE !== undefined) {
-    setNestedValue(
-      result,
-      'authentication.session.sameSite',
-      String(env.COOKIE_SAME_SITE).toLowerCase()
-    );
-  }
-
-  if (env.SESSION_NAME !== undefined) {
-    setNestedValue(
-      result,
-      'authentication.session.name',
-      String(env.SESSION_NAME)
-    );
-  }
-
-  return result;
+  return value
+    .split(',')
+    .map(item => item.trim())
+    .filter(Boolean);
 }
 
-function resolveEnvironment(env = process.env) {
-  const nodeEnvironment = String(
-    env.NODE_ENV || 'development'
-  ).toLowerCase();
+function clone(value) {
+  if (Array.isArray(value)) {
+    return value.map(clone);
+  }
 
-  if (
-    !['development', 'test', 'production'].includes(
-      nodeEnvironment
-    )
-  ) {
-    throw new Error(
-      `Unsupported NODE_ENV: ${nodeEnvironment}`
+  if (isPlainObject(value)) {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [
+        key,
+        clone(item)
+      ])
     );
   }
 
-  return nodeEnvironment;
-}
-
-function validateConfigShape(config) {
-  if (!isPlainObject(config)) {
-    throw new TypeError(
-      'Resolved configuration must be an object.'
-    );
-  }
-
-  if (!isPlainObject(config.environment)) {
-    throw new Error(
-      'Missing configuration section: environment.'
-    );
-  }
-
-  if (!isPlainObject(config.database)) {
-    throw new Error(
-      'Missing configuration section: database.'
-    );
-  }
-
-  if (config.database.client !== 'postgres') {
-    throw new Error(
-      'MedOrbits supports PostgreSQL only. database.client must be postgres.'
-    );
-  }
-
-  if (!isPlainObject(config.authentication)) {
-    throw new Error(
-      'Missing configuration section: authentication.'
-    );
-  }
-
-  return true;
-}
-
-export function loadConfig(options = {}) {
-  const {
-    env = process.env,
-    defaultsPath = DEFAULTS_PATH,
-    envFile,
-    loadDotEnv = true,
-    validate = true,
-    customOverrides = {}
-  } = options;
-
-  const environment = resolveEnvironment(env);
-
-  if (loadDotEnv && env === process.env) {
-    const selectedEnvFile =
-      envFile ||
-      ENV_FILES[environment];
-
-    loadEnvFile(
-      path.resolve(PROJECT_ROOT, selectedEnvFile),
-      {
-        override: false,
-        optional: environment !== 'production'
-      }
-    );
-  }
-
-  const defaults = loadDefaults(defaultsPath);
-
-  let config = applyEnvironmentOverrides(
-    defaults,
-    env
-  );
-
-  config = deepMerge(
-    config,
-    customOverrides
-  );
-
-  validateConfigShape(config);
-
-  if (validate) {
-    validateWithOptionalValidator(config, env);
-  }
-
-  return deepFreeze(config);
-}
-
-function validateWithOptionalValidator(config, env) {
-  /*
-   * The configuration validator can be integrated here.
-   *
-   * This loader deliberately avoids importing a validator
-   * with an unknown module format. The validator should
-   * export validateConfiguration() as an ES module function.
-   *
-   * Structural checks are performed by validateConfigShape().
-   */
-  return {
-    valid: true,
-    environment: config.environment.NODE_ENV,
-    database: config.database.client,
-    source: env === process.env
-      ? 'process.env'
-      : 'custom environment'
-  };
+  return value;
 }
 
 function deepFreeze(value) {
@@ -788,50 +179,599 @@ function deepFreeze(value) {
   return value;
 }
 
-export function getConfigValue(config, dottedPath, fallback) {
-  const value = getNestedValue(config, dottedPath);
+// =============================================================================
+// ENVIRONMENT DETECTION
+// =============================================================================
 
-  return value === undefined
-    ? fallback
-    : value;
-}
+function normalizeEnvironment(value) {
+  const environment = String(
+    value || DEFAULT_ENVIRONMENT
+  ).trim().toLowerCase();
 
-export function getConfigMetadata(config) {
-  return {
-    application: config.environment.APP_NAME,
-    version: config.environment.APP_VERSION,
-    environment: config.environment.NODE_ENV,
-    database: config.database.client,
-    databaseEnabled: config.database.enabled,
-    loadedAt: new Date().toISOString()
+  const aliases = {
+    dev: 'development',
+    development: 'development',
+    prod: 'production',
+    production: 'production',
+    test: 'test',
+    testing: 'test'
   };
+
+  const normalized = aliases[environment];
+
+  if (!normalized || !SUPPORTED_ENVIRONMENTS.includes(normalized)) {
+    throw new ConfigurationError(
+      `Unsupported application environment: ${environment}.`,
+      {
+        code: 'UNSUPPORTED_ENVIRONMENT'
+      }
+    );
+  }
+
+  return normalized;
 }
 
-export function reloadConfig(options = {}) {
-  return loadConfig({
-    ...options,
-    loadDotEnv: options.loadDotEnv ?? false
+export function getEnvironmentName(
+  environment = process.env.NODE_ENV ||
+    process.env.APP_ENV ||
+    DEFAULT_ENVIRONMENT
+) {
+  return normalizeEnvironment(environment);
+}
+
+// =============================================================================
+// FILE LOADING
+// =============================================================================
+
+function getEnvironmentFile(environment) {
+  const filename = `${environment}.json`;
+
+  return path.join(
+    ENVIRONMENTS_DIRECTORY,
+    filename
+  );
+}
+
+function readJsonFile(filePath) {
+  if (!fs.existsSync(filePath)) {
+    throw new ConfigurationError(
+      `Environment configuration file does not exist: ${filePath}.`,
+      {
+        code: 'ENVIRONMENT_FILE_NOT_FOUND'
+      }
+    );
+  }
+
+  let contents;
+
+  try {
+    contents = fs.readFileSync(filePath, 'utf8');
+  } catch (error) {
+    throw new ConfigurationError(
+      'Unable to read environment configuration file.',
+      {
+        code: 'ENVIRONMENT_FILE_READ_FAILED',
+        cause: error
+      }
+    );
+  }
+
+  try {
+    return JSON.parse(contents);
+  } catch (error) {
+    throw new ConfigurationError(
+      'Environment configuration contains invalid JSON.',
+      {
+        code: 'ENVIRONMENT_JSON_INVALID',
+        cause: error
+      }
+    );
+  }
+}
+
+// =============================================================================
+// ENVIRONMENT VARIABLE REFERENCE RESOLUTION
+// =============================================================================
+
+/**
+ * Converts:
+ *
+ *   { "passwordEnv": "DATABASE_PASSWORD" }
+ *
+ * Into:
+ *
+ *   { "password": process.env.DATABASE_PASSWORD }
+ *
+ * Missing optional variables are omitted.
+ */
+function resolveEnvironmentReferences(
+  value,
+  environment = process.env
+) {
+  if (Array.isArray(value)) {
+    return value.map(item =>
+      resolveEnvironmentReferences(item, environment)
+    );
+  }
+
+  if (!isPlainObject(value)) {
+    return value;
+  }
+
+  const result = {};
+
+  for (const [key, item] of Object.entries(value)) {
+    if (key.endsWith('Env') && typeof item === 'string') {
+      const outputKey = key.slice(0, -3);
+      const envValue = environment[item];
+
+      if (envValue === undefined || envValue === '') {
+        continue;
+      }
+
+      result[outputKey] = envValue;
+      continue;
+    }
+
+    result[key] = resolveEnvironmentReferences(
+      item,
+      environment
+    );
+  }
+
+  return result;
+}
+
+// =============================================================================
+// ENVIRONMENT OVERRIDES
+// =============================================================================
+
+function applyDatabaseOverrides(config, environment) {
+  const database = config.database;
+
+  database.driver = String(
+    environment.DB_CLIENT ||
+    environment.DB_DRIVER ||
+    database.driver ||
+    'postgresql'
+  ).toLowerCase();
+
+  const aliases = {
+    postgres: 'postgresql',
+    postgresql: 'postgresql',
+    pg: 'postgresql',
+    mysql: 'mysql',
+    mariadb: 'mysql'
+  };
+
+  database.driver = aliases[database.driver] || database.driver;
+
+  const overrides = {
+    host: environment.DB_HOST,
+    port: environment.DB_PORT,
+    database: environment.DB_NAME,
+    username: environment.DB_USER,
+    password: environment.DB_PASSWORD,
+    url: environment.DATABASE_URL || environment.TEST_DATABASE_URL
+  };
+
+  for (const [key, value] of Object.entries(overrides)) {
+    if (value !== undefined && value !== '') {
+      database[key] =
+        key === 'port' ? parseInteger(value, undefined, 'DB_PORT') : value;
+    }
+  }
+
+  if (environment.DB_SSL !== undefined) {
+    database.ssl = parseBoolean(
+      environment.DB_SSL,
+      database.ssl
+    );
+  }
+
+  if (environment.DB_SSL_REJECT_UNAUTHORIZED !== undefined) {
+    database.rejectUnauthorized = parseBoolean(
+      environment.DB_SSL_REJECT_UNAUTHORIZED,
+      database.rejectUnauthorized
+    );
+  }
+
+  return database;
+}
+
+function applyServerOverrides(config, environment) {
+  const server = config.server;
+
+  if (environment.HOST) {
+    server.host = environment.HOST;
+  }
+
+  if (environment.PORT !== undefined) {
+    server.port = parseInteger(
+      environment.PORT,
+      server.port,
+      'PORT'
+    );
+  }
+
+  if (environment.TRUST_PROXY !== undefined) {
+    const proxyValue = environment.TRUST_PROXY.trim();
+
+    server.trustProxy =
+      proxyValue === '0'
+        ? false
+        : proxyValue === '1'
+          ? 1
+          : proxyValue;
+  }
+
+  return server;
+}
+
+function applyGeneralOverrides(config, environment) {
+  config.environment = config.environment || {};
+
+  config.environment.name = config.name;
+  config.environment.nodeEnv = config.name;
+  config.environment.production = config.name === 'production';
+  config.environment.debug = config.name === 'development';
+
+  if (environment.APP_NAME) {
+    config.application = config.application || {};
+    config.application.name = environment.APP_NAME;
+  }
+
+  if (environment.APP_URL) {
+    config.frontend = config.frontend || {};
+    config.frontend.url = environment.APP_URL;
+  }
+
+  if (environment.FRONTEND_URL) {
+    config.frontend = config.frontend || {};
+    config.frontend.url = environment.FRONTEND_URL;
+  }
+
+  if (environment.API_BASE_URL) {
+    config.frontend = config.frontend || {};
+    config.frontend.apiBaseUrl = environment.API_BASE_URL;
+  }
+
+  if (environment.ALLOWED_ORIGINS) {
+    config.frontend = config.frontend || {};
+    config.frontend.allowedOrigins = parseList(
+      environment.ALLOWED_ORIGINS
+    );
+  }
+
+  if (environment.CORS_ALLOWED_ORIGINS) {
+    config.frontend = config.frontend || {};
+    config.frontend.allowedOrigins = parseList(
+      environment.CORS_ALLOWED_ORIGINS
+    );
+  }
+
+  return config;
+}
+
+// =============================================================================
+// CONFIGURATION VALIDATION
+// =============================================================================
+
+function validateDatabase(config) {
+  const database = config.database;
+
+  if (!database || !isPlainObject(database)) {
+    throw new ConfigurationError(
+      'Database configuration is missing.',
+      { code: 'DATABASE_CONFIGURATION_MISSING' }
+    );
+  }
+
+  if (!['postgresql', 'mysql'].includes(database.driver)) {
+    throw new ConfigurationError(
+      `Unsupported database driver: ${database.driver}.`,
+      { code: 'UNSUPPORTED_DATABASE_DRIVER' }
+    );
+  }
+
+  if (database.url) {
+    return;
+  }
+
+  if (!database.host || !database.database || !database.username) {
+    throw new ConfigurationError(
+      'Database host, database name, and username are required.',
+      { code: 'DATABASE_CONNECTION_CONFIGURATION_MISSING' }
+    );
+  }
+
+  if (
+    config.name === 'production' &&
+    !database.password
+  ) {
+    throw new ConfigurationError(
+      'Production database password or DATABASE_URL is required.',
+      { code: 'DATABASE_PASSWORD_MISSING' }
+    );
+  }
+}
+
+function validateServer(config) {
+  const server = config.server;
+
+  if (!server || !isPlainObject(server)) {
+    throw new ConfigurationError(
+      'Server configuration is missing.',
+      { code: 'SERVER_CONFIGURATION_MISSING' }
+    );
+  }
+
+  const port = server.port;
+
+  if (
+    !Number.isInteger(port) ||
+    port < 0 ||
+    port > 65535 ||
+    (config.name !== 'test' && port === 0)
+  ) {
+    throw new ConfigurationError(
+      'Server port is invalid for the selected environment.',
+      { code: 'INVALID_SERVER_PORT' }
+    );
+  }
+
+  for (const field of [
+    'requestTimeoutMs',
+    'headersTimeoutMs',
+    'shutdownTimeoutMs'
+  ]) {
+    if (
+      server[field] !== undefined &&
+      (!Number.isSafeInteger(server[field]) || server[field] < 1)
+    ) {
+      throw new ConfigurationError(
+        `server.${field} must be a positive integer.`,
+        { code: 'INVALID_SERVER_TIMEOUT' }
+      );
+    }
+  }
+}
+
+function validateProduction(config) {
+  if (config.name !== 'production') {
+    return;
+  }
+
+  const sessionSecret = config.security?.session?.secret;
+  const jwtAccessSecret = config.security?.jwt?.accessSecret;
+  const jwtRefreshSecret = config.security?.jwt?.refreshSecret;
+
+  if (!sessionSecret || sessionSecret.length < 32) {
+    throw new ConfigurationError(
+      'Production SESSION_SECRET must contain at least 32 characters.',
+      { code: 'PRODUCTION_SESSION_SECRET_INVALID' }
+    );
+  }
+
+  if (
+    config.security?.jwt &&
+    (!jwtAccessSecret || !jwtRefreshSecret)
+  ) {
+    throw new ConfigurationError(
+      'Production JWT access and refresh secrets must be configured.',
+      { code: 'PRODUCTION_JWT_SECRETS_MISSING' }
+    );
+  }
+
+  if (config.security?.httpsOnly !== true) {
+    throw new ConfigurationError(
+      'HTTPS-only mode must be enabled in production.',
+      { code: 'PRODUCTION_HTTPS_REQUIRED' }
+    );
+  }
+
+  if (config.security?.session?.secure !== true) {
+    throw new ConfigurationError(
+      'Production session cookies must use secure mode.',
+      { code: 'PRODUCTION_SECURE_COOKIE_REQUIRED' }
+    );
+  }
+
+  if (
+    config.api?.response?.includeDebugDetails === true ||
+    config.environment?.debug === true
+  ) {
+    throw new ConfigurationError(
+      'Debug details must be disabled in production.',
+      { code: 'PRODUCTION_DEBUG_ENABLED' }
+    );
+  }
+}
+
+function validateTest(config) {
+  if (config.name !== 'test') {
+    return;
+  }
+
+  const database = config.database;
+
+  if (database.url) {
+    let databaseName = '';
+
+    try {
+      databaseName = decodeURIComponent(
+        new URL(database.url).pathname.replace(/^\/+/, '')
+      );
+    } catch {
+      throw new ConfigurationError(
+        'TEST_DATABASE_URL is not a valid connection URL.',
+        { code: 'INVALID_TEST_DATABASE_URL' }
+      );
+    }
+
+    if (!/(^|[_-])test($|[_-])/i.test(databaseName)) {
+      throw new ConfigurationError(
+        'Test database URL must identify a dedicated test database.',
+        { code: 'UNSAFE_TEST_DATABASE_URL' }
+      );
+    }
+  } else if (
+    !/(^|[_-])test($|[_-])/i.test(database.database || '')
+  ) {
+    throw new ConfigurationError(
+      'Test database name must clearly identify a test database.',
+      { code: 'UNSAFE_TEST_DATABASE_NAME' }
+    );
+  }
+
+  if (config.payments?.mode === 'live') {
+    throw new ConfigurationError(
+      'Live payment mode is forbidden in the test environment.',
+      { code: 'LIVE_PAYMENTS_FORBIDDEN_IN_TEST' }
+    );
+  }
+
+  if (config.email?.provider === 'smtp' && config.email?.enabled) {
+    throw new ConfigurationError(
+      'Real SMTP delivery is not allowed in the test environment.',
+      { code: 'REAL_EMAIL_FORBIDDEN_IN_TEST' }
+    );
+  }
+}
+
+function validateConfiguration(config) {
+  if (!isPlainObject(config)) {
+    throw new ConfigurationError(
+      'Environment configuration must be a JSON object.',
+      { code: 'INVALID_CONFIGURATION_ROOT' }
+    );
+  }
+
+  if (!SUPPORTED_ENVIRONMENTS.includes(config.name)) {
+    throw new ConfigurationError(
+      'Configuration name does not match a supported environment.',
+      { code: 'INVALID_CONFIGURATION_NAME' }
+    );
+  }
+
+  validateDatabase(config);
+  validateServer(config);
+  validateProduction(config);
+  validateTest(config);
+
+  return config;
+}
+
+// =============================================================================
+// MAIN LOADER
+// =============================================================================
+
+/**
+ * Load an environment configuration.
+ *
+ * @param {object} options
+ * @param {string} [options.environment]
+ * @param {object} [options.env]
+ * @param {boolean} [options.freeze=true]
+ * @returns {object}
+ */
+export function loadConfig({
+  environment,
+  env = process.env,
+  freeze = true
+} = {}) {
+  const selectedEnvironment = normalizeEnvironment(
+    environment ||
+    env.NODE_ENV ||
+    env.APP_ENV ||
+    DEFAULT_ENVIRONMENT
+  );
+
+  const filePath = getEnvironmentFile(selectedEnvironment);
+
+  const rawConfig = readJsonFile(filePath);
+
+  if (rawConfig.name !== selectedEnvironment) {
+    throw new ConfigurationError(
+      `Environment file name must be "${selectedEnvironment}".`,
+      { code: 'ENVIRONMENT_NAME_MISMATCH' }
+    );
+  }
+
+  let config = clone(rawConfig);
+
+  config = resolveEnvironmentReferences(config, env);
+
+  config.name = selectedEnvironment;
+
+  applyGeneralOverrides(config, env);
+  applyDatabaseOverrides(config, env);
+  applyServerOverrides(config, env);
+
+  config.environment = {
+    ...config.environment,
+    name: selectedEnvironment,
+    nodeEnv: selectedEnvironment,
+    production: selectedEnvironment === 'production',
+    debug: selectedEnvironment === 'development'
+  };
+
+  validateConfiguration(config);
+
+  return freeze ? deepFreeze(config) : config;
+}
+
+// =============================================================================
+// ENVIRONMENT UTILITIES
+// =============================================================================
+
+export function isProduction(config) {
+  return config?.name === 'production';
+}
+
+export function isDevelopment(config) {
+  return config?.name === 'development';
+}
+
+export function isTest(config) {
+  return config?.name === 'test';
+}
+
+/**
+ * Return a safe configuration summary.
+ * Secret values are never included.
+ */
+export function getConfigSummary(config) {
+  return Object.freeze({
+    environment: config.name,
+    nodeEnv: config.environment?.nodeEnv,
+    production: isProduction(config),
+    debug: config.environment?.debug === true,
+    server: {
+      host: config.server?.host,
+      port: config.server?.port
+    },
+    database: {
+      driver: config.database?.driver,
+      configured: Boolean(
+        config.database?.url ||
+        (
+          config.database?.host &&
+          config.database?.database &&
+          config.database?.username
+        )
+      )
+    },
+    redisEnabled: config.redis?.enabled === true,
+    paymentsEnabled: config.payments?.enabled === true,
+    uploadsEnabled: config.uploads?.enabled === true
   });
 }
 
-export {
-  DEFAULTS_PATH,
-  PROJECT_ROOT,
-  ENV_MAPPING,
-  deepMerge,
-  parseEnvFile,
-  parseEnvValue,
-  loadEnvFile,
-  loadDefaults
-};
+// =============================================================================
+// DEFAULT CONFIGURATION
+// =============================================================================
 
-/*
- * Default export:
- *   Import the fully resolved application configuration.
- *
- * Example:
- *   import config from './config-loader.js';
- */
 const config = loadConfig();
 
 export default config;

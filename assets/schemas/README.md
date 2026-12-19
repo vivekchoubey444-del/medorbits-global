@@ -1,4 +1,3 @@
-
 # MedOrbits JSON Schemas
 
 **Directory:** `assets/schemas/`  

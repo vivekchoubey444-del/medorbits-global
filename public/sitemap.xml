@@ -1,272 +1,128 @@
-
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset
-    xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+>
 
-  <!--
-  =================================================================
-  MEDORBITS | MASTER XML SITEMAP
-  =================================================================
-
-  Brand:          MedOrbits
-  Website:        Education | Admissions | Careers | Recruitment
-  Source:         public/sitemap.xml
-  Public endpoint:https://www.medorbits.in/sitemap.xml
-  Protocol:       XML Sitemap Protocol 0.9
-
-  IMPORTANT DEPLOYMENT REQUIREMENTS
-  -----------------------------------------------------------------
-  1. Confirm the canonical hostname before deployment.
-  2. Every listed URL must return HTTP 200 and be publicly accessible.
-  3. Every URL must be canonical and indexable.
-  4. Exclude redirects, duplicate pages, noindex pages, and URLs
-     blocked from crawling by robots.txt.
-  5. Keep URLs synchronized with the actual production file structure.
-  6. Include <lastmod> only when a reliable modification timestamp
-     is available for that individual page.
-  7. Regenerate this sitemap whenever indexable pages change.
-  8. Do not include private candidate data, application records,
-     authenticated dashboards, or internal API endpoints.
-  9. Directory URLs without index.html must resolve directly to the
-     intended page and must not redirect to a different canonical URL.
-  10. Validate the sitemap before deployment and submission.
-
-  CANONICAL HOST
-  -----------------------------------------------------------------
-  This version uses https://www.medorbits.in/.
-  If the production canonical host is https://medorbits.in/,
-  replace every hostname consistently before deployment.
-
-  This is a curated sitemap template. Verify each URL against the
-  live site and remove pages that do not exist or are not indexable.
-
-  =================================================================
-  01. MAIN WEBSITE AND ORGANISATION
-  =================================================================
-  -->
-
+  <!-- Homepage -->
   <url>
-    <loc>https://www.medorbits.in/</loc>
+    <loc>https://medorbits.in/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+
+  <!-- Company -->
+  <url>
+    <loc>https://medorbits.in/about</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
   </url>
 
   <url>
-    <loc>https://www.medorbits.in/pages/about.html</loc>
+    <loc>https://medorbits.in/contact</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <!-- Education and Courses -->
+  <url>
+    <loc>https://medorbits.in/courses</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
   </url>
 
   <url>
-    <loc>https://www.medorbits.in/pages/services.html</loc>
+    <loc>https://medorbits.in/admissions</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
   </url>
 
   <url>
-    <loc>https://www.medorbits.in/pages/contact.html</loc>
+    <loc>https://medorbits.in/colleges</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
   </url>
 
   <url>
-    <loc>https://www.medorbits.in/pages/apply.html</loc>
-  </url>
-
-  <!--
-  =================================================================
-  02. EDUCATION DIRECTORY
-  =================================================================
-  -->
-
-  <url>
-    <loc>https://www.medorbits.in/education/</loc>
+    <loc>https://medorbits.in/universities</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
   </url>
 
   <url>
-    <loc>https://www.medorbits.in/education/courses.html</loc>
+    <loc>https://medorbits.in/scholarships</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <!-- Student Services -->
+  <url>
+    <loc>https://medorbits.in/services</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
   </url>
 
   <url>
-    <loc>https://www.medorbits.in/education/colleges.html</loc>
+    <loc>https://medorbits.in/hostels</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
   </url>
 
   <url>
-    <loc>https://www.medorbits.in/education/universities.html</loc>
+    <loc>https://medorbits.in/request-guidance</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
   </url>
 
-  <!--
-  =================================================================
-  03. STUDY IN INDIA
-  =================================================================
-  -->
-
+  <!-- Careers -->
   <url>
-    <loc>https://www.medorbits.in/education/study-in-india/</loc>
-  </url>
-
-  <url>
-    <loc>https://www.medorbits.in/education/study-in-india/mbbs.html</loc>
-  </url>
-
-  <!--
-  =================================================================
-  04. INTERNATIONAL EDUCATION
-  =================================================================
-  -->
-
-  <url>
-    <loc>https://www.medorbits.in/education/study-abroad/</loc>
+    <loc>https://medorbits.in/internships</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
   </url>
 
   <url>
-    <loc>https://www.medorbits.in/education/study-abroad/mbbs-abroad.html</loc>
-  </url>
-
-  <!--
-  =================================================================
-  05. ADMISSIONS AND APPLICATION GUIDANCE
-  =================================================================
-  -->
-
-  <url>
-    <loc>https://www.medorbits.in/education/admissions/</loc>
+    <loc>https://medorbits.in/jobs</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
   </url>
 
   <url>
-    <loc>https://www.medorbits.in/education/admissions/eligibility.html</loc>
+    <loc>https://medorbits.in/career-guidance</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <!-- Content -->
+  <url>
+    <loc>https://medorbits.in/blog</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
   </url>
 
   <url>
-    <loc>https://www.medorbits.in/education/admissions/exams.html</loc>
+    <loc>https://medorbits.in/news</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <!-- Support -->
+  <url>
+    <loc>https://medorbits.in/help-centre</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+
+  <!-- Legal -->
+  <url>
+    <loc>https://medorbits.in/privacy-policy</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
   </url>
 
   <url>
-    <loc>https://www.medorbits.in/education/admissions/counselling.html</loc>
+    <loc>https://medorbits.in/terms</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
   </url>
-
-  <url>
-    <loc>https://www.medorbits.in/education/admissions/documents.html</loc>
-  </url>
-
-  <!--
-  =================================================================
-  06. EDUCATION FEES, FUNDING AND RESOURCES
-  =================================================================
-  -->
-
-  <url>
-    <loc>https://www.medorbits.in/education/resources/fees.html</loc>
-  </url>
-
-  <url>
-    <loc>https://www.medorbits.in/education/resources/scholarships.html</loc>
-  </url>
-
-  <url>
-    <loc>https://www.medorbits.in/education/resources/faqs.html</loc>
-  </url>
-
-  <!--
-  =================================================================
-  07. CAREER AND EMPLOYMENT DIRECTORY
-  =================================================================
-
-  Include only career pages that exist and are publicly indexable.
-  Add additional verified career pages when they are published.
-  -->
-
-  <url>
-    <loc>https://www.medorbits.in/career/</loc>
-  </url>
-
-  <url>
-    <loc>https://www.medorbits.in/career/jobs.html</loc>
-  </url>
-
-  <url>
-    <loc>https://www.medorbits.in/career/internships.html</loc>
-  </url>
-
-  <url>
-    <loc>https://www.medorbits.in/career/guidance.html</loc>
-  </url>
-
-  <url>
-    <loc>https://www.medorbits.in/career/resume-support.html</loc>
-  </url>
-
-  <url>
-    <loc>https://www.medorbits.in/career/recruitment.html</loc>
-  </url>
-
-  <url>
-    <loc>https://www.medorbits.in/career/employer-services.html</loc>
-  </url>
-
-  <!--
-  =================================================================
-  08. LEGAL, PRIVACY AND TRANSPARENCY
-  =================================================================
-  -->
-
-  <url>
-    <loc>https://www.medorbits.in/legal/privacy-policy.html</loc>
-  </url>
-
-  <url>
-    <loc>https://www.medorbits.in/legal/terms.html</loc>
-  </url>
-
-  <url>
-    <loc>https://www.medorbits.in/legal/refund-policy.html</loc>
-  </url>
-
-  <url>
-    <loc>https://www.medorbits.in/legal/disclaimer.html</loc>
-  </url>
-
-  <!--
-  =================================================================
-  09. FUTURE PUBLIC CONTENT
-  =================================================================
-
-  Add entries only after confirming that the corresponding pages
-  exist, return HTTP 200, use the expected canonical URL, and are
-  intended for search engine indexing.
-
-  EDUCATION
-  - BDS, BAMS, BHMS, nursing, pharmacy, and allied-health guides
-  - Engineering, management, law, and other course directories
-  - State-wise college and university directories
-  - Country-specific study-abroad guides
-  - Entrance examination guides and admission calendars
-  - Scholarship, fee, hostel, and accommodation resources
-
-  CAREERS
-  - Fresher job listings
-  - Work-from-home job resources
-  - Apprenticeship and walk-in interview pages
-  - Interview preparation guides
-  - Career and qualification guides
-  - Public employer and recruitment resources
-  - Public job-detail pages with valid, useful content
-
-  SUPPORT
-  - Public help centre
-  - Public FAQs
-  - Public guidance and information articles
-
-  LEGAL
-  - Data retention policy
-  - Data protection and security policy
-  - Application preparation policy
-  - Grievance redressal and contact information
-
-  EXCLUDE
-  - Login, registration, and password-reset endpoints
-  - Private candidate and employer dashboards
-  - Personal application records and uploaded documents
-  - Internal API endpoints and administrative pages
-  - Payment callbacks and temporary transaction URLs
-  - Search result pages with little or duplicate content
-  - Redirecting, deleted, blocked, or noindex URLs
-
-  =================================================================
-  END OF SITEMAP
-  =================================================================
-  -->
 
 </urlset>

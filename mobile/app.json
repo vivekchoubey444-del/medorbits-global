@@ -1,17 +1,152 @@
 {
-  "expo": {
-    "name": "MedOrbits",
-    "slug": "medorbits-mobile",
-    "scheme": "medorbits",
-    "version": "0.1.0",
+  "$schema": "https://json.schemastore.org/app.json",
+  "name": "MedOrbits",
+  "displayName": "MedOrbits Global",
+  "slug": "medorbits-global",
+  "version": "3.2.2",
+  "versionCode": 1,
+  "private": true,
+  "license": "MIT",
+  "orientation": "portrait",
+  "description": "Medical education, admissions, student services, career guidance and recruitment platform.",
+
+  "identity": {
+    "applicationId": "com.medorbits.global",
+    "androidPackage": "com.medorbits.global",
+    "iosBundleIdentifier": "com.medorbits.global",
+    "organization": "MedOrbits Global"
+  },
+
+  "runtime": {
+    "framework": "Capacitor",
+    "frameworkVersion": 7,
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0",
+    "packageManager": "npm@10.9.0",
+    "moduleSystem": "ESM"
+  },
+
+  "web": {
+    "entryPoint": "www/index.html",
+    "webDirectory": "www",
+    "themeColor": "#162D25",
+    "backgroundColor": "#F5EBD8",
+    "responsive": true,
+    "mobileFirst": true,
+    "localization": true
+  },
+
+  "branding": {
+    "logo": "assets/images/logo.png",
+    "icon": "assets/icons/app-icon.png",
+    "splashScreen": "assets/images/splash-screen.png",
+    "colors": {
+      "primary": "#162D25",
+      "secondary": "#203B30",
+      "accent": "#D6B779",
+      "background": "#F5EBD8",
+      "surface": "#E8DDC9",
+      "textPrimary": "#162D25",
+      "textSecondary": "#58665D"
+    }
+  },
+
+  "android": {
+    "enabled": true,
+    "applicationId": "com.medorbits.global",
+    "namespace": "com.medorbits.global",
+    "minSdkVersion": 23,
+    "compileSdkVersion": 35,
+    "targetSdkVersion": 35,
+    "versionCode": 1,
+    "versionName": "3.2.2",
     "orientation": "portrait",
-    "userInterfaceStyle": "automatic",
-    "plugins": [
-      "expo-router"
+    "allowMixedContent": false,
+    "cleartextTraffic": false,
+    "permissions": []
+  },
+
+  "ios": {
+    "enabled": true,
+    "bundleIdentifier": "com.medorbits.global",
+    "deploymentTarget": "15.0",
+    "version": "3.2.2",
+    "buildNumber": "1",
+    "supportsTablet": true,
+    "orientation": [
+      "portrait"
     ],
-    "experiments": {
-      "typedRoutes": true
+    "permissions": [],
+    "privacyManifest": "ios/config/PrivacyInfo.xcprivacy",
+    "infoPlistTemplate": "ios/config/Info.plist.example"
+  },
+
+  "api": {
+    "baseUrl": "https://medorbits.in/api",
+    "websiteUrl": "https://medorbits.in",
+    "timeoutMs": 30000,
+    "requireHttps": true,
+    "retryEnabled": false,
+    "authenticationRequired": true
+  },
+
+  "features": {
+    "authentication": true,
+    "studentDashboard": true,
+    "courseDiscovery": true,
+    "collegeDiscovery": true,
+    "admissionGuidance": true,
+    "neetInformation": true,
+    "applicationManagement": true,
+    "documentManagement": true,
+    "careerGuidance": true,
+    "jobAssistance": true,
+    "internshipServices": true,
+    "recruitmentServices": true,
+    "notifications": true,
+    "payments": false,
+    "pushNotifications": false,
+    "biometricAuthentication": false,
+    "offlineMode": false,
+    "deepLinks": false
+  },
+
+  "security": {
+    "httpsOnly": true,
+    "secureTokenStorage": true,
+    "privateKeysInClient": false,
+    "sensitiveDataInLocalStorage": false,
+    "serverSideAuthorization": true,
+    "documentAccessControl": true,
+    "productionDebugLogging": false
+  },
+
+  "privacy": {
+    "trackingEnabled": false,
+    "analyticsEnabled": false,
+    "crashReportingEnabled": false,
+    "privacyPolicyUrl": "https://medorbits.in/privacy-policy",
+    "termsUrl": "https://medorbits.in/terms",
+    "accountDeletionRequired": true
+  },
+
+  "testing": {
+    "unitTests": true,
+    "apiTests": true,
+    "mobileBridgeTests": true,
+    "accessibilityTests": true,
+    "securityTests": true
+  },
+
+  "distribution": {
+    "android": {
+      "googlePlay": true,
+      "artifact": "aab"
     },
-    "newArchEnabled": true
+    "ios": {
+      "appStore": true,
+      "testflight": true,
+      "artifact": "ipa"
+    }
   }
 }

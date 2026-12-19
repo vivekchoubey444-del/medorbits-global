@@ -1,57 +1,115 @@
 {
-  "$schema": "https://json.schemastore.org/package",
+  "$schema": "https://json.schemastore.org/package.json",
   "name": "medorbits-local-agent",
-  "version": "2.1.0",
+  "version": "1.3.0",
   "private": true,
-  "description": "MedOrbits AI Local Agent - Offline and Online Automation, API Integration, and Intelligent Workflow Management",
+  "description": "MedOrbits Local Agent - Local repository diagnostics, validation, security auditing, task planning and read-only automation.",
   "license": "UNLICENSED",
+
   "type": "module",
   "engines": {
-    "node": ">=22.0.0",
+    "node": ">=20.0.0",
     "npm": ">=10.8.0"
   },
+
   "packageManager": "npm@10.9.0",
+
+  "main": "server.js",
+
+  "exports": {
+    "./planner": "./src/agent/planner.js",
+    "./prompts": "./src/agent/prompts.js"
+  },
+
+  "files": [
+    "server.js",
+    "src/",
+    "tools/",
+    "public/",
+    "config/",
+    "docs/",
+    "manifest.json"
+  ],
+
   "scripts": {
-    "test": "node --test",
-    "test:watch": "node --test --watch",
-    "check:javascript": "node scripts/check-javascript.js --root .",
-    "check:json": "node scripts/validate-json.js --root .",
-    "check:shell": "bash scripts/check-shell.sh --root .",
+    "start": "node server.js",
+    "start:check": "node --check server.js",
+
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "format": "prettier --write \"**/*.{js,jsx,mjs,cjs,json,jsonc,md,yml,yaml,html,css,scss,sh,toml}\"",
-    "format:check": "prettier --check \"**/*.{js,jsx,mjs,cjs,json,jsonc,md,yml,yaml,html,css,scss,sh,toml}\"",
-    "security:audit": "npm audit",
-    "security:audit:production": "npm audit --omit=dev",
-    "lockfile:generate": "npm install --package-lock-only --ignore-scripts --no-audit --no-fund",
-    "lockfile:check": "npm ci --dry-run --ignore-scripts --no-audit --no-fund",
-    "validate:javascript": "npm run check:javascript && npm run lint",
-    "validate:data": "npm run check:json",
-    "validate:shell": "npm run check:shell",
-    "validate:tests": "npm test",
-    "validate": "npm run check:javascript && npm run check:json && npm run check:shell && npm run lint && npm test",
-    "quality": "npm run validate && npm run format:check",
-    "ci": "npm run quality && npm run security:audit"
+    "lint:strict": "eslint . --max-warnings 0",
+    "lint:config": "eslint --inspect-config",
+
+    "check": "npm run check:server && npm run lint:strict",
+    "check:server": "node --check server.js",
+
+    "check:planner": "node --check src/agent/planner.js",
+    "check:prompts": "node --check src/agent/prompts.js",
+    "check:tools": "python tools/validate_repository.py",
+
+    "validate": "npm run check",
+    "audit:dependencies": "npm audit",
+    "audit:fix": "npm audit fix",
+
+    "clean:reports": "node -e \"console.log('Review reports before removing any files.')\"",
+
+    "version:show": "node -p \"require('./package.json').version\""
   },
+
   "devDependencies": {
-    "eslint": "^9.0.0",
-    "prettier": "^3.5.0",
-    "lint-staged": "^16.0.0"
+    "@eslint/js": "^9.0.0",
+    "eslint": "^9.0.0"
   },
-  "lint-staged": {
-    "*.{js,jsx,mjs,cjs}": [
-      "eslint --fix",
-      "prettier --write"
-    ],
-    "*.{json,jsonc,md,yml,yaml}": [
-      "prettier --write"
-    ],
-    "*.{html,css,scss}": [
-      "prettier --write"
-    ]
-  },
+
+  "optionalDependencies": {},
+
   "overrides": {},
-  "publishConfig": {
-    "access": "restricted"
+
+  "config": {
+    "agent": {
+      "mode": "read-only",
+      "allowShell": false,
+      "allowRepositoryMutation": false,
+      "allowDeployment": false,
+      "allowGitPush": false,
+      "allowDependencyInstallation": false
+    }
+  },
+
+  "metadata": {
+    "product": "MedOrbits Global",
+    "application": "MedOrbits Local Agent",
+    "applicationId": "medorbits.local-agent",
+    "release": "1.3.0",
+    "architecture": "local-first",
+    "executionMode": "read-only",
+    "moduleSystem": "esm",
+
+    "runtime": {
+      "node": ">=20.0.0",
+      "npm": ">=10.8.0",
+      "python": ">=3.12"
+    },
+
+    "capabilities": [
+      "repository-catalog",
+      "repository-validation",
+      "syntax-checking",
+      "security-auditing",
+      "task-planning",
+      "task-execution",
+      "execution-reporting",
+      "automatic-diagnostics"
+    ],
+
+    "security": {
+      "arbitraryCommandExecution": false,
+      "repositoryMutation": false,
+      "automaticDeployment": false,
+      "automaticGitOperations": false,
+      "secretRedaction": true,
+      "boundedFileReads": true,
+      "boundedTaskExecution": true
+    }
   }
 }

@@ -1,4 +1,3 @@
-
 # Licences Directory — MedOrbits
 
 **Directory:** `assets/documents/licences/`  

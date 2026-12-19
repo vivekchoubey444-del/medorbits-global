@@ -6,12 +6,12 @@
 #
 # Python compatibility: >=3.12
 #
-# Purpose:
+# PURPOSE
 #   Runtime dependencies for MedOrbits Python modules, application services,
 #   API integrations, configuration processing, data validation, document
 #   processing, HTTP communication and production integrations.
 #
-# POLICY:
+# POLICY
 #   - Production dependencies only.
 #   - Development tools belong in requirements-dev.txt.
 #   - Use isolated Python environments.
@@ -35,8 +35,6 @@ httpx>=0.28.1,<1.0.0
 python-dotenv>=1.0.1,<2.0.0
 PyYAML>=6.0.2,<7.0.0
 
-ruff>=0.17.3,<1.0
-mypy>=1.15,<2.0
 
 # -----------------------------------------------------------------------------
 # 03. DATA VALIDATION AND SERIALIZATION
@@ -90,7 +88,7 @@ filetype>=1.2.0,<2.0.0
 # 08. POSTGRESQL DATABASE INTEGRATION
 # -----------------------------------------------------------------------------
 
-# PostgreSQL driver:
+# Recommended PostgreSQL driver:
 # psycopg[binary]>=3.2.0,<4.0.0
 
 # Alternative PostgreSQL driver:

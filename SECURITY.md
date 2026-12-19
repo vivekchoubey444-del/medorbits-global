@@ -1,4 +1,3 @@
-
 # MedOrbits Security Policy
 
 **Project:** MedOrbits  
@@ -13,7 +12,7 @@
 
 MedOrbits takes the security of its website, application services, user accounts, uploaded documents, and associated information seriously.
 
-This document explains:
+This policy explains:
 
 - Which software versions are eligible for security updates.
 - How to report suspected security vulnerabilities.

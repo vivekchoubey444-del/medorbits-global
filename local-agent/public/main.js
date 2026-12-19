@@ -1,14 +1,49 @@
-
 'use strict';
+
+/**
+ * MEDORBITS GLOBAL -- LOCAL AGENT DASHBOARD
+ * Security-hardened frontend controller.
+ *
+ * API: /api/agent
+ * Mode: Restricted / Read-only
+ */
 
 (() => {
   const API = '/api/agent';
 
-  const REQUEST_TIMEOUT_MS = 20000;
-  const POLL_INTERVAL_MS = 4000;
-  const MAX_RESPONSE_BYTES = 1024 * 1024;
-  const MAX_TASKS = 500;
-  const MAX_TASK_ID_LENGTH = 128;
+  const CONFIG = Object.freeze({
+    requestTimeout: 20000,
+    pollInterval: 4000,
+    maxResponseBytes: 1024 * 1024,
+    maxTasks: 500,
+    maxTaskIdLength: 128,
+    maxOutputLength: 50000,
+    maxMessageLength: 1000
+  });
+
+  const ENDPOINTS = new Set([
+    '/status',
+    '/tasks',
+    '/config',
+    '/cancel'
+  ]);
+
+  const METHODS = new Set(['GET', 'POST']);
+
+  const TASK_TYPES = new Set([
+    'validate',
+    'audit',
+    'check',
+    'catalog'
+  ]);
+
+  const TASK_STATUSES = new Set([
+    'queued',
+    'running',
+    'completed',
+    'failed',
+    'cancelled'
+  ]);
 
   const $ = (id) => document.getElementById(id);
 
@@ -17,74 +52,22 @@
     config: null,
     status: null,
     filter: 'all',
-    polling: false,
     refreshPromise: null,
-    toastTimer: null,
     pollTimer: null,
-    activeSubmissions: new Set()
+    toastTimer: null,
+    activeSubmissions: new Set(),
+    activeCancellations: new Set(),
+    initialized: false,
+    disposed: false
   };
 
-  const ALLOWED_ENDPOINTS = new Set([
-    '/status',
-    '/tasks',
-    '/config',
-    '/cancel'
-  ]);
-
-  const VALID_TASK_STATUSES = new Set([
-    'queued',
-    'running',
-    'completed',
-    'failed',
-    'cancelled'
-  ]);
-
-  const VALID_TASK_TYPES = new Set([
-    'validate',
-    'audit',
-    'check',
-    'catalog'
-  ]);
-
-  function escapeText(value, max = 500) {
+  function clean(value, max = 500) {
     return String(value ?? '')
       .replace(/[\u0000-\u001f\u007f]/g, ' ')
       .slice(0, max);
   }
 
-  function safeError(error) {
-    return escapeText(error?.message || 'An unexpected error occurred.', 240);
-  }
-
-  function displayValue(value, max = 10000) {
-    if (value === null || value === undefined) {
-      return '';
-    }
-
-    if (typeof value === 'string') {
-      return escapeText(value, max);
-    }
-
-    try {
-      return escapeText(JSON.stringify(value, null, 2), max);
-    } catch {
-      return '[Value could not be displayed]';
-    }
-  }
-
-  function dateText(value) {
-    if (!value) return '--';
-
-    const date = new Date(value);
-
-    if (Number.isNaN(date.getTime())) {
-      return '--';
-    }
-
-    return date.toLocaleString();
-  }
-
-  function isPlainObject(value) {
+  function isObject(value) {
     if (!value || typeof value !== 'object' || Array.isArray(value)) {
       return false;
     }
@@ -94,19 +77,19 @@
     return prototype === Object.prototype || prototype === null;
   }
 
-  function validTaskId(value) {
+  function isValidTaskId(value) {
     return (
       typeof value === 'string' &&
       value.length > 0 &&
-      value.length <= MAX_TASK_ID_LENGTH &&
+      value.length <= CONFIG.maxTaskIdLength &&
       /^[a-zA-Z0-9._:-]+$/.test(value)
     );
   }
 
   function normalizeStatus(value) {
-    const status = String(value || 'unknown').toLowerCase();
+    const status = String(value || '').toLowerCase();
 
-    return VALID_TASK_STATUSES.has(status) ? status : 'unknown';
+    return TASK_STATUSES.has(status) ? status : 'unknown';
   }
 
   function normalizeCount(value) {
@@ -119,11 +102,48 @@
     return Math.floor(number);
   }
 
-  function setText(id, value) {
+  function formatDate(value) {
+    if (!value) return '--';
+
+    const date = new Date(value);
+
+    return Number.isNaN(date.getTime())
+      ? '--'
+      : date.toLocaleString();
+  }
+
+  function displayValue(value, max = CONFIG.maxMessageLength) {
+    if (value === null || value === undefined) {
+      return '';
+    }
+
+    if (typeof value === 'string') {
+      return clean(value, max);
+    }
+
+    try {
+      return clean(JSON.stringify(value, null, 2), max);
+    } catch {
+      return '[Value unavailable]';
+    }
+  }
+
+  function safeError(error) {
+    if (error?.name === 'AbortError') {
+      return 'The request timed out.';
+    }
+
+    return clean(
+      error?.message || 'An unexpected error occurred.',
+      240
+    );
+  }
+
+  function setText(id, value, max = 1000) {
     const element = $(id);
 
     if (element) {
-      element.textContent = escapeText(value, 1000);
+      element.textContent = clean(value, max);
     }
   }
 
@@ -132,7 +152,7 @@
 
     if (!element) return;
 
-    element.textContent = escapeText(message, 240);
+    element.textContent = clean(message, 240);
     element.dataset.kind = kind;
     element.classList.add('show');
 
@@ -146,22 +166,115 @@
     }, 3600);
   }
 
+  function getCsrfToken() {
+    const meta = document.querySelector(
+      'meta[name="csrf-token"]'
+    );
+
+    return meta?.content || '';
+  }
+
+  async function readResponse(response) {
+    const contentType = response.headers.get('content-type') || '';
+
+    if (!contentType.toLowerCase().includes('application/json')) {
+      throw new Error(
+        `Unexpected API response (${response.status}).`
+      );
+    }
+
+    const contentLength = Number(
+      response.headers.get('content-length') || 0
+    );
+
+    if (
+      Number.isFinite(contentLength) &&
+      contentLength > CONFIG.maxResponseBytes
+    ) {
+      throw new Error('API response exceeded the size limit.');
+    }
+
+    const reader = response.body?.getReader();
+
+    if (!reader) {
+      throw new Error('API response body is unavailable.');
+    }
+
+    const chunks = [];
+    let totalBytes = 0;
+
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+
+        if (done) break;
+
+        totalBytes += value.byteLength;
+
+        if (totalBytes > CONFIG.maxResponseBytes) {
+          await reader.cancel();
+          throw new Error('API response exceeded the size limit.');
+        }
+
+        chunks.push(value);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+
+    const buffer = new Uint8Array(totalBytes);
+    let offset = 0;
+
+    for (const chunk of chunks) {
+      buffer.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+
+    let payload;
+
+    try {
+      payload = JSON.parse(
+        new TextDecoder('utf-8', { fatal: true }).decode(buffer)
+      );
+    } catch {
+      throw new Error('API returned invalid JSON.');
+    }
+
+    if (!isObject(payload)) {
+      throw new Error('API returned an invalid response object.');
+    }
+
+    if (!response.ok) {
+      const message = payload.error || payload.message;
+
+      throw new Error(
+        clean(message || `API request failed (${response.status}).`, 240)
+      );
+    }
+
+    return payload;
+  }
+
   async function request(path, options = {}) {
-    if (!ALLOWED_ENDPOINTS.has(path)) {
-      throw new Error('This API endpoint is not permitted.');
+    if (!ENDPOINTS.has(path)) {
+      throw new Error('API endpoint is not permitted.');
     }
 
     const method = options.method || 'GET';
 
-    if (!['GET', 'POST'].includes(method)) {
+    if (!METHODS.has(method)) {
       throw new Error('Unsupported API method.');
+    }
+
+    if (state.disposed) {
+      throw new Error('Dashboard is no longer active.');
     }
 
     const controller = new AbortController();
 
     const timeout = window.setTimeout(() => {
       controller.abort();
-    }, REQUEST_TIMEOUT_MS);
+    }, CONFIG.requestTimeout);
 
     let body;
 
@@ -174,69 +287,37 @@
       }
     }
 
+    const headers = {
+      Accept: 'application/json'
+    };
+
+    if (body !== undefined) {
+      headers['Content-Type'] = 'application/json';
+    }
+
+    if (method === 'POST') {
+      const csrfToken = getCsrfToken();
+
+      if (!csrfToken) {
+        window.clearTimeout(timeout);
+        throw new Error('Security token is unavailable.');
+      }
+
+      headers['X-CSRF-Token'] = csrfToken;
+    }
+
     try {
       const response = await fetch(`${API}${path}`, {
         method,
         credentials: 'same-origin',
         cache: 'no-store',
         redirect: 'error',
-        headers: {
-          Accept: 'application/json',
-          ...(body !== undefined
-            ? { 'Content-Type': 'application/json' }
-            : {})
-        },
+        headers,
         body,
         signal: controller.signal
       });
 
-      const contentType = response.headers.get('content-type') || '';
-
-      if (!contentType.toLowerCase().includes('application/json')) {
-        throw new Error(
-          response.ok
-            ? 'The API returned an unexpected response format.'
-            : `API request failed (${response.status}).`
-        );
-      }
-
-      const contentLength = Number(
-        response.headers.get('content-length') || 0
-      );
-
-      if (contentLength > MAX_RESPONSE_BYTES) {
-        throw new Error('The API response exceeded the permitted size.');
-      }
-
-      const responseText = await response.text();
-
-      if (responseText.length > MAX_RESPONSE_BYTES) {
-        throw new Error('The API response exceeded the permitted size.');
-      }
-
-      let payload;
-
-      try {
-        payload = JSON.parse(responseText);
-      } catch {
-        throw new Error('The API returned invalid JSON.');
-      }
-
-      if (!response.ok) {
-        const message = isPlainObject(payload)
-          ? payload.error || payload.message
-          : null;
-
-        throw new Error(
-          escapeText(message || `API request failed (${response.status}).`, 240)
-        );
-      }
-
-      if (!isPlainObject(payload)) {
-        throw new Error('The API returned an invalid response object.');
-      }
-
-      return payload;
+      return await readResponse(response);
 
     } catch (error) {
       if (error.name === 'AbortError') {
@@ -258,13 +339,14 @@
     const element = $('connection');
 
     if (element) {
-      element.className = `connection ${online ? 'online' : 'offline'}`;
+      element.classList.toggle('online', online);
+      element.classList.toggle('offline', !online);
 
-      const labelElement = element.querySelector('span');
+      const span = element.querySelector('span');
 
-      if (labelElement) {
-        labelElement.textContent =
-          label || (online ? 'API connected' : 'API offline');
+      if (span) {
+        span.textContent = label ||
+          (online ? 'API connected' : 'API offline');
       }
     }
 
@@ -272,18 +354,21 @@
   }
 
   function renderStatus(status) {
-    if (!isPlainObject(status)) {
-      throw new Error('The status API returned invalid data.');
+    if (!isObject(status)) {
+      throw new Error('Invalid status response.');
     }
 
     state.status = status;
 
-    const repository = escapeText(status.repository || 'not configured', 300);
-    const mode = escapeText(status.mode || 'unknown', 100);
-    const nodeVersion = escapeText(status.nodeVersion || '--', 100);
+    const repository = clean(
+      status.repository || 'Not configured',
+      300
+    );
+
+    const nodeVersion = clean(status.nodeVersion || '--', 100);
 
     setText('repoName', `Repository: ${repository}`);
-    setText('modeLabel', `Mode: ${mode}`);
+    setText('modeLabel', `Mode: ${status.mode || 'unknown'}`);
     setText('runtimeLabel', `Node: ${nodeVersion}`);
 
     setText(
@@ -308,16 +393,14 @@
 
     setText(
       'repositoryHealth',
-      status.repositoryConfigured
+      status.repositoryConfigured === true
         ? repository
         : 'Not configured'
     );
 
     setText(
       'executionMode',
-      status.readOnly === true
-        ? 'Read-only'
-        : 'Restricted'
+      status.readOnly === true ? 'Read-only' : 'Restricted'
     );
 
     setText(
@@ -337,15 +420,15 @@
 
       pill.textContent = online
         ? 'Operational'
-        : escapeText(status.status || 'Unavailable', 80);
+        : clean(status.status || 'Unavailable', 80);
 
       pill.className = `status-pill ${online ? 'good' : 'pending'}`;
     }
   }
 
   function renderConfig(config) {
-    if (!isPlainObject(config)) {
-      throw new Error('The configuration API returned invalid data.');
+    if (!isObject(config)) {
+      throw new Error('Invalid configuration response.');
     }
 
     state.config = config;
@@ -356,13 +439,13 @@
 
     container.replaceChildren();
 
-    const features = isPlainObject(config.features)
+    const features = isObject(config.features)
       ? config.features
       : {};
 
     const entries = Object.entries(features).slice(0, 100);
 
-    if (entries.length === 0) {
+    if (!entries.length) {
       const message = document.createElement('p');
 
       message.className = 'muted';
@@ -378,31 +461,21 @@
 
       const label = document.createElement('span');
 
-      label.textContent = escapeText(
-        key.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase()),
+      label.textContent = clean(
+        key.replace(/([A-Z])/g, ' $1')
+          .replace(/^./, (character) => character.toUpperCase()),
         100
       );
 
       const value = document.createElement('b');
-      const isEnabled = enabled === true;
+      const active = enabled === true;
 
-      value.className = isEnabled ? 'yes' : 'no';
-      value.textContent = isEnabled ? 'Enabled' : 'Disabled';
+      value.className = active ? 'yes' : 'no';
+      value.textContent = active ? 'Enabled' : 'Disabled';
 
       row.append(label, value);
       container.appendChild(row);
     }
-  }
-
-  function statusBadge(status) {
-    const value = normalizeStatus(status);
-
-    const badge = document.createElement('span');
-
-    badge.className = `task-status ${value}`;
-    badge.textContent = value;
-
-    return badge;
   }
 
   function createCell(value, className = '') {
@@ -412,9 +485,19 @@
       cell.className = className;
     }
 
-    cell.textContent = escapeText(value, 1000);
+    cell.textContent = clean(value, 1000);
 
     return cell;
+  }
+
+  function statusBadge(status) {
+    const value = normalizeStatus(status);
+    const badge = document.createElement('span');
+
+    badge.className = `task-status ${value}`;
+    badge.textContent = value;
+
+    return badge;
   }
 
   function createActionButton(label, className, taskId) {
@@ -446,12 +529,12 @@
 
   function renderTasks(tasks) {
     if (!Array.isArray(tasks)) {
-      throw new Error('The task API returned an invalid task list.');
+      throw new Error('Invalid task list.');
     }
 
     state.tasks = tasks
-      .filter((task) => isPlainObject(task))
-      .slice(0, MAX_TASKS);
+      .filter((task) => isObject(task))
+      .slice(0, CONFIG.maxTasks);
 
     const shown = state.filter === 'all'
       ? state.tasks
@@ -482,21 +565,20 @@
       const row = document.createElement('tr');
 
       const taskCell = document.createElement('td');
-
       const title = document.createElement('b');
 
-      title.textContent = escapeText(
+      title.textContent = clean(
         task.label || task.type || 'Repository task',
         150
       );
 
       const description = document.createElement('small');
 
-      description.textContent = escapeText(task.description || '', 200);
+      description.textContent = clean(task.description || '', 200);
 
       taskCell.append(title, description);
 
-      const id = validTaskId(task.id) ? task.id : '';
+      const id = isValidTaskId(task.id) ? task.id : '';
 
       const idCell = document.createElement('td');
       const code = document.createElement('code');
@@ -504,7 +586,7 @@
       code.textContent = id || 'Invalid task ID';
       idCell.appendChild(code);
 
-      const createdCell = createCell(dateText(task.createdAt));
+      const createdCell = createCell(formatDate(task.createdAt));
 
       const statusCell = document.createElement('td');
       statusCell.appendChild(statusBadge(task.status));
@@ -514,7 +596,10 @@
           ? 'Completed successfully'
           : 'Awaiting result');
 
-      const resultCell = createCell(displayValue(result, 180), 'result-cell');
+      const resultCell = createCell(
+        displayValue(result, 180),
+        'result-cell'
+      );
 
       const actionCell = document.createElement('td');
       const actions = document.createElement('div');
@@ -526,9 +611,7 @@
           createActionButton('View', 'mini-button view-task', id)
         );
 
-        const status = normalizeStatus(task.status);
-
-        if (status === 'queued' || status === 'running') {
+        if (['queued', 'running'].includes(normalizeStatus(task.status))) {
           actions.appendChild(
             createActionButton('Cancel', 'mini-button danger cancel-task', id)
           );
@@ -557,19 +640,13 @@
       return payload.tasks;
     }
 
-    if (Array.isArray(payload)) {
-      return payload;
-    }
-
-    throw new Error('The task API did not return a task array.');
+    throw new Error('Task API did not return a task array.');
   }
 
   async function refresh(silent = false) {
     if (state.refreshPromise) {
       return state.refreshPromise;
     }
-
-    state.polling = true;
 
     state.refreshPromise = (async () => {
       try {
@@ -581,6 +658,8 @@
             : request('/config')
         ]);
 
+        if (state.disposed) return false;
+
         renderStatus(status);
         renderTasks(normalizeTaskResponse(tasks));
         renderConfig(config);
@@ -590,16 +669,17 @@
         return true;
 
       } catch (error) {
-        setConnection(false, 'API disconnected');
+        if (!state.disposed) {
+          setConnection(false, 'API disconnected');
 
-        if (!silent) {
-          toast(safeError(error), 'error');
+          if (!silent) {
+            toast(safeError(error), 'error');
+          }
         }
 
         return false;
 
       } finally {
-        state.polling = false;
         state.refreshPromise = null;
       }
     })();
@@ -608,8 +688,8 @@
   }
 
   async function runTask(type, button) {
-    if (!VALID_TASK_TYPES.has(type)) {
-      toast('This task is not in the approved frontend allowlist.', 'error');
+    if (!TASK_TYPES.has(type)) {
+      toast('Operation is not in the approved task allowlist.', 'error');
       return;
     }
 
@@ -620,11 +700,10 @@
 
     state.activeSubmissions.add(type);
 
-    let originalText = '';
+    const originalText = button?.textContent || 'Run';
 
     if (button) {
       button.disabled = true;
-      originalText = button.textContent;
       button.textContent = 'Queueing…';
     }
 
@@ -633,7 +712,6 @@
         method: 'POST',
         body: {
           type,
-          task: type,
           readOnly: true
         }
       });
@@ -651,29 +729,31 @@
     } finally {
       state.activeSubmissions.delete(type);
 
-      if (button) {
+      if (button && button.isConnected) {
         button.disabled = false;
-        button.textContent = originalText || 'Run';
+        button.textContent = originalText;
       }
     }
   }
 
   async function cancelTask(taskId) {
-    if (!validTaskId(taskId)) {
+    if (!isValidTaskId(taskId)) {
       toast('Invalid task identifier.', 'error');
+      return;
+    }
+
+    if (state.activeCancellations.has(taskId)) {
       return;
     }
 
     const task = state.tasks.find((item) => item.id === taskId);
 
     if (!task) {
-      toast('The requested task was not found.', 'error');
+      toast('Task not found.', 'error');
       return;
     }
 
-    const status = normalizeStatus(task.status);
-
-    if (!['queued', 'running'].includes(status)) {
+    if (!['queued', 'running'].includes(normalizeStatus(task.status))) {
       toast('This task can no longer be cancelled.', 'info');
       return;
     }
@@ -681,6 +761,8 @@
     if (!window.confirm('Cancel this queued or running task?')) {
       return;
     }
+
+    state.activeCancellations.add(taskId);
 
     try {
       const result = await request('/cancel', {
@@ -697,11 +779,14 @@
 
     } catch (error) {
       toast(safeError(error), 'error');
+
+    } finally {
+      state.activeCancellations.delete(taskId);
     }
   }
 
   function showTask(id) {
-    if (!validTaskId(id)) return;
+    if (!isValidTaskId(id)) return;
 
     const task = state.tasks.find((item) => item.id === id);
 
@@ -714,32 +799,32 @@
 
     setText(
       'dialogMeta',
-      `${task.id} · ${normalizeStatus(task.status)} · Created ${dateText(task.createdAt)}` +
+      `${id} · ${normalizeStatus(task.status)} · Created ${formatDate(task.createdAt)}` +
       (task.completedAt
-        ? ` · Finished ${dateText(task.completedAt)}`
+        ? ` · Finished ${formatDate(task.completedAt)}`
         : '')
     );
 
     const output = [
-      task.message ? displayValue(task.message, 10000) : '',
+      task.message
+        ? displayValue(task.message, CONFIG.maxMessageLength)
+        : '',
       task.output !== undefined
-        ? displayValue(task.output, 50000)
+        ? displayValue(task.output, CONFIG.maxOutputLength)
         : 'No output was returned by this task.',
       task.exitCode !== null && task.exitCode !== undefined
-        ? `Exit code: ${escapeText(task.exitCode, 30)}`
+        ? `Exit code: ${clean(task.exitCode, 30)}`
         : ''
     ].filter(Boolean).join('\n\n');
 
-    setText('dialogOutput', output);
+    setText('dialogOutput', output, CONFIG.maxOutputLength);
 
     const dialog = $('taskDialog');
 
     if (!dialog) return;
 
     if (typeof dialog.showModal === 'function') {
-      if (!dialog.open) {
-        dialog.showModal();
-      }
+      if (!dialog.open) dialog.showModal();
     } else {
       dialog.setAttribute('open', '');
     }
@@ -769,10 +854,7 @@
       ? 'View enabled capabilities'
       : 'Hide enabled capabilities';
 
-    button.setAttribute(
-      'aria-expanded',
-      String(!container.hidden)
-    );
+    button.setAttribute('aria-expanded', String(!container.hidden));
   }
 
   function bind() {
@@ -782,9 +864,7 @@
       });
     });
 
-    $('refreshBtn')?.addEventListener('click', () => {
-      refresh(false);
-    });
+    $('refreshBtn')?.addEventListener('click', () => refresh(false));
 
     $('configBtn')?.addEventListener('click', toggleCapabilities);
 
@@ -805,10 +885,7 @@
         toast('Task output copied.', 'success');
 
       } catch {
-        toast(
-          'Clipboard access is unavailable in this browser.',
-          'error'
-        );
+        toast('Clipboard access is unavailable.', 'error');
       }
     });
 
@@ -834,24 +911,34 @@
       }
     });
 
-    $('taskDialog')?.addEventListener('cancel', () => {
-      closeDialog();
-    });
+    $('taskDialog')?.addEventListener('cancel', closeDialog);
   }
 
   function startPolling() {
-    if (state.pollTimer) {
-      window.clearInterval(state.pollTimer);
-    }
+    stopPolling();
 
     state.pollTimer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
+      if (
+        !state.disposed &&
+        document.visibilityState === 'visible'
+      ) {
         refresh(true);
       }
-    }, POLL_INTERVAL_MS);
+    }, CONFIG.pollInterval);
+  }
+
+  function stopPolling() {
+    if (state.pollTimer) {
+      window.clearInterval(state.pollTimer);
+      state.pollTimer = null;
+    }
   }
 
   function initialize() {
+    if (state.initialized) return;
+
+    state.initialized = true;
+
     bind();
     refresh(false);
     startPolling();
@@ -863,10 +950,9 @@
     });
 
     window.addEventListener('pagehide', () => {
-      if (state.pollTimer) {
-        window.clearInterval(state.pollTimer);
-        state.pollTimer = null;
-      }
+      state.disposed = true;
+
+      stopPolling();
 
       if (state.toastTimer) {
         window.clearTimeout(state.toastTimer);
@@ -876,9 +962,12 @@
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initialize, { once: true });
+    document.addEventListener(
+      'DOMContentLoaded',
+      initialize,
+      { once: true }
+    );
   } else {
     initialize();
   }
-
 })();

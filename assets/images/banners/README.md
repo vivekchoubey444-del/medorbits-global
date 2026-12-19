@@ -1,10 +1,10 @@
-MedOrbits Banner Assets
+#MedOrbits Banner Assets
 
-Canonical directory: /assets/images/banners/
-Project: MedOrbits
-Purpose: Standards for organizing, creating, optimizing, and publishing website banners.
+**Canonical directory**: /assets/images/banners/
+**Project**: MedOrbits
+**Purpose**: Standards for organizing, creating, optimizing, and publishing website banners.
 
-This directory contains approved banner artwork for MedOrbits homepage sections, education and admissions pages, healthcare content, career services, and campaigns. Store only assets that are approved for publication and referenced by the project.
+*This directory contains approved banner artwork for MedOrbits homepage sections, education and admissions pages, healthcare content, career services, and campaigns. Store only assets that are approved for publication and referenced by the project.*
 
 1. Directory structure
 

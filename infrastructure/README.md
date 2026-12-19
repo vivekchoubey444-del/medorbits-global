@@ -1,224 +1,690 @@
+# MEDORBITS GLOBAL
+# Infrastructure
 
-# MedOrbits — Infrastructure Operations
+**File:** `infrastructure/README.md`  
+**Version:** 1.0.0  
+**Project:** MedOrbits Global  
+**Classification:** Internal — Engineering & Operations  
+**Runtime:** Node.js >=20  
+**Backend:** Node.js / Express  
+**Frontend:** Vite / TypeScript (if applicable)  
+**Database:** MySQL / InnoDB  
+**Hosting Target:** Render  
+**DNS / Edge Platform:** Cloudflare  
+**Source Control:** GitHub  
+**Status:** Infrastructure Documentation Baseline
 
-**Project:** MedOrbits  
-**Directory:** `infrastructure/`  
-**Scope:** Database operations, backup and recovery, monitoring, deployment, and background processing  
-**Status:** Operational documentation baseline — verify all procedures against the current repository and deployed environment.
+—
 
-## 1. Purpose
+## 1. Introduction
 
-This directory documents operational practices for the MedOrbits platform, including MySQL backups and recovery, database capacity planning and maintenance, application monitoring, Render deployment, and background queue operations.
+The `infrastructure/` directory contains the infrastructure architecture, configuration standards, deployment procedures, operational policies, and recovery documentation for MedOrbits Global.
 
-Its purpose is to establish consistent procedures for infrastructure management, controlled releases, incident response, data protection, and service recovery.
+It establishes the technical foundation for operating a secure, reliable, scalable, and maintainable education, admissions, student services, and career guidance platform.
 
-The presence of documentation does not establish that a corresponding feature, integration, monitoring system, or operational control has been implemented or tested.
+The infrastructure supports:
 
-## 2. Directory Structure
+- Medical education and admission information.
+- College and university discovery.
+- NEET UG counselling guidance.
+- Student registration and applications.
+- Document submission and verification.
+- Scholarship services.
+- Career guidance and job assistance.
+- Recruitment services.
+- Payment processing.
+- Administrative operations.
+
+This README is the main navigation point for infrastructure documentation.
+
+## 2. Infrastructure Architecture
+
+```text
+                    MEDORBITS GLOBAL
+                           |
+                           v
+                  INFRASTRUCTURE LAYER
+                           |
+       +-——————+-——————+
+       |                   |                   |
+       v                   v                   v
+   DEPLOYMENT          ENVIRONMENTS         DATABASE
+       |                   |                   |
+       v                   v                   v
+    RENDER             DEV / STG / PROD     MYSQL
+       |                   |                   |
+       +-——————+-——————+
+                           |
+          +-—————+-—————+
+          |                |                |
+          v                v                v
+       BACKUP          MONITORING          QUEUES
+          |                |                |
+          +-—————+-—————+
+                           |
+                           v
+                       CLOUDFLARE
+                           |
+                           v
+                       MEDORBITS
+```
+
+This is the intended logical architecture. It does not confirm that every service or integration is deployed.
+
+## 3. Directory Structure
 
 ```text
 infrastructure/
+│
 ├── README.md
-├── backup/
-│   ├── README.md
-│   ├── mysql-backup.sh
-│   ├── restore-mysql.sh
-│   └── restore-drill.md
-├── database/
-│   ├── README.md
-│   ├── capacity-planning.md
-│   └── maintenance.md
-├── monitoring/
-│   ├── README.md
-│   ├── health-checks.md
-│   └── alerting.md
+├── INFRASTRUCTURE.md
+│
 ├── deployment/
 │   ├── README.md
 │   ├── render.md
 │   ├── staging.md
 │   ├── production.md
 │   └── rollback.md
-└── queues/
+│
+├── enviroments/
+│   ├── README.md
+│   ├── development.md
+│   ├── staging.md
+│   └── production.md
+│
+├── database/
+│   ├── README.md
+│   ├── maintenance.md
+│   └── capacity-planning.md
+│
+├── backup/
+│   ├── README.md
+│   ├── mysql-backup.sh
+│   ├── restore-mysql.sh
+│   └── restore-drill.md
+│
+├── monitoring/
+│   ├── README.md
+│   ├── alerting.md
+│   └── health-checks.md
+│
+├── queues/
+│   ├── README.md
+│   ├── retry-policy.md
+│   ├── dead-letter-policy.md
+│   └── worker-scaling.md
+│
+└── cloudflare/
     ├── README.md
-    ├── retry-policy.md
-    ├── dead-letter-policy.md
-    └── worker-scaling.md
+    └── wrangler.toml
 ```
 
-**Repository alignment:** Treat this structure as the intended documentation layout. Verify that each file exists and that its contents match the deployed architecture.
+This represents the documented baseline. Verify the repository before assuming every listed file is present.
 
-## 3. Directory Guide
+**Directory naming:** The existing `enviroments/` spelling is preserved. Standardize it to `environments/` when practical, updating all references together.
 
-| Directory | Responsibility |
+## 4. Infrastructure Modules
+
+| Module | Responsibility | Main documentation |
+|—|—|—|
+| Deployment | Application hosting and releases | `deployment/` |
+| Environments | Development, staging, production | `enviroments/` |
+| Database | MySQL architecture and maintenance | `database/` |
+| Backup | Data protection and recovery | `backup/` |
+| Monitoring | Health, metrics and alerting | `monitoring/` |
+| Queues | Background jobs and retries | `queues/` |
+| Cloudflare | DNS, edge and Worker configuration | `cloudflare/` |
+
+## 5. Deployment Infrastructure
+
+The deployment module defines how MedOrbits applications are built, released, monitored, and recovered.
+
+### Responsibilities
+
+- Render service configuration.
+- Backend deployment.
+- Frontend deployment.
+- Background worker deployment.
+- Release validation.
+- Environment variables.
+- Health checks.
+- Rollback procedures.
+
+### Main files
+
+```text
+deployment/
+├── README.md
+├── render.md
+├── staging.md
+├── production.md
+└── rollback.md
+```
+
+Hosting platform: Render (documented target; actual configuration must be verified).
+
+Reference: `deployment/README.md`
+
+## 6. Environment Infrastructure
+
+Three primary environments are documented.
+
+| Environment | Purpose |
 |—|—|
-| `backup/` | MySQL backup, restoration, retention, and recovery testing. |
-| `database/` | Database capacity planning, maintenance, schema changes, and data integrity. |
-| `monitoring/` | Health checks, observability, alerting, and escalation. |
-| `deployment/` | Render configuration, staging validation, production releases, and rollback. |
-| `queues/` | Background-job retries, dead-letter handling, and worker scaling. |
+| Development | Local engineering |
+| Staging | Pre-production validation |
+| Production | Live operations |
 
-### 3.1 Backup and Recovery
+### Environment isolation
 
-Maintain procedures for creating database backups, protecting backup archives, validating archive integrity, restoring into an explicitly selected target database, and testing recovery.
+Each environment must maintain separate:
 
-Recovery drills must use an isolated, non-production environment. A successful backup operation does not prove that the backup can be restored or that the recovered data is complete.
+- Database configuration.
+- Credentials.
+- Application secrets.
+- Payment credentials.
+- Storage configuration.
+- Queue configuration.
+- Logs.
+- Access permissions.
 
-### 3.2 Database Operations
+Never connect staging or development services to production databases.
 
-Document database resource requirements, capacity forecasts, routine maintenance, schema migrations, and integrity checks.
+Reference: `enviroments/README.md`
 
-Database changes must be reviewed, tested, and deployed through an approved process with a recovery strategy appropriate to the change.
+## 7. Database Infrastructure
 
-### 3.3 Monitoring and Observability
+The documented relational database target is MySQL / InnoDB.
 
-Define health-check behavior, operational metrics, alert thresholds, notification routes, runbooks, and incident escalation.
+### Database responsibilities
 
-Configure monitoring according to actual application capabilities and production requirements. Avoid exposing sensitive diagnostics through public endpoints or logs.
+- User records.
+- Student profiles.
+- Admission applications.
+- Course and college information.
+- Document metadata.
+- Recruitment records.
+- Payment references.
+- Administrative records.
+- Audit information.
 
-### 3.4 Deployment Operations
+### Database standards
 
-Document the actual Render service configuration, build and start commands, environment variables, staging validation, production release procedures, and rollback limitations.
+- Parameterized queries.
+- Transaction management.
+- Foreign key integrity.
+- Appropriate indexes.
+- Connection pooling.
+- Migration control.
+- Backup verification.
+- Query monitoring.
 
-Deployment procedures must account for database migrations, external side effects, and compatibility between application versions.
+Reference: `database/README.md`
 
-### 3.5 Background Queues
+## 8. Backup and Recovery
 
-Where background queues are implemented, document job persistence, retry limits, backoff behavior, dead-letter handling, worker lifecycle, and scaling policies.
+Backup infrastructure protects application data against accidental loss, corruption, and infrastructure failure.
 
-Use idempotency safeguards for jobs that may be retried after partial completion. Do not assume a queue technology or persistence mechanism without verifying the implementation.
+### Documented components
 
-## 4. Operating Principles
+| File | Responsibility |
+|—|—|
+| `backup/README.md` | Backup architecture |
+| `backup/mysql-backup.sh` | MySQL backup |
+| `backup/restore-mysql.sh` | MySQL restore |
+| `backup/restore-drill.md` | Restore validation |
 
-- **Secret management:** Store credentials in environment variables or an approved managed secret store. Never commit secrets to the repository.
-- **Backup verification:** Test backups by restoring them into an isolated, non-production environment and validating the recovered data.
-- **Controlled deployments:** Prefer staged, observable releases with documented rollback or recovery procedures.
-- **Actionable monitoring:** Alert on user-impacting symptoms and meaningful thresholds rather than every transient event.
-- **Reliable background processing:** Design jobs to be idempotent where possible and use bounded retries with appropriate backoff to prevent retry storms.
-- **Least privilege:** Restrict access to production systems, operational controls, credentials, and sensitive data.
-- **Data protection:** Protect database dumps, uploaded documents, logs, and exported records throughout their lifecycle.
-- **Change accountability:** Record significant infrastructure changes and assign responsibility for critical operational tasks.
-- **Recovery readiness:** Define recovery objectives, validate recovery procedures, and document outstanding risks.
-- **Documentation maintenance:** Review these documents whenever the deployment architecture, infrastructure, or operational requirements change.
+### Initial planning targets
 
-## 5. Before Production Use
+| Metric | Proposed target |
+|—|—:|
+| RPO | 24 hours |
+| RTO | 4 hours |
+| Backup frequency | Daily |
+| Local retention | 14 days |
+| Restore drill | Monthly |
 
-Complete and document the following checks before relying on these procedures in production.
+These are proposed targets, not verified operational capabilities.
 
-### 5.1 Database and Backup Configuration
+### Recovery requirements
 
-- [ ] Confirm the actual MySQL host, database name, user privileges, and connection settings.
-- [ ] Verify the backup destination, retention requirements, and available storage.
-- [ ] Confirm that backup credentials are managed securely.
-- [ ] Verify file permissions and access controls for backup archives.
-- [ ] Run a backup and verify the resulting archive.
-- [ ] Complete a restore drill in a non-production environment.
-- [ ] Validate restored schema, representative records, and relevant application behavior.
-- [ ] Confirm the required off-host storage and encryption controls, where applicable.
-- [ ] Document recovery objectives and unresolved recovery risks.
+- Backup integrity verification.
+- Protected backup storage.
+- Restricted backup access.
+- Isolated restore testing.
+- Recovery documentation.
+- Audit records.
 
-### 5.2 Deployment and Monitoring
+The currently documented restore script has limitations with redirecting dumps containing embedded database names. Do not treat it as a verified arbitrary-database restore solution or run an unverified restore against production.
 
-- [ ] Confirm Render service names, deployment branch, and environment configuration.
-- [ ] Verify the application’s actual health-check endpoint.
-- [ ] Confirm build and start commands match the repository.
-- [ ] Configure required secrets and environment variables in the hosting platform.
-- [ ] Verify that production credentials are not exposed in build logs or application logs.
-- [ ] Configure monitoring, alert thresholds, notification channels, and escalation ownership.
-- [ ] Test notification delivery and critical alert paths.
-- [ ] Verify rollback instructions against the current deployment workflow.
-- [ ] Confirm that deployment and health-check behavior have been tested in staging.
+Reference: `backup/README.md`
 
-### 5.3 Background Processing
+## 9. Monitoring Infrastructure
 
-- [ ] Confirm the actual queue technology and persistence mechanism.
-- [ ] Validate retry limits, backoff behavior, and failed-job handling.
-- [ ] Verify idempotency safeguards for operations with external side effects.
-- [ ] Test graceful worker shutdown and job recovery.
-- [ ] Confirm that interrupted or partially completed jobs can be handled safely.
-- [ ] Verify queue failures and processing delays are monitored where supported.
-- [ ] Document how operators inspect and recover failed jobs.
+Monitoring provides visibility into service availability and application behavior.
 
-### 5.4 Operational Ownership
+### Monitoring coverage
 
-- [ ] Assign an owner for incident response.
-- [ ] Assign responsibility for backup verification and recovery.
-- [ ] Identify the production release approver and rollback decision-maker.
-- [ ] Ensure relevant operators can access required runbooks.
-- [ ] Document escalation contacts and recovery responsibilities.
-- [ ] Define how significant incidents and corrective actions are recorded.
-- [ ] Confirm that access is revoked when an operator no longer requires it.
+- Application availability.
+- API latency.
+- HTTP error rates.
+- Database connectivity.
+- Database performance.
+- Worker health.
+- Queue backlog.
+- Resource utilization.
+- Backup freshness.
+- Domain and TLS health.
 
-## 6. Change Management
+### Health endpoint conventions
 
-Infrastructure changes must be assessed according to their potential effect on service availability, data integrity, security, and recoverability.
+```text
+/health
+/health/live
+/health/ready
+/health/dependencies
+```
 
-Before a significant change:
+Configure only endpoints that are actually implemented.
 
-1. Document the intended change, affected components, and expected impact.
-2. Review dependencies and compatibility requirements.
-3. Test the change in a suitable non-production environment.
-4. Confirm required approvals and operational ownership.
-5. Prepare a rollback or recovery plan.
-6. Define success criteria and monitoring requirements.
+### Monitoring documentation
 
-After the change:
+```text
+monitoring/
+├── README.md
+├── alerting.md
+└── health-checks.md
+```
 
-1. Verify application, database, and background-processing health as applicable.
-2. Review relevant logs, errors, and resource utilization.
-3. Confirm that required monitoring and alerting remain operational.
-4. Record the outcome and any outstanding remediation.
-5. Update the affected documentation.
+Reference: `monitoring/README.md`
 
-A rollback may not reverse database changes or external side effects. Where reversal is unsafe or impossible, document a forward-recovery strategy.
+## 10. Queue Infrastructure
 
-## 7. Incident and Recovery Readiness
+Queue infrastructure supports asynchronous operations and background processing.
 
-For significant service interruptions, operators should be able to identify:
+Potential workloads:
 
-- The affected service and user workflows.
-- The current incident severity and responsible owner.
-- Relevant logs, metrics, and recent changes.
-- Available backup and recovery options.
-- Dependencies that may prevent service restoration.
-- Safe mitigation actions and required approvals.
-- Criteria for verifying recovery.
-- Outstanding risks and follow-up work.
+- Admissions processing.
+- Notifications.
+- Document processing.
+- Payment reconciliation.
+- Recruitment.
+- Analytics.
+- External integrations.
 
-Keep diagnostic records free of credentials, authentication tokens, and unnecessary personal data.
+### Queue standards
 
-## 8. Related Documentation
+- Idempotent job handling.
+- Controlled retries.
+- Dead-letter handling.
+- Concurrency limits.
+- Graceful shutdown.
+- Failure recovery.
+- Queue monitoring.
+- Database connection budgeting.
 
-The following paths are relative to the repository root. Verify each file exists before relying on the reference.
+No specific queue provider is confirmed in the current architecture documentation.
 
-- `infrastructure/backup/README.md` — Backup and recovery operations.
-- `infrastructure/database/README.md` — Database operations.
-- `infrastructure/monitoring/README.md` — Monitoring and observability.
-- `infrastructure/deployment/README.md` — Deployment operations.
-- `infrastructure/queues/README.md` — Background queue operations.
+Reference: `queues/README.md`
 
-Supporting operational documents include:
+## 11. Cloudflare Infrastructure
 
-- `infrastructure/backup/restore-drill.md`
-- `infrastructure/database/capacity-planning.md`
-- `infrastructure/database/maintenance.md`
-- `infrastructure/monitoring/health-checks.md`
-- `infrastructure/monitoring/alerting.md`
-- `infrastructure/deployment/render.md`
-- `infrastructure/deployment/staging.md`
-- `infrastructure/deployment/production.md`
-- `infrastructure/deployment/rollback.md`
-- `infrastructure/queues/retry-policy.md`
-- `infrastructure/queues/dead-letter-policy.md`
-- `infrastructure/queues/worker-scaling.md`
+Cloudflare is the documented DNS and edge platform.
 
-## 9. Documentation Maintenance
+Potential responsibilities:
 
-Review this directory whenever the deployment architecture, database configuration, monitoring tools, queue implementation, security controls, or operational requirements change.
+- DNS management.
+- HTTPS configuration.
+- Edge security.
+- Traffic routing.
+- Caching.
+- Traffic protection.
+- Worker-based functionality where separately implemented.
 
-Keep the directory index, related links, configuration examples, and procedures consistent with the current implementation.
+### Potential domain structure
 
-Mark an operational control as implemented or verified only when supporting configuration, test results, or other appropriate evidence is available.
+```text
+medorbits.in
+www.medorbits.in
+api.medorbits.in
+staging.medorbits.in
+staging-api.medorbits.in
+```
+
+These are proposed hostnames, not verified DNS records.
+
+### Worker compatibility
+
+The existing Node.js/Express application does not automatically run as a Cloudflare Worker.
+
+A Worker deployment requires a separately compatible entry point and validated configuration.
+
+Reference: `cloudflare/README.md`
+
+## 12. Technology Standards
+
+| Layer | Technology |
+|—|—|
+| Runtime | Node.js >=20 |
+| Backend | Express |
+| Frontend | Vite / TypeScript, if applicable |
+| Database | MySQL / InnoDB |
+| Package manager | npm |
+| Source control | GitHub |
+| Hosting target | Render |
+| DNS / Edge | Cloudflare |
+
+Verify actual package manifests and service configuration before changing technology versions.
+
+## 13. Security Standards
+
+Infrastructure security must be enforced across all modules.
+
+### Application security
+
+- Authentication.
+- Authorization.
+- Input validation.
+- Rate limiting.
+- Secure session handling.
+- Parameterized database queries.
+- Safe file uploads.
+- Error sanitization.
+
+### Infrastructure security
+
+- Restricted administrative access.
+- Protected environment variables.
+- Database network restrictions.
+- HTTPS.
+- Dependency reviews.
+- Backup protection.
+- Controlled deployments.
+- Audit logging.
+
+### Sensitive information
+
+Protect:
+
+- Student records.
+- Identity documents.
+- Admission applications.
+- Contact information.
+- Payment references.
+- Administrative credentials.
+- Private business records.
+
+Never expose secrets or unnecessary personal information in logs, source code, or frontend assets.
+
+## 14. Storage Standards
+
+Use appropriate persistent storage for each data category.
+
+| Data | Storage |
+|—|—|
+| Relational records | MySQL |
+| Uploaded documents | Protected persistent or object storage |
+| Logs | Approved logging destination |
+| Backups | Protected backup destination |
+| Temporary processing data | Temporary application storage |
+
+Do not depend on temporary application filesystems for persistent user documents or backups.
+
+## 15. Networking Standards
+
+- Use HTTPS for public application traffic.
+- Restrict database access.
+- Secure external API communication.
+- Separate environment networking.
+- Configure appropriate CORS policies.
+- Set request and connection timeouts.
+- Protect administrative endpoints.
+- Avoid unnecessary public service exposure.
+
+## 16. Release Management
+
+Recommended release lifecycle:
+
+```text
+Feature Branch
+      |
+      v
+Pull Request
+      |
+      v
+CI Validation
+      |
+      v
+Code Review
+      |
+      v
+Staging Deployment
+      |
+      v
+Acceptance Testing
+      |
+      v
+Release Approval
+      |
+      v
+Production Deployment
+      |
+      v
+Health Verification
+      |
+      v
+Monitoring
+```
+
+Every production release should have:
+
+- Release version.
+- Git commit SHA.
+- Deployment identifier.
+- Migration version.
+- Approval reference.
+- Deployment timestamp.
+- Verification result.
+- Rollback plan.
+
+Prefer promoting the same immutable artifact or exact commit that passed staging.
+
+## 17. Disaster Recovery
+
+Disaster recovery planning must cover:
+
+- Application outage.
+- Database failure.
+- Data corruption.
+- Credential compromise.
+- Hosting outage.
+- DNS failure.
+- Storage failure.
+- Worker processing failure.
+- Security incidents.
+
+### Recovery priorities
+
+1. Contain the incident.
+2. Protect data integrity.
+3. Restore critical services.
+4. Validate database consistency.
+5. Reconcile financial transactions.
+6. Verify critical workflows.
+7. Restore normal operations.
+8. Document the incident.
+
+Reference: `deployment/rollback.md`
+
+## 18. Infrastructure Change Management
+
+Significant infrastructure changes must be reviewed and recorded.
+
+Examples:
+
+- Runtime upgrades.
+- Database migrations.
+- Hosting configuration changes.
+- DNS changes.
+- Secret rotation.
+- Worker scaling.
+- Backup configuration.
+- Monitoring changes.
+
+### Change procedure
+
+1. Document the requested change.
+2. Identify affected components.
+3. Assess risk.
+4. Obtain required approval.
+5. Validate in staging.
+6. Apply the change.
+7. Verify results.
+8. Record the outcome.
+9. Maintain a recovery plan.
+
+## 19. Infrastructure Readiness Checklist
+
+### Deployment
+
+- [ ] Hosting services verified.
+- [ ] Build and start commands verified.
+- [ ] Runtime supported.
+- [ ] Environment variables secured.
+- [ ] Release process documented.
+
+### Environments
+
+- [ ] Development configured.
+- [ ] Staging isolated.
+- [ ] Production protected.
+- [ ] Credentials separated.
+
+### Database and backup
+
+- [ ] MySQL provisioned.
+- [ ] Access restricted.
+- [ ] Migrations controlled.
+- [ ] Backup process verified.
+- [ ] Restore process tested.
+
+### Monitoring and operations
+
+- [ ] Health endpoints implemented.
+- [ ] Monitoring configured.
+- [ ] Alerting reviewed.
+- [ ] Queue health monitored.
+- [ ] Rollback documented.
+- [ ] Recovery ownership assigned.
+
+### Security
+
+- [ ] HTTPS enabled.
+- [ ] Secrets protected.
+- [ ] Database exposure restricted.
+- [ ] Access permissions reviewed.
+- [ ] Sensitive logs protected.
+
+## 20. Documentation Navigation
+
+| Documentation | Purpose |
+|—|—|
+| `INFRASTRUCTURE.md` | Detailed infrastructure architecture |
+| `deployment/README.md` | Deployment overview |
+| `enviroments/README.md` | Environment overview |
+| `database/README.md` | Database infrastructure |
+| `backup/README.md` | Backup and recovery |
+| `monitoring/README.md` | Monitoring and alerting |
+| `queues/README.md` | Queue architecture |
+| `cloudflare/README.md` | Cloudflare infrastructure |
+
+## 21. Implementation Status
+
+This directory defines the MedOrbits Global infrastructure documentation baseline.
+
+Documentation does not confirm that:
+
+- All listed files and directories exist.
+- All Render services are deployed.
+- Production MySQL is provisioned.
+- Cloudflare DNS is configured.
+- Cloudflare Workers are deployed.
+- Queue infrastructure is operational.
+- Monitoring integrations are active.
+- Off-site backups are configured.
+- Disaster recovery has been tested.
+- Proposed recovery targets have been achieved.
+
+Update implementation status only after verifying the actual infrastructure.
+
+## 22. Recommended Implementation Roadmap
+
+### Phase 1 — Foundation
+
+- Verify repository structure.
+- Standardize environment naming.
+- Establish local development.
+- Configure database connectivity.
+- Establish secret management.
+
+### Phase 2 — Deployment
+
+- Configure Render services.
+- Deploy backend and frontend.
+- Establish staging.
+- Validate production deployment.
+
+### Phase 3 — Data Protection
+
+- Verify MySQL backups.
+- Improve restore procedures.
+- Test isolated restoration.
+- Review retention policies.
+
+### Phase 4 — Observability
+
+- Implement health endpoints.
+- Establish structured logging.
+- Configure monitoring.
+- Configure alerting.
+
+### Phase 5 — Background Processing
+
+- Select a queue provider.
+- Implement queue adapters.
+- Deploy workers.
+- Validate retries and dead-letter handling.
+
+### Phase 6 — Resilience
+
+- Test rollback.
+- Conduct restore drills.
+- Validate incident procedures.
+- Review recovery targets.
+
+## 23. Governance and Maintenance
+
+| Area | Review frequency |
+|—|—|
+| Infrastructure documentation | Monthly |
+| Deployment configuration | Before major releases |
+| Environment configuration | On change |
+| Database operations | Monthly |
+| Backup integrity | According to backup schedule |
+| Recovery procedures | Monthly drill |
+| Monitoring and alerting | Monthly |
+| Access permissions | Periodically and on personnel changes |
+| Security configuration | Regularly and after incidents |
+| Capacity planning | Monthly or when workload changes |
 
 —
 
-**MedOrbits — Reliable Infrastructure, Controlled Operations**
+**Maintainer:** MedOrbits Global Engineering  
+**Infrastructure Owner:** Engineering / Operations  
+**Runtime:** Node.js >=20  
+**Backend:** Express  
+**Database:** MySQL / InnoDB  
+**Hosting Target:** Render  
+**DNS / Edge:** Cloudflare  
+**Source Control:** GitHub  
+**Review Frequency:** Monthly and after major infrastructure changes

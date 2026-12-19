@@ -1,275 +1,717 @@
+# MEDORBITS GLOBAL
+# Dead-Letter Queue (DLQ) Policy
 
-# MedOrbits — Dead-Letter Queue Policy
+**File:** `infrastructure/queues/dead-letter-policy.md`  
+**Version:** 1.0.0  
+**Category:** Infrastructure / Queue Management  
+**Status:** Implementation policy  
+**Applies to:** Asynchronous jobs, background workers, event processing, and message consumers
 
-**Project:** MedOrbits  
-**Directory:** `infrastructure/queues/`  
-**Purpose:** Define how failed background jobs are isolated, investigated, safely replayed, monitored, and retained for operational accountability.  
-**Status:** Operational policy — verify all requirements against the queue technology and background-processing mechanisms actually implemented.
+—
 
-## 1. Purpose and Scope
+## 1. Purpose
 
-A dead-letter queue (DLQ) isolates jobs that cannot complete after exhausting the configured retry policy or being classified as non-retryable.
+This policy defines how MedOrbits handles messages and jobs that cannot be processed successfully after the permitted retry attempts.
 
-The DLQ process should prevent repeated failures from consuming resources indefinitely while preserving sufficient diagnostic information for controlled recovery.
+The Dead-Letter Queue (DLQ) acts as a controlled quarantine mechanism for failed messages.
 
-MedOrbits must document the actual queue technology, retry mechanism, persistence model, and dead-letter handling implemented by the application.
+Its objectives are to:
 
-**Implementation caveat:** This policy defines operational expectations. It does not establish that MedOrbits currently has a dedicated DLQ, persistent failure store, replay interface, or automated alerting.
+- Prevent repeated processing of permanently failing messages.
+- Protect workers from infinite retry loops.
+- Preserve diagnostic information.
+- Prevent message loss during processing failures.
+- Support authorized investigation and recovery.
+- Protect personal and confidential information.
+- Maintain traceability of failed and replayed messages.
+- Improve reliability of asynchronous application workflows.
 
-## 2. Dead-Letter Conditions
+A DLQ must not be treated as permanent message storage or as a substitute for application-level error handling.
 
-A job may be moved to a DLQ or equivalent failure store when:
+—
 
-- Its configured retry limit has been exhausted.
-- Its failure is classified as non-retryable.
-- Its payload or required source data cannot be processed safely.
-- Repeated failures require manual investigation.
-- Processing must be suspended because of a security, integrity, or external-system concern.
+## 2. Scope
 
-The implementation must define which conditions trigger dead-lettering and how jobs transition from active processing to a failed state.
+This policy applies to asynchronous processing across MedOrbits, including:
 
-Document the behavior for jobs that fail during the transition, including whether the system can recover a job that was neither successfully processed nor reliably recorded as failed.
+| Domain | Example jobs |
+|—|—|
+| Admissions | Application processing and counselling updates |
+| Student services | Profile synchronization and document processing |
+| Notifications | Email, SMS, and in-app notifications |
+| Career services | Job alerts and candidate workflow events |
+| Recruitment | Employer and candidate notifications |
+| Document services | Document verification and processing |
+| Payments | Payment status synchronization and reconciliation |
+| Analytics | Background aggregation and reporting |
+| Integrations | External API synchronization |
+| Administration | Scheduled maintenance and operational jobs |
 
-## 3. Required Job Metadata
+The policy applies regardless of whether the underlying queue implementation uses Redis, a database-backed queue, RabbitMQ, or another message broker.
 
-Store only the information necessary to investigate failures and replay jobs safely.
+Implementation-specific behavior must be documented separately.
 
-Where supported by the queue implementation, retain the following metadata:
+—
+
+## 3. Core Principles
+
+All queue and DLQ implementations must follow these principles:
+
+1. **Bounded retries:** Every retry policy must have a defined maximum.
+2. **Failure classification:** Transient and permanent errors must be handled differently.
+3. **Message preservation:** Failed messages must remain traceable.
+4. **Idempotency:** Reprocessing must not unintentionally duplicate business operations.
+5. **Controlled replay:** Only authorized operators or approved recovery processes may replay quarantined messages.
+6. **Data minimization:** DLQ records must not unnecessarily retain sensitive information.
+7. **Observability:** Failures, retries, and replays must be measurable.
+8. **Auditability:** Important DLQ actions must be recorded.
+9. **Operational ownership:** Every DLQ must have a responsible owner.
+10. **Recovery verification:** Replayed messages must be validated after processing.
+
+—
+
+## 4. Terminology
+
+| Term | Definition |
+|—|—|
+| Message | A unit of data submitted for asynchronous processing. |
+| Job | A scheduled or queued unit of executable work. |
+| Worker | A process that consumes and executes queued work. |
+| Retry | Another attempt to process a failed message. |
+| Backoff | A delay applied before a retry. |
+| DLQ | A queue or quarantine store for messages that exceed retry limits or meet quarantine conditions. |
+| Replay | Controlled resubmission of a quarantined message. |
+| Poison message | A message that repeatedly fails because of malformed data or an incompatible processing condition. |
+| Idempotency key | A stable identifier used to prevent duplicate business effects. |
+| Failure classification | Categorization of an error to determine the next action. |
+
+—
+
+## 5. Standard Processing Lifecycle
+
+```mermaid
+flowchart TD
+    A[Message Published] —> B[Queue]
+    B —> C[Worker Consumes Message]
+    C —> D{Processing Successful?}
+    D —>|Yes| E[Mark Completed]
+    D —>|No| F[Classify Failure]
+    F —> G{Retryable?}
+    G —>|Yes| H{Retry Limit Reached?}
+    H —>|No| I[Apply Backoff]
+    I —> B
+    H —>|Yes| J[Move to DLQ]
+    G —>|No| J
+    J —> K[Record Failure Metadata]
+    K —> L[Alert and Investigate]
+    L —> M{Approved for Replay?}
+    M —>|Yes| N[Validate and Replay]
+    N —> B
+    M —>|No| O[Retain or Dispose Under Policy]
+```
+
+### Processing requirements
+
+- A successful message must not be placed in the DLQ.
+- A failed message must not be silently discarded.
+- A retry must be recorded or observable.
+- Exhausted messages must be quarantined.
+- Replay must preserve traceability to the original message.
+- Permanently invalid messages must not enter an unlimited retry cycle.
+
+—
+
+## 6. Retry Policy
+
+### 6.1 Default retry configuration
+
+The following values are proposed defaults.
+
+| Setting | Default |
+|—|—:|
+| Maximum attempts | 5 |
+| Initial retry delay | 5 seconds |
+| Backoff multiplier | 2 |
+| Maximum retry delay | 5 minutes |
+| Backoff jitter | Enabled |
+| Automatic retry after DLQ entry | Disabled |
+| Automatic replay | Disabled |
+
+These values must be configurable per queue and workload.
+
+### 6.2 Exponential backoff
+
+A recommended retry delay is:
+
+\[
+D_n = \min(D_{\max}, D_0 \times 2^{n-1})
+\]
+
+Where:
+
+- \(D_n\): Delay for retry attempt \(n\).
+- \(D_0\): Initial retry delay.
+- \(D_{\max}\): Maximum retry delay.
+
+Add random jitter to avoid synchronized retry bursts.
+
+### 6.3 Retry rules
+
+- Do not retry permanent validation failures.
+- Retry transient network failures within the configured limit.
+- Respect external provider rate limits.
+- Respect `Retry-After` headers where applicable.
+- Do not retry an operation that may already have completed without checking its idempotency status.
+- Do not retry authentication failures indefinitely.
+- Do not retry invalid message schemas without correction.
+
+—
+
+## 7. Failure Classification
+
+### 7.1 Transient failures
+
+Examples:
+
+- Temporary network interruption.
+- Database connection timeout.
+- Temporary service unavailability.
+- External API rate limiting.
+- Temporary DNS failure.
+- Broker connectivity interruption.
+
+Action:
+
+- Apply bounded retry.
+- Use exponential backoff and jitter.
+- Preserve the original message identifier.
+- Record each failure attempt.
+
+### 7.2 Permanent failures
+
+Examples:
+
+- Invalid message structure.
+- Missing mandatory fields.
+- Unsupported event type.
+- Invalid business identifier.
+- Failed schema validation.
+- Unsupported message version.
+- Invalid or expired business operation.
+
+Action:
+
+- Do not repeatedly retry.
+- Quarantine the message.
+- Record the validation or processing failure.
+- Notify the responsible owner where appropriate.
+
+### 7.3 Security-related failures
+
+Examples:
+
+- Unauthorized processing request.
+- Invalid message signature.
+- Unexpected tenant or account ownership.
+- Suspected tampering.
+- Invalid authorization context.
+
+Action:
+
+- Quarantine the message.
+- Preserve relevant security metadata.
+- Avoid automatic replay.
+- Escalate to the security owner.
+- Do not expose sensitive diagnostic details in ordinary logs.
+
+### 7.4 Business-state failures
+
+Examples:
+
+- Payment already completed.
+- Application no longer eligible for an operation.
+- Job listing closed.
+- Document already verified.
+- Entity deleted or archived.
+
+Action:
+
+- Evaluate current business state.
+- Mark the operation as safely resolved where appropriate.
+- Quarantine only if further investigation is necessary.
+- Prevent duplicate business effects.
+
+—
+
+## 8. DLQ Message Metadata
+
+Each quarantined message should retain enough information for safe investigation and recovery.
+
+### Recommended metadata
 
 | Field | Purpose |
 |—|—|
-| Job identifier | Uniquely identifies the failed operation. |
-| Job type | Identifies the operation or worker responsible for processing. |
-| Creation time | Records when the original job was created. |
-| Last attempt time | Records the most recent processing attempt. |
-| Attempt count | Indicates how many processing attempts have occurred. |
-| Failure category | Provides a sanitized classification of the failure. |
-| Error summary | Supplies concise diagnostic information without secrets or sensitive payload data. |
-| Correlation identifier | Connects job activity to related application logs and requests. |
-| Idempotency identifier | Helps prevent duplicate execution where supported by the operation. |
-| Source record reference | Identifies the originating record without unnecessarily duplicating its data. |
-| Job status | Indicates whether the job is pending, processing, failed, replayed, or resolved, as applicable. |
-| Replay history | Records replay attempts, operators, timestamps, and outcomes where supported. |
+| `messageId` | Unique message identifier. |
+| `originalMessageId` | Original message identifier if the message was transformed or replayed. |
+| `queueName` | Source queue. |
+| `eventType` | Event or job type. |
+| `schemaVersion` | Message schema version. |
+| `correlationId` | Related workflow identifier. |
+| `traceId` | Distributed tracing identifier. |
+| `idempotencyKey` | Duplicate-processing protection. |
+| `createdAt` | Original message creation timestamp. |
+| `failedAt` | Timestamp of DLQ entry. |
+| `attemptCount` | Number of processing attempts. |
+| `failureCode` | Machine-readable failure category. |
+| `failureMessage` | Sanitized diagnostic description. |
+| `workerName` | Worker that processed the message. |
+| `replayCount` | Number of authorized replay operations. |
+| `lastReplayedAt` | Most recent replay timestamp. |
+| `status` | Current quarantine lifecycle status. |
+
+### Example message envelope
+
+```json
+{
+  “messageId”: “msg_example_001”,
+  “originalMessageId”: “msg_example_001”,
+  “queueName”: “notifications”,
+  “eventType”: “notification.send”,
+  “schemaVersion”: “1.0”,
+  “correlationId”: “workflow_example_001”,
+  “traceId”: “trace_example_001”,
+  “idempotencyKey”: “notification_example_001”,
+  “createdAt”: “2026-12-19T10:00:00.000Z”,
+  “failedAt”: “2026-12-19T10:05:00.000Z”,
+  “attemptCount”: 5,
+  “failureCode”: “PROVIDER_UNAVAILABLE”,
+  “failureMessage”: “Notification provider temporarily unavailable.”,
+  “workerName”: “notification-worker”,
+  “replayCount”: 0,
+  “lastReplayedAt”: null,
+  “status”: “quarantined”
+}
+```
+
+This is an illustrative metadata structure, not a claim that the current MedOrbits queue implementation already supports these fields.
+
+—
+
+## 9. Sensitive Data Protection
+
+DLQs may contain personal and confidential information.
+
+Examples include:
+
+- Student details.
+- Candidate profiles.
+- Employer information.
+- Contact information.
+- Application identifiers.
+- Payment references.
+- Document metadata.
+- External integration responses.
+
+### Requirements
+
+- Store only information required for investigation and recovery.
+- Avoid storing passwords, authentication tokens, session cookies, and API secrets.
+- Do not store full payment-card details.
+- Avoid retaining complete document contents unless explicitly required and approved.
+- Prefer references to protected source records over duplicated personal data.
+- Encrypt sensitive DLQ storage where supported.
+- Restrict access to authorized personnel.
+- Redact sensitive fields from logs and monitoring.
+- Apply retention and deletion procedures.
+
+Never use a DLQ as an unrestricted archive of user records.
+
+—
+
+## 10. DLQ Storage and Isolation
+
+Every queue implementation must define:
+
+- Source queue.
+- DLQ destination.
+- Maximum message size.
+- Retention period.
+- Access permissions.
+- Encryption requirements.
+- Monitoring configuration.
+- Replay procedure.
+- Failure escalation owner.
+
+### Naming convention
+
+Recommended names:
+
+```text
+medorbits.notifications
+medorbits.notifications.dlq
+
+medorbits.admissions
+medorbits.admissions.dlq
 
-### Metadata requirements
+medorbits.documents
+medorbits.documents.dlq
 
-- Prefer references to source records over duplicated sensitive payloads.
-- Redact credentials, tokens, payment secrets, and unnecessary personal information.
-- Sanitize exception messages before storing or displaying them.
-- Preserve enough context to distinguish separate jobs and processing attempts.
-- Ensure correlation and idempotency identifiers cannot be used to access unauthorized data.
-- Restrict metadata access according to its sensitivity.
+medorbits.payments
+medorbits.payments.dlq
 
-Do not assume that every queue provider supports all fields directly. Document any additional application-level storage required.
+medorbits.recruitment
+medorbits.recruitment.dlq
+```
 
-## 4. Failure Classification
+These names are conventions, not confirmed existing queue resources.
 
-Classify dead-lettered jobs before deciding how to recover them.
+—
 
-| Category | Examples | Recommended response |
-|—|—|—|
-| Transient | Temporary network failure, rate limit, or provider timeout | Verify service recovery and retry eligibility before replay. |
-| Data-related | Missing, invalid, or inconsistent source data | Correct or reconcile the data before replay. |
-| Configuration-related | Missing credentials or invalid service configuration | Correct the configuration and verify connectivity. |
-| Code-related | Unhandled exception or application defect | Fix and test the defect before replay. |
-| Security-related | Authorization failure or suspected malicious input | Investigate, contain the risk, and obtain appropriate approval before replay. |
-| Business-rule failure | Invalid state transition or unmet processing requirement | Validate the business state and resolve the underlying condition. |
-| External-side-effect uncertainty | Timeout after a payment, notification, or provider request may have succeeded | Reconcile the external operation before retrying. |
+## 11. Retention Policy
 
-A failure must not be classified as safe to retry solely because it appears temporary. Determine whether the original operation may already have completed partially or fully.
+Proposed initial retention values:
 
-## 5. Retry and Dead-Letter Policy
+| Message category | Proposed retention |
+|—|—:|
+| General processing failures | 14 days |
+| Notification failures | 14 days |
+| Admission processing failures | 30 days |
+| Document processing failures | 30 days |
+| Payment-related failures | 90 days |
+| Security-related failures | According to approved incident-retention policy |
 
-Configure retry behavior according to job criticality, expected failure modes, provider limits, and the consequences of duplicate processing.
+These values are planning defaults, not legal retention requirements.
 
-Document the following for each job type:
+Actual retention must account for:
 
-- Maximum processing attempts.
-- Retryable and non-retryable error categories.
-- Retry delay and backoff strategy.
-- Whether randomized backoff is used to reduce synchronized retry spikes.
-- Conditions that move a job to the DLQ or equivalent failure store.
-- Job timeout and execution limits.
-- Idempotency and duplicate-processing safeguards.
-- Ownership and escalation requirements.
-- Retention and replay eligibility.
+- Applicable laws.
+- Contractual requirements.
+- Data minimization.
+- Investigation needs.
+- Payment reconciliation obligations.
+- Security incident requirements.
+- Storage costs.
 
-Where appropriate, use exponential backoff with a maximum delay and respect external provider rate limits.
+Expired messages must be disposed of securely and in accordance with applicable retention obligations.
 
-Avoid infinite retry loops. Permanent validation failures should not consume repeated attempts without a reasonable prospect of recovery.
+—
 
-The actual retry limits and timing must be documented from the implemented configuration rather than invented by this policy.
+## 12. Replay Policy
 
-## 6. Monitoring and Alerting
+Replay means submitting a quarantined message for another processing attempt.
 
-Monitor dead-letter activity and its impact on application workflows.
+Replay must be controlled and auditable.
 
-Where supported, configure alerts for:
+### 12.1 Replay eligibility
 
-- DLQ volume exceeding an agreed threshold.
-- The oldest unresolved job exceeding its acceptable age.
-- Repeated job failures or retry exhaustion.
-- Sudden increases in a particular failure category.
-- Failed replay attempts or repeated re-dead-lettering.
-- Queue-processing delays or growing backlogs.
-- High-impact jobs remaining unresolved.
-- Background workers becoming unavailable or unhealthy.
+A message may be replayed only when:
 
-Track operational metrics such as:
+- Its failure cause is understood.
+- The underlying problem has been corrected or is known to be transient.
+- Its schema remains supported.
+- Its business operation is still valid.
+- Idempotency controls are available.
+- The destination queue is healthy.
+- The replay has an authorized owner.
 
-- Jobs entering the DLQ over time.
-- Total unresolved jobs.
-- Age of the oldest unresolved job.
-- Failure rate by job type and category.
-- Replay success rate.
-- Time to investigate and resolve failures.
-- Duplicate-processing incidents, where measurable.
+### 12.2 Replay restrictions
 
-Set thresholds using observed workload, business impact, and service objectives rather than arbitrary values.
+Do not automatically replay:
 
-Each actionable alert should identify the affected queue or job type, severity, relevant runbook, and responsible owner where those capabilities are available.
+- Security-related failures.
+- Messages with invalid signatures.
+- Messages containing malformed or untrusted payloads.
+- Expired business operations.
+- Payment messages with uncertain transaction outcomes.
+- Messages that could produce duplicate financial or notification effects.
 
-## 7. Investigation and Replay Procedure
+### 12.3 Replay audit record
 
-### Step 1 — Inspect the Failure
+Record:
 
-Review job metadata, sanitized error details, correlation identifiers, relevant logs, and processing history.
+- Original message ID.
+- Replay operation ID.
+- Operator or authorized automation identity.
+- Replay timestamp.
+- Replay reason.
+- Previous failure category.
+- Destination queue.
+- Replay outcome.
+- Related incident or change reference.
 
-Confirm the job identifier and originating operation before making changes.
+### 12.4 Replay safeguards
 
-### Step 2 — Classify the Cause
+- Require authorization.
+- Preserve original identifiers.
+- Use idempotency protection.
+- Limit replay attempts.
+- Avoid unrestricted bulk replay.
+- Monitor replay outcomes.
+- Return failed replays to quarantine when appropriate.
 
-Determine whether the failure is transient, data-related, configuration-related, code-related, security-related, or caused by an uncertain external side effect.
+—
 
-Identify whether the issue affects one job, a group of jobs, or the entire processing system.
+## 13. Queue Ownership
 
-### Step 3 — Assess Processing State and Side Effects
+Assign an accountable owner to each queue.
 
-Establish whether the original operation may have completed partially or fully.
+| Queue domain | Suggested owner |
+|—|—|
+| Admissions | Education operations |
+| Notifications | Platform engineering |
+| Documents | Document services |
+| Payments | Finance operations and engineering |
+| Recruitment | Career services engineering |
+| Analytics | Data engineering |
+| Integrations | Platform engineering |
+| Security events | Security operations |
 
-Check the current source record, job status, idempotency records, and external provider state where relevant.
+Replace suggested ownership with actual approved responsibilities.
 
-Do not assume that a missing success response means the operation failed.
+Every DLQ must have:
 
-### Step 4 — Correct the Underlying Cause
+- A named operational owner.
+- A technical owner.
+- An escalation route.
+- A monitoring process.
+- A documented recovery procedure.
 
-Resolve the issue before replaying the job.
+—
 
-Examples include restoring provider connectivity, correcting invalid source data, fixing an application defect, updating configuration, or reconciling an external transaction.
+## 14. Monitoring and Alerting
 
-### Step 5 — Approve the Replay
+Monitor queue and DLQ health continuously where the infrastructure supports it.
 
-Obtain the required operational approval for sensitive, financial, destructive, or high-impact jobs.
+### Recommended metrics
 
-Verify that the operator is authorized and that the job remains eligible for replay.
+| Metric | Description |
+|—|—|
+| `queue_messages_pending` | Messages waiting for processing. |
+| `queue_messages_processing` | Messages currently being processed. |
+| `queue_processing_duration_seconds` | Message processing duration. |
+| `queue_retry_total` | Total retry attempts. |
+| `queue_failure_total` | Processing failures. |
+| `dlq_messages_total` | Messages currently quarantined. |
+| `dlq_messages_created_total` | Total messages moved into DLQs. |
+| `dlq_replay_total` | Total replay operations. |
+| `dlq_oldest_message_age_seconds` | Age of the oldest quarantined message. |
+| `queue_worker_unavailable_total` | Worker availability failures. |
 
-### Step 6 — Replay in Controlled Batches
+### Alert conditions
 
-- Start with a limited number of jobs.
-- Apply appropriate rate limits and concurrency controls.
-- Confirm that the worker and downstream services have sufficient capacity.
-- Monitor processing outcomes before increasing the batch size.
-- Stop replay if errors, duplicate operations, or resource pressure increase.
+| Condition | Suggested severity |
+|—|—|
+| Sudden DLQ growth | High |
+| Payment-related DLQ entry | High |
+| Security-related quarantine | Critical |
+| Oldest DLQ message exceeds threshold | High |
+| Worker unavailable | High |
+| Repeated schema validation failures | Medium |
+| Replay failure | High |
+| DLQ storage capacity warning | High |
 
-Do not replay the entire DLQ indiscriminately.
+Alert thresholds must be configured according to actual queue volume and service criticality.
 
-### Step 7 — Prevent Duplicate Processing
+Do not assume a metric exists until instrumentation has been implemented.
 
-Use the application’s supported idempotency safeguards and verify the job’s current state before re-execution.
+—
 
-Where possible, ensure that replaying a job does not create a second payment, duplicate notification, repeated document operation, or conflicting state transition.
+## 15. Incident Handling
 
-### Step 8 — Validate Outcomes
+When a DLQ incident occurs:
 
-Confirm that processing succeeded and that expected business records and external operations are consistent.
+1. Identify the affected queue.
+2. Record the incident timestamp.
+3. Assess the number and type of failed messages.
+4. Determine whether the failure is transient, permanent, security-related, or business-state-related.
+5. Identify affected workflows.
+6. Check whether duplicate processing is possible.
+7. Assess personal-data exposure.
+8. Correct the underlying issue.
+9. Obtain replay authorization where required.
+10. Replay eligible messages in controlled batches.
+11. Verify downstream processing.
+12. Record corrective actions.
 
-Check for unintended side effects and jobs that have returned to the DLQ.
+### Incident severity
 
-### Step 9 — Record the Result
+| Severity | Example |
+|—|—|
+| Critical | Suspected message tampering or unsafe financial processing. |
+| High | Large-scale failures affecting admissions, payments, or notifications. |
+| Medium | Repeated failures affecting a limited workflow. |
+| Low | Isolated non-critical job failure. |
 
-Record the replay decision, operator, timestamp, job identifier, reason, attempt count, and outcome.
+Security incidents must follow the organization’s security incident response procedure.
 
-Include references to relevant incident or change records where appropriate.
+—
 
-**Operational rule:** Never repeatedly replay jobs without understanding the cause of failure and assessing duplicate-processing risk.
+## 16. Payment Queue Special Controls
 
-## 8. Security and Access Control
+Payment-related queue messages require additional safeguards.
 
-DLQ records, queue dashboards, and job payloads may contain personal or business-sensitive information.
+- Use provider transaction identifiers.
+- Verify transaction status with the authoritative payment provider.
+- Do not assume a timeout means payment failure.
+- Reconcile uncertain transaction outcomes before replay.
+- Preserve idempotency keys.
+- Prevent duplicate capture, refund, or settlement operations.
+- Restrict replay authorization.
+- Record financial reconciliation results.
 
-- Restrict access according to least privilege.
-- Require authorized access to inspect, modify, delete, or replay jobs.
-- Never expose queue dashboards, administrative endpoints, or payloads publicly.
-- Exclude passwords, access tokens, payment secrets, and unnecessary personal data from stored error details.
-- Sanitize untrusted content before displaying or logging it.
-- Protect DLQ storage, administrative credentials, and replay interfaces.
-- Record administrative actions and replay operations where supported.
-- Apply authentication, authorization, and audit controls to manual recovery tools.
-- Review access periodically and revoke access when it is no longer required.
+A payment message must never be replayed merely because its original worker reported a timeout.
 
-Security-related failures must be investigated before replay. Reprocessing untrusted or unauthorized input can repeat the original security problem.
+—
 
-## 9. Retention and Cleanup
+## 17. Document and Admission Queue Controls
 
-Define a retention period based on operational requirements, applicable obligations, and the sensitivity of stored metadata.
+### Document processing
 
-### Retention requirements
+- Verify document references and ownership.
+- Avoid copying full document contents into the DLQ.
+- Validate supported document formats.
+- Preserve document-processing trace identifiers.
+- Prevent repeated processing of the same verification operation.
+- Require review for uncertain verification outcomes.
 
-- Document the retention period for failed jobs, replay history, and diagnostic metadata.
-- Delete or archive records according to the approved retention policy.
-- Preserve records needed for active investigations or required audits.
-- Restrict access to archived records.
-- Avoid retaining sensitive payloads longer than necessary.
-- Verify that cleanup operations do not remove jobs still under investigation.
-- Confirm that retention settings apply to both queue-provider storage and any application-managed failure records.
-- Document who owns the cleanup process and how its operation is verified.
+### Admissions
 
-Do not assume that removing a DLQ record also removes related application logs, audit events, backups, or provider records.
+- Validate application and counselling identifiers.
+- Confirm the current application state.
+- Prevent duplicate application submissions.
+- Verify that the relevant admission workflow remains active.
+- Record the source event and resulting state transition.
 
-## 10. Operational Review Checklist
+Do not use stale queued messages to overwrite newer application decisions.
 
-- [ ] Queue technology and persistence mechanism are documented.
-- [ ] Retry limits and dead-letter conditions are defined for applicable job types.
-- [ ] Retryable and non-retryable failures are classified consistently.
-- [ ] Required job metadata is retained safely.
-- [ ] Sensitive information is excluded or appropriately redacted.
-- [ ] DLQ volume and oldest-item age are monitored where supported.
-- [ ] Failure trends and repeated retry exhaustion are reviewed.
-- [ ] Replay procedures include rate limits and idempotency safeguards.
-- [ ] Payment and other external side effects are reconciled before uncertain retries.
-- [ ] Access to DLQ records, dashboards, and replay tools is restricted.
-- [ ] Replay operations are auditable where supported.
-- [ ] Retention and cleanup policies are documented.
-- [ ] Recovery procedures are tested in a non-production environment.
-- [ ] Relevant alerts and operational ownership are documented.
+—
 
-## 11. Implementation Notes
+## 18. Testing Requirements
 
-This policy defines operational expectations, not a specific queue implementation.
+The queue implementation should include tests for:
 
-Before applying it, verify which queue technology, retry behavior, persistence mechanism, monitoring capabilities, and replay controls are actually implemented in MedOrbits.
+### Retry behavior
 
-If the application does not implement a dedicated DLQ, document the existing failed-job handling mechanism and identify the gaps that must be addressed before this policy can be considered operational.
+- [ ] Transient errors trigger retries.
+- [ ] Retry limits are enforced.
+- [ ] Backoff increases as configured.
+- [ ] Jitter prevents synchronized retry bursts.
+- [ ] Permanent errors do not enter endless retry loops.
 
-Do not mark checklist items complete solely because this document describes them.
+### DLQ behavior
 
-## 12. Related Documentation
+- [ ] Exhausted messages enter the correct DLQ.
+- [ ] Original identifiers are preserved.
+- [ ] Failure metadata is recorded.
+- [ ] Sensitive fields are redacted.
+- [ ] Duplicate messages are handled safely.
 
-Verify that these files exist before relying on them:
+### Replay behavior
 
-- `infrastructure/queues/README.md` — Queue operations overview.
-- `infrastructure/queues/retry-policy.md` — Retry behavior and limits.
-- `infrastructure/queues/worker-scaling.md` — Worker capacity and scaling.
-- `infrastructure/queues/dead-letter-policy.md` — This policy.
-- `infrastructure/monitoring/alerting.md` — Alerting and escalation procedures.
-- `infrastructure/monitoring/health-checks.md` — Service and worker health checks.
-- `infrastructure/deployment/rollback.md` — Production rollback and recovery.
-- `infrastructure/backup/README.md` — Backup and restore operations, where applicable.
+- [ ] Unauthorized replay is rejected.
+- [ ] Authorized replay is audited.
+- [ ] Idempotency prevents duplicate business effects.
+- [ ] Failed replay returns to an appropriate failure state.
+- [ ] Payment messages require additional validation.
 
-## 13. Maintenance Policy
+### Operational behavior
 
-Review this policy whenever queue infrastructure, background workers, retry configuration, persistence, replay tooling, data-retention requirements, or job-processing behavior changes.
+- [ ] DLQ metrics are available.
+- [ ] Alerts are generated when thresholds are exceeded.
+- [ ] Retention cleanup works.
+- [ ] Worker shutdown does not silently lose messages.
+- [ ] Broker failures are handled safely.
 
-Validate the procedure periodically in a non-production environment. Record test results, identified gaps, and corrective actions.
+—
 
-**MedOrbits — Safe Job Recovery, Controlled Reprocessing, Operational Accountability**
+## 19. Operational Checklist
+
+### Before deployment
+
+- [ ] Queue implementation identified.
+- [ ] Retry configuration documented.
+- [ ] DLQ destination configured.
+- [ ] Message schema versioning implemented.
+- [ ] Idempotency controls implemented.
+- [ ] Access control configured.
+- [ ] Sensitive-data handling reviewed.
+- [ ] Monitoring configured.
+- [ ] Replay authorization defined.
+- [ ] Retention policy approved.
+
+### During operation
+
+- [ ] Queue depth monitored.
+- [ ] Retry volume monitored.
+- [ ] DLQ growth monitored.
+- [ ] Oldest message age monitored.
+- [ ] Worker health monitored.
+- [ ] Critical failures escalated.
+- [ ] Replay activity audited.
+
+### After an incident
+
+- [ ] Failure cause documented.
+- [ ] Affected workflows identified.
+- [ ] Replay eligibility reviewed.
+- [ ] Recovery verified.
+- [ ] Sensitive data exposure assessed.
+- [ ] Corrective action assigned.
+- [ ] Incident record updated.
+
+—
+
+## 20. Implementation Requirements
+
+This document defines policy expectations. It does not prove that the corresponding queue infrastructure is already implemented.
+
+Before declaring DLQ support production-ready, implement and verify:
+
+1. Queue-specific retry configuration.
+2. Failure classification.
+3. Durable DLQ storage.
+4. Message schema validation.
+5. Idempotency enforcement.
+6. Controlled replay tooling.
+7. Role-based replay authorization.
+8. Retention and deletion jobs.
+9. Metrics and alerting.
+10. Audit records.
+11. Queue-specific integration tests.
+12. Operational dashboards and runbooks.
+
+The selected queue provider must be documented separately, including delivery guarantees, acknowledgement semantics, visibility timeouts, and dead-letter routing behavior.
+
+—
+
+## 21. Maintenance
+
+Review this policy when:
+
+- Queue infrastructure changes.
+- New asynchronous workflows are introduced.
+- Retry behavior changes.
+- Message schemas change.
+- Payment integrations change.
+- Data-retention requirements change.
+- Security requirements change.
+- Incident reviews identify control gaps.
+
+Policy changes must be reviewed by the infrastructure owner and relevant application or security owners.
+
+—
+
+## 22. Approval
+
+| Role | Approval |
+|—|—|
+| Infrastructure owner | Pending |
+| Application engineering owner | Pending |
+| Security owner | Pending |
+| Business operations owner | Pending |
+
+Do not treat this document as evidence that all DLQ controls have been deployed.
+
+—
+
+**End of document — MedOrbits Global**

@@ -1,5 +1,17 @@
 #!/usr/bin/env sh
-# MedOrbits - Husky applypatch-msg hook
-# Managed by Husky. Do not edit manually.
+# ============================================================
+# MEDORBITS GLOBAL
+# File: /.husky/_/applypatch-msg
+# Version: 1.0.0
+#
+# Purpose:
+#   Husky internal Git hook bootstrap.
+#
+# Hook:
+#   applypatch-msg
+#
+# Description:
+#   Loads the configured Husky hook environment.
+# ============================================================
 
 . "$(dirname "$0")/h"

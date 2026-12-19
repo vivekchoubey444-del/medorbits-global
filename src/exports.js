@@ -1,72 +1,71 @@
 /**
- * MedOrbits -- Public API Exports
- * File: /src/exports.js
+ * =============================================================================
+ * MEDORBITS -- CENTRAL EXPORT REGISTRY
+ * =============================================================================
  *
- * Purpose:
- *   Centralized public exports for the MedOrbits source package.
+ * File: src/exports.js
+ * Version: 1.0.0
  *
- * Important:
- *   - Does not start the production HTTP server.
- *   - Does not initialize database connections.
- *   - Does not load environment variables.
- *   - Only exports modules that currently exist.
+ * Runtime: Node.js >= 22
+ * Module system: ES Modules
+ *
+ * PURPOSE
+ *   Centralize approved public exports from the MedOrbits source layer.
+ *
+ * DESIGN RULES
+ *   - Export only stable, intentionally public interfaces.
+ *   - Avoid wildcard exports that can create naming collisions.
+ *   - Do not initialize services or infrastructure during import.
+ *   - Do not expose secrets, credentials, or private configuration.
+ *   - Keep internal implementation modules private by default.
+ *
+ * IMPORTANT
+ *   Add an export only after confirming that its target module exists
+ *   and provides the named export.
+ *
+ * =============================================================================
  */
 
-// ============================================================
-// CORE SERVICE METADATA
-// ============================================================
+// =============================================================================
+// APPLICATION
+// =============================================================================
 
 export {
-  serviceName,
-  sourceVersion,
-  runtimeRequirement,
-  serviceMetadata,
-  getServiceName,
-  getSourceVersion,
-  getRuntimeRequirement,
-  getRuntimeStatus
-} from "./index.js";
+  app,
+  API_PREFIX,
+  SERVICE_NAME,
+} from './app.js';
 
-export { default as MedOrbits } from "./index.js";
+// =============================================================================
+// HTTP SERVER LIFECYCLE
+// =============================================================================
 
-// ============================================================
-// PUBLIC API VERSION
-// ============================================================
+export {
+  SERVER_STATE,
+  createHttpServer,
+  startServer,
+  closeHttpServer,
+  shutdownServer,
+  installShutdownHandlers,
+  getServerConfig,
+} from './server.js';
 
-export const API_VERSION = "v1";
-
-export const PUBLIC_API_METADATA = Object.freeze({
-  name: "MedOrbits",
-  apiVersion: API_VERSION,
-  moduleType: "ESM",
-  entryPoint: "src/exports.js",
-  serverEntry: "server.js"
-});
-
-// ============================================================
-// FUTURE MODULE EXPORTS
-// ============================================================
+// =============================================================================
+// DOMAIN EXPORTS
+// =============================================================================
 //
-// Add exports only after the corresponding modules exist.
+// Add explicitly approved domain exports here after their modules and
+// public interfaces have been implemented.
 //
-// Example:
-// export { createLogger } from "./utils/logger.js";
-// export { validateEnvironment } from "./config/validator.js";
-// export { connectDatabase } from "./database/connection.js";
+// Examples:
 //
-// Avoid wildcard exports from internal modules because they can
-// unintentionally expose private implementation details.
-
-// ============================================================
-// DEFAULT PUBLIC API
-// ============================================================
-
-import MedOrbits from "./index.js";
-
-const PublicAPI = Object.freeze({
-  ...MedOrbits,
-  API_VERSION,
-  PUBLIC_API_METADATA
-});
-
-export default PublicAPI;
+// export { createUserService } from './services/user.service.js';
+// export { createCollegeService } from './services/college.service.js';
+// export { createAdmissionService } from './services/admission.service.js';
+// export { createApplicationService } from './services/application.service.js';
+// export { createPaymentService } from './services/payment.service.js';
+// export { createNotificationService } from './services/notification.service.js';
+//
+// =============================================================================
+// END OF FILE
+// =============================================================================

@@ -1,361 +1,363 @@
-
-# =============================================================================
+# ==============================================================================
 # MEDORBITS LOCAL AGENT
-# File: /local-agent/workflows/start.yml
-# Version: 1.0.0
+# File: local-agent/workflows/start.yml
+# Version: 3.1.0
 #
-# Purpose:
-#   Define the controlled startup lifecycle for the local automation agent.
+# PURPOSE
+#   Initialize the Local Agent and execute its approved diagnostic workflow.
 #
-# Runtime:
-#   Python >= 3.10
+# EXECUTION POLICY
+#   - Read-only repository inspection.
+#   - No arbitrary shell execution.
+#   - No automatic package installation.
+#   - No Git write operations.
+#   - No deployment operations.
+#   - No automatic file mutation.
+#   - Dry-run by default.
 #
-# Security:
-#   - Repository-root confinement
-#   - Explicit handler allowlist
-#   - Least-privilege execution
-#   - No arbitrary shell commands
-#   - No network access
-#   - No dependency installation
-#   - No deployment operations
-# =============================================================================
-
-schema_version: "1.0"
+# REQUIREMENTS
+#   - Python >= 3.12
+#   - PyYAML >= 6.0
+#   - Valid local-agent configuration
+#
+# IMPORTANT
+#   This workflow is declarative configuration.
+#   Every handler must enforce its own security and validation rules.
+# ==============================================================================
 
 workflow:
-  id: "medorbits-local-agent-start"
-  name: "MedOrbits Local Agent Startup"
-  version: "1.0.0"
+  id: medorbits-local-agent-start
+  name: MedOrbits Local Agent Startup
+  version: 3.1.0
+
   description: >
-    Initialize the local agent, validate its configuration,
-    establish the permitted repository boundary, register
-    approved handlers, inspect the project and prepare
-    validated tasks for controlled execution.
+    Validate configuration, inspect repository structure, execute approved
+    read-only diagnostics and generate local execution reports.
 
   enabled: true
 
-  trigger:
-    type: "manual"
-    command: "python local-agent/agent.py status"
-
-  runtime:
-    language: "python"
-    minimum_version: "3.10"
-    dependencies: "standard-library-only"
-    entrypoint: "local-agent/agent.py"
-
-  paths:
-    workflow_root: "local-agent/workflows"
-    configuration_root: "local-agent/config"
-    core_root: "local-agent/core"
-    services_root: "local-agent/services"
-    api_root: "local-agent/api"
-    tests_root: "local-agent/tests"
-    reports_root: ".medorbits-local-agent/reports"
-    logs_root: ".medorbits-local-agent/logs"
-
   execution:
-    mode: "controlled"
-    concurrency: 1
-    continue_independent_tasks: true
-    stop_on_critical_failure: true
-    continue_on_recoverable_failure: true
-    retry_failed_tasks: false
-    task_timeout_seconds: 120
-    workflow_timeout_seconds: 900
+    mode: sequential
+    default_action: dry-run
+
+    read_only: true
+    require_approval: true
+
+    fail_fast: true
+    continue_on_error: false
+
+    max_concurrent_tasks: 1
+    max_execution_time: 300
+
+    retry:
+      enabled: false
+      max_attempts: 0
+      delay_seconds: 0
 
   security:
-    repository_root:
-      required: true
-      resolve_from: "git_repository_root"
-      allow_external_paths: false
-      prevent_path_traversal: true
-      follow_external_symlinks: false
+    fail_closed: true
 
-    permissions:
-      default: "read"
-      allow_read: true
-      allow_create: true
-      allow_update: false
-      allow_delete: false
-      allow_execute: false
-      allow_network: false
-      allow_install: false
-      allow_deploy: false
+    allow_filesystem_read: true
+    allow_filesystem_write: false
 
-    handlers:
-      allowlist:
-        - "config.validate"
-        - "repository.resolve_root"
-        - "handlers.register"
-        - "repository.inventory"
-        - "workflow.validate"
-        - "tasks.prepare"
-        - "tasks.execute"
-        - "reports.write"
-        - "logs.write"
+    allow_shell: false
+    allow_command_execution: false
 
-      deny_unknown_handlers: true
-      deny_dynamic_handler_imports: true
-      deny_arbitrary_commands: true
+    allow_package_install: false
+    allow_git_write: false
+    allow_deployment: false
 
-    secrets:
-      load_from_environment: false
-      log_secret_values: false
-      expose_to_tasks: false
+    allow_network: false
+    allow_external_ai: false
 
-  failure_policy:
-    critical:
-      action: "stop_workflow"
-      examples:
-        - "repository_root_violation"
-        - "configuration_integrity_failure"
-        - "unauthorized_handler"
-        - "permission_escalation"
-        - "invalid_workflow_structure"
+    reject_symlinks: true
+    protect_sensitive_paths: true
+    validate_all_paths: true
 
-    recoverable:
-      action: "record_and_continue_independent_tasks"
-      examples:
-        - "optional_directory_missing"
-        - "non_critical_inventory_failure"
-        - "optional_report_generation_failure"
+  paths:
+    repository_root: .
+    config_directory: config
+    workflow_directory: workflows
+    report_directory: reports
+    log_directory: logs
 
-  lifecycle:
-    - id: "startup"
-      name: "Initialize workflow"
-      handler: "workflow.validate"
-      required: true
-      permissions:
-        - "read"
+  diagnostics:
+    validate_configuration: true
+    inspect_repository: true
+    validate_workflows: true
+    validate_json: true
+    validate_python: true
+    generate_inventory: true
 
-    - id: "configuration"
-      name: "Validate local-agent configuration"
-      handler: "config.validate"
-      required: true
-      permissions:
-        - "read"
+  reporting:
+    enabled: true
+    format: json
+    include_task_results: true
+    include_timestamps: true
+    include_duration: true
+    include_errors: true
 
-    - id: "repository"
-      name: "Resolve and validate repository root"
-      handler: "repository.resolve_root"
-      required: true
-      permissions:
-        - "read"
+    # Reports must be written only when the workflow is explicitly
+    # authorized to create output files.
+    write_enabled: false
+    output_file: reports/local-agent-start-report.json
 
-    - id: "handler-registration"
-      name: "Register approved handlers"
-      handler: "handlers.register"
-      required: true
-      permissions:
-        - "read"
+  logging:
+    enabled: true
+    format: json
+    level: INFO
 
-    - id: "inventory"
-      name: "Inspect repository structure"
-      handler: "repository.inventory"
-      required: true
-      permissions:
-        - "read"
-
-    - id: "task-validation"
-      name: "Validate workflow task definitions"
-      handler: "workflow.validate"
-      required: true
-      permissions:
-        - "read"
-
-    - id: "task-preparation"
-      name: "Prepare approved tasks"
-      handler: "tasks.prepare"
-      required: true
-      permissions:
-        - "read"
-
-    - id: "task-execution"
-      name: "Execute permitted independent tasks"
-      handler: "tasks.execute"
-      required: false
-      permissions:
-        - "read"
-
-    - id: "reporting"
-      name: "Write workflow execution report"
-      handler: "reports.write"
-      required: false
-      permissions:
-        - "create"
-
-    - id: "logging"
-      name: "Record workflow execution logs"
-      handler: "logs.write"
-      required: false
-      permissions:
-        - "create"
+    # Logging to files is disabled in read-only mode.
+    file_enabled: false
+    output_file: logs/local-agent-start.jsonl
 
   tasks:
-    - id: "validate-agent"
-      name: "Validate agent entrypoint"
-      handler: "config.validate"
+
+    # --------------------------------------------------------------------------
+    # TASK 01: Resolve repository root
+    # --------------------------------------------------------------------------
+
+    - id: resolve-root
+      name: Resolve Repository Root
+      handler: repository.resolve_root
+
+      enabled: true
       required: true
+
       depends_on: []
-      inputs:
-        target: "local-agent/agent.py"
-      permissions:
-        - "read"
-      on_failure: "stop"
 
-    - id: "validate-workflow-config"
-      name: "Validate workflow configuration"
-      handler: "workflow.validate"
-      required: true
-      depends_on:
-        - "validate-agent"
-      inputs:
-        target: "local-agent/workflows/start.yml"
-      permissions:
-        - "read"
-      on_failure: "stop"
+      parameters:
+        root: .
+        reject_missing_root: true
+        reject_symlink_root: true
 
-    - id: "resolve-project-root"
-      name: "Resolve permitted project root"
-      handler: "repository.resolve_root"
-      required: true
-      depends_on:
-        - "validate-agent"
-      inputs:
-        require_git_root: true
-        enforce_confinement: true
-      permissions:
-        - "read"
-      on_failure: "stop"
+      policy:
+        read_only: true
 
-    - id: "register-handlers"
-      name: "Register approved task handlers"
-      handler: "handlers.register"
-      required: true
-      depends_on:
-        - "resolve-project-root"
-      inputs:
-        allowlist_from: "workflow.security.handlers.allowlist"
-      permissions:
-        - "read"
-      on_failure: "stop"
+    # --------------------------------------------------------------------------
+    # TASK 02: Register approved handlers
+    # --------------------------------------------------------------------------
 
-    - id: "repository-inventory"
-      name: "Generate repository inventory"
-      handler: "repository.inventory"
-      required: true
-      depends_on:
-        - "register-handlers"
-      inputs:
-        include_hidden: false
-        include_files: true
-        include_directories: true
-        exclude:
-          - ".git"
-          - "node_modules"
-          - ".venv"
-          - "venv"
-          - "__pycache__"
-          - ".pytest_cache"
-          - ".mypy_cache"
-          - ".ruff_cache"
-          - "dist"
-          - "build"
-          - "coverage"
-      permissions:
-        - "read"
-      on_failure: "stop"
+    - id: register-handlers
+      name: Register Approved Workflow Handlers
+      handler: handlers.register
 
-    - id: "prepare-tasks"
-      name: "Validate and prepare task execution plan"
-      handler: "tasks.prepare"
+      enabled: true
       required: true
+
       depends_on:
-        - "repository-inventory"
-      inputs:
-        validate_dependencies: true
-        reject_dependency_cycles: true
+        - resolve-root
+
+      parameters:
+        strict_registration: true
         reject_unknown_handlers: true
-        enforce_permissions: true
-      permissions:
-        - "read"
-      on_failure: "stop"
 
-    - id: "execute-independent-tasks"
-      name: "Execute approved independent tasks"
-      handler: "tasks.execute"
-      required: false
-      depends_on:
-        - "prepare-tasks"
-      inputs:
-        concurrency: 1
-        continue_independent_tasks: true
-        retry_failed_tasks: false
-      permissions:
-        - "read"
-      on_failure: "continue_independent"
+      policy:
+        read_only: true
 
-    - id: "write-execution-report"
-      name: "Save startup execution report"
-      handler: "reports.write"
-      required: false
+    # --------------------------------------------------------------------------
+    # TASK 03: Validate configuration
+    # --------------------------------------------------------------------------
+
+    - id: validate-config
+      name: Validate Agent Configuration
+      handler: config.validate
+
+      enabled: true
+      required: true
+
       depends_on:
-        - "execute-independent-tasks"
-      inputs:
-        output_directory: ".medorbits-local-agent/reports"
-        format: "json"
-        include_task_status: true
-        include_failure_summary: true
+        - resolve-root
+        - register-handlers
+
+      parameters:
+        validate_environment: true
+        validate_required_values: true
+        validate_types: true
+        validate_ranges: true
+        validate_security_settings: true
+        reject_invalid_configuration: true
+
+      policy:
+        read_only: true
+
+    # --------------------------------------------------------------------------
+    # TASK 04: Inspect repository
+    # --------------------------------------------------------------------------
+
+    - id: repository-inventory
+      name: Generate Repository Inventory
+      handler: repository.inventory
+
+      enabled: true
+      required: true
+
+      depends_on:
+        - validate-config
+
+      parameters:
+        include_hidden: false
+        include_file_sizes: true
+        calculate_checksums: false
+        detect_symlinks: true
+        detect_sensitive_files: true
+        detect_empty_files: true
+
+        exclude_directories:
+          - .git
+          - node_modules
+          - .venv
+          - __pycache__
+          - dist
+          - build
+          - coverage
+          - reports
+          - logs
+          - storage
+
+      policy:
+        read_only: true
+
+    # --------------------------------------------------------------------------
+    # TASK 05: Validate workflow definitions
+    # --------------------------------------------------------------------------
+
+    - id: validate-workflows
+      name: Validate Workflow Definitions
+      handler: workflow.validate
+
+      enabled: true
+      required: true
+
+      depends_on:
+        - validate-config
+        - repository-inventory
+
+      parameters:
+        directory: workflows
+        validate_schema: true
+        validate_dependencies: true
+        detect_dependency_cycles: true
+        reject_unknown_handlers: true
+        reject_duplicate_task_ids: true
+
+      policy:
+        read_only: true
+
+    # --------------------------------------------------------------------------
+    # TASK 06: Prepare approved diagnostic tasks
+    # --------------------------------------------------------------------------
+
+    - id: prepare-tasks
+      name: Prepare Diagnostic Tasks
+      handler: tasks.prepare
+
+      enabled: true
+      required: true
+
+      depends_on:
+        - repository-inventory
+        - validate-workflows
+
+      parameters:
+        allowed_tasks:
+          - validate
+          - audit
+          - check
+          - catalog
+
+        read_only: true
+        require_approval: true
+
+        reject_unknown_tasks: true
+        reject_unsafe_paths: true
+        reject_executable_arguments: true
+
+      policy:
+        read_only: true
+
+    # --------------------------------------------------------------------------
+    # TASK 07: Execute approved diagnostics
+    # --------------------------------------------------------------------------
+
+    - id: execute-diagnostics
+      name: Execute Approved Diagnostics
+      handler: tasks.execute
+
+      enabled: true
+      required: true
+
+      depends_on:
+        - prepare-tasks
+
+      parameters:
+        mode: dry-run
+
+        allowed_tasks:
+          - validate
+          - audit
+          - check
+          - catalog
+
+        max_concurrent_tasks: 1
+        max_task_duration: 300
+        max_output_size: 1048576
+
+        stop_on_failure: true
+        preserve_task_results: true
+
+      policy:
+        read_only: true
+        allow_filesystem_write: false
+        allow_shell: false
+        allow_command_execution: false
+
+    # --------------------------------------------------------------------------
+    # TASK 08: Prepare execution report
+    # --------------------------------------------------------------------------
+
+    - id: prepare-report
+      name: Prepare Execution Report
+      handler: reports.prepare
+
+      enabled: true
+      required: true
+
+      depends_on:
+        - execute-diagnostics
+
+      parameters:
+        format: json
+        include_summary: true
+        include_task_results: true
+        include_errors: true
         include_execution_metadata: true
-      permissions:
-        - "create"
-      on_failure: "continue"
 
-    - id: "write-execution-log"
-      name: "Save startup execution log"
-      handler: "logs.write"
-      required: false
+      policy:
+        read_only: true
+
+    # --------------------------------------------------------------------------
+    # TASK 09: Complete workflow
+    # --------------------------------------------------------------------------
+
+    - id: complete-workflow
+      name: Complete Startup Workflow
+      handler: workflow.complete
+
+      enabled: true
+      required: true
+
       depends_on:
-        - "write-execution-report"
-      inputs:
-        output_directory: ".medorbits-local-agent/logs"
-        format: "jsonl"
-        redact_secrets: true
-      permissions:
-        - "create"
-      on_failure: "continue"
+        - prepare-report
 
-  outputs:
-    status:
-      - "initialized"
-      - "completed"
-      - "completed_with_errors"
-      - "failed"
+      parameters:
+        status: completed
+        preserve_execution_results: true
+        emit_summary: true
 
-    report:
-      path: ".medorbits-local-agent/reports/start-report.json"
-      format: "json"
+      policy:
+        read_only: true
 
-    log:
-      path: ".medorbits-local-agent/logs/start.log.jsonl"
-      format: "jsonl"
-
-  completion:
-    success_when:
-      required_tasks_completed: true
-      critical_failures: 0
-
-    partial_success_when:
-      required_tasks_completed: true
-      recoverable_failures_greater_than: 0
-
-    failure_when:
-      critical_failure_detected: true
-      required_task_failed: true
-
-  shutdown:
-    release_resources: true
-    preserve_execution_report: true
-    preserve_execution_logs: true
-    leave_repository_state_unchanged: true
+# ==============================================================================
+# END OF MEDORBITS LOCAL AGENT STARTUP WORKFLOW
+# ==============================================================================

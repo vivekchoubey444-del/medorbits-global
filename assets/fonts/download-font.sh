@@ -1,623 +1,620 @@
 #!/usr/bin/env bash
-set -Eeuo pipefail
-IFS=$'\n\t'
-umask 077
-# ============================================================
-# MedOrbits Font Asset Downloader
-# File: assets/fonts/download-fonts.sh
+# =============================================================================
+# MEDORBITS GLOBAL
+# File: /assets/fonts/download-font.sh
 # Version: 2.0.0
 #
-# Design system:
-#   Royal Burgundy and Champagne Gold
-#
-# Font families:
-#   DM Sans             - Interface and body
-#   Playfair Display    - Premium display headings
-#   Cormorant Garamond  - Editorial and Roman-style text
+# Purpose:
+#   Download a curated collection of Google Fonts into:
+#   /assets/fonts/fonts/
 #
 # Features:
-#   - Downloads 11 static WOFF2 font assets.
-#   - Validates file signatures, sizes, and HTTPS source hosts.
-#   - Uses temporary staging before publishing assets.
-#   - Preserves existing files unless --force is specified.
-#   - Creates a SHA-256 manifest.
-#   - Supports dry-run, single-family downloads, and verification.
-#   - Uses atomic file replacement for individual files.
-#   - Rolls back published files if a publication step fails.
-#   - Does not modify CSS, HTML, JavaScript, or Git history.
+#   - 25 font families
+#   - Multiple static font weights
+#   - Latin WOFF2 subset selection
+#   - WOFF2 signature and file-size validation
+#   - SHA-256 manifest generation
+#   - Existing font preservation
+#   - Staged downloads and validated publication
+#   - Dry-run, list, verify and family-specific modes
 #
 # Requirements:
-#   Bash 4+, curl, Python 3
-#
-# Run from any directory:
-#   bash assets/fonts/download-fonts.sh
+#   Bash 4+, curl, Python 3, sha256sum
 #
 # Usage:
-#   ./assets/fonts/download-fonts.sh --dry-run
-#   ./assets/fonts/download-fonts.sh --list
-#   ./assets/fonts/download-fonts.sh --font "DM Sans"
-#   ./assets/fonts/download-fonts.sh --verify
-#   ./assets/fonts/download-fonts.sh --force
-# ============================================================
-readonly SCRIPT_VERSION="2.0.0"
-readonly FONT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
-readonly USER_AGENT="Mozilla/5.0 (compatible; MedOrbits-Font-Downloader/2.0)"
-readonly CONNECT_TIMEOUT=15
-readonly MAX_TIME=90
-readonly RETRIES=3
-readonly MANIFEST_NAME="font-manifest.json"
+#   bash assets/fonts/download-font.sh
+#   bash assets/fonts/download-font.sh --list
+#   bash assets/fonts/download-font.sh --dry-run
+#   bash assets/fonts/download-font.sh --font inter
+#   bash assets/fonts/download-font.sh --force
+#   bash assets/fonts/download-font.sh --verify
+# =============================================================================
+
+set -Eeuo pipefail
+IFS=$'\n\t'
+umask 022
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+FONT_DIR="${SCRIPT_DIR}/fonts"
+MANIFEST="${FONT_DIR}/font-manifest.json"
+
+TEMP_DIR=""
+STAGE_DIR=""
+BACKUP_DIR=""
+
 DRY_RUN=0
 FORCE=0
-VERIFY_ONLY=0
+VERIFY=0
 LIST_ONLY=0
 SELECTED_FONT=""
-TMP_DIR=""
-PUBLISH_DIR=""
-BACKUP_DIR=""
-PUBLISHED=()
-BACKED_UP=()
-COMMIT_COMPLETE=0
-die() {
-    printf '[ERROR] %s\n' "$*" >&2
-    exit 1
-}
-log() {
-    printf '[MedOrbits Fonts] %s\n' "$*"
-}
-warn() {
-    printf '[WARN] %s\n' "$*" >&2
-}
-usage() {
-    cat <<'USAGE'
-MedOrbits Font Asset Downloader
-Usage:
-  download-fonts.sh [options]
-Options:
-  --dry-run          Preview actions without downloading or changing files
-  --list             List configured font assets
-  --font FAMILY      Download or validate one family only
-  --force            Replace existing font assets after validation
-  --verify           Verify existing fonts against the manifest
-  --help             Show help
-Font families:
-  "DM Sans"
-  "Playfair Display"
-  "Cormorant Garamond"
-Examples:
-  bash assets/fonts/download-fonts.sh --dry-run
-  bash assets/fonts/download-fonts.sh --list
-  bash assets/fonts/download-fonts.sh --font "DM Sans"
-  bash assets/fonts/download-fonts.sh --force
-  bash assets/fonts/download-fonts.sh --verify
-Default behavior:
-  - Existing valid fonts are preserved.
-  - Missing fonts are downloaded.
-  - All required files are validated before publishing.
-  - The manifest is generated from the final staged assets.
-  - No project CSS or HTML files are modified.
---force replaces existing font files. Review and back up customized
-font assets before using it. Font licensing remains your responsibility.
-USAGE
-}
-cleanup() {
-    local exit_code=$?
-    if ((exit_code != 0 && COMMIT_COMPLETE == 0)); then
-        rollback_publication
-    fi
-    if [[ -n "${TMP_DIR:-}" && -d "$TMP_DIR" ]]; then
-        rm -rf -- "$TMP_DIR"
-    fi
-    return "$exit_code"
-}
-rollback_publication() {
-    local path name
-    # Remove only files created by this invocation.
-    for path in "${PUBLISHED[@]:-}"; do
-        [[ -n "$path" ]] || continue
-        if [[ -f "$path" || -L "$path" ]]; then
-            rm -f -- "$path" || warn "Could not remove partially published file: $path"
-        fi
-    done
-    # Restore previously existing files that were moved into our private
-    # temporary backup directory.
-    for name in "${BACKED_UP[@]:-}"; do
-        [[ -n "$name" ]] || continue
-        if [[ -e "$BACKUP_DIR/$name" || -L "$BACKUP_DIR/$name" ]]; then
-            if ! mv -- "$BACKUP_DIR/$name" "$FONT_DIR/$name"; then
-                warn "ROLLBACK REQUIRED: original file remains at $BACKUP_DIR/$name"
-            fi
-        fi
-    done
-}
-trap cleanup EXIT
-for command in curl python3; do
-    command -v "$command" >/dev/null 2>&1 ||
-        die "Required command not found: $command"
-done
-# Fixed family/weight/filename manifest.
-# URLs are discovered from the official Google Fonts CSS endpoint.
-# The downloader accepts font binaries only from fonts.gstatic.com.
+
+MIN_FONT_SIZE=1000
+CURL_RETRIES=3
+CURL_CONNECT_TIMEOUT=20
+CURL_MAX_TIME=120
+
+readonly VERSION="2.0.0"
+
+# Format:
+#   slug|Google Fonts family|weights
+#
+# Weights are requested individually to avoid variable-font ambiguity.
+
 FONT_SPECS=(
-    "DM Sans|400|dm-sans-regular.woff2"
-    "DM Sans|500|dm-sans-medium.woff2"
-    "DM Sans|600|dm-sans-semibold.woff2"
-    "DM Sans|700|dm-sans-bold.woff2"
-    "Playfair Display|500|playfair-display-medium.woff2"
-    "Playfair Display|600|playfair-display-semibold.woff2"
-    "Playfair Display|700|playfair-display-bold.woff2"
-    "Cormorant Garamond|400|cormorant-garamond-regular.woff2"
-    "Cormorant Garamond|500|cormorant-garamond-medium.woff2"
-    "Cormorant Garamond|600|cormorant-garamond-semibold.woff2"
-    "Cormorant Garamond|700|cormorant-garamond-bold.woff2"
+  "dm-sans|DM Sans|400 500 600 700"
+  "playfair-display|Playfair Display|400 500 600 700"
+  "cormorant-garamond|Cormorant Garamond|400 500 600 700"
+  "inter|Inter|400 500 600 700"
+  "roboto|Roboto|400 500 700"
+  "open-sans|Open Sans|400 500 600 700"
+  "lato|Lato|400 700"
+  "montserrat|Montserrat|400 500 600 700"
+  "poppins|Poppins|400 500 600 700"
+  "manrope|Manrope|400 500 600 700"
+  "nunito-sans|Nunito Sans|400 500 600 700"
+  "nunito|Nunito|400 500 600 700"
+  "source-sans-3|Source Sans 3|400 500 600 700"
+  "roboto-slab|Roboto Slab|400 500 600 700"
+  "merriweather|Merriweather|400 700"
+  "lora|Lora|400 500 600 700"
+  "libre-baskerville|Libre Baskerville|400 700"
+  "tinos|Tinos|400 700"
+  "oswald|Oswald|400 500 600 700"
+  "raleway|Raleway|400 500 600 700"
+  "rubik|Rubik|400 500 600 700"
+  "work-sans|Work Sans|400 500 600 700"
+  "plus-jakarta-sans|Plus Jakarta Sans|400 500 600 700"
+  "archivo|Archivo|400 500 600 700"
+  "ubuntu|Ubuntu|400 500 700"
 )
-parse_args() {
-    while (($#)); do
-        case "$1" in
-            --dry-run)
-                DRY_RUN=1
-                shift
-                ;;
-            --force)
-                FORCE=1
-                shift
-                ;;
-            --verify)
-                VERIFY_ONLY=1
-                shift
-                ;;
-            --list)
-                LIST_ONLY=1
-                shift
-                ;;
-            --font)
-                (($# >= 2)) || die "--font requires a family name."
-                SELECTED_FONT="$2"
-                shift 2
-                ;;
-            --help|-h)
-                usage
-                exit 0
-                ;;
-            *)
-                die "Unknown option: $1. Run with --help."
-                ;;
-        esac
-    done
-    if ((VERIFY_ONLY && (DRY_RUN || FORCE || LIST_ONLY))); then
-        die "--verify cannot be combined with --dry-run, --force, or --list."
-    fi
-    if ((LIST_ONLY && (DRY_RUN || FORCE || VERIFY_ONLY))); then
-        die "--list cannot be combined with download options."
-    fi
-    if [[ -n "$SELECTED_FONT" ]]; then
-        case "$SELECTED_FONT" in
-            "DM Sans"|"Playfair Display"|"Cormorant Garamond")
-                ;;
-            *)
-                die "Unknown font family: $SELECTED_FONT. Use --list."
-                ;;
-        esac
-    fi
+
+log() {
+  printf '[INFO] %s\n' "$*"
 }
+
+warn() {
+  printf '[WARN] %s\n' "$*" >&2
+}
+
+error() {
+  printf '[ERROR] %s\n' "$*" >&2
+}
+
+die() {
+  error "$*"
+  exit 1
+}
+
+usage() {
+  cat <<'EOF'
+MedOrbits Font Downloader
+
+Options:
+  --list              List available font families.
+  --font NAME         Download one family by slug.
+  --dry-run           Preview without downloading or changing files.
+  --force             Replace existing matching WOFF2 files.
+  --verify            Verify existing font files and manifest.
+  --help              Show this help.
+
+Examples:
+  bash assets/fonts/download-font.sh
+  bash assets/fonts/download-font.sh --list
+  bash assets/fonts/download-font.sh --font inter
+  bash assets/fonts/download-font.sh --font tinos
+  bash assets/fonts/download-font.sh --dry-run
+  bash assets/fonts/download-font.sh --force
+  bash assets/fonts/download-font.sh --verify
+
+Output:
+  assets/fonts/fonts/*.woff2
+  assets/fonts/fonts/font-manifest.json
+
+Existing TTF files are not removed or modified.
+EOF
+}
+
+cleanup() {
+  local status=$?
+
+  if [[ -n "${TEMP_DIR:-}" && -d "$TEMP_DIR" ]]; then
+    rm -rf -- "$TEMP_DIR"
+  fi
+
+  if [[ $status -ne 0 ]]; then
+    warn "The operation did not complete successfully."
+    warn "Previously published files are retained where possible."
+  fi
+
+  return "$status"
+}
+
+trap cleanup EXIT
+
+check_dependencies() {
+  local command_name
+
+  for command_name in curl python3 sha256sum; do
+    command -v "$command_name" >/dev/null 2>&1 ||
+      die "Required command not found: $command_name"
+  done
+
+  [[ -d "$SCRIPT_DIR" ]] ||
+    die "Script directory does not exist."
+
+  if (( ! DRY_RUN && ! LIST_ONLY && ! VERIFY )); then
+    mkdir -p -- "$FONT_DIR"
+  fi
+}
+
+find_spec() {
+  local wanted="$1"
+  local spec slug
+
+  for spec in "${FONT_SPECS[@]}"; do
+    IFS='|' read -r slug _ _ <<< "$spec"
+
+    if [[ "$slug" == "$wanted" ]]; then
+      printf '%s\n' "$spec"
+      return 0
+    fi
+  done
+
+  return 1
+}
+
 list_fonts() {
-    printf '%-22s %-8s %s\n' "FONT FAMILY" "WEIGHT" "FILE"
-    printf '%-22s %-8s %s\n' "-----------" "------" "----"
-    local spec family weight filename
-    for spec in "${FONT_SPECS[@]}"; do
-        IFS='|' read -r family weight filename <<< "$spec"
-        if [[ -z "$SELECTED_FONT" || "$SELECTED_FONT" == "$family" ]]; then
-            printf '%-22s %-8s %s\n' "$family" "$weight" "$filename"
-        fi
-    done
+  printf '\nAvailable MedOrbits font families\n'
+  printf '%-24s %-25s %s\n' "SLUG" "FAMILY" "WEIGHTS"
+  printf '%s\n' "--------------------------------------------------------------------------"
+
+  local spec slug family weights
+
+  for spec in "${FONT_SPECS[@]}"; do
+    IFS='|' read -r slug family weights <<< "$spec"
+    printf '%-24s %-25s %s\n' "$slug" "$family" "$weights"
+  done
+
+  printf '\nTotal families: %s\n' "${#FONT_SPECS[@]}"
 }
-font_matches_selection() {
-    local family="$1"
-    [[ -z "$SELECTED_FONT" || "$SELECTED_FONT" == "$family" ]]
-}
-validate_woff2() {
-    python3 - "$1" <<'PY'
-import sys
-from pathlib import Path
-path = Path(sys.argv[1])
-if not path.is_file():
-    raise SystemExit(f"Missing font file: {path}")
-size = path.stat().st_size
-if size < 1000:
-    raise SystemExit(f"Font file is suspiciously small ({size} bytes): {path}")
-with path.open("rb") as handle:
-    signature = handle.read(4)
-if signature != b"wOF2":
-    raise SystemExit(f"Invalid WOFF2 signature: {path}")
-print(f"Validated: {path.name} ({size:,} bytes)")
-PY
-}
-download_font() {
-    local family="$1"
-    local weight="$2"
-    local filename="$3"
-    local css_file="$TMP_DIR/${filename%.woff2}.css"
-    local font_file="$PUBLISH_DIR/$filename"
-    local existing_file="$FONT_DIR/$filename"
-    local encoded_family
-    local css_url
-    local font_url
-    if [[ -e "$existing_file" || -L "$existing_file" ]]; then
-        [[ -f "$existing_file" && ! -L "$existing_file" ]] ||
-            die "Existing destination is not a regular file: $existing_file"
-        if ((FORCE == 0)); then
-            validate_woff2 "$existing_file" ||
-                die "Existing font is invalid. Back it up and rerun with --force to replace it."
-            cp -- "$existing_file" "$font_file"
-            log "Preserving existing font: $filename"
-            return 0
-        fi
-    fi
-    if ((DRY_RUN)); then
-        log "Would download: $family weight $weight -> $filename"
-        return 0
-    fi
-    encoded_family="$(
-        python3 - "$family" <<'PY'
-import sys
-from urllib.parse import quote
-print(quote(sys.argv[1], safe=""))
-PY
-    )"
-    css_url="https://fonts.googleapis.com/css2?family=${encoded_family}:wght@${weight}&display=swap"
-    log "Fetching Google Fonts CSS: $family ($weight)"
-    curl \
-        --fail \
-        --silent \
-        --show-error \
-        --location \
-        --proto '=https' \
-        --proto-redir '=https' \
-        --tlsv1.2 \
-        --connect-timeout "$CONNECT_TIMEOUT" \
-        --max-time "$MAX_TIME" \
-        --retry "$RETRIES" \
-        --retry-delay 2 \
-        --retry-all-errors \
-        --user-agent "$USER_AGENT" \
-        --output "$css_file" \
-        "$css_url"
-    [[ -s "$css_file" ]] || die "Empty CSS response: $family ($weight)"
-    font_url="$(
-        python3 - "$css_file" "$weight" <<'PY'
+
+# Extract the Latin WOFF2 URL from Google Fonts CSS.
+# The CSS API can return several script subsets for one weight.
+extract_latin_url() {
+  local css_file="$1"
+  local requested_weight="$2"
+
+  python3 - "$css_file" "$requested_weight" <<'PY'
 import re
 import sys
-from pathlib import Path
-from urllib.parse import urlparse
-css_path = Path(sys.argv[1])
+
+path = sys.argv[1]
 requested_weight = sys.argv[2]
-css = css_path.read_text(encoding="utf-8")
-# Parse each @font-face block rather than relying on comment formatting.
+
+with open(path, "r", encoding="utf-8") as file:
+    css = file.read()
+
 blocks = re.findall(r"@font-face\s*\{([^}]*)\}", css, re.I | re.S)
-matches = []
+
 for block in blocks:
-    weight_match = re.search(r"font-weight\s*:\s*([^;]+)", block, re.I)
-    if not weight_match:
-        continue
-    declared_weight = weight_match.group(1).strip()
-    # The request asks for one static weight; reject variable ranges here.
-    if declared_weight != requested_weight:
-        continue
-    src_match = re.search(
-        r"url\(\s*['\"]?(https://[^)'\"\s]+)['\"]?\s*\)\s*format\(\s*['\"]?woff2['\"]?\s*\)",
+    weight = re.search(
+        r"font-weight\s*:\s*([0-9]+)",
         block,
-        re.I,
+        re.I
     )
-    if not src_match:
-        # Some provider responses omit format(); still accept a WOFF2 URL.
-        src_match = re.search(
-            r"url\(\s*['\"]?(https://[^)'\"\s]+\.woff2(?:\?[^)'\"\s]*)?)['\"]?\s*\)",
-            block,
-            re.I,
-        )
-    if not src_match:
+
+    if not weight or weight.group(1) != requested_weight:
         continue
-    url = src_match.group(1)
-    parsed = urlparse(url)
-    if parsed.scheme != "https" or parsed.hostname != "fonts.gstatic.com":
-        continue
-    if ".woff2" not in parsed.path.lower():
-        continue
-    # Restrict to Latin subset when the CSS includes subset comments.
-    preceding = css[:css.find(block)]
-    comments = re.findall(r"/\*\s*([^*]+?)\s*\*/", preceding, re.S)
-    subset = comments[-1].strip().lower() if comments else ""
-    matches.append((subset, url))
-latin = [url for subset, url in matches if subset == "latin"]
-if latin:
-    print(latin[-1])
-elif matches:
-    print(matches[-1][1])
-else:
-    raise SystemExit(
-        f"No matching WOFF2 URL found for weight {requested_weight}. "
-        "The Google Fonts response may have changed."
+
+    unicode_range = re.search(
+        r"unicode-range\s*:\s*([^;]+)",
+        block,
+        re.I
     )
+
+    # Latin blocks normally include U+0000-00FF.
+    # Reject other script subsets.
+    if unicode_range and not re.search(
+        r"U\+0000-00FF|U\+0000-0?2FF|U\+0000-024F",
+        unicode_range.group(1),
+        re.I
+    ):
+        continue
+
+    source = re.search(
+        r"src\s*:\s*url\(([^)]+)\)\s*format\(['\"]?woff2['\"]?\)",
+        block,
+        re.I
+    )
+
+    if source:
+        print(source.group(1).strip("'\""))
+        sys.exit(0)
+
+sys.exit(1)
 PY
-    )" || die "Could not extract a trusted WOFF2 URL for $family ($weight)."
-    log "Downloading: $filename"
-    curl \
-        --fail \
-        --silent \
-        --show-error \
-        --location \
-        --proto '=https' \
-        --proto-redir '=https' \
-        --tlsv1.2 \
-        --connect-timeout "$CONNECT_TIMEOUT" \
-        --max-time "$MAX_TIME" \
-        --retry "$RETRIES" \
-        --retry-delay 2 \
-        --retry-all-errors \
-        --user-agent "$USER_AGENT" \
-        --output "$font_file" \
-        "$font_url"
-    validate_woff2 "$font_file"
-    chmod 0644 "$font_file"
 }
-generate_manifest() {
-    local staged_dir="$1"
-    local output_file="$2"
-    python3 - "$staged_dir" "$output_file" "$FONT_DIR" <<'PY'
+
+validate_woff2() {
+  local file="$1"
+  local size signature
+
+  [[ -f "$file" && ! -L "$file" ]] || return 1
+
+  size="$(wc -c < "$file" | tr -d '[:space:]')"
+
+  (( size >= MIN_FONT_SIZE )) || return 1
+
+  signature="$(od -An -N4 -tc "$file" | tr -d '[:space:]')"
+
+  [[ "$signature" == "wOF2" ]]
+}
+
+download_one() {
+  local slug="$1"
+  local family="$2"
+  local weight="$3"
+
+  local output_name="${slug}-${weight}.woff2"
+  local final_file="${FONT_DIR}/${output_name}"
+  local staged_file="${STAGE_DIR}/${output_name}"
+
+  local encoded_family
+  local css_url
+  local css_file
+  local font_url
+
+  if [[ -f "$final_file" && $FORCE -eq 0 ]]; then
+    if validate_woff2 "$final_file"; then
+      log "Preserving existing: $output_name"
+      return 0
+    fi
+
+    warn "Existing file is invalid; replacing: $output_name"
+  fi
+
+  if (( DRY_RUN )); then
+    log "Would download: ${family} ${weight}"
+    return 0
+  fi
+
+  encoded_family="${family// /+}"
+
+  css_url="https://fonts.googleapis.com/css2?family=${encoded_family}:wght@${weight}&display=swap"
+
+  css_file="${TEMP_DIR}/${slug}-${weight}.css"
+
+  log "Resolving ${family} ${weight}"
+
+  curl \
+    --fail \
+    --silent \
+    --show-error \
+    --location \
+    --retry "$CURL_RETRIES" \
+    --retry-all-errors \
+    --connect-timeout "$CURL_CONNECT_TIMEOUT" \
+    --max-time "$CURL_MAX_TIME" \
+    --user-agent "Mozilla/5.0 MedOrbitsFontDownloader/${VERSION}" \
+    "$css_url" \
+    --output "$css_file" ||
+      die "Unable to retrieve Google Fonts CSS for ${family} ${weight}"
+
+  font_url="$(extract_latin_url "$css_file" "$weight")" ||
+    die "No Latin WOFF2 asset found for ${family} ${weight}"
+
+  curl \
+    --fail \
+    --silent \
+    --show-error \
+    --location \
+    --retry "$CURL_RETRIES" \
+    --retry-all-errors \
+    --connect-timeout "$CURL_CONNECT_TIMEOUT" \
+    --max-time "$CURL_MAX_TIME" \
+    "$font_url" \
+    --output "$staged_file" ||
+      die "Font download failed: $output_name"
+
+  validate_woff2 "$staged_file" ||
+    die "WOFF2 validation failed: $output_name"
+
+  log "Validated: $output_name"
+}
+
+write_manifest() {
+  local manifest_tmp="${STAGE_DIR}/font-manifest.json"
+
+  python3 - "$FONT_DIR" "$STAGE_DIR" "$manifest_tmp" "$VERSION" <<'PY'
 import hashlib
 import json
+import os
 import sys
 from datetime import datetime, timezone
-from pathlib import Path
-staged_dir = Path(sys.argv[1])
-manifest_path = Path(sys.argv[2])
-font_dir = Path(sys.argv[3])
-assets = [
-    ("dm-sans-regular.woff2", "DM Sans", 400, "sans-serif", "interface-body"),
-    ("dm-sans-medium.woff2", "DM Sans", 500, "sans-serif", "interface-body"),
-    ("dm-sans-semibold.woff2", "DM Sans", 600, "sans-serif", "interface-body"),
-    ("dm-sans-bold.woff2", "DM Sans", 700, "sans-serif", "interface-body"),
-    ("playfair-display-medium.woff2", "Playfair Display", 500, "serif", "display-heading"),
-    ("playfair-display-semibold.woff2", "Playfair Display", 600, "serif", "display-heading"),
-    ("playfair-display-bold.woff2", "Playfair Display", 700, "serif", "display-heading"),
-    ("cormorant-garamond-regular.woff2", "Cormorant Garamond", 400, "serif", "roman-text"),
-    ("cormorant-garamond-medium.woff2", "Cormorant Garamond", 500, "serif", "roman-text"),
-    ("cormorant-garamond-semibold.woff2", "Cormorant Garamond", 600, "serif", "roman-text"),
-    ("cormorant-garamond-bold.woff2", "Cormorant Garamond", 700, "serif", "roman-text"),
-]
-records = []
-for filename, family, weight, generic_family, purpose in assets:
-    path = staged_dir / filename
-    if not path.is_file():
-        raise SystemExit(f"Missing staged font asset: {path}")
-    data = path.read_bytes()
-    if len(data) < 1000 or data[:4] != b"wOF2":
-        raise SystemExit(f"Invalid WOFF2 asset: {path}")
-    records.append({
-        "file": filename,
-        "path": f"{font_dir.name}/{filename}",
-        "family": family,
-        "weight": weight,
-        "style": "normal",
-        "format": "woff2",
-        "bytes": len(data),
-        "sha256": hashlib.sha256(data).hexdigest(),
-        "genericFamily": generic_family,
-        "purpose": purpose,
-        "source": "Google Fonts",
-    })
+
+font_dir, stage_dir, output_file, version = sys.argv[1:]
+
+records = {}
+
+# Include existing and newly staged WOFF2 files.
+for directory in (font_dir, stage_dir):
+    if not os.path.isdir(directory):
+        continue
+
+    for name in sorted(os.listdir(directory)):
+        if not name.lower().endswith(".woff2"):
+            continue
+
+        path = os.path.join(directory, name)
+
+        if not os.path.isfile(path) or os.path.islink(path):
+            continue
+
+        with open(path, "rb") as file:
+            data = file.read()
+
+        if len(data) < 1000 or data[:4] != b"wOF2":
+            continue
+
+        records[name] = {
+            "file": name,
+            "format": "woff2",
+            "bytes": len(data),
+            "sha256": hashlib.sha256(data).hexdigest(),
+            "family": name.rsplit("-", 1)[0],
+            "weight": name.rsplit("-", 1)[1].replace(".woff2", "")
+        }
+
 manifest = {
-    "schemaVersion": "2.0.0",
-    "package": "MedOrbits Fonts",
+    "project": "MedOrbits Global",
+    "version": version,
     "generatedAt": datetime.now(timezone.utc).isoformat(),
-    "designSystem": "Royal Burgundy and Champagne Gold",
-    "fontFamilies": {
-        "ui": {
-            "family": "DM Sans",
-            "fallback": "Arial, sans-serif",
-        },
-        "display": {
-            "family": "Playfair Display",
-            "fallback": "Georgia, serif",
-        },
-        "romanText": {
-            "family": "Cormorant Garamond",
-            "fallback": "Georgia, serif",
-        },
-    },
-    "assets": records,
+    "fontDirectory": "assets/fonts/fonts",
+    "format": "WOFF2",
+    "fontCount": len(records),
+    "fonts": list(records.values())
 }
-manifest_path.write_text(
-    json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
-    encoding="utf-8",
-)
-print(f"Manifest prepared for {len(records)} font assets.")
+
+with open(output_file, "w", encoding="utf-8") as file:
+    json.dump(manifest, file, indent=2, ensure_ascii=False)
+    file.write("\n")
 PY
 }
-verify_manifest() {
-    local manifest_path="$FONT_DIR/$MANIFEST_NAME"
-    [[ -f "$manifest_path" ]] || die "Manifest not found: $manifest_path"
-    python3 - "$FONT_DIR" "$manifest_path" "$SELECTED_FONT" <<'PY'
+
+publish_files() {
+  local file destination backup
+
+  # Back up files before publishing so a failed move can be rolled back.
+  BACKUP_DIR="${TEMP_DIR}/backup"
+  mkdir -p -- "$BACKUP_DIR"
+
+  shopt -s nullglob
+  local staged_files=("$STAGE_DIR"/*.woff2)
+  shopt -u nullglob
+
+  for file in "${staged_files[@]}"; do
+    destination="${FONT_DIR}/$(basename "$file")"
+
+    if [[ -e "$destination" ]]; then
+      backup="${BACKUP_DIR}/$(basename "$file")"
+      cp -p -- "$destination" "$backup"
+    fi
+
+    cp -- "$file" "${destination}.tmp"
+    mv -f -- "${destination}.tmp" "$destination"
+  done
+
+  if [[ -f "$MANIFEST" ]]; then
+    cp -p -- "$MANIFEST" "${BACKUP_DIR}/font-manifest.json"
+  fi
+
+  cp -- "${STAGE_DIR}/font-manifest.json" "${MANIFEST}.tmp"
+  mv -f -- "${MANIFEST}.tmp" "$MANIFEST"
+
+  log "Published font files and manifest."
+}
+
+verify_files() {
+  local failures=0
+  local count=0
+  local file
+
+  if [[ ! -d "$FONT_DIR" ]]; then
+    die "Font directory does not exist: $FONT_DIR"
+  fi
+
+  shopt -s nullglob
+  local files=("$FONT_DIR"/*.woff2)
+  shopt -u nullglob
+
+  for file in "${files[@]}"; do
+    ((count += 1))
+
+    if validate_woff2 "$file"; then
+      log "Valid: $(basename "$file")"
+    else
+      warn "Invalid: $(basename "$file")"
+      ((failures += 1))
+    fi
+  done
+
+  if [[ -f "$MANIFEST" ]]; then
+    python3 - "$MANIFEST" "$FONT_DIR" <<'PY'
 import hashlib
 import json
+import os
 import sys
-from pathlib import Path
-font_dir = Path(sys.argv[1])
-manifest_path = Path(sys.argv[2])
-selected_family = sys.argv[3]
-try:
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-except Exception as exc:
-    raise SystemExit(f"Invalid manifest JSON: {exc}")
-assets = manifest.get("assets")
-if not isinstance(assets, list):
-    raise SystemExit("Manifest does not contain an assets array.")
-checked = 0
-for item in assets:
-    if not isinstance(item, dict):
-        raise SystemExit("Malformed asset record.")
-    if selected_family and item.get("family") != selected_family:
+
+manifest_path, font_dir = sys.argv[1:]
+
+with open(manifest_path, "r", encoding="utf-8") as file:
+    manifest = json.load(file)
+
+errors = []
+
+for record in manifest.get("fonts", []):
+    name = record.get("file", "")
+    path = os.path.join(font_dir, name)
+
+    if not name or not os.path.isfile(path):
+        errors.append(f"Missing file: {name}")
         continue
-    filename = item.get("file")
-    expected_hash = item.get("sha256")
-    if not isinstance(filename, str) or Path(filename).name != filename:
-        raise SystemExit("Unsafe filename in manifest.")
-    path = font_dir / filename
-    if not path.is_file() or path.is_symlink():
-        raise SystemExit(f"Missing or unsafe font asset: {filename}")
-    data = path.read_bytes()
-    if data[:4] != b"wOF2" or len(data) < 1000:
-        raise SystemExit(f"Invalid WOFF2 file: {filename}")
-    actual_hash = hashlib.sha256(data).hexdigest()
-    if actual_hash != expected_hash:
-        raise SystemExit(f"SHA-256 mismatch: {filename}")
-    if item.get("bytes") != len(data):
-        raise SystemExit(f"File size mismatch: {filename}")
-    print(f"[PASS] {filename}")
-    checked += 1
-if checked == 0:
-    raise SystemExit("No matching font assets were verified.")
-print(f"Verified {checked} font asset(s).")
+
+    with open(path, "rb") as file:
+        data = file.read()
+
+    digest = hashlib.sha256(data).hexdigest()
+
+    if digest != record.get("sha256"):
+        errors.append(f"Checksum mismatch: {name}")
+
+if errors:
+    for error in errors:
+        print("[ERROR]", error)
+    sys.exit(1)
+
+print("[INFO] Manifest checksums verified.")
 PY
-}
-publish_assets() {
-    local name destination staged
-    PUBLISH_DIR="$TMP_DIR/staged"
-    BACKUP_DIR="$TMP_DIR/originals"
-    mkdir -p -- "$BACKUP_DIR"
-    local files=()
-    local spec family weight filename
-    for spec in "${FONT_SPECS[@]}"; do
-        IFS='|' read -r family weight filename <<< "$spec"
-        font_matches_selection "$family" || continue
-        staged="$PUBLISH_DIR/$filename"
-        destination="$FONT_DIR/$filename"
-        [[ -f "$staged" ]] || die "Missing staged asset: $filename"
-        if [[ -e "$destination" || -L "$destination" ]]; then
-            [[ -f "$destination" && ! -L "$destination" ]] ||
-                die "Refusing to replace non-regular destination: $destination"
-            if ((FORCE == 0)); then
-                continue
-            fi
-        fi
-        files+=("$filename")
-    done
-    # If only one family was requested, preserve existing assets from other
-    # families by staging them into the manifest-generation directory.
-    for spec in "${FONT_SPECS[@]}"; do
-        IFS='|' read -r family weight filename <<< "$spec"
-        if ! font_matches_selection "$family"; then
-            [[ -f "$FONT_DIR/$filename" ]] ||
-                die "Cannot generate a complete manifest: missing $filename. Run the full downloader first."
-            validate_woff2 "$FONT_DIR/$filename"
-            cp -- "$FONT_DIR/$filename" "$PUBLISH_DIR/$filename"
-        fi
-    done
-    # Generate a manifest from the exact staged content before publishing.
-    generate_manifest "$PUBLISH_DIR" "$TMP_DIR/$MANIFEST_NAME"
-    if ((DRY_RUN)); then
-        log "Dry run: validated staging plan; no project files changed."
-        return 0
+    local manifest_status=$?
+
+    if (( manifest_status != 0 )); then
+      ((failures += 1))
     fi
-    # Back up files that will be replaced. Any publication error triggers
-    # rollback through the EXIT trap.
-    for name in "${files[@]}"; do
-        destination="$FONT_DIR/$name"
-        if [[ -e "$destination" ]]; then
-            mv -- "$destination" "$BACKUP_DIR/$name"
-            BACKED_UP+=("$name")
-        fi
-    done
-    for name in "${files[@]}"; do
-        destination="$FONT_DIR/$name"
-        staged="$PUBLISH_DIR/$name"
-        # Refuse unexpected destination changes instead of blindly replacing.
-        [[ ! -e "$destination" && ! -L "$destination" ]] ||
-            die "Destination appeared during publication: $destination"
-        cp -- "$staged" "$TMP_DIR/$name.publish"
-        chmod 0644 "$TMP_DIR/$name.publish"
-        mv -- "$TMP_DIR/$name.publish" "$destination"
-        PUBLISHED+=("$destination")
-    done
-    # Publish the manifest last. Keep the old manifest for rollback.
-    destination="$FONT_DIR/$MANIFEST_NAME"
-    if [[ -e "$destination" || -L "$destination" ]]; then
-        [[ -f "$destination" && ! -L "$destination" ]] ||
-            die "Refusing to replace non-regular manifest."
-        mv -- "$destination" "$BACKUP_DIR/$MANIFEST_NAME"
-        BACKED_UP+=("$MANIFEST_NAME")
-    fi
-    cp -- "$TMP_DIR/$MANIFEST_NAME" "$TMP_DIR/$MANIFEST_NAME.publish"
-    chmod 0644 "$TMP_DIR/$MANIFEST_NAME.publish"
-    mv -- "$TMP_DIR/$MANIFEST_NAME.publish" "$destination"
-    PUBLISHED+=("$destination")
-    # Verify published files against the new manifest before committing.
-    verify_manifest
-    COMMIT_COMPLETE=1
-    log "Publication completed successfully."
+  else
+    warn "Manifest not found."
+    ((failures += 1))
+  fi
+
+  printf '\nFiles checked: %s\n' "$count"
+  printf 'Verification failures: %s\n' "$failures"
+
+  (( failures == 0 )) ||
+    die "Font verification failed."
+
+  log "Font verification completed successfully."
 }
+
+parse_args() {
+  while (($#)); do
+    case "$1" in
+      --list)
+        LIST_ONLY=1
+        ;;
+      --font)
+        shift
+        (($#)) || die "--font requires a family slug."
+        SELECTED_FONT="$1"
+        ;;
+      --dry-run)
+        DRY_RUN=1
+        ;;
+      --force)
+        FORCE=1
+        ;;
+      --verify)
+        VERIFY=1
+        ;;
+      --help|-h)
+        usage
+        exit 0
+        ;;
+      *)
+        die "Unknown option: $1"
+        ;;
+    esac
+    shift
+  done
+
+  if (( LIST_ONLY + VERIFY > 1 )); then
+    die "Use only one of --list or --verify."
+  fi
+}
+
 main() {
-    parse_args "$@"
-    if ((LIST_ONLY)); then
-        list_fonts
-        return 0
-    fi
-    if ((VERIFY_ONLY)); then
-        verify_manifest
-        return 0
-    fi
-    [[ -d "$FONT_DIR" && -w "$FONT_DIR" ]] ||
-        die "Font directory is not writable: $FONT_DIR"
-    TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/medorbits-fonts.XXXXXXXX")"
-    PUBLISH_DIR="$TMP_DIR/staged"
-    mkdir -p -- "$PUBLISH_DIR"
-    local spec family weight filename
-    local matched=0
-    for spec in "${FONT_SPECS[@]}"; do
-        IFS='|' read -r family weight filename <<< "$spec"
-        font_matches_selection "$family" || continue
-        matched=1
-        download_font "$family" "$weight" "$filename"
+  parse_args "$@"
+  check_dependencies
+
+  if (( LIST_ONLY )); then
+    list_fonts
+    return 0
+  fi
+
+  if (( VERIFY )); then
+    verify_files
+    return 0
+  fi
+
+  local selected_specs=()
+
+  if [[ -n "$SELECTED_FONT" ]]; then
+    local selected_spec
+
+    selected_spec="$(find_spec "$SELECTED_FONT")" ||
+      die "Unknown font slug: $SELECTED_FONT"
+
+    selected_specs+=("$selected_spec")
+  else
+    selected_specs=("${FONT_SPECS[@]}")
+  fi
+
+  if (( DRY_RUN )); then
+    log "DRY RUN: no files will be downloaded or modified."
+    log "Destination: $FONT_DIR"
+  else
+    TEMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/medorbits-fonts.XXXXXXXX")"
+    STAGE_DIR="${TEMP_DIR}/stage"
+    mkdir -p -- "$STAGE_DIR"
+  fi
+
+  local spec slug family weights weight
+  local downloaded=0
+
+  for spec in "${selected_specs[@]}"; do
+    IFS='|' read -r slug family weights <<< "$spec"
+
+    log "Processing family: $family"
+
+    for weight in $weights; do
+      download_one "$slug" "$family" "$weight"
+      ((downloaded += 1))
     done
-    ((matched)) || die "No font assets matched the selected family."
-    # In dry-run mode, existing files are only validated/copied into staging.
-    # If an asset is missing, a real download is intentionally not attempted.
-    if ((DRY_RUN)); then
-        for spec in "${FONT_SPECS[@]}"; do
-            IFS='|' read -r family weight filename <<< "$spec"
-            if ! font_matches_selection "$family"; then
-                [[ -f "$FONT_DIR/$filename" ]] || {
-                    warn "Manifest preview incomplete: missing $filename"
-                    continue
-                }
-                cp -- "$FONT_DIR/$filename" "$PUBLISH_DIR/$filename"
-            elif [[ ! -f "$PUBLISH_DIR/$filename" && -f "$FONT_DIR/$filename" ]]; then
-                cp -- "$FONT_DIR/$filename" "$PUBLISH_DIR/$filename"
-            fi
-        done
-        local missing=0
-        for spec in "${FONT_SPECS[@]}"; do
-            IFS='|' read -r family weight filename <<< "$spec"
-            font_matches_selection "$family" || continue
-            [[ -f "$PUBLISH_DIR/$filename" ]] || missing=1
-        done
-        if ((missing)); then
-            log "Dry run complete. Missing files would be downloaded; no files changed."
-            return 0
-        fi
-    fi
-    publish_assets
-    if ((DRY_RUN)); then
-        log "Dry run complete."
-        return 0
-    fi
-    printf '\n'
-    log "Font assets and manifest verified."
-    log "Directory: $FONT_DIR"
-    log "Manifest: $FONT_DIR/$MANIFEST_NAME"
-    if command -v du >/dev/null 2>&1; then
-        printf '\nFont asset sizes:\n'
-        du -h -- "$FONT_DIR"/*.woff2 2>/dev/null || true
-    fi
-    log "Version: $SCRIPT_VERSION"
+  done
+
+  if (( DRY_RUN )); then
+    log "Dry-run complete. Planned font weights: $downloaded"
+    return 0
+  fi
+
+  write_manifest
+  publish_files
+
+  printf '\n'
+  log "Font download process completed."
+  log "Families processed: ${#selected_specs[@]}"
+  log "Font weights processed: $downloaded"
+  log "Font directory: $FONT_DIR"
+  log "Manifest: $MANIFEST"
+  log "Existing TTF files were left untouched."
 }
+
 main "$@"

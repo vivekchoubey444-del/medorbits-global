@@ -1,28 +1,27 @@
 # ==============================================================================
-# MedOrbits Local Agent -- Git Ignore Rules
-# File: /local-agent/.gitignore
-# Version: 1.2.0
+# MEDORBITS LOCAL AGENT
+# File: local-agent/.gitignore
+# Version: 2.0.0
 #
 # Purpose:
-#   Exclude sensitive files, local development state, generated artifacts,
-#   dependencies, caches, runtime data, and machine-specific files.
+#   Exclude secrets, machine-specific files, dependencies, caches,
+#   temporary files and generated runtime artifacts.
 #
 # Policy:
-#   - Never commit credentials, private keys, or local secrets.
-#   - Preserve approved example configuration files.
-#   - Keep source code, schemas, tests, and documentation version-controlled.
-#   - Review every force-add operation before committing.
+#   - Never commit real credentials or private keys.
+#   - Preserve approved environment examples.
+#   - Preserve source code, schemas, tests and documentation.
+#   - Do not ignore package manifests or lockfiles.
+#   - Review force-add operations before committing.
 # ==============================================================================
 
 
-# ------------------------------------------------------------------------------
-# Environment variables and secrets
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 01. ENVIRONMENT FILES AND SECRETS
+# ==============================================================================
 
 .env
 .env.*
-
-# Approved example and template files
 !.env.example
 !.env.sample
 !.env.template
@@ -30,17 +29,10 @@
 !.env.*.sample
 !.env.*.template
 
-
-# ------------------------------------------------------------------------------
-# Credentials, tokens, certificates, and private keys
-# ------------------------------------------------------------------------------
-
-*.pem
-*.key
-*.p12
-*.pfx
-*.keystore
-*.jks
+# Secret files
+secrets/
+.secret/
+.secrets/
 
 credentials.json
 credential.json
@@ -49,6 +41,25 @@ secret.json
 
 service-account*.json
 *-credentials.json
+
+# Authentication state
+.auth/
+.auth-cache/
+.tokens/
+*.token
+*.secret
+
+
+# ==============================================================================
+# 02. PRIVATE KEYS AND CERTIFICATES
+# ==============================================================================
+
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.jks
 
 id_rsa
 id_rsa.*
@@ -59,55 +70,54 @@ id_ecdsa.*
 id_dsa
 id_dsa.*
 
-# Local authentication and token files
-.auth/
-.auth-cache/
-.tokens/
-*.token
-*.secret
+# Local TLS material
+certs/
+certificates/
+
+localhost-key.pem
+localhost-cert.pem
+
+*.crt
+*.cer
+*.der
 
 
-# ------------------------------------------------------------------------------
-# Runtime logs
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 03. LOGS AND DIAGNOSTICS
+# ==============================================================================
 
 logs/
 *.log
+*.log.*
+*.stackdump
 
 npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*
-
 lerna-debug.log*
-*.stackdump
+
+# Generated diagnostic reports
+reports/generated/
+reports/runtime/
+
+repository-catalog.json
+security-audit-report.json
+validation-report.json
+syntax-report.json
+audit-report.json
 
 
-# ------------------------------------------------------------------------------
-# Local runtime data
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 04. LOCAL RUNTIME AND AGENT STATE
+# ==============================================================================
 
-data/
 runtime/
 tmp/
 temp/
 
-*.pid
-*.pid.lock
-*.seed
-
-# Local sockets and process communication
-*.sock
-*.socket
-
-
-# ------------------------------------------------------------------------------
-# Local Agent state and task history
-# ------------------------------------------------------------------------------
-
 .agent-state/
 .agent-cache/
 .agent-runtime/
-
 .local-agent/
 .agent/
 
@@ -120,41 +130,69 @@ agent-state.json.tmp
 agent-runtime.json
 agent-runtime.json.tmp
 
-# Preserve explicitly maintained state documentation
-!.agent-state/README.md
-!.agent-cache/README.md
+# Process and communication files
+*.pid
+*.pid.lock
+*.seed
+*.sock
+*.socket
 
 
-# ------------------------------------------------------------------------------
-# Generated reports, catalogs, and diagnostics
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 05. LOCAL DATA AND DATABASES
+# ==============================================================================
 
-repository-catalog.json
-security-audit-report.json
-validation-report.json
-syntax-report.json
-audit-report.json
+# Runtime-only data directories.
+# Keep source datasets and approved fixtures in version control.
+data/local/
+data/runtime/
+data/cache/
+data/tmp/
 
-reports/generated/
-reports/runtime/
+database/local/
+databases/local/
 
+*.sqlite
+*.sqlite3
+*.db
+
+*.db-journal
+*.db-shm
+*.db-wal
+
+
+# ==============================================================================
+# 06. NODE.JS DEPENDENCIES AND CACHES
+# ==============================================================================
+
+node_modules/
+
+.npm/
+npm-cache/
+.pnpm-store/
+
+.nyc_output/
 coverage/
 coverage-final.json
-htmlcov/
 
-test-results/
-playwright-report/
-junit.xml
+# Build and framework caches
+.next/
+.nuxt/
+.output/
+.turbo/
+.vercel/
 
-.coverage
-.coverage.*
+# Keep package manifests and lockfiles tracked:
+# package.json
+# package-lock.json
+# npm-shrinkwrap.json
+# pnpm-lock.yaml
+# yarn.lock
 
-*.lcov
 
-
-# ------------------------------------------------------------------------------
-# Python artifacts and environments
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 07. PYTHON ENVIRONMENTS AND ARTIFACTS
+# ==============================================================================
 
 __pycache__/
 *.py[cod]
@@ -177,40 +215,66 @@ ENV/
 wheels/
 pip-wheel-metadata/
 
-# Python packaging artifacts
 build/
 dist/
 
-# Jupyter runtime artifacts
 .ipynb_checkpoints/
 
 
-# ------------------------------------------------------------------------------
-# Node.js dependencies and generated artifacts
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 08. TEST OUTPUTS
+# ==============================================================================
 
-node_modules/
+test-results/
+playwright-report/
+junit.xml
 
-npm-cache/
-.npm/
-.pnpm-store/
+.coverage
+.coverage.*
+*.lcov
 
-.nyc_output/
-
-.next/
-.nuxt/
-.output/
-.turbo/
-.vercel/
-
-# Keep package manifests and lockfiles tracked.
-# Do not ignore package-lock.json, npm-shrinkwrap.json,
-# pnpm-lock.yaml, or yarn.lock.
+htmlcov/
 
 
-# ------------------------------------------------------------------------------
-# Editor and operating-system files
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 09. LOCAL AI MODELS AND CACHES
+# ==============================================================================
+
+models/
+
+*.gguf
+*.safetensors
+*.onnx
+*.pt
+*.pth
+
+# Hugging Face and local inference caches
+.huggingface/
+.cache/huggingface/
+.cache/torch/
+
+
+# ==============================================================================
+# 10. STORAGE AND UPLOAD TEMPORARIES
+# ==============================================================================
+
+uploads/tmp/
+uploads/temp/
+
+attachments/tmp/
+attachments/temp/
+
+storage/temp/
+storage/cache/
+
+*.part
+*.partial
+*.download
+
+
+# ==============================================================================
+# 11. EDITOR AND OPERATING SYSTEM FILES
+# ==============================================================================
 
 .DS_Store
 .AppleDouble
@@ -220,29 +284,28 @@ Thumbs.db
 Desktop.ini
 $RECYCLE.BIN/
 
+.idea/
+
+# Editor swap files
 *.swp
 *.swo
 *.swn
 *~
 
-.idea/
-
-# Ignore local VS Code workspace state, but retain approved
-# shared workspace configuration.
+# VS Code local workspace state
 .vscode/*
 !.vscode/extensions.json
 !.vscode/README.md
 
-# Preserve shared project settings only when intentionally approved.
-# Uncomment these rules if these files are maintained in Git:
+# Explicitly maintained VS Code settings can be enabled here:
 # !.vscode/settings.json
 # !.vscode/launch.json
 # !.vscode/tasks.json
 
 
-# ------------------------------------------------------------------------------
-# Temporary, backup, and patch files
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 12. TEMPORARY AND BACKUP FILES
+# ==============================================================================
 
 *.tmp
 *.temp
@@ -252,83 +315,14 @@ $RECYCLE.BIN/
 *.rej
 *.old
 
-*~
-*.swp
-*.swo
-
-
-# ------------------------------------------------------------------------------
-# Local AI models and generated model data
-# ------------------------------------------------------------------------------
-
-models/
-
-*.gguf
-*.safetensors
-*.onnx
-
-*.pt
-*.pth
-*.bin
-
-# Local model caches
-.huggingface/
-.cache/huggingface/
-.cache/torch/
-
-
-# ------------------------------------------------------------------------------
-# Local databases and database runtime files
-# ------------------------------------------------------------------------------
-
-*.sqlite
-*.sqlite3
-*.db
-
-*.db-journal
-*.db-shm
-*.db-wal
-
-# Local database directories
-database/local/
-databases/local/
-
-# Do not ignore SQL migrations, schema definitions, or seed scripts.
-
-
-# ------------------------------------------------------------------------------
-# Local certificates and TLS material
-# ------------------------------------------------------------------------------
-
-certs/
-certificates/
-
-localhost-key.pem
-localhost-cert.pem
-
-*.crt
-*.cer
-*.der
-
-
-# ------------------------------------------------------------------------------
-# Temporary uploads and generated attachments
-# ------------------------------------------------------------------------------
-
-uploads/tmp/
-uploads/temp/
-
-attachments/tmp/
-attachments/temp/
-
+# Temporary archives
 *.part
 *.partial
-*.download
 
 
-# ------------------------------------------------------------------------------
-# Build and deployment artifacts
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 13. GENERATED BUILD AND RELEASE ARTIFACTS
+# ==============================================================================
 
 artifacts/
 release-artifacts/
@@ -340,17 +334,32 @@ deployment-artifacts/
 *.zip
 
 
-# ------------------------------------------------------------------------------
-# Preserve placeholder files in otherwise-empty directories
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 14. PYTHON AND NODE LOCAL ENVIRONMENT FILES
+# ==============================================================================
+
+.python-version.local
+.node-version.local
+
+.nvmrc.local
+.npmrc.local
+
+
+# ==============================================================================
+# 15. GIT PLACEHOLDERS
+# ==============================================================================
+
+# Keep placeholder files trackable inside ignored directories.
+# A placeholder inside an ignored directory may also require
+# an explicit parent-directory unignore rule.
 
 !.gitkeep
 !.gitkeep.*
 
 
-# ------------------------------------------------------------------------------
-# Explicitly preserve approved environment examples
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# 16. APPROVED ENVIRONMENT TEMPLATES
+# ==============================================================================
 
 !.env.example
 !.env.sample
@@ -358,3 +367,8 @@ deployment-artifacts/
 !.env.*.example
 !.env.*.sample
 !.env.*.template
+
+
+# ==============================================================================
+# END OF MEDORBITS LOCAL AGENT GITIGNORE
+# ==============================================================================

@@ -1,10 +1,10 @@
-MedOrbits Career Images
+##MedOrbits Career Images
 
-Directory: assets/images/career/
-Project: MedOrbits
-Category: Career Guidance, Employment, and Professional Development Imagery
-Brand Theme: Royal Burgundy and Champagne Gold
-Documentation Version: 1.1.0
+**Directory**: assets/images/career/
+**Project**: MedOrbits
+**Category**: Career Guidance, Employment, and Professional Development Imagery
+**Brand Theme**: Royal Burgundy and Champagne Gold
+**Documentation Version**: 1.1.0
 
 ⸻
 

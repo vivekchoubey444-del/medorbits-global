@@ -1,118 +1,710 @@
-
 {
-  "description": "Synthetic MedOrbits user fixtures for local development and automated testing only. These records contain no real personal data or production credentials.",
+  "fixtureVersion": "1.0.0",
+  "description": "Synthetic user account fixtures for MedOrbits Global.",
+  "metadata": {
+    "name": "users",
+    "entity": "users",
+    "environment": "development",
+    "syntheticData": true,
+    "containsPersonalData": false,
+    "generatedFor": "MedOrbits Global",
+    "passwordPolicy": "Never store plaintext passwords in fixture files.",
+    "notes": [
+      "All names, email addresses, phone numbers and identifiers are fictional.",
+      "All email addresses use the reserved example.com domain.",
+      "No real authentication credentials are included.",
+      "Role assignments must match roles-permissions.fixture.json.",
+      "Authentication credentials must be provisioned through a secure test seeding process."
+    ]
+  },
   "users": [
     {
-      "id": "USR-TEST-0001",
-      "name": "MedOrbits Test Applicant",
-      "email": "applicant-001@example.invalid",
-      "role": "user",
+      "id": "USER-FIX-ADMIN-001",
+      "userNumber": "MO-USR-0001",
+      "username": "system.admin",
+      "firstName": "Alex",
+      "lastName": "Morgan",
+      "displayName": "Alex Morgan",
+      "email": "admin@example.com",
+      "emailVerified": true,
+      "phone": "+910000000001",
+      "phoneVerified": false,
+      "avatarUrl": null,
+      "accountType": "staff",
       "status": "active",
+      "isActive": true,
+      "isSystemAccount": true,
+      "organizationId": null,
+      "department": "Administration",
+      "designation": "System Administrator",
+      "roleCodes": [
+        "super_admin"
+      ],
+      "profile": {
+        "dateOfBirth": null,
+        "gender": null,
+        "address": null,
+        "city": null,
+        "state": null,
+        "country": "India",
+        "postalCode": null,
+        "preferredLanguage": "en",
+        "timezone": "Asia/Kolkata"
+      },
+      "security": {
+        "mfaEnabled": true,
+        "mfaVerified": false,
+        "passwordChangeRequired": true,
+        "failedLoginAttempts": 0,
+        "lockedUntil": null,
+        "lastLoginAt": null,
+        "lastPasswordChangedAt": null,
+        "passwordHash": null,
+        "passwordHashAlgorithm": null
+      },
+      "preferences": {
+        "emailNotifications": true,
+        "smsNotifications": false,
+        "pushNotifications": false,
+        "marketingEmails": false,
+        "theme": "system"
+      },
+      "metadata": {
+        "source": "fixture",
+        "notes": "Synthetic administrator account. Provision credentials separately."
+      },
+      "createdAt": "2026-12-01T08:00:00.000Z",
+      "updatedAt": "2026-12-01T08:00:00.000Z",
+      "deletedAt": null
+    },
+    {
+      "id": "USER-FIX-STAFF-001",
+      "userNumber": "MO-USR-0002",
+      "username": "admission.staff",
+      "firstName": "Jordan",
+      "lastName": "Lee",
+      "displayName": "Jordan Lee",
+      "email": "admission.staff@example.com",
       "emailVerified": true,
-      "phone": null,
+      "phone": "+910000000002",
       "phoneVerified": false,
-      "metadata": {
-        "source": "fixture",
-        "testCase": "active_verified_applicant",
-        "synthetic": true,
-        "verified": false
-      }
-    },
-    {
-      "id": "USR-TEST-0002",
-      "name": "MedOrbits Pending Applicant",
-      "email": "applicant-002@example.invalid",
-      "role": "user",
-      "status": "pending",
-      "emailVerified": false,
-      "phone": null,
-      "phoneVerified": false,
-      "metadata": {
-        "source": "fixture",
-        "testCase": "pending_unverified_applicant",
-        "synthetic": true,
-        "verified": false
-      }
-    },
-    {
-      "id": "USR-TEST-0003",
-      "name": "MedOrbits Suspended Applicant",
-      "email": "applicant-003@example.invalid",
-      "role": "user",
-      "status": "suspended",
-      "emailVerified": true,
-      "phone": null,
-      "phoneVerified": false,
-      "metadata": {
-        "source": "fixture",
-        "testCase": "suspended_applicant",
-        "synthetic": true,
-        "verified": false
-      }
-    },
-    {
-      "id": "USR-TEST-0004",
-      "name": "MedOrbits Disabled Applicant",
-      "email": "applicant-004@example.invalid",
-      "role": "user",
-      "status": "disabled",
-      "emailVerified": false,
-      "phone": null,
-      "phoneVerified": false,
-      "metadata": {
-        "source": "fixture",
-        "testCase": "disabled_applicant",
-        "synthetic": true,
-        "verified": false
-      }
-    },
-    {
-      "id": "USR-TEST-0005",
-      "name": "MedOrbits Test Administrator",
-      "email": "admin-001@example.invalid",
-      "role": "admin",
+      "avatarUrl": null,
+      "accountType": "staff",
       "status": "active",
-      "emailVerified": true,
-      "phone": null,
-      "phoneVerified": false,
+      "isActive": true,
+      "isSystemAccount": false,
+      "organizationId": "ORG-FIX-0001",
+      "department": "Admissions",
+      "designation": "Admission Executive",
+      "roleCodes": [
+        "admission_staff"
+      ],
+      "profile": {
+        "dateOfBirth": null,
+        "gender": null,
+        "address": null,
+        "city": null,
+        "state": null,
+        "country": "India",
+        "postalCode": null,
+        "preferredLanguage": "en",
+        "timezone": "Asia/Kolkata"
+      },
+      "security": {
+        "mfaEnabled": false,
+        "mfaVerified": false,
+        "passwordChangeRequired": true,
+        "failedLoginAttempts": 0,
+        "lockedUntil": null,
+        "lastLoginAt": null,
+        "lastPasswordChangedAt": null,
+        "passwordHash": null,
+        "passwordHashAlgorithm": null
+      },
+      "preferences": {
+        "emailNotifications": true,
+        "smsNotifications": true,
+        "pushNotifications": false,
+        "marketingEmails": false,
+        "theme": "system"
+      },
       "metadata": {
         "source": "fixture",
-        "testCase": "active_administrator",
-        "synthetic": true,
-        "verified": false
-      }
+        "notes": "Synthetic admission staff account."
+      },
+      "createdAt": "2026-12-01T09:00:00.000Z",
+      "updatedAt": "2026-12-01T09:00:00.000Z",
+      "deletedAt": null
     },
     {
-      "id": "USR-TEST-0006",
-      "name": "MedOrbits Test Counsellor",
-      "email": "counsellor-001@example.invalid",
-      "role": "counsellor",
-      "status": "active",
+      "id": "USER-FIX-STAFF-002",
+      "userNumber": "MO-USR-0003",
+      "username": "document.verifier",
+      "firstName": "Taylor",
+      "lastName": "Reed",
+      "displayName": "Taylor Reed",
+      "email": "document.verifier@example.com",
       "emailVerified": true,
-      "phone": null,
+      "phone": "+910000000003",
       "phoneVerified": false,
+      "avatarUrl": null,
+      "accountType": "staff",
+      "status": "active",
+      "isActive": true,
+      "isSystemAccount": false,
+      "organizationId": "ORG-FIX-0001",
+      "department": "Document Verification",
+      "designation": "Document Verification Officer",
+      "roleCodes": [
+        "document_verifier"
+      ],
+      "profile": {
+        "dateOfBirth": null,
+        "gender": null,
+        "address": null,
+        "city": null,
+        "state": null,
+        "country": "India",
+        "postalCode": null,
+        "preferredLanguage": "en",
+        "timezone": "Asia/Kolkata"
+      },
+      "security": {
+        "mfaEnabled": false,
+        "mfaVerified": false,
+        "passwordChangeRequired": true,
+        "failedLoginAttempts": 0,
+        "lockedUntil": null,
+        "lastLoginAt": null,
+        "lastPasswordChangedAt": null,
+        "passwordHash": null,
+        "passwordHashAlgorithm": null
+      },
+      "preferences": {
+        "emailNotifications": true,
+        "smsNotifications": false,
+        "pushNotifications": false,
+        "marketingEmails": false,
+        "theme": "system"
+      },
       "metadata": {
         "source": "fixture",
-        "testCase": "active_counsellor",
-        "synthetic": true,
-        "verified": false
-      }
+        "notes": "Synthetic document verification account."
+      },
+      "createdAt": "2026-12-01T09:30:00.000Z",
+      "updatedAt": "2026-12-01T09:30:00.000Z",
+      "deletedAt": null
     },
     {
-      "id": "USR-TEST-0007",
-      "name": "MedOrbits Test Employer",
-      "email": "employer-001@example.invalid",
-      "role": "employer",
-      "status": "active",
+      "id": "USER-FIX-STAFF-003",
+      "userNumber": "MO-USR-0004",
+      "username": "admission.counsellor",
+      "firstName": "Casey",
+      "lastName": "Brooks",
+      "displayName": "Casey Brooks",
+      "email": "counsellor@example.com",
       "emailVerified": true,
-      "phone": null,
+      "phone": "+910000000004",
       "phoneVerified": false,
+      "avatarUrl": null,
+      "accountType": "staff",
+      "status": "active",
+      "isActive": true,
+      "isSystemAccount": false,
+      "organizationId": "ORG-FIX-0001",
+      "department": "Student Counselling",
+      "designation": "Admission Counsellor",
+      "roleCodes": [
+        "counsellor"
+      ],
+      "profile": {
+        "dateOfBirth": null,
+        "gender": null,
+        "address": null,
+        "city": null,
+        "state": null,
+        "country": "India",
+        "postalCode": null,
+        "preferredLanguage": "en",
+        "timezone": "Asia/Kolkata"
+      },
+      "security": {
+        "mfaEnabled": false,
+        "mfaVerified": false,
+        "passwordChangeRequired": true,
+        "failedLoginAttempts": 0,
+        "lockedUntil": null,
+        "lastLoginAt": null,
+        "lastPasswordChangedAt": null,
+        "passwordHash": null,
+        "passwordHashAlgorithm": null
+      },
+      "preferences": {
+        "emailNotifications": true,
+        "smsNotifications": true,
+        "pushNotifications": true,
+        "marketingEmails": false,
+        "theme": "system"
+      },
       "metadata": {
         "source": "fixture",
-        "testCase": "active_employer",
-        "synthetic": true,
-        "verified": false
-      }
+        "notes": "Synthetic counselling account."
+      },
+      "createdAt": "2026-12-01T10:00:00.000Z",
+      "updatedAt": "2026-12-01T10:00:00.000Z",
+      "deletedAt": null
+    },
+    {
+      "id": "USER-FIX-STAFF-004",
+      "userNumber": "MO-USR-0005",
+      "username": "finance.manager",
+      "firstName": "Morgan",
+      "lastName": "Parker",
+      "displayName": "Morgan Parker",
+      "email": "finance.manager@example.com",
+      "emailVerified": true,
+      "phone": "+910000000005",
+      "phoneVerified": false,
+      "avatarUrl": null,
+      "accountType": "staff",
+      "status": "active",
+      "isActive": true,
+      "isSystemAccount": false,
+      "organizationId": "ORG-FIX-0001",
+      "department": "Finance",
+      "designation": "Finance Manager",
+      "roleCodes": [
+        "finance_manager"
+      ],
+      "profile": {
+        "dateOfBirth": null,
+        "gender": null,
+        "address": null,
+        "city": null,
+        "state": null,
+        "country": "India",
+        "postalCode": null,
+        "preferredLanguage": "en",
+        "timezone": "Asia/Kolkata"
+      },
+      "security": {
+        "mfaEnabled": true,
+        "mfaVerified": false,
+        "passwordChangeRequired": true,
+        "failedLoginAttempts": 0,
+        "lockedUntil": null,
+        "lastLoginAt": null,
+        "lastPasswordChangedAt": null,
+        "passwordHash": null,
+        "passwordHashAlgorithm": null
+      },
+      "preferences": {
+        "emailNotifications": true,
+        "smsNotifications": true,
+        "pushNotifications": false,
+        "marketingEmails": false,
+        "theme": "system"
+      },
+      "metadata": {
+        "source": "fixture",
+        "notes": "Synthetic finance manager account."
+      },
+      "createdAt": "2026-12-01T10:30:00.000Z",
+      "updatedAt": "2026-12-01T10:30:00.000Z",
+      "deletedAt": null
+    },
+    {
+      "id": "USER-FIX-STAFF-005",
+      "userNumber": "MO-USR-0006",
+      "username": "recruitment.manager",
+      "firstName": "Riley",
+      "lastName": "Morgan",
+      "displayName": "Riley Morgan",
+      "email": "recruitment.manager@example.com",
+      "emailVerified": true,
+      "phone": "+910000000006",
+      "phoneVerified": false,
+      "avatarUrl": null,
+      "accountType": "staff",
+      "status": "active",
+      "isActive": true,
+      "isSystemAccount": false,
+      "organizationId": "ORG-FIX-0001",
+      "department": "Career Services",
+      "designation": "Recruitment Manager",
+      "roleCodes": [
+        "recruitment_manager"
+      ],
+      "profile": {
+        "dateOfBirth": null,
+        "gender": null,
+        "address": null,
+        "city": null,
+        "state": null,
+        "country": "India",
+        "postalCode": null,
+        "preferredLanguage": "en",
+        "timezone": "Asia/Kolkata"
+      },
+      "security": {
+        "mfaEnabled": false,
+        "mfaVerified": false,
+        "passwordChangeRequired": true,
+        "failedLoginAttempts": 0,
+        "lockedUntil": null,
+        "lastLoginAt": null,
+        "lastPasswordChangedAt": null,
+        "passwordHash": null,
+        "passwordHashAlgorithm": null
+      },
+      "preferences": {
+        "emailNotifications": true,
+        "smsNotifications": false,
+        "pushNotifications": true,
+        "marketingEmails": false,
+        "theme": "system"
+      },
+      "metadata": {
+        "source": "fixture",
+        "notes": "Synthetic recruitment manager account."
+      },
+      "createdAt": "2026-12-01T11:00:00.000Z",
+      "updatedAt": "2026-12-01T11:00:00.000Z",
+      "deletedAt": null
+    },
+    {
+      "id": "USER-FIX-APPLICANT-001",
+      "userNumber": "MO-USR-0007",
+      "username": "applicant.one",
+      "firstName": "Aarav",
+      "lastName": "Sharma",
+      "displayName": "Aarav Sharma",
+      "email": "aarav.sharma@example.com",
+      "emailVerified": true,
+      "phone": "+910000000007",
+      "phoneVerified": false,
+      "avatarUrl": null,
+      "accountType": "applicant",
+      "status": "active",
+      "isActive": true,
+      "isSystemAccount": false,
+      "organizationId": null,
+      "department": null,
+      "designation": null,
+      "roleCodes": [
+        "applicant"
+      ],
+      "profile": {
+        "dateOfBirth": null,
+        "gender": null,
+        "address": null,
+        "city": null,
+        "state": null,
+        "country": "India",
+        "postalCode": null,
+        "preferredLanguage": "en",
+        "timezone": "Asia/Kolkata"
+      },
+      "security": {
+        "mfaEnabled": false,
+        "mfaVerified": false,
+        "passwordChangeRequired": true,
+        "failedLoginAttempts": 0,
+        "lockedUntil": null,
+        "lastLoginAt": null,
+        "lastPasswordChangedAt": null,
+        "passwordHash": null,
+        "passwordHashAlgorithm": null
+      },
+      "preferences": {
+        "emailNotifications": true,
+        "smsNotifications": true,
+        "pushNotifications": true,
+        "marketingEmails": false,
+        "theme": "system"
+      },
+      "metadata": {
+        "source": "fixture",
+        "notes": "Synthetic applicant account. Matches APP-FIX-0001."
+      },
+      "createdAt": "2026-12-01T12:00:00.000Z",
+      "updatedAt": "2026-12-01T12:00:00.000Z",
+      "deletedAt": null
+    },
+    {
+      "id": "USER-FIX-APPLICANT-002",
+      "userNumber": "MO-USR-0008",
+      "username": "applicant.two",
+      "firstName": "Diya",
+      "lastName": "Verma",
+      "displayName": "Diya Verma",
+      "email": "diya.verma@example.com",
+      "emailVerified": true,
+      "phone": "+910000000008",
+      "phoneVerified": false,
+      "avatarUrl": null,
+      "accountType": "applicant",
+      "status": "active",
+      "isActive": true,
+      "isSystemAccount": false,
+      "organizationId": null,
+      "department": null,
+      "designation": null,
+      "roleCodes": [
+        "applicant"
+      ],
+      "profile": {
+        "dateOfBirth": null,
+        "gender": null,
+        "address": null,
+        "city": null,
+        "state": null,
+        "country": "India",
+        "postalCode": null,
+        "preferredLanguage": "en",
+        "timezone": "Asia/Kolkata"
+      },
+      "security": {
+        "mfaEnabled": false,
+        "mfaVerified": false,
+        "passwordChangeRequired": true,
+        "failedLoginAttempts": 0,
+        "lockedUntil": null,
+        "lastLoginAt": null,
+        "lastPasswordChangedAt": null,
+        "passwordHash": null,
+        "passwordHashAlgorithm": null
+      },
+      "preferences": {
+        "emailNotifications": true,
+        "smsNotifications": true,
+        "pushNotifications": false,
+        "marketingEmails": false,
+        "theme": "system"
+      },
+      "metadata": {
+        "source": "fixture",
+        "notes": "Synthetic applicant account. Matches APP-FIX-0002."
+      },
+      "createdAt": "2026-12-02T12:00:00.000Z",
+      "updatedAt": "2026-12-02T12:00:00.000Z",
+      "deletedAt": null
+    },
+    {
+      "id": "USER-FIX-APPLICANT-003",
+      "userNumber": "MO-USR-0009",
+      "username": "applicant.three",
+      "firstName": "Ishaan",
+      "lastName": "Das",
+      "displayName": "Ishaan Das",
+      "email": "ishaan.das@example.com",
+      "emailVerified": true,
+      "phone": "+910000000009",
+      "phoneVerified": false,
+      "avatarUrl": null,
+      "accountType": "applicant",
+      "status": "active",
+      "isActive": true,
+      "isSystemAccount": false,
+      "organizationId": null,
+      "department": null,
+      "designation": null,
+      "roleCodes": [
+        "applicant"
+      ],
+      "profile": {
+        "dateOfBirth": null,
+        "gender": null,
+        "address": null,
+        "city": null,
+        "state": null,
+        "country": "India",
+        "postalCode": null,
+        "preferredLanguage": "en",
+        "timezone": "Asia/Kolkata"
+      },
+      "security": {
+        "mfaEnabled": false,
+        "mfaVerified": false,
+        "passwordChangeRequired": true,
+        "failedLoginAttempts": 0,
+        "lockedUntil": null,
+        "lastLoginAt": null,
+        "lastPasswordChangedAt": null,
+        "passwordHash": null,
+        "passwordHashAlgorithm": null
+      },
+      "preferences": {
+        "emailNotifications": true,
+        "smsNotifications": false,
+        "pushNotifications": false,
+        "marketingEmails": false,
+        "theme": "system"
+      },
+      "metadata": {
+        "source": "fixture",
+        "notes": "Synthetic applicant account. Matches APP-FIX-0003."
+      },
+      "createdAt": "2026-12-03T12:00:00.000Z",
+      "updatedAt": "2026-12-03T12:00:00.000Z",
+      "deletedAt": null
+    },
+    {
+      "id": "USER-FIX-APPLICANT-004",
+      "userNumber": "MO-USR-0010",
+      "username": "applicant.four",
+      "firstName": "Meera",
+      "lastName": "Patel",
+      "displayName": "Meera Patel",
+      "email": "meera.patel@example.com",
+      "emailVerified": true,
+      "phone": "+910000000010",
+      "phoneVerified": false,
+      "avatarUrl": null,
+      "accountType": "applicant",
+      "status": "active",
+      "isActive": true,
+      "isSystemAccount": false,
+      "organizationId": null,
+      "department": null,
+      "designation": null,
+      "roleCodes": [
+        "applicant"
+      ],
+      "profile": {
+        "dateOfBirth": null,
+        "gender": null,
+        "address": null,
+        "city": null,
+        "state": null,
+        "country": "India",
+        "postalCode": null,
+        "preferredLanguage": "en",
+        "timezone": "Asia/Kolkata"
+      },
+      "security": {
+        "mfaEnabled": false,
+        "mfaVerified": false,
+        "passwordChangeRequired": true,
+        "failedLoginAttempts": 0,
+        "lockedUntil": null,
+        "lastLoginAt": null,
+        "lastPasswordChangedAt": null,
+        "passwordHash": null,
+        "passwordHashAlgorithm": null
+      },
+      "preferences": {
+        "emailNotifications": true,
+        "smsNotifications": true,
+        "pushNotifications": true,
+        "marketingEmails": false,
+        "theme": "system"
+      },
+      "metadata": {
+        "source": "fixture",
+        "notes": "Synthetic applicant account. Matches APP-FIX-0004."
+      },
+      "createdAt": "2026-12-04T12:00:00.000Z",
+      "updatedAt": "2026-12-04T12:00:00.000Z",
+      "deletedAt": null
+    },
+    {
+      "id": "USER-FIX-APPLICANT-005",
+      "userNumber": "MO-USR-0011",
+      "username": "applicant.five",
+      "firstName": "Kabir",
+      "lastName": "Singh",
+      "displayName": "Kabir Singh",
+      "email": "kabir.singh@example.com",
+      "emailVerified": true,
+      "phone": "+910000000011",
+      "phoneVerified": false,
+      "avatarUrl": null,
+      "accountType": "applicant",
+      "status": "active",
+      "isActive": true,
+      "isSystemAccount": false,
+      "organizationId": null,
+      "department": null,
+      "designation": null,
+      "roleCodes": [
+        "applicant"
+      ],
+      "profile": {
+        "dateOfBirth": null,
+        "gender": null,
+        "address": null,
+        "city": null,
+        "state": null,
+        "country": "India",
+        "postalCode": null,
+        "preferredLanguage": "en",
+        "timezone": "Asia/Kolkata"
+      },
+      "security": {
+        "mfaEnabled": false,
+        "mfaVerified": false,
+        "passwordChangeRequired": true,
+        "failedLoginAttempts": 0,
+        "lockedUntil": null,
+        "lastLoginAt": null,
+        "lastPasswordChangedAt": null,
+        "passwordHash": null,
+        "passwordHashAlgorithm": null
+      },
+      "preferences": {
+        "emailNotifications": true,
+        "smsNotifications": false,
+        "pushNotifications": false,
+        "marketingEmails": false,
+        "theme": "system"
+      },
+      "metadata": {
+        "source": "fixture",
+        "notes": "Synthetic applicant account. Matches APP-FIX-0005."
+      },
+      "createdAt": "2026-12-05T12:00:00.000Z",
+      "updatedAt": "2026-12-05T12:00:00.000Z",
+      "deletedAt": null
     }
-  ]
+  ],
+  "userStatusDefinitions": {
+    "pending": "Account registration is awaiting completion or verification.",
+    "active": "Account is enabled.",
+    "inactive": "Account is temporarily inactive.",
+    "suspended": "Account access is suspended.",
+    "locked": "Account is locked due to a security policy.",
+    "deactivated": "Account has been deactivated.",
+    "deleted": "Account has been deleted or scheduled for deletion."
+  },
+  "accountTypeDefinitions": {
+    "staff": "Internal MedOrbits team member.",
+    "applicant": "Student or applicant using admission services.",
+    "student": "Enrolled student using student services.",
+    "employer": "Employer or recruitment partner.",
+    "partner": "Authorized institutional or business partner.",
+    "system": "Non-human service account."
+  },
+  "securityPolicy": {
+    "passwordStorage": "Store only securely hashed passwords generated by the authentication service.",
+    "recommendedPasswordHash": "Use the application's approved Argon2id or bcrypt configuration.",
+    "plaintextPasswordsAllowed": false,
+    "fixturePasswordHashesIncluded": false,
+    "mfaForPrivilegedUsers": true,
+    "emailVerificationRequired": true,
+    "phoneVerificationRequired": false,
+    "accountLockoutEnabled": true,
+    "auditLoginEvents": true,
+    "sessionRevocationOnDeactivation": true,
+    "recommendations": [
+      "Never use fixture JSON as a production user import.",
+      "Do not assign privileged roles through untrusted client input.",
+      "Verify email ownership before enabling sensitive account operations.",
+      "Require MFA for privileged administrative and financial roles.",
+      "Use server-side authorization for every protected resource.",
+      "Revoke active sessions when an account is suspended or deactivated.",
+      "Avoid storing unnecessary personal profile information.",
+      "Do not log password hashes, session tokens or authentication secrets."
+    ]
+  }
 }

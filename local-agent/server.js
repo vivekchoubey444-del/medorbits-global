@@ -2,10 +2,7 @@
  * ============================================================
  * MEDORBITS -- LOCAL AGENT HTTP SERVER
  * File: /local-agent/server.js
- * Version: 2.0.0
- *
- * Purpose:
- *   Secure local HTTP server for the MedOrbits Local Agent.
+ * Version: 2.1.0
  *
  * Runtime:
  *   Node.js >= 22
@@ -17,8 +14,10 @@
  * API:
  *   GET  /api/agent/status
  *   GET  /api/agent/tasks
+ *   GET  /api/agent/tasks/:id
  *   GET  /api/agent/config
  *   POST /api/agent/tasks
+ *   POST /api/agent/tasks/:id/cancel
  *   POST /api/agent/audit
  *   POST /api/agent/check
  *   POST /api/agent/cancel
@@ -35,11 +34,11 @@
  *   - Task timeouts and cancellation.
  *   - Static files restricted to the public directory.
  *   - Symlink escape protection.
+ *   - Sensitive output redaction.
  *   - No trust in forwarded proxy headers.
  *
  * Module:
  *   Native ES module.
- *   Compatible with package.json "type": "module".
  * ============================================================
  */
 
@@ -49,14 +48,14 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import os from 'node:os';
 import { spawn } from 'node:child_process';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 
 /* ============================================================
    01. APPLICATION CONSTANTS
    ============================================================ */
 
-const VERSION = '2.0.0';
+const VERSION = '2.1.0';
 const APP_NAME = 'MedOrbits Local Agent';
 
 const MODULE_FILE = fileURLToPath(import.meta.url);
@@ -76,6 +75,9 @@ const MAX_BODY_LIMIT = 5 * 1024 * 1024;
 
 const MAX_TASKS_DEFAULT = 500;
 const MAX_TASKS_LIMIT = 5000;
+
+const MAX_QUEUE_DEFAULT = 100;
+const MAX_QUEUE_LIMIT = 1000;
 
 const MAX_CONCURRENT_DEFAULT = 2;
 const MAX_CONCURRENT_LIMIT = 4;
@@ -282,6 +284,14 @@ const MAX_TASKS = parseInteger(
   'TASK_MAX_HISTORY'
 );
 
+const MAX_QUEUE = parseInteger(
+  process.env.TASK_MAX_QUEUE,
+  MAX_QUEUE_DEFAULT,
+  1,
+  MAX_QUEUE_LIMIT,
+  'TASK_MAX_QUEUE'
+);
+
 const MAX_CONCURRENT_TASKS = parseInteger(
   process.env.MAX_CONCURRENT_TASKS,
   MAX_CONCURRENT_DEFAULT,
@@ -340,6 +350,7 @@ const CORS_ORIGINS = parseCorsOrigins(
 
 /* ============================================================
    04. TASK ALLOWLIST
+   Preserve existing script paths and arguments.
    ============================================================ */
 
 const ALLOWED_TASKS = Object.freeze({
@@ -407,7 +418,6 @@ let activeTasks = 0;
 let stopping = false;
 let server = null;
 let shutdownPromise = null;
-let shutdownTimer = null;
 
 
 /* ============================================================
@@ -512,7 +522,37 @@ function getUrl(req) {
 
 
 /* ============================================================
-   09. HTTP RESPONSE HELPERS
+   09. OUTPUT REDACTION
+   ============================================================ */
+
+const OUTPUT_REDACTION_PATTERNS = Object.freeze([
+  /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/gi,
+
+  /\b(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,})\b/g,
+
+  /\bAKIA[0-9A-Z]{16}\b/g,
+
+  /\bBearer\s+[A-Za-z0-9._~+/=-]{12,}/gi,
+
+  /\b(password|passwd|secret|api[_-]?key|access[_-]?token|refresh[_-]?token)\s*[:=]\s*["']?[^"' \r\n,;]{4,}/gi,
+
+  /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g,
+]);
+
+
+function redactOutput(value) {
+  let result = String(value ?? '');
+
+  for (const pattern of OUTPUT_REDACTION_PATTERNS) {
+    result = result.replace(pattern, '[REDACTED]');
+  }
+
+  return result;
+}
+
+
+/* ============================================================
+   10. HTTP RESPONSE HELPERS
    ============================================================ */
 
 function securityHeaders() {
@@ -561,7 +601,7 @@ function errorResponse(res, status, message) {
 
 
 /* ============================================================
-   10. TASK SERIALIZATION AND HISTORY
+   11. TASK SERIALIZATION AND HISTORY
    ============================================================ */
 
 function serializeTask(task) {
@@ -577,7 +617,7 @@ function serializeTask(task) {
     durationMs: task.durationMs,
     exitCode: task.exitCode,
     message: task.message,
-    output: task.output,
+    output: redactOutput(task.output),
   };
 }
 
@@ -632,7 +672,7 @@ function countStatuses() {
 
 
 /* ============================================================
-   11. TASK VALIDATION
+   12. TASK VALIDATION
    ============================================================ */
 
 function normalizeTaskType(value) {
@@ -700,8 +740,20 @@ function createTask(type, description) {
   trimTaskHistory();
 
   if (tasks.size >= MAX_TASKS) {
-    throw new Error(
-      'Task capacity reached. Wait for existing tasks or clear completed history.'
+    throw Object.assign(
+      new Error(
+        'Task history capacity reached. Wait for existing tasks or remove completed history.'
+      ),
+      { statusCode: 429 }
+    );
+  }
+
+  if (taskQueue.length >= MAX_QUEUE) {
+    throw Object.assign(
+      new Error(
+        'Task queue is full. Try again when queued tasks have started.'
+      ),
+      { statusCode: 429 }
     );
   }
 
@@ -736,12 +788,10 @@ function createTask(type, description) {
 
 
 /* ============================================================
-   12. AUTHENTICATION
+   13. AUTHENTICATION
    ============================================================ */
 
 function authorized(req) {
-  // Unauthenticated requests are allowed only when the server
-  // is bound to a loopback address and no token is configured.
   if (isLoopback(HOST) && !API_TOKEN) {
     return true;
   }
@@ -761,7 +811,7 @@ function authorized(req) {
 
 
 /* ============================================================
-   13. CORS
+   14. CORS
    ============================================================ */
 
 function applyCors(req, res) {
@@ -795,7 +845,7 @@ function applyCors(req, res) {
 
 
 /* ============================================================
-   14. JSON REQUEST PARSING
+   15. JSON REQUEST PARSING
    ============================================================ */
 
 async function readJsonBody(req) {
@@ -863,9 +913,7 @@ async function readJsonBody(req) {
       fatal: true,
     });
 
-    text = decoder.decode(
-      Buffer.concat(chunks)
-    );
+    text = decoder.decode(Buffer.concat(chunks));
   } catch {
     throw Object.assign(
       new Error('Request body must contain valid UTF-8.'),
@@ -900,7 +948,7 @@ async function readJsonBody(req) {
 
 
 /* ============================================================
-   15. ALLOWLISTED PYTHON SCRIPT RESOLUTION
+   16. ALLOWLISTED PYTHON SCRIPT RESOLUTION
    ============================================================ */
 
 function getAllowedScriptPath(definition) {
@@ -942,7 +990,7 @@ function getAllowedScriptPath(definition) {
 
 
 /* ============================================================
-   16. TASK OUTPUT BUFFER
+   17. TASK OUTPUT BUFFER
    ============================================================ */
 
 function createOutputBuffer() {
@@ -967,16 +1015,18 @@ function createOutputBuffer() {
     },
 
     read() {
-      return output
-        .subarray(-MAX_TASK_OUTPUT_BYTES)
-        .toString('utf8');
+      return redactOutput(
+        output
+          .subarray(-MAX_TASK_OUTPUT_BYTES)
+          .toString('utf8')
+      );
     },
   };
 }
 
 
 /* ============================================================
-   17. TASK FINALIZATION
+   18. TASK FINALIZATION
    ============================================================ */
 
 function finishTask(
@@ -990,8 +1040,6 @@ function finishTask(
     return;
   }
 
-  // Cancellation can be marked before the child process exits.
-  // Preserve that state when the close event eventually arrives.
   const finalStatus = task.status === 'cancelled'
     ? 'cancelled'
     : status;
@@ -1004,11 +1052,13 @@ function finishTask(
     : 0;
 
   task.exitCode = exitCode;
+
   task.message = finalStatus === 'cancelled'
     ? 'Task cancelled.'
-    : message;
+    : redactOutput(message);
 
-  task.output = String(output).slice(-MAX_TASK_OUTPUT_BYTES);
+  task.output = redactOutput(output)
+    .slice(-MAX_TASK_OUTPUT_BYTES);
 
   runningChildren.delete(task.id);
 
@@ -1028,7 +1078,44 @@ function finishTask(
 
 
 /* ============================================================
-   18. TASK EXECUTION
+   19. CHILD PROCESS TERMINATION
+   ============================================================ */
+
+function terminateChild(child, graceMs = CHILD_TERMINATION_GRACE_MS) {
+  if (
+    !child ||
+    child.exitCode !== null ||
+    child.signalCode !== null
+  ) {
+    return;
+  }
+
+  try {
+    child.kill('SIGTERM');
+  } catch {
+    return;
+  }
+
+  const forceKillTimer = setTimeout(() => {
+    if (
+      child.exitCode === null &&
+      child.signalCode === null
+    ) {
+      try {
+        child.kill('SIGKILL');
+      } catch {
+        // Best-effort force termination.
+      }
+    }
+  }, graceMs);
+
+  forceKillTimer.unref();
+}
+
+
+/* ============================================================
+   20. TASK EXECUTION
+   Preserve positional REPOSITORY_ROOT argument.
    ============================================================ */
 
 function executeTask(task) {
@@ -1094,11 +1181,7 @@ function executeTask(task) {
       }
     }
 
-    function settle(
-      status,
-      message,
-      exitCode = null
-    ) {
+    function settle(status, message, exitCode = null) {
       if (settled) {
         return;
       }
@@ -1118,7 +1201,7 @@ function executeTask(task) {
       resolve();
     }
 
-    function terminateChild(reason) {
+    function terminateCurrentChild(reason) {
       if (
         !child ||
         settled ||
@@ -1133,7 +1216,7 @@ function executeTask(task) {
       try {
         child.kill('SIGTERM');
       } catch {
-        // Best-effort termination.
+        return;
       }
 
       if (!forceKillTimer) {
@@ -1163,12 +1246,22 @@ function executeTask(task) {
         SYSTEMDRIVE: process.env.SYSTEMDRIVE || '',
         PATHEXT: process.env.PATHEXT || '',
         COMSPEC: process.env.COMSPEC || '',
+
+        HOME: process.env.HOME || '',
+        USERPROFILE: process.env.USERPROFILE || '',
+        TMP: process.env.TMP || '',
+        TEMP: process.env.TEMP || '',
+        TMPDIR: process.env.TMPDIR || '',
+
         LANG: process.env.LANG || 'C.UTF-8',
         PYTHONIOENCODING: 'utf-8',
         PYTHONDONTWRITEBYTECODE: '1',
+
         MEDORBITS_REPO_ROOT: REPOSITORY_ROOT,
       };
 
+      // Preserve the exact existing script invocation:
+      // python <scriptPath> <REPOSITORY_ROOT> <fixed arguments>
       child = spawn(
         PYTHON,
         [
@@ -1250,7 +1343,7 @@ function executeTask(task) {
         if (task.status === 'running') {
           timedOut = true;
 
-          terminateChild(
+          terminateCurrentChild(
             'Task timed out; terminating utility process.'
           );
         }
@@ -1269,7 +1362,7 @@ function executeTask(task) {
 
 
 /* ============================================================
-   19. TASK QUEUE SCHEDULER
+   21. TASK QUEUE SCHEDULER
    ============================================================ */
 
 function scheduleQueue() {
@@ -1297,7 +1390,7 @@ function scheduleQueue() {
       .catch(error => {
         log('error', 'Task executor error', {
           id: task.id,
-          message: error.message,
+          message: redactOutput(error.message),
         });
 
         if (!TERMINAL_TASK_STATUSES.has(task.status)) {
@@ -1309,11 +1402,7 @@ function scheduleQueue() {
         }
       })
       .finally(() => {
-        activeTasks = Math.max(
-          0,
-          activeTasks - 1
-        );
-
+        activeTasks = Math.max(0, activeTasks - 1);
         scheduleQueue();
       });
   }
@@ -1321,7 +1410,7 @@ function scheduleQueue() {
 
 
 /* ============================================================
-   20. TASK CANCELLATION
+   22. TASK CANCELLATION
    ============================================================ */
 
 function cancelTask(task) {
@@ -1349,26 +1438,7 @@ function cancelTask(task) {
     task.completedAt = now();
     task.message = 'Cancellation requested.';
 
-    try {
-      child.kill('SIGTERM');
-    } catch {
-      // Best-effort termination.
-    }
-
-    const forceKillTimer = setTimeout(() => {
-      if (
-        child.exitCode === null &&
-        child.signalCode === null
-      ) {
-        try {
-          child.kill('SIGKILL');
-        } catch {
-          // Best-effort force termination.
-        }
-      }
-    }, CHILD_TERMINATION_GRACE_MS);
-
-    forceKillTimer.unref();
+    terminateChild(child);
 
     return true;
   }
@@ -1378,7 +1448,7 @@ function cancelTask(task) {
 
 
 /* ============================================================
-   21. STATUS AND PUBLIC CONFIGURATION
+   23. STATUS AND PUBLIC CONFIGURATION
    ============================================================ */
 
 function getStatus() {
@@ -1389,8 +1459,8 @@ function getStatus() {
     version: VERSION,
     status: stopping ? 'stopping' : 'online',
 
-    mode: READ_ONLY ? 'read-only' : 'restricted',
-    readOnly: READ_ONLY,
+    mode: 'read-only',
+    readOnly: true,
 
     repository: path.basename(REPOSITORY_ROOT),
     repositoryConfigured: fs.existsSync(REPOSITORY_ROOT),
@@ -1404,6 +1474,7 @@ function getStatus() {
     totalTasks: tasks.size,
 
     maxConcurrentTasks: MAX_CONCURRENT_TASKS,
+    maxQueuedTasks: MAX_QUEUE,
 
     lastUpdated: now(),
 
@@ -1418,14 +1489,18 @@ function getPublicConfig() {
     name: APP_NAME,
     version: VERSION,
 
-    mode: READ_ONLY ? 'read-only' : 'restricted',
-    readOnly: READ_ONLY,
+    mode: 'read-only',
+    readOnly: true,
 
     features: {
       repositoryValidation: true,
       securityAudit: true,
       syntaxCheck: true,
       fileCatalog: true,
+
+      taskDetails: true,
+      individualCancellation: true,
+      bulkCancellation: true,
 
       arbitraryShellExecution: false,
       arbitraryCodeExecution: false,
@@ -1439,6 +1514,7 @@ function getPublicConfig() {
     limits: {
       maxRequestBodyBytes: MAX_BODY_BYTES,
       maxConcurrentTasks: MAX_CONCURRENT_TASKS,
+      maxQueuedTasks: MAX_QUEUE,
       taskTimeoutMs: TASK_TIMEOUT_MS,
       maxTaskHistory: MAX_TASKS,
     },
@@ -1447,7 +1523,40 @@ function getPublicConfig() {
 
 
 /* ============================================================
-   22. API ROUTES
+   24. TASK ROUTE HELPERS
+   ============================================================ */
+
+function getTaskIdFromPath(pathname, suffix = '') {
+  const prefix = '/api/agent/tasks/';
+
+  if (!pathname.startsWith(prefix)) {
+    return null;
+  }
+
+  let value = pathname.slice(prefix.length);
+
+  if (suffix) {
+    if (!value.endsWith(suffix)) {
+      return null;
+    }
+
+    value = value.slice(0, -suffix.length);
+  }
+
+  if (
+    !value ||
+    value.includes('/') ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
+  ) {
+    return null;
+  }
+
+  return value;
+}
+
+
+/* ============================================================
+   25. API ROUTES
    ============================================================ */
 
 async function handleApi(req, res, url) {
@@ -1488,6 +1597,71 @@ async function handleApi(req, res, url) {
     jsonResponse(res, 200, {
       tasks: listTasks(),
       counts: countStatuses(),
+    });
+
+    return;
+  }
+
+  // ----------------------------------------------------------
+  // GET: Individual task details
+  // ----------------------------------------------------------
+
+  if (
+    req.method === 'GET' &&
+    pathname.startsWith('/api/agent/tasks/')
+  ) {
+    const taskId = getTaskIdFromPath(pathname);
+
+    if (!taskId) {
+      errorResponse(res, 400, 'Invalid task identifier.');
+      return;
+    }
+
+    const task = tasks.get(taskId);
+
+    if (!task) {
+      errorResponse(res, 404, 'Task not found.');
+      return;
+    }
+
+    jsonResponse(res, 200, {
+      task: serializeTask(task),
+    });
+
+    return;
+  }
+
+  // ----------------------------------------------------------
+  // POST: Individual task cancellation
+  // ----------------------------------------------------------
+
+  if (
+    req.method === 'POST' &&
+    pathname.startsWith('/api/agent/tasks/') &&
+    pathname.endsWith('/cancel')
+  ) {
+    const taskId = getTaskIdFromPath(pathname, '/cancel');
+
+    if (!taskId) {
+      errorResponse(res, 400, 'Invalid task identifier.');
+      return;
+    }
+
+    const task = tasks.get(taskId);
+
+    if (!task) {
+      errorResponse(res, 404, 'Task not found.');
+      return;
+    }
+
+    const cancelled = cancelTask(task);
+
+    jsonResponse(res, cancelled ? 200 : 409, {
+      message: cancelled
+        ? 'Task cancellation requested.'
+        : 'Task is not cancellable.',
+
+      task: serializeTask(task),
     });
 
     return;
@@ -1537,12 +1711,7 @@ async function handleApi(req, res, url) {
         (typeof body.task === 'string' ? body.task : type)
       );
     } catch (error) {
-      errorResponse(
-        res,
-        400,
-        error.message
-      );
-
+      errorResponse(res, 400, error.message);
       return;
     }
 
@@ -1553,7 +1722,7 @@ async function handleApi(req, res, url) {
     } catch (error) {
       errorResponse(
         res,
-        stopping ? 503 : 429,
+        error.statusCode || (stopping ? 503 : 429),
         error.message
       );
 
@@ -1581,12 +1750,14 @@ async function handleApi(req, res, url) {
     let task;
 
     try {
-      task = createTask(
-        'audit',
-        'Security audit'
-      );
+      task = createTask('audit', 'Security audit');
     } catch (error) {
-      errorResponse(res, stopping ? 503 : 429, error.message);
+      errorResponse(
+        res,
+        error.statusCode || (stopping ? 503 : 429),
+        error.message
+      );
+
       return;
     }
 
@@ -1611,12 +1782,14 @@ async function handleApi(req, res, url) {
     let task;
 
     try {
-      task = createTask(
-        'check',
-        'Syntax check'
-      );
+      task = createTask('check', 'Syntax check');
     } catch (error) {
-      errorResponse(res, stopping ? 503 : 429, error.message);
+      errorResponse(
+        res,
+        error.statusCode || (stopping ? 503 : 429),
+        error.message
+      );
+
       return;
     }
 
@@ -1629,7 +1802,7 @@ async function handleApi(req, res, url) {
   }
 
   // ----------------------------------------------------------
-  // POST: Task cancellation
+  // POST: Existing cancellation endpoint
   // ----------------------------------------------------------
 
   if (
@@ -1683,7 +1856,7 @@ async function handleApi(req, res, url) {
 
 
 /* ============================================================
-   23. STATIC FILE PATH VALIDATION
+   26. STATIC FILE PATH VALIDATION
    ============================================================ */
 
 function resolvePublicFile(urlPath) {
@@ -1734,7 +1907,7 @@ function resolvePublicFile(urlPath) {
 
 
 /* ============================================================
-   24. STATIC FILE RESPONSE
+   27. STATIC FILE RESPONSE
    ============================================================ */
 
 async function serveStatic(req, res, url) {
@@ -1841,7 +2014,7 @@ async function serveStatic(req, res, url) {
 
     stream.on('error', error => {
       log('warn', 'Static file stream failed', {
-        message: error.message,
+        message: redactOutput(error.message),
       });
 
       if (!res.headersSent) {
@@ -1863,7 +2036,7 @@ async function serveStatic(req, res, url) {
     }
 
     log('warn', 'Static file access failed', {
-      message: error.message,
+      message: redactOutput(error.message),
     });
 
     if (!res.headersSent && !res.destroyed) {
@@ -1874,7 +2047,7 @@ async function serveStatic(req, res, url) {
 
 
 /* ============================================================
-   25. REQUEST HANDLER
+   28. REQUEST HANDLER
    ============================================================ */
 
 async function handleRequest(req, res) {
@@ -1931,7 +2104,7 @@ async function handleRequest(req, res) {
 
 
 /* ============================================================
-   26. HTTP SERVER FACTORY
+   29. HTTP SERVER FACTORY
    ============================================================ */
 
 function createServer() {
@@ -1939,7 +2112,7 @@ function createServer() {
     (req, res) => {
       handleRequest(req, res).catch(error => {
         log('error', 'Request handler failed', {
-          message: error.message,
+          message: redactOutput(error.message),
           method: req.method,
           pathname: getUrl(req)?.pathname || 'unknown',
         });
@@ -1967,7 +2140,6 @@ function createServer() {
   );
 
   httpServer.keepAliveTimeout = 5000;
-
   httpServer.maxRequestsPerSocket = 100;
 
   httpServer.on('clientError', (_error, socket) => {
@@ -1981,7 +2153,7 @@ function createServer() {
 
   httpServer.on('error', error => {
     log('error', 'HTTP server error', {
-      message: error.message,
+      message: redactOutput(error.message),
     });
 
     process.exitCode = 1;
@@ -1992,7 +2164,7 @@ function createServer() {
 
 
 /* ============================================================
-   27. STARTUP VALIDATION
+   30. STARTUP VALIDATION
    ============================================================ */
 
 function validateStartupConfiguration() {
@@ -2040,7 +2212,10 @@ function validateStartupConfiguration() {
     );
   }
 
-  if (!isLoopback(HOST) && Buffer.byteLength(API_TOKEN, 'utf8') < 32) {
+  if (
+    !isLoopback(HOST) &&
+    Buffer.byteLength(API_TOKEN, 'utf8') < 32
+  ) {
     throw new Error(
       'For non-loopback binding, API_TOKEN must contain at least 32 bytes.'
     );
@@ -2052,6 +2227,13 @@ function validateStartupConfiguration() {
   ) {
     throw new Error(
       'API_TOKEN must contain at least 16 bytes when configured.'
+    );
+  }
+
+  if (!READ_ONLY) {
+    throw new Error(
+      'This release supports read-only operation only. ' +
+      'Set MEDORBITS_READ_ONLY=true.'
     );
   }
 
@@ -2068,7 +2250,7 @@ function validateStartupConfiguration() {
 
 
 /* ============================================================
-   28. GRACEFUL SHUTDOWN
+   31. GRACEFUL SHUTDOWN
    ============================================================ */
 
 function shutdown(signal = 'MANUAL') {
@@ -2083,7 +2265,6 @@ function shutdown(signal = 'MANUAL') {
       signal,
     });
 
-    // Cancel tasks that have not started.
     for (const task of tasks.values()) {
       if (task.status === 'queued') {
         task.status = 'cancelled';
@@ -2093,7 +2274,6 @@ function shutdown(signal = 'MANUAL') {
       }
     }
 
-    // Terminate running utility processes.
     for (const [id, child] of runningChildren.entries()) {
       const task = tasks.get(id);
 
@@ -2103,26 +2283,7 @@ function shutdown(signal = 'MANUAL') {
         task.message = 'Cancelled during server shutdown.';
       }
 
-      try {
-        child.kill('SIGTERM');
-      } catch {
-        // Best-effort termination.
-      }
-
-      const forceKillTimer = setTimeout(() => {
-        if (
-          child.exitCode === null &&
-          child.signalCode === null
-        ) {
-          try {
-            child.kill('SIGKILL');
-          } catch {
-            // Best-effort termination.
-          }
-        }
-      }, CHILD_TERMINATION_GRACE_MS);
-
-      forceKillTimer.unref();
+      terminateChild(child);
     }
 
     if (!server) {
@@ -2130,21 +2291,7 @@ function shutdown(signal = 'MANUAL') {
       return;
     }
 
-    server.close(() => {
-      if (shutdownTimer) {
-        clearTimeout(shutdownTimer);
-        shutdownTimer = null;
-      }
-
-      log('info', 'HTTP server closed.');
-
-      resolve();
-    });
-
-    // Stop idle keep-alive connections.
-    server.closeIdleConnections?.();
-
-    shutdownTimer = setTimeout(() => {
+    const shutdownTimer = setTimeout(() => {
       log('warn', 'Forcing shutdown after grace period.');
 
       server.closeAllConnections?.();
@@ -2153,6 +2300,16 @@ function shutdown(signal = 'MANUAL') {
     }, SHUTDOWN_GRACE_MS);
 
     shutdownTimer.unref();
+
+    server.close(() => {
+      clearTimeout(shutdownTimer);
+
+      log('info', 'HTTP server closed.');
+
+      resolve();
+    });
+
+    server.closeIdleConnections?.();
   });
 
   return shutdownPromise;
@@ -2160,7 +2317,7 @@ function shutdown(signal = 'MANUAL') {
 
 
 /* ============================================================
-   29. SERVER STARTUP
+   32. SERVER STARTUP
    ============================================================ */
 
 function start() {
@@ -2189,7 +2346,7 @@ function start() {
         : PORT,
 
       repository: REPOSITORY_ROOT,
-      readOnly: READ_ONLY,
+      readOnly: true,
       platform: os.platform(),
       nodeVersion: process.version,
       authentication: Boolean(API_TOKEN),
@@ -2203,7 +2360,7 @@ function start() {
       })
       .catch(error => {
         log('error', 'Shutdown failed', {
-          message: error.message,
+          message: redactOutput(error.message),
         });
 
         process.exitCode = 1;
@@ -2217,7 +2374,7 @@ function start() {
       })
       .catch(error => {
         log('error', 'Shutdown failed', {
-          message: error.message,
+          message: redactOutput(error.message),
         });
 
         process.exitCode = 1;
@@ -2229,7 +2386,7 @@ function start() {
 
 
 /* ============================================================
-   30. MODULE EXPORTS
+   33. MODULE EXPORTS
    ============================================================ */
 
 export {
@@ -2250,7 +2407,7 @@ export {
 
 
 /* ============================================================
-   31. DIRECT EXECUTION
+   34. DIRECT EXECUTION
    ============================================================ */
 
 const isDirectExecution =
@@ -2262,7 +2419,7 @@ if (isDirectExecution) {
     start();
   } catch (error) {
     console.error(
-      `[FATAL] ${error.message}`
+      `[FATAL] ${redactOutput(error.message)}`
     );
 
     process.exitCode = 1;

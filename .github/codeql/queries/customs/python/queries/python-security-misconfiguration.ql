@@ -1,4 +1,3 @@
-
 /**
  * ============================================================================
  * MEDORBITS GLOBAL | PYTHON SECURITY MISCONFIGURATION DETECTION

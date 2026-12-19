@@ -1,179 +1,512 @@
-import { loadEnvironment } from "./environment.config.js";
+'use strict';
 
-const DEFAULTS = Object.freeze({
-  baseURL: "https://api.openai.com/v1",
-  timeoutMs: 60000,
-  maxRetries: 2,
-  maxOutputTokens: 1200
+/**
+ * ============================================================================
+ * MEDORBITS GLOBAL
+ * ============================================================================
+ *
+ * File       : openai.config.js
+ * Directory  : /openai/config/
+ * Version    : 3.2.2
+ * Module     : ES Module
+ * Runtime    : Node.js 22+
+ *
+ * PURPOSE
+ *
+ * Central configuration for OpenAI services across MedOrbits.
+ *
+ * FEATURES
+ * - Feature enablement.
+ * - Model configuration.
+ * - API request limits.
+ * - Timeout and retry policies.
+ * - Responses API configuration.
+ * - Chat Completions configuration.
+ * - Embeddings configuration.
+ * - Moderation configuration.
+ * - Tool execution policies.
+ * - Data privacy controls.
+ * - Usage and cost monitoring settings.
+ * - Environment validation.
+ *
+ * SECURITY
+ * - Never expose API keys.
+ * - Keep sensitive student data out of logs.
+ * - Do not execute untrusted tool calls.
+ * - Apply authorization before AI operations.
+ *
+ * ============================================================================
+ */
+
+import {
+  getOpenAIEnvironmentConfig,
+  validateEnvironment,
+} from './environment.config.js';
+
+/* ============================================================================
+ * 1. CONSTANTS
+ * ============================================================================
+ */
+
+export const OPENAI_CONFIG_VERSION = '3.2.2';
+
+export const OPENAI_FEATURES = Object.freeze({
+  RESPONSES: 'responses',
+  CHAT: 'chat',
+  EMBEDDINGS: 'embeddings',
+  MODERATION: 'moderation',
+  FILES: 'files',
+  WEBHOOKS: 'webhooks',
+  STREAMING: 'streaming',
+  TOOLS: 'tools',
 });
 
-const ALLOWED_PROTOCOLS = new Set(["https:", "http:"]);
+export const OPENAI_DEFAULTS = Object.freeze({
+  enabled: false,
 
-/**
- * Parses a positive integer environment value.
- *
- * @param {string|number|undefined|null} value
- * @param {number} fallback
- * @param {string} name
- * @returns {number}
+  timeoutMs: 30000,
+
+  maxRetries: 2,
+
+  maxRequestBytes: 10 * 1024 * 1024,
+
+  maxResponseBytes: 10 * 1024 * 1024,
+
+  maxConcurrentRequests: 10,
+
+  maxInputCharacters: 100000,
+
+  maxOutputTokens: 4096,
+
+  temperature: 0.2,
+
+  logRequests: false,
+
+  storeResponses: false,
+});
+
+/* ============================================================================
+ * 2. MODEL CONFIGURATION
+ * ============================================================================
  */
-function parsePositiveInteger(value, fallback, name) {
-  if (value === undefined || value === null || value === "") {
-    return fallback;
-  }
 
-  const parsed = Number(value);
+export const OPENAI_MODELS = Object.freeze({
+  responses: process.env.OPENAI_MODEL || null,
 
-  if (!Number.isSafeInteger(parsed) || parsed <= 0) {
-    throw new Error(`${name} must be a positive integer.`);
-  }
+  chat: process.env.OPENAI_CHAT_MODEL || null,
 
-  return parsed;
+  embeddings:
+    process.env.OPENAI_EMBEDDING_MODEL || null,
+
+  moderation:
+    process.env.OPENAI_MODERATION_MODEL ||
+    'omni-moderation-latest',
+});
+
+/* ============================================================================
+ * 3. FEATURE CONFIGURATION
+ * ============================================================================
+ */
+
+export const OPENAI_FEATURE_CONFIG = Object.freeze({
+  responses: true,
+
+  chat: true,
+
+  embeddings: true,
+
+  moderation: true,
+
+  files: false,
+
+  webhooks: false,
+
+  streaming: true,
+
+  tools: false,
+});
+
+/* ============================================================================
+ * 4. REQUEST CONFIGURATION
+ * ============================================================================
+ */
+
+export const OPENAI_REQUEST_CONFIG = Object.freeze({
+  timeoutMs: OPENAI_DEFAULTS.timeoutMs,
+
+  maxRetries: OPENAI_DEFAULTS.maxRetries,
+
+  maxRequestBytes: OPENAI_DEFAULTS.maxRequestBytes,
+
+  maxResponseBytes: OPENAI_DEFAULTS.maxResponseBytes,
+
+  maxConcurrentRequests:
+    OPENAI_DEFAULTS.maxConcurrentRequests,
+
+  maxInputCharacters:
+    OPENAI_DEFAULTS.maxInputCharacters,
+
+  maxOutputTokens:
+    OPENAI_DEFAULTS.maxOutputTokens,
+
+  defaultTemperature:
+    OPENAI_DEFAULTS.temperature,
+});
+
+/* ============================================================================
+ * 5. PRIVACY CONFIGURATION
+ * ============================================================================
+ */
+
+export const OPENAI_PRIVACY_CONFIG = Object.freeze({
+  storeResponses: false,
+
+  logPrompts: false,
+
+  logCompletions: false,
+
+  logRequestBodies: false,
+
+  logResponseBodies: false,
+
+  redactSensitiveData: true,
+
+  requireAuthorization: true,
+
+  allowPersonalData: false,
+
+  allowMedicalRecords: false,
+
+  allowIdentityDocuments: false,
+
+  requireHumanReviewForAdmissions: true,
+});
+
+/* ============================================================================
+ * 6. TOOL EXECUTION POLICY
+ * ============================================================================
+ */
+
+export const OPENAI_TOOL_CONFIG = Object.freeze({
+  enabled: false,
+
+  requireExplicitAllowlist: true,
+
+  requireAuthorization: true,
+
+  requireInputValidation: true,
+
+  requireOutputValidation: true,
+
+  allowAutomaticExecution: false,
+
+  maxToolCalls: 5,
+
+  maxExecutionTimeMs: 30000,
+});
+
+/* ============================================================================
+ * 7. RATE LIMIT CONFIGURATION
+ * ============================================================================
+ */
+
+export const OPENAI_RATE_LIMIT_CONFIG = Object.freeze({
+  enabled: true,
+
+  windowMs: 60000,
+
+  maxRequests: 60,
+
+  maxRequestsPerUser: 20,
+
+  maxRequestsPerIp: 30,
+
+  rejectWhenExceeded: true,
+});
+
+/* ============================================================================
+ * 8. COST AND USAGE CONFIGURATION
+ * ============================================================================
+ */
+
+export const OPENAI_USAGE_CONFIG = Object.freeze({
+  trackingEnabled: true,
+
+  recordTokenUsage: true,
+
+  recordModelUsage: true,
+
+  recordRequestDuration: true,
+
+  recordEstimatedCost: false,
+
+  dailyRequestLimit: 10000,
+
+  monthlyRequestLimit: 200000,
+
+  alertOnLimitExceeded: true,
+});
+
+/* ============================================================================
+ * 9. ENVIRONMENT CONFIGURATION
+ * ============================================================================
+ */
+
+function getEnvironmentSettings() {
+  validateEnvironment();
+
+  return getOpenAIEnvironmentConfig();
 }
 
-/**
- * Parses the OpenAI integration enabled flag.
- *
- * Accepted values: true, false (case-insensitive).
- *
- * @param {string|boolean|undefined|null} value
- * @returns {boolean}
+/* ============================================================================
+ * 10. CONFIGURATION VALIDATION
+ * ============================================================================
  */
-function parseEnabled(value) {
-  if (value === undefined || value === null || value === "") {
-    return false;
+
+export function validateOpenAIConfig(config) {
+  if (!config || typeof config !== 'object') {
+    throw new TypeError('OpenAI configuration must be an object.');
   }
 
-  if (typeof value === "boolean") {
+  if (
+    !Number.isInteger(config.timeoutMs) ||
+    config.timeoutMs < 1000 ||
+    config.timeoutMs > 300000
+  ) {
+    throw new Error('Invalid OpenAI timeout configuration.');
+  }
+
+  if (
+    !Number.isInteger(config.maxRetries) ||
+    config.maxRetries < 0 ||
+    config.maxRetries > 10
+  ) {
+    throw new Error('Invalid OpenAI retry configuration.');
+  }
+
+  if (
+    !Number.isInteger(config.maxRequestBytes) ||
+    config.maxRequestBytes < 1024
+  ) {
+    throw new Error('Invalid OpenAI request size limit.');
+  }
+
+  if (
+    !Number.isInteger(config.maxConcurrentRequests) ||
+    config.maxConcurrentRequests < 1
+  ) {
+    throw new Error('Invalid OpenAI concurrency limit.');
+  }
+
+  return true;
+}
+
+/* ============================================================================
+ * 11. CONFIGURATION FACTORY
+ * ============================================================================
+ */
+
+export function createOpenAIConfig(overrides = {}) {
+  if (
+    !overrides ||
+    typeof overrides !== 'object' ||
+    Array.isArray(overrides)
+  ) {
+    throw new TypeError('OpenAI configuration overrides must be an object.');
+  }
+
+  const environment = getEnvironmentSettings();
+
+  const config = {
+    version: OPENAI_CONFIG_VERSION,
+
+    enabled: environment.enabled,
+
+    environment: environment.environment,
+
+    models: {
+      responses:
+        environment.model ||
+        OPENAI_MODELS.responses,
+
+      chat:
+        process.env.OPENAI_CHAT_MODEL ||
+        OPENAI_MODELS.chat,
+
+      embeddings:
+        environment.embeddingModel ||
+        OPENAI_MODELS.embeddings,
+
+      moderation:
+        environment.moderationModel ||
+        OPENAI_MODELS.moderation,
+    },
+
+    request: {
+      timeoutMs: environment.timeoutMs,
+
+      maxRetries: environment.maxRetries,
+
+      maxRequestBytes: OPENAI_DEFAULTS.maxRequestBytes,
+
+      maxResponseBytes: OPENAI_DEFAULTS.maxResponseBytes,
+
+      maxConcurrentRequests:
+        OPENAI_DEFAULTS.maxConcurrentRequests,
+
+      maxInputCharacters:
+        OPENAI_DEFAULTS.maxInputCharacters,
+
+      maxOutputTokens:
+        OPENAI_DEFAULTS.maxOutputTokens,
+
+      temperature:
+        OPENAI_DEFAULTS.temperature,
+    },
+
+    features: {
+      ...OPENAI_FEATURE_CONFIG,
+    },
+
+    privacy: {
+      ...OPENAI_PRIVACY_CONFIG,
+    },
+
+    tools: {
+      ...OPENAI_TOOL_CONFIG,
+    },
+
+    rateLimit: {
+      ...OPENAI_RATE_LIMIT_CONFIG,
+    },
+
+    usage: {
+      ...OPENAI_USAGE_CONFIG,
+    },
+
+    ...overrides,
+  };
+
+  validateOpenAIConfig(config.request);
+
+  return deepFreeze(config);
+}
+
+/* ============================================================================
+ * 12. CONFIGURATION UTILITIES
+ * ============================================================================
+ */
+
+function deepFreeze(value) {
+  if (!value || typeof value !== 'object' || Object.isFrozen(value)) {
     return value;
   }
 
-  const normalized = String(value).trim().toLowerCase();
+  Object.freeze(value);
 
-  if (normalized === "true") return true;
-  if (normalized === "false") return false;
+  for (const child of Object.values(value)) {
+    deepFreeze(child);
+  }
 
-  throw new Error(
-    "OPENAI_ENABLED must be either true or false."
-  );
+  return value;
 }
 
-/**
- * Validates and normalizes the OpenAI base URL.
- *
- * Non-local endpoints must use HTTPS.
- *
- * @param {string} value
- * @returns {string}
- */
-function validateBaseURL(value) {
-  let parsed;
-
-  try {
-    parsed = new URL(value);
-  } catch {
-    throw new Error("OPENAI_BASE_URL must be a valid URL.");
+export function getOpenAIFeatureStatus(feature, config = getOpenAIConfig()) {
+  if (!Object.prototype.hasOwnProperty.call(config.features, feature)) {
+    return false;
   }
 
-  if (!ALLOWED_PROTOCOLS.has(parsed.protocol)) {
-    throw new Error("OPENAI_BASE_URL must use HTTP or HTTPS.");
-  }
-
-  const isLocalhost =
-    parsed.hostname === "localhost" ||
-    parsed.hostname === "127.0.0.1" ||
-    parsed.hostname === "::1";
-
-  if (parsed.protocol !== "https:" && !isLocalhost) {
-    throw new Error(
-      "Non-local OpenAI endpoints must use HTTPS."
-    );
-  }
-
-  if (parsed.username || parsed.password) {
-    throw new Error(
-      "OPENAI_BASE_URL must not contain embedded credentials."
-    );
-  }
-
-  if (parsed.search || parsed.hash) {
-    throw new Error(
-      "OPENAI_BASE_URL must not contain query parameters or fragments."
-    );
-  }
-
-  return value.replace(/\/+$/, "");
+  return config.enabled && config.features[feature] === true;
 }
 
-/**
- * Creates a validated OpenAI configuration object.
- *
- * This function does not load .env files.
- * Pass an environment object directly for deterministic testing.
- *
- * @param {NodeJS.ProcessEnv|Record<string, string|undefined>} env
- * @returns {Readonly<object>}
- */
-export function createOpenAIConfig(env = process.env) {
-  const enabled = parseEnabled(env.OPENAI_ENABLED);
-
-  const apiKey = String(env.OPENAI_API_KEY ?? "").trim();
-  const model = String(env.OPENAI_MODEL ?? "").trim();
-
-  const baseURL = validateBaseURL(
-    String(env.OPENAI_BASE_URL ?? DEFAULTS.baseURL).trim()
-  );
-
-  const config = {
-    enabled,
-    apiKey,
-    model,
-    baseURL,
-    timeoutMs: parsePositiveInteger(
-      env.OPENAI_TIMEOUT_MS,
-      DEFAULTS.timeoutMs,
-      "OPENAI_TIMEOUT_MS"
-    ),
-    maxRetries: parsePositiveInteger(
-      env.OPENAI_MAX_RETRIES,
-      DEFAULTS.maxRetries,
-      "OPENAI_MAX_RETRIES"
-    ),
-    maxOutputTokens: parsePositiveInteger(
-      env.OPENAI_MAX_OUTPUT_TOKENS,
-      DEFAULTS.maxOutputTokens,
-      "OPENAI_MAX_OUTPUT_TOKENS"
-    )
-  };
-
-  if (enabled) {
-    if (!config.apiKey) {
-      throw new Error(
-        "OPENAI_API_KEY is required when OPENAI_ENABLED=true."
-      );
-    }
-
-    if (!config.model) {
-      throw new Error(
-        "OPENAI_MODEL is required when OPENAI_ENABLED=true."
-      );
-    }
-  }
-
-  return Object.freeze(config);
+export function getOpenAIModelConfig(config = getOpenAIConfig()) {
+  return Object.freeze({
+    ...config.models,
+  });
 }
 
-/**
- * Loads environment variables and returns OpenAI configuration.
- *
- * @returns {Readonly<object>}
+export function getOpenAISafeConfig(config = getOpenAIConfig()) {
+  return deepFreeze({
+    version: config.version,
+
+    enabled: config.enabled,
+
+    environment: config.environment,
+
+    models: config.models,
+
+    request: config.request,
+
+    features: config.features,
+
+    privacy: config.privacy,
+
+    tools: config.tools,
+
+    rateLimit: config.rateLimit,
+
+    usage: config.usage,
+  });
+}
+
+/* ============================================================================
+ * 13. CONFIGURATION SINGLETON
+ * ============================================================================
  */
+
+let configurationInstance = null;
+
 export function getOpenAIConfig() {
-  loadEnvironment();
-  return createOpenAIConfig(process.env);
+  if (!configurationInstance) {
+    configurationInstance = createOpenAIConfig();
+  }
+
+  return configurationInstance;
 }
 
-export default {
+export function resetOpenAIConfig() {
+  configurationInstance = null;
+}
+
+/* ============================================================================
+ * 14. DEFAULT EXPORT
+ * ============================================================================
+ */
+
+const openAIConfig = Object.freeze({
+  OPENAI_CONFIG_VERSION,
+
+  OPENAI_FEATURES,
+
+  OPENAI_DEFAULTS,
+
+  OPENAI_MODELS,
+
+  OPENAI_FEATURE_CONFIG,
+
+  OPENAI_REQUEST_CONFIG,
+
+  OPENAI_PRIVACY_CONFIG,
+
+  OPENAI_TOOL_CONFIG,
+
+  OPENAI_RATE_LIMIT_CONFIG,
+
+  OPENAI_USAGE_CONFIG,
+
   createOpenAIConfig,
-  getOpenAIConfig
-};
+
+  validateOpenAIConfig,
+
+  getOpenAIConfig,
+
+  getOpenAIFeatureStatus,
+
+  getOpenAIModelConfig,
+
+  getOpenAISafeConfig,
+
+  resetOpenAIConfig,
+});
+
+export default openAIConfig;

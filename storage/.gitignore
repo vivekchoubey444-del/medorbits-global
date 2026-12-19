@@ -1,54 +1,253 @@
-Create /storage/.gitignore with this complete content. It preserves the runtime directory structure and .gitkeep placeholders while ignoring runtime files by default.
+# =============================================================================
+# MEDORBITS -- STORAGE DIRECTORY GIT IGNORE
+# File: /storage/.gitignore
+# Version: 2.0.0
+#
+# PURPOSE
+#   Prevent private, temporary, generated, and operational storage data
+#   from being committed to the Git repository.
+#
+# POLICY
+#   - Track approved README.md documentation.
+#   - Track .gitkeep directory placeholders.
+#   - Never track real user uploads or private documents.
+#   - Never track backups, database dumps, credentials, or runtime artifacts.
+# =============================================================================
 
-MedOrbits -- Runtime Storage Security
 
-Ignore all runtime files by default.
+# -----------------------------------------------------------------------------
+# 1. TEMPORARY UPLOADS
+# -----------------------------------------------------------------------------
 
-Preserve Git ignore rules and directory placeholders.
+uploads/temp/**
+!uploads/temp/README.md
+!uploads/temp/.gitkeep
 
-!.gitignore
-!.gitkeep
-!README.md
+uploads/temp/incoming/**
+uploads/temp/validation/**
+uploads/temp/scanning/**
+uploads/temp/processing/**
+uploads/temp/conversion/**
+uploads/temp/ready/**
+uploads/temp/failed/**
+uploads/temp/quarantine/**
+uploads/temp/manifests/**
 
-Preserve runtime directory structure.
 
-!uploads/
-!documents/
-!applications/
-!profiles/
-!employer-documents/
-!generated/
-!exports/
-!quarantine/
-!backups/
+# -----------------------------------------------------------------------------
+# 2. PERMANENT UPLOADS AND USER DOCUMENTS
+# -----------------------------------------------------------------------------
 
-Ignore all runtime contents.
+uploads/documents/**
+uploads/private/**
+uploads/identity/**
+uploads/academic/**
+uploads/admission/**
+uploads/counselling/**
+uploads/scholarships/**
+uploads/employment/**
+uploads/internships/**
 
-uploads/*
-documents/*
-applications/*
-profiles/*
-employer-documents/*
-generated/*
-exports/*
-quarantine/*
-backups/*
+# Preserve approved directory documentation.
+!uploads/documents/README.md
+!uploads/documents/.gitkeep
+!uploads/documents/**/README.md
+!uploads/documents/**/.gitkeep
 
-Preserve directory placeholders.
 
-!uploads/.gitkeep
-!documents/.gitkeep
-!applications/.gitkeep
-!profiles/.gitkeep
-!employer-documents/.gitkeep
-!generated/.gitkeep
-!exports/.gitkeep
-!quarantine/.gitkeep
+# -----------------------------------------------------------------------------
+# 3. BACKUPS
+# -----------------------------------------------------------------------------
+
+backups/**
+!backups/README.md
 !backups/.gitkeep
+!backups/**/README.md
+!backups/**/.gitkeep
 
-Security checks
+# Backup archives and database exports.
+*.bak
+*.backup
+*.dump
+*.sql
+*.sql.gz
+*.sql.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.zip
 
-* Save this file at exactly /storage/.gitignore.
-* Ensure each listed directory contains its own .gitkeep if you want Git to preserve that empty directory.
-* Git ignore rules do not remove files already tracked by Git. Check with git ls-files storage/; if sensitive files are tracked, remove them from the index carefully and rotate any exposed secrets.
-* Keep uploaded documents, backups, and quarantined files outside the public web root, with server-side access controls and appropriate file permissions.
+# PostgreSQL backup artifacts.
+*.pgdump
+*.wal
+*.history
+
+# MySQL backup artifacts.
+*.ibd
+*.ibdata
+*.myd
+*.myi
+
+
+# -----------------------------------------------------------------------------
+# 4. DATABASE AND RUNTIME FILES
+# -----------------------------------------------------------------------------
+
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Database temporary files.
+*.tmp.db
+*.temp.db
+
+
+# -----------------------------------------------------------------------------
+# 5. GENERATED EXPORTS
+# -----------------------------------------------------------------------------
+
+exports/**
+generated/**
+reports/**
+!exports/README.md
+!exports/.gitkeep
+!generated/README.md
+!generated/.gitkeep
+!reports/README.md
+!reports/.gitkeep
+
+# Generated spreadsheet and document exports.
+*.xlsx
+*.xls
+*.csv
+*.pdf
+*.docx
+*.pptx
+*.odt
+*.ods
+
+
+# -----------------------------------------------------------------------------
+# 6. CACHE AND TEMPORARY PROCESSING
+# -----------------------------------------------------------------------------
+
+cache/**
+temp/**
+tmp/**
+processing/**
+staging/**
+sessions/**
+locks/**
+
+!cache/README.md
+!cache/.gitkeep
+!temp/README.md
+!temp/.gitkeep
+!tmp/README.md
+!tmp/.gitkeep
+!processing/README.md
+!processing/.gitkeep
+!staging/README.md
+!staging/.gitkeep
+
+
+# -----------------------------------------------------------------------------
+# 7. LOGS AND DIAGNOSTICS
+# -----------------------------------------------------------------------------
+
+logs/**
+*.log
+*.log.*
+*.log.*
+*.log.jsonl
+*.trace
+*.pid
+*.stackdump
+
+!logs/README.md
+!logs/.gitkeep
+
+
+# -----------------------------------------------------------------------------
+# 8. ENVIRONMENT AND SECRET FILES
+# -----------------------------------------------------------------------------
+
+.env
+.env.*
+!.env.example
+
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.der
+*.jks
+*.keystore
+
+secrets/
+credentials/
+private-keys/
+tokens/
+
+
+# -----------------------------------------------------------------------------
+# 9. CHECKSUMS AND OPERATIONAL MANIFESTS
+# -----------------------------------------------------------------------------
+
+*.sha256
+*.sha512
+*.md5
+*.checksum
+
+manifests/**
+!manifests/README.md
+!manifests/.gitkeep
+
+
+# -----------------------------------------------------------------------------
+# 10. TEMPORARY FILE EXTENSIONS
+# -----------------------------------------------------------------------------
+
+*.tmp
+*.temp
+*.part
+*.partial
+*.upload
+*.download
+*.swp
+*.swo
+*.orig
+*.rej
+*~
+
+
+# -----------------------------------------------------------------------------
+# 11. OPERATING SYSTEM AND EDITOR FILES
+# -----------------------------------------------------------------------------
+
+.DS_Store
+Thumbs.db
+desktop.ini
+ehthumbs.db
+
+.vscode/
+.idea/
+
+
+# -----------------------------------------------------------------------------
+# 12. DEFAULT STORAGE POLICY
+# -----------------------------------------------------------------------------
+
+# Preserve explicit documentation and placeholders.
+# Never use this file as the only access-control mechanism.
+# Application-level authorization and filesystem permissions remain required.
+
+# =============================================================================
+# END OF FILE
+# =============================================================================

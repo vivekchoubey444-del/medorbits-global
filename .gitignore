@@ -1,33 +1,35 @@
 # ==============================================================================
-# MEDORBITS GLOBAL | ENVIRONMENT AND SECRET PROTECTION
+# MEDORBITS GLOBAL | REPOSITORY IGNORE AND SECRET PROTECTION
 # File: /.gitignore
-# Version: 5.1.0
+# Version: 6.0.0
 # Policy: MO-SEC-ENV-001
 #
 # PURPOSE:
-#   Protect local environment configuration, credentials,
-#   private keys, cloud authentication and deployment secrets.
+#   Exclude local credentials, environment overrides, private key material,
+#   machine-specific state, generated artifacts, caches and local reports.
 #
 # SECURITY POLICY:
 #   - Never commit real credentials or private key material.
-#   - Never bypass secret scanning through ignore rules.
-#   - Commit placeholder-only environment templates.
-#   - Review every exception before merging.
+#   - Keep approved placeholder-only templates trackable.
+#   - Never use ignore rules to bypass secret scanning.
+#   - Review every negation and exception before merging.
 #   - Rotate credentials exposed in repository history.
 #
 # IMPORTANT:
-#   Git ignore rules do not remove files already tracked.
+#   Git ignore rules do not untrack files already committed.
 #   Git ignore rules do not replace secret scanning.
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
 # 01. ENVIRONMENT FILES
 # ------------------------------------------------------------------------------
-# Ignore environment files by default.
+
 .env
 .env.*
+**/.env
+**/.env.*
 
-# Permit approved placeholder-only templates.
+# Approved placeholder-only templates.
 !.env.example
 !.env.production.example
 !.env.development.example
@@ -36,8 +38,10 @@
 !.env.sample
 !.env.template
 
-# Permit approved templates in nested directories.
+# Re-open directories for nested approved templates.
 !*/
+!**/
+
 !**/.env.example
 !**/.env.production.example
 !**/.env.development.example
@@ -63,13 +67,13 @@
 **/.env.e2e
 **/.env.e2e.local
 
-# Local environment overrides.
 .env.*.local
 **/.env.*.local
 
 # ------------------------------------------------------------------------------
 # 02. SECRET AND CREDENTIAL FILES
 # ------------------------------------------------------------------------------
+
 *.secret
 *.secrets
 *.credentials
@@ -89,7 +93,6 @@ service-account-key.json
 **/serviceAccountKey.json
 **/service-account-key.json
 
-# Generic secret configuration files.
 secret.json
 secrets.json
 secrets.yaml
@@ -103,16 +106,25 @@ secrets.yml
 # ------------------------------------------------------------------------------
 # 03. LOCAL SECRET DIRECTORIES
 # ------------------------------------------------------------------------------
-secrets/
-private-secrets/
-.local-secrets/
-.deployment-secrets/
-.deploy-credentials/
-private-credentials/
+
+/secrets/
+/private-secrets/
+/.local-secrets/
+/.deployment-secrets/
+/.deploy-credentials/
+/private-credentials/
+
+**/secrets/
+**/private-secrets/
+**/.local-secrets/
+**/.deployment-secrets/
+**/.deploy-credentials/
+**/private-credentials/
 
 # ------------------------------------------------------------------------------
 # 04. PRIVATE KEYS AND KEY STORES
 # ------------------------------------------------------------------------------
+
 *.pem
 *.key
 *.p12
@@ -124,7 +136,6 @@ private-credentials/
 *.keystore
 *.mobileprovision
 
-# SSH private keys.
 id_rsa
 id_dsa
 id_ecdsa
@@ -135,16 +146,15 @@ id_ed25519
 **/id_ecdsa
 **/id_ed25519
 
-# Generic private identity files.
 identity
 identity.*
-
 **/identity
 **/identity.*
 
 # ------------------------------------------------------------------------------
 # 05. CERTIFICATES AND CERTIFICATE AUTHORITIES
 # ------------------------------------------------------------------------------
+
 *.crt
 *.cer
 *.der
@@ -152,23 +162,25 @@ identity.*
 .local-ca/
 .private-ca/
 
-# Public certificates and keys must be explicitly reviewed
-# before being added to the repository.
+**/.local-ca/
+**/.private-ca/
+
+# Public certificates and keys require explicit review before tracking.
 
 # ------------------------------------------------------------------------------
 # 06. CLOUD CREDENTIALS
 # ------------------------------------------------------------------------------
-# AWS
+
 .aws/
-
-# Azure
 .azure/
-
-# Google Cloud
 .gcloud/
 .google/
 
-# Google Cloud service-account credentials.
+**/.aws/
+**/.azure/
+**/.gcloud/
+**/.google/
+
 *-service-account*.json
 *-service-account-key*.json
 
@@ -176,24 +188,31 @@ identity.*
 **/*-service-account-key*.json
 
 # ------------------------------------------------------------------------------
-# 07. CLOUD AND DEPLOYMENT CONFIGURATION
+# 07. CLOUD AND DEPLOYMENT LOCAL STATE
 # ------------------------------------------------------------------------------
+
 .firebase/
 .netlify/
 .wrangler/
+.vercel/
 
-# Vercel local environment configuration.
-.vercel/.env*
-**/.vercel/.env*
+**/.firebase/
+**/.netlify/
+**/.wrangler/
+**/.vercel/
 
-# Deployment credentials.
 .deploy/
 .deployment/
 deployment-secrets/
 
+**/.deploy/
+**/.deployment/
+**/deployment-secrets/
+
 # ------------------------------------------------------------------------------
 # 08. DATABASE AND CONNECTION SECRETS
 # ------------------------------------------------------------------------------
+
 *.dump.secret
 *.sql.secret
 *.db.secret
@@ -215,35 +234,38 @@ database.secret.*
 *.dump
 *.backup
 *.db-backup
+*.sqlite-wal
+*.sqlite-shm
 
-# PostgreSQL local authentication.
 .pgpass
 .pg_service.conf
 
 # ------------------------------------------------------------------------------
 # 09. CONTAINER AND ORCHESTRATION SECRETS
 # ------------------------------------------------------------------------------
-# Local Docker secrets.
-.docker/secrets/
 
-# Kubernetes credentials.
+.docker/secrets/
+**/.docker/secrets/
+
 kubeconfig
 kubeconfig.*
 
 **/kubeconfig
 **/kubeconfig.*
 
-# Terraform secret variables and state.
+# Terraform local state and secret variables.
 *.tfvars
 *.tfvars.json
 *.tfstate
 *.tfstate.*
 
 .terraform/
+**/.terraform/
 
 # ------------------------------------------------------------------------------
 # 10. LOCAL AUTHENTICATION AND SESSION MATERIAL
 # ------------------------------------------------------------------------------
+
 *.token
 *.tokens
 *.session
@@ -257,7 +279,6 @@ session.json
 **/token.json
 **/session.json
 
-# Local credential stores.
 .netrc
 .git-credentials
 .npmrc.local
@@ -271,22 +292,28 @@ session.json
 # ------------------------------------------------------------------------------
 # 11. LOCAL TOOLING AND AUTHENTICATION CONFIGURATION
 # ------------------------------------------------------------------------------
-# Direnv local configuration.
+
 .envrc
 .direnv/
+**/.direnv/
 
-# SSH configuration and private material.
 .ssh/
+**/.ssh/
 
-# Local certificate and authentication caches.
 .cert/
 .certs/
 .auth/
 .credentials/
 
+**/.cert/
+**/.certs/
+**/.auth/
+**/.credentials/
+
 # ------------------------------------------------------------------------------
-# 12. LOCAL BACKUP AND SECRET EXPORTS
+# 12. LOCAL BACKUPS AND SECRET EXPORTS
 # ------------------------------------------------------------------------------
+
 *.secret.bak
 *.credentials.bak
 *.env.bak
@@ -299,48 +326,157 @@ session.json
 **/.env.old
 
 # ------------------------------------------------------------------------------
-# 13. SECRET PROTECTION POLICY
+# 13. PYTHON, TESTING AND BUILD ARTIFACTS
 # ------------------------------------------------------------------------------
-# - Never commit real secrets or credentials.
-# - Keep environment templates placeholder-only.
-# - Keep production and E2E secrets outside Git.
-# - Never exclude application source from secret scanning.
-# - Never disable secret-scanning workflows to pass CI.
-# - Never use broad secret-scanner allowlists.
-# - Rotate credentials exposed in repository history.
-# - Review every new ignore exception before merging.
+
+__pycache__/
+*.py[cod]
+*$py.class
+
+.venv/
+venv/
+ENV/
+env/
+
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.hypothesis/
+
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+build/
+dist/
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
+
+# ------------------------------------------------------------------------------
+# 14. JAVASCRIPT AND FRONTEND BUILD ARTIFACTS
+# ------------------------------------------------------------------------------
+
+node_modules/
+**/node_modules/
+
+.npm/
+.pnpm-store/
+.yarn/cache/
+.yarn/unplugged/
+.yarn/install-state.gz
+
+.next/
+.nuxt/
+.output/
+.svelte-kit/
+.parcel-cache/
+.turbo/
+.vite/
+coverage/
+
+# Keep package manifests and lockfiles trackable.
+
+# ------------------------------------------------------------------------------
+# 15. GENERATED REPORTS, LOGS AND TEMPORARY FILES
+# ------------------------------------------------------------------------------
+
+*.log
+*.log.*
+
+logs/
+**/logs/
+
+.tmp/
+temp/
+tmp/
+.cache/
+.cache-*/
+**/.cache/
+
+# ENFORCE reports and repair backups.
+/tools/repository-reports/enforce/
+/tools/repository-reports/backups/enforce/
+
+# Generic generated reports.
+reports/
+**/reports/
+
+# ------------------------------------------------------------------------------
+# 16. EDITOR, OPERATING SYSTEM AND LOCAL WORKSPACE FILES
+# ------------------------------------------------------------------------------
+
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+Desktop.ini
+
+.idea/
+
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/tasks.json
+
+*.swp
+*.swo
+*~
+*.bak
+*.orig
+*.rej
+
+# ------------------------------------------------------------------------------
+# 17. SECURITY POLICY AND VALIDATION
+# ------------------------------------------------------------------------------
+
+# Never:
+#   - Commit real credentials, access tokens, private keys or session cookies.
+#   - Add broad exceptions that hide application source from secret scanners.
+#   - Disable secret scanning to make CI pass.
+#   - Treat ignored files as safe without checking Git tracking status.
+#   - Commit real values in .env.example or other approved templates.
 #
-# IMPORTANT:
-# Ignore rules do not protect already tracked files.
-# Ignore rules do not detect secrets in ordinary source files.
+# Ignore rules do not affect files already tracked by Git.
 #
-# Check tracked environment files:
+# Inspect tracked environment files:
 #
 #   git ls-files | grep -E '(^|/)\.env($|\.)'
 #
-# Remove tracked environment files from the Git index:
+# Inspect tracked likely credential files:
+#
+#   git ls-files | grep -Ei '(^|/)(credentials|secrets?|auth|token)([._-]|$)'
+#
+# Check ignore decisions:
+#
+#   git check-ignore -v --no-index .env
+#   git check-ignore -v --no-index .env.production
+#   git check-ignore -v --no-index .env.local
+#
+# Approved templates should not be ignored:
+#
+#   git check-ignore -v --no-index .env.example
+#   git check-ignore -v --no-index path/to/.env.example
+#
+# If a template is ignored, inspect matching negation and parent-directory rules.
+# Do not force-add a file containing real credentials.
+#
+# To stop tracking an exposed local file while retaining it locally:
 #
 #   git rm --cached -- .env
 #   git rm --cached -- .env.e2e
-#
-# Nested files:
-#
 #   git rm --cached -- path/to/.env
 #
-# Then commit the removal and rotate any exposed credentials.
+# Then commit the index change. If a credential was exposed, rotate it.
+# Removing a file from the latest commit does not erase Git history.
 #
-# Validate ignore behavior:
-#
-#   git check-ignore -v .env
-#   git check-ignore -v .env.production
-#   git check-ignore -v .env.local
-#
-# Approved templates should remain trackable:
-#
-#   git check-ignore -v .env.example
-#
-# If a template is ignored, review the matching negation rule.
+# For history exposure, follow the organization's incident-response process
+# and perform an approved history rewrite only when authorized.
 
 # ==============================================================================
-# END OF MEDORBITS ENVIRONMENT AND SECRET PROTECTION
+# END OF MEDORBITS REPOSITORY IGNORE AND SECRET PROTECTION
 # ==============================================================================

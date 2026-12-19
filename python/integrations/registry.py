@@ -1,4 +1,3 @@
-
 """
 MedOrbits Integration Registry
 ==============================

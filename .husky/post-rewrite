@@ -1,98 +1,139 @@
 #!/usr/bin/env sh
 # =============================================================================
-# MEDORBITS -- POST-REWRITE HOOK
+# MEDORBITS GLOBAL
 # File: /.husky/post-rewrite
-# Version: 2.0.0 | POSIX Shell
+# Version: 1.0.0
 #
-# Tracks rewritten commit references and supports optional local logging.
-# Never modifies Git history or performs automatic force-pushes.
+# Purpose:
+#   Handle Git history rewrite notifications.
+#
+# Git arguments:
+#   $1 = Rewrite command (rebase or amend)
+#
+# Standard input:
+#   Old commit SHA and corresponding new commit SHA per line.
+#
+# Policy:
+#   - Detect rewritten commits.
+#   - Validate rewrite metadata.
+#   - Avoid modifying Git history.
+#   - Never expose sensitive information.
+#   - Never interrupt completed rewrite operations.
 # =============================================================================
 
 set -eu
 
-PROJECT="MedOrbits"
-HOOK="post-rewrite"
-LOG_DIR=".husky/logs"
-LOG_FILE="post-rewrite.log"
+# -----------------------------------------------------------------------------
+# 01. Resolve repository paths
+# -----------------------------------------------------------------------------
 
-LOGGING="${MEDORBITS_HOOK_LOGGING:-0}"
-VERBOSE="${MEDORBITS_HOOK_VERBOSE:-0}"
-OPERATION="${1:-unknown}"
+HOOK_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 
-# 01. Validate repository
-git rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 0
-ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
-
-# 02. Validate rewrite operation
-case "$OPERATION" in
-    amend|rebase) ;;
-    *) OPERATION="unknown" ;;
-esac
-
-# 03. Process rewritten commit pairs
-PAIRS=0
-INVALID=0
-
-while IFS=' ' read -r OLD_SHA NEW_SHA EXTRA || 
-    [ -n "${OLD_SHA:-}" ]; do
-
-    [ -n "${OLD_SHA:-}" ] || continue
-
-    if [ -z "${NEW_SHA:-}" ] || [ -n "${EXTRA:-}" ]; then
-        INVALID=$((INVALID + 1))
-        continue
-    fi
-
-    if ! git cat-file -e "${OLD_SHA}^{commit}" 2>/dev/null ||
-       ! git cat-file -e "${NEW_SHA}^{commit}" 2>/dev/null; then
-        INVALID=$((INVALID + 1))
-        continue
-    fi
-
-    PAIRS=$((PAIRS + 1))
-
-    if [ "$VERBOSE" = "1" ]; then
-        printf 'Rewritten: %s -> %s\n' "$OLD_SHA" "$NEW_SHA"
-    fi
-
-    # 04. Optional local logging
-    if [ "$LOGGING" = "1" ]; then
-        if mkdir -p "$ROOT/$LOG_DIR" 2>/dev/null; then
-            (
-                umask 077
-                {
-                    printf 'Operation: %s\n' "$OPERATION"
-                    printf 'Old commit: %s\n' "$OLD_SHA"
-                    printf 'New commit: %s\n' "$NEW_SHA"
-                    printf '%s\n' '----------------------------------------'
-                } >> "$ROOT/$LOG_DIR/$LOG_FILE"
-            ) 2>/dev/null || printf '%s: Log write failed.\n' "$PROJECT"
-        else
-            printf '%s: Log directory creation failed.\n' "$PROJECT"
-        fi
-    fi
-
-done
-
-# 05. Report rewrite summary
-printf '\n========================================\n'
-printf ' %s: History rewrite detected\n' "$PROJECT"
-printf '========================================\n'
-printf 'Operation         : %s\n' "$OPERATION"
-printf 'Rewritten commits : %s\n' "$PAIRS"
-printf 'Invalid records   : %s\n' "$INVALID"
-printf '========================================\n\n'
-
-# 06. Optional diagnostics
-if [ "$VERBOSE" = "1" ]; then
-    printf 'Current branch:\n'
-    git branch --show-current || :
-
-    printf '\nLatest commit:\n'
-    git log -1 --oneline || :
+if ! PROJECT_ROOT="$(git -C "$HOOK_DIR" rev-parse --show-toplevel 2>/dev/null)"; then
+    echo "WARNING: MedOrbits repository root could not be resolved." >&2
+    exit 0
 fi
 
-# 07. Complete
+cd "$PROJECT_ROOT"
+
+# -----------------------------------------------------------------------------
+# 02. Read rewrite type
+# -----------------------------------------------------------------------------
+
+REWRITE_TYPE="${1:-unknown}"
+
+case "$REWRITE_TYPE" in
+    rebase|amend)
+        ;;
+    *)
+        echo "WARNING: Unknown Git rewrite operation: $REWRITE_TYPE" >&2
+        ;;
+esac
+
+# -----------------------------------------------------------------------------
+# 03. Resolve current branch and HEAD
+# -----------------------------------------------------------------------------
+
+BRANCH_NAME="$(
+    git symbolic-ref --quiet --short HEAD 2>/dev/null || true
+)"
+
+if [ -z "$BRANCH_NAME" ]; then
+    BRANCH_NAME="DETACHED-HEAD"
+fi
+
+CURRENT_HEAD="$(
+    git rev-parse --verify HEAD 2>/dev/null || printf 'unknown'
+)"
+
+# -----------------------------------------------------------------------------
+# 04. Read rewritten commit mappings
+# -----------------------------------------------------------------------------
+
+MAPPING_COUNT=0
+INVALID_COUNT=0
+
+while IFS=' ' read -r OLD_COMMIT NEW_COMMIT EXTRA; do
+    [ -n "${OLD_COMMIT:-}" ] || continue
+
+    if [ -n "${EXTRA:-}" ] ||
+       ! printf '%s\n' "$OLD_COMMIT" |
+           grep -Eq '^[0-9a-fA-F]{40,64}$' ||
+       ! printf '%s\n' "${NEW_COMMIT:-}" |
+           grep -Eq '^[0-9a-fA-F]{40,64}$'; then
+        INVALID_COUNT=$((INVALID_COUNT + 1))
+        continue
+    fi
+
+    MAPPING_COUNT=$((MAPPING_COUNT + 1))
+done
+
+# -----------------------------------------------------------------------------
+# 05. Report rewrite metadata
+# -----------------------------------------------------------------------------
+
+printf '\n'
+printf '%s\n' "============================================================"
+printf '%s\n' "MEDORBITS POST-REWRITE VERIFICATION"
+printf '%s\n' "============================================================"
+
+printf 'Operation:       %s\n' "$REWRITE_TYPE"
+printf 'Branch:          %s\n' "$BRANCH_NAME"
+printf 'Current HEAD:    %s\n' "$CURRENT_HEAD"
+printf 'Commit mappings: %s\n' "$MAPPING_COUNT"
+printf 'Invalid records: %s\n' "$INVALID_COUNT"
+
+printf '%s\n' "============================================================"
+
+if [ "$INVALID_COUNT" -gt 0 ]; then
+    echo "WARNING: Invalid rewrite mapping records were detected." >&2
+fi
+
+# -----------------------------------------------------------------------------
+# 06. Optional diagnostics integration
+# -----------------------------------------------------------------------------
+
+DIAGNOSTICS_SCRIPT="$PROJECT_ROOT/scripts/git/post-rewrite.js"
+
+if [ -f "$DIAGNOSTICS_SCRIPT" ] && command -v node >/dev/null 2>&1; then
+    if ! node "$DIAGNOSTICS_SCRIPT" \
+        --operation "$REWRITE_TYPE" \
+        --branch "$BRANCH_NAME" \
+        --head "$CURRENT_HEAD" \
+        --mapping-count "$MAPPING_COUNT"; then
+        echo "WARNING: Optional rewrite diagnostics failed." >&2
+    fi
+fi
+
+# -----------------------------------------------------------------------------
+# 07. Completion
+# -----------------------------------------------------------------------------
+
+echo "MedOrbits post-rewrite verification completed."
+
+# Git post-rewrite runs after the history rewrite.
+# It must not attempt to reverse or modify the completed operation.
+
 exit 0
 
 # =============================================================================

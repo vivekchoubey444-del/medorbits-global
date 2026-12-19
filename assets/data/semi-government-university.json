@@ -1,1 +1,643 @@
-[]
+{
+  "$schema": "../../schemas/semi-government-university.schema.json",
+  "metadata": {
+    "datasetId": "MEDORBITS-SEMI-GOVERNMENT-UNIVERSITIES",
+    "datasetName": "Semi-Government and Government-Aided Universities Catalogue",
+    "description": "Directory of universities with documented government assistance, grant-in-aid funding, public-private partnership arrangements or other qualifying public support.",
+    "version": "1.0.0",
+    "status": "draft",
+    "defaultCountry": "IN",
+    "defaultCurrency": "INR",
+    "defaultLanguage": "en",
+    "timezone": "Asia/Kolkata",
+    "lastUpdated": null,
+    "maintainedBy": "MedOrbits Global"
+  },
+  "relatedDatasets": [
+    "./universities.json",
+    "./colleges.json",
+    "./government.json",
+    "./government-university.json",
+    "./government-colleges.json",
+    "./semi-government-colleges.json",
+    "./private.json",
+    "./private-university.json",
+    "./deemed-university.json",
+    "./courses.json",
+    "./admission-processes.json",
+    "./entrance-exams.json",
+    "./application-checklist.json",
+    "./college-fees.json",
+    "./scholarships.json",
+    "./hostels.json",
+    "./countries.json",
+    "./states.json",
+    "./locations.json",
+    "./documents.json",
+    "./jobs.json",
+    "./internships.json",
+    "./career-options.json",
+    "./seat-matrix.json",
+    "./pathways.json"
+  ],
+  "configuration": {
+    "enabled": true,
+    "publicListing": true,
+    "allowSearch": true,
+    "allowFilters": true,
+    "allowComparison": true,
+    "allowLocationBasedSearch": true,
+    "allowCourseBasedSearch": true,
+    "allowFeeBasedSearch": true,
+    "allowAdmissionEnquiries": true,
+    "requireLegalStatusVerification": true,
+    "requireOwnershipVerification": true,
+    "requireFundingVerification": true,
+    "requireUGCStatusVerification": true,
+    "requireProgrammeApprovalVerification": true,
+    "requireOfficialSources": true,
+    "requireEditorialApproval": true,
+    "automaticPublication": false,
+    "defaultSort": "name_ascending",
+    "defaultPageSize": 12,
+    "maximumPageSize": 100,
+    "supportedViews": [
+      "grid",
+      "list",
+      "map"
+    ]
+  },
+  "classification": {
+    "universityTypes": [
+      "state_university",
+      "private_university",
+      "government_aided_university",
+      "grant_in_aid_university",
+      "publicly_supported_university",
+      "public_private_partnership_university",
+      "other_eligible_university"
+    ],
+    "ownershipTypes": [
+      "state_government",
+      "central_government",
+      "private_trust",
+      "private_society",
+      "private_company",
+      "foundation",
+      "university_managed",
+      "public_private_partnership",
+      "other"
+    ],
+    "fundingTypes": [
+      "full_government_grant",
+      "partial_government_grant",
+      "recurring_grant_in_aid",
+      "non_recurring_grant",
+      "salary_grant",
+      "infrastructure_grant",
+      "research_grant",
+      "scholarship_support",
+      "public_private_partnership_funding",
+      "other_public_support"
+    ],
+    "administrativeLevels": [
+      "central",
+      "state",
+      "union_territory",
+      "intergovernmental",
+      "other"
+    ],
+    "legalStatuses": [
+      "established_by_act",
+      "established_under_state_act",
+      "established_under_central_act",
+      "statutory_university",
+      "other_legally_recognized_status",
+      "unverified"
+    ],
+    "verificationStatuses": [
+      "verified",
+      "partially_verified",
+      "pending",
+      "unverified",
+      "rejected",
+      "expired"
+    ],
+    "institutionStatuses": [
+      "active",
+      "temporarily_suspended",
+      "closed",
+      "under_review",
+      "unverified"
+    ]
+  },
+  "ownershipAndFundingPolicy": {
+    "governmentAided": "A privately established or managed university may receive government assistance. Such assistance must not be represented as direct government ownership.",
+    "grantInAid": "Record the funding authority, grant category, official reference and applicable financial period.",
+    "publicPrivatePartnership": "Identify the public and private partners and document their respective legal and financial responsibilities.",
+    "stateUniversity": "A university established under a State Act is classified according to its legal status and ownership evidence, not automatically as semi-government.",
+    "privateUniversity": "A private university receiving a grant or public benefit must retain its private legal classification while its public funding is recorded separately.",
+    "deemedUniversity": "Deemed-to-be-university status is a distinct legal category and must not be inferred from government funding.",
+    "autonomousStatus": "Autonomy does not independently establish government ownership or public funding.",
+    "eligibilityPolicy": "Include an institution only when its legal university status and qualifying public support are documented."
+  },
+  "academicStandards": {
+    "legalStatusPolicy": "Verify the legal establishment instrument and applicable university recognition status.",
+    "ugcPolicy": "Verify applicable UGC recognition and official university listings before publication.",
+    "affiliationPolicy": "Record constituent, affiliated and associated colleges separately.",
+    "accreditationPolicy": "Keep accreditation distinct from statutory recognition and funding status.",
+    "programmeApprovalPolicy": "Verify professional programme approvals with the relevant regulator.",
+    "campusPolicy": "Verify the legal and academic authorization of each listed campus.",
+    "intakePolicy": "Use session-specific official intake information.",
+    "feePolicy": "Separate tuition, mandatory charges, refundable deposits and optional services."
+  },
+  "searchConfiguration": {
+    "searchableFields": [
+      "name",
+      "slug",
+      "shortName",
+      "universityType",
+      "ownership.type",
+      "funding.type",
+      "funding.fundingAuthority",
+      "location.state",
+      "location.district",
+      "location.city",
+      "faculties.name",
+      "departments.name",
+      "programmes.name"
+    ],
+    "filters": [
+      "countryCode",
+      "stateCode",
+      "district",
+      "city",
+      "universityType",
+      "ownershipType",
+      "fundingType",
+      "fundingAuthority",
+      "administrativeLevel",
+      "academicLevel",
+      "programmeCategory",
+      "recognitionStatus",
+      "accreditationStatus",
+      "admissionStatus",
+      "hostelAvailable"
+    ],
+    "sortOptions": [
+      "name_ascending",
+      "name_descending",
+      "established_year",
+      "location",
+      "fundingType",
+      "programme_count"
+    ]
+  },
+  "semiGovernmentUniversities": [],
+  "recordStructure": {
+    "id": "SEMI-GOV-UNIV-000001",
+    "universityId": "UNIV-000001",
+    "name": null,
+    "slug": null,
+    "shortName": null,
+    "universityType": "government_aided_university",
+    "ownership": {
+      "type": "private_trust",
+      "legalEntityName": null,
+      "managementName": null,
+      "registrationNumber": null,
+      "registrationAuthority": null,
+      "registrationDate": null,
+      "ownershipEvidenceUrl": null,
+      "verificationStatus": "unverified"
+    },
+    "legalEstablishment": {
+      "legalStatus": "unverified",
+      "establishmentAct": null,
+      "actNumber": null,
+      "establishmentYear": null,
+      "gazetteReference": null,
+      "gazetteUrl": null,
+      "jurisdiction": null,
+      "legalEntityName": null,
+      "officialSourceUrls": [],
+      "verificationStatus": "unverified"
+    },
+    "funding": {
+      "type": "partial_government_grant",
+      "fundingAuthority": null,
+      "administrativeDepartment": null,
+      "ministry": null,
+      "grantReferenceNumber": null,
+      "grantCategory": null,
+      "grantAmount": null,
+      "currency": "INR",
+      "fundingPeriod": {
+        "startDate": null,
+        "endDate": null
+      },
+      "recurringGrant": null,
+      "salaryGrant": null,
+      "infrastructureGrant": null,
+      "researchGrant": null,
+      "scholarshipSupport": null,
+      "officialFundingSourceUrl": null,
+      "verificationStatus": "unverified"
+    },
+    "management": {
+      "type": "trust",
+      "name": null,
+      "registrationNumber": null,
+      "website": null,
+      "address": null,
+      "contactEmail": null,
+      "contactPhone": null
+    },
+    "administration": {
+      "administrativeLevel": "state",
+      "administrativeAuthority": null,
+      "department": null,
+      "ministry": null,
+      "chancellor": null,
+      "viceChancellor": null,
+      "registrar": null,
+      "officialGovernanceUrl": null
+    },
+    "establishedYear": null,
+    "institutionStatus": "unverified",
+    "description": null,
+    "officialWebsite": null,
+    "contact": {
+      "email": [],
+      "phone": [],
+      "admissionPage": null,
+      "contactPage": null,
+      "officialAddress": null
+    },
+    "location": {
+      "countryCode": "IN",
+      "country": "India",
+      "stateCode": null,
+      "state": null,
+      "district": null,
+      "city": null,
+      "locality": null,
+      "postalCode": null,
+      "address": null,
+      "locationId": null,
+      "coordinates": {
+        "latitude": null,
+        "longitude": null
+      },
+      "timezone": "Asia/Kolkata"
+    },
+    "headquarters": {
+      "name": null,
+      "address": null,
+      "city": null,
+      "district": null,
+      "state": null,
+      "postalCode": null,
+      "countryCode": "IN"
+    },
+    "recognition": {
+      "ugcStatus": "unverified",
+      "recognitionCategory": null,
+      "recognitionReference": null,
+      "recognitionDate": null,
+      "officialListingUrl": null,
+      "statutoryAuthorities": [],
+      "officialSourceUrls": [],
+      "verifiedAt": null
+    },
+    "accreditation": {
+      "status": "unverified",
+      "bodies": [],
+      "grades": [],
+      "score": null,
+      "validFrom": null,
+      "validUntil": null,
+      "officialSourceUrls": []
+    },
+    "campuses": [
+      {
+        "campusId": null,
+        "name": null,
+        "campusType": "main",
+        "address": null,
+        "city": null,
+        "district": null,
+        "state": null,
+        "postalCode": null,
+        "coordinates": {
+          "latitude": null,
+          "longitude": null
+        },
+        "officialWebsite": null,
+        "authorizationStatus": "unverified",
+        "officialSourceUrl": null
+      }
+    ],
+    "academicInformation": {
+      "academicLevels": [
+        "undergraduate",
+        "postgraduate",
+        "doctoral"
+      ],
+      "faculties": [
+        {
+          "facultyId": null,
+          "name": null,
+          "description": null,
+          "departmentIds": [],
+          "programmeIds": []
+        }
+      ],
+      "departments": [
+        {
+          "departmentId": null,
+          "facultyId": null,
+          "name": null,
+          "description": null,
+          "programmeIds": []
+        }
+      ],
+      "programmes": [
+        {
+          "programmeId": null,
+          "courseId": null,
+          "name": null,
+          "category": null,
+          "qualificationLevel": null,
+          "programmeType": null,
+          "duration": {
+            "value": null,
+            "unit": "years"
+          },
+          "studyMode": "full_time",
+          "eligibility": {
+            "qualifications": [],
+            "requiredSubjects": [],
+            "minimumMarks": {
+              "value": null,
+              "scale": null,
+              "categoryWise": []
+            },
+            "ageCriteria": {
+              "minimum": null,
+              "maximum": null,
+              "asOnDate": null
+            },
+            "entranceExamIds": [],
+            "additionalRequirements": []
+          },
+          "admission": {
+            "admissionProcessIds": [],
+            "admissionAuthority": null,
+            "selectionMethod": null,
+            "applicationUrl": null,
+            "academicSession": null,
+            "status": "unverified"
+          },
+          "intake": {
+            "approvedSeats": null,
+            "academicSession": null,
+            "approvalReference": null,
+            "officialSourceUrl": null,
+            "verificationStatus": "unverified"
+          },
+          "fees": {
+            "feeRecordIds": [],
+            "currency": "INR",
+            "annualTuitionFee": null,
+            "totalProgrammeFee": null,
+            "hostelFee": null,
+            "lastVerifiedAt": null
+          },
+          "professionalRecognition": {
+            "applicable": null,
+            "authority": null,
+            "status": "unverified",
+            "referenceNumber": null,
+            "validForSession": null,
+            "officialSourceUrl": null
+          },
+          "sources": []
+        }
+      ]
+    },
+    "constituentColleges": [
+      {
+        "collegeId": null,
+        "name": null,
+        "collegeType": null,
+        "ownershipType": null,
+        "location": null,
+        "officialWebsite": null,
+        "affiliationStatus": "unverified",
+        "officialSourceUrl": null
+      }
+    ],
+    "affiliation": {
+      "affiliationAuthority": null,
+      "affiliationType": null,
+      "affiliatedInstitutionIds": [],
+      "affiliationReference": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    "admissions": {
+      "admissionProcessIds": [],
+      "entranceExamIds": [],
+      "admissionAuthority": null,
+      "officialAdmissionPortal": null,
+      "academicSession": null,
+      "counsellingAuthority": null,
+      "admissionStatus": "unverified",
+      "officialNotificationUrls": []
+    },
+    "fees": {
+      "feeRecordIds": [],
+      "currency": "INR",
+      "feeStructureUrl": null,
+      "lastVerifiedAt": null
+    },
+    "scholarships": {
+      "scholarshipIds": [],
+      "governmentScholarships": [],
+      "institutionalScholarships": [],
+      "financialAidAvailable": null,
+      "officialInformationUrl": null
+    },
+    "facilities": {
+      "library": null,
+      "laboratories": [],
+      "researchCentres": [],
+      "computerFacilities": null,
+      "auditorium": null,
+      "transport": null,
+      "sports": null,
+      "medicalCentre": null,
+      "otherFacilities": []
+    },
+    "hostel": {
+      "available": null,
+      "hostelIds": [],
+      "separateAccommodation": null,
+      "capacity": null,
+      "annualFee": null,
+      "currency": "INR",
+      "facilities": []
+    },
+    "research": {
+      "researchCentres": [],
+      "fundedProjects": [],
+      "researchFundingSources": [],
+      "patents": [],
+      "publicationsUrl": null
+    },
+    "placements": {
+      "available": null,
+      "academicSession": null,
+      "placementRate": null,
+      "totalGraduates": null,
+      "studentsPlaced": null,
+      "medianSalary": null,
+      "averageSalary": null,
+      "highestSalary": null,
+      "currency": "INR",
+      "recruiters": [],
+      "officialReportUrl": null,
+      "verificationStatus": "unverified"
+    },
+    "international": {
+      "internationalOffice": null,
+      "internationalAdmissionsUrl": null,
+      "exchangeProgrammes": [],
+      "partnerUniversities": [],
+      "internationalStudentSupport": null
+    },
+    "studentSupport": {
+      "careerGuidance": null,
+      "placementSupport": null,
+      "internshipAssistance": null,
+      "jobAssistance": null,
+      "counsellingServices": null,
+      "accessibilitySupport": null,
+      "otherServices": []
+    },
+    "relatedRecords": {
+      "masterUniversityId": "UNIV-000001",
+      "collegeIds": [],
+      "governmentInstitutionId": null,
+      "privateInstitutionId": null,
+      "courseIds": [],
+      "entranceExamIds": [],
+      "admissionProcessIds": [],
+      "feeRecordIds": [],
+      "scholarshipIds": [],
+      "hostelIds": [],
+      "careerOptionIds": [],
+      "jobCategoryIds": [],
+      "internshipIds": []
+    },
+    "media": {
+      "logo": null,
+      "coverImage": null,
+      "gallery": [],
+      "brochureUrl": null,
+      "imageAltText": []
+    },
+    "sources": [
+      {
+        "sourceId": null,
+        "publisher": null,
+        "title": null,
+        "url": null,
+        "sourceType": "official",
+        "publishedAt": null,
+        "accessedAt": null,
+        "notes": null
+      }
+    ],
+    "verification": {
+      "status": "unverified",
+      "verifiedBy": null,
+      "verifiedAt": null,
+      "lastReviewedAt": null,
+      "nextReviewAt": null,
+      "verificationNotes": []
+    },
+    "publication": {
+      "status": "draft",
+      "featured": false,
+      "priority": "normal",
+      "publishedAt": null,
+      "expiresAt": null
+    },
+    "seo": {
+      "title": null,
+      "description": null,
+      "keywords": [],
+      "canonicalUrl": null
+    },
+    "createdAt": null,
+    "updatedAt": null
+  },
+  "dataQuality": {
+    "requireUniqueIds": true,
+    "requireUniqueSlugs": true,
+    "requireMasterUniversityReference": true,
+    "requireLegalEstablishmentEvidence": true,
+    "requireOwnershipEvidence": true,
+    "requireFundingEvidence": true,
+    "requireFundingPeriod": true,
+    "requireUGCStatusVerification": true,
+    "requireOfficialWebsiteForPublication": true,
+    "requireProgrammeApprovalVerification": true,
+    "requireSessionSpecificIntake": true,
+    "requireOfficialSources": true,
+    "rejectUnverifiedPublicClaims": true,
+    "unknownValuePolicy": "Use null for unknown values. Never use zero to represent missing information.",
+    "duplicatePolicy": "Maintain the primary university identity in universities.json and reference it using universityId.",
+    "classificationPolicy": "Determine legal status, ownership, management and public funding independently. Do not infer one from another."
+  },
+  "statistics": {
+    "totalUniversities": 0,
+    "activeUniversities": 0,
+    "verifiedUniversities": 0,
+    "governmentAidedUniversities": 0,
+    "grantInAidUniversities": 0,
+    "publicPrivatePartnershipUniversities": 0,
+    "totalCampuses": 0,
+    "totalProgrammes": 0,
+    "lastCalculatedAt": null,
+    "calculationPolicy": "Calculate statistics dynamically from verified semiGovernmentUniversities records without double-counting universities or campuses."
+  },
+  "maintenance": {
+    "reviewFrequency": "Quarterly and before each admission cycle",
+    "updateTriggers": [
+      "New university added",
+      "Legal establishment or statutory status changes",
+      "Ownership or management changes",
+      "Government grant approval, revision or withdrawal",
+      "Funding authority changes",
+      "UGC recognition status changes",
+      "Campus authorization changes",
+      "Affiliation changes",
+      "Accreditation changes",
+      "Programme approval changes",
+      "Academic session changes",
+      "Fee revision",
+      "University closure or suspension"
+    ],
+    "changeLog": [],
+    "maintainedBy": "MedOrbits Global Data Administration"
+  },
+  "disclaimer": {
+    "title": "Semi-Government and Government-Aided University Information",
+    "message": "Semi-government is not a uniform legal university category. MedOrbits Global uses documented ownership, legal establishment and public funding arrangements to classify institutions. Government grants or public support do not automatically make a private university government-owned. Verify legal university status, UGC recognition, programme approvals, admission rules and fees through the relevant official authorities.",
+    "officialVerificationRequired": true
+  }
+}
+

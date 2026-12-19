@@ -1,9 +1,14 @@
 MedOrbits Admission Guides
 
 Directory: assets/documents/admission-guides/
-Purpose: Public educational resources for course selection, admission planning, eligibility, application procedures, counselling preparation, and enrolment.
+Package: MedOrbits Admission Guides
+Maintained by: MedOrbits Global
+Manifest: MANIFEST.json
+Manifest Version: 2.0.0
+Schema Version: 2.0.0
 Brand Identity: Royal Burgundy and Champagne Gold
-Maintained by: MedOrbits
+Access Classification: Public educational resources
+Default Format: PDF (application/pdf)
 
 ⸻
 
@@ -24,13 +29,15 @@ Guides may cover:
 * Postgraduate education.
 * General admission and counselling preparation.
 
-All guides must distinguish general educational guidance from official admission requirements. MedOrbits resources must not be represented as official notifications, regulatory instructions, or approved notices issued by an institution, examination authority, regulator, or counselling authority unless that status has been independently established.
+All guides must distinguish general educational guidance from official admission requirements.
 
-The presence of a PDF or manifest entry does not establish that a resource has been verified, approved, or published.
+MedOrbits resources must not be represented as official notifications, regulatory instructions, institutional notices, or approved announcements unless that status has been independently established.
+
+Important: The presence of a PDF or manifest entry does not establish that a resource has been verified, approved, or published.
 
 2. Directory Structure
 
-The following structure represents the intended organization. Only list a PDF as an available resource after confirming that the file exists and has passed the applicable publication checks.
+The following structure represents the intended organization. A PDF must only be treated as an available resource after confirming that it exists and has passed the applicable publication checks.
 
 admission-guides/
 ├── README.md
@@ -50,40 +57,70 @@ admission-guides/
 
 This is a reference structure, not a claim that every listed PDF currently exists.
 
-File responsibilities
+2.1 File Responsibilities
 
 File	Responsibility
 README.md	Documents content standards, verification, publication, and maintenance requirements.
-MANIFEST.json	Catalogues the admission guides and their metadata.
-manifest.schema.json	Optional package-specific schema for admission-guide validation.
+MANIFEST.json	Catalogues admission guides and their metadata.
+manifest.schema.json	Optional package-specific JSON Schema, if required.
 PDF files	Contain the actual admission guidance intended for distribution.
 
-The shared schema is maintained at assets/documents/manifest.schema.json. Use a package-specific schema only when admission guides require validation rules beyond those provided by the shared schema.
+2.2 Schema Architecture
 
-Keep the manifest synchronized with the actual PDF files, filenames, resource identifiers, academic years, publication statuses, verification metadata, and official source references.
+The shared MedOrbits schema is maintained at:
+
+assets/documents/manifest.schema.json
+
+Use the shared schema as the default validation standard.
+
+A package-specific manifest.schema.json should only be introduced when admission guides require additional validation rules beyond those defined by the shared schema.
+
+For this package:
+
+* Keep one consistent manifest structure.
+* Use the documents array for admission-guide records.
+* Keep resource identifiers stable.
+* Validate every document record against the selected schema.
+* Avoid maintaining duplicate or conflicting metadata definitions.
+* Keep the manifest synchronized with actual PDF files.
+
+The package manifest must remain consistent with the actual filenames, paths, resource identifiers, academic years, publication statuses, verification metadata, and official source references.
 
 3. Guide Content Standards
 
 Include the following sections when relevant to the course and admission pathway.
 
-1. Introduction: Course overview, intended audience, and scope.
-2. Eligibility: Academic qualifications and other applicable requirements.
-3. Entrance examinations: Relevant examinations and authoritative information sources.
-4. Admission process: Application, counselling, selection, seat allocation, and enrolment steps.
-5. Important dates: Verified application, examination, and counselling deadlines.
-6. Required documents: A checklist of required documents and applicable formats.
-7. Fees and expenses: Verified fees, currency, academic year, payment period, and applicable fee category.
-8. Official resources: Links to relevant institutions, regulators, examination bodies, and counselling authorities.
-9. Verification information: The date on which time-sensitive information was checked and the sources consulted.
-10. Disclaimer: A statement explaining that official notifications and applicable regulations take precedence.
+Section	Expected Content
+Introduction	Course overview, intended audience, and scope.
+Eligibility	Academic qualifications and applicable requirements.
+Entrance examinations	Relevant examinations and authoritative information sources.
+Admission process	Application, counselling, selection, seat allocation, and enrolment.
+Important dates	Verified application, examination, and counselling deadlines.
+Required documents	Document checklist and applicable formats.
+Fees and expenses	Verified fees, currency, academic year, payment period, and applicable fee category.
+Official resources	Links to institutions, regulators, examination bodies, and counselling authorities.
+Verification information	Verification date and sources consulted for time-sensitive information.
+Disclaimer	Statement explaining that official notifications and applicable regulations take precedence.
 
-Do not include irrelevant sections merely to make every guide appear identical. Clearly identify requirements that vary by institution, programme, jurisdiction, admission category, or counselling authority.
+Do not include irrelevant sections merely to make every guide appear identical.
+
+Clearly identify requirements that vary by:
+
+* Institution.
+* Programme.
+* Academic year.
+* State or jurisdiction.
+* Admission category.
+* Counselling authority.
+* Applicable regulatory framework.
 
 Avoid presenting illustrative examples, historical information, estimates, or general recommendations as current mandatory requirements.
 
 4. Accuracy and Verification
 
 All admission information must be reviewed before publication.
+
+4.1 Verification Requirements
 
 * Verify eligibility and admission requirements using relevant official sources.
 * Check deadlines against current official notifications.
@@ -95,87 +132,130 @@ All admission information must be reviewed before publication.
 * Update, withdraw, or mark outdated guides when official requirements change.
 * Avoid guarantees of admission, seat allocation, scholarships, employment, or examination success.
 * Check that external links resolve to relevant and authoritative sources.
-* Preserve evidence of completed reviews according to the project’s maintenance workflow.
+* Preserve evidence of completed reviews according to the project maintenance workflow.
 
-Prefer primary sources such as official institutions, examination authorities, counselling bodies, regulators, and government departments.
+4.2 Source Priority
+
+Prefer primary sources in the following order:
+
+1. Government departments and statutory authorities.
+2. Official regulators and professional councils.
+3. Examination authorities.
+4. Central and state counselling authorities.
+5. Recognized universities and educational institutions.
+6. Official programme and admission portals.
+
+Third-party educational resources may provide supplementary context but must not replace authoritative sources for mandatory admission requirements.
 
 Official notifications and applicable regulations take precedence over general guidance published by MedOrbits.
 
-Do not mark a guide as officially verified merely because it links to an official website. The verification status must accurately reflect the work performed and evidence retained.
+4.3 Verification Integrity
 
-5. Manifest Structure and Publication Status
+Do not mark a guide as officially verified merely because it links to an official website.
+
+Verification status must accurately reflect:
+
+* What information was checked.
+* Which sources were consulted.
+* When the information was checked.
+* Which claims were supported by those sources.
+* Whether the required review evidence has been retained.
+
+Do not use an official-verification label as a promotional claim without documented evidence.
+
+5. Manifest Structure and Publication Workflow
 
 Use MANIFEST.json as the catalogue for admission-guide resources.
 
-The shared MedOrbits manifest schema supports two manifest styles:
+The shared MedOrbits manifest architecture supports:
 
-* Standard manifest: Uses schemaVersion, manifestVersion, metadata, and resources.
-* Specialised package manifest: Uses fields such as package, directory, purpose, brand, access, and documents.
+* Standard manifests using metadata and resources.
+* Specialized package manifests using package-specific fields and document collections.
 
-For this directory, choose one format and use it consistently. If the current admission-guides manifest uses the specialised documents structure, retain that structure and validate it against the appropriate package schema.
+For this directory, use the specialized admission-guide manifest consistently.
 
-5.1 Recommended document metadata
+Do not mix the standard resources collection and specialized documents collection within the same manifest unless the selected schema explicitly supports that structure.
 
-Include the following fields where supported by the selected schema:
+5.1 Unified Document Record
 
-Field	Purpose
-id	Stable, unique identifier for the guide.
-title	Human-readable document title.
+Every admission guide should follow the same document record structure defined in MANIFEST.json.
+
+Field	Responsibility
+id	Stable, unique resource identifier.
 filename	Exact PDF filename.
-path	Safe, repository-relative path where supported.
-category	Consistent category identifier.
-description	Short summary of the guide.
+title	Human-readable document title.
+category	Normalized admission category.
 status	Current publication state.
-verificationStatus	Actual verification state, where supported.
-academicYear	Applicable academic year, or null if not established.
-lastReviewedAt	Date of the last content review, where supported.
-lastVerified	Use only if supported by the selected package schema; otherwise map this concept to the appropriate verification-date field.
-officialSources	Relevant authoritative source URLs and check dates, where supported.
-version	Resource version, where supported.
-sizeBytes	Actual file size, where supported.
-checksum	Actual checksum, where supported.
+version	Semantic document version.
+description	Short resource description.
+language	BCP 47 language identifier.
+academicYear	Applicable academic year, or null.
+publication	Approval, publication, and deployment metadata.
+verification	Verification and review information.
+file	File path, type, size, checksum, and validation metadata.
+officialSources	Authoritative source references.
+seo	Search and discovery metadata.
+accessibility	Accessibility review information.
+tags	Search and categorization keywords.
+relatedDocuments	References to related guide identifiers.
+notes	Additional editorial or maintenance notes.
 
-Do not invent file sizes, checksums, publication dates, academic years, or verification dates.
+5.2 Publication Statuses
 
-Use ISO dates (YYYY-MM-DD) for date-only fields and null when a nullable date has not been established. For timestamps that require a time and timezone, use the format required by the applicable schema.
-
-5.2 Publication status definitions
-
-Use the statuses permitted by the applicable schema and publication policy.
+Use only the statuses permitted by the package manifest schema.
 
 Status	Meaning
-planned	The guide is planned but may not yet exist as a file.
 draft	The guide is being prepared and is not ready for public distribution.
-in_review	The guide is undergoing review.
-approved	Required approval has been recorded; deployment checks may remain.
+in-review	The guide is undergoing editorial, factual, source, accessibility, or technical review.
+approved	Required approval has been recorded; publication or deployment checks may remain.
 published	The guide has passed the required checks and is approved for public distribution.
-under_review	A previously prepared guide is being reviewed again.
-outdated	The guide may contain information that is no longer current.
+outdated	The guide may contain superseded information and requires review.
 archived	The guide is retained for historical reference and is not actively promoted.
-withdrawn	The guide has been withdrawn from distribution.
+withdrawn	The guide has been withdrawn from public distribution.
 
-The shared schema includes additional statuses beyond the four core states of draft, published, outdated, and archived. Do not use unsupported status values in a package that defines a narrower status set.
+A package may define additional lifecycle statuses, but unsupported values must not be introduced.
 
-5.3 Verification status definitions
+5.3 Verification Statuses
 
-Where the schema supports verificationStatus, use the appropriate value:
+Where supported by the selected schema, use verification states consistently.
+
+The package manifest currently uses:
+
+pending
+
+for records that have not completed verification.
+
+If the shared schema defines more detailed verification values, map them consistently to the package implementation. Recommended concepts include:
 
 * not_verified
 * content_reviewed
 * official_sources_checked
 * officially_verified
 
-Verification and publication are separate controls. A guide can be content-reviewed without being approved for publication.
+Do not introduce incompatible values without updating the schema and validation logic.
 
-Public-download rule: Only resources with an approved published status that also pass file-existence, content, privacy, verification, and deployment checks may appear as active public downloads.
+5.4 Publication and Verification Are Separate
 
-The website must enforce this rule in its resource-listing logic. Manifest metadata alone does not secure a file or guarantee publication readiness.
+Publication status and verification status must not be treated as interchangeable.
+
+Examples:
+
+* A guide can be content-reviewed but not approved for publication.
+* A guide can be approved but still require deployment checks.
+* A previously published guide can become outdated.
+* A guide can contain official source links without being officially verified.
+
+Public-download rule: Only resources with status: “published” and completed publication, content, privacy, verification, file-existence, and deployment checks may appear as active public downloads.
+
+The website must enforce this rule in its resource-listing logic.
+
+Manifest metadata alone does not secure a file or guarantee publication readiness.
 
 6. File Naming Conventions
 
 Use lowercase, descriptive, hyphen-separated filenames.
 
-Preferred examples:
+Preferred filenames:
 
 general-admission-guide.pdf
 mbbs-admission-guide.pdf
@@ -189,21 +269,30 @@ management-admission-guide.pdf
 law-admission-guide.pdf
 postgraduate-admission-guide.pdf
 
-Avoid spaces, ambiguous abbreviations, duplicate filenames, and unnecessary version numbers.
+Avoid:
 
-When multiple editions must be retained, use a consistent academic-year convention, such as:
+* Spaces.
+* Ambiguous abbreviations.
+* Duplicate filenames.
+* Unnecessary version numbers.
+* Inconsistent academic-year naming.
+
+When multiple editions must be retained, use a consistent academic-year convention:
 
 mbbs-admission-guide-2027-28.pdf
 
-Clearly identify the applicable academic year inside the document and in its catalogue entry. Do not overwrite a published edition without reviewing affected links and preserving historical versions where appropriate.
+Clearly identify the applicable academic year inside the document and in its catalogue entry.
+
+Do not overwrite a published edition without reviewing affected links and preserving historical versions where appropriate.
 
 7. Document Format and Accessibility
 
-Use PDF for finalized, downloadable admission guides.
+Use PDF for finalized downloadable admission guides.
 
 Every published PDF should:
 
-* Have a meaningful document title and clear heading hierarchy.
+* Have a meaningful document title.
+* Use a clear heading hierarchy.
 * Use readable typography and consistent spacing.
 * Include page numbers where appropriate.
 * Prefer selectable text over image-only pages.
@@ -213,10 +302,25 @@ Every published PDF should:
 * Maintain suitable text and background contrast.
 * Avoid relying on colour alone to communicate important information.
 * Be checked for broken links, missing content, clipping, and layout errors.
-* Use accessible PDF structure and a logical reading order where supported.
+* Use accessible PDF structure and logical reading order where supported.
 * Be inspected for unintended embedded files and metadata.
 
-Apply the MedOrbits Royal Burgundy and Champagne Gold design direction consistently without compromising accessibility, contrast, or readability.
+7.1 Brand and Typography
+
+Apply the MedOrbits Royal Burgundy and Champagne Gold design direction consistently.
+
+Design requirements:
+
+* Professional academic appearance.
+* Clear typographic hierarchy.
+* Consistent headers and footers.
+* Readable body typography.
+* Accessible contrast.
+* Consistent table and list formatting.
+* Restrained decorative elements.
+* Suitable print and digital layouts.
+
+Brand styling must never compromise accessibility or readability.
 
 8. Public Access and Privacy
 
@@ -230,10 +334,13 @@ Never place the following materials in this directory:
 * Private personal contact details.
 * Confidential counselling files.
 * Credentials, access tokens, or other secrets.
+* Unredacted personal information.
 
-Private records must be stored through secure backend infrastructure with appropriate authentication, authorization, and access controls.
+Private records must be stored through secure backend infrastructure with appropriate authentication, authorization, encryption, retention, and access controls.
 
-Treat files under public web asset directories as accessible to anyone who can reach the deployed website. A filename, hidden link, manifest field, or frontend status flag does not make a public file private.
+Treat files under public web asset directories as accessible to anyone who can reach the deployed website.
+
+A filename, hidden link, manifest field, or frontend status flag does not make a public file private.
 
 If an admission resource contains restricted information, it must not be served directly from a public asset directory.
 
@@ -249,47 +356,77 @@ When linking admission guides from MedOrbits pages:
 * Handle missing files and unavailable resources gracefully.
 * Update links when documents are replaced, renamed, or withdrawn.
 * Do not expose draft, outdated, archived, or withdrawn resources as active downloads.
-* Do not claim a PDF is verified solely because its manifest entry exists.
+* Do not claim that a PDF is verified solely because its manifest entry exists.
 
-Example public asset path:
+9.1 Example Public Asset Path
 
 /assets/documents/admission-guides/mbbs-admission-guide.pdf
 
-Use this path only when the file exists at that location and has been approved for public distribution. If the application is deployed under a subpath, use the configured asset base path.
+Use this path only when the file exists at that location and has been approved for public distribution.
 
-Example HTML link:
+If the application is deployed under a subpath, use the configured asset base path.
+
+9.2 Example HTML Link
 
 <a
   href=“/assets/documents/admission-guides/mbbs-admission-guide.pdf”
   target=“_blank”
-  rel=“noopener”
+  rel=“noopener noreferrer”
+  aria-label=“Download the MBBS Admission Guide in PDF format”
 >
   Download the MBBS Admission Guide (PDF)
 </a>
 
-The example is illustrative. Confirm the file and deployment path before using it.
+This example is illustrative. Confirm the file, publication status, and deployment path before using it.
+
+9.3 Frontend Integration Rules
+
+The public resource listing should:
+
+1. Read the admission-guide manifest.
+2. Validate or trust only server-validated manifest data.
+3. Select records with an eligible published status.
+4. Check publication and verification requirements.
+5. Confirm the PDF exists and is accessible.
+6. Generate links using the configured asset base path.
+7. Display title, description, category, and academic year.
+8. Handle missing or unavailable documents gracefully.
+
+Do not rely exclusively on frontend filtering to protect unpublished documents. Public asset files must not be exposed before publication approval.
 
 10. Publishing Checklist
 
 Complete the following checks before changing a guide’s status to published.
 
-* [ ]	The PDF exists and opens successfully.
+Content and Accuracy
+
+* [ ]	PDF exists and opens successfully.
 * [ ]	Content has been reviewed for accuracy and completeness.
-* [ ]	The academic year and applicability are clear.
+* [ ]	Academic year and applicability are clear.
 * [ ]	Eligibility requirements have been verified.
 * [ ]	Entrance examinations and admission procedures have been verified.
 * [ ]	Deadlines have been checked against official notifications.
 * [ ]	Relevant authoritative source links are included.
 * [ ]	Fees and currencies are identified where applicable.
 * [ ]	Verification and review dates reflect completed work.
+
+Technical and Accessibility
+
 * [ ]	PDF text, links, tables, and page layout have been checked.
 * [ ]	Accessibility and mobile readability have been reviewed.
 * [ ]	No private or confidential information is included.
-* [ ]	The manifest matches the actual filename and metadata.
+* [ ]	File type and PDF signature have been validated.
+* [ ]	File size and SHA-256 checksum have been recorded.
+* [ ]	Manifest metadata matches the actual file.
 * [ ]	IDs, paths, and related-resource references have been validated.
+
+Publication and Deployment
+
+* [ ]	Required editorial and publication approvals have been recorded.
 * [ ]	The deployed website link resolves correctly.
 * [ ]	Outdated editions are excluded from active listings.
-* [ ]	Required publication approval has been recorded.
+* [ ]	Public access has been tested.
+* [ ]	The document version and manifest record are synchronized.
 
 11. Validation and Maintenance
 
@@ -298,38 +435,72 @@ Run the repository’s configured validation commands:
 npm run check:json
 npm run check:data
 
-These commands should be used only if they are defined in the project’s package.json.
+These commands should only be used if they are defined in the project’s package.json.
 
-JSON syntax checks and application-data checks do not automatically verify the accuracy of PDF content, the authority of source links, file accessibility, or publication approval.
+JSON syntax checks and application-data checks do not automatically verify:
 
-Where supported, add or maintain automated checks for:
+* PDF content accuracy.
+* Source authority.
+* External link validity.
+* File accessibility.
+* Publication approval.
+* Actual deployed file availability.
+
+11.1 Recommended Automated Checks
+
+Where supported, maintain automated checks for:
 
 * Manifest schema validation.
-* Duplicate document IDs and filenames.
-* File existence for resources that require an actual published file.
+* Duplicate document IDs.
+* Duplicate filenames.
+* File existence for resources requiring an actual published file.
 * Category and related-resource references.
-* Publication-status and verification-policy compliance.
-* Actual file sizes and checksums when recorded.
+* Publication-status compliance.
+* Verification-policy compliance.
+* Actual file sizes and checksums.
 * Broken local paths and deployed links.
 * Unintended exposure of draft or retired resources.
+* Unregistered PDF files in the directory.
 
-Review guides whenever relevant authorities publish new admission notifications, eligibility rules, fee schedules, examination requirements, or regulations.
+11.2 Resource Maintenance Workflow
+
+Review guides whenever relevant authorities publish new:
+
+* Admission notifications.
+* Eligibility requirements.
+* Fee schedules.
+* Examination requirements.
+* Counselling procedures.
+* Seat-allocation rules.
+* Regulatory instructions.
 
 When adding, removing, or updating resources:
 
 1. Update MANIFEST.json.
-2. Confirm filenames and paths match the actual files.
+2. Confirm filenames and paths match actual files.
 3. Validate the manifest against the selected schema.
 4. Review source information and publication status.
 5. Update affected website links and indexes.
 6. Update this README if directory conventions or publishing requirements change.
 7. Test affected pages and downloads before deployment.
 
-Keep this README synchronized with the actual directory. Distinguish implemented resources from planned resources, and do not claim that validation or review has occurred unless it has been completed.
+Keep this README synchronized with the actual directory.
+
+Distinguish implemented resources from planned resources. Do not claim that validation, verification, approval, or review has occurred unless it has actually been completed.
 
 12. Disclaimer
 
-MedOrbits admission guides provide general educational and planning guidance. They do not replace official admission notifications, applicable regulations, institutional instructions, or qualified professional advice.
+MedOrbits admission guides provide general educational and planning guidance.
+
+They do not replace:
+
+* Official admission notifications.
+* Applicable laws and regulations.
+* Institutional admission instructions.
+* Regulator requirements.
+* Examination authority instructions.
+* Counselling authority decisions.
+* Qualified professional advice.
 
 They do not guarantee admission, seat allocation, scholarship eligibility, examination success, employment, or visa approval.
 
@@ -339,4 +510,6 @@ MedOrbits must not represent its guides as official documents or endorsements un
 
 ⸻
 
-MedOrbits principle: Provide clear admission guidance, verify factual claims, protect private information, and direct students to authoritative sources for final decisions.
+MedOrbits Principle
+
+Provide clear admission guidance, verify factual claims, protect private information, maintain accurate publication records, and direct students to authoritative sources for final decisions.

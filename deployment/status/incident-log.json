@@ -1,61 +1,283 @@
-
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "project": "MedOrbits",
-  "schemaVersion": "1.0.0",
-  "environment": "unknown",
-  "updatedAt": null,
+  "metadata": {
+    "project": "MedOrbits Global",
+    "file": "deployment/status/incident-log.json",
+    "version": "1.0.0",
+    "recordType": "incident-management-register",
+    "createdAt": null,
+    "lastUpdatedAt": null,
+    "timezone": "UTC",
+    "status": "initialized",
+    "description": "Central incident register for application, infrastructure, security, database, deployment, and operational incidents."
+  },
   "summary": {
     "totalIncidents": 0,
     "openIncidents": 0,
     "investigatingIncidents": 0,
+    "identifiedIncidents": 0,
+    "mitigatingIncidents": 0,
+    "monitoringIncidents": 0,
     "resolvedIncidents": 0,
+    "closedIncidents": 0,
     "criticalIncidents": 0,
-    "highIncidents": 0,
-    "mediumIncidents": 0,
-    "lowIncidents": 0
+    "highSeverityIncidents": 0,
+    "mediumSeverityIncidents": 0,
+    "lowSeverityIncidents": 0,
+    "securityIncidents": 0,
+    "lastIncidentAt": null,
+    "lastResolvedAt": null
   },
   "incidentPolicy": {
-    "severityLevels": [
-      "critical",
-      "high",
-      "medium",
-      "low"
-    ],
-    "statuses": [
-      "open",
-      "investigating",
-      "mitigated",
-      "resolved",
-      "closed"
-    ],
-    "requireResolutionForClosure": true,
-    "requireTimestamp": true,
-    "requireIncidentId": true,
-    "neverStoreSecrets": true
-  },
-  "incidents": [],
-  "lastIncident": {
-    "id": null,
-    "severity": null,
-    "status": null,
-    "createdAt": null,
-    "resolvedAt": null
-  },
-  "audit": {
     "enabled": true,
-    "recordStatusChanges": true,
-    "recordRecoveryActions": true,
-    "recordDeploymentReferences": true,
-    "retentionDays": 365
+    "requireUniqueIncidentId": true,
+    "requireSeverity": true,
+    "requireIncidentOwner": true,
+    "requireTimeline": true,
+    "requireRootCauseForClosure": true,
+    "requirePostIncidentReview": true,
+    "requireResolutionEvidence": true,
+    "preserveAuditHistory": true,
+    "allowDeletion": false,
+    "allowAnonymousUpdates": false,
+    "timestampFormat": "ISO-8601 UTC",
+    "incidentIdFormat": "MO-INC-YYYY-NNNN",
+    "retentionDays": 365,
+    "securityIncidentAccess": "restricted"
   },
-  "instructions": [
-    "Create a new incident entry whenever a production issue requires investigation or recovery.",
-    "Use unique incident IDs, for example MED-INC-2026-0001.",
-    "Record timestamps in ISO 8601 UTC format.",
-    "Update the summary counts whenever incidents are added or their statuses change.",
-    "Document investigation findings, mitigation steps, root cause, and resolution.",
-    "Do not record passwords, API keys, access tokens, database credentials, or personal student information.",
-    "Keep resolved incidents for audit and operational review."
-  ]
+  "severityLevels": {
+    "SEV-1": {
+      "name": "Critical",
+      "description": "Major service outage, confirmed significant data exposure, or critical business operation disruption.",
+      "responseTargetMinutes": 15,
+      "escalationRequired": true,
+      "executiveNotification": true
+    },
+    "SEV-2": {
+      "name": "High",
+      "description": "Major feature unavailable, significant service degradation, or serious operational impact.",
+      "responseTargetMinutes": 30,
+      "escalationRequired": true,
+      "executiveNotification": true
+    },
+    "SEV-3": {
+      "name": "Medium",
+      "description": "Limited functionality failure or moderate service impact with an available workaround.",
+      "responseTargetMinutes": 240,
+      "escalationRequired": false,
+      "executiveNotification": false
+    },
+    "SEV-4": {
+      "name": "Low",
+      "description": "Minor issue, cosmetic defect, or low-impact operational problem.",
+      "responseTargetMinutes": 1440,
+      "escalationRequired": false,
+      "executiveNotification": false
+    }
+  },
+  "incidentStatuses": [
+    "open",
+    "acknowledged",
+    "investigating",
+    "identified",
+    "mitigating",
+    "monitoring",
+    "resolved",
+    "closed",
+    "reopened",
+    "cancelled"
+  ],
+  "incidentCategories": [
+    "application",
+    "frontend",
+    "backend",
+    "api",
+    "database",
+    "infrastructure",
+    "network",
+    "dns",
+    "deployment",
+    "security",
+    "authentication",
+    "authorization",
+    "data_breach",
+    "document_storage",
+    "payment",
+    "external_integration",
+    "background_jobs",
+    "performance",
+    "backup_recovery",
+    "configuration",
+    "dependency",
+    "other"
+  ],
+  "incidents": [],
+  "incidentTemplate": {
+    "incidentId": "MO-INC-YYYY-NNNN",
+    "title": "",
+    "summary": "",
+    "description": "",
+    "category": "application",
+    "severity": "SEV-3",
+    "priority": "medium",
+    "status": "open",
+    "environment": "production",
+    "affectedServices": [],
+    "affectedComponents": [],
+    "impact": {
+      "customerImpact": "unknown",
+      "businessImpact": "unknown",
+      "availabilityImpact": "unknown",
+      "dataIntegrityImpact": "unknown",
+      "securityImpact": "unknown",
+      "affectedUsers": null,
+      "affectedRequests": null,
+      "impactStartAt": null,
+      "impactEndAt": null,
+      "workaroundAvailable": false,
+      "workaroundDescription": null
+    },
+    "ownership": {
+      "reportedBy": null,
+      "incidentCommander": null,
+      "technicalOwner": null,
+      "communicationsOwner": null,
+      "reviewer": null,
+      "team": null
+    },
+    "timestamps": {
+      "detectedAt": null,
+      "reportedAt": null,
+      "acknowledgedAt": null,
+      "investigationStartedAt": null,
+      "identifiedAt": null,
+      "mitigationStartedAt": null,
+      "monitoringStartedAt": null,
+      "resolvedAt": null,
+      "closedAt": null,
+      "reopenedAt": null,
+      "lastUpdatedAt": null
+    },
+    "response": {
+      "detectionMethod": null,
+      "initialAssessment": null,
+      "containmentActions": [],
+      "mitigationActions": [],
+      "recoveryActions": [],
+      "communications": [],
+      "escalations": []
+    },
+    "technicalDetails": {
+      "errorCodes": [],
+      "requestIds": [],
+      "deploymentId": null,
+      "releaseVersion": null,
+      "commit": null,
+      "logsReference": null,
+      "monitoringReference": null,
+      "evidenceReferences": []
+    },
+    "rootCause": {
+      "status": "not_investigated",
+      "primaryCause": null,
+      "contributingFactors": [],
+      "fiveWhys": [],
+      "confirmedAt": null,
+      "confirmedBy": null
+    },
+    "resolution": {
+      "description": null,
+      "resolvedBy": null,
+      "verificationMethod": null,
+      "verificationStatus": "not_verified",
+      "verifiedAt": null,
+      "rollbackPerformed": false,
+      "rollbackReference": null
+    },
+    "followUp": {
+      "postIncidentReviewRequired": true,
+      "postIncidentReviewAt": null,
+      "reviewDocument": null,
+      "actionItems": [],
+      "preventiveMeasures": [],
+      "lessonsLearned": [],
+      "reviewStatus": "pending"
+    },
+    "relatedIncidents": [],
+    "tags": [],
+    "auditTrail": []
+  },
+  "communicationPolicy": {
+    "internalUpdatesRequired": true,
+    "customerUpdatesRequired": "based_on_customer_impact",
+    "securityIncidentsRestricted": true,
+    "statusPagePublication": "manual_approval_required",
+    "externalDisclosure": "authorized_personnel_only",
+    "communicationChannels": [
+      "internal_alert",
+      "email",
+      "incident_management_system",
+      "status_page"
+    ]
+  },
+  "escalationPolicy": {
+    "SEV-1": {
+      "immediateEscalation": true,
+      "notifyTechnicalLead": true,
+      "notifyManagement": true,
+      "notifySecurityTeam": true
+    },
+    "SEV-2": {
+      "immediateEscalation": true,
+      "notifyTechnicalLead": true,
+      "notifyManagement": true,
+      "notifySecurityTeam": "when_relevant"
+    },
+    "SEV-3": {
+      "notifyTechnicalLead": true,
+      "notifyManagement": false,
+      "notifySecurityTeam": "when_relevant"
+    },
+    "SEV-4": {
+      "notifyTechnicalLead": false,
+      "notifyManagement": false,
+      "notifySecurityTeam": "when_relevant"
+    }
+  },
+  "metrics": {
+    "meanTimeToAcknowledgeMinutes": null,
+    "meanTimeToDetectMinutes": null,
+    "meanTimeToMitigateMinutes": null,
+    "meanTimeToResolveMinutes": null,
+    "reopenedIncidentRatePercent": null,
+    "recurringIncidentCount": null,
+    "measurementPeriod": null,
+    "lastCalculatedAt": null
+  },
+  "integrations": {
+    "healthReport": "deployment/status/health-report.json",
+    "deploymentStatus": "deployment/status/deployment-status.json",
+    "backupRecoveryPolicy": "docs/security/backup-recovery.md",
+    "incidentResponsePolicy": "docs/security/incident-response.md",
+    "troubleshootingGuide": "docs/security/troubleshooting.md",
+    "automaticSynchronization": false
+  },
+  "securityAndPrivacy": {
+    "storePasswords": false,
+    "storeAccessTokens": false,
+    "storePrivateKeys": false,
+    "storePaymentCredentials": false,
+    "storeUnredactedPersonalData": false,
+    "redactSensitiveLogs": true,
+    "restrictSecurityIncidentRecords": true,
+    "requireAccessLogging": true,
+    "requireEvidenceAccessControl": true
+  },
+  "maintenance": {
+    "automaticIncidentCreation": false,
+    "automaticIncidentClosure": false,
+    "automaticSummaryCalculation": false,
+    "requireManualVerification": true,
+    "requirePostIncidentReviewForSEV1AndSEV2": true,
+    "preserveResolvedRecords": true
+  }
 }

@@ -1,4 +1,3 @@
-
 /**
  * MedOrbits -- Shared Application Constants
  * File: /src/js/utils/contants.js

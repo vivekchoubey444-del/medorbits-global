@@ -1,852 +1,1039 @@
-import { useMemo, useState } from "react";
+import React, { useMemo, useState } from 'react';
 import {
+  FlatList,
   Pressable,
+  RefreshControl,
+  SafeAreaView,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   TextInput,
   View,
-} from "react-native";
+} from 'react-native';
+import { router } from 'expo-router';
 
-type CareerItem = {
+const COLORS = {
+  forest: '#162D25',
+  deepGreen: '#203B30',
+  gold: '#D6B779',
+  cream: '#F5EBD8',
+  sand: '#E8DDC9',
+  sage: '#DCE6D8',
+  muted: '#77766C',
+  text: '#26352E',
+  border: '#E2D7C4',
+  peach: '#F2DFD1',
+  lavender: '#E8E1F0',
+  blueGrey: '#DFE8EB',
+  surface: '#FBF7EF',
+  danger: '#A94D42',
+};
+
+type Opportunity = {
   id: string;
   title: string;
-  description: string;
+  organization: string;
+  location: string;
   category: string;
-  icon: string;
-  tags: string[];
-  details: string;
-};
-
-const CAREER_PATHWAYS: CareerItem[] = [
-  {
-    id: "clinical",
-    title: "Clinical Careers",
-    description: "Explore patient-care and clinical professional pathways.",
-    category: "Healthcare",
-    icon: "⚕",
-    tags: ["Doctors", "Clinical Practice"],
-    details:
-      "Explore clinical education pathways, professional requirements, recognised qualifications, and relevant career progression routes.",
-  },
-  {
-    id: "nursing",
-    title: "Nursing Careers",
-    description: "Discover nursing education and professional opportunities.",
-    category: "Healthcare",
-    icon: "✚",
-    tags: ["Nursing", "Patient Care"],
-    details:
-      "Learn about nursing qualifications, registration requirements, specialisations, and employment pathways.",
-  },
-  {
-    id: "allied-health",
-    title: "Allied Health",
-    description: "Explore diagnostic, rehabilitation, and allied health roles.",
-    category: "Healthcare",
-    icon: "⌕",
-    tags: ["Paramedical", "Diagnostics"],
-    details:
-      "Explore opportunities in medical laboratory technology, radiology, physiotherapy, and other allied health disciplines.",
-  },
-  {
-    id: "pharmacy",
-    title: "Pharmacy Careers",
-    description: "Understand pharmacy education and career possibilities.",
-    category: "Healthcare",
-    icon: "✿",
-    tags: ["Pharmacy", "Medicine"],
-    details:
-      "Review pharmacy qualifications, professional registration, industry roles, and further study options.",
-  },
-  {
-    id: "public-health",
-    title: "Public Health",
-    description: "Explore community health, research, and health programmes.",
-    category: "Healthcare",
-    icon: "◎",
-    tags: ["Research", "Community Health"],
-    details:
-      "Discover public health, epidemiology, health administration, research, and community programme pathways.",
-  },
-  {
-    id: "technology",
-    title: "Healthcare Technology",
-    description: "Combine technology, data, and healthcare knowledge.",
-    category: "Technology",
-    icon: "⌘",
-    tags: ["HealthTech", "Data"],
-    details:
-      "Explore health informatics, healthcare software, data analysis, digital health, and technology-enabled services.",
-  },
-  {
-    id: "administration",
-    title: "Healthcare Administration",
-    description: "Explore management and hospital administration roles.",
-    category: "Management",
-    icon: "▤",
-    tags: ["Management", "Operations"],
-    details:
-      "Learn about hospital operations, healthcare management, quality assurance, and administrative career routes.",
-  },
-  {
-    id: "education",
-    title: "Education & Research",
-    description: "Explore teaching, academic, and research opportunities.",
-    category: "Education",
-    icon: "▧",
-    tags: ["Teaching", "Research"],
-    details:
-      "Explore academic careers, research pathways, teaching qualifications, and institutional opportunities.",
-  },
-];
-
-const FILTERS = [
-  "All",
-  "Healthcare",
-  "Technology",
-  "Management",
-  "Education",
-];
-
-type ServiceItem = {
-  id: string;
-  title: string;
+  employmentType: string;
+  experience: string;
   description: string;
-  icon: string;
+  salary: string;
+  featured?: boolean;
+  remote?: boolean;
 };
 
-const CAREER_SERVICES: ServiceItem[] = [
+const OPPORTUNITIES: Opportunity[] = [
   {
-    id: "assistance",
-    title: "Career Assistance",
-    description:
-      "Guidance on career planning, qualifications, and professional pathways.",
-    icon: "✦",
+    id: 'job-001',
+    title: 'Medical Content Researcher',
+    organization: 'MedOrbits Global',
+    location: 'Noida, Uttar Pradesh',
+    category: 'Healthcare',
+    employmentType: 'Full-time',
+    experience: '0–2 years',
+    description: 'Research medical education, admission updates and healthcare information.',
+    salary: 'As per company policy',
+    featured: true,
   },
   {
-    id: "recruitment",
-    title: "Recruitment Support",
-    description:
-      "Support for exploring suitable opportunities and recruitment processes.",
-    icon: "▣",
+    id: 'job-002',
+    title: 'Student Counselling Executive',
+    organization: 'MedOrbits Global',
+    location: 'Noida, Uttar Pradesh',
+    category: 'Counselling',
+    employmentType: 'Full-time',
+    experience: '0–3 years',
+    description: 'Guide students through course selection and admission processes.',
+    salary: 'As per company policy',
   },
   {
-    id: "resume",
-    title: "Resume & Interview Preparation",
-    description:
-      "Prepare professional resumes and develop interview readiness.",
-    icon: "▤",
+    id: 'job-003',
+    title: 'Digital Marketing Associate',
+    organization: 'MedOrbits Global',
+    location: 'Remote',
+    category: 'Marketing',
+    employmentType: 'Full-time',
+    experience: '1–3 years',
+    description: 'Support digital campaigns, social media and content strategy.',
+    salary: 'As per company policy',
+    remote: true,
+  },
+  {
+    id: 'job-004',
+    title: 'Frontend Development Intern',
+    organization: 'MedOrbits Global',
+    location: 'Remote',
+    category: 'Technology',
+    employmentType: 'Internship',
+    experience: 'Fresher',
+    description: 'Work on responsive interfaces and web application features.',
+    salary: 'Internship stipend',
+    remote: true,
+    featured: true,
+  },
+  {
+    id: 'job-005',
+    title: 'Healthcare Data Analyst',
+    organization: 'Partner Opportunity',
+    location: 'Gurugram, Haryana',
+    category: 'Healthcare',
+    employmentType: 'Full-time',
+    experience: '1–3 years',
+    description: 'Support healthcare data reporting and information analysis.',
+    salary: 'See employer details',
+  },
+  {
+    id: 'job-006',
+    title: 'Admission Operations Intern',
+    organization: 'MedOrbits Global',
+    location: 'Noida, Uttar Pradesh',
+    category: 'Administration',
+    employmentType: 'Internship',
+    experience: 'Fresher',
+    description: 'Assist with student documentation and admission coordination.',
+    salary: 'Internship stipend',
   },
 ];
+
+const CATEGORIES = [
+  'All',
+  'Healthcare',
+  'Counselling',
+  'Technology',
+  'Marketing',
+  'Administration',
+];
+
+const EMPLOYMENT_TYPES = [
+  'All',
+  'Full-time',
+  'Part-time',
+  'Internship',
+];
+
+function OpportunityCard({
+  item,
+  saved,
+  onSave,
+  onPress,
+}: {
+  item: Opportunity;
+  saved: boolean;
+  onSave: () => void;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.jobCard,
+        pressed && styles.pressed,
+      ]}
+    >
+      <View style={styles.jobTop}>
+        <View style={styles.companyIcon}>
+          <Text style={styles.companyIconText}>
+            {item.category === 'Technology'
+              ? '⌘'
+              : item.category === 'Healthcare'
+                ? '✚'
+                : item.category === 'Marketing'
+                  ? '◈'
+                  : '▤'}
+          </Text>
+        </View>
+
+        <View style={styles.jobHeading}>
+          <Text style={styles.jobTitle}>{item.title}</Text>
+          <Text style={styles.organization}>{item.organization}</Text>
+        </View>
+
+        <Pressable
+          onPress={(event) => {
+            event.stopPropagation();
+            onSave();
+          }}
+          hitSlop={10}
+          style={styles.saveButton}
+        >
+          <Text style={[styles.saveIcon, saved && styles.savedIcon]}>
+            {saved ? '♥' : '♡'}
+          </Text>
+        </Pressable>
+      </View>
+
+      {item.featured && (
+        <View style={styles.featuredBadge}>
+          <Text style={styles.featuredText}>FEATURED OPPORTUNITY</Text>
+        </View>
+      )}
+
+      <View style={styles.jobMeta}>
+        <Text style={styles.metaText}>📍 {item.location}</Text>
+        <Text style={styles.metaText}>◷ {item.employmentType}</Text>
+        <Text style={styles.metaText}>▣ {item.experience}</Text>
+      </View>
+
+      <Text style={styles.jobDescription} numberOfLines={2}>
+        {item.description}
+      </Text>
+
+      <View style={styles.jobFooter}>
+        <View style={styles.salaryArea}>
+          <Text style={styles.salaryLabel}>COMPENSATION</Text>
+          <Text style={styles.salaryText}>{item.salary}</Text>
+        </View>
+
+        <View style={styles.viewDetails}>
+          <Text style={styles.viewDetailsText}>Details →</Text>
+        </View>
+      </View>
+    </Pressable>
+  );
+}
 
 export default function CareersScreen() {
-  const [search, setSearch] = useState("");
-  const [activeFilter, setActiveFilter] = useState("All");
-  const [expandedPathway, setExpandedPathway] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('All');
+  const [employmentType, setEmploymentType] = useState('All');
+  const [savedIds, setSavedIds] = useState<string[]>([]);
+  const [showSavedOnly, setShowSavedOnly] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const filteredPathways = useMemo(() => {
+  const filteredOpportunities = useMemo(() => {
     const query = search.trim().toLowerCase();
 
-    return CAREER_PATHWAYS.filter((item) => {
+    return OPPORTUNITIES.filter((item) => {
       const matchesSearch =
         !query ||
         item.title.toLowerCase().includes(query) ||
-        item.description.toLowerCase().includes(query) ||
-        item.tags.some((tag) => tag.toLowerCase().includes(query));
+        item.organization.toLowerCase().includes(query) ||
+        item.location.toLowerCase().includes(query) ||
+        item.category.toLowerCase().includes(query);
 
-      const matchesFilter =
-        activeFilter === "All" || item.category === activeFilter;
+      const matchesCategory =
+        category === 'All' || item.category === category;
 
-      return matchesSearch && matchesFilter;
+      const matchesType =
+        employmentType === 'All' ||
+        item.employmentType === employmentType;
+
+      const matchesSaved =
+        !showSavedOnly || savedIds.includes(item.id);
+
+      return (
+        matchesSearch &&
+        matchesCategory &&
+        matchesType &&
+        matchesSaved
+      );
     });
-  }, [search, activeFilter]);
+  }, [search, category, employmentType, showSavedOnly, savedIds]);
 
-  const togglePathway = (id: string) => {
-    setExpandedPathway((current) => (current === id ? null : id));
+  const toggleSaved = (id: string) => {
+    setSavedIds((current) =>
+      current.includes(id)
+        ? current.filter((savedId) => savedId !== id)
+        : [...current, id]
+    );
   };
 
-  const handleServiceRequest = (serviceId: string) => {
-    // Connect to the verified MedOrbits career-support request workflow.
-    // Do not imply that a job application or recruitment request was submitted.
-    void serviceId;
+  const onRefresh = async () => {
+    setRefreshing(true);
+
+    // Replace with the careers API request when available.
+    await new Promise((resolve) => setTimeout(resolve, 500));
+
+    setRefreshing(false);
   };
+
+  const openOpportunity = (item: Opportunity) => {
+    router.push({
+      pathname: '/careers/[id]',
+      params: {
+        id: item.id,
+        title: item.title,
+      },
+    });
+  };
+
+  const renderOpportunity = ({ item }: { item: Opportunity }) => (
+    <OpportunityCard
+      item={item}
+      saved={savedIds.includes(item.id)}
+      onSave={() => toggleSaved(item.id)}
+      onPress={() => openOpportunity(item)}
+    />
+  );
 
   return (
-    <View style={styles.screen}>
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        <View style={styles.header}>
-          <View style={styles.headerText}>
-            <Text style={styles.eyebrow}>MEDORBITS • CAREER DEVELOPMENT</Text>
-            <Text accessibilityRole="header" style={styles.title}>
-              Careers
-            </Text>
-            <Text style={styles.subtitle}>
-              Discover opportunities. Build skills. Plan your professional
-              future.
-            </Text>
-          </View>
+    <SafeAreaView style={styles.safeArea}>
+      <StatusBar
+        barStyle="light-content"
+        backgroundColor={COLORS.forest}
+      />
 
-          <View style={styles.headerIcon}>
-            <Text style={styles.headerIconText}>✦</Text>
-          </View>
-        </View>
-
-        <View style={styles.heroCard}>
-          <Text style={styles.heroEyebrow}>YOUR NEXT CHAPTER STARTS HERE</Text>
-          <Text style={styles.heroTitle}>
-            Turn your education into a career.
-          </Text>
-          <Text style={styles.heroDescription}>
-            Explore professional pathways, understand qualification
-            requirements, and access career development support.
-          </Text>
-
-          <View style={styles.heroDivider} />
-
-          <View style={styles.heroFooter}>
-            <Text style={styles.heroFooterIcon}>✓</Text>
-            <Text style={styles.heroFooterText}>
-              Career planning and professional guidance
-            </Text>
-          </View>
-        </View>
-
-        <View style={styles.sectionHeader}>
+      <View style={styles.header}>
+        <View style={styles.headerTop}>
           <View>
-            <Text style={styles.sectionTitle}>Career pathways</Text>
-            <Text style={styles.sectionSubtitle}>
-              Explore fields aligned with your interests.
-            </Text>
+            <Text style={styles.eyebrow}>MEDORBITS GLOBAL</Text>
+            <Text style={styles.headerTitle}>Careers & Jobs</Text>
           </View>
 
-          <Text style={styles.countText}>
-            {filteredPathways.length} fields
-          </Text>
+          <Pressable
+            style={styles.helpButton}
+            onPress={() => router.push('/support')}
+          >
+            <Text style={styles.helpButtonText}>Support</Text>
+          </Pressable>
         </View>
+
+        <Text style={styles.headerSubtitle}>
+          Explore career opportunities, internships and professional growth.
+        </Text>
 
         <View style={styles.searchBox}>
           <Text style={styles.searchIcon}>⌕</Text>
           <TextInput
-            accessibilityLabel="Search career pathways"
-            style={styles.searchInput}
             value={search}
             onChangeText={setSearch}
-            placeholder="Search careers, skills or fields"
-            placeholderTextColor="#A29496"
-            autoCapitalize="none"
-            autoCorrect={false}
+            placeholder="Search jobs, skills or location..."
+            placeholderTextColor="#89877D"
+            style={styles.searchInput}
             returnKeyType="search"
+            clearButtonMode="while-editing"
           />
-
-          {search.length > 0 ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Clear search"
-              onPress={() => setSearch("")}
-              style={styles.clearButton}
-            >
-              <Text style={styles.clearButtonText}>×</Text>
-            </Pressable>
-          ) : null}
         </View>
+      </View>
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filters}
-        >
-          {FILTERS.map((filter) => {
-            const selected = activeFilter === filter;
+      <FlatList
+        data={filteredOpportunities}
+        keyExtractor={(item) => item.id}
+        renderItem={renderOpportunity}
+        contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={COLORS.forest}
+          />
+        }
+        ListHeaderComponent={
+          <View>
+            <View style={styles.heroCard}>
+              <View style={styles.heroContent}>
+                <Text style={styles.heroEyebrow}>
+                  BUILD YOUR FUTURE
+                </Text>
+                <Text style={styles.heroTitle}>
+                  Your next opportunity starts here.
+                </Text>
+                <Text style={styles.heroDescription}>
+                  Discover opportunities that match your education,
+                  experience and ambitions.
+                </Text>
 
-            return (
+                <Pressable
+                  style={styles.heroButton}
+                  onPress={() => router.push('/support')}
+                >
+                  <Text style={styles.heroButtonText}>
+                    Get career guidance →
+                  </Text>
+                </Pressable>
+              </View>
+
+              <View style={styles.heroDecoration}>
+                <Text style={styles.heroDecorationText}>↗</Text>
+              </View>
+            </View>
+
+            <View style={styles.statsRow}>
+              <View style={styles.statCard}>
+                <Text style={styles.statNumber}>
+                  {OPPORTUNITIES.length}
+                </Text>
+                <Text style={styles.statLabel}>Sample listings</Text>
+              </View>
+
+              <View style={styles.statCard}>
+                <Text style={styles.statNumber}>4</Text>
+                <Text style={styles.statLabel}>Career sectors</Text>
+              </View>
+
+              <View style={styles.statCard}>
+                <Text style={styles.statNumber}>
+                  {savedIds.length}
+                </Text>
+                <Text style={styles.statLabel}>Saved jobs</Text>
+              </View>
+            </View>
+
+            <View style={styles.sectionHeading}>
+              <View>
+                <Text style={styles.sectionTitle}>Career categories</Text>
+                <Text style={styles.sectionSubtitle}>
+                  Explore opportunities by professional field.
+                </Text>
+              </View>
+            </View>
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.categoryRow}
+            >
+              {CATEGORIES.map((item) => {
+                const active = category === item;
+
+                return (
+                  <Pressable
+                    key={item}
+                    onPress={() => setCategory(item)}
+                    style={[
+                      styles.categoryChip,
+                      active && styles.activeCategoryChip,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.categoryText,
+                        active && styles.activeCategoryText,
+                      ]}
+                    >
+                      {item}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+
+            <View style={styles.sectionHeading}>
+              <Text style={styles.sectionTitle}>Employment type</Text>
+            </View>
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.categoryRow}
+            >
+              {EMPLOYMENT_TYPES.map((item) => {
+                const active = employmentType === item;
+
+                return (
+                  <Pressable
+                    key={item}
+                    onPress={() => setEmploymentType(item)}
+                    style={[
+                      styles.typeChip,
+                      active && styles.activeTypeChip,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.typeText,
+                        active && styles.activeTypeText,
+                      ]}
+                    >
+                      {item}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+
+            <View style={styles.resultsHeader}>
+              <View>
+                <Text style={styles.sectionTitle}>
+                  {showSavedOnly ? 'Saved opportunities' : 'Latest opportunities'}
+                </Text>
+                <Text style={styles.sectionSubtitle}>
+                  {filteredOpportunities.length} matching opportunities
+                </Text>
+              </View>
+
               <Pressable
-                key={filter}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                onPress={() => setActiveFilter(filter)}
+                onPress={() => setShowSavedOnly((current) => !current)}
                 style={[
-                  styles.filterChip,
-                  selected && styles.filterChipActive,
+                  styles.savedFilter,
+                  showSavedOnly && styles.activeSavedFilter,
                 ]}
               >
                 <Text
                   style={[
-                    styles.filterText,
-                    selected && styles.filterTextActive,
+                    styles.savedFilterText,
+                    showSavedOnly && styles.activeSavedFilterText,
                   ]}
                 >
-                  {filter}
+                  {showSavedOnly ? '♥ Saved' : '♡ Saved'}
                 </Text>
               </Pressable>
-            );
-          })}
-        </ScrollView>
-
-        <View style={styles.pathwayList}>
-          {filteredPathways.length === 0 ? (
-            <View style={styles.emptyState}>
-              <Text style={styles.emptyIcon}>⌕</Text>
-              <Text style={styles.emptyTitle}>No career pathways found</Text>
-              <Text style={styles.emptyDescription}>
-                Try another keyword or change the selected category.
-              </Text>
-
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => {
-                  setSearch("");
-                  setActiveFilter("All");
-                }}
-                style={styles.resetButton}
-              >
-                <Text style={styles.resetButtonText}>Reset filters</Text>
-              </Pressable>
-            </View>
-          ) : (
-            filteredPathways.map((item) => {
-              const expanded = expandedPathway === item.id;
-
-              return (
-                <View key={item.id} style={styles.pathwayCard}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ expanded }}
-                    onPress={() => togglePathway(item.id)}
-                    style={styles.pathwayMain}
-                  >
-                    <View style={styles.pathwayIcon}>
-                      <Text style={styles.pathwayIconText}>{item.icon}</Text>
-                    </View>
-
-                    <View style={styles.pathwayContent}>
-                      <Text style={styles.pathwayTitle}>{item.title}</Text>
-                      <Text style={styles.pathwayDescription}>
-                        {item.description}
-                      </Text>
-
-                      <View style={styles.tagRow}>
-                        {item.tags.map((tag) => (
-                          <View key={tag} style={styles.tag}>
-                            <Text style={styles.tagText}>{tag}</Text>
-                          </View>
-                        ))}
-                      </View>
-                    </View>
-
-                    <Text style={styles.chevron}>
-                      {expanded ? "⌃" : "›"}
-                    </Text>
-                  </Pressable>
-
-                  {expanded ? (
-                    <View style={styles.expandedSection}>
-                      <Text style={styles.expandedText}>{item.details}</Text>
-                      <Text style={styles.expandedNote}>
-                        Specific qualifications, eligibility, and job
-                        opportunities should be checked against the relevant
-                        professional authority and employer.
-                      </Text>
-                    </View>
-                  ) : null}
-                </View>
-              );
-            })
-          )}
-        </View>
-
-        <View style={styles.servicesSection}>
-          <View style={styles.sectionHeader}>
-            <View>
-              <Text style={styles.sectionTitle}>Career support services</Text>
-              <Text style={styles.sectionSubtitle}>
-                Support for your professional journey.
-              </Text>
             </View>
           </View>
-
-          {CAREER_SERVICES.map((service) => (
-            <View key={service.id} style={styles.serviceCard}>
-              <View style={styles.serviceIcon}>
-                <Text style={styles.serviceIconText}>{service.icon}</Text>
-              </View>
-
-              <View style={styles.serviceContent}>
-                <Text style={styles.serviceTitle}>{service.title}</Text>
-                <Text style={styles.serviceDescription}>
-                  {service.description}
-                </Text>
-
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => handleServiceRequest(service.id)}
-                  style={styles.serviceAction}
-                >
-                  <Text style={styles.serviceActionText}>
-                    Explore service →
-                  </Text>
-                </Pressable>
-              </View>
-            </View>
-          ))}
-        </View>
-
-        <View style={styles.guidanceCard}>
-          <Text style={styles.guidanceEyebrow}>PERSONALISED GUIDANCE</Text>
-          <Text style={styles.guidanceTitle}>
-            Not sure which career to choose?
-          </Text>
-          <Text style={styles.guidanceDescription}>
-            Identify your interests, review qualification options, and plan
-            your next educational or professional step.
-          </Text>
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => {
-              // Connect to the verified career-guidance form.
-            }}
-            style={styles.guidanceButton}
-          >
-            <Text style={styles.guidanceButtonText}>
-              Request career guidance →
+        }
+        ListEmptyComponent={
+          <View style={styles.emptyState}>
+            <Text style={styles.emptyIcon}>⌕</Text>
+            <Text style={styles.emptyTitle}>
+              No opportunities found
             </Text>
-          </Pressable>
-        </View>
+            <Text style={styles.emptyDescription}>
+              Try changing your search or filters. You can also request
+              career assistance from our team.
+            </Text>
 
-        <View style={styles.disclaimerCard}>
-          <Text style={styles.disclaimerTitle}>Career information notice</Text>
-          <Text style={styles.disclaimerText}>
-            Career pathways and professional requirements vary by
-            qualification, institution, regulator, and employer. Listing a
-            career does not guarantee employment, placement, eligibility, or
-            recruitment.
-          </Text>
-        </View>
+            <Pressable
+              style={styles.resetButton}
+              onPress={() => {
+                setSearch('');
+                setCategory('All');
+                setEmploymentType('All');
+                setShowSavedOnly(false);
+              }}
+            >
+              <Text style={styles.resetButtonText}>Reset filters</Text>
+            </Pressable>
+          </View>
+        }
+        ListFooterComponent={
+          <View>
+            <View style={styles.servicesCard}>
+              <Text style={styles.servicesEyebrow}>
+                CAREER DEVELOPMENT SERVICES
+              </Text>
+              <Text style={styles.servicesTitle}>
+                More than just job listings.
+              </Text>
 
-        <Text style={styles.footer}>
-          MEDORBITS · Education, Careers & Recruitment Support
-        </Text>
-      </ScrollView>
-    </View>
+              {[
+                ['01', 'Career counselling', 'Plan your academic and professional pathway.'],
+                ['02', 'Resume assistance', 'Improve your CV and professional profile.'],
+                ['03', 'Internship guidance', 'Explore internship and practical learning options.'],
+                ['04', 'Recruitment support', 'Get guidance on relevant employment opportunities.'],
+              ].map(([number, title, description]) => (
+                <View key={number} style={styles.serviceRow}>
+                  <Text style={styles.serviceNumber}>{number}</Text>
+                  <View style={styles.serviceContent}>
+                    <Text style={styles.serviceTitle}>{title}</Text>
+                    <Text style={styles.serviceDescription}>
+                      {description}
+                    </Text>
+                  </View>
+                </View>
+              ))}
+
+              <Pressable
+                style={styles.serviceButton}
+                onPress={() => router.push('/support')}
+              >
+                <Text style={styles.serviceButtonText}>
+                  Request career assistance →
+                </Text>
+              </Pressable>
+            </View>
+
+            <Text style={styles.disclaimer}>
+              Listings on this screen are illustrative sample data, not
+              verified live vacancies. Confirm employer identity, job
+              requirements, compensation and application deadlines before
+              applying. MedOrbits does not guarantee employment or placement.
+            </Text>
+          </View>
+        }
+      />
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
+  safeArea: {
     flex: 1,
-    backgroundColor: "#F7F1EF",
-  },
-  scrollContent: {
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 116,
+    backgroundColor: COLORS.cream,
   },
   header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 23,
+    backgroundColor: COLORS.forest,
+    paddingHorizontal: 20,
+    paddingTop: 18,
+    paddingBottom: 23,
+    borderBottomLeftRadius: 25,
+    borderBottomRightRadius: 25,
   },
-  headerText: {
-    flex: 1,
-    paddingRight: 10,
+  headerTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   eyebrow: {
-    color: "#956E77",
-    fontSize: 9,
-    fontWeight: "800",
-    letterSpacing: 1.4,
-    marginBottom: 8,
+    color: COLORS.gold,
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 2,
+    marginBottom: 7,
   },
-  title: {
-    color: "#35252A",
-    fontSize: 29,
-    fontWeight: "800",
-  },
-  subtitle: {
-    color: "#807174",
-    fontSize: 12,
-    lineHeight: 18,
-    marginTop: 6,
-  },
-  headerIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    backgroundColor: "#EFE1E2",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  headerIconText: {
-    color: "#762E42",
+  headerTitle: {
+    color: COLORS.cream,
     fontSize: 25,
-    fontWeight: "800",
+    fontWeight: '800',
   },
-  heroCard: {
-    backgroundColor: "#762E42",
-    borderRadius: 23,
-    padding: 21,
-    marginBottom: 27,
-  },
-  heroEyebrow: {
-    color: "#E8C7CF",
-    fontSize: 9,
-    fontWeight: "800",
-    letterSpacing: 1.4,
-    marginBottom: 12,
-  },
-  heroTitle: {
-    color: "#FFFFFF",
-    fontSize: 23,
-    fontWeight: "800",
-    lineHeight: 30,
-    maxWidth: 300,
-  },
-  heroDescription: {
-    color: "#F0DDE1",
+  headerSubtitle: {
+    color: '#D9DDCE',
     fontSize: 12,
     lineHeight: 19,
-    marginTop: 10,
+    marginTop: 9,
   },
-  heroDivider: {
-    height: 1,
-    backgroundColor: "#925566",
-    marginTop: 19,
-    marginBottom: 13,
+  helpButton: {
+    backgroundColor: '#294438',
+    borderColor: '#496253',
+    borderWidth: 1,
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
   },
-  heroFooter: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 9,
-  },
-  heroFooterIcon: {
-    width: 21,
-    height: 21,
-    borderRadius: 11,
-    backgroundColor: "#F0DDE1",
-    color: "#762E42",
-    fontSize: 12,
-    fontWeight: "900",
-    textAlign: "center",
-    textAlignVertical: "center",
-    overflow: "hidden",
-  },
-  heroFooterText: {
-    color: "#F5E7E9",
-    fontSize: 10,
-    fontWeight: "600",
-  },
-  sectionHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-end",
-    marginBottom: 14,
-  },
-  sectionTitle: {
-    color: "#35252A",
-    fontSize: 18,
-    fontWeight: "800",
-  },
-  sectionSubtitle: {
-    color: "#8A7A7D",
+  helpButtonText: {
+    color: COLORS.cream,
     fontSize: 11,
-    marginTop: 5,
-  },
-  countText: {
-    color: "#946D76",
-    fontSize: 10,
-    fontWeight: "700",
+    fontWeight: '800',
   },
   searchBox: {
-    minHeight: 49,
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#FFF9F6",
-    borderWidth: 1,
-    borderColor: "#E9DAD7",
-    borderRadius: 14,
-    paddingHorizontal: 13,
+    height: 49,
+    backgroundColor: COLORS.surface,
+    borderRadius: 13,
+    marginTop: 19,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
   },
   searchIcon: {
-    color: "#946D76",
     fontSize: 25,
+    color: COLORS.forest,
     marginRight: 9,
   },
   searchInput: {
     flex: 1,
-    color: "#35252A",
-    fontSize: 13,
-    minHeight: 47,
+    color: COLORS.text,
+    fontSize: 12,
+    paddingVertical: 0,
   },
-  clearButton: {
-    width: 28,
-    height: 28,
-    alignItems: "center",
-    justifyContent: "center",
+  listContent: {
+    paddingHorizontal: 17,
+    paddingTop: 17,
+    paddingBottom: 35,
   },
-  clearButtonText: {
-    color: "#762E42",
-    fontSize: 23,
+  heroCard: {
+    backgroundColor: COLORS.deepGreen,
+    borderRadius: 18,
+    padding: 18,
+    overflow: 'hidden',
+    marginBottom: 15,
+    minHeight: 190,
   },
-  filters: {
-    paddingVertical: 15,
+  heroContent: {
+    maxWidth: '85%',
+    zIndex: 1,
+  },
+  heroEyebrow: {
+    color: COLORS.gold,
+    fontSize: 9,
+    fontWeight: '900',
+    letterSpacing: 1.4,
+  },
+  heroTitle: {
+    color: COLORS.cream,
+    fontSize: 21,
+    fontWeight: '800',
+    lineHeight: 27,
+    marginTop: 10,
+  },
+  heroDescription: {
+    color: '#D5DCCF',
+    fontSize: 11,
+    lineHeight: 17,
+    marginTop: 7,
+  },
+  heroButton: {
+    alignSelf: 'flex-start',
+    backgroundColor: COLORS.gold,
+    paddingHorizontal: 13,
+    paddingVertical: 10,
+    borderRadius: 9,
+    marginTop: 13,
+  },
+  heroButtonText: {
+    color: COLORS.forest,
+    fontSize: 10,
+    fontWeight: '900',
+  },
+  heroDecoration: {
+    position: 'absolute',
+    right: -10,
+    bottom: -35,
+    height: 125,
+    width: 125,
+    borderRadius: 70,
+    backgroundColor: '#355345',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroDecorationText: {
+    color: COLORS.gold,
+    fontSize: 75,
+    fontWeight: '300',
+  },
+  statsRow: {
+    flexDirection: 'row',
+    gap: 9,
+    marginBottom: 24,
+  },
+  statCard: {
+    flex: 1,
+    backgroundColor: COLORS.sand,
+    borderRadius: 13,
+    paddingVertical: 13,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+  },
+  statNumber: {
+    color: COLORS.forest,
+    fontSize: 20,
+    fontWeight: '800',
+  },
+  statLabel: {
+    color: COLORS.muted,
+    fontSize: 9,
+    fontWeight: '600',
+    marginTop: 5,
+    textAlign: 'center',
+  },
+  sectionHeading: {
+    marginBottom: 12,
+  },
+  sectionTitle: {
+    color: COLORS.forest,
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  sectionSubtitle: {
+    color: COLORS.muted,
+    fontSize: 10,
+    marginTop: 4,
+  },
+  categoryRow: {
     gap: 8,
+    paddingBottom: 19,
   },
-  filterChip: {
+  categoryChip: {
+    backgroundColor: COLORS.sand,
+    borderColor: COLORS.border,
+    borderWidth: 1,
+    borderRadius: 20,
     paddingHorizontal: 14,
     paddingVertical: 9,
-    borderRadius: 20,
-    backgroundColor: "#EFE5E2",
-    borderWidth: 1,
-    borderColor: "#E7D8D5",
   },
-  filterChipActive: {
-    backgroundColor: "#762E42",
-    borderColor: "#762E42",
+  activeCategoryChip: {
+    backgroundColor: COLORS.forest,
+    borderColor: COLORS.forest,
   },
-  filterText: {
-    color: "#78676B",
-    fontSize: 10,
-    fontWeight: "700",
-  },
-  filterTextActive: {
-    color: "#FFFFFF",
-  },
-  pathwayList: {
-    gap: 11,
-  },
-  pathwayCard: {
-    backgroundColor: "#FFF9F6",
-    borderRadius: 17,
-    borderWidth: 1,
-    borderColor: "#EADBD9",
-    overflow: "hidden",
-  },
-  pathwayMain: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 14,
-    gap: 11,
-  },
-  pathwayIcon: {
-    width: 43,
-    height: 43,
-    borderRadius: 14,
-    backgroundColor: "#F1E5E4",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  pathwayIconText: {
-    color: "#762E42",
-    fontSize: 21,
-    fontWeight: "700",
-  },
-  pathwayContent: {
-    flex: 1,
-    gap: 6,
-  },
-  pathwayTitle: {
-    color: "#403035",
-    fontSize: 13,
-    fontWeight: "800",
-  },
-  pathwayDescription: {
-    color: "#88797C",
-    fontSize: 10,
-    lineHeight: 15,
-  },
-  tagRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 5,
-    marginTop: 2,
-  },
-  tag: {
-    backgroundColor: "#F8F0ED",
-    borderRadius: 6,
-    paddingHorizontal: 7,
-    paddingVertical: 4,
-  },
-  tagText: {
-    color: "#906D75",
-    fontSize: 8,
-    fontWeight: "700",
-  },
-  chevron: {
-    color: "#946D76",
-    fontSize: 24,
-    paddingHorizontal: 2,
-  },
-  expandedSection: {
-    borderTopWidth: 1,
-    borderTopColor: "#EFE2DF",
-    paddingHorizontal: 15,
-    paddingVertical: 13,
-    gap: 8,
-  },
-  expandedText: {
-    color: "#655458",
+  categoryText: {
+    color: COLORS.text,
     fontSize: 11,
-    lineHeight: 17,
+    fontWeight: '700',
   },
-  expandedNote: {
-    color: "#9A777E",
-    fontSize: 10,
-    lineHeight: 15,
+  activeCategoryText: {
+    color: COLORS.cream,
   },
-  emptyState: {
-    alignItems: "center",
-    backgroundColor: "#FFF9F6",
-    borderRadius: 18,
-    padding: 25,
+  typeChip: {
+    backgroundColor: COLORS.surface,
+    borderColor: COLORS.border,
     borderWidth: 1,
-    borderColor: "#EADBD9",
-  },
-  emptyIcon: {
-    color: "#946D76",
-    fontSize: 30,
-    marginBottom: 8,
-  },
-  emptyTitle: {
-    color: "#49363B",
-    fontSize: 15,
-    fontWeight: "800",
-  },
-  emptyDescription: {
-    color: "#88797C",
-    fontSize: 11,
-    lineHeight: 17,
-    textAlign: "center",
-    marginTop: 6,
-  },
-  resetButton: {
-    backgroundColor: "#762E42",
-    borderRadius: 10,
-    paddingHorizontal: 16,
+    borderRadius: 9,
+    paddingHorizontal: 13,
     paddingVertical: 9,
-    marginTop: 15,
   },
-  resetButtonText: {
-    color: "#FFFFFF",
-    fontSize: 11,
-    fontWeight: "700",
+  activeTypeChip: {
+    backgroundColor: COLORS.deepGreen,
+    borderColor: COLORS.deepGreen,
   },
-  servicesSection: {
-    marginTop: 29,
+  typeText: {
+    color: COLORS.text,
+    fontSize: 10,
+    fontWeight: '700',
   },
-  serviceCard: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 12,
-    backgroundColor: "#FFF9F6",
+  activeTypeText: {
+    color: COLORS.cream,
+  },
+  resultsHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 13,
+  },
+  savedFilter: {
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.sand,
+    borderRadius: 9,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+  },
+  activeSavedFilter: {
+    backgroundColor: COLORS.peach,
+    borderColor: COLORS.peach,
+  },
+  savedFilterText: {
+    color: COLORS.text,
+    fontSize: 10,
+    fontWeight: '800',
+  },
+  activeSavedFilterText: {
+    color: '#89503D',
+  },
+  jobCard: {
+    backgroundColor: COLORS.surface,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#EADBD9",
+    borderColor: COLORS.border,
     padding: 14,
+    marginBottom: 12,
+  },
+  pressed: {
+    opacity: 0.82,
+  },
+  jobTop: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  companyIcon: {
+    height: 42,
+    width: 42,
+    borderRadius: 12,
+    backgroundColor: COLORS.sage,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10,
+  },
+  companyIconText: {
+    color: COLORS.forest,
+    fontSize: 20,
+    fontWeight: '800',
+  },
+  jobHeading: {
+    flex: 1,
+  },
+  jobTitle: {
+    color: COLORS.forest,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '800',
+  },
+  organization: {
+    color: COLORS.muted,
+    fontSize: 10,
+    marginTop: 4,
+    fontWeight: '600',
+  },
+  saveButton: {
+    width: 30,
+    height: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  saveIcon: {
+    color: COLORS.muted,
+    fontSize: 22,
+  },
+  savedIcon: {
+    color: COLORS.danger,
+  },
+  featuredBadge: {
+    alignSelf: 'flex-start',
+    backgroundColor: COLORS.peach,
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    marginTop: 11,
+  },
+  featuredText: {
+    color: '#89503D',
+    fontSize: 8,
+    fontWeight: '900',
+    letterSpacing: 0.6,
+  },
+  jobMeta: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 9,
+    marginTop: 13,
+  },
+  metaText: {
+    color: COLORS.muted,
+    fontSize: 9,
+    fontWeight: '600',
+  },
+  jobDescription: {
+    color: '#686B61',
+    fontSize: 11,
+    lineHeight: 17,
+    marginTop: 11,
+  },
+  jobFooter: {
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+    marginTop: 12,
+    paddingTop: 11,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  salaryArea: {
+    flex: 1,
+  },
+  salaryLabel: {
+    color: COLORS.muted,
+    fontSize: 8,
+    fontWeight: '800',
+    letterSpacing: 0.7,
+  },
+  salaryText: {
+    color: COLORS.forest,
+    fontSize: 10,
+    fontWeight: '800',
+    marginTop: 4,
+  },
+  viewDetails: {
+    backgroundColor: COLORS.sage,
+    borderRadius: 8,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+  },
+  viewDetailsText: {
+    color: COLORS.forest,
+    fontSize: 10,
+    fontWeight: '800',
+  },
+  emptyState: {
+    backgroundColor: COLORS.sand,
+    borderRadius: 16,
+    padding: 24,
+    alignItems: 'center',
+    marginBottom: 15,
+  },
+  emptyIcon: {
+    color: COLORS.forest,
+    fontSize: 35,
+  },
+  emptyTitle: {
+    color: COLORS.forest,
+    fontSize: 16,
+    fontWeight: '800',
+    marginTop: 8,
+  },
+  emptyDescription: {
+    color: COLORS.muted,
+    fontSize: 11,
+    lineHeight: 18,
+    textAlign: 'center',
+    marginTop: 7,
+  },
+  resetButton: {
+    backgroundColor: COLORS.forest,
+    borderRadius: 9,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    marginTop: 14,
+  },
+  resetButtonText: {
+    color: COLORS.cream,
+    fontSize: 10,
+    fontWeight: '800',
+  },
+  servicesCard: {
+    backgroundColor: COLORS.deepGreen,
+    borderRadius: 18,
+    padding: 18,
+    marginTop: 12,
+  },
+  servicesEyebrow: {
+    color: COLORS.gold,
+    fontSize: 9,
+    fontWeight: '900',
+    letterSpacing: 1.3,
+  },
+  servicesTitle: {
+    color: COLORS.cream,
+    fontSize: 19,
+    fontWeight: '800',
+    marginTop: 9,
     marginBottom: 10,
   },
-  serviceIcon: {
-    width: 39,
-    height: 39,
-    borderRadius: 13,
-    backgroundColor: "#F1E5E4",
-    alignItems: "center",
-    justifyContent: "center",
+  serviceRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    paddingVertical: 11,
+    borderBottomWidth: 1,
+    borderBottomColor: '#496052',
   },
-  serviceIconText: {
-    color: "#762E42",
-    fontSize: 19,
-    fontWeight: "700",
+  serviceNumber: {
+    color: COLORS.gold,
+    fontSize: 12,
+    fontWeight: '900',
+    width: 31,
+    paddingTop: 1,
   },
   serviceContent: {
     flex: 1,
   },
   serviceTitle: {
-    color: "#49363B",
-    fontSize: 13,
-    fontWeight: "800",
+    color: COLORS.cream,
+    fontSize: 12,
+    fontWeight: '800',
   },
   serviceDescription: {
-    color: "#88797C",
+    color: '#D0D9CE',
     fontSize: 10,
     lineHeight: 16,
-    marginTop: 5,
+    marginTop: 4,
   },
-  serviceAction: {
-    alignSelf: "flex-start",
-    paddingVertical: 7,
-    marginTop: 3,
-  },
-  serviceActionText: {
-    color: "#762E42",
-    fontSize: 10,
-    fontWeight: "800",
-  },
-  guidanceCard: {
-    backgroundColor: "#F0E5E1",
-    borderRadius: 19,
-    padding: 18,
-    marginTop: 19,
-  },
-  guidanceEyebrow: {
-    color: "#946D76",
-    fontSize: 9,
-    fontWeight: "800",
-    letterSpacing: 1.3,
-    marginBottom: 8,
-  },
-  guidanceTitle: {
-    color: "#49363B",
-    fontSize: 18,
-    fontWeight: "800",
-  },
-  guidanceDescription: {
-    color: "#806E72",
-    fontSize: 11,
-    lineHeight: 17,
-    marginTop: 7,
-  },
-  guidanceButton: {
-    alignSelf: "flex-start",
-    backgroundColor: "#762E42",
-    borderRadius: 11,
+  serviceButton: {
+    backgroundColor: COLORS.gold,
+    alignSelf: 'flex-start',
+    borderRadius: 9,
     paddingHorizontal: 14,
     paddingVertical: 11,
-    marginTop: 15,
+    marginTop: 17,
   },
-  guidanceButtonText: {
-    color: "#FFFFFF",
-    fontSize: 11,
-    fontWeight: "800",
-  },
-  disclaimerCard: {
-    backgroundColor: "#F8EEDC",
-    borderRadius: 15,
-    padding: 15,
-    marginTop: 16,
-    borderWidth: 1,
-    borderColor: "#EDE0C8",
-  },
-  disclaimerTitle: {
-    color: "#705A36",
-    fontSize: 12,
-    fontWeight: "800",
-    marginBottom: 6,
-  },
-  disclaimerText: {
-    color: "#806F56",
+  serviceButtonText: {
+    color: COLORS.forest,
     fontSize: 10,
-    lineHeight: 16,
+    fontWeight: '900',
   },
-  footer: {
-    color: "#A18F93",
+  disclaimer: {
+    color: COLORS.muted,
     fontSize: 9,
-    textAlign: "center",
-    marginTop: 25,
+    lineHeight: 15,
+    marginTop: 17,
+    paddingHorizontal: 3,
   },
 });

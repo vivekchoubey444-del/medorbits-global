@@ -1,5 +1,17 @@
 #!/usr/bin/env sh
-# MedOrbits - Husky post-checkout hook
-# Managed by Husky. Do not edit manually.
+# ============================================================
+# MEDORBITS GLOBAL
+# File: /.husky/_/post-checkout
+# Version: 1.0.0
+#
+# Purpose:
+#   Husky internal Git hook bootstrap.
+#
+# Hook:
+#   post-checkout
+#
+# Description:
+#   Loads the configured Husky hook environment.
+# ============================================================
 
 . "$(dirname "$0")/h"

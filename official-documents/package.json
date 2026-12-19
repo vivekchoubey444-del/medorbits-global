@@ -2,11 +2,22 @@
   "name": "medorbits-official-documents",
   "version": "3.2.2",
   "private": true,
+  "description": "Official documents, verified educational resources, admission information, and public guidance pages for MedOrbits Global.",
   "license": "MIT",
   "engines": {
     "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
     "npm": ">=10.9.0"
   },
   "packageManager": "npm@10.9.0",
-  "type": "module"
+  "type": "module",
+  "scripts": {
+    "check": "npm run check:json && npm run check:syntax",
+    "check:json": "node scripts/validate-resources.js",
+    "check:syntax": "node --check assets/js/official-documents.js",
+    "check:package": "node -e \"const p = JSON.parse(require('node:fs').readFileSync('package.json', 'utf8')); if (p.version !== '3.2.2' || p.type !== 'module' || p.private !== true) process.exit(1); console.log('Package metadata valid.');\"",
+    "validate": "npm run check",
+    "pretest": "npm run check",
+    "test": "node --test",
+    "audit": "npm audit"
+  }
 }

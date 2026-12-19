@@ -1,739 +1,860 @@
-import { useMemo, useState } from "react";
+import React, { useMemo, useState } from 'react';
 import {
-  Pressable,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   TextInput,
+  TouchableOpacity,
   View,
-} from "react-native";
+} from 'react-native';
+import { router } from 'expo-router';
+
+const COLORS = {
+  forest: '#162D25',
+  forestLight: '#203B30',
+  gold: '#D6B779',
+  cream: '#F5EBD8',
+  sand: '#E8DDC9',
+  muted: '#857E70',
+  card: '#F9F2E6',
+  sage: '#DDE6D9',
+  peach: '#F0DFCF',
+  lavender: '#E7E0ED',
+  blue: '#DCE6EA',
+  danger: '#A63D40',
+};
 
 type AdmissionCategory = {
   id: string;
   title: string;
   description: string;
   icon: string;
-  tags: string[];
-  status: "Available" | "Explore";
+  background: string;
+  route: string;
 };
 
-const ADMISSION_CATEGORIES: AdmissionCategory[] = [
+type AdmissionResource = {
+  id: string;
+  title: string;
+  description: string;
+  icon: string;
+  route: string;
+};
+
+const CATEGORIES: AdmissionCategory[] = [
   {
-    id: "mbbs",
-    title: "MBBS",
-    description: "Medical undergraduate admissions and counselling guidance.",
-    icon: "⚕",
-    tags: ["Medical", "NEET UG"],
-    status: "Explore",
+    id: 'mbbs',
+    title: 'MBBS',
+    description: 'Bachelor of Medicine and Bachelor of Surgery',
+    icon: '✚',
+    background: COLORS.sage,
+    route: '/courses/mbbs',
   },
   {
-    id: "bds",
-    title: "BDS",
-    description: "Dental education admission information and counselling.",
-    icon: "✚",
-    tags: ["Dental", "NEET UG"],
-    status: "Explore",
+    id: 'bds',
+    title: 'BDS',
+    description: 'Bachelor of Dental Surgery',
+    icon: '◇',
+    background: COLORS.peach,
+    route: '/courses/bds',
   },
   {
-    id: "ayush",
-    title: "AYUSH",
-    description: "BAMS, BHMS, BUMS and other AYUSH course guidance.",
-    icon: "✿",
-    tags: ["AYUSH", "NEET UG"],
-    status: "Explore",
+    id: 'ayush',
+    title: 'AYUSH',
+    description: 'BAMS, BHMS, BUMS and other programmes',
+    icon: '❀',
+    background: COLORS.lavender,
+    route: '/courses/ayush',
   },
   {
-    id: "nursing",
-    title: "Nursing",
-    description: "Explore nursing programmes and their admission routes.",
-    icon: "✚",
-    tags: ["Healthcare", "Nursing"],
-    status: "Explore",
+    id: 'paramedical',
+    title: 'Paramedical',
+    description: 'Allied health and paramedical programmes',
+    icon: '⚕',
+    background: COLORS.blue,
+    route: '/courses/paramedical',
   },
   {
-    id: "paramedical",
-    title: "Paramedical",
-    description: "Explore allied health and paramedical programmes.",
-    icon: "⌕",
-    tags: ["Allied Health", "Healthcare"],
-    status: "Explore",
+    id: 'nursing',
+    title: 'Nursing',
+    description: 'Nursing education and programmes',
+    icon: '♡',
+    background: COLORS.sage,
+    route: '/courses/nursing',
   },
   {
-    id: "other",
-    title: "Other Courses",
-    description: "Discover additional education and career pathways.",
-    icon: "▤",
-    tags: ["Education", "Guidance"],
-    status: "Explore",
+    id: 'other',
+    title: 'Other courses',
+    description: 'Explore additional healthcare programmes',
+    icon: '▤',
+    background: COLORS.sand,
+    route: '/courses',
   },
 ];
 
-const FILTERS = ["All", "Medical", "Dental", "AYUSH", "Healthcare"];
+const RESOURCES: AdmissionResource[] = [
+  {
+    id: 'eligibility',
+    title: 'Eligibility requirements',
+    description: 'Understand academic and entrance requirements.',
+    icon: '✓',
+    route: '/admissions/eligibility',
+  },
+  {
+    id: 'exams',
+    title: 'Entrance examinations',
+    description: 'Explore examination information and preparation.',
+    icon: '▤',
+    route: '/admissions/exams',
+  },
+  {
+    id: 'counselling',
+    title: 'Counselling guidance',
+    description: 'Understand counselling processes and choices.',
+    icon: '◎',
+    route: '/admissions/counselling',
+  },
+  {
+    id: 'documents',
+    title: 'Required documents',
+    description: 'Prepare your admission document checklist.',
+    icon: '▧',
+    route: '/admissions/documents',
+  },
+];
+
+function SectionHeading({
+  title,
+  action,
+  onAction,
+}: {
+  title: string;
+  action?: string;
+  onAction?: () => void;
+}) {
+  return (
+    <View style={styles.sectionHeader}>
+      <Text style={styles.sectionTitle}>{title}</Text>
+
+      {action && onAction ? (
+        <TouchableOpacity onPress={onAction}>
+          <Text style={styles.sectionAction}>{action} →</Text>
+        </TouchableOpacity>
+      ) : null}
+    </View>
+  );
+}
+
+function CategoryCard({
+  item,
+}: {
+  item: AdmissionCategory;
+}) {
+  return (
+    <TouchableOpacity
+      style={[
+        styles.categoryCard,
+        { backgroundColor: item.background },
+      ]}
+      activeOpacity={0.8}
+      onPress={() => router.push(item.route as never)}
+      accessibilityRole="button"
+      accessibilityLabel={`${item.title}: ${item.description}`}
+    >
+      <View style={styles.categoryTop}>
+        <View style={styles.categoryIcon}>
+          <Text style={styles.categoryIconText}>{item.icon}</Text>
+        </View>
+
+        <Text style={styles.categoryArrow}>↗</Text>
+      </View>
+
+      <Text style={styles.categoryTitle}>{item.title}</Text>
+
+      <Text style={styles.categoryDescription}>
+        {item.description}
+      </Text>
+    </TouchableOpacity>
+  );
+}
 
 export default function AdmissionsScreen() {
-  const [search, setSearch] = useState("");
-  const [activeFilter, setActiveFilter] = useState("All");
-  const [expandedCategory, setExpandedCategory] = useState<string | null>(
-    null,
-  );
+  const [search, setSearch] = useState('');
 
   const filteredCategories = useMemo(() => {
     const query = search.trim().toLowerCase();
 
-    return ADMISSION_CATEGORIES.filter((category) => {
-      const matchesSearch =
-        !query ||
-        category.title.toLowerCase().includes(query) ||
-        category.description.toLowerCase().includes(query) ||
-        category.tags.some((tag) => tag.toLowerCase().includes(query));
+    if (!query) return CATEGORIES;
 
-      const matchesFilter =
-        activeFilter === "All" ||
-        category.tags.some(
-          (tag) => tag.toLowerCase() === activeFilter.toLowerCase(),
-        );
-
-      return matchesSearch && matchesFilter;
-    });
-  }, [search, activeFilter]);
-
-  const openCategory = (categoryId: string) => {
-    setExpandedCategory((current) =>
-      current === categoryId ? null : categoryId,
+    return CATEGORIES.filter((item) =>
+      `${item.title} ${item.description}`
+        .toLowerCase()
+        .includes(query)
     );
-
-    // Connect this action to the relevant course-detail or guidance route
-    // when the corresponding screens and backend endpoints are implemented.
-  };
+  }, [search]);
 
   return (
-    <View style={styles.screen}>
+    <View style={styles.container}>
+      <StatusBar
+        barStyle="light-content"
+        backgroundColor={COLORS.forest}
+      />
+
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.scrollContent}
       >
+        {/* Header */}
+
         <View style={styles.header}>
-          <View>
-            <Text style={styles.eyebrow}>MEDORBITS • STUDENT SERVICES</Text>
-            <Text accessibilityRole="header" style={styles.title}>
-              Admissions
-            </Text>
-            <Text style={styles.subtitle}>
-              Find your course. Understand your options. Plan your next step.
-            </Text>
-          </View>
+          <View style={styles.headerTop}>
+            <View>
+              <Text style={styles.headerEyebrow}>
+                MEDORBITS GLOBAL
+              </Text>
 
-          <View style={styles.headerIcon}>
-            <Text style={styles.headerIconText}>▤</Text>
-          </View>
-        </View>
-
-        <View style={styles.heroCard}>
-          <View style={styles.heroContent}>
-            <Text style={styles.heroEyebrow}>YOUR ADMISSION JOURNEY</Text>
-            <Text style={styles.heroTitle}>
-              Make informed decisions about your future.
-            </Text>
-            <Text style={styles.heroDescription}>
-              Explore courses, understand admission requirements, and prepare
-              for the counselling process.
-            </Text>
-          </View>
-
-          <View style={styles.heroFooter}>
-            <View style={styles.heroFooterIcon}>
-              <Text style={styles.heroFooterIconText}>✓</Text>
+              <Text style={styles.headerTitle}>
+                Admissions
+              </Text>
             </View>
-            <Text style={styles.heroFooterText}>
-              Guidance for your education journey
-            </Text>
-          </View>
-        </View>
 
-        <View style={styles.sectionHeading}>
-          <View>
-            <Text style={styles.sectionTitle}>Explore programmes</Text>
-            <Text style={styles.sectionSubtitle}>
-              Select a category to learn more.
-            </Text>
-          </View>
-
-          <Text style={styles.resultCount}>
-            {filteredCategories.length} options
-          </Text>
-        </View>
-
-        <View style={styles.searchContainer}>
-          <Text style={styles.searchIcon}>⌕</Text>
-          <TextInput
-            accessibilityLabel="Search admission programmes"
-            style={styles.searchInput}
-            value={search}
-            onChangeText={setSearch}
-            placeholder="Search courses or categories"
-            placeholderTextColor="#A29496"
-            autoCapitalize="none"
-            autoCorrect={false}
-            returnKeyType="search"
-          />
-          {search.length > 0 ? (
-            <Pressable
+            <TouchableOpacity
+              style={styles.headerIcon}
+              onPress={() => router.push('/settings')}
               accessibilityRole="button"
-              accessibilityLabel="Clear search"
-              onPress={() => setSearch("")}
-              style={styles.clearButton}
+              accessibilityLabel="Open settings"
             >
-              <Text style={styles.clearButtonText}>×</Text>
-            </Pressable>
-          ) : null}
+              <Text style={styles.headerIconText}>⚙</Text>
+            </TouchableOpacity>
+          </View>
+
+          <Text style={styles.headerDescription}>
+            Explore academic opportunities and make informed
+            admission decisions.
+          </Text>
+
+          <View style={styles.searchContainer}>
+            <Text style={styles.searchIcon}>⌕</Text>
+
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search courses or programmes"
+              placeholderTextColor={COLORS.muted}
+              value={search}
+              onChangeText={setSearch}
+              returnKeyType="search"
+              accessibilityLabel="Search admission courses"
+            />
+
+            {search.length > 0 ? (
+              <TouchableOpacity onPress={() => setSearch('')}>
+                <Text style={styles.clearSearch}>×</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
         </View>
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterContainer}
-        >
-          {FILTERS.map((filter) => {
-            const selected = activeFilter === filter;
+        {/* Quick actions */}
 
-            return (
-              <Pressable
-                key={filter}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                onPress={() => setActiveFilter(filter)}
-                style={[
-                  styles.filterChip,
-                  selected && styles.filterChipActive,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.filterText,
-                    selected && styles.filterTextActive,
-                  ]}
-                >
-                  {filter}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+        <View style={styles.quickActions}>
+          <TouchableOpacity
+            style={styles.quickActionCard}
+            onPress={() => router.push('/applications' as never)}
+          >
+            <View style={styles.quickIcon}>
+              <Text style={styles.quickIconText}>▤</Text>
+            </View>
 
-        <View style={styles.categoryList}>
+            <Text style={styles.quickTitle}>My applications</Text>
+            <Text style={styles.quickSubtitle}>
+              Track your applications
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.quickActionCard}
+            onPress={() => router.push('/support' as never)}
+          >
+            <View style={styles.quickIcon}>
+              <Text style={styles.quickIconText}>◎</Text>
+            </View>
+
+            <Text style={styles.quickTitle}>Get guidance</Text>
+            <Text style={styles.quickSubtitle}>
+              Talk to our team
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Categories */}
+
+        <View style={styles.section}>
+          <SectionHeading
+            title="Explore admission categories"
+            action="All courses"
+            onAction={() => router.push('/courses' as never)}
+          />
+
+          <Text style={styles.sectionDescription}>
+            Browse programmes by qualification and healthcare
+            discipline.
+          </Text>
+
           {filteredCategories.length === 0 ? (
             <View style={styles.emptyState}>
-              <Text style={styles.emptyIcon}>⌕</Text>
-              <Text style={styles.emptyTitle}>No programmes found</Text>
-              <Text style={styles.emptyDescription}>
-                Try another search term or select a different category.
+              <Text style={styles.emptyTitle}>
+                No matching courses
               </Text>
-              <Pressable
-                onPress={() => {
-                  setSearch("");
-                  setActiveFilter("All");
-                }}
-                style={styles.resetButton}
-              >
-                <Text style={styles.resetButtonText}>Clear filters</Text>
-              </Pressable>
+
+              <Text style={styles.emptyDescription}>
+                Try another course name or clear your search.
+              </Text>
+
+              <TouchableOpacity onPress={() => setSearch('')}>
+                <Text style={styles.clearLink}>Clear search</Text>
+              </TouchableOpacity>
             </View>
           ) : (
-            filteredCategories.map((category) => {
-              const expanded = expandedCategory === category.id;
-
-              return (
-                <View key={category.id} style={styles.categoryCard}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ expanded }}
-                    onPress={() => openCategory(category.id)}
-                    style={styles.categoryMain}
-                  >
-                    <View style={styles.categoryIcon}>
-                      <Text style={styles.categoryIconText}>
-                        {category.icon}
-                      </Text>
-                    </View>
-
-                    <View style={styles.categoryContent}>
-                      <View style={styles.categoryTitleRow}>
-                        <Text style={styles.categoryTitle}>
-                          {category.title}
-                        </Text>
-                        <View style={styles.statusPill}>
-                          <Text style={styles.statusText}>
-                            {category.status}
-                          </Text>
-                        </View>
-                      </View>
-
-                      <Text style={styles.categoryDescription}>
-                        {category.description}
-                      </Text>
-
-                      <View style={styles.tagRow}>
-                        {category.tags.map((tag) => (
-                          <View key={tag} style={styles.tag}>
-                            <Text style={styles.tagText}>{tag}</Text>
-                          </View>
-                        ))}
-                      </View>
-                    </View>
-
-                    <Text style={styles.chevron}>
-                      {expanded ? "⌃" : "›"}
-                    </Text>
-                  </Pressable>
-
-                  {expanded ? (
-                    <View style={styles.expandedContent}>
-                      <Text style={styles.expandedDescription}>
-                        Explore course information, eligibility criteria,
-                        admission processes, and counselling guidance for{" "}
-                        {category.title}.
-                      </Text>
-                      <Text style={styles.expandedNotice}>
-                        Course-specific details and current admission
-                        schedules will be displayed when verified data is
-                        connected.
-                      </Text>
-                    </View>
-                  ) : null}
-                </View>
-              );
-            })
+            <View style={styles.categoryGrid}>
+              {filteredCategories.map((item) => (
+                <CategoryCard key={item.id} item={item} />
+              ))}
+            </View>
           )}
         </View>
 
-        <View style={styles.guidanceCard}>
-          <View style={styles.guidanceIcon}>
-            <Text style={styles.guidanceIconText}>✦</Text>
-          </View>
+        {/* Admission guidance */}
 
-          <View style={styles.guidanceContent}>
-            <Text style={styles.guidanceTitle}>Need admission guidance?</Text>
-            <Text style={styles.guidanceDescription}>
-              Get help understanding course options and admission procedures.
+        <View style={styles.guidanceCard}>
+          <Text style={styles.guidanceEyebrow}>
+            ADMISSION SUPPORT
+          </Text>
+
+          <Text style={styles.guidanceTitle}>
+            Make your next academic move with clarity.
+          </Text>
+
+          <Text style={styles.guidanceDescription}>
+            Get structured information about course eligibility,
+            admission requirements, counselling and documentation.
+          </Text>
+
+          <TouchableOpacity
+            style={styles.guidanceButton}
+            onPress={() => router.push('/support' as never)}
+          >
+            <Text style={styles.guidanceButtonText}>
+              Request admission guidance
             </Text>
 
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                // Connect to the verified guidance-request route.
-              }}
-              style={styles.guidanceButton}
-            >
-              <Text style={styles.guidanceButtonText}>
-                Request guidance →
-              </Text>
-            </Pressable>
+            <Text style={styles.guidanceButtonArrow}>→</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Resources */}
+
+        <View style={styles.section}>
+          <SectionHeading title="Admission resources" />
+
+          <Text style={styles.sectionDescription}>
+            Important information to help you prepare for admission.
+          </Text>
+
+          <View style={styles.resourceList}>
+            {RESOURCES.map((resource) => (
+              <TouchableOpacity
+                key={resource.id}
+                style={styles.resourceRow}
+                activeOpacity={0.75}
+                onPress={() => router.push(resource.route as never)}
+              >
+                <View style={styles.resourceIcon}>
+                  <Text style={styles.resourceIconText}>
+                    {resource.icon}
+                  </Text>
+                </View>
+
+                <View style={styles.resourceContent}>
+                  <Text style={styles.resourceTitle}>
+                    {resource.title}
+                  </Text>
+
+                  <Text style={styles.resourceDescription}>
+                    {resource.description}
+                  </Text>
+                </View>
+
+                <Text style={styles.resourceArrow}>›</Text>
+              </TouchableOpacity>
+            ))}
           </View>
         </View>
 
-        <View style={styles.noticeCard}>
-          <Text style={styles.noticeTitle}>Important information</Text>
-          <Text style={styles.noticeText}>
-            Admission eligibility, application dates, counselling schedules,
-            seat availability, and fees are determined by the relevant
-            authorities and institutions. Always verify current information
-            through official admission notifications before applying.
+        {/* Application reminder */}
+
+        <View style={styles.reminderCard}>
+          <Text style={styles.reminderTitle}>
+            Keep your admission documents ready.
           </Text>
+
+          <Text style={styles.reminderDescription}>
+            Review official eligibility rules and institutional
+            requirements before submitting an application.
+          </Text>
+
+          <TouchableOpacity
+            onPress={() =>
+              router.push('/admissions/documents' as never)
+            }
+          >
+            <Text style={styles.reminderLink}>
+              View document checklist →
+            </Text>
+          </TouchableOpacity>
         </View>
 
-        <Text style={styles.footer}>
-          MEDORBITS · Education and Career Guidance
-        </Text>
+        {/* Footer */}
+
+        <View style={styles.footer}>
+          <Text style={styles.footerBrand}>
+            MedOrbits Global
+          </Text>
+
+          <Text style={styles.footerDescription}>
+            Education · Admissions · Student Services · Careers
+          </Text>
+
+          <Text style={styles.footerDisclaimer}>
+            Admission information is subject to official
+            notifications, applicable regulations and institutional
+            requirements. Verify details with the relevant authority.
+          </Text>
+        </View>
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
+  container: {
     flex: 1,
-    backgroundColor: "#F7F1EF",
+    backgroundColor: COLORS.cream,
   },
+
   scrollContent: {
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 116,
+    paddingBottom: 28,
   },
+
   header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 22,
+    backgroundColor: COLORS.forest,
+    paddingHorizontal: 20,
+    paddingTop: 22,
+    paddingBottom: 25,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
   },
-  eyebrow: {
-    color: "#956E77",
+
+  headerTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+
+  headerEyebrow: {
+    color: COLORS.gold,
     fontSize: 9,
-    fontWeight: "800",
-    letterSpacing: 1.5,
-    marginBottom: 8,
+    fontWeight: '900',
+    letterSpacing: 1.7,
   },
-  title: {
-    color: "#35252A",
-    fontSize: 29,
-    fontWeight: "800",
+
+  headerTitle: {
+    color: COLORS.cream,
+    fontSize: 27,
+    fontWeight: '900',
+    marginTop: 7,
   },
-  subtitle: {
-    color: "#807174",
-    fontSize: 12,
-    lineHeight: 18,
-    marginTop: 6,
-    maxWidth: 275,
-  },
+
   headerIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    backgroundColor: "#EFE1E2",
-    justifyContent: "center",
-    alignItems: "center",
+    width: 41,
+    height: 41,
+    borderRadius: 13,
+    backgroundColor: COLORS.forestLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: `${COLORS.gold}55`,
   },
+
   headerIconText: {
-    color: "#762E42",
-    fontSize: 25,
-    fontWeight: "700",
+    color: COLORS.gold,
+    fontSize: 20,
   },
-  heroCard: {
-    backgroundColor: "#762E42",
-    borderRadius: 23,
-    padding: 21,
-    marginBottom: 27,
-    overflow: "hidden",
-  },
-  heroContent: {
+
+  headerDescription: {
+    color: COLORS.sand,
+    fontSize: 11,
+    lineHeight: 19,
+    marginTop: 13,
     maxWidth: 310,
   },
-  heroEyebrow: {
-    color: "#E8C7CF",
-    fontSize: 9,
-    fontWeight: "800",
-    letterSpacing: 1.5,
-    marginBottom: 12,
-  },
-  heroTitle: {
-    color: "#FFFFFF",
-    fontSize: 22,
-    fontWeight: "800",
-    lineHeight: 29,
-  },
-  heroDescription: {
-    color: "#F0DDE1",
-    fontSize: 12,
-    lineHeight: 19,
-    marginTop: 10,
-  },
-  heroFooter: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderTopWidth: 1,
-    borderTopColor: "#925566",
-    paddingTop: 14,
-    marginTop: 19,
-    gap: 9,
-  },
-  heroFooterIcon: {
-    width: 21,
-    height: 21,
-    borderRadius: 11,
-    backgroundColor: "#F0DDE1",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  heroFooterIconText: {
-    color: "#762E42",
-    fontSize: 12,
-    fontWeight: "900",
-  },
-  heroFooterText: {
-    color: "#F5E7E9",
-    fontSize: 11,
-    fontWeight: "600",
-  },
-  sectionHeading: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-end",
-    marginBottom: 14,
-  },
-  sectionTitle: {
-    color: "#35252A",
-    fontSize: 18,
-    fontWeight: "800",
-  },
-  sectionSubtitle: {
-    color: "#8A7A7D",
-    fontSize: 11,
-    marginTop: 5,
-  },
-  resultCount: {
-    color: "#946D76",
-    fontSize: 10,
-    fontWeight: "700",
-    paddingBottom: 2,
-  },
+
   searchContainer: {
-    minHeight: 49,
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#FFF9F6",
-    borderWidth: 1,
-    borderColor: "#E9DAD7",
-    borderRadius: 14,
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.cream,
+    borderRadius: 12,
     paddingHorizontal: 13,
+    marginTop: 20,
   },
+
   searchIcon: {
-    color: "#946D76",
+    color: COLORS.forest,
     fontSize: 25,
     marginRight: 9,
   },
+
   searchInput: {
     flex: 1,
-    color: "#35252A",
-    fontSize: 13,
-    minHeight: 47,
+    color: COLORS.forest,
+    fontSize: 12,
+    paddingVertical: 11,
   },
-  clearButton: {
-    width: 28,
-    height: 28,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  clearButtonText: {
-    color: "#762E42",
+
+  clearSearch: {
+    color: COLORS.forest,
     fontSize: 23,
+    paddingHorizontal: 5,
   },
-  filterContainer: {
-    paddingVertical: 15,
-    gap: 8,
-  },
-  filterChip: {
-    paddingHorizontal: 15,
-    paddingVertical: 9,
-    borderRadius: 20,
-    backgroundColor: "#EFE5E2",
-    borderWidth: 1,
-    borderColor: "#E7D8D5",
-  },
-  filterChipActive: {
-    backgroundColor: "#762E42",
-    borderColor: "#762E42",
-  },
-  filterText: {
-    color: "#78676B",
-    fontSize: 11,
-    fontWeight: "700",
-  },
-  filterTextActive: {
-    color: "#FFFFFF",
-  },
-  categoryList: {
-    gap: 11,
-  },
-  categoryCard: {
-    backgroundColor: "#FFF9F6",
-    borderRadius: 17,
-    borderWidth: 1,
-    borderColor: "#EADBD9",
-    overflow: "hidden",
-  },
-  categoryMain: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 14,
+
+  quickActions: {
+    flexDirection: 'row',
+    paddingHorizontal: 18,
     gap: 12,
+    marginTop: 19,
   },
-  categoryIcon: {
-    width: 43,
-    height: 43,
-    borderRadius: 14,
-    backgroundColor: "#F1E5E4",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  categoryIconText: {
-    color: "#762E42",
-    fontSize: 21,
-    fontWeight: "700",
-  },
-  categoryContent: {
+
+  quickActionCard: {
     flex: 1,
-    gap: 6,
-  },
-  categoryTitleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    flexWrap: "wrap",
-    gap: 7,
-  },
-  categoryTitle: {
-    color: "#403035",
-    fontSize: 14,
-    fontWeight: "800",
-  },
-  statusPill: {
-    backgroundColor: "#F1E8E5",
-    borderRadius: 10,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-  },
-  statusText: {
-    color: "#88636D",
-    fontSize: 8,
-    fontWeight: "800",
-  },
-  categoryDescription: {
-    color: "#88797C",
-    fontSize: 10,
-    lineHeight: 15,
-  },
-  tagRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 5,
-    marginTop: 2,
-  },
-  tag: {
-    backgroundColor: "#F8F0ED",
-    borderRadius: 6,
-    paddingHorizontal: 7,
-    paddingVertical: 4,
-  },
-  tagText: {
-    color: "#906D75",
-    fontSize: 8,
-    fontWeight: "700",
-  },
-  chevron: {
-    color: "#946D76",
-    fontSize: 24,
-    paddingHorizontal: 2,
-  },
-  expandedContent: {
-    borderTopWidth: 1,
-    borderTopColor: "#EFE2DF",
-    paddingHorizontal: 15,
-    paddingVertical: 13,
-    gap: 8,
-  },
-  expandedDescription: {
-    color: "#655458",
-    fontSize: 11,
-    lineHeight: 17,
-  },
-  expandedNotice: {
-    color: "#9A777E",
-    fontSize: 10,
-    lineHeight: 15,
-  },
-  emptyState: {
-    alignItems: "center",
-    backgroundColor: "#FFF9F6",
-    borderRadius: 18,
-    padding: 25,
+    backgroundColor: COLORS.card,
+    borderRadius: 15,
+    padding: 14,
     borderWidth: 1,
-    borderColor: "#EADBD9",
+    borderColor: COLORS.sand,
   },
-  emptyIcon: {
-    color: "#946D76",
-    fontSize: 30,
-    marginBottom: 8,
-  },
-  emptyTitle: {
-    color: "#49363B",
-    fontSize: 15,
-    fontWeight: "800",
-  },
-  emptyDescription: {
-    color: "#88797C",
-    fontSize: 11,
-    lineHeight: 17,
-    textAlign: "center",
-    marginTop: 6,
-  },
-  resetButton: {
-    backgroundColor: "#762E42",
+
+  quickIcon: {
+    width: 34,
+    height: 34,
     borderRadius: 10,
-    paddingHorizontal: 16,
-    paddingVertical: 9,
-    marginTop: 15,
+    backgroundColor: COLORS.sand,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  resetButtonText: {
-    color: "#FFFFFF",
-    fontSize: 11,
-    fontWeight: "700",
+
+  quickIconText: {
+    color: COLORS.forest,
+    fontSize: 17,
+    fontWeight: '900',
   },
-  guidanceCard: {
-    flexDirection: "row",
-    backgroundColor: "#F0E5E1",
-    borderRadius: 18,
-    padding: 16,
-    marginTop: 25,
-    gap: 13,
+
+  quickTitle: {
+    color: COLORS.forest,
+    fontSize: 12,
+    fontWeight: '900',
+    marginTop: 12,
   },
-  guidanceIcon: {
-    width: 39,
-    height: 39,
-    borderRadius: 13,
-    backgroundColor: "#E5D3D2",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  guidanceIconText: {
-    color: "#762E42",
-    fontSize: 21,
-  },
-  guidanceContent: {
-    flex: 1,
-  },
-  guidanceTitle: {
-    color: "#49363B",
-    fontSize: 14,
-    fontWeight: "800",
-  },
-  guidanceDescription: {
-    color: "#806E72",
-    fontSize: 10,
-    lineHeight: 16,
+
+  quickSubtitle: {
+    color: COLORS.muted,
+    fontSize: 9,
+    lineHeight: 15,
     marginTop: 5,
   },
-  guidanceButton: {
-    alignSelf: "flex-start",
-    marginTop: 11,
-    paddingVertical: 5,
+
+  section: {
+    paddingHorizontal: 18,
+    marginTop: 28,
   },
-  guidanceButtonText: {
-    color: "#762E42",
-    fontSize: 11,
-    fontWeight: "800",
+
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
   },
-  noticeCard: {
-    backgroundColor: "#F8EEDC",
-    borderRadius: 15,
-    padding: 15,
-    marginTop: 16,
-    borderWidth: 1,
-    borderColor: "#EDE0C8",
+
+  sectionTitle: {
+    flex: 1,
+    color: COLORS.forest,
+    fontSize: 17,
+    fontWeight: '900',
   },
-  noticeTitle: {
-    color: "#705A36",
-    fontSize: 12,
-    fontWeight: "800",
-    marginBottom: 6,
-  },
-  noticeText: {
-    color: "#806F56",
+
+  sectionAction: {
+    color: COLORS.forestLight,
     fontSize: 10,
-    lineHeight: 16,
+    fontWeight: '900',
   },
-  footer: {
-    color: "#A18F93",
+
+  sectionDescription: {
+    color: COLORS.muted,
+    fontSize: 11,
+    lineHeight: 18,
+    marginTop: 7,
+    marginBottom: 15,
+  },
+
+  categoryGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+
+  categoryCard: {
+    width: '48%',
+    minHeight: 145,
+    borderRadius: 15,
+    padding: 13,
+    justifyContent: 'space-between',
+  },
+
+  categoryTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+
+  categoryIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: `${COLORS.forest}12`,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  categoryIconText: {
+    color: COLORS.forest,
+    fontSize: 17,
+    fontWeight: '900',
+  },
+
+  categoryArrow: {
+    color: COLORS.forest,
+    fontSize: 17,
+    fontWeight: '900',
+  },
+
+  categoryTitle: {
+    color: COLORS.forest,
+    fontSize: 13,
+    fontWeight: '900',
+    marginTop: 13,
+  },
+
+  categoryDescription: {
+    color: COLORS.forestLight,
     fontSize: 9,
-    textAlign: "center",
+    lineHeight: 15,
+    marginTop: 5,
+  },
+
+  emptyState: {
+    backgroundColor: COLORS.card,
+    borderWidth: 1,
+    borderColor: COLORS.sand,
+    borderRadius: 15,
+    padding: 20,
+    alignItems: 'center',
+  },
+
+  emptyTitle: {
+    color: COLORS.forest,
+    fontSize: 13,
+    fontWeight: '900',
+  },
+
+  emptyDescription: {
+    color: COLORS.muted,
+    fontSize: 11,
+    textAlign: 'center',
+    marginTop: 7,
+  },
+
+  clearLink: {
+    color: COLORS.forestLight,
+    fontSize: 11,
+    fontWeight: '900',
+    marginTop: 13,
+  },
+
+  guidanceCard: {
+    marginHorizontal: 18,
     marginTop: 25,
+    backgroundColor: COLORS.forest,
+    borderWidth: 1,
+    borderColor: COLORS.gold,
+    borderRadius: 17,
+    padding: 19,
+  },
+
+  guidanceEyebrow: {
+    color: COLORS.gold,
+    fontSize: 9,
+    fontWeight: '900',
+    letterSpacing: 1.4,
+  },
+
+  guidanceTitle: {
+    color: COLORS.cream,
+    fontSize: 19,
+    lineHeight: 26,
+    fontWeight: '900',
+    marginTop: 11,
+  },
+
+  guidanceDescription: {
+    color: COLORS.sand,
+    fontSize: 11,
+    lineHeight: 18,
+    marginTop: 9,
+  },
+
+  guidanceButton: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.gold,
+    borderRadius: 10,
+    paddingHorizontal: 13,
+    paddingVertical: 11,
+    marginTop: 16,
+  },
+
+  guidanceButtonText: {
+    color: COLORS.forest,
+    fontSize: 10,
+    fontWeight: '900',
+  },
+
+  guidanceButtonArrow: {
+    color: COLORS.forest,
+    fontSize: 15,
+    fontWeight: '900',
+    marginLeft: 9,
+  },
+
+  resourceList: {
+    backgroundColor: COLORS.card,
+    borderRadius: 15,
+    borderWidth: 1,
+    borderColor: COLORS.sand,
+    paddingHorizontal: 14,
+  },
+
+  resourceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 75,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.sand,
+    paddingVertical: 10,
+  },
+
+  resourceIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 11,
+    backgroundColor: COLORS.sand,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 11,
+  },
+
+  resourceIconText: {
+    color: COLORS.forest,
+    fontSize: 16,
+    fontWeight: '900',
+  },
+
+  resourceContent: {
+    flex: 1,
+  },
+
+  resourceTitle: {
+    color: COLORS.forest,
+    fontSize: 11,
+    fontWeight: '900',
+  },
+
+  resourceDescription: {
+    color: COLORS.muted,
+    fontSize: 9,
+    lineHeight: 15,
+    marginTop: 5,
+  },
+
+  resourceArrow: {
+    color: COLORS.forest,
+    fontSize: 24,
+    paddingLeft: 8,
+  },
+
+  reminderCard: {
+    marginHorizontal: 18,
+    marginTop: 23,
+    backgroundColor: COLORS.peach,
+    borderRadius: 15,
+    padding: 17,
+  },
+
+  reminderTitle: {
+    color: COLORS.forest,
+    fontSize: 14,
+    fontWeight: '900',
+  },
+
+  reminderDescription: {
+    color: COLORS.forestLight,
+    fontSize: 10,
+    lineHeight: 17,
+    marginTop: 7,
+  },
+
+  reminderLink: {
+    color: COLORS.forest,
+    fontSize: 10,
+    fontWeight: '900',
+    marginTop: 12,
+  },
+
+  footer: {
+    alignItems: 'center',
+    paddingHorizontal: 22,
+    paddingTop: 27,
+  },
+
+  footerBrand: {
+    color: COLORS.forest,
+    fontSize: 14,
+    fontWeight: '900',
+  },
+
+  footerDescription: {
+    color: COLORS.muted,
+    fontSize: 9,
+    textAlign: 'center',
+    marginTop: 7,
+  },
+
+  footerDisclaimer: {
+    color: COLORS.muted,
+    fontSize: 9,
+    lineHeight: 15,
+    textAlign: 'center',
+    marginTop: 12,
   },
 });

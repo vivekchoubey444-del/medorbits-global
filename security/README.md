@@ -1,14 +1,14 @@
-MedOrbits — Security Documentation
+##MedOrbits — Security Documentation
 
-Document ID: MO-SEC-README-001
-Version: 1.0.0
-Classification: Internal Engineering & Security Documentation
-Owner: MedOrbits Engineering & Security
-Last Updated: 2026-12-13
+**Document ID**: MO-SEC-README-001
+**Version**: 1.0.0
+**Classification**: Internal Engineering & Security Documentation
+**Owner**: MedOrbits Engineering & Security
+**Last Updated**: 2026-12-13
 
 ⸻
 
-1. Overview
+#1. Overview
 
 The /security/ directory contains MedOrbits security policies, engineering standards, operational requirements, and implementation guidance.
 
@@ -18,7 +18,7 @@ All security policies in this directory MUST be considered alongside the applica
 
 Important: Documenting a security control does not establish that it is implemented. Each control MUST be verified against the actual application, infrastructure, and CI/CD configuration.
 
-2. Directory Structure
+#2. Directory Structure
 
 security/
 │
@@ -65,7 +65,7 @@ security/
 
 The structure is an architectural reference. Files MUST NOT be treated as implemented or approved until they have actually been created and reviewed.
 
-3. Core Security Policies
+#3. Core Security Policies
 
 Document	Purpose
 dependency-policy.md	Third-party dependencies, lockfiles, vulnerability scanning, and supply-chain security
@@ -82,11 +82,11 @@ network-security-policy.md	Network access, HTTPS, firewalls, and service communi
 secure-development-policy.md	Secure coding, code review, and development practices
 vulnerability-management-policy.md	Vulnerability assessment, prioritization, remediation, and tracking
 
-4. Security Standards
+#4. Security Standards
 
 The standards/ directory contains technical requirements for individual application components.
 
-Standards SHOULD define:
+*Standards SHOULD define:*
 
 * Security objectives.
 * Applicable application components.
@@ -98,7 +98,7 @@ Standards SHOULD define:
 
 Technical standards MUST remain consistent with the core security policies.
 
-5. Security Procedures
+#5. Security Procedures
 
 The procedures/ directory contains operational instructions for carrying out security activities.
 
@@ -115,7 +115,7 @@ Examples include:
 
 Procedures MUST identify the responsible role, required approvals, expected evidence, and completion criteria.
 
-6. Security Templates
+#6. Security Templates
 
 The templates/ directory provides standardized documentation for security operations.
 
@@ -130,23 +130,23 @@ Templates SHOULD support:
 
 Templates MUST NOT contain real credentials, private keys, production tokens, or sensitive personal information.
 
-7. Security Governance
+#7. Security Governance
 
 MedOrbits security governance follows these principles:
 
-7.1 Least privilege
+#7.1 Least privilege
 
 Every user, application, worker, and automated workflow MUST receive only the permissions necessary to perform its assigned function.
 
-7.2 Secure by default
+#7.2 Secure by default
 
 Applications MUST use restrictive security defaults.
 
 Unnecessary public access, debugging, privileged operations, and external integrations MUST remain disabled unless explicitly required and authorized.
 
-7.3 Defense in depth
+#7.3 Defense in depth
 
-Security MUST be implemented across multiple layers:
+*Security MUST be implemented across multiple layers:*
 
 1. Source code.
 2. Application configuration.
@@ -157,17 +157,17 @@ Security MUST be implemented across multiple layers:
 7. CI/CD pipelines.
 8. Monitoring and incident response.
 
-7.4 Continuous verification
+#7.4 Continuous verification
 
 Security controls MUST be periodically tested and reviewed.
 
 A successful deployment or clean automated scan MUST NOT be treated as proof that the entire application is secure.
 
-7.5 Accountability
+#7.5 Accountability
 
 Security-sensitive changes MUST have an identifiable owner, review history, and documented outcome.
 
-8. Application Security Coverage
+#8. Application Security Coverage
 
 The following components require security controls appropriate to their functionality.
 
@@ -185,7 +185,7 @@ Background workers	Job validation and isolated execution
 Database	Least privilege and secure queries
 External integrations	Credential protection and response validation
 
-9. Development and Review Requirements
+#9. Development and Review Requirements
 
 Security-sensitive code changes SHOULD receive additional review.
 
@@ -204,7 +204,7 @@ Reviewers SHOULD examine:
 
 Security defects MUST be tracked and prioritized according to their severity and exposure.
 
-10. CI/CD Security Requirements
+#10. CI/CD Security Requirements
 
 Production-bound workflows SHOULD enforce:
 
@@ -223,7 +223,7 @@ Workflows MUST use least-privilege permissions and MUST NOT expose production cr
 
 A security gate MUST fail when a required validation cannot be completed. Scanner errors MUST NOT be reported as successful security scans.
 
-11. Vulnerability Severity and Response
+#11. Vulnerability Severity and Response
 
 The security program SHOULD use a documented severity classification.
 
@@ -245,7 +245,7 @@ All unresolved findings MUST have:
 
 Temporary exceptions MUST be documented and time-bound.
 
-12. Security Documentation Standards
+#12. Security Documentation Standards
 
 Every formal security policy SHOULD contain:
 
@@ -264,13 +264,13 @@ Every formal security policy SHOULD contain:
 
 Use the following policy identifier convention:
 
-MO-SEC-[CATEGORY]-[NUMBER]
+*MO-SEC-[CATEGORY]-[NUMBER]*
 
 Examples:
 
-* MO-SEC-DEP-001
-* MO-SEC-ENV-001
-* MO-SEC-RUN-001
+* *MO-SEC-DEP-001*
+* *MO-SEC-ENV-001*
+* *MO-SEC-RUN-001*
 
 Use explicit normative terms consistently:
 
@@ -282,7 +282,7 @@ Use explicit normative terms consistently:
 
 Policy documents MUST be version-controlled and reviewed before being treated as formally approved.
 
-13. Implementation Roadmap
+#13. Implementation Roadmap
 
 Recommended implementation order:
 
@@ -301,7 +301,7 @@ P2	Periodic security assessments	Ongoing security assurance
 
 Priorities MUST be adjusted when actual risk assessments identify more urgent issues.
 
-14. Security Compliance Checklist
+#14. Security Compliance Checklist
 
 Repository security
 
@@ -342,7 +342,7 @@ Governance
 * [ ]	Policies receive periodic review.
 * [ ]	Security controls are tested and evidenced.
 
-15. Policy Maintenance
+#15. Policy Maintenance
 
 The security documentation directory MUST be reviewed at least quarterly and whenever significant changes occur in:
 
@@ -359,7 +359,7 @@ Obsolete documents MUST be revised or explicitly marked as superseded.
 
 Policy changes MUST be reviewed through the established repository governance process.
 
-16. Related Documentation
+#16. Related Documentation
 
 Consult the following documents for detailed requirements:
 
@@ -374,8 +374,8 @@ Only documents that exist in the repository should be treated as available refer
 
 ⸻
 
-End of Document
+*End of Document*
 
-Document ID: MO-SEC-README-001
-Classification: Internal Engineering & Security Documentation
-Owner: MedOrbits Engineering & Security
+**Document ID**: MO-SEC-README-001
+**Classification**: Internal Engineering & Security Documentation
+**Owner**: MedOrbits Engineering & Security

@@ -1,14 +1,23 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
   "compilerOptions": {
+    /* ================================================================
+       LANGUAGE AND RUNTIME
+    ================================================================ */
+
     "target": "ES2022",
     "lib": [
       "ES2022",
       "DOM",
       "DOM.Iterable"
     ],
+
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
+
+    /* ================================================================
+       STRICT TYPE CHECKING
+    ================================================================ */
 
     "strict": true,
     "noImplicitAny": true,
@@ -21,23 +30,35 @@
 
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "noFallthroughCasesInSwitch": true,
     "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
     "noPropertyAccessFromIndexSignature": true,
+
+    /* ================================================================
+       MODULE INTEROPERABILITY
+    ================================================================ */
 
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
     "forceConsistentCasingInFileNames": true,
-
-    "resolveJsonModule": true,
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
+    "resolveJsonModule": true,
+
+    /* ================================================================
+       OUTPUT AND BUILD
+    ================================================================ */
 
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true,
 
-    "skipLibCheck": true,
+    "noEmitOnError": true,
+    "removeComments": false,
+
+    /* ================================================================
+       MODULE RESOLUTION AND PATH ALIASES
+    ================================================================ */
 
     "baseUrl": "..",
     "paths": {
@@ -74,20 +95,47 @@
       "@types/*": [
         "src/types/*"
       ]
-    }
+    },
+
+    /* ================================================================
+       TYPE SAFETY AND LIBRARY CHECKING
+    ================================================================ */
+
+    "skipLibCheck": true,
+
+    /* ================================================================
+       INTEROPERABILITY AND CODE QUALITY
+    ================================================================ */
+
+    "allowUnreachableCode": false,
+    "allowUnusedLabels": false,
+    "exactOptionalPropertyTypes": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true
   },
+
+  /* ================================================================
+     SOURCE FILES
+  ================================================================ */
+
   "include": [
     "./**/*.ts",
     "./**/*.tsx"
   ],
+
+  /* ================================================================
+     EXCLUDED FILES
+  ================================================================ */
+
   "exclude": [
-    "node_modules",
-    "dist",
-    "build",
-    "coverage",
-    "**/*.test.ts",
-    "**/*.spec.ts",
-    "**/*.test.tsx",
-    "**/*.spec.tsx"
+    "../node_modules",
+    "./node_modules",
+    "./dist",
+    "./build",
+    "./coverage",
+    "./**/*.test.ts",
+    "./**/*.spec.ts",
+    "./**/*.test.tsx",
+    "./**/*.spec.tsx"
   ]
 }

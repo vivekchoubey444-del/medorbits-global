@@ -1,4 +1,3 @@
-
 # MedOrbits Global — Shared CodeQL Security Standards
 
 **Directory:** `.github/codeql/queries/customs/shared/`  

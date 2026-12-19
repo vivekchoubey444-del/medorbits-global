@@ -1,38 +1,109 @@
-# IDE
+# ============================================================================
+# MEDORBITS GLOBAL
+# File: /education/.gitignore
+# Purpose: Ignore local, generated, temporary and sensitive files
+# Scope: education/
+# ============================================================================
+
+# IDE and editors
 .idea/
 .vscode/
 *.swp
 *.swo
 *~
+*.swn
+.project
+.classpath
+.settings/
 
-# OS
+# OS files
 .DS_Store
+.AppleDouble
+.LSOverride
 Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+._*
 
-# Node
+# Node.js
 node_modules/
-npm-debug.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+lerna-debug.log*
 *.tgz
-package-lock.json
 
 # Python
 __pycache__/
-*.pyc
-*.pyo
+*.py[cod]
+*$py.class
 *.egg-info/
+.eggs/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.venv/
+venv/
+ENV/
 
-# Environment
+# Environment and secrets
 .env
-.env.local
+.env.*
+!.env.example
+!.env.sample
 *.local
+*.pem
+*.key
+*.p12
+*.pfx
 
-# Build
+# Build output
 dist/
 build/
 out/
-
-# Temporary
-*.tmp
-*.log
+coverage/
+.nyc_output/
+.next/
+.nuxt/
+.output/
 .cache/
+.parcel-cache/
+.vite/
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.old
+*.orig
+*.log
+*.pid
+*.seed
+*.swp
+*.lock.tmp
+
+# Test and debugging output
+test-results/
+playwright-report/
+junit.xml
+*.trace
+*.dump
+
+# Generated documentation and reports
+*.generated
+*.generated.*
+reports/generated/
+
+# Local databases and application data
+*.sqlite
+*.sqlite3
+*.db-journal
+
+# Operating and diagnostic artifacts
+.DS_Store?
+*.stackdump
+npm-debug.log*
+
+# Preserve intentional Git placeholders
+!.gitkeep

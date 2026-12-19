@@ -1,3 +1,8 @@
+# ============================================================
+# MedOrbits Global -- Pages Directory
+# Version: 3.2.2
+# ============================================================
+
 # IDE
 .idea/
 .vscode/
@@ -5,34 +10,50 @@
 *.swo
 *~
 
-# OS
+# Operating System
 .DS_Store
 Thumbs.db
+Desktop.ini
 
-# Node
+# Node.js
 node_modules/
-npm-debug.log
+npm-debug.log*
 *.tgz
 package-lock.json
 
 # Python
 __pycache__/
-*.pyc
-*.pyo
+*.py[cod]
 *.egg-info/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
-# Environment
+# Environment and Secrets
 .env
-.env.local
+.env.*
+!.env.example
 *.local
 
-# Build
+# Build Artifacts
 dist/
 build/
 out/
+coverage/
 
-# Temporary
+# Temporary Files
 *.tmp
+*.temp
 *.log
 .cache/
+*.bak
+*.old
+
+# Runtime Files
+*.pid
+*.seed
+*.pid.lock
+
+# Editor Backups
+*.orig
+*.rej

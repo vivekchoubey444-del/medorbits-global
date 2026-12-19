@@ -1,354 +1,236 @@
 {
-  "$schema": "./development.schema.json",
-  "name": "medorbits-development",
-  "version": "3.2.0",
-  "environment": "development",
-
+  "$schema": "./config-schema.json",
+  "name": "development",
+  "environment": {
+    "name": "development",
+    "nodeEnv": "development",
+    "debug": true,
+    "strictMode": false
+  },
   "application": {
-    "name": "MedOrbits",
-    "description": "Medical Education and Career Guidance Platform",
-    "host": "127.0.0.1",
-    "port": 3000,
-    "baseUrl": "http://127.0.0.1:3000",
+    "name": "MedOrbits Global",
+    "slug": "medorbits",
+    "version": "3.2.2",
+    "description": "Medical Education, Admissions, Student Services and Career Guidance Platform",
+    "url": "http://localhost:5173",
     "timezone": "Asia/Kolkata",
-    "locale": "en",
-    "defaultCurrency": "INR",
-    "defaultCountry": "IN",
-    "trustProxy": false,
-    "gracefulShutdown": true,
-    "shutdownTimeoutMs": 10000
+    "locale": "en-IN"
   },
-
   "server": {
-    "watchFiles": true,
-    "compression": false,
-    "poweredByHeader": false,
-    "requestTimeoutMs": 60000,
-    "headersTimeoutMs": 65000,
+    "host": "127.0.0.1",
+    "port": 5000,
+    "trustProxy": false,
+    "requestTimeoutMs": 30000,
+    "headersTimeoutMs": 35000,
     "keepAliveTimeoutMs": 5000,
-    "maxHeaderSizeBytes": 16384,
-    "maxRequestBodySizeBytes": 10485760,
-    "rejectMalformedRequests": true,
-    "disableDirectoryListing": true
+    "shutdownTimeoutMs": 10000,
+    "bodyLimit": "10mb",
+    "compression": true
   },
-
-  "security": {
-    "httpsRequired": false,
-    "secureCookies": false,
-    "httpOnlyCookies": true,
-    "sameSiteCookies": "lax",
-    "contentSecurityPolicy": true,
-    "frameProtection": true,
-    "noSniff": true,
-    "referrerPolicy": "strict-origin-when-cross-origin",
-    "permissionsPolicy": "camera=(), microphone=(), geolocation=()",
-    "hideServerInformation": true,
-    "preventClickjacking": true,
-    "preventMimeSniffing": true,
-    "disableUnsafeInlineScripts": true,
-
-    "rateLimit": {
-      "enabled": true,
-      "windowMs": 900000,
-      "maxRequests": 300,
-      "authWindowMs": 900000,
-      "authMaxRequests": 10,
-      "skipSuccessfulRequests": false,
-      "skipFailedRequests": false
+  "frontend": {
+    "url": "http://localhost:5173",
+    "apiBaseUrl": "http://localhost:5000/api",
+    "allowedOrigins": [
+      "http://localhost:5173",
+      "http://127.0.0.1:5173"
+    ]
+  },
+  "database": {
+    "driver": "postgres",
+    "host": "127.0.0.1",
+    "port": 5432,
+    "database": "medorbits",
+    "username": "medorbits_app",
+    "passwordEnv": "DB_PASSWORD",
+    "urlEnv": "DATABASE_URL",
+    "ssl": false,
+    "pool": {
+      "min": 1,
+      "max": 10,
+      "acquireTimeoutMillis": 30000,
+      "idleTimeoutMillis": 10000
     },
-
+    "logging": true,
+    "synchronize": false,
+    "autoRunMigrations": false
+  },
+  "redis": {
+    "enabled": false,
+    "urlEnv": "REDIS_URL",
+    "host": "127.0.0.1",
+    "port": 6379,
+    "passwordEnv": "REDIS_PASSWORD",
+    "database": 0,
+    "keyPrefix": "medorbits:dev:",
+    "tls": false
+  },
+  "security": {
+    "https": false,
+    "helmet": true,
     "cors": {
       "enabled": true,
-      "allowCredentials": true,
-      "allowedOrigins": [
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-        "http://localhost:5173",
-        "http://127.0.0.1:5173"
-      ],
-      "methods": [
-        "GET",
-        "POST",
-        "PUT",
-        "PATCH",
-        "DELETE",
-        "OPTIONS"
-      ],
-      "allowedHeaders": [
-        "Content-Type",
-        "Authorization",
-        "Accept",
-        "X-Request-ID",
-        "X-CSRF-Token"
-      ],
-      "exposedHeaders": [
-        "X-Request-ID",
-        "Content-Length"
-      ],
-      "maxAgeSeconds": 300
-    }
-  },
-
-  "database": {
-    "provider": "postgresql",
-    "connectionFrom": "DATABASE_URL",
-    "ssl": false,
-    "rejectUnauthorized": true,
-    "applicationName": "medorbits-development",
-
-    "pool": {
-      "min": 0,
-      "max": 5,
-      "connectionTimeoutMs": 10000,
-      "idleTimeoutMs": 10000,
-      "queryTimeoutMs": 30000,
-      "statementTimeoutMs": 30000,
-      "maxLifetimeSeconds": 1800
+      "credentials": true
     },
-
-    "retry": {
-      "enabled": true,
-      "maxAttempts": 3,
-      "delayMs": 1000,
-      "exponentialBackoff": true
+    "rateLimit": {
+      "enabled": false,
+      "windowMs": 900000,
+      "maxRequests": 300
     },
-
-    "healthCheck": {
-      "enabled": true,
-      "intervalMs": 30000,
-      "timeoutMs": 5000
+    "cookie": {
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "lax"
     },
-
-    "migrations": {
-      "enabled": true,
-      "runAutomatically": false,
-      "requireBackupBeforeProductionMigration": true,
-      "failOnPendingMigrations": false
+    "session": {
+      "secretEnv": "SESSION_SECRET",
+      "name": "medorbits.sid",
+      "maxAgeMs": 86400000,
+      "resave": false,
+      "saveUninitialized": false
     },
-
-    "seeds": {
-      "enabled": true,
-      "directory": "database/seeds",
-      "allowDevelopmentSeeds": true
-    },
-
-    "logging": {
-      "logQueries": false,
-      "logParameters": false,
-      "logErrors": true,
-      "slowQueryThresholdMs": 1000
-    }
-  },
-
-  "authentication": {
-    "sessionSecretFrom": "SESSION_SECRET",
-    "sessionCookieName": "medorbits.dev.sid",
-    "sessionMaxAgeMs": 86400000,
-    "rotateSessionOnLogin": true,
-    "invalidateSessionOnLogout": true,
-    "requireStrongPasswords": true,
-    "passwordMinLength": 12,
-    "passwordMaxLength": 128,
-    "maxLoginAttempts": 10,
-    "lockoutDurationMs": 300000,
-    "allowAccountEnumeration": false,
-    "requireEmailVerification": false,
-    "invalidateSessionsAfterPasswordChange": true,
-
     "jwt": {
-      "enabled": true,
-      "secretFrom": "JWT_SECRET",
-      "algorithm": "HS256",
-      "accessTokenExpiresIn": "15m",
-      "refreshTokenExpiresIn": "7d",
+      "accessSecretEnv": "JWT_ACCESS_SECRET",
+      "refreshSecretEnv": "JWT_REFRESH_SECRET",
+      "accessExpiresIn": "15m",
+      "refreshExpiresIn": "7d",
       "issuer": "medorbits",
       "audience": "medorbits-users"
     },
-
-    "multiFactorAuthentication": {
-      "enabled": false,
-      "requiredForAdministrators": false,
-      "methods": [
-        "totp",
-        "email"
-      ]
+    "password": {
+      "minLength": 10,
+      "requireUppercase": true,
+      "requireLowercase": true,
+      "requireNumber": true,
+      "requireSpecialCharacter": true
     }
   },
-
-  "uploads": {
-    "enabled": true,
-    "provider": "local",
-    "maxFileSizeBytes": 10485760,
-    "maxFilesPerRequest": 10,
-
-    "allowedExtensions": [
-      ".pdf",
-      ".jpg",
-      ".jpeg",
-      ".png",
-      ".webp"
-    ],
-
-    "validateMimeType": true,
-    "verifyFileSignature": true,
-    "generateRandomFilenames": true,
-    "preventExecutableUploads": true,
-    "storeOutsidePublicDirectory": true,
-    "scanUploadedFiles": false,
-    "scanRequiredBeforeProcessing": false,
-    "rejectDoubleExtensions": true,
-    "rejectPathTraversal": true,
-    "temporaryDirectory": "storage/tmp",
-    "uploadDirectory": "storage/uploads",
-    "quarantineDirectory": "storage/quarantine",
-    "cleanupTemporaryFiles": true,
-    "temporaryFileRetentionHours": 24
-  },
-
-  "payments": {
-    "enabled": false,
-    "provider": "none",
-    "sandbox": true,
-    "requireWebhookSignature": true,
-    "verifyPaymentServerSide": true,
-    "allowClientDeclaredPaymentSuccess": false,
-    "allowDuplicateWebhookProcessing": false,
-    "idempotencyRequired": true,
-    "webhookReplayProtection": true,
-    "webhookTimestampToleranceSeconds": 300,
-    "logSensitivePaymentData": false
-  },
-
-  "email": {
-    "enabled": false,
-    "provider": "mock",
-    "requireTls": true,
-    "logEmailContent": false,
-    "savePreviewTo": "storage/mail-preview",
-    "allowExternalRecipients": false,
-    "mockDelivery": true
-  },
-
-  "ai": {
-    "enabled": false,
-    "apiKeyFrom": "AI_API_KEY",
-    "apiUrlFrom": "AI_API_URL",
-    "modelFrom": "AI_MODEL",
-    "timeoutMs": 60000,
-    "maxRetries": 1,
-    "sendStudentDocuments": false,
-    "sendSensitivePersonalData": false,
-    "requireHumanReviewForAdmissionsAdvice": true,
-    "logPrompts": false,
-    "logModelResponses": false
-  },
-
   "logging": {
     "level": "debug",
     "format": "pretty",
-    "includeTimestamp": true,
+    "timestamps": true,
+    "colorize": true,
     "includeRequestId": true,
-    "includeStackTraces": true,
-    "logToConsole": true,
-    "logToFile": false,
-    "redactSecrets": true,
-    "redactAuthorizationHeaders": true,
-    "redactPersonalData": true,
-    "redactStudentDocuments": true,
-    "auditEvents": true,
-    "maxLogSizeMb": 10,
-    "maxLogFiles": 5
+    "includeStackTrace": true,
+    "redact": [
+      "password",
+      "token",
+      "authorization",
+      "cookie",
+      "secret",
+      "apiKey"
+    ]
   },
-
-  "monitoring": {
-    "healthEndpoint": "/api/v1/health",
-    "readinessEndpoint": "/api/v1/health/ready",
-    "livenessEndpoint": "/api/v1/health/live",
-    "metricsEnabled": false,
-    "errorReportingEnabled": false,
-    "includeDatabaseStatus": true,
-    "exposeDetailedHealthInformation": false
+  "uploads": {
+    "storage": "local",
+    "directory": "storage/uploads",
+    "maxFileSizeBytes": 10485760,
+    "maxFiles": 10,
+    "preserveOriginalName": false,
+    "allowedMimeTypes": [
+      "application/pdf",
+      "image/jpeg",
+      "image/png",
+      "image/webp"
+    ]
   },
-
-  "caching": {
+  "email": {
     "enabled": false,
-    "provider": "memory",
-    "defaultTtlSeconds": 60,
-    "cacheSensitiveUserData": false,
-    "clearOnShutdown": true
+    "provider": "mock",
+    "fromName": "MedOrbits Global",
+    "fromAddressEnv": "EMAIL_FROM",
+    "smtp": {
+      "hostEnv": "SMTP_HOST",
+      "portEnv": "SMTP_PORT",
+      "usernameEnv": "SMTP_USER",
+      "passwordEnv": "SMTP_PASSWORD",
+      "secure": false
+    }
   },
-
-  "backups": {
+  "notifications": {
+    "enabled": true,
+    "channels": [
+      "in-app"
+    ],
+    "email": false,
+    "sms": false,
+    "push": false,
+    "websocket": true
+  },
+  "payments": {
     "enabled": false,
-    "databaseBackupRequired": false,
-    "encryptBackups": true,
-    "backupRetentionDays": 7,
-    "verifyBackupIntegrity": true,
-    "restoreTestingRequired": false,
-    "directory": "storage/backups"
+    "mode": "test",
+    "provider": "razorpay",
+    "keyIdEnv": "RAZORPAY_KEY_ID",
+    "keySecretEnv": "RAZORPAY_KEY_SECRET",
+    "webhookSecretEnv": "RAZORPAY_WEBHOOK_SECRET",
+    "currency": "INR",
+    "capturePayments": false
   },
-
-  "privacy": {
-    "minimizePersonalData": true,
-    "restrictDocumentAccess": true,
-    "requireAuthorizationForDownloads": true,
-    "preventSensitiveDataInLogs": true,
-    "defineDataRetentionPolicy": true,
-    "requireConsentWhereApplicable": true,
-    "restrictAdministrativeAccess": true,
-    "preventPublicDocumentIndexing": true,
-    "maskPersonalDataInDevelopmentLogs": true
+  "integrations": {
+    "ai": {
+      "enabled": false,
+      "provider": "openai",
+      "apiKeyEnv": "OPENAI_API_KEY",
+      "modelEnv": "AI_MODEL",
+      "baseUrlEnv": "AI_API_URL"
+    },
+    "sms": {
+      "enabled": false,
+      "provider": "disabled"
+    },
+    "storage": {
+      "enabled": false,
+      "provider": "local"
+    },
+    "analytics": {
+      "enabled": false,
+      "provider": "local"
+    }
   },
-
   "features": {
     "studentRegistration": true,
-    "studentLogin": true,
-    "collegeDirectory": true,
-    "courseDirectory": true,
+    "studentDashboard": true,
     "admissionApplications": true,
-    "documentManagement": true,
+    "collegeDirectory": true,
+    "universityDirectory": true,
+    "courseDirectory": true,
+    "scholarships": true,
+    "hostelServices": true,
     "careerGuidance": true,
     "jobAssistance": true,
     "recruitmentServices": true,
-    "onlinePayments": false,
-    "aiGuidance": false
+    "documentManagement": true,
+    "notifications": true,
+    "payments": false,
+    "aiAssistant": false,
+    "liveChat": true,
+    "analytics": true,
+    "adminDashboard": true,
+    "maintenanceMode": false
   },
-
-  "development": {
-    "debugMode": true,
-    "verboseErrors": true,
-    "exposeStackTraces": true,
-    "hotReload": true,
-    "mockExternalServices": true,
-    "allowTestAccounts": true,
-    "allowDatabaseReset": false,
-    "allowSeedData": true,
-    "seedDataDirectory": "database/seeds",
-    "testDataOnly": true,
-    "allowProductionCredentials": false,
-    "allowProductionDatabase": false,
-    "allowRealPayments": false,
-    "allowRealEmails": false,
-    "allowExternalNetwork": false,
-    "failOnUnhandledRejection": true,
-    "failOnUncaughtException": true
+  "cache": {
+    "enabled": false,
+    "provider": "memory",
+    "defaultTtlSeconds": 300,
+    "maxEntries": 1000
   },
-
-  "deployment": {
-    "platform": "local",
-    "containerized": false,
-    "requireHealthCheck": true,
-    "requireHttps": false,
-    "allowDebugMode": true,
-    "allowDevelopmentDependencies": true,
-    "productionBuild": false,
-    "validateEnvironmentBeforeStartup": true
+  "api": {
+    "prefix": "/api",
+    "version": "v1",
+    "requestId": true,
+    "pagination": {
+      "defaultLimit": 20,
+      "maxLimit": 100
+    },
+    "documentation": {
+      "enabled": true,
+      "path": "/api-docs"
+    }
   },
-
-  "timeouts": {
-    "defaultMs": 10000,
-    "databaseMs": 15000,
-    "httpMs": 60000,
-    "shutdownMs": 10000
+  "observability": {
+    "healthChecks": true,
+    "metrics": true,
+    "tracing": false,
+    "errorReporting": false
   }
 }

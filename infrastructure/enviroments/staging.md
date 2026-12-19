@@ -1,575 +1,845 @@
+# MedOrbits Global — Staging Environment
 
-# MedOrbits — Staging Environment
-
-**Project:** MedOrbits — Education · Medical Admissions · Official Resources · Careers  
-**Directory:** `infrastructure/enviroments/`  
-**Environment:** Staging / Pre-production  
-**Runtime:** Node.js 20+  
-**Backend:** Express.js with ES modules  
-**Database:** PostgreSQL  
-**Deployment:** Configured hosting provider and approved deployment workflow
+**File:** `infrastructure/enviroments/staging.md`  
+**Version:** 1.0.0  
+**Environment:** Staging  
+**Runtime:** Node.js >=20  
+**Backend:** Node.js / Express  
+**Frontend:** Vite / TypeScript (if applicable)  
+**Database:** MySQL / InnoDB  
+**Hosting Platform:** Render  
+**Source Control:** GitHub  
+**Status:** Staging Configuration Baseline  
+**Classification:** Internal
 
 —
 
 ## 1. Purpose
 
-The staging environment provides a controlled environment for validating MedOrbits changes before production deployment.
+This document defines the staging environment standards for MedOrbits Global.
 
-It should closely reflect the production application architecture while remaining isolated from production credentials, databases, personal data, and other sensitive resources.
+Staging is the pre-production environment used to validate application releases before production deployment.
 
-Staging is intended for:
+It provides a controlled environment for testing:
 
-- Testing release candidates before production deployment.
-- Validating API routes, controllers, services, and middleware.
-- Verifying PostgreSQL schema changes and migrations.
-- Testing authentication, authorization, sessions, and application workflows.
-- Validating official resources, education data, careers, and recruitment features.
-- Checking frontend-to-backend integration.
-- Verifying file uploads, notifications, and optional external integrations.
-- Testing deployment procedures, health checks, and recovery operations.
-- Identifying regressions before release.
+- Backend API changes.
+- Frontend releases.
+- Database migrations.
+- Authentication and authorization.
+- Admission workflows.
+- Student applications.
+- Document uploads and verification.
+- Payment integrations.
+- Job assistance and recruitment services.
+- Background workers.
+- External integrations.
+- Deployment and rollback procedures.
 
-**Implementation status:** This document defines recommended staging standards. Verify the actual hosting provider, application configuration, workflow files, database, and deployment settings before treating any procedure as implemented.
+Staging should reproduce production behavior as closely as practical without exposing production data or credentials.
 
-—
+## 2. Staging Principles
 
-## 2. Environment Separation
+1. Keep staging isolated from production.
+2. Use production-compatible runtime versions.
+3. Use synthetic or appropriately anonymized test data.
+4. Never use production credentials.
+5. Use payment sandbox credentials.
+6. Validate database migrations before production.
+7. Test critical business workflows.
+8. Record release and test results.
+9. Verify rollback procedures.
+10. Promote only validated releases.
 
-MedOrbits should maintain clear boundaries between development, staging, and production.
-
-| Area | Development | Staging | Production |
-|—|—|—|—|
-| Purpose | Local implementation | Pre-release verification | Live service |
-| Database | Local development database | Dedicated staging database | Production database |
-| Credentials | Local development secrets | Staging-only secrets | Restricted production secrets |
-| Data | Synthetic or local test data | Synthetic or approved sanitized data | Authorized operational data |
-| Deployment | Developer-controlled | Controlled release candidate | Approved release |
-| External services | Mock or sandbox services | Sandbox or approved test services | Production services |
-| Access | Developers | Authorized testers and maintainers | Authorized operators |
-| Debugging | Development diagnostics | Restricted diagnostics | Restricted operational logging |
-
-Never point staging at the production database merely to make tests pass.
-
-Do not copy production personal data into staging unless a documented, approved process establishes a lawful need, appropriate safeguards, and effective sanitization.
-
-—
-
-## 3. Recommended Architecture
-
-The staging environment should contain the components required to test the intended application workflows.
+## 3. Environment Architecture
 
 ```text
-Developer / Reviewer
-        |
-        v
-GitHub Pull Request
-        |
-        v
-CI Quality Gates
-        |
-        v
-Approved Staging Deployment
-        |
-        +-————————+
-        |                         |
-        v                         v
-MedOrbits Frontend           Express.js API
-                                  |
-                                  v
-                         Staging PostgreSQL
-                                  |
-                  +—————+—————+
-                  |               |               |
-                  v               v               v
-             Test Storage    Sandbox Services   Test Email
+                  GitHub Repository
+                         |
+                         v
+                   CI Validation
+                         |
+                         v
+                   Render Platform
+                         |
+              +-———+-———+
+              |          |          |
+              v          v          v
+          Backend     Frontend   Workers
+          Express     Static     Background
+              |          |          |
+              +-———+-———+
+                         |
+                         v
+                  Staging MySQL
+                         |
+              +-———+-———+
+              |          |          |
+              v          v          v
+          Test Data   Sandbox    Test Logs
+                      Services
 ```
 
-This diagram is conceptual. Configure only the components that the project actually uses.
+This is the intended logical architecture, not confirmation that every service has been provisioned.
 
-### Core components
+## 4. Environment Separation
 
-- **Application:** MedOrbits frontend and Express.js backend.
-- **Runtime:** A supported Node.js version meeting the project’s `package.json` requirements.
-- **Database:** An isolated PostgreSQL staging instance or database.
-- **Configuration:** Environment-specific variables and secrets.
-- **CI/CD:** Automated validation and a controlled deployment process.
-- **Observability:** Application logs, deployment logs, and health checks.
-- **Integrations:** Sandbox or test credentials for supported external services.
+Staging must be isolated from development and production.
 
-Do not assume that creating this document provisions infrastructure.
+| Component | Staging requirement |
+|—|—|
+| Backend | Dedicated staging service |
+| Frontend | Dedicated staging deployment |
+| Database | Separate staging MySQL database |
+| Credentials | Staging-only secrets |
+| Payment gateway | Sandbox mode |
+| Email | Test or restricted delivery |
+| SMS | Sandbox or restricted delivery |
+| File storage | Staging-specific storage |
+| Queue | Separate staging queue |
+| Logs | Staging-specific records |
 
-—
+Never connect staging application services to the production database.
 
-## 4. Staging URL and Access
+## 5. Runtime Requirements
 
-Configure a dedicated staging hostname with the actual hosting provider.
+Use a runtime compatible with production.
 
-Example placeholder:
+Recommended baseline:
 
-```text
-https://staging.example.com
+| Component | Requirement |
+|—|—|
+| Node.js | >=20 |
+| npm | Compatible with lockfile |
+| Database | MySQL / InnoDB |
+| Backend | Express |
+| Frontend | Verified project build tool |
+
+Verify runtime:
+
+```bash
+node —version
+npm —version
 ```
 
-Replace this example with the real staging hostname before publishing operational instructions.
+Example package requirement:
 
-### Access requirements
+```json
+{
+  “engines”: {
+    “node”: “>=20.0.0”
+  }
+}
+```
 
+Prefer the same supported Node.js LTS version in staging and production.
+
+## 6. Render Staging Configuration
+
+Render is the documented hosting target.
+
+### Backend service
+
+| Setting | Recommended configuration |
+|—|—|
+| Service type | Web Service |
+| Runtime | Node.js |
+| Environment | Staging |
+| Build command | Verified project command |
+| Start command | Verified project command |
+| Health path | Implemented readiness endpoint |
+| Branch | Staging or approved release branch |
+| Auto deploy | Controlled |
+
+Example commands:
+
+```bash
+npm ci
+npm start
+```
+
+Use the actual scripts defined by the backend package manifest.
+
+### Frontend service
+
+If the frontend is independently deployed:
+
+- Use a separate staging Static Site.
+- Configure the staging API URL.
+- Verify the build output directory.
+- Keep secrets out of frontend variables.
 - Enable HTTPS.
-- Restrict administrative pages and sensitive test functionality.
-- Use test accounts with minimum required privileges.
-- Prevent staging credentials from being reused in production.
-- Restrict database access to approved application and maintenance clients.
-- Apply rate limits and security controls appropriate to the environment.
-- Avoid exposing stack traces, environment variables, or internal diagnostics publicly.
+- Verify SPA routing.
 
-If staging is intended only for authorized testers, enforce access restrictions at the hosting, identity, or application layer. A non-obvious URL alone is not access control.
+### Worker services
 
-### Search engine visibility
+Deploy staging workers only when required for testing.
 
-Prevent staging pages from being indexed where appropriate. Use authentication or access restrictions for confidential staging content; `robots.txt` and `noindex` directives are not security controls.
+Use separate staging queue credentials and ensure workers cannot consume production jobs.
 
-—
+See:
 
-## 5. Environment Configuration
+`../deployment/render.md`
 
-Use a dedicated staging configuration. Store sensitive values in the hosting provider’s secret manager or approved GitHub Environment secrets.
+## 7. Staging Domain Configuration
 
-Potential configuration categories include:
+Suggested hostname structure:
 
-| Category | Configuration examples | Handling |
-|—|—|—|
-| Runtime | `NODE_ENV`, `PORT` | Set according to application requirements |
-| Database | `DATABASE_URL` | Staging-only credential |
-| Authentication | `SESSION_SECRET` | Unique staging secret |
-| Frontend access | `ALLOWED_ORIGINS` | Explicit staging origins |
-| Application URL | `APP_BASE_URL` | Actual staging URL |
-| Logging | `LOG_LEVEL` | Restricted, non-secret diagnostics |
-| AI integration | `AI_API_KEY`, `AI_API_URL`, `AI_MODEL` | Optional; staging-specific credentials |
-| Email | Provider-specific settings | Sandbox or test recipient configuration |
-| File storage | Provider-specific settings | Dedicated staging bucket or container |
+```text
+staging.medorbits.in
+staging-api.medorbits.in
+```
 
-These names are examples, not a declaration that every variable is implemented in the application. Confirm the actual configuration contract in the source code and deployment settings.
+These are proposed hostnames and must be verified before configuration.
+
+### Domain requirements
+
+- Configure DNS using verified Render targets.
+- Enable HTTPS.
+- Verify origin routing.
+- Configure staging CORS.
+- Prevent accidental production API requests.
+- Restrict access where appropriate.
+- Avoid indexing private staging content.
+
+Never guess DNS targets or IP addresses.
+
+## 8. Environment Variables
+
+Configure staging variables through the hosting platform.
+
+Example:
+
+```dotenv
+NODE_ENV=production
+APP_ENV=staging
+
+PORT=<platform-assigned-port>
+
+DATABASE_URL=<staging-mysql-connection>
+
+SESSION_SECRET=<staging-secret>
+JWT_SECRET=<staging-secret>
+
+LOG_LEVEL=debug
+```
+
+`NODE_ENV=production` may be appropriate for production-mode application behavior while `APP_ENV=staging` distinguishes the deployment environment. Use the actual configuration conventions supported by the application.
+
+### Optional integration configuration
+
+```dotenv
+AI_API_KEY=<staging-provider-key>
+AI_API_URL=<configured-provider-endpoint>
+AI_MODEL=<approved-test-model>
+
+PAYMENT_SECRET_KEY=<sandbox-payment-secret>
+PAYMENT_WEBHOOK_SECRET=<sandbox-webhook-secret>
+
+EMAIL_PROVIDER_API_KEY=<staging-email-key>
+SMS_PROVIDER_API_KEY=<staging-sms-key>
+```
+
+Only configure integrations that are implemented and approved.
 
 ### Configuration rules
 
-1. Validate required environment variables during startup.
-2. Fail safely when mandatory configuration is missing.
-3. Never commit `.env` files containing secrets.
-4. Keep `.env.example` limited to documented variable names and placeholder values.
-5. Never include credentials in frontend bundles.
-6. Avoid logging database connection strings, access tokens, or session secrets.
-7. Use separate staging and production credentials.
-8. Rotate staging secrets if they are exposed.
-9. Restrict access to environment settings.
-10. Document optional integrations and their expected behavior when disabled.
+- Never reuse production secrets.
+- Never commit `.env` files.
+- Do not expose backend secrets to browser code.
+- Validate required variables.
+- Restrict environment access.
+- Rotate exposed credentials.
+- Avoid logging secret values.
 
-—
+## 9. Staging Database
 
-## 6. PostgreSQL Staging Database
+Use a separate MySQL database.
 
-Use a dedicated PostgreSQL staging database with access restricted to the application and authorized maintainers.
+Example database:
 
-### Database requirements
-
-- Use a staging-specific database name and credentials.
-- Keep staging schema changes under version control.
-- Apply migrations through a controlled and repeatable process.
-- Maintain appropriate connection limits.
-- Configure backups or snapshots when staging data needs recovery.
-- Use synthetic or sanitized test data.
-- Keep database credentials out of source code and logs.
-- Avoid granting application accounts unnecessary database privileges.
-
-### Migration procedure
-
-Before applying a migration:
-
-1. Identify the migration and the schema changes it introduces.
-2. Review whether the migration is backward-compatible.
-3. Confirm that the staging database is the intended target.
-4. Back up staging data if needed for recovery.
-5. Apply the migration using the project’s established migration mechanism.
-6. Verify the resulting schema and application behavior.
-7. Run relevant automated tests.
-8. Record failures and corrective actions.
-
-Do not invent a migration command. Use the command defined by the project’s actual migration tooling.
-
-### Production protection
-
-Staging scripts must not automatically migrate, truncate, seed, or delete production data.
-
-Before executing any destructive database operation, verify the connection target and require appropriate safeguards.
-
-—
-
-## 7. Deployment Workflow
-
-A staging deployment should be repeatable, traceable, and recoverable.
-
-### Recommended release flow
-
-1. Create a feature branch.
-2. Submit a pull request.
-3. Run required CI checks.
-4. Review the code and configuration changes.
-5. Merge or select an approved revision according to repository policy.
-6. Deploy that revision to staging.
-7. Apply approved database migrations.
-8. Run smoke tests and integration tests.
-9. Verify frontend and API behavior.
-10. Record the deployed revision and test results.
-11. Approve or reject promotion to production.
-
-The exact trigger may be a branch update, release candidate, manual dispatch, or an approved environment deployment. Configure the actual workflow deliberately.
-
-### Deployment requirements
-
-- Use a known commit SHA or reviewed release revision.
-- Keep staging and production credentials separate.
-- Require mandatory quality gates before deployment.
-- Limit deployment permissions.
-- Avoid exposing secrets to untrusted pull-request workflows.
-- Record deployment failures.
-- Prevent concurrent deployments from interfering with database migrations or shared state.
-- Verify the deployment before promoting the revision to production.
-
-Do not deploy arbitrary pull-request code into a staging environment containing sensitive credentials or data.
-
-—
-
-## 8. CI/CD and GitHub Actions
-
-If GitHub Actions manages staging deployment, use a dedicated GitHub Environment such as `staging`.
-
-Recommended controls:
-
-- Store staging credentials in staging-specific secrets.
-- Declare minimum workflow permissions.
-- Separate test jobs from deployment jobs.
-- Use the committed dependency lockfile.
-- Require relevant tests to pass before deployment.
-- Use environment protection rules when appropriate.
-- Limit deployment concurrency where overlapping releases could be unsafe.
-- Record the deployed revision.
-- Avoid printing secrets or complete environment configurations in logs.
-
-A workflow should not silently pass a required check because the corresponding test script is missing.
-
-Example environment declaration:
-
-```yaml
-environment:
-  name: staging
-  url: ${{ vars.STAGING_URL }}
+```text
+medorbits_staging
 ```
 
-This snippet is illustrative. Define `STAGING_URL` as an appropriate environment variable and ensure the actual workflow has a valid deployment job before using this configuration.
+### Requirements
 
-Do not assume that this declaration deploys the application or provisions the environment.
+- Separate database credentials.
+- Restricted access.
+- Production-compatible schema.
+- Migration validation.
+- Synthetic test data.
+- Backup and recovery procedures.
+- Query and connection monitoring.
 
-Related documentation:
+### Database testing
 
-- `../github/README.md`
-- `../github/ci.md`
-- `../github/deployment.md`
+Validate:
 
-—
+- Table creation.
+- Indexes.
+- Foreign keys.
+- Constraints.
+- Transactions.
+- Query performance.
+- Migration compatibility.
+- Data integrity.
 
-## 9. Application and API Verification
+Do not run destructive staging tests against production.
 
-Verify that the deployed application works with staging configuration.
+## 10. Test Data Management
 
-### Backend checks
+Staging should use synthetic or appropriately anonymized data.
 
-- [ ] The application starts successfully.
-- [ ] Required environment variables are validated.
-- [ ] PostgreSQL connectivity works.
-- [ ] Database migrations are in the expected state.
-- [ ] API routes load without startup errors.
-- [ ] Authentication and authorization behave as intended.
-- [ ] Validation middleware rejects invalid input.
-- [ ] Error handling does not expose internal details.
-- [ ] Rate limiting is enabled where required.
-- [ ] File upload restrictions are enforced where applicable.
-- [ ] Logs do not disclose secrets or sensitive user data.
+Suggested datasets:
 
-### Frontend checks
+- Colleges.
+- Universities.
+- Courses.
+- NEET UG admission sessions.
+- Counselling information.
+- Student test accounts.
+- Sample applications.
+- Sample documents.
+- Scholarships.
+- Job listings.
+- Recruitment applications.
+- Payment sandbox transactions.
 
-- [ ] The staging frontend loads successfully.
-- [ ] The API base URL points to staging.
-- [ ] CORS permits only approved origins.
-- [ ] Navigation and responsive layouts work.
-- [ ] Forms display validation errors correctly.
-- [ ] Authentication flows work with test accounts.
-- [ ] Loading, empty, and error states are handled.
-- [ ] No production-only credentials are embedded in client-side assets.
+### Data safety
 
-### MedOrbits feature checks
+- Do not copy unnecessary personal information.
+- Mask sensitive fields if approved datasets are used.
+- Never import production credentials.
+- Restrict test account access.
+- Remove expired test data according to policy.
+- Keep test documents separate from production storage.
 
-Test only the features actually implemented in the deployed release.
+## 11. Backend Validation
 
-- [ ] Education and course information loads correctly.
-- [ ] Medical admission content displays the expected data.
-- [ ] Official resource links and documents are accurate.
-- [ ] Career and job listings render correctly.
-- [ ] Application submissions follow the expected validation rules.
-- [ ] Recruitment and employer features behave as intended.
-- [ ] Document uploads and downloads enforce authorization.
-- [ ] Optional AI and notification integrations use test configuration.
+Validate the Express API before release promotion.
 
-Do not represent unimplemented features as verified.
+### API tests
 
-—
+- [ ] Application starts.
+- [ ] Routes mount correctly.
+- [ ] Request validation works.
+- [ ] Authentication works.
+- [ ] Authorization works.
+- [ ] Database operations succeed.
+- [ ] Error responses are correct.
+- [ ] Rate limiting behaves correctly.
+- [ ] Health endpoints respond.
+- [ ] No critical runtime errors.
 
-## 10. Health Checks and Observability
+### Backend code quality
 
-Use the application’s actual health endpoints and monitoring configuration.
+- Controller and repository contracts verified.
+- No undefined route callbacks.
+- No missing required exports.
+- Database queries use parameters.
+- Transactions are correctly managed.
+- Errors are logged without leaking sensitive data.
 
-If the backend exposes a health endpoint, verify its real path and response contract before adding it to deployment checks.
+## 12. Frontend Validation
 
-### Health-check expectations
+Validate the frontend in the staging environment.
 
-A suitable health-check strategy should distinguish between:
+### Requirements
 
-- **Liveness:** Whether the process is running and can continue operating.
-- **Readiness:** Whether the application is ready to serve requests.
-- **Dependency health:** Whether critical dependencies, such as PostgreSQL, are available.
+- Homepage loads.
+- Navigation works.
+- Authentication works.
+- API requests use the staging API.
+- Forms validate correctly.
+- Responsive layouts work.
+- Error and loading states render correctly.
+- Assets load successfully.
+- No private credentials are exposed.
 
-Do not expose detailed internal dependency information to unauthenticated users unless that disclosure is intentional and safe.
+### Design consistency
 
-### Logging
+Follow the MedOrbits design baseline:
 
-Record operationally useful information such as:
+| Token | Color |
+|—|—|
+| Forest green | `#162D25` |
+| Deep green | `#203B30` |
+| Champagne gold | `#D6B779` |
+| Warm cream | `#F5EBD8` |
+| Warm sand | `#E8DDC9` |
 
-- Deployment revision.
-- Application startup and shutdown events.
-- Request failures and unexpected exceptions.
-- Migration outcomes.
-- External integration failures.
-- Health-check failures.
+Maintain readable contrast and avoid pure-white or transparent website sections.
 
-Avoid logging passwords, authorization headers, session cookies, API keys, database connection strings, or unnecessary personal information.
+## 13. Business Workflow Testing
 
-—
+Staging must validate the platform’s critical user journeys.
 
-## 11. Test Data and External Integrations
+### Education and admissions
 
-### Test data
+- [ ] Course discovery.
+- [ ] College search.
+- [ ] University information.
+- [ ] NEET UG information.
+- [ ] Counselling workflow.
+- [ ] Admission application.
+- [ ] Application status.
 
-Use synthetic data wherever possible.
+### Student services
 
-- Create dedicated test users and roles.
-- Use fictional names and contact details.
-- Avoid importing production records.
-- Remove unnecessary uploaded files and test artifacts.
-- Reset data only through controlled, environment-specific procedures.
-- Ensure automated tests cannot accidentally target production resources.
+- [ ] Student registration.
+- [ ] Profile updates.
+- [ ] Document upload.
+- [ ] Document verification.
+- [ ] Scholarship information.
+- [ ] Support requests.
 
-### External services
+### Payments
 
-Use sandbox or test modes for email, payment, AI, file storage, and other external services where available.
+- [ ] Sandbox checkout.
+- [ ] Payment status retrieval.
+- [ ] Webhook signature verification.
+- [ ] Duplicate transaction protection.
+- [ ] Refund workflow testing where supported.
 
-Before enabling an integration:
+### Careers and recruitment
 
-1. Confirm the provider supports a safe test mode.
-2. Configure staging-specific credentials.
-3. Restrict recipients and test transactions.
-4. Verify error handling and timeouts.
-5. Prevent staging events from triggering unintended production actions.
-6. Document any service that cannot be safely tested in staging.
+- [ ] Job discovery.
+- [ ] Job application.
+- [ ] Recruitment listing.
+- [ ] Candidate submission.
+- [ ] Application status.
+- [ ] Career support workflow.
 
-Never use real payment transactions, send bulk communications, or trigger irreversible external actions without explicit authorization and appropriate safeguards.
+### Administration
 
-—
+- [ ] Role-based access.
+- [ ] User management.
+- [ ] Application management.
+- [ ] Document review.
+- [ ] Audit logging.
+- [ ] Reporting.
 
-## 12. Security Checklist
+## 14. Payment Sandbox Policy
 
-Before allowing broader staging access, verify the following.
+Staging must not process live customer payments.
 
-### Access and secrets
+Requirements:
 
-- [ ] Staging access is appropriate for the intended audience.
-- [ ] HTTPS is enabled.
-- [ ] Staging credentials are unique.
-- [ ] Database access is restricted.
-- [ ] Administrative features require authorization.
-- [ ] No secrets are committed or exposed in logs.
-- [ ] Test accounts have appropriate permissions.
+- Sandbox credentials only.
+- Test payment methods only.
+- Sandbox webhook endpoints.
+- Test transaction records.
+- Idempotency validation.
+- Reconciliation tests.
+- No real financial settlement.
 
-### Application security
+Never use production payment credentials in staging.
 
-- [ ] Authentication and authorization checks are tested.
-- [ ] Input validation is enabled.
-- [ ] Upload size and file-type restrictions are enforced where applicable.
-- [ ] Rate limits are configured where appropriate.
-- [ ] Error responses avoid internal stack traces.
-- [ ] CORS and cookie settings match the staging deployment.
-- [ ] Dependencies and third-party integrations are reviewed.
+Do not assume a payment is successful based only on the frontend response.
 
-### Data protection
+## 15. Email and SMS Testing
 
-- [ ] Test data is synthetic or appropriately sanitized.
-- [ ] Staging is isolated from production data.
-- [ ] Logs do not contain unnecessary personal information.
-- [ ] Data retention and cleanup procedures are documented.
-- [ ] Backups and recovery are considered where staging data matters.
+External communications should be restricted in staging.
 
-—
+Recommended practices:
 
-## 13. Rollback and Recovery
+- Use test inboxes.
+- Restrict recipient domains where possible.
+- Use provider sandbox modes.
+- Use test phone numbers.
+- Avoid sending unsolicited messages.
+- Verify templates and links.
+- Test failure and retry behavior.
+
+Staging must not accidentally send production admission, payment, or recruitment notifications.
+
+## 16. File Upload and Document Testing
+
+Validate:
+
+- File type restrictions.
+- File size limits.
+- MIME validation.
+- File access permissions.
+- Unauthorized download prevention.
+- Upload error handling.
+- Malware scanning integration, where available.
+- Storage persistence.
+- Document deletion controls.
+
+Use synthetic test documents.
+
+Do not upload real identity or student documents unless an approved test procedure explicitly requires them.
+
+## 17. Background Worker Testing
+
+Validate background processing independently.
+
+Potential workloads:
+
+- Admissions.
+- Notifications.
+- Documents.
+- Payments.
+- Recruitment.
+- Analytics.
+- Integrations.
+
+### Worker checklist
+
+- [ ] Worker starts.
+- [ ] Correct staging queue connected.
+- [ ] Jobs are processed.
+- [ ] Retry limits work.
+- [ ] Dead-letter handling works.
+- [ ] Idempotency is enforced.
+- [ ] Graceful shutdown works.
+- [ ] Production jobs cannot be consumed.
+
+Do not enable workers that are not implemented.
+
+## 18. Database Migration Testing
+
+Every production-bound migration should first be validated in staging.
+
+### Procedure
+
+1. Identify the target migration.
+2. Review affected tables.
+3. Check backward compatibility.
+4. Confirm staging backup status.
+5. Apply migration.
+6. Validate schema.
+7. Test application workflows.
+8. Inspect query performance.
+9. Record results.
+10. Approve or reject the migration.
+
+Prefer expand-and-contract migrations.
+
+Avoid destructive migrations that cannot be safely recovered.
+
+## 19. Performance Testing
+
+Staging may be used for controlled performance validation.
+
+Measure:
+
+- API response latency.
+- Frontend load time.
+- Database query performance.
+- Connection pool usage.
+- Memory utilization.
+- CPU utilization.
+- Queue processing time.
+- External provider response times.
+
+Use representative test loads.
+
+Do not assume staging resource capacity equals production capacity.
+
+Avoid load tests that could affect shared providers or production systems.
+
+## 20. Security Testing
+
+Validate:
+
+- Authentication.
+- Authorization.
+- Session security.
+- Input validation.
+- SQL injection protections.
+- Cross-site scripting protections.
+- CSRF protections where applicable.
+- Rate limiting.
+- File upload controls.
+- CORS.
+- Secret exposure.
+- Access logging.
+
+Restrict public access to staging where practical.
+
+Do not use staging as an unrestricted public testing environment.
+
+## 21. Health Checks and Monitoring
+
+Recommended endpoints:
+
+```text
+/health
+/health/live
+/health/ready
+/health/dependencies
+```
+
+Configure only implemented endpoints.
+
+Monitor:
+
+- Service availability.
+- HTTP errors.
+- Request latency.
+- Database connectivity.
+- Worker status.
+- Queue backlog.
+- Build and deployment failures.
+- Memory and CPU usage.
+- Integration failures.
+
+References:
+
+```text
+../monitoring/README.md
+../monitoring/health-checks.md
+../monitoring/alerting.md
+```
+
+## 22. Staging Release Workflow
+
+```text
+Feature Branch
+      |
+      v
+Pull Request
+      |
+      v
+CI Validation
+      |
+      v
+Merge or Approved Release Commit
+      |
+      v
+Staging Deployment
+      |
+      v
+Smoke Tests
+      |
+      v
+Integration Tests
+      |
+      v
+Acceptance Testing
+      |
+      v
+Release Approval
+      |
+      v
+Production Promotion
+```
+
+Prefer promoting the same immutable artifact or exact commit SHA that passed staging validation.
+
+Do not rebuild different source code for production without repeating the required validation.
+
+## 23. Staging Acceptance Criteria
+
+A release is eligible for production consideration only when:
+
+- Required CI checks pass.
+- Backend starts successfully.
+- Frontend builds successfully.
+- Database migrations pass.
+- Critical business workflows pass.
+- Authentication and authorization work.
+- Payment sandbox tests pass where applicable.
+- Document workflows pass.
+- Worker tests pass where applicable.
+- No unresolved critical security issue remains.
+- Rollback procedure is available.
+- Release evidence is recorded.
+
+A failed critical test blocks promotion until resolved or formally accepted through the organization’s risk process.
+
+## 24. Rollback in Staging
 
 If a staging deployment fails:
 
-1. Stop further promotion of the release.
-2. Identify the failing revision and deployment stage.
-3. Inspect sanitized deployment and application logs.
-4. Check environment configuration and database connectivity.
-5. Determine whether the failure is caused by application code, configuration, dependencies, or a migration.
-6. Restore the previous known-good application revision when appropriate.
-7. Apply a database recovery procedure only when required and approved.
-8. Re-run health checks and critical smoke tests.
-9. Record the cause, resolution, and preventive actions.
+1. Identify the failed release.
+2. Record the commit SHA.
+3. Review deployment logs.
+4. Identify database changes.
+5. Select the last known healthy release.
+6. Redeploy using the supported Render workflow.
+7. Verify service health.
+8. Retest critical workflows.
+9. Record the rollback.
 
-### Database recovery warning
+Database restoration must be handled separately.
 
-Rolling back application code may not be compatible with a changed database schema. Evaluate schema compatibility before reverting a release.
+Reference:
 
-Do not restore a database snapshot or reverse a migration without understanding the effect on data written after the snapshot or migration.
+`../deployment/rollback.md`
 
-For production incidents, follow the production incident and recovery procedure rather than treating staging rollback instructions as sufficient.
+## 25. Production Promotion Checklist
+
+Before production deployment:
+
+### Code
+
+- [ ] Correct commit SHA identified.
+- [ ] Code review completed.
+- [ ] CI checks passed.
+- [ ] Dependencies reviewed.
+
+### Application
+
+- [ ] Backend validation passed.
+- [ ] Frontend validation passed.
+- [ ] Critical workflows passed.
+- [ ] No unresolved critical defects.
+
+### Database
+
+- [ ] Migration approved.
+- [ ] Schema validated.
+- [ ] Backup verified.
+- [ ] Compatibility assessed.
+
+### Infrastructure
+
+- [ ] Production variables reviewed.
+- [ ] Production domains verified.
+- [ ] Monitoring reviewed.
+- [ ] Rollback plan prepared.
+
+### Approval
+
+- [ ] Release manager approval.
+- [ ] Required operational approvals.
+- [ ] Deployment record prepared.
+
+## 26. Staging Deployment Record
+
+```text
+MEDORBITS GLOBAL
+STAGING DEPLOYMENT RECORD
+
+Release version:
+Git commit SHA:
+Branch:
+Environment: staging
+
+Backend service:
+Frontend service:
+Worker service:
+
+Runtime version:
+Database migration:
+
+Deployment operator:
+Deployment timestamp:
+
+Build result:
+Startup result:
+Health-check result:
+
+Backend tests:
+Frontend tests:
+Database tests:
+Integration tests:
+Security tests:
+Workflow tests:
+
+Outstanding issues:
+Production promotion approved:
+
+Approver:
+Approval timestamp:
+```
+
+Do not include secrets or personal student information.
+
+## 27. Staging Readiness Checklist
+
+### Environment
+
+- [ ] Separate staging services.
+- [ ] Separate database.
+- [ ] Separate credentials.
+- [ ] Correct runtime.
+- [ ] Environment variables verified.
+
+### Application
+
+- [ ] Backend starts.
+- [ ] Frontend loads.
+- [ ] API connectivity works.
+- [ ] Authentication works.
+- [ ] Critical workflows tested.
+
+### Integrations
+
+- [ ] Payment sandbox configured.
+- [ ] Email testing restricted.
+- [ ] SMS testing restricted.
+- [ ] Storage isolated.
+- [ ] Queue isolation verified.
+
+### Operations
+
+- [ ] Health checks work.
+- [ ] Monitoring active.
+- [ ] Logs accessible.
+- [ ] Rollback tested.
+- [ ] Release record maintained.
+
+## 28. Related Documentation
+
+| Document | Purpose |
+|—|—|
+| `development.md` | Local development |
+| `production.md` | Production environment |
+| `../deployment/README.md` | Deployment infrastructure |
+| `../deployment/render.md` | Render hosting |
+| `../deployment/staging.md` | Staging deployment runbook |
+| `../deployment/production.md` | Production deployment runbook |
+| `../deployment/rollback.md` | Rollback and recovery |
+| `../database/README.md` | Database architecture |
+| `../backup/README.md` | Backup and recovery |
+| `../monitoring/README.md` | Monitoring |
+| `../queues/README.md` | Background job architecture |
+
+## 29. Implementation Status
+
+This document defines the staging environment baseline.
+
+It does not confirm that:
+
+- Staging Render services exist.
+- Staging MySQL is provisioned.
+- Staging domains are configured.
+- Payment sandbox credentials are active.
+- Email or SMS sandbox integrations are active.
+- Background workers are deployed.
+- Automated test suites are complete.
+- Monitoring integrations are active.
+- Staging rollback has been tested.
+
+Update implementation status only after verifying the actual infrastructure.
+
+## 30. Recommended Implementation Order
+
+1. Provision isolated staging services.
+2. Configure staging environment variables.
+3. Provision staging MySQL.
+4. Deploy the backend.
+5. Deploy the frontend.
+6. Configure staging domains and HTTPS.
+7. Apply and validate database migrations.
+8. Configure sandbox integrations.
+9. Test business workflows.
+10. Validate workers and scheduled tasks.
+11. Configure monitoring.
+12. Test staging rollback.
+13. Record acceptance results.
+14. Approve production promotion.
 
 —
 
-## 14. Staging Readiness Checklist
-
-Before promoting a release to production:
-
-- [ ] The deployed revision is identifiable and approved.
-- [ ] Required CI checks passed.
-- [ ] The application starts successfully.
-- [ ] Database migrations completed as expected.
-- [ ] Critical API endpoints passed smoke tests.
-- [ ] Authentication and authorization were verified.
-- [ ] Relevant frontend flows were tested.
-- [ ] Official resources and education data were checked where changed.
-- [ ] Career and application workflows were checked where changed.
-- [ ] Security-sensitive changes received appropriate review.
-- [ ] No unresolved release-blocking defects remain.
-- [ ] Deployment logs and test results are recorded.
-- [ ] Production configuration is reviewed separately.
-- [ ] Rollback and recovery considerations are documented.
-
-A staging deployment is not automatically production-ready simply because its health endpoint returns a successful response.
-
-—
-
-## 15. Troubleshooting
-
-### Application fails to start
-
-Check:
-
-- Node.js version and package requirements.
-- Dependency installation.
-- Required environment variables.
-- Startup command and working directory.
-- Import paths and ES module configuration.
-- Runtime logs.
-
-### Database connection fails
-
-Check:
-
-- Staging `DATABASE_URL` or the configured connection settings.
-- Database availability.
-- Network access and firewall rules.
-- Credentials and database permissions.
-- SSL requirements.
-- Connection limits.
-
-Do not print the complete connection string while troubleshooting.
-
-### CORS errors occur
-
-Check:
-
-- The actual frontend origin.
-- The backend’s configured allowlist.
-- Credential and cookie settings.
-- HTTPS and proxy configuration.
-- Whether the deployed application loaded the expected staging configuration.
-
-Avoid resolving CORS errors by allowing every origin without evaluating the security implications.
-
-### Deployment succeeds but tests fail
-
-Check:
-
-- The deployed revision.
-- API and frontend base URLs.
-- Database migration state.
-- Test account configuration.
-- External-service sandbox settings.
-- Browser console and sanitized server logs.
-
-### Staging accidentally uses production resources
-
-Stop the affected process or integration where safe. Prevent further writes, assess potential data exposure or modification, rotate any exposed credentials, and follow the relevant incident response procedure.
-
-Do not attempt an unreviewed database cleanup that could make the incident worse.
-
-—
-
-## 16. Related Documentation
-
-Review these documents when available:
-
-### Environment and operations
-
-- `development.md`
-- `production.md`
-- `../github/README.md`
-- `../github/ci.md`
-- `../github/deployment.md`
-
-### Application and quality
-
-- `../../docs/INTEGRATION.md`
-- `../../docs/VALIDATION.md`
-- `../../docs/TESTING.md`
-- `../../docs/SECURITY.md`
-- `../../docs/DEPLOYMENT.md`
-
-These paths assume the corresponding files exist. Verify filenames, capitalization, and relative paths before relying on the links in operational procedures.
-
-—
-
-## 17. Maintenance
-
-Review this document whenever:
-
-- The staging hostname or hosting provider changes.
-- Runtime or database configuration changes.
-- Deployment workflows are modified.
-- New API routes or major features are introduced.
-- Authentication, session, or access-control behavior changes.
-- Database migration procedures change.
-- External integrations are enabled or replaced.
-- Security requirements change.
-- A deployment incident reveals a gap in the documented process.
-
-Keep this guide aligned with the actual application, infrastructure, and deployment procedures.
-
-—
-
-## 18. Final Standard
-
-The MedOrbits staging environment must provide a safe, isolated, and repeatable way to validate release candidates before production deployment.
-
-**Environment principle:** Isolated resources, staging-only credentials, repeatable testing, observable deployments, and recoverable releases.
-
-**Document owner:** MedOrbits maintainers  
-**Review cadence:** After significant infrastructure changes and periodically  
-**Implementation status:** Recommended staging standards; verify actual configuration  
-**Document status:** Staging environment guide
+**Maintainer:** MedOrbits Global Engineering  
+**Environment:** Staging  
+**Runtime:** Node.js >=20  
+**Backend:** Express  
+**Database:** MySQL / InnoDB  
+**Hosting:** Render (documented target; verify actual deployment)  
+**Review Frequency:** Before production promotion and monthly

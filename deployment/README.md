@@ -1,36 +1,50 @@
-MEDORBITS — Deployment
+# MedOrbits Global — Deployment
 
-Directory: deployment/
-Version: 3.2.0
-Status: Deployment Configuration and Operations Reference
-Runtime: Node.js 22+
-Package Manager: npm 10.8+
-Database: PostgreSQL 16+
-Platforms: Docker Compose, Render, Cloudflare Pages
+**Document:** Deployment Guide  
+**File:** `deployment/README.md`  
+**Version:** 1.0.0  
+**Environment:** Development, Staging and Production  
+**Runtime:** Node.js 22+  
+**Containerization:** Docker  
+**Gateway:** Nginx
 
-⸻
+—
 
-1. Overview
+## 1. Purpose
 
-The deployment/ directory contains infrastructure configuration, container definitions, reverse-proxy settings, environment templates, health-check utilities, and deployment documentation for MedOrbits.
+The `deployment/` directory contains configuration templates, deployment scripts, infrastructure settings, health-check utilities and operational records used to deploy and maintain MedOrbits Global.
 
-It supports three separate deployment architectures:
+It provides a consistent structure for:
 
-1. Docker Compose: Self-hosted frontend, API, PostgreSQL database, and Nginx gateway.
-2. Render: Hosted application with a managed PostgreSQL database.
-3. Cloudflare Pages: Static frontend hosting with GitHub Actions deployment. The backend API and database remain separately hosted.
+- Application deployment.
+- Production environment configuration.
+- Docker image creation and startup.
+- Nginx reverse proxy configuration.
+- Application health verification.
+- Deployment status tracking.
+- Release history management.
+- Incident recording.
+- Rollback documentation.
+- Monitoring and operational maintenance.
 
-These are independent deployment modes. Select the appropriate architecture for the target environment. Do not combine their infrastructure assumptions or environment configurations.
+Deployment configuration must remain consistent with the actual application architecture and infrastructure.
 
-2. Directory Structure
+—
 
+## 2. Directory Structure
+
+```text
 deployment/
 │
-├── .gitignore
+├── README.md
 │
 ├── Dockerfile
-├── docker-compose.yml
 ├── entrypoint.sh
+│
+├── .env.example
+├── .env.sample
+├── production.env.example
+├── .gitignore
 │
 ├── health-check.py
 │
@@ -38,626 +52,785 @@ deployment/
 ├── nginx-compose.conf
 ├── nginx-api-proxy.conf
 │
-├── render.yaml
-├── cloudflare.yml
-│
-├── .env.example
-├── .env.sample
-├── .env
-├── production.env.example
-│
-├── DEPLOYMENT.md
-├── README.md
-│
-└── Status/
+└── status/
     ├── README.md
     ├── deployment-status.json
-    ├── release-history.json
-    ├── incident-log.json
     ├── health-report.json
+    ├── incident-log.json
+    ├── release-history.json
     └── rollback-history.json
+```
+
+This is the intended deployment directory layout. Optional files and integrations should be added only when implemented.
 
-Important: This is the intended structure, not a verified inventory of the repository. Confirm that each file exists before executing commands that reference it.
+—
 
-The actual deployment/.env file is private and must never be committed.
+## 3. Deployment Architecture
 
-The environment templates have distinct purposes:
+The intended production request flow is:
 
-File	Purpose
-.env.example	Main environment configuration template
-.env.sample	Shareable development configuration sample
-production.env.example	Production-specific environment template
-.env	Actual local deployment configuration; excluded from Git
+```text
+                    Internet
+                       |
+                       v
+                Domain / DNS
+                       |
+                       v
+                 HTTPS / TLS
+                       |
+                       v
+                  NGINX
+                 /     \
+                /       \
+               v         v
+          Frontend      Backend
+          web:3000      api:4000
+                           |
+             +-————+-————+
+             |             |             |
+             v             v             v
+          Database      File Storage   External APIs
+```
 
-Maintain one authoritative set of variable names across these templates and the application configuration. Avoid allowing the templates to drift.
+### Architecture responsibilities
 
-3. File Reference
+| Component | Responsibility |
+|—|—|
+| DNS | Domain resolution |
+| TLS | HTTPS encryption |
+| Nginx | Reverse proxy and gateway |
+| Frontend | User interface |
+| Backend | API and application logic |
+| Database | Persistent structured data |
+| File storage | Uploaded documents and assets |
+| Health checks | Application availability verification |
+| Status records | Deployment and operational history |
 
-File	Purpose
-.gitignore	Excludes local deployment secrets and temporary files
-Dockerfile	Builds the main application container
-docker-compose.yml	Defines the multi-container deployment
-entrypoint.sh	Validates configuration and starts the application
-health-check.py	Checks application health endpoints
-nginx.conf	Standalone Nginx configuration
-nginx-compose.conf	Nginx configuration for Docker Compose
-nginx-api-proxy.conf	API reverse-proxy configuration snippet
-render.yaml	Render Blueprint configuration
-cloudflare.yml	Cloudflare Pages workflow source configuration
-.env.example	Main environment template
-.env.sample	Development environment sample
-production.env.example	Production environment template
-DEPLOYMENT.md	Detailed deployment and operations guide
-README.md	Deployment directory overview
-Status/	Deployment status and release records
+**Architecture warning:** The Nginx configurations currently reference `web:3000` and `api:4000`. The earlier application Docker configuration uses port `3000`. Confirm the actual Docker Compose services, internal ports and networks before production deployment.
 
-GitHub Actions requirement: GitHub only discovers executable workflow files under .github/workflows/. The source file deployment/cloudflare.yml does not execute automatically.
+Do not load `nginx.conf` and `nginx-compose.conf` as two competing main configurations. Select the configuration appropriate to the chosen deployment topology.
 
-The executable workflow must be placed at:
+—
 
-.github/workflows/cloudflare.yml
+## 4. Requirements
 
-Keep the source copy and executable workflow synchronized if both are maintained.
+### Runtime
 
-4. Prerequisites
+- Node.js 22 or newer.
+- npm compatible with the repository lockfile.
+- Docker Engine.
+- Docker Compose plugin.
+- Nginx, if deployed separately.
+- Python 3.9 or newer for `health-check.py`.
 
-Tool	Minimum requirement
-Node.js	22
-npm	10.8
-Docker Engine	Supported current release
-Docker Compose	V2
-Python	3.9
-Git	Current supported version
+### Infrastructure
 
-Verify installations:
+Production infrastructure should provide:
 
-node —version
-npm —version
-python —version
-docker —version
-docker compose version
-git —version
+- A configured domain.
+- Valid TLS certificates.
+- Persistent database storage.
+- Persistent document storage.
+- Secure environment-variable management.
+- Application logs.
+- Backup and recovery procedures.
+- Health monitoring.
+- Restricted administrative access.
 
-Use ASCII hyphens in shell commands. Typographic dashes copied from formatted documents are not valid command-line options.
+—
 
-5. Environment Setup
+## 5. Environment Configuration
 
-5.1 Docker Compose
+Environment templates:
 
-The canonical local deployment environment file is:
+| File | Purpose |
+|—|—|
+| `.env.example` | General environment variable reference |
+| `.env.sample` | Illustrative local-development configuration |
+| `production.env.example` | Production environment template |
+| `.gitignore` | Prevents sensitive and generated files from being committed |
 
-deployment/.env
+### Local development
 
-Create it from the main template:
+Copy the sample template:
 
-cp deployment/.env.example deployment/.env
+```bash
+cp deployment/.env.sample deployment/.env
+```
 
-Alternatively, use the production template if it exists and has been reviewed:
+Configure the actual variables required by the application.
 
-cp deployment/production.env.example deployment/.env
+### Production
 
-Do not overwrite an existing environment file without first preserving its configuration.
+Create a production environment file from the template:
 
-Edit deployment/.env and configure the values required by the actual application and Compose services.
+```bash
+cp deployment/production.env.example deployment/production.env
+```
 
-At minimum, the configuration may include:
+Populate it using real production infrastructure values.
 
-NODE_ENV=production
-DB_NAME=medorbits
-DB_USER=medorbits_app
-DB_PASSWORD=REPLACE_WITH_SECURE_PASSWORD
-DATABASE_URL=postgresql://medorbits_app:URL_ENCODED_PASSWORD@postgres:5432/medorbits
-SESSION_SECRET=REPLACE_WITH_RANDOM_SECRET
-JWT_SECRET=REPLACE_WITH_DIFFERENT_RANDOM_SECRET
-ADMIN_TOKEN=REPLACE_WITH_ADMIN_SECRET
-FRONTEND_URL=https://medorbits.in
-CORS_ORIGINS=https://medorbits.in,https://www.medorbits.in
-ALLOWED_ORIGINS=https://medorbits.in,https://www.medorbits.in
+Never commit `production.env`.
 
-These are configuration examples. Confirm that each variable is actually consumed by the application or mapped into the appropriate container.
+### Secret management
 
-The database password in DATABASE_URL must match DB_PASSWORD. URL-encode reserved characters in database credentials.
+Production secrets must be stored in a secure deployment-provider secret manager wherever possible.
 
-Generate independent secrets:
+Examples include:
 
-python -c “import secrets; print(‘SESSION_SECRET=‘ + secrets.token_urlsafe(48)); print(‘JWT_SECRET=‘ + secrets.token_urlsafe(48)); print(‘ADMIN_TOKEN=‘ + secrets.token_urlsafe(48)); print(‘DB_PASSWORD=‘ + secrets.token_hex(32))”
+- Database passwords.
+- Session secrets.
+- JWT signing keys.
+- Payment gateway secrets.
+- Email credentials.
+- Object storage credentials.
+- AI provider API keys.
+- Webhook signing secrets.
 
-Use a separate generated value for each secret.
+Never expose server-side secrets through frontend variables such as `VITE_*`.
 
-Restrict permissions:
+—
 
-chmod 600 deployment/.env
+## 6. Docker Deployment
 
-Verify Git ignores the private file:
+The Dockerfile defines the application container build.
 
-git check-ignore -v deployment/.env
-git ls-files deployment/.env
+### Build
 
-If the file was previously tracked, remove it from the Git index and rotate any exposed credentials:
+From the repository root:
 
-git rm —cached deployment/.env
+```bash
+docker build \
+  -f deployment/Dockerfile \
+  -t medorbits:latest \
+  .
+```
 
-5.2 Render
+### Run
 
-Configure production environment variables in the Render Dashboard or through the supported Blueprint configuration.
+The following is a basic application-container example. Supply the environment variables and persistent volumes required by the actual application.
 
-Do not upload or commit the local deployment/.env file.
+```bash
+docker run -d \
+  —name medorbits-app \
+  —restart unless-stopped \
+  —env-file deployment/production.env \
+  -p 3000:3000 \
+  medorbits:latest
+```
 
-Render provides its own database connection information and runtime port. Do not assume that the Docker Compose hostname postgres is available in Render.
+### Inspect
 
-6. Docker Compose Deployment
+```bash
+docker ps
+docker logs -f medorbits-app
+docker inspect medorbits-app
+```
 
-Run commands from the repository root.
+### Stop
 
-The following commands use the canonical environment file and Compose configuration path.
+```bash
+docker stop medorbits-app
+```
 
-6.1 Validate Configuration
+### Remove
 
-docker compose \
-  —env-file deployment/.env \
-  -f deployment/docker-compose.yml \
-  config —quiet
+```bash
+docker rm medorbits-app
+```
 
-A successful validation confirms that Compose can parse and resolve its configuration. It does not establish that the application can start or that its services are healthy.
+Do not remove production containers or volumes without confirming the recovery and data-retention implications.
 
-6.2 Build Containers
+—
 
-docker compose \
-  —env-file deployment/.env \
-  -f deployment/docker-compose.yml \
-  build
+## 7. Container Startup
 
-6.3 Start Services
+`entrypoint.sh` is responsible for validating the runtime environment and starting the application.
 
-docker compose \
-  —env-file deployment/.env \
-  -f deployment/docker-compose.yml \
-  up -d
+Expected responsibilities:
 
-The defined migration dependency should execute before the API starts if the Compose configuration uses service_completed_successfully.
+- Validate the Node.js runtime.
+- Validate the application directory.
+- Validate the application entrypoint.
+- Check required configuration.
+- Apply restrictive default file permissions.
+- Support graceful process replacement.
+- Forward container termination signals.
+- Allow explicit command overrides.
 
-Do not run a separate migration concurrently with the automatic migration service.
+The entrypoint should finish by executing the application process using `exec`.
 
-6.4 Inspect Services
+This allows Docker to manage the Node.js process directly.
 
-docker compose \
-  —env-file deployment/.env \
-  -f deployment/docker-compose.yml \
-  ps
+—
 
-6.5 Inspect Logs
+## 8. Nginx Configuration
 
-docker compose \
-  —env-file deployment/.env \
-  -f deployment/docker-compose.yml \
-  logs —tail=100
+The deployment directory contains three Nginx configuration files.
 
-For a specific service:
+| File | Purpose |
+|—|—|
+| `nginx.conf` | Standalone main Nginx configuration |
+| `nginx-compose.conf` | Nginx configuration intended for a Compose-based gateway |
+| `nginx-api-proxy.conf` | Reusable API proxy configuration snippet |
 
-docker compose \
-  —env-file deployment/.env \
-  -f deployment/docker-compose.yml \
-  logs —tail=100 api
+### Important configuration requirements
 
-6.6 Validate Nginx
+- Define valid upstream services.
+- Match upstream ports to actual container ports.
+- Configure the correct Docker network.
+- Configure request-size limits.
+- Preserve forwarding headers.
+- Configure WebSocket support if required.
+- Apply API rate limiting.
+- Block access to sensitive files.
+- Avoid caching authenticated API responses.
+- Configure suitable proxy timeouts.
 
-docker compose \
-  —env-file deployment/.env \
-  -f deployment/docker-compose.yml \
-  exec gateway nginx -t
+### Validate Nginx
 
-6.7 Test Gateway
+```bash
+nginx -t
+```
 
-curl -i http://localhost:8080/gateway-health
+For a running container:
 
-The gateway health endpoint checks the Nginx gateway. It does not independently establish application or database readiness.
+```bash
+docker exec medorbits-nginx nginx -t
+```
 
-6.8 Stop Services
+Reload after successful validation:
 
-docker compose \
-  —env-file deployment/.env \
-  -f deployment/docker-compose.yml \
-  down
+```bash
+docker exec medorbits-nginx nginx -s reload
+```
 
-This preserves named database volumes.
+Replace `medorbits-nginx` with the actual container name.
 
-Avoid down -v unless you deliberately intend to delete persistent volumes and have verified your backup and recovery procedures.
+—
 
-7. Render Deployment
+## 9. Health Checks
 
-The intended Render Blueprint path is:
+The deployment health-check utility is:
 
-deployment/render.yaml
+```text
+deployment/health-check.py
+```
 
-Deployment Procedure
+Default application health endpoint:
 
-1. Push the reviewed repository changes to GitHub.
-2. Create or configure a Render Blueprint.
-3. Select deployment/render.yaml as the custom Blueprint file path.
-4. Review the proposed web service and PostgreSQL database.
-5. Configure all required production secrets.
-6. Verify the Dockerfile path and build context.
-7. Confirm that the database migration command exists.
-8. Verify that the application binds to 0.0.0.0.
-9. Confirm that the application listens on Render’s runtime-provided PORT.
-10. Deploy and inspect build, migration, and runtime logs.
-11. Verify the configured health endpoint.
+```text
+/api/health
+```
 
-Example health check:
+Default local URL:
 
-curl -i https://YOUR-RENDER-SERVICE.onrender.com/health
+```text
+http://127.0.0.1:3000/api/health
+```
 
-Replace the example hostname with the actual Render service hostname.
+### Run a health check
 
-Render Architecture Requirements
+```bash
+python deployment/health-check.py
+```
 
-The Render configuration described here uses:
+### Check a custom endpoint
 
-* One Docker-based web service.
-* One Render-managed PostgreSQL database.
-* A migration command executed through the configured pre-deploy process, if supported by the selected service plan.
-* The application port supplied by Render.
-* A health endpoint implemented by the application.
-
-The Docker Compose architecture is not automatically reproduced on Render. Render does not use the Compose-only service hostname postgres unless a separately configured service provides that hostname.
-
-Verify the actual render.yaml, Dockerfile, migration script, and application configuration before deploying.
-
-8. Cloudflare Pages Deployment
-
-Cloudflare Pages is intended for the static frontend.
-
-The Node.js API and PostgreSQL database remain separate services.
-
-Required GitHub Secrets
-
-CLOUDFLARE_API_TOKEN
-CLOUDFLARE_ACCOUNT_ID
-
-Required GitHub Repository Variable
-
-CLOUDFLARE_PAGES_PROJECT
-
-Workflow Location
-
-The executable workflow must be:
-
-.github/workflows/cloudflare.yml
-
-The source configuration may remain at:
-
-deployment/cloudflare.yml
-
-Build Requirements
-
-The frontend build must:
-
-1. Execute the intended production build command.
-2. Generate a static output directory.
-3. Include the required index.html.
-4. Avoid depending on private server-side environment variables in browser code.
-5. Use the correct public HTTPS API URL.
-6. Support the configured Cloudflare Pages routing and fallback behavior.
-
-Example build command:
-
-npm run build
-
-The actual build output directory must be confirmed from the frontend framework and build configuration. Do not assume that it is dist, build, or another directory without verification.
-
-Verify that the deployed frontend can reach the backend using its public HTTPS API URL.
-
-Do not expose internal Docker addresses such as http://api:4000 to browser-side code.
-
-9. Health Checks
-
-The deployment architecture uses distinct health endpoints.
-
-Endpoint	Intended purpose
-/health	Application health
-/api/health	API health, if implemented
-/ready	Application readiness, if implemented
-/gateway-health	Nginx gateway health
-
-These endpoints are not interchangeable. Verify that each route exists and returns the expected response.
-
-Run the Health-Check Utility
-
-The utility supports configurable URL checks.
-
-Example:
-
+```bash
 python deployment/health-check.py \
-  —url http://localhost:8080/gateway-health \
-  —url http://localhost:8080/health
+  —url https://medorbits.in/api/health
+```
 
-Check the API through the gateway:
+### JSON output
 
+```bash
+python deployment/health-check.py —json
+```
+
+### Generate a report
+
+```bash
 python deployment/health-check.py \
-  —url http://localhost:8080/api/health
+  —report deployment/status/health-report.json
+```
 
-Generate a JSON report:
+The utility verifies HTTP availability and response information. It does not independently prove that every application dependency is healthy.
 
-python deployment/health-check.py \
-  —url http://localhost:8080/health \
-  —json \
-  —report deployment/Status/health-report.json
+The backend health endpoint must implement its own dependency checks.
 
-The health-check utility’s options, defaults, and expected response format must match the actual version of health-check.py.
+### Health and readiness distinction
 
-A successful HTTP response alone does not prove database readiness, payment integration, document storage, or other business functionality.
+| Endpoint | Responsibility |
+|—|—|
+| `/gateway-health` | Nginx gateway liveness |
+| `/gateway-ready` | Gateway readiness based on the configured backend check |
+| `/api/health` | Backend application health |
 
-10. Security Guidelines
+The current readiness design checks the backend API, not the frontend.
 
-Production deployment must follow these requirements:
+—
 
-* Enforce HTTPS for public services.
-* Keep production credentials outside Git.
-* Restrict CORS to explicitly approved origins.
-* Use secure, HTTP-only authentication cookies in production.
-* Protect administrative endpoints with appropriate authorization.
-* Verify payment and webhook signatures server-side.
-* Validate uploaded documents by type, size, and content.
-* Keep private student documents outside public static directories.
-* Apply database least-privilege permissions.
-* Encrypt database backups and protect their storage.
-* Avoid exposing secrets in application logs.
-* Review dependency, container, and infrastructure vulnerabilities.
-* Restrict administrative and operational access.
-* Apply appropriate rate limits and abuse protection.
-* Rotate credentials when compromise is suspected.
+## 10. Deployment Status Records
 
-Do not expose PostgreSQL ports publicly unless a justified and secured architecture requires it.
+Operational JSON files are maintained in:
 
-Never treat a frontend environment variable as a secure place for API keys or private credentials.
+```text
+deployment/status/
+```
 
-11. Database Migrations and Backups
+| File | Purpose |
+|—|—|
+| `deployment-status.json` | Current deployment state |
+| `health-report.json` | Health-check reports |
+| `incident-log.json` | Incident records |
+| `release-history.json` | Release records |
+| `rollback-history.json` | Rollback records |
 
-11.1 Before Production Migrations
+These files are structured records, not deployment automation.
 
-1. Verify database health.
-2. Create a database backup.
-3. Verify that the backup is readable.
-4. Review migration compatibility.
-5. Confirm that the migration is safe for the current application version.
-6. Execute the migration using the approved deployment process.
-7. Validate application functionality after migration.
+An application or deployment pipeline must explicitly update them.
 
-11.2 Create a PostgreSQL Backup
+### Status documentation
 
-The following example uses the PostgreSQL container’s configured POSTGRES_USER and POSTGRES_DB environment variables.
+See:
 
-Run it from the repository root:
+```text
+deployment/status/README.md
+```
 
-docker compose \
-  —env-file deployment/.env \
-  -f deployment/docker-compose.yml \
-  exec -T postgres \
-  sh -c ‘pg_dump -U “$POSTGRES_USER” -d “$POSTGRES_DB” -Fc’ \
-  > medorbits-backup.dump
+for the detailed data structures, lifecycle definitions and maintenance policies.
 
-Check the backup:
+—
 
-pg_restore —list medorbits-backup.dump
+## 11. Production Deployment Procedure
 
-If the PostgreSQL container does not expose the expected environment variables, use the actual database configuration for the backup command.
+Use the following sequence as a deployment checklist.
 
-11.3 Backup Storage
+### Phase 1 — Pre-deployment
 
-Store backups outside the repository in protected storage.
+- [ ] Confirm the release version.
+- [ ] Confirm the source-control commit.
+- [ ] Review application changes.
+- [ ] Validate dependencies.
+- [ ] Review security-sensitive changes.
+- [ ] Confirm database compatibility.
+- [ ] Confirm required environment variables.
+- [ ] Confirm backup availability.
+- [ ] Confirm rollback strategy.
 
-Production backup procedures should include:
+### Phase 2 — Build
 
-* Encryption at rest and in transit.
-* Restricted access.
-* Retention policies.
-* Off-site or geographically separate copies.
-* Backup integrity checks.
-* Periodic restoration tests.
+- [ ] Install dependencies from the lockfile.
+- [ ] Run application validation.
+- [ ] Build the frontend.
+- [ ] Build the Docker image.
+- [ ] Verify the container entrypoint.
+- [ ] Check the image configuration.
 
-11.4 Recovery
+### Phase 3 — Deploy
 
-Never execute a destructive restore command against production without:
+- [ ] Apply approved environment configuration.
+- [ ] Deploy the intended release.
+- [ ] Confirm container startup.
+- [ ] Confirm network connectivity.
+- [ ] Confirm database connectivity.
+- [ ] Confirm storage connectivity.
+- [ ] Confirm gateway routing.
 
-1. Verifying the target database.
-2. Confirming the backup integrity.
-3. Recording the recovery decision.
-4. Preserving the current production state where possible.
-5. Reviewing the recovery plan.
-6. Confirming the recovery result.
+### Phase 4 — Verify
 
-Prefer testing restoration in an isolated recovery database before production recovery.
+- [ ] Validate the Nginx configuration.
+- [ ] Run the application health check.
+- [ ] Verify the public website.
+- [ ] Verify API responses.
+- [ ] Verify authentication.
+- [ ] Verify document access controls.
+- [ ] Verify critical user workflows.
+- [ ] Review application logs.
 
-12. Deployment Status and Release Records
+### Phase 5 — Record
 
-The Status/ directory is intended for operational records.
+- [ ] Update deployment status.
+- [ ] Record the release.
+- [ ] Record deployment verification.
+- [ ] Record any incidents.
+- [ ] Confirm monitoring and alerting.
 
-File	Purpose
-deployment-status.json	Current deployment state
-release-history.json	Release records
-incident-log.json	Deployment incidents
-health-report.json	Health-check results
-rollback-history.json	Rollback records
+A deployment must not be marked successful merely because the container started.
 
-Update these records only after verifying the actual deployment outcome.
+—
 
-Do not place credentials, private student data, access tokens, or sensitive personal information in operational records.
+## 12. Database Migrations
 
-13. Troubleshooting
+Database migrations must be managed separately from application container startup unless a controlled migration process is explicitly implemented.
 
-Docker Build Failure
+Production policy:
 
-docker compose \
-  —env-file deployment/.env \
-  -f deployment/docker-compose.yml \
-  build —no-cache
+- Back up before high-risk migrations.
+- Review migration scripts.
+- Test against a representative staging database.
+- Use an approved migration process.
+- Avoid destructive schema changes without a recovery plan.
+- Verify database compatibility with the application release.
+- Record migration identifiers and results.
+
+Do not enable automatic database synchronization in production without an explicitly reviewed migration strategy.
+
+Recommended production settings:
+
+```dotenv
+DB_AUTO_MIGRATE=false
+DB_SYNCHRONIZE=false
+DB_LOGGING=false
+```
+
+—
+
+## 13. Release Management
+
+Each production release should have:
+
+- Unique release ID.
+- Application version.
+- Source-control commit.
+- Build identifier.
+- Deployment environment.
+- Deployment timestamp.
+- Change summary.
+- Database migration details.
+- Test results.
+- Approval information.
+- Health verification results.
+- Rollback reference, if applicable.
+
+Release records belong in:
+
+```text
+deployment/status/release-history.json
+```
+
+Suggested release identifier:
+
+```text
+MO-REL-YYYY-NNNN
+```
+
+The release-history JSON file records release information; it does not perform deployments.
+
+—
+
+## 14. Rollback Procedure
+
+Rollback should restore a previously verified application release when the current deployment is unsafe or unsuccessful.
+
+### General procedure
+
+1. Identify the affected release.
+2. Confirm the incident and impact.
+3. Identify the last known good release.
+4. Verify image and artifact availability.
+5. Review database compatibility.
+6. Obtain required approval.
+7. Restore the application release.
+8. Run health checks.
+9. Verify critical workflows.
+10. Record the rollback result.
+
+### Database safety
+
+Application rollback and database rollback are separate operations.
+
+Do not automatically reverse database migrations or restore database backups as part of an application rollback.
+
+Database recovery must be separately assessed and approved.
+
+Record rollback events in:
+
+```text
+deployment/status/rollback-history.json
+```
+
+—
+
+## 15. Incident Management
+
+Production incidents should be recorded with:
+
+- Incident ID.
+- Severity.
+- Affected services.
+- Detection timestamp.
+- Impact summary.
+- Incident owner.
+- Investigation notes.
+- Root cause.
+- Resolution.
+- Follow-up actions.
+
+Incident records belong in:
+
+```text
+deployment/status/incident-log.json
+```
+
+Suggested incident identifier:
+
+```text
+MO-INC-YYYY-NNNN
+```
+
+Never place passwords, authentication tokens, personal documents or unnecessary personal information in incident logs.
+
+—
+
+## 16. Monitoring and Logging
+
+Production monitoring should cover:
+
+### Application
+
+- Process availability.
+- API response status.
+- Request latency.
+- Error rate.
+- Authentication failures.
+- Background job failures.
+
+### Infrastructure
+
+- CPU utilization.
+- Memory utilization.
+- Disk capacity.
+- Container restarts.
+- Network connectivity.
+- TLS certificate expiry.
+
+### Database
+
+- Connection availability.
+- Connection pool usage.
+- Query failures.
+- Slow queries.
+- Storage utilization.
+- Backup completion.
+
+### Security
+
+- Repeated failed authentication.
+- Suspicious request patterns.
+- Rate-limit events.
+- Unauthorized document access.
+- Unexpected administrative activity.
+
+Logs should use structured formats where practical.
+
+Do not log passwords, tokens, payment secrets or full sensitive document contents.
+
+—
+
+## 17. Backup and Recovery
+
+Production backup policy should cover:
+
+- Database backups.
+- Uploaded documents.
+- Application configuration.
+- Required deployment metadata.
+- Encryption keys and recovery procedures, stored separately and securely.
+
+Define:
+
+- Backup frequency.
+- Retention period.
+- Encryption.
+- Storage location.
+- Access restrictions.
+- Recovery objectives.
+- Restoration verification.
+
+A backup is not considered reliable until restoration has been tested.
+
+—
+
+## 18. Security Requirements
+
+Production deployment must follow these minimum controls:
+
+- Use HTTPS.
+- Use secure cookies.
+- Use strong, unique secrets.
+- Restrict database network access.
+- Restrict administrative endpoints.
+- Enforce authentication and authorization.
+- Validate uploaded files.
+- Restrict file sizes and MIME types.
+- Apply API rate limiting.
+- Configure secure HTTP headers.
+- Keep dependencies updated.
+- Monitor security events.
+- Keep backups encrypted.
+- Prevent public access to internal deployment records.
+
+Do not expose internal health reports, incident logs, deployment configuration or environment files through public static routes.
+
+—
+
+## 19. Maintenance
+
+Routine maintenance should include:
+
+| Frequency | Activity |
+|—|—|
+| Daily | Review application errors and availability |
+| Daily | Check critical background jobs |
+| Weekly | Review security and dependency alerts |
+| Weekly | Verify backup completion |
+| Monthly | Review access permissions |
+| Monthly | Test restoration procedures |
+| Monthly | Review release and incident records |
+| Quarterly | Review disaster recovery procedures |
+
+Adjust maintenance frequency according to actual operational risk and service requirements.
+
+—
+
+## 20. Troubleshooting
+
+### Container exits during startup
+
+Inspect:
+
+```bash
+docker logs medorbits-app
+```
 
 Check:
 
-* Dockerfile paths.
-* Build context.
-* Dependency installation.
-* Package lockfile.
-* .dockerignore.
-* Node.js version.
-* Build-time environment requirements.
+- Node.js runtime version.
+- Entrypoint permissions.
+- Application entrypoint path.
+- Required environment variables.
+- Application syntax and startup errors.
 
-PostgreSQL Connection Failure
-
-docker compose \
-  —env-file deployment/.env \
-  -f deployment/docker-compose.yml \
-  logs postgres
+### API returns 502 Bad Gateway
 
 Check:
 
-* Database credentials.
-* Database hostname.
-* Port configuration.
-* SSL settings.
-* Database health.
-* Network connectivity.
-* Database URL encoding.
+- Backend container status.
+- Nginx upstream service name.
+- Internal application port.
+- Docker network connectivity.
+- Backend startup logs.
 
-API Startup Failure
-
-docker compose \
-  —env-file deployment/.env \
-  -f deployment/docker-compose.yml \
-  logs api
+### Health check fails
 
 Check:
 
-* Application entry point.
-* Required environment variables.
-* Dependencies.
-* Migration results.
-* Port binding.
-* Database connectivity.
-* Runtime permissions.
+- `/api/health` route.
+- Application process availability.
+- Port configuration.
+- Health-check timeout.
+- Actual HTTP response.
 
-Nginx 502 Error
-
-docker compose \
-  —env-file deployment/.env \
-  -f deployment/docker-compose.yml \
-  logs gateway
+### Database connection fails
 
 Check:
 
-* Service names.
-* Upstream ports.
-* Nginx configuration.
-* API and web health.
-* Container network connectivity.
-* Application readiness.
+- Database service availability.
+- Database host and port.
+- Credentials.
+- TLS configuration.
+- Firewall and network access.
+- Database connection limits.
 
-Cloudflare Deployment Failure
-
-Check:
-
-* Workflow location.
-* Workflow YAML syntax.
-* API token permissions.
-* Account ID.
-* Pages project name.
-* Build command.
-* Build output directory.
-* Public API URL.
-* Deployment logs.
-
-Render Deployment Failure
+### Uploaded documents disappear
 
 Check:
 
-* Blueprint path.
-* Dockerfile path.
-* Build context.
-* Environment variables.
-* Database connection.
-* Migration command.
-* Runtime port.
-* Health endpoint.
-* Build and deployment logs.
+- Storage driver.
+- Persistent volume configuration.
+- Container mount paths.
+- File permissions.
+- Object storage configuration.
 
-14. Production Release Checklist
+—
 
-Repository and Build
+## 21. Operational Policies
 
-* [ ]	Repository changes reviewed.
-* [ ]	Dependencies installed successfully.
-* [ ]	Lockfile committed.
-* [ ]	Build succeeds.
-* [ ]	Automated tests pass.
-* [ ]	Security scans reviewed.
-* [ ]	Docker build succeeds.
+1. Production credentials must never be committed.
+2. Production database migrations require review.
+3. Every release must be identifiable.
+4. Deployment success requires verification.
+5. Rollbacks require database compatibility review.
+6. Incident records must be auditable.
+7. Sensitive operational data must remain private.
+8. Backups must be periodically restored and tested.
+9. Infrastructure configuration must match the actual deployment topology.
+10. Generated status records must not be treated as proof of automated monitoring.
 
-Configuration and Security
+—
 
-* [ ]	Production secrets configured.
-* [ ]	Private environment files excluded from Git.
-* [ ]	CORS origins verified.
-* [ ]	HTTPS verified.
-* [ ]	Administrative access protected.
-* [ ]	Webhook signature verification tested.
-* [ ]	Upload validation tested.
+## 22. Configuration Consistency
 
-Database and Deployment
+Before production deployment, verify consistency across:
 
-* [ ]	Database backup available.
-* [ ]	Backup integrity verified.
-* [ ]	Migration reviewed.
-* [ ]	Migration completed successfully.
-* [ ]	Health checks pass.
-* [ ]	Frontend and API connectivity verified.
-* [ ]	Rollback procedure available.
+| Configuration | Must match |
+|—|—|
+| `Dockerfile` | Node runtime and application entrypoint |
+| `entrypoint.sh` | Runtime variables and startup behavior |
+| `production.env.example` | Actual application environment variable names |
+| `nginx.conf` | Actual service names, ports and networks |
+| `nginx-compose.conf` | Compose topology |
+| `nginx-api-proxy.conf` | Backend upstream and proxy settings |
+| `health-check.py` | Actual backend health endpoint |
+| `docker-compose.yml` | Container services, ports, volumes and networks |
+| `status/*.json` | Actual deployment and operational records |
 
-Business Functionality
+Do not assume that all documented features are implemented. Verify the corresponding application code and infrastructure before enabling them.
 
-* [ ]	Registration tested.
-* [ ]	Authentication tested.
-* [ ]	Student application submission tested.
-* [ ]	Document upload and retrieval tested.
-* [ ]	Payment verification tested.
-* [ ]	Email delivery tested.
-* [ ]	Administrative workflows tested.
-* [ ]	Private student documents access-controlled.
+—
 
-15. Detailed Documentation
+## 23. Completion Checklist
 
-For the complete deployment lifecycle, including container management, migrations, database recovery, security, monitoring, troubleshooting, and rollback, refer to:
+- [ ] Docker build succeeds.
+- [ ] Application starts correctly.
+- [ ] Production environment is configured.
+- [ ] Database connectivity is verified.
+- [ ] Persistent storage is configured.
+- [ ] Nginx configuration passes validation.
+- [ ] TLS is configured.
+- [ ] Public website is accessible.
+- [ ] API health check succeeds.
+- [ ] Authentication works.
+- [ ] File upload and access controls work.
+- [ ] Backups are configured.
+- [ ] Monitoring is active.
+- [ ] Release history is updated.
+- [ ] Rollback procedure is documented.
+- [ ] Security review is complete.
 
-deployment/DEPLOYMENT.md
+—
 
-For a quick overview of deployment files and setup, refer to:
+## 24. Document Maintenance
 
-deployment/README.md
+**Owner:** MedOrbits Global Engineering / DevOps
 
-16. Important Limitations
+**Document type:** Deployment and Operations Guide
 
-This directory documents the intended deployment architecture. Its presence does not establish that the repository is production-ready.
+**Review triggers:**
 
-Before deployment, verify that:
+- Infrastructure changes.
+- Docker configuration changes.
+- Nginx routing changes.
+- Application runtime upgrades.
+- Database provider changes.
+- Production security changes.
+- Deployment process changes.
+- Disaster recovery policy changes.
 
-* Every referenced Dockerfile exists.
-* The actual application entry points match the container configuration.
-* The root and API package scripts exist.
-* Database migrations execute successfully.
-* The frontend build produces the expected static output.
-* Health endpoints are implemented.
-* Render, Docker, and Cloudflare environment variables match the application.
-* Production domains and API origins are configured correctly.
-* Persistent storage is configured for uploaded documents.
-* Database backups can be restored.
-* Payment, email, authentication, and administrative workflows have been tested.
+This document should be updated whenever the deployment architecture changes.
 
-A successful image build, workflow execution, or deployment status is not sufficient evidence that student registration, applications, payments, document storage, or administrative functions work correctly.
+—
 
-Production readiness requires verified application behavior, infrastructure configuration, security controls, and tested recovery procedures.
-
-⸻
-
-Maintainer: MedOrbits Engineering
-Version: 3.2.0
-Review Cycle: Before major releases and infrastructure changes
-Document Classification: Internal Deployment and Operations Reference
+**End of Document**

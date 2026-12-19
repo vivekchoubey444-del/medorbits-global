@@ -1,1111 +1,1253 @@
-import { useMemo } from "react";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import React, { useCallback, useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
-  Pressable,
-  SafeAreaView,
+  RefreshControl,
   ScrollView,
-  StatusBar,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
-} from "react-native";
+} from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { Stack, useLocalSearchParams, router } from 'expo-router';
 
 const COLORS = {
-  background: "#F7F1EF",
-  surface: "#FFF9F6",
-  surfaceAlt: "#F0E5E1",
-  primary: "#762E42",
-  primaryLight: "#F3E5E8",
-  text: "#35252A",
-  muted: "#88777B",
-  border: "#E9DAD7",
-  success: "#477A60",
-  warning: "#A77B3E",
-  danger: "#A34D4D",
+  forest: '#162D25',
+  forestLight: '#203B30',
+  gold: '#D6B779',
+  cream: '#F5EBD8',
+  sand: '#E8DDC9',
+  card: '#F9F2E6',
+  muted: '#857E70',
+  success: '#397653',
+  warning: '#A87528',
+  danger: '#A63D40',
+  blue: '#426A91',
 };
 
+const API_BASE =
+  process.env.EXPO_PUBLIC_API_BASE_URL ??
+  'https://medorbits.in/api';
+
+const APPLICATION_ENDPOINT =
+  process.env.EXPO_PUBLIC_APPLICATION_ENDPOINT ??
+  '/applications';
+
 type ApplicationStatus =
-  | "draft"
-  | "submitted"
-  | "under_review"
-  | "action_required"
-  | "approved"
-  | "rejected";
+  | 'draft'
+  | 'submitted'
+  | 'under_review'
+  | 'documents_required'
+  | 'approved'
+  | 'rejected'
+  | 'completed';
+
+type ApplicationDocument = {
+  id: string;
+  name: string;
+  status: 'uploaded' | 'verified' | 'rejected' | 'pending';
+  uploadedAt?: string;
+};
+
+type ApplicationTimeline = {
+  id: string;
+  title: string;
+  description: string;
+  date?: string;
+  completed: boolean;
+};
 
 type Application = {
   id: string;
-  reference: string;
-  course: string;
-  institution: string;
-  academicYear: string;
-  applicant: string;
-  submittedOn: string;
-  updatedOn: string;
+  referenceNumber?: string;
+  courseName: string;
+  courseLevel?: string;
+  institutionName?: string;
+  admissionSession?: string;
   status: ApplicationStatus;
-  category: string;
-  documents: {
-    name: string;
-    status: "received" | "pending" | "verified";
-  }[];
+  submittedAt?: string;
+  updatedAt?: string;
+  applicantName?: string;
+  documents: ApplicationDocument[];
+  timeline: ApplicationTimeline[];
+  remarks?: string;
+  nextAction?: string;
 };
 
-const SAMPLE_APPLICATIONS: Record<string, Application> = {
-  "MO-2026-001": {
-    id: "MO-2026-001",
-    reference: "MO-2026-001",
-    course: "MBBS",
-    institution: "Institution not assigned",
-    academicYear: "2026–27",
-    applicant: "Applicant",
-    submittedOn: "Not submitted",
-    updatedOn: "Sample record",
-    status: "draft",
-    category: "Undergraduate Medical Admission",
-    documents: [
-      { name: "Class 10 certificate", status: "pending" },
-      { name: "Class 12 marksheet", status: "pending" },
-      { name: "NEET scorecard", status: "pending" },
-      { name: "Identity document", status: "pending" },
-    ],
-  },
-};
+function normalizeApplication(
+  input: Record<string, unknown>
+): Application {
+  const rawDocuments = Array.isArray(input.documents)
+    ? input.documents
+    : [];
 
-const STATUS_CONFIG: Record<
-  ApplicationStatus,
-  { label: string; description: string; color: string; background: string }
-> = {
-  draft: {
-    label: "Draft",
-    description: "This application has not been submitted.",
-    color: COLORS.muted,
-    background: COLORS.surfaceAlt,
-  },
-  submitted: {
-    label: "Submitted",
-    description: "Your application has been submitted for processing.",
-    color: "#356C88",
-    background: "#E7F0F4",
-  },
-  under_review: {
-    label: "Under review",
-    description: "Your application is being reviewed.",
-    color: COLORS.warning,
-    background: "#F7EFDF",
-  },
-  action_required: {
-    label: "Action required",
-    description: "Additional information or documents may be required.",
-    color: COLORS.danger,
-    background: "#F8E8E7",
-  },
-  approved: {
-    label: "Approved",
-    description: "The application has been marked as approved.",
-    color: COLORS.success,
-    background: "#E7F1EA",
-  },
-  rejected: {
-    label: "Rejected",
-    description: "The application has been marked as rejected.",
-    color: COLORS.danger,
-    background: "#F8E8E7",
-  },
-};
+  const rawTimeline = Array.isArray(input.timeline)
+    ? input.timeline
+    : [];
 
-function formatStatus(status: ApplicationStatus) {
-  return STATUS_CONFIG[status];
+  return {
+    id: String(input.id ?? ''),
+    referenceNumber: input.referenceNumber
+      ? String(input.referenceNumber)
+      : undefined,
+    courseName: String(input.courseName ?? 'Course information unavailable'),
+    courseLevel: input.courseLevel
+      ? String(input.courseLevel)
+      : undefined,
+    institutionName: input.institutionName
+      ? String(input.institutionName)
+      : undefined,
+    admissionSession: input.admissionSession
+      ? String(input.admissionSession)
+      : undefined,
+    status: (
+      input.status ?? 'submitted'
+    ) as ApplicationStatus,
+    submittedAt: input.submittedAt
+      ? String(input.submittedAt)
+      : undefined,
+    updatedAt: input.updatedAt
+      ? String(input.updatedAt)
+      : undefined,
+    applicantName: input.applicantName
+      ? String(input.applicantName)
+      : undefined,
+    documents: rawDocuments.map((item, index) => {
+      const document = item as Record<string, unknown>;
+
+      return {
+        id: String(document.id ?? index),
+        name: String(document.name ?? 'Document'),
+        status: (
+          document.status ?? 'pending'
+        ) as ApplicationDocument['status'],
+        uploadedAt: document.uploadedAt
+          ? String(document.uploadedAt)
+          : undefined,
+      };
+    }),
+    timeline: rawTimeline.map((item, index) => {
+      const event = item as Record<string, unknown>;
+
+      return {
+        id: String(event.id ?? index),
+        title: String(event.title ?? 'Application update'),
+        description: String(event.description ?? ''),
+        date: event.date ? String(event.date) : undefined,
+        completed: Boolean(event.completed),
+      };
+    }),
+    remarks: input.remarks
+      ? String(input.remarks)
+      : undefined,
+    nextAction: input.nextAction
+      ? String(input.nextAction)
+      : undefined,
+  };
 }
 
-function DetailRow({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}) {
-  return (
-    <View style={styles.detailRow}>
-      <Text style={styles.detailLabel}>{label}</Text>
-      <Text style={styles.detailValue}>{value}</Text>
-    </View>
-  );
+function getStatusInfo(status: ApplicationStatus) {
+  const statuses: Record<
+    ApplicationStatus,
+    { label: string; color: string; description: string }
+  > = {
+    draft: {
+      label: 'Draft',
+      color: COLORS.muted,
+      description: 'Your application has not been submitted.',
+    },
+    submitted: {
+      label: 'Submitted',
+      color: COLORS.blue,
+      description: 'Your application has been submitted successfully.',
+    },
+    under_review: {
+      label: 'Under review',
+      color: COLORS.warning,
+      description: 'Your application is being reviewed.',
+    },
+    documents_required: {
+      label: 'Documents required',
+      color: COLORS.danger,
+      description: 'Additional documents or corrections are required.',
+    },
+    approved: {
+      label: 'Approved',
+      color: COLORS.success,
+      description: 'Your application has been approved.',
+    },
+    rejected: {
+      label: 'Rejected',
+      color: COLORS.danger,
+      description: 'Your application was not approved.',
+    },
+    completed: {
+      label: 'Completed',
+      color: COLORS.success,
+      description: 'Your application process is complete.',
+    },
+  };
+
+  return statuses[status] ?? statuses.submitted;
 }
 
-function StatusBadge({ status }: { status: ApplicationStatus }) {
-  const config = formatStatus(status);
+function formatDate(value?: string) {
+  if (!value) return 'Not available';
 
-  return (
-    <View
-      style={[
-        styles.statusBadge,
-        { backgroundColor: config.background },
-      ]}
-    >
-      <View
-        style={[
-          styles.statusIndicator,
-          { backgroundColor: config.color },
-        ]}
-      />
-      <Text style={[styles.statusText, { color: config.color }]}>
-        {config.label}
-      </Text>
-    </View>
-  );
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+
+  return date.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+function SectionHeading({ children }: { children: string }) {
+  return <Text style={styles.sectionHeading}>{children}</Text>;
 }
 
 function DocumentStatus({
   status,
 }: {
-  status: Application["documents"][number]["status"];
+  status: ApplicationDocument['status'];
 }) {
   const config = {
-    received: {
-      label: "Received",
-      color: "#356C88",
-      background: "#E7F0F4",
-    },
-    pending: {
-      label: "Pending",
-      color: COLORS.warning,
-      background: "#F7EFDF",
+    uploaded: {
+      label: 'Uploaded',
+      color: COLORS.blue,
     },
     verified: {
-      label: "Verified",
+      label: 'Verified',
       color: COLORS.success,
-      background: "#E7F1EA",
     },
-  }[status];
+    rejected: {
+      label: 'Rejected',
+      color: COLORS.danger,
+    },
+    pending: {
+      label: 'Pending',
+      color: COLORS.warning,
+    },
+  };
+
+  const item = config[status] ?? config.pending;
 
   return (
-    <View style={[styles.documentBadge, { backgroundColor: config.background }]}>
-      <Text style={[styles.documentBadgeText, { color: config.color }]}>
-        {config.label}
+    <View
+      style={[
+        styles.documentBadge,
+        { backgroundColor: `${item.color}18` },
+      ]}
+    >
+      <Text style={[styles.documentBadgeText, { color: item.color }]}>
+        {item.label}
       </Text>
     </View>
   );
 }
 
 export default function ApplicationDetailsScreen() {
-  const router = useRouter();
+  const { id } = useLocalSearchParams<{ id: string }>();
 
-  const params = useLocalSearchParams<{
-    id?: string | string[];
-  }>();
+  const [application, setApplication] =
+    useState<Application | null>(null);
 
-  const applicationId = Array.isArray(params.id)
-    ? params.id[0]
-    : params.id;
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState('');
 
-  const application = useMemo(() => {
-    if (!applicationId) return undefined;
-    return SAMPLE_APPLICATIONS[applicationId];
-  }, [applicationId]);
-
-  const goBack = () => {
-    if (router.canGoBack()) {
-      router.back();
-    } else {
-      router.replace("/(tabs)/profile");
+  const loadApplication = useCallback(async () => {
+    if (!id || typeof id !== 'string') {
+      setError('Invalid application reference.');
+      setLoading(false);
+      return;
     }
+
+    try {
+      setError('');
+
+      const response = await fetch(
+        `${API_BASE}${APPLICATION_ENDPOINT}/${encodeURIComponent(id)}`,
+        {
+          method: 'GET',
+          headers: {
+            Accept: 'application/json',
+          },
+          credentials: 'omit',
+        }
+      );
+
+      const result = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        throw new Error(
+          result?.message ?? 'Unable to load application details.'
+        );
+      }
+
+      const payload = result?.data ?? result?.application ?? result;
+
+      if (!payload || typeof payload !== 'object') {
+        throw new Error('Invalid application response.');
+      }
+
+      setApplication(normalizeApplication(payload));
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Something went wrong while loading your application.'
+      );
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    void loadApplication();
+  }, [loadApplication]);
+
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    void loadApplication();
+  }, [loadApplication]);
+
+  const openDocuments = () => {
+    router.push(`/applications/${id}/documents` as never);
   };
 
-  const showPending = (feature: string) => {
+  const contactSupport = () => {
+    router.push('/support' as never);
+  };
+
+  const requestCancellation = () => {
     Alert.alert(
-      "Feature unavailable",
-      `${feature} is not connected to the application service yet.`,
+      'Application cancellation',
+      'Contact MedOrbits support to request cancellation. Cancellation may be subject to institutional rules and applicable fees.',
+      [
+        {
+          text: 'Close',
+          style: 'cancel',
+        },
+        {
+          text: 'Contact support',
+          onPress: contactSupport,
+        },
+      ]
     );
   };
 
-  if (!application) {
+  if (loading) {
     return (
-      <SafeAreaView style={styles.safeArea}>
-        <StatusBar
-          barStyle="dark-content"
-          backgroundColor={COLORS.background}
-        />
-
-        <View style={styles.header}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-            onPress={goBack}
-            style={styles.backButton}
-          >
-            <Text style={styles.backArrow}>‹</Text>
-          </Pressable>
-
-          <Text style={styles.headerTitle}>Application details</Text>
-        </View>
-
-        <View style={styles.notFoundContainer}>
-          <View style={styles.notFoundIcon}>
-            <Text style={styles.notFoundIconText}>!</Text>
-          </View>
-
-          <Text style={styles.notFoundTitle}>
-            Application not found
-          </Text>
-
-          <Text style={styles.notFoundDescription}>
-            We couldn't find an application matching this reference.
-            Check the application ID or return to your account.
-          </Text>
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.replace("/(tabs)/profile")}
-            style={styles.primaryButton}
-          >
-            <Text style={styles.primaryButtonText}>
-              Return to Profile
-            </Text>
-          </Pressable>
-        </View>
-      </SafeAreaView>
+      <View style={styles.centerContainer}>
+        <StatusBar style="light" />
+        <ActivityIndicator size="large" color={COLORS.gold} />
+        <Text style={styles.loadingText}>
+          Loading application details...
+        </Text>
+      </View>
     );
   }
 
-  const status = formatStatus(application.status);
+  if (error || !application) {
+    return (
+      <View style={styles.centerContainer}>
+        <StatusBar style="light" />
+        <Text style={styles.errorIcon}>!</Text>
+        <Text style={styles.errorTitle}>
+          Unable to load application
+        </Text>
+        <Text style={styles.errorDescription}>
+          {error || 'Application details are unavailable.'}
+        </Text>
+
+        <TouchableOpacity
+          style={styles.primaryButton}
+          onPress={() => {
+            setLoading(true);
+            void loadApplication();
+          }}
+        >
+          <Text style={styles.primaryButtonText}>Try again</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.backLink}
+          onPress={() => router.back()}
+        >
+          <Text style={styles.backLinkText}>Go back</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  const statusInfo = getStatusInfo(application.status);
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar
-        barStyle="dark-content"
-        backgroundColor={COLORS.background}
+    <View style={styles.container}>
+      <StatusBar style="light" />
+
+      <Stack.Screen
+        options={{
+          title: 'Application details',
+          headerShown: false,
+        }}
       />
 
-      {/* Header */}
       <View style={styles.header}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          onPress={goBack}
-          style={styles.backButton}
-        >
-          <Text style={styles.backArrow}>‹</Text>
-        </Pressable>
+        <View style={styles.headerTop}>
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => router.back()}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+          >
+            <Text style={styles.backIcon}>‹</Text>
+          </TouchableOpacity>
 
-        <View style={styles.headerContent}>
-          <Text style={styles.headerTitle}>Application details</Text>
-          <Text style={styles.headerSubtitle}>
-            Reference: {application.reference}
+          <Text style={styles.headerTitle}>
+            Application details
           </Text>
+
+          <TouchableOpacity
+            style={styles.refreshButton}
+            onPress={onRefresh}
+            accessibilityRole="button"
+            accessibilityLabel="Refresh application"
+          >
+            <Text style={styles.refreshIcon}>↻</Text>
+          </TouchableOpacity>
         </View>
+
+        <Text style={styles.headerSubtitle}>
+          Track your admission application
+        </Text>
       </View>
 
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={COLORS.forest}
+          />
+        }
         showsVerticalScrollIndicator={false}
       >
-        {/* Sample data notice */}
-        <View style={styles.sampleNotice}>
-          <Text style={styles.sampleNoticeIcon}>ⓘ</Text>
-          <Text style={styles.sampleNoticeText}>
-            Preview record: this is sample application data, not a live
-            application retrieved from the server.
-          </Text>
-        </View>
+        {/* Application overview */}
 
-        {/* Application summary */}
-        <View style={styles.heroCard}>
-          <View style={styles.heroTop}>
-            <View style={styles.courseIcon}>
-              <Text style={styles.courseIconText}>M</Text>
-            </View>
+        <View style={styles.overviewCard}>
+          <View style={styles.overviewTop}>
+            <Text style={styles.overviewLabel}>
+              APPLICATION REFERENCE
+            </Text>
 
-            <StatusBadge status={application.status} />
-          </View>
-
-          <Text style={styles.courseLabel}>COURSE APPLICATION</Text>
-          <Text style={styles.courseTitle}>{application.course}</Text>
-
-          <Text style={styles.institutionName}>
-            {application.institution}
-          </Text>
-
-          <View style={styles.heroDivider} />
-
-          <View style={styles.referenceRow}>
-            <View>
-              <Text style={styles.referenceLabel}>APPLICATION ID</Text>
-              <Text style={styles.referenceValue}>
-                {application.reference}
-              </Text>
-            </View>
-
-            <View style={styles.yearContainer}>
-              <Text style={styles.referenceLabel}>ACADEMIC YEAR</Text>
-              <Text style={styles.referenceValue}>
-                {application.academicYear}
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Current status */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>APPLICATION STATUS</Text>
-
-          <View style={styles.statusCard}>
-            <View style={styles.statusCardTop}>
+            <View
+              style={[
+                styles.statusBadge,
+                { backgroundColor: `${statusInfo.color}20` },
+              ]}
+            >
               <View
                 style={[
-                  styles.largeStatusIcon,
-                  { backgroundColor: status.background },
+                  styles.statusDot,
+                  { backgroundColor: statusInfo.color },
+                ]}
+              />
+              <Text
+                style={[
+                  styles.statusText,
+                  { color: statusInfo.color },
                 ]}
               >
-                <Text style={[styles.largeStatusIconText, { color: status.color }]}>
-                  {application.status === "approved"
-                    ? "✓"
-                    : application.status === "rejected"
-                      ? "×"
-                      : application.status === "action_required"
-                        ? "!"
-                        : "•"}
-                </Text>
-              </View>
+                {statusInfo.label}
+              </Text>
+            </View>
+          </View>
 
-              <View style={styles.statusCardContent}>
-                <Text style={styles.statusCardTitle}>
-                  {status.label}
-                </Text>
-                <Text style={styles.statusCardDescription}>
-                  {status.description}
-                </Text>
-              </View>
+          <Text style={styles.referenceNumber}>
+            {application.referenceNumber ?? application.id}
+          </Text>
+
+          <Text style={styles.courseName}>
+            {application.courseName}
+          </Text>
+
+          {application.institutionName ? (
+            <Text style={styles.institutionName}>
+              {application.institutionName}
+            </Text>
+          ) : null}
+
+          <View style={styles.overviewDivider} />
+
+          <View style={styles.overviewMeta}>
+            <View style={styles.metaItem}>
+              <Text style={styles.metaLabel}>Submitted on</Text>
+              <Text style={styles.metaValue}>
+                {formatDate(application.submittedAt)}
+              </Text>
             </View>
 
-            <View style={styles.statusMeta}>
-              <Text style={styles.statusMetaLabel}>Last updated</Text>
-              <Text style={styles.statusMetaValue}>
-                {application.updatedOn}
+            <View style={styles.metaItem}>
+              <Text style={styles.metaLabel}>Last updated</Text>
+              <Text style={styles.metaValue}>
+                {formatDate(application.updatedAt)}
               </Text>
             </View>
           </View>
         </View>
 
-        {/* Applicant and course details */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>APPLICATION INFORMATION</Text>
+        {/* Status information */}
 
-          <View style={styles.infoCard}>
-            <DetailRow
-              label="Applicant"
-              value={application.applicant}
-            />
-            <View style={styles.infoDivider} />
+        <View style={styles.statusCard}>
+          <Text style={styles.statusCardTitle}>
+            Current application status
+          </Text>
 
-            <DetailRow
-              label="Course"
-              value={application.course}
-            />
-            <View style={styles.infoDivider} />
+          <Text style={styles.statusCardDescription}>
+            {statusInfo.description}
+          </Text>
 
-            <DetailRow
-              label="Admission category"
-              value={application.category}
-            />
-            <View style={styles.infoDivider} />
-
-            <DetailRow
-              label="Institution"
-              value={application.institution}
-            />
-            <View style={styles.infoDivider} />
-
-            <DetailRow
-              label="Submitted on"
-              value={application.submittedOn}
-            />
-          </View>
+          {application.nextAction ? (
+            <View style={styles.nextActionBox}>
+              <Text style={styles.nextActionLabel}>
+                NEXT ACTION
+              </Text>
+              <Text style={styles.nextActionText}>
+                {application.nextAction}
+              </Text>
+            </View>
+          ) : null}
         </View>
 
-        {/* Timeline */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>APPLICATION JOURNEY</Text>
+        {/* Applicant details */}
 
-          <View style={styles.timelineCard}>
-            <TimelineItem
-              title="Application created"
-              description="A draft application record is available."
-              state="current"
-              last={false}
-            />
+        <SectionHeading>APPLICATION INFORMATION</SectionHeading>
 
-            <TimelineItem
-              title="Application submitted"
-              description="Submission confirmation will appear here."
-              state="upcoming"
-              last={false}
+        <View style={styles.sectionCard}>
+          {application.applicantName ? (
+            <InfoRow
+              label="Applicant"
+              value={application.applicantName}
             />
+          ) : null}
 
-            <TimelineItem
-              title="Document verification"
-              description="Document review status will appear here."
-              state="upcoming"
-              last={false}
-            />
+          <InfoRow
+            label="Course"
+            value={application.courseName}
+          />
 
-            <TimelineItem
-              title="Final decision"
-              description="The official decision will appear here."
-              state="upcoming"
-              last
-            />
-          </View>
+          <InfoRow
+            label="Course level"
+            value={application.courseLevel ?? 'Not specified'}
+          />
+
+          <InfoRow
+            label="Admission session"
+            value={application.admissionSession ?? 'Not specified'}
+          />
+
+          <InfoRow
+            label="Institution"
+            value={application.institutionName ?? 'Not specified'}
+            last
+          />
         </View>
 
         {/* Documents */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>DOCUMENT CHECKLIST</Text>
 
-            <Text style={styles.documentCount}>
-              {application.documents.filter(
-                (document) => document.status === "verified",
-              ).length}
-              /{application.documents.length} verified
+        <View style={styles.sectionHeaderRow}>
+          <SectionHeading>DOCUMENTS</SectionHeading>
+
+          <TouchableOpacity onPress={openDocuments}>
+            <Text style={styles.viewAllText}>View all ›</Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.sectionCard}>
+          {application.documents.length === 0 ? (
+            <Text style={styles.emptyText}>
+              No document information is currently available.
             </Text>
-          </View>
+          ) : (
+            application.documents.map((document, index) => (
+              <View
+                key={document.id}
+                style={[
+                  styles.documentRow,
+                  index === application.documents.length - 1 &&
+                    styles.lastRow,
+                ]}
+              >
+                <View style={styles.documentIcon}>
+                  <Text style={styles.documentIconText}>PDF</Text>
+                </View>
 
-          <View style={styles.infoCard}>
-            {application.documents.map((document, index) => (
-              <View key={document.name}>
-                <View style={styles.documentRow}>
-                  <View style={styles.documentIcon}>
-                    <Text style={styles.documentIconText}>▤</Text>
-                  </View>
-
+                <View style={styles.documentInfo}>
                   <Text style={styles.documentName}>
                     {document.name}
                   </Text>
 
-                  <DocumentStatus status={document.status} />
+                  <Text style={styles.documentDate}>
+                    {document.uploadedAt
+                      ? `Uploaded ${formatDate(document.uploadedAt)}`
+                      : 'Upload date unavailable'}
+                  </Text>
                 </View>
 
-                {index !== application.documents.length - 1 && (
-                  <View style={styles.infoDivider} />
-                )}
+                <DocumentStatus status={document.status} />
               </View>
-            ))}
-          </View>
-
-          <Text style={styles.documentDisclaimer}>
-            This checklist is illustrative. Confirm the actual document
-            requirements with the relevant admission authority.
-          </Text>
+            ))
+          )}
         </View>
+
+        {/* Timeline */}
+
+        <SectionHeading>APPLICATION TIMELINE</SectionHeading>
+
+        <View style={styles.timelineCard}>
+          {application.timeline.length === 0 ? (
+            <Text style={styles.emptyText}>
+              No timeline updates are available yet.
+            </Text>
+          ) : (
+            application.timeline.map((event, index) => (
+              <View
+                key={event.id}
+                style={styles.timelineRow}
+              >
+                <View style={styles.timelineTrack}>
+                  <View
+                    style={[
+                      styles.timelineDot,
+                      event.completed && styles.timelineDotCompleted,
+                    ]}
+                  />
+
+                  {index !== application.timeline.length - 1 ? (
+                    <View style={styles.timelineLine} />
+                  ) : null}
+                </View>
+
+                <View style={styles.timelineContent}>
+                  <Text style={styles.timelineTitle}>
+                    {event.title}
+                  </Text>
+
+                  {event.description ? (
+                    <Text style={styles.timelineDescription}>
+                      {event.description}
+                    </Text>
+                  ) : null}
+
+                  {event.date ? (
+                    <Text style={styles.timelineDate}>
+                      {formatDate(event.date)}
+                    </Text>
+                  ) : null}
+                </View>
+              </View>
+            ))
+          )}
+        </View>
+
+        {/* Remarks */}
+
+        {application.remarks ? (
+          <>
+            <SectionHeading>REVIEW REMARKS</SectionHeading>
+
+            <View style={styles.remarksCard}>
+              <Text style={styles.remarksText}>
+                {application.remarks}
+              </Text>
+            </View>
+          </>
+        ) : null}
 
         {/* Actions */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>APPLICATION ACTIONS</Text>
 
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => showPending("Document upload")}
-            style={({ pressed }) => [
-              styles.actionButton,
-              pressed && styles.pressed,
-            ]}
-          >
-            <Text style={styles.actionIcon}>↑</Text>
-            <View style={styles.actionContent}>
-              <Text style={styles.actionTitle}>Upload documents</Text>
-              <Text style={styles.actionDescription}>
-                Submit required application documents
-              </Text>
-            </View>
-            <Text style={styles.chevron}>›</Text>
-          </Pressable>
+        <SectionHeading>NEED ASSISTANCE?</SectionHeading>
 
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => showPending("Application receipt")}
-            style={({ pressed }) => [
-              styles.actionButton,
-              pressed && styles.pressed,
-            ]}
-          >
-            <Text style={styles.actionIcon}>▧</Text>
-            <View style={styles.actionContent}>
-              <Text style={styles.actionTitle}>Application receipt</Text>
-              <Text style={styles.actionDescription}>
-                View or download your official receipt
-              </Text>
-            </View>
-            <Text style={styles.chevron}>›</Text>
-          </Pressable>
+        <View style={styles.supportCard}>
+          <Text style={styles.supportTitle}>
+            Need help with this application?
+          </Text>
 
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => showPending("Application support")}
-            style={({ pressed }) => [
-              styles.actionButton,
-              pressed && styles.pressed,
-            ]}
+          <Text style={styles.supportDescription}>
+            Contact the MedOrbits support team for application-related
+            assistance.
+          </Text>
+
+          <TouchableOpacity
+            style={styles.primaryButton}
+            onPress={contactSupport}
           >
-            <Text style={styles.actionIcon}>?</Text>
-            <View style={styles.actionContent}>
-              <Text style={styles.actionTitle}>Get assistance</Text>
-              <Text style={styles.actionDescription}>
-                Request help with this application
-              </Text>
-            </View>
-            <Text style={styles.chevron}>›</Text>
-          </Pressable>
+            <Text style={styles.primaryButtonText}>
+              Contact support
+            </Text>
+          </TouchableOpacity>
         </View>
 
-        <View style={styles.footer}>
-          <Text style={styles.footerBrand}>MEDORBITS</Text>
-          <Text style={styles.footerText}>
-            Learn. Explore. Advance.
-          </Text>
-          <Text style={styles.footerDisclaimer}>
-            Application status shown here is illustrative until connected
-            to the official application service.
-          </Text>
-        </View>
+        {!['approved', 'rejected', 'completed'].includes(
+          application.status
+        ) ? (
+          <TouchableOpacity
+            style={styles.cancelButton}
+            onPress={requestCancellation}
+          >
+            <Text style={styles.cancelButtonText}>
+              Request application cancellation
+            </Text>
+          </TouchableOpacity>
+        ) : null}
+
+        <Text style={styles.footerText}>
+          MedOrbits Global · Application Services
+        </Text>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
-function TimelineItem({
-  title,
-  description,
-  state,
-  last,
+function InfoRow({
+  label,
+  value,
+  last = false,
 }: {
-  title: string;
-  description: string;
-  state: "current" | "upcoming" | "complete";
-  last: boolean;
+  label: string;
+  value: string;
+  last?: boolean;
 }) {
-  const isComplete = state === "complete";
-  const isCurrent = state === "current";
-
   return (
-    <View style={styles.timelineItem}>
-      <View style={styles.timelineTrack}>
-        <View
-          style={[
-            styles.timelineDot,
-            isComplete && styles.timelineDotComplete,
-            isCurrent && styles.timelineDotCurrent,
-          ]}
-        >
-          {isComplete ? (
-            <Text style={styles.timelineCheck}>✓</Text>
-          ) : null}
-        </View>
-
-        {!last && <View style={styles.timelineLine} />}
-      </View>
-
-      <View style={styles.timelineContent}>
-        <Text
-          style={[
-            styles.timelineTitle,
-            state === "upcoming" && styles.timelineUpcoming,
-          ]}
-        >
-          {title}
-        </Text>
-
-        <Text style={styles.timelineDescription}>
-          {description}
-        </Text>
-      </View>
+    <View style={[styles.infoRow, last && styles.lastRow]}>
+      <Text style={styles.infoLabel}>{label}</Text>
+      <Text style={styles.infoValue}>{value}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
+  container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.cream,
   },
+
+  centerContainer: {
+    flex: 1,
+    backgroundColor: COLORS.forest,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 25,
+  },
+
+  loadingText: {
+    color: COLORS.cream,
+    marginTop: 14,
+    fontSize: 13,
+  },
+
+  errorIcon: {
+    width: 55,
+    height: 55,
+    lineHeight: 55,
+    textAlign: 'center',
+    borderRadius: 18,
+    overflow: 'hidden',
+    backgroundColor: `${COLORS.danger}30`,
+    color: COLORS.gold,
+    fontSize: 30,
+    fontWeight: '900',
+    marginBottom: 18,
+  },
+
+  errorTitle: {
+    color: COLORS.cream,
+    fontSize: 19,
+    fontWeight: '900',
+    textAlign: 'center',
+  },
+
+  errorDescription: {
+    color: COLORS.sand,
+    fontSize: 12,
+    textAlign: 'center',
+    lineHeight: 19,
+    marginTop: 9,
+    marginBottom: 20,
+  },
+
   header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 19,
-    paddingTop: 12,
-    paddingBottom: 14,
+    backgroundColor: COLORS.forest,
+    paddingTop: 55,
+    paddingHorizontal: 20,
+    paddingBottom: 24,
+    borderBottomLeftRadius: 23,
+    borderBottomRightRadius: 23,
   },
+
+  headerTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+
   backButton: {
-    width: 41,
-    height: 41,
-    borderRadius: 13,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.surface,
-    alignItems: "center",
-    justifyContent: "center",
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: COLORS.forestLight,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  backArrow: {
-    color: COLORS.primary,
-    fontSize: 29,
-    lineHeight: 32,
-    marginTop: -3,
+
+  backIcon: {
+    color: COLORS.gold,
+    fontSize: 32,
+    lineHeight: 35,
   },
-  headerContent: {
-    flex: 1,
-    marginLeft: 12,
-  },
+
   headerTitle: {
-    color: COLORS.text,
-    fontSize: 17,
-    fontWeight: "900",
+    color: COLORS.cream,
+    fontSize: 18,
+    fontWeight: '900',
   },
+
+  refreshButton: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: COLORS.forestLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  refreshIcon: {
+    color: COLORS.gold,
+    fontSize: 25,
+  },
+
   headerSubtitle: {
-    color: COLORS.muted,
-    fontSize: 9,
-    marginTop: 3,
+    color: COLORS.gold,
+    fontSize: 11,
+    marginTop: 11,
+    marginLeft: 3,
   },
+
   scrollView: {
     flex: 1,
   },
+
   content: {
-    paddingHorizontal: 18,
-    paddingTop: 5,
+    padding: 18,
     paddingBottom: 35,
   },
 
-  sampleNotice: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#F7EFDF",
+  overviewCard: {
+    backgroundColor: COLORS.forest,
+    borderRadius: 18,
+    padding: 18,
     borderWidth: 1,
-    borderColor: "#E9D9B8",
-    borderRadius: 12,
-    padding: 11,
+    borderColor: COLORS.gold,
     marginBottom: 15,
   },
-  sampleNoticeIcon: {
-    color: COLORS.warning,
-    fontSize: 15,
-    fontWeight: "900",
-    marginRight: 9,
-  },
-  sampleNoticeText: {
-    flex: 1,
-    color: "#80663E",
-    fontSize: 9,
-    lineHeight: 14,
+
+  overviewTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 10,
   },
 
-  heroCard: {
-    backgroundColor: COLORS.primary,
-    borderRadius: 20,
-    padding: 19,
-    overflow: "hidden",
+  overviewLabel: {
+    color: COLORS.gold,
+    fontSize: 9,
+    fontWeight: '900',
+    letterSpacing: 1.2,
   },
-  heroTop: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  courseIcon: {
-    width: 43,
-    height: 43,
-    borderRadius: 14,
-    backgroundColor: "#92596A",
-    borderWidth: 1,
-    borderColor: "#B17D8B",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  courseIconText: {
-    color: "#FFFFFF",
-    fontSize: 20,
-    fontWeight: "900",
-  },
+
   statusBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
     paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 10,
+    paddingVertical: 6,
+    borderRadius: 20,
   },
-  statusIndicator: {
+
+  statusDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
+    marginRight: 6,
   },
+
   statusText: {
-    fontSize: 9,
-    fontWeight: "900",
+    fontSize: 10,
+    fontWeight: '900',
   },
-  courseLabel: {
-    color: "#E4C9D0",
-    fontSize: 8,
-    fontWeight: "900",
-    letterSpacing: 1.4,
-    marginTop: 19,
+
+  referenceNumber: {
+    color: COLORS.gold,
+    fontSize: 13,
+    fontWeight: '800',
+    marginTop: 14,
   },
-  courseTitle: {
-    color: "#FFFFFF",
-    fontSize: 27,
-    fontWeight: "900",
-    marginTop: 5,
+
+  courseName: {
+    color: COLORS.cream,
+    fontSize: 19,
+    fontWeight: '900',
+    marginTop: 9,
+    lineHeight: 26,
   },
+
   institutionName: {
-    color: "#EAD9DE",
-    fontSize: 11,
-    marginTop: 5,
+    color: COLORS.sand,
+    fontSize: 12,
+    marginTop: 6,
   },
-  heroDivider: {
+
+  overviewDivider: {
     height: 1,
-    backgroundColor: "#A16B7A",
+    backgroundColor: '#FFFFFF20',
     marginVertical: 17,
   },
-  referenceRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
+
+  overviewMeta: {
+    flexDirection: 'row',
+    gap: 20,
   },
-  yearContainer: {
-    alignItems: "flex-end",
+
+  metaItem: {
+    flex: 1,
   },
-  referenceLabel: {
-    color: "#D7B7C0",
-    fontSize: 8,
-    fontWeight: "800",
-    letterSpacing: 0.8,
+
+  metaLabel: {
+    color: COLORS.sand,
+    fontSize: 10,
   },
-  referenceValue: {
-    color: "#FFFFFF",
-    fontSize: 11,
-    fontWeight: "800",
+
+  metaValue: {
+    color: COLORS.cream,
+    fontSize: 12,
+    fontWeight: '800',
     marginTop: 5,
   },
 
-  section: {
-    marginTop: 24,
-  },
-  sectionTitle: {
-    color: "#987B82",
-    fontSize: 9,
-    fontWeight: "900",
-    letterSpacing: 1.2,
-    marginBottom: 11,
-  },
   statusCard: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    padding: 15,
-  },
-  statusCardTop: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  largeStatusIcon: {
-    width: 43,
-    height: 43,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  largeStatusIconText: {
-    fontSize: 23,
-    fontWeight: "900",
-  },
-  statusCardContent: {
-    flex: 1,
-    marginLeft: 12,
-  },
-  statusCardTitle: {
-    color: COLORS.text,
-    fontSize: 12,
-    fontWeight: "900",
-  },
-  statusCardDescription: {
-    color: COLORS.muted,
-    fontSize: 9,
-    lineHeight: 14,
-    marginTop: 4,
-  },
-  statusMeta: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-    marginTop: 14,
-    paddingTop: 12,
-  },
-  statusMetaLabel: {
-    color: COLORS.muted,
-    fontSize: 9,
-  },
-  statusMetaValue: {
-    color: COLORS.text,
-    fontSize: 9,
-    fontWeight: "800",
+    backgroundColor: '#EEE5D4',
+    borderRadius: 15,
+    padding: 16,
+    marginBottom: 24,
+    borderLeftWidth: 4,
+    borderLeftColor: COLORS.gold,
   },
 
-  infoCard: {
-    backgroundColor: COLORS.surface,
+  statusCardTitle: {
+    color: COLORS.forest,
+    fontSize: 13,
+    fontWeight: '900',
+  },
+
+  statusCardDescription: {
+    color: COLORS.muted,
+    fontSize: 11,
+    lineHeight: 18,
+    marginTop: 7,
+  },
+
+  nextActionBox: {
+    backgroundColor: COLORS.card,
+    borderRadius: 10,
+    padding: 11,
+    marginTop: 13,
+  },
+
+  nextActionLabel: {
+    color: COLORS.warning,
+    fontSize: 9,
+    fontWeight: '900',
+    letterSpacing: 1,
+  },
+
+  nextActionText: {
+    color: COLORS.forest,
+    fontSize: 12,
+    fontWeight: '700',
+    lineHeight: 18,
+    marginTop: 5,
+  },
+
+  sectionHeading: {
+    color: COLORS.forestLight,
+    fontSize: 11,
+    fontWeight: '900',
+    letterSpacing: 1.3,
+    marginBottom: 10,
+  },
+
+  sectionCard: {
+    backgroundColor: COLORS.card,
+    borderRadius: 15,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 16,
-    paddingHorizontal: 14,
+    borderColor: COLORS.sand,
+    paddingHorizontal: 15,
+    marginBottom: 23,
   },
-  detailRow: {
-    minHeight: 48,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
+
+  infoRow: {
+    minHeight: 57,
+    justifyContent: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.sand,
+    paddingVertical: 9,
   },
-  detailLabel: {
+
+  infoLabel: {
     color: COLORS.muted,
     fontSize: 10,
-    flex: 1,
   },
-  detailValue: {
-    color: COLORS.text,
+
+  infoValue: {
+    color: COLORS.forest,
+    fontSize: 12,
+    fontWeight: '800',
+    marginTop: 5,
+  },
+
+  lastRow: {
+    borderBottomWidth: 0,
+  },
+
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+
+  viewAllText: {
+    color: COLORS.success,
+    fontSize: 11,
+    fontWeight: '900',
+    marginBottom: 10,
+  },
+
+  documentRow: {
+    minHeight: 69,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.sand,
+    paddingVertical: 9,
+  },
+
+  documentIcon: {
+    width: 37,
+    height: 37,
+    borderRadius: 10,
+    backgroundColor: COLORS.sand,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 11,
+  },
+
+  documentIconText: {
+    color: COLORS.forest,
     fontSize: 10,
-    fontWeight: "800",
-    textAlign: "right",
-    flex: 1.3,
+    fontWeight: '900',
   },
-  infoDivider: {
-    height: 1,
-    backgroundColor: "#F0E6E3",
+
+  documentInfo: {
+    flex: 1,
+    paddingRight: 8,
+  },
+
+  documentName: {
+    color: COLORS.forest,
+    fontSize: 11,
+    fontWeight: '800',
+  },
+
+  documentDate: {
+    color: COLORS.muted,
+    fontSize: 9,
+    marginTop: 5,
+  },
+
+  documentBadge: {
+    borderRadius: 20,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+  },
+
+  documentBadgeText: {
+    fontSize: 9,
+    fontWeight: '900',
+  },
+
+  emptyText: {
+    color: COLORS.muted,
+    fontSize: 11,
+    lineHeight: 18,
+    paddingVertical: 17,
   },
 
   timelineCard: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.card,
+    borderRadius: 15,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 16,
+    borderColor: COLORS.sand,
     padding: 16,
+    marginBottom: 23,
   },
-  timelineItem: {
-    flexDirection: "row",
-    minHeight: 65,
+
+  timelineRow: {
+    flexDirection: 'row',
+    minHeight: 76,
   },
+
   timelineTrack: {
-    width: 23,
-    alignItems: "center",
+    width: 22,
+    alignItems: 'center',
   },
+
   timelineDot: {
-    width: 15,
-    height: 15,
-    borderRadius: 8,
-    backgroundColor: "#E8DEDC",
+    width: 12,
+    height: 12,
+    borderRadius: 6,
     borderWidth: 2,
-    borderColor: "#D5C6C4",
-    alignItems: "center",
-    justifyContent: "center",
-    zIndex: 1,
+    borderColor: COLORS.muted,
+    backgroundColor: COLORS.card,
+    marginTop: 2,
   },
-  timelineDotCurrent: {
-    backgroundColor: COLORS.primary,
-    borderColor: "#CDAAB4",
-  },
-  timelineDotComplete: {
+
+  timelineDotCompleted: {
     backgroundColor: COLORS.success,
     borderColor: COLORS.success,
   },
-  timelineCheck: {
-    color: "#FFFFFF",
-    fontSize: 8,
-    fontWeight: "900",
-  },
+
   timelineLine: {
-    position: "absolute",
+    flex: 1,
     width: 2,
-    top: 14,
-    bottom: 0,
-    backgroundColor: "#E8DEDC",
+    backgroundColor: COLORS.sand,
+    marginVertical: 4,
   },
+
   timelineContent: {
     flex: 1,
-    paddingLeft: 9,
+    paddingLeft: 10,
     paddingBottom: 17,
   },
+
   timelineTitle: {
-    color: COLORS.text,
-    fontSize: 10,
-    fontWeight: "800",
+    color: COLORS.forest,
+    fontSize: 12,
+    fontWeight: '900',
   },
-  timelineUpcoming: {
-    color: "#9B8B8F",
-  },
+
   timelineDescription: {
     color: COLORS.muted,
-    fontSize: 9,
-    lineHeight: 14,
-    marginTop: 4,
-  },
-
-  sectionHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  documentCount: {
-    color: COLORS.muted,
-    fontSize: 9,
-    fontWeight: "700",
-    marginBottom: 11,
-  },
-  documentRow: {
-    minHeight: 55,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 9,
-  },
-  documentIcon: {
-    width: 31,
-    height: 31,
-    borderRadius: 10,
-    backgroundColor: COLORS.surfaceAlt,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  documentIconText: {
-    color: COLORS.primary,
-    fontSize: 15,
-  },
-  documentName: {
-    flex: 1,
-    color: COLORS.text,
-    fontSize: 9,
-    fontWeight: "700",
-  },
-  documentBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    borderRadius: 8,
-  },
-  documentBadgeText: {
-    fontSize: 8,
-    fontWeight: "900",
-  },
-  documentDisclaimer: {
-    color: COLORS.muted,
-    fontSize: 9,
-    lineHeight: 14,
-    marginTop: 9,
-    paddingHorizontal: 3,
-  },
-
-  actionButton: {
-    minHeight: 67,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 14,
-    paddingHorizontal: 13,
-    marginBottom: 9,
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  actionIcon: {
-    color: COLORS.primary,
-    fontSize: 19,
-    fontWeight: "900",
-    width: 30,
-    textAlign: "center",
-  },
-  actionContent: {
-    flex: 1,
-    marginLeft: 9,
-  },
-  actionTitle: {
-    color: COLORS.text,
     fontSize: 10,
-    fontWeight: "900",
-  },
-  actionDescription: {
-    color: COLORS.muted,
-    fontSize: 9,
-    marginTop: 4,
-  },
-  chevron: {
-    color: "#A78D93",
-    fontSize: 22,
+    lineHeight: 16,
+    marginTop: 5,
   },
 
-  notFoundContainer: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 28,
+  timelineDate: {
+    color: COLORS.warning,
+    fontSize: 9,
+    fontWeight: '800',
+    marginTop: 6,
   },
-  notFoundIcon: {
-    width: 64,
-    height: 64,
-    borderRadius: 22,
-    backgroundColor: COLORS.primaryLight,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 19,
-  },
-  notFoundIconText: {
-    color: COLORS.primary,
-    fontSize: 30,
-    fontWeight: "900",
-  },
-  notFoundTitle: {
-    color: COLORS.text,
-    fontSize: 20,
-    fontWeight: "900",
-    textAlign: "center",
-  },
-  notFoundDescription: {
-    color: COLORS.muted,
-    fontSize: 11,
-    lineHeight: 19,
-    textAlign: "center",
-    marginTop: 9,
+
+  remarksCard: {
+    backgroundColor: '#EEE5D4',
+    borderRadius: 14,
+    padding: 15,
     marginBottom: 23,
   },
-  primaryButton: {
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: 25,
-    minHeight: 47,
-    borderRadius: 13,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  primaryButtonText: {
-    color: "#FFFFFF",
-    fontSize: 11,
-    fontWeight: "900",
+
+  remarksText: {
+    color: COLORS.forest,
+    fontSize: 12,
+    lineHeight: 19,
   },
 
-  footer: {
-    alignItems: "center",
-    marginTop: 28,
-    gap: 6,
+  supportCard: {
+    backgroundColor: COLORS.forest,
+    borderRadius: 16,
+    padding: 17,
+    marginBottom: 16,
   },
-  footerBrand: {
-    color: COLORS.primary,
-    fontSize: 10,
-    fontWeight: "900",
-    letterSpacing: 2,
+
+  supportTitle: {
+    color: COLORS.cream,
+    fontSize: 14,
+    fontWeight: '900',
   },
+
+  supportDescription: {
+    color: COLORS.sand,
+    fontSize: 11,
+    lineHeight: 18,
+    marginTop: 7,
+    marginBottom: 15,
+  },
+
+  primaryButton: {
+    backgroundColor: COLORS.gold,
+    borderRadius: 11,
+    paddingHorizontal: 20,
+    paddingVertical: 13,
+    alignItems: 'center',
+    minWidth: 140,
+  },
+
+  primaryButtonText: {
+    color: COLORS.forest,
+    fontSize: 12,
+    fontWeight: '900',
+  },
+
+  backLink: {
+    padding: 14,
+  },
+
+  backLinkText: {
+    color: COLORS.gold,
+    fontSize: 12,
+    fontWeight: '800',
+  },
+
+  cancelButton: {
+    borderWidth: 1,
+    borderColor: COLORS.danger,
+    borderRadius: 12,
+    padding: 14,
+    alignItems: 'center',
+    marginBottom: 22,
+  },
+
+  cancelButtonText: {
+    color: COLORS.danger,
+    fontSize: 11,
+    fontWeight: '800',
+  },
+
   footerText: {
+    textAlign: 'center',
     color: COLORS.muted,
     fontSize: 10,
-  },
-  footerDisclaimer: {
-    color: "#A18F93",
-    fontSize: 8,
-    lineHeight: 13,
-    textAlign: "center",
     marginTop: 5,
-    maxWidth: 290,
-  },
-  pressed: {
-    opacity: 0.78,
   },
 });

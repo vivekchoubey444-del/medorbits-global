@@ -1,42 +1,218 @@
-[
-  {
-    "group": "Identity",
-    "items": [
-      "Identity proof in the accepted format",
-      "Recent photograph and signature if requested",
-      "Consistent spelling of name and date of birth"
+{
+  "$schema": "../../schemas/application-checklist.schema.json",
+  "schemaVersion": "1.0.0",
+  "datasetId": "MEDORBITS-APPLICATION-CHECKLIST",
+  "datasetName": "Admission Application Checklist",
+  "description": "Structured checklists for students preparing educational applications, entrance examinations, counselling, document verification and enrolment.",
+  "version": "1.0.0",
+  "status": "draft",
+  "lastUpdated": null,
+  "generatedAt": null,
+  "metadata": {
+    "owner": "MedOrbits Global",
+    "maintainer": "MedOrbits Admissions Data Management",
+    "encoding": "UTF-8",
+    "format": "JSON",
+    "visibility": "public",
+    "dataClassification": "public-reference",
+    "verificationRequired": true,
+    "publicationRequiresApproval": true
+  },
+  "relatedDatasets": [
+    {
+      "dataset": "admission-processes.json",
+      "path": "./admission-processes.json",
+      "relationship": "Admission stages and process-specific requirements"
+    },
+    {
+      "dataset": "documents.json",
+      "path": "./documents.json",
+      "relationship": "Document definitions and accepted document types"
+    },
+    {
+      "dataset": "courses.json",
+      "path": "./courses.json",
+      "relationship": "Course and programme information"
+    },
+    {
+      "dataset": "colleges.json",
+      "path": "./colleges.json",
+      "relationship": "Institution-specific application requirements"
+    },
+    {
+      "dataset": "universities.json",
+      "path": "./universities.json",
+      "relationship": "University-specific application requirements"
+    },
+    {
+      "dataset": "abroad-university.json",
+      "path": "./abroad-university.json",
+      "relationship": "International university application requirements"
+    },
+    {
+      "dataset": "entrance-exams.json",
+      "path": "./entrance-exams.json",
+      "relationship": "Entrance examination requirements"
+    },
+    {
+      "dataset": "scholarships.json",
+      "path": "./scholarships.json",
+      "relationship": "Scholarship application documents and eligibility"
+    }
+  ],
+  "filterConfiguration": {
+    "searchFields": [
+      "name",
+      "description",
+      "courseCategory",
+      "educationLevel",
+      "checklistItems.title"
+    ],
+    "filters": [
+      "countryCode",
+      "educationLevel",
+      "courseCategory",
+      "applicationType",
+      "academicSession",
+      "applicantCategory",
+      "status"
+    ],
+    "sortOptions": [
+      "name_ascending",
+      "education_level_ascending",
+      "updated_descending"
     ]
   },
-  {
-    "group": "Academics",
-    "items": [
-      "Qualifying examination marksheets",
-      "Pass certificate if issued and required",
-      "Transfer or migration certificate if applicable"
+  "checklists": [],
+  "checklistCategories": [
+    "personal_information",
+    "academic_documents",
+    "identity_documents",
+    "entrance_examination",
+    "eligibility",
+    "application_submission",
+    "counselling",
+    "financial_documents",
+    "scholarship",
+    "visa_and_immigration",
+    "document_verification",
+    "final_enrolment",
+    "other"
+  ],
+  "documentStandards": {
+    "supportedFormats": [
+      "PDF",
+      "JPG",
+      "JPEG",
+      "PNG"
+    ],
+    "maximumFileSizeMB": null,
+    "fileNamingConvention": "document-type_applicant-name",
+    "requireReadableDocuments": true,
+    "requireValidDocuments": true,
+    "requireOriginalsForPhysicalVerification": true,
+    "fileSizeLimitsMustFollowOfficialInstructions": true
+  },
+  "checklistItemStatuses": [
+    "not_started",
+    "in_progress",
+    "completed",
+    "not_applicable",
+    "needs_correction",
+    "under_review",
+    "rejected"
+  ],
+  "applicationStatuses": [
+    "draft",
+    "in_progress",
+    "ready_to_submit",
+    "submitted",
+    "under_review",
+    "correction_required",
+    "approved",
+    "rejected",
+    "completed",
+    "withdrawn"
+  ],
+  "recordStructure": {
+    "requiredFields": [
+      "id",
+      "name",
+      "slug",
+      "countryCode",
+      "educationLevel",
+      "applicationType",
+      "checklistItems",
+      "status"
+    ],
+    "optionalFields": [
+      "description",
+      "courseCategory",
+      "courseId",
+      "academicSession",
+      "applicantCategory",
+      "admissionProcessId",
+      "institutionIds",
+      "applicableFor",
+      "checklistGroups",
+      "submissionInstructions",
+      "verificationInstructions",
+      "officialSources",
+      "seo"
     ]
   },
-  {
-    "group": "Selection",
-    "items": [
-      "Entrance admit card and scorecard if applicable",
-      "Application confirmation",
-      "Counselling registration or allotment documents if applicable"
+  "privacyPolicy": {
+    "storePersonalDocumentsInPublicJson": false,
+    "storeApplicantPasswords": false,
+    "storeIdentityNumbers": false,
+    "allowPublicDocumentUploads": false,
+    "privateDocumentStorageRequired": true,
+    "accessControlRequired": true,
+    "consentRequiredWhereApplicable": true
+  },
+  "verificationPolicy": {
+    "allowedStatuses": [
+      "draft",
+      "pending_review",
+      "verified",
+      "published",
+      "archived",
+      "rejected"
+    ],
+    "publicationRequirements": [
+      "Checklist requirements reviewed",
+      "Applicable course and academic session identified",
+      "Official document requirements checked",
+      "File format and size instructions reviewed",
+      "Country-specific requirements checked",
+      "Official sources recorded",
+      "Privacy requirements reviewed",
+      "Schema validation completed",
+      "Publication approved"
     ]
   },
-  {
-    "group": "Eligibility-specific",
-    "items": [
-      "Domicile or residence proof if required",
-      "Category or disability certificate if applicable",
-      "Equivalence or language documentation if required"
-    ]
+  "dataQualityRules": {
+    "uniqueChecklistIds": true,
+    "uniqueChecklistSlugs": true,
+    "uniqueItemIdsWithinChecklist": true,
+    "validateReferencedAdmissionProcesses": true,
+    "validateReferencedCourses": true,
+    "validateReferencedDocuments": true,
+    "preventUnverifiedRequirementsFromPublication": true,
+    "preventSensitiveApplicantDataInPublicDataset": true
   },
-  {
-    "group": "Records",
-    "items": [
-      "Fee receipt",
-      "Offer or admission letter",
-      "Copies of submitted forms and document-upload confirmations"
-    ]
-  }
-]
+  "statistics": {
+    "totalChecklists": 0,
+    "publishedChecklists": 0,
+    "verifiedChecklists": 0,
+    "totalChecklistItems": 0,
+    "lastCalculatedAt": null
+  },
+  "maintenance": {
+    "reviewFrequency": "periodic",
+    "reviewOnOfficialUpdate": true,
+    "archiveObsoleteChecklists": true,
+    "preserveHistoricalVersions": true
+  },
+  "disclaimer": "Application requirements vary by institution, course, country, admission category and academic session. This checklist is a preparation aid and does not replace the official application instructions or document requirements issued by the relevant authority."
+}

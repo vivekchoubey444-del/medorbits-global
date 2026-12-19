@@ -1,348 +1,232 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <!-- =====================================================================
-       MEDORBITS GLOBAL
-       File: apps/web/index.html
-       Version: 3.2.2
-
-       Medical Education | Admissions | Student Services | Career Guidance
-       ===================================================================== -->
-
-  <meta charset="UTF-8" />
-
-  <!-- Viewport -->
-  <meta
-    name="viewport"
-    content="width=device-width, initial-scale=1.0, viewport-fit=cover"
-  />
-
-  <!-- Browser compatibility -->
-  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-
-  <!-- Primary SEO -->
-  <title>
-    MedOrbits Global | Medical Education, Admissions & Career Guidance
-  </title>
-
-  <meta
-    name="description"
-    content="Explore medical education, MBBS and BDS admissions, NEET counselling, colleges, universities, scholarships, student services and career opportunities with MedOrbits Global."
-  />
-
-  <meta
-    name="keywords"
-    content="MedOrbits, NEET UG, MBBS admission, BDS admission, medical colleges, medical counselling, BAMS, BUMS, medical education, career guidance, scholarships, student services"
-  />
-
-  <meta name="author" content="MedOrbits Global" />
-
-  <meta name="application-name" content="MedOrbits" />
-
-  <meta name="generator" content="Vite + React + TypeScript" />
-
-  <meta name="robots" content="index, follow, max-image-preview:large" />
-
-  <meta
-    name="theme-color"
-    content="#f3e9df"
-  />
-
-  <meta name="color-scheme" content="light" />
-
-  <!-- Canonical URL -->
-  <link
-    rel="canonical"
-    href="https://medorbits.in/"
-  />
-
-  <!-- Icons -->
-  <link
-    rel="icon"
-    type="image/png"
-    href="/favicon.png"
-  />
-
-  <link
-    rel="apple-touch-icon"
-    href="/apple-touch-icon.png"
-  />
-
-  <!-- PWA -->
-  <link
-    rel="manifest"
-    href="/manifest.webmanifest"
-  />
+  <head>
+    <!-- =========================================================
+         DOCUMENT CONFIGURATION
+    ========================================================== -->
 
-  <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta charset="UTF-8" />
 
-  <meta
-    name="apple-mobile-web-app-title"
-    content="MedOrbits"
-  />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
 
-  <meta
-    name="apple-mobile-web-app-status-bar-style"
-    content="default"
-  />
-
-  <meta name="mobile-web-app-capable" content="yes" />
-
-  <!-- Open Graph -->
-  <meta property="og:type" content="website" />
-
-  <meta
-    property="og:site_name"
-    content="MedOrbits Global"
-  />
-
-  <meta
-    property="og:title"
-    content="MedOrbits Global | Medical Education & Admissions"
-  />
-
-  <meta
-    property="og:description"
-    content="Your platform for medical education, admissions, counselling, student services and career development."
-  />
-
-  <meta
-    property="og:url"
-    content="https://medorbits.in/"
-  />
-
-  <meta
-    property="og:image"
-    content="https://medorbits.in/assets/images/og-medorbits.jpg"
-  />
-
-  <meta
-    property="og:image:alt"
-    content="MedOrbits Global - Medical Education and Career Guidance"
-  />
-
-  <meta property="og:locale" content="en_IN" />
-
-  <!-- Twitter / X -->
-  <meta name="twitter:card" content="summary_large_image" />
-
-  <meta
-    name="twitter:title"
-    content="MedOrbits Global | Medical Education & Admissions"
-  />
-
-  <meta
-    name="twitter:description"
-    content="Explore admissions, medical colleges, scholarships and career opportunities."
-  />
-
-  <meta
-    name="twitter:image"
-    content="https://medorbits.in/assets/images/og-medorbits.jpg"
-  />
-
-  <!-- Performance -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-
-  <link
-    rel="preconnect"
-    href="https://fonts.gstatic.com"
-    crossorigin
-  />
-
-  <!-- Typography -->
-  <link
-    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap"
-    rel="stylesheet"
-  />
-
-  <!-- Application background -->
-  <style>
-    :root {
-      color-scheme: light;
-
-      font-family: "DM Sans", "Manrope", sans-serif;
-
-      background: #f3e9df;
-
-      color: #292522;
-
-      font-synthesis: none;
-
-      text-rendering: optimizeLegibility;
-
-      -webkit-font-smoothing: antialiased;
-
-      -moz-osx-font-smoothing: grayscale;
-    }
-
-    *,
-    *::before,
-    *::after {
-      box-sizing: border-box;
-    }
-
-    html {
-      min-width: 320px;
-      min-height: 100%;
-      scroll-behavior: smooth;
-    }
-
-    body {
-      min-width: 320px;
-      min-height: 100vh;
-      margin: 0;
-
-      background:
-        radial-gradient(
-          circle at 10% 10%,
-          rgba(220, 190, 169, 0.24),
-          transparent 35%
-        ),
-        linear-gradient(
-          135deg,
-          #f5ede5,
-          #eee5dc,
-          #e8e9df
-        );
-
-      color: #292522;
-    }
-
-    button,
-    input,
-    textarea,
-    select {
-      font: inherit;
-    }
-
-    button,
-    a {
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    a {
-      color: inherit;
-    }
-
-    #root {
-      min-height: 100vh;
-      isolation: isolate;
-    }
-
-    #app-loading {
-      position: fixed;
-      inset: 0;
-      z-index: 9999;
-
-      display: grid;
-      place-items: center;
-
-      background: #f3e9df;
-
-      transition: opacity 0.3s ease;
-    }
-
-    .loading-content {
-      display: grid;
-      justify-items: center;
-      gap: 14px;
-    }
-
-    .loading-logo {
-      width: 62px;
-      height: 62px;
-
-      display: grid;
-      place-items: center;
-
-      border-radius: 18px;
-
-      background: #713c4b;
-      color: #fff8ef;
-
-      font-size: 24px;
-      font-weight: 800;
-    }
-
-    .loading-indicator {
-      width: 26px;
-      height: 26px;
-
-      border: 3px solid #d9c8bc;
-      border-top-color: #713c4b;
-
-      border-radius: 50%;
-
-      animation: loading-spin 0.8s linear infinite;
-    }
-
-    @keyframes loading-spin {
-      to {
-        transform: rotate(360deg);
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      *,
-      *::before,
-      *::after {
-        scroll-behavior: auto !important;
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-      }
-    }
-  </style>
-</head>
-
-<body>
-  <!-- Accessibility -->
-  <a
-    href="#root"
-    class="skip-link"
-    style="
-      position: absolute;
-      left: -9999px;
-      top: 10px;
-      z-index: 10000;
-      padding: 12px;
-      background: #713c4b;
-      color: #fff;
-    "
-    onfocus="this.style.left='10px'"
-    onblur="this.style.left='-9999px'"
-  >
-    Skip to main content
-  </a>
-
-  <!-- Application loading screen -->
-  <div id="app-loading" aria-label="Loading MedOrbits">
-    <div class="loading-content">
-      <div class="loading-logo" aria-hidden="true">
-        M
-      </div>
-
-      <strong>MedOrbits Global</strong>
-
-      <div
-        class="loading-indicator"
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+
+    <meta name="color-scheme" content="light" />
+
+    <meta name="theme-color" content="#162D25" />
+
+    <meta name="application-name" content="MedOrbits Global" />
+
+    <meta name="author" content="MedOrbits Global" />
+
+    <meta name="format-detection" content="telephone=no" />
+
+    <!-- =========================================================
+         SEO
+    ========================================================== -->
+
+    <title>MedOrbits Global | Study · Work · Grow</title>
+
+    <meta
+      name="description"
+      content="Explore education, medical admissions, NEET UG guidance, colleges, universities, scholarships, student services, career guidance and recruitment with MedOrbits Global."
+    />
+
+    <meta
+      name="keywords"
+      content="MedOrbits, NEET UG, MBBS admissions, medical colleges, universities, education guidance, scholarships, student services, career guidance, recruitment"
+    />
+
+    <meta name="robots" content="index, follow" />
+
+    <link rel="canonical" href="https://medorbits.in/" />
+
+    <!-- =========================================================
+         FAVICON AND APPLICATION ICONS
+    ========================================================== -->
+
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="192x192"
+      href="/assets/images/icons/medorbits-icon-192.png"
+    />
+
+    <link
+      rel="apple-touch-icon"
+      href="/assets/images/icons/medorbits-icon-192.png"
+    />
+
+    <!-- =========================================================
+         PROGRESSIVE WEB APP
+    ========================================================== -->
+
+    <link rel="manifest" href="/manifest.json" />
+
+    <meta name="mobile-web-app-capable" content="yes" />
+
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+
+    <meta
+      name="apple-mobile-web-app-title"
+      content="MedOrbits"
+    />
+
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="default"
+    />
+
+    <!-- =========================================================
+         OPEN GRAPH
+    ========================================================== -->
+
+    <meta property="og:type" content="website" />
+
+    <meta property="og:site_name" content="MedOrbits Global" />
+
+    <meta
+      property="og:title"
+      content="MedOrbits Global | Study · Work · Grow"
+    />
+
+    <meta
+      property="og:description"
+      content="Your platform for education, medical admissions, student services and career opportunities."
+    />
+
+    <meta property="og:url" content="https://medorbits.in/" />
+
+    <meta
+      property="og:image"
+      content="https://medorbits.in/assets/images/social/medorbits-og-image.jpg"
+    />
+
+    <meta
+      property="og:image:alt"
+      content="MedOrbits Global - Study, Work and Grow"
+    />
+
+    <meta property="og:locale" content="en_IN" />
+
+    <!-- =========================================================
+         TWITTER / X
+    ========================================================== -->
+
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <meta
+      name="twitter:title"
+      content="MedOrbits Global | Study · Work · Grow"
+    />
+
+    <meta
+      name="twitter:description"
+      content="Explore education, medical admissions, student services and career opportunities."
+    />
+
+    <meta
+      name="twitter:image"
+      content="https://medorbits.in/assets/images/social/medorbits-og-image.jpg"
+    />
+
+    <!-- =========================================================
+         OPTIONAL FONT OPTIMIZATION
+         System fonts remain available if Google Fonts fails.
+    ========================================================== -->
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+
+    <link
+      rel="preconnect"
+      href="https://fonts.gstatic.com"
+      crossorigin
+    />
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- =========================================================
+         DOCUMENT TITLE
+    ========================================================== -->
+
+    <meta name="application-name" content="MedOrbits Global" />
+  </head>
+
+  <body>
+    <!-- =========================================================
+         JAVASCRIPT DISABLED FALLBACK
+    ========================================================== -->
+
+    <noscript>
+      <main
+        style="
+          max-width: 680px;
+          margin: 60px auto;
+          padding: 24px;
+          font-family: Arial, sans-serif;
+          color: #162D25;
+          background: #F3EEE5;
+          border-radius: 12px;
+        "
+      >
+        <h1>MedOrbits Global</h1>
+
+        <p>
+          JavaScript is required to use this application.
+          Please enable JavaScript in your browser and reload the page.
+        </p>
+      </main>
+    </noscript>
+
+    <!-- =========================================================
+         REACT APPLICATION ROOT
+    ========================================================== -->
+
+    <div id="root">
+      <main
+        id="app-startup"
         role="status"
-        aria-label="Application loading"
-      ></div>
+        aria-live="polite"
+        style="
+          min-height: 100vh;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 24px;
+          box-sizing: border-box;
+          background: #F3EEE5;
+          color: #162D25;
+          font-family: Arial, sans-serif;
+          text-align: center;
+        "
+      >
+        <div>
+          <h1 style="margin-bottom: 8px;">
+            MedOrbits Global
+          </h1>
 
-      <noscript>
-        JavaScript is required to use MedOrbits Global.
-        Please enable JavaScript in your browser.
-      </noscript>
+          <p style="margin: 0;">
+            Preparing your experience...
+          </p>
+        </div>
+      </main>
     </div>
-  </div>
 
-  <!-- React application mount -->
-  <div id="root"></div>
+    <!-- =========================================================
+         VITE / REACT ENTRY POINT
+    ========================================================== -->
 
-  <!-- Application entry point -->
-  <script type="module" src="/src/main.tsx"></script>
-
-</body>
+    <script
+      type="module"
+      src="/src/app/main.tsx"
+    ></script>
+  </body>
 </html>

@@ -1,14 +1,76 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+ "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+
+    <!--
+      MedOrbits Global
+      Privacy Manifest
+      Version: 3.2.2
+
+      IMPORTANT:
+      Review all declarations against the actual application,
+      Capacitor plugins and third-party SDKs before release.
+    -->
+
+    <!-- Tracking -->
     <key>NSPrivacyTracking</key>
     <false/>
+
     <key>NSPrivacyTrackingDomains</key>
     <array/>
+
+    <!-- Collected Data Types -->
     <key>NSPrivacyCollectedDataTypes</key>
-    <array/>
+    <array>
+
+        <!--
+          Add only data types actually collected by the app or its SDKs.
+          The following are examples for review, not automatic declarations.
+
+          Example:
+          <dict>
+              <key>NSPrivacyCollectedDataType</key>
+              <string>NSPrivacyCollectedDataTypeName</string>
+
+              <key>NSPrivacyCollectedDataTypeLinked</key>
+              <true/>
+
+              <key>NSPrivacyCollectedDataTypeTracking</key>
+              <false/>
+
+              <key>NSPrivacyCollectedDataTypePurposes</key>
+              <array>
+                  <string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+              </array>
+          </dict>
+        -->
+
+    </array>
+
+    <!-- Required Reason API Declarations -->
     <key>NSPrivacyAccessedAPITypes</key>
-    <array/>
+    <array>
+
+        <!--
+          Add a declaration only if the application or an included SDK
+          accesses an Apple-listed required-reason API.
+
+          Example structure:
+
+          <dict>
+              <key>NSPrivacyAccessedAPIType</key>
+              <string>REQUIRED_API_TYPE_IDENTIFIER</string>
+
+              <key>NSPrivacyAccessedAPITypeReasons</key>
+              <array>
+                  <string>APPROVED_REASON_CODE</string>
+              </array>
+          </dict>
+        -->
+
+    </array>
+
 </dict>
 </plist>

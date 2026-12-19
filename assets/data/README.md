@@ -1,836 +1,675 @@
-MedOrbits — Data Directory & Governance Guide
+MedOrbits Global — Data Directory & Governance Guide
 
-File: assets/data/README.md
-Project: MedOrbits
-Website: https://www.medorbits.in/
-Documentation version: 1.2.0
-Data baseline: 2026-10-24
-Directory: assets/data/
+Document: assets/data/README.md
+Version: 1.2.0
+Baseline Date: 2026-10-24
 Encoding: UTF-8
-Data format: JSON
+Primary Format: JSON
+Status: Repository Documentation
 
 ⸻
 
-1. Purpose and scope
+1. Overview
 
-The assets/data/ directory contains structured public reference data used by MedOrbits education, admissions, institution discovery, scholarship, examination, and career services.
+The assets/data/ directory contains structured datasets used by MedOrbits Global for education, admissions, institutional information, scholarships, career services, recruitment, and other platform features.
 
-Its purpose is to provide maintainable, source-linked information about real institutions, recognised authorities, official programmes, published schemes, examinations, and public resources.
+These datasets provide a consistent data layer for the frontend, backend services, administrative workflows, and supporting applications.
 
-The directory supports:
-
-* College and university discovery.
-* Course and programme catalogues.
-* Admissions and counselling guidance.
-* Entrance examination references.
-* Scholarship discovery.
-* College fee and medical seat-matrix workflows.
-* Employment, recruitment, and career information.
-* Location-based filtering and international study discovery.
-* Static website deployment and future API integration.
+All datasets must follow the repository’s data governance, validation, security, and maintenance standards.
 
 Core objectives
 
-1. Maintain factual accuracy and traceable sources.
-2. Separate verified claims from unverified references.
-3. Preserve unknown values instead of inventing them.
-4. Identify the applicable academic year, quota, category, or counselling round.
-5. Prevent stale information from appearing current.
-6. Maintain stable identifiers and compatible schemas.
-7. Validate datasets automatically before publication.
-8. Keep public reference data separate from private applicant information.
-9. Document coverage limitations and data-maintenance responsibilities.
-
-Scope exclusions
-
-This directory is for public, non-sensitive reference information. It must not be used to store:
-
-* Applicant submissions or personal application records.
-* Identity documents, passport scans, or signatures.
-* Medical records or private financial documents.
-* Passwords, access tokens, API secrets, or session credentials.
-* Confidential administrative information.
-* Private payment details or authentication data.
-
-Publication rule: Assume that every file under assets/data/ can be downloaded and inspected by any website visitor.
+* Maintain a centralized source for structured platform data.
+* Use consistent JSON structures and naming conventions.
+* Support reliable frontend and backend data integration.
+* Preserve traceability to authoritative information sources.
+* Reduce duplication and conflicting records.
+* Support controlled updates and predictable versioning.
+* Prevent unpublished, unverified, or sensitive information from entering public datasets.
 
 ⸻
 
-2. Dataset inventory
+2. Directory Architecture
 
-The following is the expected dataset inventory. It is a documentation reference, not confirmation that every file currently exists in the repository.
+The directory is organized by functional domain.
 
-File	Responsibility
-admission-processes.json	Admission, counselling, and application-process references
-college-fees.json	Institution-specific fees with applicable academic years and sources
-colleges.json	General higher-education institution directory
-countries.json	Country information and official education or immigration resources
-courses.json	Degree, diploma, and professional programme categories
-documents.json	Public document checklists and issuing-authority references
-entrance-exams.json	Entrance examinations and official examination portals
-job-categories.json	Job families, career fields, and occupation categories
-jobs.json	Recruitment portals and individually verified vacancy records
-locations.json	Indian cities, states, and geographic filtering data
-medical-colleges.json	Medical institution references and relevant regulator or counselling links
-official-resources.json	Official education, examination, regulatory, counselling, and employment resources
-scholarships.json	Scholarship schemes and official application resources
-seat-matrix.json	Seat-matrix references and verified seat records
-universities.json	Indian and international university directory references
+assets/
+└── data/
+    ├── README.md
+    │
+    ├── admissions/
+    │   ├── medical/
+    │   │   ├── ug/
+    │   │   └── pg/
+    │   ├── engineering/
+    │   ├── management/
+    │   └── other/
+    │
+    ├── education/
+    │   ├── medical/
+    │   │   ├── ug/
+    │   │   └── pg/
+    │   ├── engineering/
+    │   ├── management/
+    │   └── general/
+    │
+    ├── institutions/
+    │   ├── colleges.json
+    │   ├── universities.json
+    │   └── institutions.json
+    │
+    ├── geography/
+    │   ├── countries.json
+    │   ├── states.json
+    │   └── locations.json
+    │
+    ├── finance/
+    │   ├── fees.json
+    │   ├── scholarships.json
+    │   └── financial-aid.json
+    │
+    ├── careers/
+    │   ├── jobs.json
+    │   ├── internships.json
+    │   ├── career-options.json
+    │   └── recruitment-services.json
+    │
+    ├── services/
+    │   ├── hostels.json
+    │   ├── documents.json
+    │   ├── counselling.json
+    │   └── student-services.json
+    │
+    ├── reference/
+    │   ├── currencies.json
+    │   ├── languages.json
+    │   ├── qualifications.json
+    │   └── entrance-exams.json
+    │
+    └── shared/
+        ├── categories.json
+        ├── countries.json
+        └── common-options.json
 
-Inventory maintenance rules
-
-* Confirm the actual directory contents before describing the inventory as complete.
-* Do not create duplicate datasets for the same information without documenting the reason.
-* Assign each dataset a distinct purpose.
-* Use stable identifiers and explicit references when records overlap.
-* Do not claim national or global completeness without a defined coverage methodology.
-* Update this inventory whenever a dataset is added, removed, renamed, or repurposed.
-* Document schema changes and update affected consumers.
-
-⸻
-
-3. Non-negotiable data principles
-
-3.1 Real entities and evidence-backed claims
-
-A real institution name is not sufficient evidence for every claim associated with that institution.
-
-Examples:
-
-* An official website can establish an institution’s identity and provide its published contact information.
-* A current regulatory record may be required to establish recognition or approval.
-* A current counselling matrix may be required to establish seat availability.
-* An official fee order may be required to establish a payable amount.
-* A current recruitment notification is required to support an advertised vacancy and deadline.
-* Official scholarship guidelines are required to support scheme-specific eligibility and award information.
-
-Every important claim must be supported by a source appropriate to that claim.
-
-3.2 Unknown values must remain unknown
-
-Use JSON null for unknown or unconfirmed values when the schema permits it.
-
-Examples include:
-
-* Current tuition and hostel fees.
-* Refundable deposits and other charges.
-* Current sanctioned intake or counselling seat counts.
-* Application deadlines.
-* Scholarship award amounts.
-* Salary ranges.
-* Current vacancy status.
-* Regulatory approval status.
-* Unconfirmed contact details.
-* Unverified eligibility requirements.
-
-Do not substitute 0, an empty string, an estimate, or an outdated value for unknown information.
-
-A zero is meaningful only when an authoritative source explicitly establishes zero.
-
-3.3 No false completeness
-
-A dataset containing a limited number of institutions is a partial directory unless complete coverage has been established.
-
-Avoid unsupported descriptions such as:
-
-* All Indian colleges.
-* Complete national seat matrix.
-* All active jobs.
-* Every available scholarship.
-* All recognised international universities.
-
-Describe coverage honestly, including geographic, institutional, academic-year, and source limitations where relevant.
-
-3.4 No false authority
-
-MedOrbits must not imply that it is a government authority, regulator, counselling body, university, scholarship administrator, immigration authority, or employer unless the relevant authorisation exists and is accurately described.
-
-Official authorities remain the final source for admissions decisions, regulatory status, fees, eligibility, vacancies, and deadlines.
+Note: This is the recommended logical organization. The directory listing is not proof that every example file or folder currently exists in the repository.
 
 ⸻
 
-4. Source hierarchy and provenance
+3. Data File Standards
 
-Use the strongest available source for the specific claim being recorded.
+All data files must follow these conventions.
 
-Tier 1 — Primary official sources
+Standard	Requirement
+File format	JSON
+Character encoding	UTF-8
+Naming	Lowercase kebab-case
+Indentation	Two spaces
+Property names	camelCase
+Text values	Unicode-compatible
+Dates	ISO 8601
+Currency	Explicit ISO 4217 currency code
+Identifiers	Stable and unique
+Trailing commas	Not permitted
+Comments	Not permitted in JSON
+Duplicate keys	Not permitted
 
-Prefer:
-
-* Government departments and official government portals.
-* Statutory regulators.
-* Official counselling authorities.
-* Official examination authorities.
-* Official university and institutional websites.
-* Official prospectuses, notifications, fee orders, and seat matrices.
-* Official scholarship scheme guidelines.
-* Official employer recruitment notifications.
-* Official immigration and education authorities.
-
-Tier 2 — Authoritative supporting sources
-
-Use when primary information is unavailable or an independent cross-check is needed:
-
-* Government-maintained directories.
-* Officially published institutional documents.
-* Other authoritative public records with traceable provenance.
-
-Tier 3 — Secondary sources
-
-News articles, commercial directories, aggregators, blogs, and social media may help identify a potential record.
-
-They must not independently establish high-impact, time-sensitive claims when an appropriate authoritative source is required.
-
-If an authoritative source cannot be located, leave the affected claim unverified and document the limitation.
-
-Official starting points
-
-Authority or resource	Official URL
-National Medical Commission	https://www.nmc.org.in/
-Medical Counselling Committee	https://mcc.nic.in/
-West Bengal Medical Counselling Committee	https://wbmcc.nic.in/
-Uttar Pradesh NEET counselling	https://upneet.gov.in/
-National Testing Agency	https://nta.ac.in/
-University Grants Commission	https://www.ugc.gov.in/
-National Scholarship Portal	https://scholarships.gov.in/
-National Career Service	https://www.ncs.gov.in/
-Study in India	https://www.studyinindia.gov.in/
-International Association of Universities / WHED	https://iau.global/World-Higher-Education-Database-WHED
-
-These links are starting points, not evidence that a specific claim is current. Locate and review the relevant official page, document, academic year, and conditions before publication.
-
-Source provenance requirements
-
-For each important claim, retain the applicable information supported by the dataset schema:
-
-* Source URL.
-* Source type.
-* Verification status.
-* Last verification date.
-* Academic year or validity period.
-* Publication date, when available.
-* Relevant quota, category, programme, or counselling round.
-* Notes explaining limitations or conflicting evidence.
-
-Do not add these fields indiscriminately to every dataset. Define them in the relevant schema and update all consumers consistently.
-
-⸻
-
-5. Verification model
-
-5.1 Distinguish source type from claim status
-
-An official source and a verified claim are not the same thing.
-
-For example, an institution record may link to its official website while its current regulatory approval remains unverified.
-
-Use separate fields when the schema supports them:
-
-* sourceType: type of source used.
-* verificationStatus: verification state of the relevant claim.
-* lastVerifiedAt: date on which the claim was checked.
-* sourceUrl: supporting source.
-* academicYear: applicable academic period, where relevant.
-
-5.2 Recommended verification statuses
-
-Status	Meaning
-verified	The specific claim has been checked against an appropriate source
-official-source	An official source is linked; not every associated claim is necessarily verified
-official-website-reference	The institution’s official website has been identified
-official-process-reference	An official process source is linked; current-cycle details may need rechecking
-needs-current-fee-order	The fee requires confirmation against the applicable official fee order
-needs-current-matrix	Seat information requires confirmation against the applicable official matrix
-check-official-portal	Current status must be checked on the relevant official portal
-unverified	The claim has not been sufficiently verified
-expired	A time-limited record has expired and must not be presented as active
-
-These values are proposed conventions. A status label does not prove that verification occurred.
-
-If the application already uses different values, document and migrate the schema consistently instead of silently changing production data.
-
-5.3 Verification dates
-
-* Use ISO 8601 calendar dates in YYYY-MM-DD format.
-* Record when the specific claim was checked.
-* Do not treat generatedOn as the verification date of every record.
-* Do not automatically mark records as verified when regenerating a dataset.
-* Recheck time-sensitive claims before presenting them as current.
-* If verification cannot be completed, use an appropriate unverified or recheck status.
-
-⸻
-
-6. Metadata and record conventions
-
-Each dataset must have a documented structure compatible with its purpose.
-
-Where appropriate, use a top-level metadata object and a records array.
-
-Illustrative structure
-
-This example documents the structure only. It is not a substitute for actual dataset records.
+Example
 
 {
-  “metadata”: {
-    “schemaVersion”: “1.0.0”,
-    “dataset”: “courses”,
-    “description”: “Public education programme reference data.”,
-    “defaultCountryCode”: “IN”,
-    “currency”: “INR”,
-    “dateFormat”: “YYYY-MM-DD”,
-    “generatedOn”: “2026-10-24”,
-    “verificationPolicy”: “Source-backed claims; unknown values remain null.”,
-    “notes”: []
-  },
-  “records”: []
+  “schemaVersion”: “1.0.0”,
+  “lastUpdated”: “2026-10-24”,
+  “currency”: “INR”,
+  “items”: [
+    {
+      “id”: “ITEM-001”,
+      “name”: “Example Institution”,
+      “status”: “active”
+    }
+  ]
 }
 
-Metadata fields
+⸻
+
+4. Dataset Governance
+
+Every production dataset should have a clearly defined owner, source, update process, and validation requirement.
+
+4.1 Dataset metadata
+
+Where applicable, datasets should include:
 
 Field	Purpose
-schemaVersion	Version of the dataset schema
-dataset	Stable dataset identifier
-description	Concise explanation of the dataset
-defaultCountryCode	Default country context, where appropriate
-currency	Currency used for monetary values, where applicable
-dateFormat	Documented calendar-date representation
-generatedOn	Dataset generation or maintenance date
-verificationPolicy	Summary of source and verification rules
-notes	Coverage limitations and maintenance notes
+schemaVersion	Identifies the dataset structure version
+lastUpdated	Date of the latest dataset update
+generatedAt	Timestamp when a file was generated
+source	Primary information source
+sources	Supporting source references
+status	Publication or record status
+currency	Currency used for monetary values
+academicSession	Applicable academic session
+version	Dataset release version
 
-Optional metadata may be omitted when it does not apply.
+Metadata requirements should be defined by the relevant JSON Schema rather than assumed to be identical across all datasets.
 
-Record conventions
+4.2 Data ownership
 
-Depending on the dataset, a record may need:
+Each dataset must have an assigned responsible team or maintainer.
 
-* A stable identifier.
-* Entity name and type.
-* Country, state, and city.
+Responsibilities include:
+
+* Maintaining data accuracy.
+* Reviewing source authority.
+* Updating outdated information.
+* Resolving duplicate records.
+* Checking schema compatibility.
+* Documenting significant changes.
+* Approving publication where required.
+
+4.3 Source hierarchy
+
+Use the following source priority when collecting information:
+
+1. Government departments and official portals.
+2. Statutory and regulatory authorities.
+3. Official counselling committees and examination authorities.
+4. Official university and institutional websites.
+5. Official admission brochures and notifications.
+6. Recognized professional and educational organizations.
+7. Secondary publications for supplementary context.
+
+Secondary sources must not override conflicting official information without documented review.
+
+⸻
+
+5. Verification and Publication Status
+
+Data verification and publication approval are separate responsibilities.
+
+Recommended record statuses:
+
+Status	Meaning
+draft	Record is being prepared
+pending_review	Awaiting review
+verified	Checked against acceptable sources
+published	Approved for public use
+archived	Retained for historical reference
+rejected	Not approved for use
+
+Verification requirements
+
+Before publication:
+
+* Confirm the source is identifiable.
+* Check the relevant date and academic session.
+* Verify important values against official sources.
+* Record the verification date.
+* Identify the responsible reviewer.
+* Confirm that the dataset passes its applicable schema.
+* Check that no restricted personal information is exposed.
+
+A verified record must not automatically be treated as published.
+
+⸻
+
+6. Domain-Specific Data Requirements
+
+6.1 Medical education and admissions
+
+Medical education datasets may contain:
+
+* NEET UG and NEET PG information.
+* Eligibility requirements.
+* Counselling schedules.
+* College and university information.
+* Seat matrices.
+* Category-wise cutoffs.
+* Admission quotas.
+* Course duration.
+* Internship requirements.
+* Admission documents.
+* Official notifications.
+
+Critical requirements:
+
+* Identify the academic session.
+* Identify the relevant counselling authority.
+* Distinguish official data from estimates.
+* Preserve category and quota definitions.
+* Verify seat availability against the applicable official seat matrix.
+* Never present historical cutoffs as guaranteed admission thresholds.
+
+6.2 Institutional information
+
+Institution records should include applicable fields such as:
+
+* Institution ID.
+* Official institution name.
+* Institution type.
+* University affiliation.
+* Recognition or approval information.
+* Address and geographical details.
 * Official website.
-* Supporting source URL.
-* Source publication date.
-* Verification date and status.
-* Academic year.
-* Applicable course, quota, category, or round.
-* Validity period or record status.
-
-Use only fields appropriate to the dataset. Define required fields, types, allowed values, and nullability in the relevant schema.
-
-⸻
-
-7. Identifiers and cross-dataset relationships
-
-Stable identifiers allow records to be connected safely across the application.
-
-Rules:
-
-1. Use a unique, predictable identifier within each dataset.
-2. Document whether identifiers are unique per file or across the entire application.
-3. Preserve identifiers when correcting spelling, URLs, or other attributes.
-4. Avoid deriving identifiers solely from mutable display names.
-5. Use explicit references for relationships between records.
-6. Do not match institutions solely by similar names.
-7. Distinguish a university from its campuses, affiliated colleges, and teaching locations.
-8. Maintain a documented duplicate-resolution process.
-
-For example, a college identifier should not automatically change when its official name or website changes. Update the record while preserving identity where appropriate.
-
-Before introducing new identifier conventions, check compatibility with existing frontend lookups and cross-file references.
-
-⸻
-
-8. Dates, academic years, currencies, and amounts
-
-* Store calendar dates as YYYY-MM-DD.
-* Store timestamps in a documented ISO 8601 format with a defined timezone policy.
-* Represent academic years separately from calendar dates.
-* Use IN for India when a country code is required.
-* Use INR for Indian rupee amounts.
-* Use JSON numbers for numeric monetary values when calculations are required.
-* Keep unknown values as null when permitted.
-* Store display formatting in the presentation layer.
-* Identify whether a fee is annual, semester-based, monthly, one-time, or per course.
-* Distinguish tuition, hostel charges, deposits, examination fees, and other charges.
-
-Do not compare amounts from different academic years or fee categories without making the differences explicit.
-
-Do not use a numeric value without documenting its unit or payment period.
-
-⸻
-
-9. College fees
-
-college-fees.json requires strict verification because fees may vary by academic year, programme, quota, category, institution, and student type.
-
-Before publishing a fee:
-
-1. Locate the applicable official fee order, prospectus, or institution-issued notice.
-2. Confirm the institution and programme.
-3. Confirm the academic year.
-4. Identify the relevant quota, category, and student type.
-5. Separate tuition from hostel charges, deposits, examination fees, and other costs where the source permits.
-6. Record the source URL and verification date.
-7. Document the payment period and whether the amount is recurring or one-time.
-8. Leave unconfirmed amounts as null.
-
-Additional rules:
-
-* Do not present historical fees as current.
-* Do not describe a partial fee as the total cost of attendance.
-* Do not invent a fee breakdown when the source provides only a combined amount.
-* Do not infer a refund policy from the existence of a deposit.
-* Do not assume fees are identical across quotas or categories.
-
-⸻
-
-10. Medical colleges and seat matrices
-
-medical-colleges.json and seat-matrix.json must distinguish institution identity from regulatory status and actual seat availability.
-
-Seat verification procedure
-
-1. Locate the relevant official seat matrix.
-2. Confirm the counselling authority.
-3. Confirm the academic year.
-4. Identify the applicable round, where relevant.
-5. Match the institution and programme exactly.
-6. Identify quota, category, and other applicable dimensions.
-7. Verify the count against the official document.
-8. Record the source URL and verification date.
-9. Recheck the record when a revised matrix is published.
-
-Medical institution claims
-
-Where applicable, distinguish:
-
-* Institution identity.
-* Official institution website.
-* Course availability.
-* Regulatory recognition or approval.
-* Approved annual intake.
-* Counselling participation.
-* Seat availability for a specific round.
-
-These are separate claims and may require different sources.
-
-A college appearing in a directory does not prove that every course is currently approved or available for admission.
-
-Null-seat rule: seatCount: null means unknown, not zero. It must not be displayed as a confirmed vacancy or used in a calculation of available seats.
-
-Approved annual intake and counselling-round vacancies must not be treated as interchangeable.
-
-⸻
-
-11. Entrance examinations and admission processes
-
-For each examination or admission process, identify the official authority and the source applicable to the relevant cycle.
-
-Where applicable, verify:
-
-* Examination name and administering body.
-* Official information bulletin.
-* Eligibility conditions.
-* Application portal.
-* Examination or counselling year.
-* Application opening and closing dates.
-* Fee information.
-* Required documents.
-* Counselling stages.
-* Official notices and revisions.
-
-Admission workflows may change each cycle.
-
-Distinguish general educational guidance from current-cycle instructions. Never invent deadlines, eligibility conditions, application steps, or required documents to make a workflow appear complete.
-
-⸻
-
-12. Scholarships
-
-Scholarship records must be checked against the current official scheme guidelines and application portal.
-
-Where applicable, verify:
-
-* Scheme name and administering authority.
-* Eligible student groups.
-* Eligible courses and institutions.
-* Income and merit requirements.
-* Award amount and covered expenses.
-* Application opening and closing dates.
-* Renewal conditions.
-* Required documents.
-* Official application portal.
-* Applicable academic year.
-
-The existence of a scholarship does not establish that applications are open or that a particular student qualifies.
-
-Do not promise eligibility, approval, or an award outcome. These decisions belong to the responsible scheme authority.
-
-⸻
-
-13. Jobs and recruitment
-
-jobs.json may contain official recruitment portals, employer career pages, or individual vacancy announcements.
-
-A recruitment portal is not a vacancy. An individual record must not be presented as active unless its status is supported by current evidence.
-
-For an individual vacancy, record supported information such as:
-
-* Employer and job title.
-* Official vacancy notice.
-* Official application URL.
-* Publication date, when available.
-* Application deadline.
-* Location and employment type.
-* Salary, only when stated by the source.
-* Eligibility and required qualifications.
+* Available courses.
+* Contact information intended for public display.
+* Source references.
 * Verification status.
-* Last-checked date.
 
-Expiry and closure
+6.3 Fees and financial information
 
-* Recheck vacancies before displaying them as open.
-* Mark expired records as expired or remove them under the documented retention policy.
-* Never extend a deadline without an official revised notice.
-* Do not infer that a vacancy is open because an application URL still loads.
-* Do not manufacture salaries, employers, experience requirements, or application dates.
+Fee datasets should distinguish:
 
-When the current status cannot be confirmed, link to the official recruitment portal and explain that vacancy status must be checked.
+* Tuition fees.
+* Admission fees.
+* Registration fees.
+* Hostel charges.
+* Security deposits.
+* Examination fees.
+* Other mandatory charges.
+* Optional charges.
+
+Every fee record should identify:
+
+* Currency.
+* Academic session.
+* Applicable course.
+* Institution.
+* Admission category or quota, where relevant.
+* Payment frequency.
+* Official source.
+* Verification date.
+
+Do not combine one-time charges and recurring charges into an unexplained total.
+
+6.4 Scholarships and financial aid
+
+Scholarship records should capture:
+
+* Scholarship name.
+* Provider.
+* Eligibility criteria.
+* Applicable courses.
+* Geographic restrictions.
+* Award amount or amount range.
+* Application period.
+* Official application URL.
+* Required documents.
+* Verification status.
+
+Expired opportunities should be archived or clearly marked rather than displayed as currently available.
+
+6.5 Careers, jobs and recruitment
+
+Career datasets may include:
+
+* Job opportunities.
+* Internships.
+* Career pathways.
+* Professional qualifications.
+* Recruitment services.
+* Employer information.
+* Application requirements.
+* Job locations.
+* Experience requirements.
+* Compensation ranges, where verified.
+
+Job listings should distinguish verified employer information from third-party listings and user-submitted opportunities.
+
+Do not publish misleading vacancy claims or guarantee employment.
+
+6.6 Geography and international education
+
+Geographical and international education datasets may include:
+
+* Countries.
+* States and regions.
+* Cities.
+* Universities.
+* Institutions.
+* Languages.
+* Currency information.
+* International admission requirements.
+
+Use standardized country codes and currency codes wherever applicable.
+
+Country-specific admission, visa, licensing, and recognition requirements must be associated with the relevant jurisdiction and verification date.
 
 ⸻
 
-14. Countries, universities, and locations
+7. Identifiers and Relationships
 
-Country and location datasets support discovery and filtering. They do not establish that every destination, institution, or programme is suitable for every student.
+Use stable identifiers for records that may be referenced by multiple datasets.
 
-Where applicable:
+Recommended identifier patterns:
 
-* Use consistent country codes.
-* Distinguish countries from cities, states, provinces, and other regions.
-* Link to official education, immigration, and government resources.
-* Use institution-issued names and official URLs where available.
-* Do not invent postal addresses or contact information.
-* Distinguish universities from campuses, affiliated colleges, and teaching locations.
-* Document partial geographic coverage.
+Entity	Example
+Institution	INST-000001
+University	UNIV-000001
+Course	COURSE-000001
+Scholarship	SCH-000001
+Job	JOB-000001
+Internship	INTERN-000001
+Admission record	ADM-000001
 
-For international study guidance, an official university website or immigration portal does not independently establish professional licensing eligibility or recognition in another country. Verify those claims with the relevant authority.
+Identifier rules
 
-For Indian universities and colleges, check the applicable UGC category and any relevant professional regulator. For international institutions, use the relevant national education authority and qualification-recognition requirements.
+* IDs must be unique within their defined entity type.
+* IDs should remain stable when display names change.
+* Slugs should be URL-friendly.
+* Relationships should use identifiers rather than duplicated records.
+* Deleted or archived IDs should not be reassigned.
 
-⸻
-
-15. Documents and privacy
-
-documents.json describes public document categories, checklists, and issuing authorities. It must not contain actual applicant documents.
-
-Never store the following in public static datasets:
-
-* Identity documents or passport scans.
-* Personal signatures.
-* Medical records.
-* Private financial documents.
-* Applicant-specific application forms.
-* Passwords, API secrets, or access tokens.
-* Confidential administrative records.
-
-Private uploads must use approved private storage and appropriate backend access controls.
-
-Public checklists may describe which document is required, but must never contain the document itself.
-
-Do not publish personal information merely because it appeared in an uploaded file or application form.
+Application-level validation must verify that referenced IDs actually exist.
 
 ⸻
 
-16. URL and source integrity
+8. Date, Currency and Number Standards
 
-For each source URL:
+Dates
 
-1. Prefer the relevant official page or document over a generic homepage.
-2. Use HTTPS when the source supports it.
-3. Verify that the domain belongs to the intended authority or institution.
-4. Confirm that the source supports the associated claim.
-5. Do not invent document paths, query parameters, or application links.
-6. Record the source publication date when available.
-7. Recheck links that redirect, fail, or point to outdated material.
+Use ISO 8601 date format:
 
-A syntactically valid URL is not necessarily an official source. An official domain does not automatically support every claim associated with a record.
+YYYY-MM-DD
 
-When an official source moves or a document is replaced, update the source reference and preserve an audit trail where supported by the project.
+Example:
+
+{
+  “applicationStartDate”: “2026-08-01”,
+  “applicationEndDate”: “2026-09-15”
+}
+
+For timestamps, use an explicit timezone:
+
+2026-10-24T10:30:00+05:30
+
+Do not use ambiguous date formats such as 10/11/2026.
+
+Currency
+
+Use ISO 4217 codes:
+
+{
+  “amount”: 125000,
+  “currency”: “INR”
+}
+
+Do not store currency symbols as the only currency identifier.
+
+Numeric values
+
+* Store numerical values as JSON numbers.
+* Do not add thousands separators inside numeric values.
+* Do not store percentages as formatted text.
+* Document whether amounts are annual, monthly, semester-wise, or one-time.
 
 ⸻
 
-17. JSON syntax and validation
+9. JSON Schema Validation
 
-Every .json file must parse as valid JSON and conform to its documented schema.
+All structured production datasets should have an associated JSON Schema wherever practical.
 
-17.1 Validate a single file
+Schemas are maintained centrally under:
 
-python -m json.tool assets/data/courses.json
+assets/schemas/
 
-This checks JSON syntax and prints formatted JSON. It does not verify factual accuracy or enforce a project-specific schema.
+Validation should cover:
 
-17.2 Validate all JSON files in the directory
+* Required properties.
+* Data types.
+* Enumerated values.
+* Identifier formats.
+* Date formats.
+* Numeric boundaries.
+* Array constraints.
+* Nested object structures.
+* Additional property policies.
+* Cross-record relationships where application-level checks are required.
 
-If the repository does not already have an equivalent validator, save the following as scripts/validate-assets-data.py.
+Validation layers
 
-#!/usr/bin/env python3
-“””
-MedOrbits JSON Validator
-Validates JSON syntax in assets/data/.
-Does not modify project data or verify factual claims.
-Compatible with Python 3.10+.
-Uses only the Python standard library.
-“””
-import json
-import sys
-from pathlib import Path
-ROOT = Path(__file__).resolve().parent.parent
-DATA_DIR = ROOT / “assets” / “data”
-def main() -> int:
-    if not DATA_DIR.is_dir():
-        print(f”ERROR: Data directory not found: {DATA_DIR}”)
-        return 2
-    files = sorted(DATA_DIR.glob(“*.json”))
-    if not files:
-        print(f”ERROR: No JSON files found in {DATA_DIR}”)
-        return 1
-    errors = []
-    for path in files:
-        try:
-            with path.open(“r”, encoding=“utf-8”) as handle:
-                json.load(handle)
-            print(f”OK: {path.relative_to(ROOT)}”)
-        except (
-            OSError,
-            UnicodeError,
-            json.JSONDecodeError,
-        ) as exc:
-            errors.append(
-                f”{path.relative_to(ROOT)}: {exc}”
-            )
-    print(f”\nChecked {len(files)} JSON file(s).”)
-    if errors:
-        print(“\nValidation errors:”)
-        for error in errors:
-            print(f”- {error}”)
-        return 1
-    print(“All JSON files are syntactically valid.”)
-    return 0
-if __name__ == “__main__”:
-    sys.exit(main())
+Layer	Responsibility
+JSON parsing	Confirms valid JSON syntax
+Schema validation	Confirms structural conformance
+Data validation	Checks business rules and relationships
+Source verification	Checks factual accuracy and authority
+Publication review	Confirms approval for public release
 
-Run from the repository root:
+Passing JSON Schema validation does not establish factual accuracy.
+
+⸻
+
+10. Data Quality Requirements
+
+Every production dataset should be reviewed for:
+
+* Missing required fields.
+* Duplicate identifiers.
+* Duplicate records.
+* Invalid URLs.
+* Broken references.
+* Incorrect data types.
+* Invalid date ranges.
+* Inconsistent currency codes.
+* Outdated academic sessions.
+* Conflicting institutional information.
+* Missing source attribution.
+* Unverified financial or admission claims.
+
+Automated checks should run during development and CI workflows.
+
+Manual review remains necessary for factual and regulatory information.
+
+⸻
+
+11. Data Lifecycle and Freshness
+
+Datasets should follow a controlled lifecycle:
+
+Collection
+    ↓
+Normalization
+    ↓
+Validation
+    ↓
+Source Verification
+    ↓
+Review and Approval
+    ↓
+Publication
+    ↓
+Monitoring
+    ↓
+Update or Archival
+
+Freshness requirements
+
+Data category	Recommended review
+Admission notifications	On every official update
+Counselling schedules	On every official update
+Seat matrices	On every official revision
+Fee structures	Each academic session and upon revision
+Scholarships	Before and during application periods
+Job listings	At the defined listing expiry or review date
+Institution profiles	Periodically and when changes are reported
+General reference data	When authoritative changes occur
+
+These are maintenance recommendations, not claims that the datasets are automatically refreshed.
+
+⸻
+
+12. Security and Privacy
+
+The assets/data/ directory is intended for approved application data and public reference datasets.
+
+Never store:
+
+* Passwords.
+* API keys.
+* Access tokens.
+* Database credentials.
+* Private authentication data.
+* Unredacted identity documents.
+* Confidential student records.
+* Sensitive personal information without an approved protected-data architecture.
+
+Private records must be handled through secured backend services and appropriate access controls.
+
+Public data rules
+
+* Publish only information approved for public access.
+* Remove unnecessary personal contact information.
+* Avoid exposing internal administrative identifiers.
+* Sanitize user-generated content before rendering.
+* Validate URLs before using them.
+* Do not treat frontend visibility controls as security controls.
+
+⸻
+
+13. Frontend and Backend Integration
+
+Datasets may be consumed by frontend applications and backend services.
+
+Integration principles
+
+* Use centralized data-loading utilities.
+* Avoid hardcoding large datasets inside UI components.
+* Validate API responses.
+* Handle missing and unavailable data.
+* Use stable record identifiers.
+* Apply filtering and pagination for large collections.
+* Keep public and private data access separate.
+* Avoid exposing internal filesystem paths.
+
+Recommended data flow
+
+JSON Dataset
+     ↓
+Validation Layer
+     ↓
+Data Access Layer
+     ↓
+Application Services
+     ↓
+API / Frontend
+     ↓
+User Interface
+
+The actual integration method may differ by dataset and deployment environment.
+
+⸻
+
+14. Change Management
+
+Every significant dataset change should be traceable.
+
+Record:
+
+* Dataset name.
+* Change date.
+* Changed fields.
+* Reason for change.
+* Source reference.
+* Reviewer, where applicable.
+* Compatibility impact.
+
+Versioning
+
+Use semantic versioning for independently versioned dataset contracts where appropriate:
+
+Change	Version impact
+Backward-compatible correction	Patch
+Backward-compatible new fields	Minor
+Breaking structural change	Major
+
+Data content updates do not automatically require a schema major-version change.
+
+Breaking changes should include migration guidance and compatibility review.
+
+⸻
+
+15. Maintenance Responsibilities
+
+Repository maintainers should:
+
+1. Keep directory structures consistent.
+2. Review new datasets before merging.
+3. Validate JSON syntax and schemas.
+4. Check references and identifiers.
+5. Verify official sources.
+6. Remove obsolete or duplicate records.
+7. Preserve historical information where required.
+8. Update documentation when structures change.
+9. Review security and privacy implications.
+10. Keep automated validation workflows operational.
+
+⸻
+
+16. Validation Commands
+
+Validate an individual JSON file:
+
+python -m json.tool assets/data/example.json
+
+Validate all JSON files in the data directory:
+
+find assets/data -type f -name “*.json” -print0 |
+while IFS= read -r -d ‘’ file; do
+    python -m json.tool “$file” > /dev/null || exit 1
+done
+
+Run the repository’s dedicated validator, if available:
 
 python scripts/validate-assets-data.py
 
-This validator checks JSON syntax only. It does not verify source authenticity, schema conformity, record uniqueness, cross-file references, or factual accuracy.
+Run project checks:
 
-If the project already has a validator, inspect and extend the existing implementation rather than introducing a duplicate script.
+npm run check
 
-17.3 Recommended automated integrity checks
-
-Where supported by the dataset schema, validate:
-
-* Required fields and permitted data types.
-* Unique record identifiers.
-* Supported verification statuses.
-* Date and timestamp formats.
-* URL syntax.
-* Country and currency codes.
-* Academic-year consistency.
-* Cross-file references.
-* Duplicate or conflicting institution records.
-* Missing sources for claims requiring evidence.
-* Missing verification dates for time-sensitive claims.
-* Fee records without an applicable academic year.
-* Seat counts without a supporting source and year.
-* Expired vacancy records.
-* Unsupported fields and accidental disclosure of sensitive data.
-
-Structural validation establishes consistency, not factual correctness. High-impact claims still require source review.
+Commands must be aligned with the scripts and tools actually present in the repository. JSON syntax validation alone does not perform schema validation or factual verification.
 
 ⸻
 
-18. Data lifecycle and freshness
+17. Contribution Checklist
 
-Apply review intervals and triggers appropriate to each dataset. Do not assume every type of information changes at the same rate.
+Before adding or updating a dataset, confirm:
 
-Data type	Review trigger
-Institution identity and official website	Reported change, broken link, or scheduled review
-Regulatory recognition and course approval	New regulatory notice or relevant admission cycle
-Fees	New fee order, prospectus, or academic year
-Seat matrices	New or revised official matrix or counselling round
-Entrance examinations	New information bulletin or examination cycle
-Admission processes	New official instructions or counselling cycle
-Scholarships	Revised guidelines or application cycle
-Individual vacancies	Deadline, closure notice, or status recheck
-Recruitment portals	Broken link or portal change
-Country and visa resources	Official policy change or scheduled review
-
-These are review triggers, not guarantees that a record remains accurate until a particular date.
-
-Stale-record workflow
-
-When a record becomes stale:
-
-1. Recheck the authoritative source.
-2. Update only the affected fields supported by the source.
-3. Record the verification date.
-4. Change the verification status if necessary.
-5. Remove or clearly mark information that is no longer valid.
-6. Check the website pages and scripts consuming the record.
-
-Never silently carry a time-sensitive value into a new academic year.
+* [ ]	The file is stored in the correct domain directory.
+* [ ]	The filename follows kebab-case.
+* [ ]	The file uses valid UTF-8 JSON.
+* [ ]	Duplicate JSON keys are absent.
+* [ ]	Required metadata is present.
+* [ ]	Identifiers are stable and unique.
+* [ ]	Dates and currency values follow project standards.
+* [ ]	Applicable JSON Schema validation passes.
+* [ ]	External references are valid and traceable.
+* [ ]	Official sources support important claims.
+* [ ]	Sensitive information is excluded.
+* [ ]	Changes are documented.
+* [ ]	Related application integrations remain compatible.
 
 ⸻
 
-19. Public-data security
+18. Important Disclaimer
 
-Because the files may be served as static website assets:
+MedOrbits Global provides educational, admission, institutional, financial, and career-related information for general guidance.
 
-* Never store secrets in JSON files.
-* Never commit .env contents, credentials, private API keys, or session tokens.
-* Exclude private applicant data and internal administrative notes.
-* Do not use a public static file as an access-control mechanism.
-* Avoid exposing protected internal endpoints or storage paths.
-* Review changes for accidentally committed sensitive information.
-* Keep administrative and applicant-specific data in the appropriate protected backend.
+Admission rules, eligibility criteria, counselling schedules, seat availability, fee structures, scholarships, employment opportunities, and regulatory requirements may change.
 
-A field is not private merely because it is not displayed on the homepage. If it is shipped to a visitor’s browser, it may be accessible to that visitor.
+Users should confirm important decisions through the relevant official authority, institution, employer, or government portal.
+
+The presence of a dataset in this directory does not, by itself, establish that its information is current, verified, approved, or suitable for a particular decision.
 
 ⸻
 
-20. Frontend integration requirements
+19. Document Maintenance
 
-Pages consuming these datasets must handle incomplete information safely.
+Property	Value
+Document	Data Directory & Governance Guide
+Path	assets/data/README.md
+Version	1.2.0
+Format	Markdown
+Encoding	UTF-8
+Baseline date	2026-10-24
+Owner	MedOrbits Global
+Review cycle	Periodic and upon structural changes
 
-* Treat null as unknown.
-* Do not render missing numeric values as zero.
-* Do not show unverified information as confirmed.
-* Display the applicable academic year beside time-sensitive information.
-* Distinguish official links from MedOrbits guidance.
-* Handle missing optional fields and empty search results.
-* Avoid breaking an entire page because one record is incomplete.
-* Escape untrusted text before inserting it into HTML.
-* Do not construct executable JavaScript from dataset content.
-* Use stable identifiers rather than array positions for relationships.
-* Do not infer course availability or eligibility from an institution’s presence in a directory.
-
-When changing a schema, update the relevant frontend code, validation rules, tests, and documentation together.
-
-⸻
-
-21. Change management
-
-For every data change:
-
-1. Identify the exact claim being changed.
-2. Locate the appropriate authoritative source.
-3. Verify the institution, programme, year, category, or scheme.
-4. Update only the fields supported by that source.
-5. Preserve unknown values as null.
-6. Record provenance and verification metadata.
-7. Run JSON syntax and schema validation.
-8. Check cross-file references and duplicate records.
-9. Review for privacy and security issues.
-10. Test the affected website pages.
-11. Update the documentation if the directory or data conventions change.
-12. Review the final diff before committing or publishing.
-
-Do not overwrite a verified value with an unverified value simply because a newer secondary source reports something different. Investigate the discrepancy and document the resolution.
-
-⸻
-
-22. Versioning and compatibility
-
-Use a documented versioning convention for dataset schemas.
-
-* Major version: Incompatible schema or consumer-facing change.
-* Minor version: Backward-compatible addition or enhancement.
-* Patch version: Backward-compatible schema documentation or validation correction.
-
-Data corrections should preserve relevant source and verification metadata.
-
-Before changing a field name, data type, identifier, or relationship:
-
-1. Search for all consumers of the field.
-2. Update the schema and validation logic.
-3. Update affected frontend components and tests.
-4. Preserve compatibility where practical.
-5. Document any required migration.
-6. Test existing records against the new schema.
-
-Changing the documentation alone does not make a schema migration safe.
-
-⸻
-
-23. Maintenance responsibilities
-
-The person or role maintaining a dataset is responsible for ensuring that:
-
-* Important claims have appropriate sources.
-* Verification labels accurately describe the evidence.
-* Unknown information remains unknown.
-* Time-sensitive information is rechecked.
-* Schema changes are documented.
-* Validation passes before publication.
-* Private information is excluded.
-* Source URLs remain useful.
-* Outdated records are handled consistently.
-* The documentation reflects the actual repository.
-
-Do not invent a named owner or team where responsibility has not been formally assigned. Document the responsible role when established.
-
-⸻
-
-24. Limitations and disclaimer
-
-MedOrbits provides education, admissions, scholarship, institution, and career information.
-
-Unless expressly authorised and accurately identified, MedOrbits is not the regulator, counselling authority, university, scholarship administrator, immigration authority, or employer responsible for the information.
-
-Information published in these datasets is not a guarantee of:
-
-* Admission or eligibility.
-* Regulatory recognition.
-* Scholarship approval or payment.
-* Employment or vacancy availability.
-* Fees or total cost of attendance.
-* Seat availability or counselling outcomes.
-
-Users should confirm decisions, eligibility, payments, and deadlines with the responsible official authority and the applicable current notification.
-
-A link to an official source does not guarantee that every associated MedOrbits field has been verified. A verification label must never replace evidence.
-
-⸻
-
-25. Release checklist
-
-Before publishing changes to assets/data/, confirm:
-
-* [ ]	All JSON files parse successfully.
-* [ ]	Every record represents a real entity or a clearly documented reference.
-* [ ]	Important claims have appropriate supporting sources.
-* [ ]	Unknown values have not been fabricated.
-* [ ]	Verification statuses are used consistently.
-* [ ]	Fees and seat counts identify the applicable year and source.
-* [ ]	Vacancy records are not falsely described as active.
-* [ ]	Cross-file references are valid.
-* [ ]	Record identifiers are unique within their documented scope.
-* [ ]	Public files contain no secrets or applicant documents.
-* [ ]	Affected pages handle missing data correctly.
-* [ ]	Schema and consumer changes are compatible.
-* [ ]	The documentation matches the actual repository.
-* [ ]	The final changes have been reviewed before publication.
-
-⸻
-
-26. Official project reference
-
-MedOrbits — Education · Admissions · Careers · Recruitment
-
-* Website: https://www.medorbits.in/
-* Data directory: assets/data/
-* Governance guide: assets/data/README.md
-
-Maintenance principle: Publish only what the evidence supports. Preserve what is unknown. Recheck what can change.
+End of Document

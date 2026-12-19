@@ -1,112 +1,246 @@
+'use strict';
+
 /**
- * Database Migration System
- * Manages schema versioning and updates
+ * =============================================================================
+ * MEDORBITS GLOBAL
+ * File: database/migrations/manager.js
+ * Version: 1.0.0
+ * Database: MongoDB / Mongoose
+ *
+ * Features:
+ *   - Ordered migration execution
+ *   - Migration history tracking
+ *   - Pending migration detection
+ *   - Rollback support
+ *   - Migration status reporting
+ *   - Failure handling
+ * =============================================================================
  */
 
+const fs = require('node:fs');
+const path = require('node:path');
 const mongoose = require('mongoose');
 const logger = require('../../config/logger');
 
-// Migration history schema
-const migrationSchema = new mongoose.Schema({
-  name: { type: String, required: true, unique: true },
-  version: { type: String, required: true },
-  description: String,
-  executedAt: { type: Date, default: Date.now },
-  duration: Number,
-  status: { type: String, enum: ['pending', 'completed', 'failed'], default: 'completed' },
-  error: String,
-});
+const MIGRATIONS_DIR = __dirname;
+const HISTORY_COLLECTION = 'database_migrations';
 
-const Migration = mongoose.model('Migration', migrationSchema);
+const migrationFiles = () =>
+  fs.readdirSync(MIGRATIONS_DIR)
+    .filter(file => /^\d+_[a-z0-9_-]+\.js$/i.test(file))
+    .filter(file => file !== path.basename(__filename))
+    .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
 
-class MigrationManager {
-  constructor() {
-    this.migrations = [];
+const getDatabase = () => {
+  const db = mongoose.connection.db;
+
+  if (!db) {
+    throw new Error('MongoDB connection is not initialized.');
   }
 
-  register(migration) {
-    this.migrations.push(migration);
+  return db;
+};
+
+const getHistory = () =>
+  getDatabase().collection(HISTORY_COLLECTION);
+
+const loadMigration = file => {
+  const migration = require(path.join(MIGRATIONS_DIR, file));
+
+  if (
+    !migration ||
+    typeof migration.up !== 'function' ||
+    typeof migration.down !== 'function'
+  ) {
+    throw new Error(`Invalid migration module: ${file}`);
   }
 
-  async run() {
-    logger.info('Starting database migrations');
-    
-    for (const migration of this.migrations) {
-      try {
-        const exists = await Migration.findOne({ name: migration.name });
-        
-        if (exists) {
-          logger.info(`Migration already executed: ${migration.name}`);
-          continue;
-        }
+  return migration;
+};
 
-        logger.info(`Running migration: ${migration.name}`);
-        const startTime = Date.now();
+const initialize = async () => {
+  const history = await getHistory();
 
-        await migration.up();
+  await history.createIndex(
+    { name: 1 },
+    { unique: true, name: 'uq_migration_name' }
+  );
 
-        const duration = Date.now() - startTime;
-        await Migration.create({
-          name: migration.name,
-          version: migration.version,
-          description: migration.description,
-          duration,
-          status: 'completed',
-        });
+  await history.createIndex(
+    { appliedAt: -1 },
+    { name: 'idx_migration_applied_at' }
+  );
 
-        logger.info(`Migration completed: ${migration.name} (${duration}ms)`);
-      } catch (error) {
-        logger.error(`Migration failed: ${migration.name}`, { error: error.message });
-        
-        await Migration.create({
-          name: migration.name,
-          version: migration.version,
-          description: migration.description,
-          status: 'failed',
-          error: error.message,
-        });
+  return history;
+};
 
-        throw error;
-      }
+const getApplied = async () => {
+  const history = await getHistory();
+
+  return history.find({})
+    .sort({ name: 1 })
+    .toArray();
+};
+
+const getStatus = async () => {
+  await initialize();
+
+  const files = migrationFiles();
+  const applied = await getApplied();
+
+  const appliedNames = new Set(applied.map(item => item.name));
+
+  return {
+    total: files.length,
+    applied: applied.length,
+    pending: files.length - applied.length,
+    migrations: files.map(file => ({
+      file,
+      name: file.replace(/\.js$/i, ''),
+      status: appliedNames.has(file.replace(/\.js$/i, ''))
+        ? 'applied'
+        : 'pending',
+    })),
+  };
+};
+
+const up = async () => {
+  await initialize();
+
+  const history = await getHistory();
+  const files = migrationFiles();
+  const applied = await getApplied();
+
+  const appliedNames = new Set(applied.map(item => item.name));
+
+  const pending = files.filter(
+    file => !appliedNames.has(file.replace(/\.js$/i, ''))
+  );
+
+  const results = [];
+
+  for (const file of pending) {
+    const migration = loadMigration(file);
+    const name = migration.name || file.replace(/\.js$/i, '');
+
+    if (appliedNames.has(name)) continue;
+
+    logger.info('Running database migration', {
+      file,
+      name,
+      version: migration.version,
+    });
+
+    try {
+      await migration.up();
+
+      await history.insertOne({
+        name,
+        file,
+        version: migration.version || null,
+        description: migration.description || '',
+        appliedAt: new Date(),
+      });
+
+      appliedNames.add(name);
+      results.push({ name, status: 'applied' });
+    } catch (error) {
+      logger.error('Database migration failed', {
+        file,
+        name,
+        error: error.message,
+      });
+
+      results.push({
+        name,
+        status: 'failed',
+        error: error.message,
+      });
+
+      throw error;
+    }
+  }
+
+  logger.info('Database migrations completed', {
+    applied: results.length,
+  });
+
+  return results;
+};
+
+const down = async (steps = 1) => {
+  if (!Number.isInteger(steps) || steps < 1) {
+    throw new Error('Rollback steps must be a positive integer.');
+  }
+
+  await initialize();
+
+  const history = await getHistory();
+
+  const applied = await history.find({})
+    .sort({ appliedAt: -1, _id: -1 })
+    .limit(steps)
+    .toArray();
+
+  const results = [];
+
+  for (const record of applied) {
+    const file = record.file;
+
+    if (!file || !migrationFiles().includes(file)) {
+      throw new Error(`Migration file unavailable: ${record.name}`);
     }
 
-    logger.info('Database migrations completed');
-  }
+    const migration = loadMigration(file);
 
-  async rollback() {
-    logger.warn('Starting database rollback');
-    
-    for (const migration of [...this.migrations].reverse()) {
-      try {
-        const executed = await Migration.findOne({ name: migration.name });
-        
-        if (!executed) {
-          logger.info(`Migration not executed, skipping rollback: ${migration.name}`);
-          continue;
-        }
+    logger.info('Rolling back database migration', {
+      name: record.name,
+      file,
+    });
 
-        logger.info(`Rolling back migration: ${migration.name}`);
-        await migration.down?.();
-        await Migration.deleteOne({ name: migration.name });
-        logger.info(`Rollback completed: ${migration.name}`);
-      } catch (error) {
-        logger.error(`Rollback failed: ${migration.name}`, { error: error.message });
-        throw error;
-      }
+    try {
+      await migration.down();
+
+      await history.deleteOne({ _id: record._id });
+
+      results.push({
+        name: record.name,
+        status: 'rolled_back',
+      });
+    } catch (error) {
+      logger.error('Migration rollback failed', {
+        name: record.name,
+        error: error.message,
+      });
+
+      results.push({
+        name: record.name,
+        status: 'failed',
+        error: error.message,
+      });
+
+      throw error;
     }
-
-    logger.info('Database rollback completed');
   }
 
-  async status() {
-    const migrations = await Migration.find();
-    return {
-      total: this.migrations.length,
-      executed: migrations.length,
-      pending: this.migrations.length - migrations.length,
-      migrations,
-    };
-  }
-}
+  return results;
+};
 
-module.exports = { MigrationManager, Migration };
+const reset = async () => {
+  const status = await getStatus();
+
+  if (status.applied === 0) {
+    return [];
+  }
+
+  return down(status.applied);
+};
+
+module.exports = {
+  initialize,
+  getStatus,
+  getApplied,
+  up,
+  down,
+  reset,
+};

@@ -1,10 +1,10 @@
-MedOrbits Career Sectors — Rosewood Elite
+#MedOrbits Career Sectors — Rosewood Elite
 
-Directory: career/sectors/
-Project: MedOrbits
-Module: Career, Recruitment & Employer Services
-Design system: Rosewood Elite — Imperial Aubergine, Rosewood & Antique Gold
-Purpose: Industry-specific career guides and sector navigation.
+**Directory**: career/sectors/
+**Project**: MedOrbits
+**Module**: Career, Recruitment & Employer Services
+**Design system**: Rosewood Elite — Imperial Aubergine, Rosewood & Antique Gold
+**Purpose**: Industry-specific career guides and sector navigation.
 
 ⸻
 

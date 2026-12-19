@@ -1,79 +1,73 @@
 # =============================================================================
-# MEDORBITS -- LOCALES GIT IGNORE
-# Version: 2.0.0
-# Purpose: Exclude local tooling, temporary files and generated artifacts.
+# MEDORBITS GLOBAL
+# File: /locales/.gitignore
+# Purpose: Protect locale files from accidental commits and exclude local
+#          translation tooling artifacts.
 # =============================================================================
 
-# IDE AND EDITOR
-.idea/
-.vscode/
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+*.local
+
+# Translation platform credentials
+*translation-credentials*
+*localization-token*
+*translator-secret*
+
+# Temporary translation files
+*.tmp
+*.temp
+*.bak
+*.orig
 *.swp
 *.swo
 *~
 
-# OPERATING SYSTEM
+# Translation exports and imports
+/imports/
+/exports/
+/incoming/
+/outgoing/
+
+# Translation memory and local working files
+/.translation-memory/
+/.translation-cache/
+/.translation-workspace/
+/.translation-backups/
+
+# Validation and coverage output
+/reports/
+/coverage/
+/.validation-cache/
+
+# Local tooling cache
+/.cache/
+/.cache-*/
+/node_modules/
+
+# Operating system files
 .DS_Store
 Thumbs.db
 Desktop.ini
-.AppleDouble
-.Spotlight-V100/
-.Trashes/
 
-# NODE.JS
-node_modules/
-npm-debug.log*
-yarn-debug.log*
-pnpm-debug.log*
-*.tgz
+# Editor files
+.vscode/
+.idea/
 
-# Keep package.json and lockfiles trackable.
-
-# PYTHON
-__pycache__/
-*.py[cod]
-*.egg-info/
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.venv/
-venv/
-.tox/
-.nox/
-
-# ENVIRONMENT AND SECRETS
-.env
-.env.*
-!.env.example
-!.env.*.example
-*.local
-*.secret
-*.secrets
-secrets/
-credentials/
-
-# BUILD OUTPUT
-dist/
-build/
-out/
-coverage/
-.nyc_output/
-.cache/
-
-# TEMPORARY AND LOG FILES
-*.tmp
-*.temp
+# Logs
 *.log
-*.bak
-*.old
-tmp/
-temp/
 logs/
 
-# GENERATED LOCALIZATION OUTPUT
-generated/
-reports/
-.locale-cache/
-.translation-cache/
-.translation-temp/
+# Python artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
 
-# END MEDORBITS LOCALES GIT IGNORE
+# Preserve documentation and locale source files
+!.gitkeep
+!README.md
+!index.json
+!schema.json
+!*.json

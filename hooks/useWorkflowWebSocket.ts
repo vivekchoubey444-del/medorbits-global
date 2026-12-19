@@ -1,1054 +1,252 @@
+/**
+ * =============================================================================
+ * MEDORBITS GLOBAL
+ * File: /hooks/useWorkflowWebSocket.ts
+ * Version: 1.0.0
+ *
+ * Purpose:
+ *   Manage real-time workflow communication through WebSocket.
+ *
+ * Features:
+ *   - Automatic connection and cleanup.
+ *   - Exponential reconnect strategy.
+ *   - Maximum reconnect attempts.
+ *   - Typed incoming and outgoing messages.
+ *   - Manual connect and disconnect.
+ *   - Safe JSON message parsing.
+ *   - Callback references without unnecessary reconnections.
+ *
+ * Requirements:
+ *   - React
+ *   - Native browser WebSocket API
+ *
+ * =============================================================================
+ */
+
 import {
   useCallback,
   useEffect,
   useRef,
-  useState
-} from "react";
+  useState,
+} from 'react';
 
-/**
- * MedOrbits Global
- * File: hooks/useWorkflowWebSocket.ts
- *
- * Purpose:
- *   Reliable WebSocket lifecycle management for workflow events.
- *
- * Features:
- *   - Typed workflow messages
- *   - Automatic reconnection with exponential backoff
- *   - Connection-state tracking
- *   - Heartbeat and stale-connection detection
- *   - Message parsing and validation
- *   - Event subscriptions
- *   - Manual connect and disconnect
- *   - Safe React lifecycle cleanup
- *   - Optional authentication protocols
- *   - No external runtime dependencies
- */
+import {
+  REALTIME_CONSTANTS,
+} from './constants';
 
-export type WorkflowConnectionStatus =
-  | "idle"
-  | "connecting"
-  | "connected"
-  | "reconnecting"
-  | "disconnected"
-  | "error";
+import type {
+  ConnectionStatus,
+  HookError,
+  RealtimeMessage,
+} from './types';
 
-export type WorkflowEventType =
-  | "workflow.created"
-  | "workflow.started"
-  | "workflow.updated"
-  | "workflow.progress"
-  | "workflow.completed"
-  | "workflow.failed"
-  | "workflow.cancelled"
-  | "workflow.paused"
-  | "workflow.resumed"
-  | "workflow.step.started"
-  | "workflow.step.completed"
-  | "workflow.step.failed"
-  | "workflow.log"
-  | "workflow.heartbeat"
-  | "workflow.notification"
-  | "workflow.error"
-  | "connection.ack"
-  | "connection.pong"
-  | "system.message"
-  | "system.error";
+/* -------------------------------------------------------------------------- */
+/* TYPES                                                                      */
+/* -------------------------------------------------------------------------- */
 
-export interface WorkflowWebSocketMessage<T = unknown> {
-  id?: string;
-  type: WorkflowEventType | string;
-  workflowId?: string;
-  executionId?: string;
-  timestamp?: string;
-  sequence?: number;
-  payload?: T;
-  data?: T;
-  message?: string;
-  correlationId?: string;
-}
-
-export interface WorkflowWebSocketError {
-  message: string;
-  code?: string | number;
-  timestamp: string;
-  cause?: unknown;
-}
-
-export interface WorkflowWebSocketOptions {
-  url: string | null;
-
+export interface WorkflowWebSocketOptions<T = unknown> {
   enabled?: boolean;
-
   protocols?: string | string[];
-
-  autoConnect?: boolean;
-
   reconnect?: boolean;
-
   maxReconnectAttempts?: number;
-
-  reconnectBaseDelay?: number;
-
-  reconnectMaxDelay?: number;
-
-  reconnectJitter?: boolean;
-
-  heartbeatInterval?: number;
-
-  heartbeatTimeout?: number;
-
-  connectionTimeout?: number;
-
-  staleConnectionTimeout?: number;
-
-  debug?: boolean;
-
-  /**
-   * Optional callback for incoming messages.
-   */
-  onMessage?: (
-    message: WorkflowWebSocketMessage
-  ) => void;
-
-  /**
-   * Optional callback when the socket connects.
-   */
+  reconnectInitialDelayMs?: number;
+  reconnectMaxDelayMs?: number;
   onOpen?: () => void;
-
-  /**
-   * Optional callback when the socket closes.
-   */
+  onMessage?: (message: T) => void;
   onClose?: (event: CloseEvent) => void;
-
-  /**
-   * Optional callback when the socket reports an error.
-   */
-  onError?: (error: WorkflowWebSocketError) => void;
-
-  /**
-   * Optional callback when the connection status changes.
-   */
-  onStatusChange?: (
-    status: WorkflowConnectionStatus
-  ) => void;
-
-  /**
-   * Optional callback when reconnection begins.
-   */
-  onReconnect?: (attempt: number) => void;
+  onError?: (error: HookError) => void;
 }
 
-export interface WorkflowWebSocketResult {
-  status: WorkflowConnectionStatus;
-
-  connected: boolean;
-
-  connecting: boolean;
-
-  reconnecting: boolean;
-
-  error: WorkflowWebSocketError | null;
-
+export interface WorkflowWebSocketState<T = unknown> {
+  status: ConnectionStatus;
+  isConnected: boolean;
+  isConnecting: boolean;
   reconnectAttempts: number;
+  lastMessage: T | null;
+  error: HookError | null;
+}
 
-  lastMessage: WorkflowWebSocketMessage | null;
+export interface WorkflowWebSocketResult<T = unknown> {
+  status: ConnectionStatus;
+  isConnected: boolean;
+  isConnecting: boolean;
+  reconnectAttempts: number;
+  lastMessage: T | null;
+  error: HookError | null;
 
-  lastMessageAt: string | null;
-
-  lastHeartbeatAt: string | null;
-
+  send: (message: unknown) => boolean;
   connect: () => void;
-
-  disconnect: (
-    code?: number,
-    reason?: string
-  ) => void;
-
-  send: <T = unknown>(
-    message: WorkflowWebSocketMessage<T>
-  ) => boolean;
-
-  sendRaw: (data: string) => boolean;
-
-  subscribe: (
-    eventType: string,
-    listener: (
-      message: WorkflowWebSocketMessage
-    ) => void
-  ) => () => void;
+  disconnect: () => void;
 }
 
-const DEFAULT_RECONNECT_BASE_DELAY = 1000;
+/* -------------------------------------------------------------------------- */
+/* INTERNAL HELPERS                                                           */
+/* -------------------------------------------------------------------------- */
 
-const DEFAULT_RECONNECT_MAX_DELAY = 30000;
-
-const DEFAULT_MAX_RECONNECT_ATTEMPTS = 10;
-
-const DEFAULT_HEARTBEAT_INTERVAL = 25000;
-
-const DEFAULT_HEARTBEAT_TIMEOUT = 10000;
-
-const DEFAULT_CONNECTION_TIMEOUT = 15000;
-
-const DEFAULT_STALE_CONNECTION_TIMEOUT = 60000;
-
-const DEFAULT_CLOSE_CODE = 1000;
-
-const MAX_CLOSE_REASON_LENGTH = 123;
-
-function now(): string {
-  return new Date().toISOString();
-}
-
-function isBrowserWebSocketAvailable(): boolean {
-  return (
-    typeof WebSocket !== "undefined"
-  );
-}
-
-function isValidWebSocketUrl(
-  url: string
-): boolean {
-  try {
-    const parsed = new URL(url);
-
-    return (
-      parsed.protocol === "ws:" ||
-      parsed.protocol === "wss:"
-    );
-  } catch {
-    return false;
-  }
-}
-
-function createError(
+function createHookError(
   message: string,
   code?: string | number,
-  cause?: unknown
-): WorkflowWebSocketError {
+): HookError {
   return {
+    name: 'WorkflowWebSocketError',
     message,
     code,
-    timestamp: now(),
-    cause
   };
 }
 
-function normalizeMessage(
-  input: unknown
-): WorkflowWebSocketMessage | null {
-  if (
-    typeof input !== "object" ||
-    input === null ||
-    Array.isArray(input)
-  ) {
-    return null;
+function parseMessage<T>(data: unknown): T {
+  if (typeof data !== 'string') {
+    return data as T;
   }
 
-  const candidate =
-    input as Record<string, unknown>;
-
-  if (
-    typeof candidate.type !== "string" ||
-    candidate.type.trim().length === 0
-  ) {
-    return null;
+  try {
+    return JSON.parse(data) as T;
+  } catch {
+    return data as T;
   }
-
-  return candidate as WorkflowWebSocketMessage;
 }
 
-function calculateReconnectDelay(
-  attempt: number,
-  baseDelay: number,
+function getReconnectDelay(
+  attempts: number,
+  initialDelay: number,
   maximumDelay: number,
-  jitter: boolean
 ): number {
-  const exponent = Math.min(
-    Math.max(attempt - 1, 0),
-    20
-  );
+  const delay = initialDelay * Math.pow(2, attempts);
 
-  const exponentialDelay = Math.min(
-    baseDelay * 2 ** exponent,
-    maximumDelay
-  );
-
-  if (!jitter) {
-    return exponentialDelay;
-  }
-
-  const randomFactor =
-    0.8 + Math.random() * 0.4;
-
-  return Math.min(
-    Math.round(
-      exponentialDelay * randomFactor
-    ),
-    maximumDelay
-  );
+  return Math.min(delay, maximumDelay);
 }
 
-function isValidCloseCode(
-  code: number
-): boolean {
-  return (
-    code === 1000 ||
-    (code >= 3000 && code <= 4999)
-  );
-}
+/* -------------------------------------------------------------------------- */
+/* HOOK                                                                       */
+/* -------------------------------------------------------------------------- */
 
-export function useWorkflowWebSocket(
-  options: WorkflowWebSocketOptions
-): WorkflowWebSocketResult {
+export function useWorkflowWebSocket<T = RealtimeMessage>(
+  url: string | null,
+  options: WorkflowWebSocketOptions<T> = {},
+): WorkflowWebSocketResult<T> {
+
   const {
-    url,
     enabled = true,
     protocols,
-    autoConnect = true,
     reconnect = true,
+
     maxReconnectAttempts =
-      DEFAULT_MAX_RECONNECT_ATTEMPTS,
-    reconnectBaseDelay =
-      DEFAULT_RECONNECT_BASE_DELAY,
-    reconnectMaxDelay =
-      DEFAULT_RECONNECT_MAX_DELAY,
-    reconnectJitter = true,
-    heartbeatInterval =
-      DEFAULT_HEARTBEAT_INTERVAL,
-    heartbeatTimeout =
-      DEFAULT_HEARTBEAT_TIMEOUT,
-    connectionTimeout =
-      DEFAULT_CONNECTION_TIMEOUT,
-    staleConnectionTimeout =
-      DEFAULT_STALE_CONNECTION_TIMEOUT,
-    debug = false,
-    onMessage,
+      REALTIME_CONSTANTS.MAX_RECONNECT_ATTEMPTS,
+
+    reconnectInitialDelayMs =
+      REALTIME_CONSTANTS.RECONNECT_INITIAL_DELAY_MS,
+
+    reconnectMaxDelayMs =
+      REALTIME_CONSTANTS.RECONNECT_MAX_DELAY_MS,
+
     onOpen,
+    onMessage,
     onClose,
     onError,
-    onStatusChange,
-    onReconnect
   } = options;
 
-  const [status, setStatus] =
-    useState<WorkflowConnectionStatus>(
-      "idle"
-    );
+  /* ------------------------------------------------------------------------ */
+  /* STATE                                                                    */
+  /* ------------------------------------------------------------------------ */
 
-  const [error, setError] =
-    useState<WorkflowWebSocketError | null>(
-      null
-    );
+  const [state, setState] =
+    useState<WorkflowWebSocketState<T>>({
+      status: 'disconnected',
+      isConnected: false,
+      isConnecting: false,
+      reconnectAttempts: 0,
+      lastMessage: null,
+      error: null,
+    });
 
-  const [reconnectAttempts, setReconnectAttempts] =
-    useState(0);
+  /* ------------------------------------------------------------------------ */
+  /* REFERENCES                                                               */
+  /* ------------------------------------------------------------------------ */
 
-  const [lastMessage, setLastMessage] =
-    useState<WorkflowWebSocketMessage | null>(
-      null
-    );
-
-  const [lastMessageAt, setLastMessageAt] =
-    useState<string | null>(null);
-
-  const [lastHeartbeatAt, setLastHeartbeatAt] =
-    useState<string | null>(null);
-
-  const socketRef =
-    useRef<WebSocket | null>(null);
-
-  const mountedRef = useRef(false);
-
-  const intentionalDisconnectRef =
-    useRef(false);
-
-  const shouldReconnectRef =
-    useRef(false);
+  const socketRef = useRef<WebSocket | null>(null);
 
   const reconnectTimerRef =
-    useRef<ReturnType<typeof setTimeout> | null>(
-      null
-    );
-
-  const connectionTimerRef =
-    useRef<ReturnType<typeof setTimeout> | null>(
-      null
-    );
-
-  const heartbeatTimerRef =
-    useRef<ReturnType<typeof setInterval> | null>(
-      null
-    );
-
-  const heartbeatTimeoutRef =
-    useRef<ReturnType<typeof setTimeout> | null>(
-      null
-    );
-
-  const staleConnectionTimerRef =
-    useRef<ReturnType<typeof setTimeout> | null>(
-      null
-    );
+    useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const reconnectAttemptsRef = useRef(0);
 
-  const connectionGenerationRef = useRef(0);
+  const manuallyDisconnectedRef = useRef(false);
 
-  const lastActivityRef = useRef<number>(
-    Date.now()
-  );
+  const mountedRef = useRef(false);
 
-  const lastHeartbeatRef = useRef<number>(
-    Date.now()
-  );
-
-  const awaitingPongRef = useRef(false);
-
-  const subscribersRef = useRef<
-    Map<
-      string,
-      Set<
-        (
-          message: WorkflowWebSocketMessage
-        ) => void
-      >
-    >
-  >(new Map());
+  const connectRef = useRef<() => void>(() => undefined);
 
   const callbacksRef = useRef({
-    onMessage,
     onOpen,
+    onMessage,
     onClose,
     onError,
-    onStatusChange,
-    onReconnect
   });
 
-  const configRef = useRef({
-    url,
-    enabled,
-    protocols,
-    reconnect,
-    maxReconnectAttempts,
-    reconnectBaseDelay,
-    reconnectMaxDelay,
-    reconnectJitter,
-    heartbeatInterval,
-    heartbeatTimeout,
-    connectionTimeout,
-    staleConnectionTimeout,
-    debug
-  });
+  /* ------------------------------------------------------------------------ */
+  /* CALLBACK SYNCHRONIZATION                                                 */
+  /* ------------------------------------------------------------------------ */
 
   useEffect(() => {
     callbacksRef.current = {
-      onMessage,
       onOpen,
+      onMessage,
       onClose,
       onError,
-      onStatusChange,
-      onReconnect
     };
   }, [
-    onMessage,
     onOpen,
+    onMessage,
     onClose,
     onError,
-    onStatusChange,
-    onReconnect
   ]);
 
-  useEffect(() => {
-    configRef.current = {
-      url,
-      enabled,
-      protocols,
-      reconnect,
-      maxReconnectAttempts,
-      reconnectBaseDelay,
-      reconnectMaxDelay,
-      reconnectJitter,
-      heartbeatInterval,
-      heartbeatTimeout,
-      connectionTimeout,
-      staleConnectionTimeout,
-      debug
-    };
-  }, [
-    url,
-    enabled,
-    protocols,
-    reconnect,
-    maxReconnectAttempts,
-    reconnectBaseDelay,
-    reconnectMaxDelay,
-    reconnectJitter,
-    heartbeatInterval,
-    heartbeatTimeout,
-    connectionTimeout,
-    staleConnectionTimeout,
-    debug
-  ]);
+  /* ------------------------------------------------------------------------ */
+  /* TIMER CLEANUP                                                            */
+  /* ------------------------------------------------------------------------ */
 
-  const log = useCallback(
-    (...args: unknown[]) => {
-      if (configRef.current.debug) {
-        console.debug(
-          "[MedOrbits Workflow WebSocket]",
-          ...args
-        );
-      }
-    },
-    []
-  );
-
-  const clearTimer = useCallback(
-    (
-      timerRef: React.MutableRefObject<
-        ReturnType<typeof setTimeout> | null
-      >
-    ) => {
-      if (timerRef.current !== null) {
-        clearTimeout(timerRef.current);
-        timerRef.current = null;
-      }
-    },
-    []
-  );
-
-  const clearIntervalTimer = useCallback(
-    (
-      timerRef: React.MutableRefObject<
-        ReturnType<typeof setInterval> | null
-      >
-    ) => {
-      if (timerRef.current !== null) {
-        clearInterval(timerRef.current);
-        timerRef.current = null;
-      }
-    },
-    []
-  );
-
-  const clearAllTimers = useCallback(() => {
-    clearTimer(reconnectTimerRef);
-    clearTimer(connectionTimerRef);
-    clearTimer(heartbeatTimeoutRef);
-    clearTimer(staleConnectionTimerRef);
-
-    clearIntervalTimer(heartbeatTimerRef);
-
-    awaitingPongRef.current = false;
-  }, [
-    clearTimer,
-    clearIntervalTimer
-  ]);
-
-  const updateStatus = useCallback(
-    (nextStatus: WorkflowConnectionStatus) => {
-      if (!mountedRef.current) {
-        return;
-      }
-
-      setStatus((previousStatus) => {
-        if (previousStatus !== nextStatus) {
-          callbacksRef.current.onStatusChange?.(
-            nextStatus
-          );
-        }
-
-        return nextStatus;
-      });
-    },
-    []
-  );
-
-  const reportError = useCallback(
-    (nextError: WorkflowWebSocketError) => {
-      if (!mountedRef.current) {
-        return;
-      }
-
-      setError(nextError);
-
-      callbacksRef.current.onError?.(
-        nextError
-      );
-
-      log("Error:", nextError.message);
-    },
-    [log]
-  );
-
-  const notifySubscribers = useCallback(
-    (
-      message: WorkflowWebSocketMessage
-    ) => {
-      const listeners =
-        subscribersRef.current.get(
-          message.type
-        );
-
-      listeners?.forEach((listener) => {
-        try {
-          listener(message);
-        } catch (cause) {
-          reportError(
-            createError(
-              "Workflow event subscriber failed.",
-              "SUBSCRIBER_ERROR",
-              cause
-            )
-          );
-        }
-      });
-
-      const wildcardListeners =
-        subscribersRef.current.get("*");
-
-      wildcardListeners?.forEach((listener) => {
-        try {
-          listener(message);
-        } catch (cause) {
-          reportError(
-            createError(
-              "Workflow wildcard subscriber failed.",
-              "SUBSCRIBER_ERROR",
-              cause
-            )
-          );
-        }
-      });
-    },
-    [reportError]
-  );
-
-  const sendRaw = useCallback(
-    (data: string): boolean => {
-      const socket = socketRef.current;
-
-      if (
-        !socket ||
-        socket.readyState !== WebSocket.OPEN
-      ) {
-        return false;
-      }
-
-      try {
-        socket.send(data);
-
-        lastActivityRef.current =
-          Date.now();
-
-        return true;
-      } catch (cause) {
-        reportError(
-          createError(
-            "Unable to send WebSocket data.",
-            "SEND_FAILED",
-            cause
-          )
-        );
-
-        return false;
-      }
-    },
-    [reportError]
-  );
-
-  const send = useCallback(
-    <T,>(
-      message: WorkflowWebSocketMessage<T>
-    ): boolean => {
-      if (
-        !message ||
-        typeof message.type !== "string" ||
-        message.type.trim().length === 0
-      ) {
-        reportError(
-          createError(
-            "Invalid workflow message.",
-            "INVALID_MESSAGE"
-          )
-        );
-
-        return false;
-      }
-
-      try {
-        return sendRaw(
-          JSON.stringify({
-            ...message,
-            timestamp:
-              message.timestamp ?? now()
-          })
-        );
-      } catch (cause) {
-        reportError(
-          createError(
-            "Unable to serialize workflow message.",
-            "SERIALIZATION_FAILED",
-            cause
-          )
-        );
-
-        return false;
-      }
-    },
-    [sendRaw, reportError]
-  );
-
-  const stopHeartbeat = useCallback(() => {
-    clearIntervalTimer(heartbeatTimerRef);
-    clearTimer(heartbeatTimeoutRef);
-    clearTimer(staleConnectionTimerRef);
-
-    awaitingPongRef.current = false;
-  }, [
-    clearIntervalTimer,
-    clearTimer
-  ]);
-
-  const startHeartbeat = useCallback(() => {
-    stopHeartbeat();
-
-    const config = configRef.current;
-
-    if (
-      config.heartbeatInterval <= 0
-    ) {
-      return;
+  const clearReconnectTimer = useCallback(() => {
+    if (reconnectTimerRef.current !== null) {
+      clearTimeout(reconnectTimerRef.current);
+      reconnectTimerRef.current = null;
     }
+  }, []);
 
-    heartbeatTimerRef.current =
-      setInterval(() => {
-        const socket = socketRef.current;
-
-        if (
-          !socket ||
-          socket.readyState !== WebSocket.OPEN
-        ) {
-          return;
-        }
-
-        if (awaitingPongRef.current) {
-          log(
-            "Heartbeat acknowledgement timed out."
-          );
-
-          try {
-            socket.close(
-              4000,
-              "Heartbeat timeout"
-            );
-          } catch {
-            socketRef.current = null;
-          }
-
-          return;
-        }
-
-        awaitingPongRef.current = true;
-
-        const heartbeatSent = send({
-          type: "workflow.heartbeat",
-          timestamp: now(),
-          payload: {
-            direction: "client_to_server"
-          }
-        });
-
-        if (!heartbeatSent) {
-          awaitingPongRef.current = false;
-          return;
-        }
-
-        heartbeatTimeoutRef.current =
-          setTimeout(() => {
-            if (
-              awaitingPongRef.current &&
-              socketRef.current === socket
-            ) {
-              log(
-                "Heartbeat response was not received."
-              );
-
-              try {
-                socket.close(
-                  4000,
-                  "Heartbeat response timeout"
-                );
-              } catch {
-                socketRef.current = null;
-              }
-            }
-          }, config.heartbeatTimeout);
-      }, config.heartbeatInterval);
-  }, [
-    log,
-    send,
-    stopHeartbeat
-  ]);
-
-  const scheduleReconnect = useCallback(() => {
-    const config = configRef.current;
-
-    if (
-      !mountedRef.current ||
-      !shouldReconnectRef.current ||
-      intentionalDisconnectRef.current ||
-      !config.enabled ||
-      !config.reconnect
-    ) {
-      return;
-    }
-
-    if (
-      reconnectAttemptsRef.current >=
-      config.maxReconnectAttempts
-    ) {
-      updateStatus("error");
-
-      reportError(
-        createError(
-          "Maximum WebSocket reconnection attempts reached.",
-          "MAX_RECONNECT_ATTEMPTS"
-        )
-      );
-
-      return;
-    }
-
-    const nextAttempt =
-      reconnectAttemptsRef.current + 1;
-
-    reconnectAttemptsRef.current =
-      nextAttempt;
-
-    if (mountedRef.current) {
-      setReconnectAttempts(nextAttempt);
-    }
-
-    const delay = calculateReconnectDelay(
-      nextAttempt,
-      config.reconnectBaseDelay,
-      config.reconnectMaxDelay,
-      config.reconnectJitter
-    );
-
-    updateStatus("reconnecting");
-
-    callbacksRef.current.onReconnect?.(
-      nextAttempt
-    );
-
-    log(
-      `Reconnecting in ${delay}ms. Attempt ${nextAttempt}.`
-    );
-
-    clearTimer(reconnectTimerRef);
-
-    reconnectTimerRef.current =
-      setTimeout(() => {
-        reconnectTimerRef.current = null;
-
-        if (
-          mountedRef.current &&
-          shouldReconnectRef.current &&
-          !intentionalDisconnectRef.current
-        ) {
-          connectRef.current();
-        }
-      }, delay);
-  }, [
-    clearTimer,
-    log,
-    reportError,
-    updateStatus
-  ]);
-
-  const handleIncomingMessage = useCallback(
-    (event: MessageEvent) => {
-      lastActivityRef.current =
-        Date.now();
-
-      clearTimer(staleConnectionTimerRef);
-
-      let parsed: unknown;
-
-      try {
-        if (
-          typeof event.data !== "string"
-        ) {
-          reportError(
-            createError(
-              "Unsupported WebSocket message format.",
-              "UNSUPPORTED_MESSAGE_FORMAT"
-            )
-          );
-
-          return;
-        }
-
-        parsed = JSON.parse(event.data);
-      } catch (cause) {
-        reportError(
-          createError(
-            "Received malformed JSON from WebSocket server.",
-            "INVALID_JSON",
-            cause
-          )
-        );
-
-        return;
-      }
-
-      const message =
-        normalizeMessage(parsed);
-
-      if (!message) {
-        reportError(
-          createError(
-            "Received an invalid workflow message.",
-            "INVALID_MESSAGE_SCHEMA"
-          )
-        );
-
-        return;
-      }
-
-      if (
-        message.type === "connection.pong" ||
-        message.type === "workflow.heartbeat"
-      ) {
-        awaitingPongRef.current = false;
-
-        lastHeartbeatRef.current =
-          Date.now();
-
-        setLastHeartbeatAt(now());
-
-        clearTimer(heartbeatTimeoutRef);
-      }
-
-      setLastMessage(message);
-      setLastMessageAt(now());
-
-      callbacksRef.current.onMessage?.(
-        message
-      );
-
-      notifySubscribers(message);
-
-      if (
-        message.type === "workflow.error" ||
-        message.type === "system.error"
-      ) {
-        reportError(
-          createError(
-            message.message ??
-              "Workflow server reported an error.",
-            "SERVER_ERROR",
-            message.payload ?? message.data
-          )
-        );
-      }
-
-      log(
-        "Incoming message:",
-        message.type
-      );
-
-      const staleTimeout =
-        configRef.current.staleConnectionTimeout;
-
-      if (staleTimeout > 0) {
-        staleConnectionTimerRef.current =
-          setTimeout(() => {
-            const socket = socketRef.current;
-
-            if (
-              socket &&
-              socket.readyState === WebSocket.OPEN &&
-              Date.now() -
-                lastActivityRef.current >=
-                staleTimeout
-            ) {
-              log(
-                "WebSocket connection became stale."
-              );
-
-              try {
-                socket.close(
-                  4001,
-                  "Stale connection"
-                );
-              } catch {
-                socketRef.current = null;
-              }
-            }
-          }, staleTimeout);
-      }
-    },
-    [
-      clearTimer,
-      log,
-      notifySubscribers,
-      reportError
-    ]
-  );
-
-  const connectRef = useRef<() => void>(
-    () => undefined
-  );
+  /* ------------------------------------------------------------------------ */
+  /* CONNECTION                                                               */
+  /* ------------------------------------------------------------------------ */
 
   const connect = useCallback(() => {
-    const config = configRef.current;
 
-    if (
-      !mountedRef.current ||
-      !config.enabled
-    ) {
+    if (!mountedRef.current) {
       return;
     }
 
-    if (!config.url) {
-      updateStatus("idle");
-
-      reportError(
-        createError(
-          "WebSocket URL is not configured.",
-          "MISSING_WEBSOCKET_URL"
-        )
-      );
+    if (!enabled || !url) {
+      setState((previous) => ({
+        ...previous,
+        status: 'disconnected',
+        isConnected: false,
+        isConnecting: false,
+      }));
 
       return;
     }
 
-    if (!isValidWebSocketUrl(config.url)) {
-      updateStatus("error");
-
-      reportError(
-        createError(
-          "Invalid WebSocket URL. Expected ws:// or wss://.",
-          "INVALID_WEBSOCKET_URL"
-        )
+    if (typeof WebSocket === 'undefined') {
+      const error = createHookError(
+        'WebSocket is not supported in this environment.',
       );
 
-      return;
-    }
+      setState((previous) => ({
+        ...previous,
+        status: 'error',
+        isConnected: false,
+        isConnecting: false,
+        error,
+      }));
 
-    if (!isBrowserWebSocketAvailable()) {
-      updateStatus("error");
-
-      reportError(
-        createError(
-          "WebSocket is not supported in this environment.",
-          "WEBSOCKET_UNAVAILABLE"
-        )
-      );
+      callbacksRef.current.onError?.(error);
 
       return;
     }
@@ -1065,401 +263,381 @@ export function useWorkflowWebSocket(
       return;
     }
 
-    intentionalDisconnectRef.current = false;
+    clearReconnectTimer();
 
-    shouldReconnectRef.current = true;
+    manuallyDisconnectedRef.current = false;
 
-    clearAllTimers();
-
-    const generation =
-      ++connectionGenerationRef.current;
-
-    updateStatus(
-      reconnectAttemptsRef.current > 0
-        ? "reconnecting"
-        : "connecting"
-    );
-
-    setError(null);
+    setState((previous) => ({
+      ...previous,
+      status: 'connecting',
+      isConnected: false,
+      isConnecting: true,
+      error: null,
+    }));
 
     let socket: WebSocket;
 
     try {
-      socket = new WebSocket(
-        config.url,
-        config.protocols
-      );
+      socket = new WebSocket(url, protocols);
     } catch (cause) {
-      updateStatus("error");
-
-      reportError(
-        createError(
-          "Unable to initialize WebSocket connection.",
-          "CONNECTION_INITIALIZATION_FAILED",
-          cause
-        )
+      const error = createHookError(
+        cause instanceof Error
+          ? cause.message
+          : 'Unable to initialize WebSocket connection.',
       );
 
-      scheduleReconnect();
+      setState((previous) => ({
+        ...previous,
+        status: 'error',
+        isConnected: false,
+        isConnecting: false,
+        error,
+      }));
+
+      callbacksRef.current.onError?.(error);
 
       return;
     }
 
     socketRef.current = socket;
 
-    connectionTimerRef.current =
-      setTimeout(() => {
-        if (
-          socketRef.current === socket &&
-          socket.readyState === WebSocket.CONNECTING
-        ) {
-          log(
-            "WebSocket connection timed out."
-          );
-
-          reportError(
-            createError(
-              "WebSocket connection timed out.",
-              "CONNECTION_TIMEOUT"
-            )
-          );
-
-          try {
-            socket.close(
-              4000,
-              "Connection timeout"
-            );
-          } catch {
-            socketRef.current = null;
-          }
-        }
-      }, config.connectionTimeout);
+    /* ---------------------------------------------------------------------- */
+    /* OPEN                                                                    */
+    /* ---------------------------------------------------------------------- */
 
     socket.onopen = () => {
+
       if (
         !mountedRef.current ||
-        generation !==
-          connectionGenerationRef.current
+        socketRef.current !== socket
       ) {
-        socket.close(
-          DEFAULT_CLOSE_CODE,
-          "Stale connection"
-        );
-
         return;
       }
-
-      clearTimer(connectionTimerRef);
-
-      clearTimer(reconnectTimerRef);
 
       reconnectAttemptsRef.current = 0;
 
-      setReconnectAttempts(0);
-
-      setError(null);
-
-      lastActivityRef.current =
-        Date.now();
-
-      lastHeartbeatRef.current =
-        Date.now();
-
-      updateStatus("connected");
-
-      startHeartbeat();
+      setState((previous) => ({
+        ...previous,
+        status: 'connected',
+        isConnected: true,
+        isConnecting: false,
+        reconnectAttempts: 0,
+        error: null,
+      }));
 
       callbacksRef.current.onOpen?.();
-
-      log("WebSocket connected.");
     };
 
-    socket.onmessage =
-      handleIncomingMessage;
+    /* ---------------------------------------------------------------------- */
+    /* MESSAGE                                                                 */
+    /* ---------------------------------------------------------------------- */
 
-    socket.onerror = () => {
-      if (
-        generation !==
-        connectionGenerationRef.current
-      ) {
-        return;
-      }
-
-      reportError(
-        createError(
-          "WebSocket transport error.",
-          "WEBSOCKET_TRANSPORT_ERROR"
-        )
-      );
-    };
-
-    socket.onclose = (event) => {
-      if (
-        generation !==
-        connectionGenerationRef.current
-      ) {
-        return;
-      }
-
-      clearAllTimers();
-
-      if (socketRef.current === socket) {
-        socketRef.current = null;
-      }
-
-      callbacksRef.current.onClose?.(
-        event
-      );
-
-      log(
-        "WebSocket closed:",
-        event.code,
-        event.reason
-      );
+    socket.onmessage = (event: MessageEvent) => {
 
       if (
         !mountedRef.current ||
-        intentionalDisconnectRef.current ||
-        !shouldReconnectRef.current
+        socketRef.current !== socket
       ) {
-        updateStatus("disconnected");
+        return;
+      }
 
+      const message = parseMessage<T>(event.data);
+
+      setState((previous) => ({
+        ...previous,
+        lastMessage: message,
+      }));
+
+      callbacksRef.current.onMessage?.(message);
+    };
+
+    /* ---------------------------------------------------------------------- */
+    /* ERROR                                                                   */
+    /* ---------------------------------------------------------------------- */
+
+    socket.onerror = () => {
+
+      if (
+        !mountedRef.current ||
+        socketRef.current !== socket
+      ) {
+        return;
+      }
+
+      const error = createHookError(
+        'WebSocket connection encountered an error.',
+      );
+
+      setState((previous) => ({
+        ...previous,
+        status: 'error',
+        isConnected: false,
+        isConnecting: false,
+        error,
+      }));
+
+      callbacksRef.current.onError?.(error);
+    };
+
+    /* ---------------------------------------------------------------------- */
+    /* CLOSE                                                                   */
+    /* ---------------------------------------------------------------------- */
+
+    socket.onclose = (event: CloseEvent) => {
+
+      if (
+        !mountedRef.current ||
+        socketRef.current !== socket
+      ) {
+        return;
+      }
+
+      socketRef.current = null;
+
+      const error = event.wasClean
+        ? null
+        : createHookError(
+            `WebSocket closed unexpectedly (${event.code}).`,
+            event.code,
+          );
+
+      setState((previous) => ({
+        ...previous,
+        status: 'disconnected',
+        isConnected: false,
+        isConnecting: false,
+        error,
+      }));
+
+      callbacksRef.current.onClose?.(event);
+
+      /* -------------------------------------------------------------------- */
+      /* AUTOMATIC RECONNECTION                                               */
+      /* -------------------------------------------------------------------- */
+
+      if (
+        !reconnect ||
+        manuallyDisconnectedRef.current ||
+        !mountedRef.current
+      ) {
         return;
       }
 
       if (
-        !event.wasClean &&
-        event.code !== 1000
+        reconnectAttemptsRef.current >=
+        maxReconnectAttempts
       ) {
-        reportError(
-          createError(
-            event.reason ||
-              "WebSocket connection closed unexpectedly.",
-            event.code
-          )
-        );
+        setState((previous) => ({
+          ...previous,
+          status: 'error',
+          isConnected: false,
+          isConnecting: false,
+          error: createHookError(
+            'Maximum WebSocket reconnect attempts reached.',
+          ),
+        }));
+
+        return;
       }
 
-      scheduleReconnect();
+      const attempts = reconnectAttemptsRef.current;
+
+      const delay = getReconnectDelay(
+        attempts,
+        reconnectInitialDelayMs,
+        reconnectMaxDelayMs,
+      );
+
+      reconnectAttemptsRef.current += 1;
+
+      setState((previous) => ({
+        ...previous,
+        status: 'reconnecting',
+        reconnectAttempts: reconnectAttemptsRef.current,
+      }));
+
+      reconnectTimerRef.current = setTimeout(() => {
+
+        reconnectTimerRef.current = null;
+
+        if (
+          mountedRef.current &&
+          !manuallyDisconnectedRef.current
+        ) {
+          connectRef.current();
+        }
+
+      }, delay);
     };
+
   }, [
-    clearAllTimers,
-    clearTimer,
-    handleIncomingMessage,
-    log,
-    reportError,
-    scheduleReconnect,
-    startHeartbeat,
-    updateStatus
+    clearReconnectTimer,
+    enabled,
+    maxReconnectAttempts,
+    protocols,
+    reconnect,
+    reconnectInitialDelayMs,
+    reconnectMaxDelayMs,
+    url,
   ]);
+
+  /* -------------------------------------------------------------------------- */
+  /* KEEP CONNECT REFERENCE CURRENT                                             */
+  /* -------------------------------------------------------------------------- */
 
   useEffect(() => {
     connectRef.current = connect;
   }, [connect]);
 
-  const disconnect = useCallback(
-    (
-      code = DEFAULT_CLOSE_CODE,
-      reason = "Client disconnected"
-    ) => {
-      intentionalDisconnectRef.current = true;
+  /* -------------------------------------------------------------------------- */
+  /* SEND MESSAGE                                                               */
+  /* -------------------------------------------------------------------------- */
 
-      shouldReconnectRef.current = false;
+  const send = useCallback((message: unknown): boolean => {
 
-      clearAllTimers();
-
-      clearTimer(reconnectTimerRef);
-
-      connectionGenerationRef.current += 1;
-
-      const socket = socketRef.current;
-
-      socketRef.current = null;
-
-      if (socket) {
-        try {
-          if (socket.readyState === WebSocket.OPEN ||
-              socket.readyState === WebSocket.CONNECTING) {
-            const safeCode =
-              isValidCloseCode(code)
-                ? code
-                : DEFAULT_CLOSE_CODE;
-
-            socket.close(
-              safeCode,
-              reason.slice(
-                0,
-                MAX_CLOSE_REASON_LENGTH
-              )
-            );
-          }
-        } catch (cause) {
-          reportError(
-            createError(
-              "Error while closing WebSocket.",
-              "DISCONNECT_FAILED",
-              cause
-            )
-          );
-        }
-      }
-
-      reconnectAttemptsRef.current = 0;
-
-      if (mountedRef.current) {
-        setReconnectAttempts(0);
-      }
-
-      updateStatus("disconnected");
-
-      log("WebSocket manually disconnected.");
-    },
-    [
-      clearAllTimers,
-      clearTimer,
-      log,
-      reportError,
-      updateStatus
-    ]
-  );
-
-  const subscribe = useCallback(
-    (
-      eventType: string,
-      listener: (
-        message: WorkflowWebSocketMessage
-      ) => void
-    ): (() => void) => {
-      if (
-        !eventType.trim() ||
-        typeof listener !== "function"
-      ) {
-        return () => undefined;
-      }
-
-      let listeners =
-        subscribersRef.current.get(eventType);
-
-      if (!listeners) {
-        listeners = new Set();
-
-        subscribersRef.current.set(
-          eventType,
-          listeners
-        );
-      }
-
-      listeners.add(listener);
-
-      return () => {
-        const currentListeners =
-          subscribersRef.current.get(
-            eventType
-          );
-
-        currentListeners?.delete(listener);
-
-        if (
-          currentListeners &&
-          currentListeners.size === 0
-        ) {
-          subscribersRef.current.delete(
-            eventType
-          );
-        }
-      };
-    },
-    []
-  );
-
-  useEffect(() => {
-    mountedRef.current = true;
-
-    intentionalDisconnectRef.current = false;
-
-    shouldReconnectRef.current = true;
+    const socket = socketRef.current;
 
     if (
-      enabled &&
-      autoConnect &&
-      url
+      !socket ||
+      socket.readyState !== WebSocket.OPEN
     ) {
-      connectRef.current();
+      return false;
+    }
+
+    try {
+      const payload =
+        typeof message === 'string'
+          ? message
+          : JSON.stringify(message);
+
+      socket.send(payload);
+
+      return true;
+
+    } catch (cause) {
+
+      const error = createHookError(
+        cause instanceof Error
+          ? cause.message
+          : 'Unable to send WebSocket message.',
+      );
+
+      setState((previous) => ({
+        ...previous,
+        error,
+      }));
+
+      callbacksRef.current.onError?.(error);
+
+      return false;
+    }
+
+  }, []);
+
+  /* -------------------------------------------------------------------------- */
+  /* MANUAL DISCONNECT                                                          */
+  /* -------------------------------------------------------------------------- */
+
+  const disconnect = useCallback(() => {
+
+    manuallyDisconnectedRef.current = true;
+
+    clearReconnectTimer();
+
+    const socket = socketRef.current;
+
+    socketRef.current = null;
+
+    if (socket) {
+
+      socket.onopen = null;
+      socket.onmessage = null;
+      socket.onerror = null;
+      socket.onclose = null;
+
+      if (
+        socket.readyState === WebSocket.CONNECTING ||
+        socket.readyState === WebSocket.OPEN
+      ) {
+        socket.close(1000, 'Client disconnected');
+      }
+    }
+
+    setState((previous) => ({
+      ...previous,
+      status: 'disconnected',
+      isConnected: false,
+      isConnecting: false,
+    }));
+
+  }, [clearReconnectTimer]);
+
+  /* -------------------------------------------------------------------------- */
+  /* LIFECYCLE                                                                  */
+  /* -------------------------------------------------------------------------- */
+
+  useEffect(() => {
+
+    mountedRef.current = true;
+
+    if (enabled && url) {
+      connect();
     }
 
     return () => {
+
       mountedRef.current = false;
 
-      intentionalDisconnectRef.current = true;
+      manuallyDisconnectedRef.current = true;
 
-      shouldReconnectRef.current = false;
-
-      connectionGenerationRef.current += 1;
-
-      clearAllTimers();
-
-      clearTimer(reconnectTimerRef);
+      clearReconnectTimer();
 
       const socket = socketRef.current;
 
       socketRef.current = null;
 
       if (socket) {
+
         socket.onopen = null;
         socket.onmessage = null;
         socket.onerror = null;
         socket.onclose = null;
 
-        try {
-          if (
-            socket.readyState === WebSocket.OPEN ||
-            socket.readyState === WebSocket.CONNECTING
-          ) {
-            socket.close(
-              DEFAULT_CLOSE_CODE,
-              "React component unmounted"
-            );
-          }
-        } catch {
-          // Cleanup must not throw during unmount.
+        if (
+          socket.readyState === WebSocket.CONNECTING ||
+          socket.readyState === WebSocket.OPEN
+        ) {
+          socket.close(1000, 'Component cleanup');
         }
       }
-
-      subscribersRef.current.clear();
     };
+
   }, [
+    clearReconnectTimer,
+    connect,
     enabled,
-    autoConnect,
     url,
-    clearAllTimers,
-    clearTimer
   ]);
 
-  const connected =
-    status === "connected";
-
-  const connecting =
-    status === "connecting";
-
-  const reconnecting =
-    status === "reconnecting";
+  /* -------------------------------------------------------------------------- */
+  /* RETURN                                                                     */
+  /* -------------------------------------------------------------------------- */
 
   return {
-    status,
-    connected,
-    connecting,
-    reconnecting,
-    error,
-    reconnectAttempts,
-    lastMessage,
-    lastMessageAt,
-    lastHeartbeatAt,
+    status: state.status,
+    isConnected: state.isConnected,
+    isConnecting: state.isConnecting,
+    reconnectAttempts: state.reconnectAttempts,
+    lastMessage: state.lastMessage,
+    error: state.error,
+
+    send,
     connect,
     disconnect,
-    send,
-    sendRaw,
-    subscribe
   };
 }
 
-export default useWorkflowWebSocket;
+/* =============================================================================
+ * END OF FILE
+ * =============================================================================
+ */

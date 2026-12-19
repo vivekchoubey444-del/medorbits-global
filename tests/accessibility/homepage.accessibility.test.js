@@ -1,4 +1,3 @@
-
 /**
  * MedOrbits -- Homepage Accessibility Tests
  * File: tests/accessibility/homepage.accessibility.test.js

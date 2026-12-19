@@ -1,12 +1,24 @@
 {
+  "$schema": "https://json.schemastore.org/package.json",
   "name": "medorbits-src-python",
   "version": "3.2.2",
   "private": true,
   "license": "MIT",
+  "description": "MedOrbits Python utilities, data processing, validation, automation and import services.",
+  "type": "module",
+  "packageManager": "npm@10.9.0",
   "engines": {
     "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
     "npm": ">=10.9.0"
   },
-  "packageManager": "npm@10.9.0",
-  "type": "module"
+  "scripts": {
+    "python": "python",
+    "cli": "python -m medorbits.cli",
+    "import:preview": "python -m medorbits.cli data-import",
+    "validate": "python -m medorbits.cli data-validate",
+    "health": "python -m medorbits.cli health",
+    "version": "python -m medorbits.cli version",
+    "check": "python -m compileall -q .",
+    "test": "python -m unittest discover -s tests -v"
+  }
 }

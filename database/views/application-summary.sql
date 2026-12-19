@@ -1,137 +1,174 @@
--- ============================================================
--- MedOrbits Application Summary View
--- File: database/views/application-summary.sql
--- Database: PostgreSQL 14+
+-- =============================================================================
+-- MEDORBITS GLOBAL
+-- File: /database/views/application-summary.sql
+-- Version: 1.0.0
 --
 -- Purpose:
---   Provide a consolidated application summary for dashboards,
---   administrative lists, and reporting.
+--   Provide a consolidated application summary for dashboards and reporting.
 --
--- Dependencies:
---   medorbits.users
---   medorbits.applications
---   medorbits.application_files
---   medorbits.application_status_history
+-- Compatibility:
+--   MySQL 8.0+
 --
 -- Security:
---   This view intentionally excludes password hashes,
---   applicant notes, and staff notes.
---   Restrict access to the view using database permissions.
--- ============================================================
-BEGIN;
-CREATE SCHEMA IF NOT EXISTS medorbits;
-SET LOCAL search_path TO medorbits, public;
-CREATE OR REPLACE VIEW medorbits.application_summary AS
+--   - Does not expose document storage paths.
+--   - Does not expose identity document numbers.
+--   - Does not expose payment credentials.
+--   - Apply authorization at the API/service layer.
+--
+-- IMPORTANT:
+--   Proposed schema contract. Reconcile table and column names with migrations.
+-- =============================================================================
+
+CREATE OR REPLACE VIEW application_summary AS
+
 SELECT
     a.id AS application_id,
-    a.public_id AS application_public_id,
     a.application_number,
-    a.applicant_id,
-    u.public_id AS applicant_public_id,
+
+    -- Applicant
+    a.user_id,
     u.full_name AS applicant_name,
     u.email AS applicant_email,
     u.phone AS applicant_phone,
-    u.account_status AS applicant_account_status,
-    a.application_type,
-    a.program_code,
-    a.institution_id,
-    a.academic_year,
-    a.title,
-    a.status,
+
+    -- Course
+    a.course_id,
+    c.name AS course_name,
+    c.code AS course_code,
+    c.category AS course_category,
+
+    -- Institution
+    a.college_id,
+    cl.name AS college_name,
+    cl.city AS college_city,
+    cl.state AS college_state,
+
+    -- Application workflow
+    a.status AS application_status,
+    a.priority AS application_priority,
     a.submitted_at,
     a.reviewed_at,
-    a.decided_at,
-    a.withdrawn_at,
-    a.created_at,
-    a.updated_at,
-    a.version,
-    COALESCE(files.file_count, 0)::BIGINT AS file_count,
-    COALESCE(files.pending_scan_count, 0)::BIGINT
-        AS pending_scan_count,
-    COALESCE(files.clean_file_count, 0)::BIGINT
-        AS clean_file_count,
-    COALESCE(files.infected_file_count, 0)::BIGINT
-        AS infected_file_count,
-    COALESCE(history.status_change_count, 0)::BIGINT
-        AS status_change_count,
-    history.last_status_change_at,
-    CASE
-        WHEN a.status = 'draft' THEN 'Draft'
-        WHEN a.status = 'submitted' THEN 'Submitted'
-        WHEN a.status = 'under_review' THEN 'Under review'
-        WHEN a.status = 'documents_required' THEN 'Documents required'
-        WHEN a.status = 'approved' THEN 'Approved'
-        WHEN a.status = 'rejected' THEN 'Rejected'
-        WHEN a.status = 'withdrawn' THEN 'Withdrawn'
-        ELSE 'Unknown'
-    END AS status_label
-FROM medorbits.applications AS a
-INNER JOIN medorbits.users AS u
-    ON u.id = a.applicant_id
-LEFT JOIN LATERAL (
+    a.created_at AS application_created_at,
+    a.updated_at AS application_updated_at,
+
+    -- Assigned staff
+    a.assigned_to AS assigned_staff_id,
+    staff.full_name AS assigned_staff_name,
+
+    -- Document counts
+    COALESCE(doc.document_count, 0) AS document_count,
+    COALESCE(doc.pending_document_count, 0)
+        AS pending_document_count,
+    COALESCE(doc.verified_document_count, 0)
+        AS verified_document_count,
+    COALESCE(doc.rejected_document_count, 0)
+        AS rejected_document_count,
+
+    -- Payment summary
+    COALESCE(pay.payment_count, 0) AS payment_count,
+    COALESCE(pay.successful_payment_count, 0)
+        AS successful_payment_count,
+    COALESCE(pay.failed_payment_count, 0)
+        AS failed_payment_count,
+    COALESCE(pay.total_paid_minor, 0)
+        AS total_paid_minor,
+    COALESCE(pay.total_refunded_minor, 0)
+        AS total_refunded_minor,
+
+    -- Net amount in the database's declared minor currency unit
+    (
+        COALESCE(pay.total_paid_minor, 0)
+        - COALESCE(pay.total_refunded_minor, 0)
+    ) AS net_paid_minor
+
+FROM applications AS a
+
+LEFT JOIN users AS u
+    ON u.id = a.user_id
+
+LEFT JOIN courses AS c
+    ON c.id = a.course_id
+
+LEFT JOIN colleges AS cl
+    ON cl.id = a.college_id
+
+LEFT JOIN users AS staff
+    ON staff.id = a.assigned_to
+
+-- Aggregate documents separately to prevent duplicate application rows.
+LEFT JOIN (
     SELECT
-        COUNT(*) AS file_count,
-        COUNT(*) FILTER (
-            WHERE f.scan_status = 'pending'
-        ) AS pending_scan_count,
-        COUNT(*) FILTER (
-            WHERE f.scan_status = 'clean'
-        ) AS clean_file_count,
-        COUNT(*) FILTER (
-            WHERE f.scan_status = 'infected'
-        ) AS infected_file_count
-    FROM medorbits.application_files AS f
-    WHERE f.application_id = a.id
-) AS files ON TRUE
-LEFT JOIN LATERAL (
+        d.application_id,
+
+        COUNT(*) AS document_count,
+
+        SUM(
+            CASE
+                WHEN d.verification_status = 'pending' THEN 1
+                ELSE 0
+            END
+        ) AS pending_document_count,
+
+        SUM(
+            CASE
+                WHEN d.verification_status = 'verified' THEN 1
+                ELSE 0
+            END
+        ) AS verified_document_count,
+
+        SUM(
+            CASE
+                WHEN d.verification_status = 'rejected' THEN 1
+                ELSE 0
+            END
+        ) AS rejected_document_count
+
+    FROM documents AS d
+    GROUP BY d.application_id
+) AS doc
+    ON doc.application_id = a.id
+
+-- Aggregate payments separately to prevent duplicate application rows.
+LEFT JOIN (
     SELECT
-        COUNT(*) AS status_change_count,
-        MAX(h.created_at) AS last_status_change_at
-    FROM medorbits.application_status_history AS h
-    WHERE h.application_id = a.id
-) AS history ON TRUE;
-COMMENT ON VIEW medorbits.application_summary IS
-    'Application dashboard summary with applicant details, file counts, and status-history metrics.';
-COMMIT;
--- ============================================================
--- EXAMPLE QUERIES
--- ============================================================
--- Recent applications:
---
--- SELECT *
--- FROM medorbits.application_summary
--- ORDER BY created_at DESC, application_id DESC
--- LIMIT 25;
--- Applications awaiting review:
---
--- SELECT
---     application_number,
---     applicant_name,
---     applicant_email,
---     application_type,
---     program_code,
---     created_at
--- FROM medorbits.application_summary
--- WHERE status = 'submitted'
--- ORDER BY created_at ASC;
--- Application status counts:
---
--- SELECT status, COUNT(*) AS total
--- FROM medorbits.application_summary
--- GROUP BY status
--- ORDER BY total DESC;
--- Applications requiring document or file review:
---
--- SELECT
---     application_number,
---     applicant_name,
---     file_count,
---     pending_scan_count,
---     infected_file_count
--- FROM medorbits.application_summary
--- WHERE pending_scan_count > 0
---    OR infected_file_count > 0
--- ORDER BY created_at DESC;
--- ============================================================
--- END OF APPLICATION SUMMARY VIEW
--- ============================================================
+        p.application_id,
+
+        COUNT(*) AS payment_count,
+
+        SUM(
+            CASE
+                WHEN p.status = 'paid' THEN 1
+                ELSE 0
+            END
+        ) AS successful_payment_count,
+
+        SUM(
+            CASE
+                WHEN p.status = 'failed' THEN 1
+                ELSE 0
+            END
+        ) AS failed_payment_count,
+
+        SUM(
+            CASE
+                WHEN p.status = 'paid' THEN p.amount
+                ELSE 0
+            END
+        ) AS total_paid_minor,
+
+        SUM(
+            CASE
+                WHEN p.status = 'refunded' THEN p.refund_amount
+                ELSE 0
+            END
+        ) AS total_refunded_minor
+
+    FROM payments AS p
+    WHERE p.application_id IS NOT NULL
+    GROUP BY p.application_id
+) AS pay
+    ON pay.application_id = a.id;
+
+-- =============================================================================
+-- END OF VIEW
+-- =============================================================================

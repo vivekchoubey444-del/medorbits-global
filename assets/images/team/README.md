@@ -1,9 +1,9 @@
-MedOrbits Team Images
+#MedOrbits Team Images
 
-Canonical directory: /assets/images/team/
-Project: MedOrbits
-Document version: 1.0.0
-Purpose: Standards for managing approved team portraits and professional photographs.
+**Canonical directory**: /assets/images/team/
+**Project**: MedOrbits
+**Document version**: 1.0.0
+**Purpose**: Standards for managing approved team portraits and professional photographs.
 
 This directory contains images of MedOrbits team members and other people whose photographs are authorized for publication on the website. All images must be accurate, appropriately licensed or consented to, privacy-reviewed, and optimized for the intended display.
 

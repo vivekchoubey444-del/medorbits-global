@@ -1,14 +1,220 @@
 {
-"allowed_hosts": [
-"YOUR-TRUSTED-SOURCE-DOMAIN"
-],
-"sources": [
-{
-"name": "MedOrbits Announcements",
-"url": "https://YOUR-TRUSTED-SOURCE-DOMAIN/notifications.json",
-"format": "json",
-"category": "announcement",
-"enabled": false
-}
-]
+  "$schema": "../../schemas/notification-source.schema.json",
+  "metadata": {
+    "datasetId": "MEDORBITS-NOTIFICATION-SOURCES",
+    "datasetName": "Notification Sources Registry",
+    "description": "Registry of official and approved information sources used to create, verify and publish MedOrbits Global website notifications.",
+    "version": "1.0.0",
+    "status": "draft",
+    "defaultLanguage": "en",
+    "defaultCountry": "IN",
+    "timezone": "Asia/Kolkata",
+    "lastUpdated": null,
+    "generatedAt": null,
+    "maintainedBy": "MedOrbits Global Content Team"
+  },
+  "relatedDatasets": [
+    "./live-notifications.json",
+    "./news.json",
+    "./new-releases.json",
+    "./admission-processes.json",
+    "./entrance-exams.json",
+    "./scholarships.json",
+    "./courses.json",
+    "./colleges.json",
+    "./universities.json",
+    "./jobs.json",
+    "./internships.json"
+  ],
+  "configuration": {
+    "enableSourceRegistry": true,
+    "requireSourceVerification": true,
+    "requireSourceUrl": true,
+    "requirePublicationDate": false,
+    "requireAccessDate": true,
+    "allowOfficialSources": true,
+    "allowSecondarySources": true,
+    "allowManualSources": true,
+    "allowAutomatedCollection": false,
+    "requireEditorialApproval": true,
+    "requireNotificationApproval": true,
+    "automaticPublication": false
+  },
+  "classification": {
+    "sourceTypes": [
+      "government",
+      "regulatory_authority",
+      "examination_authority",
+      "university",
+      "college",
+      "official_admission_portal",
+      "scholarship_authority",
+      "employer",
+      "official_organization",
+      "news_publisher",
+      "research_publisher",
+      "manual_submission",
+      "other"
+    ],
+    "trustLevels": [
+      "official",
+      "authorized",
+      "secondary",
+      "unverified",
+      "rejected"
+    ],
+    "verificationStatuses": [
+      "verified",
+      "pending",
+      "partially_verified",
+      "unverified",
+      "rejected",
+      "expired"
+    ],
+    "contentCategories": [
+      "admissions",
+      "examinations",
+      "counselling",
+      "medical_education",
+      "dental_education",
+      "ayush",
+      "paramedical",
+      "nursing",
+      "pharmacy",
+      "engineering",
+      "management",
+      "scholarships",
+      "careers",
+      "recruitment",
+      "government_jobs",
+      "study_abroad",
+      "general"
+    ]
+  },
+  "sources": [],
+  "recordStructure": {
+    "id": "NOTIFY-SOURCE-001",
+    "code": null,
+    "name": null,
+    "publisher": null,
+    "description": null,
+    "sourceType": "government",
+    "trustLevel": "official",
+    "countryCode": "IN",
+    "language": "en",
+    "website": null,
+    "sourceUrl": null,
+    "notificationUrl": null,
+    "categories": [],
+    "supportedDatasets": [
+      "live-notifications",
+      "news",
+      "new-releases"
+    ],
+    "collection": {
+      "method": "manual",
+      "enabled": false,
+      "frequency": null,
+      "lastCheckedAt": null,
+      "nextCheckAt": null,
+      "endpoint": null,
+      "requiresAuthentication": false
+    },
+    "verification": {
+      "status": "unverified",
+      "verifiedBy": null,
+      "verifiedAt": null,
+      "verificationMethod": null,
+      "verificationNotes": [],
+      "officialOwnershipConfirmed": false,
+      "nextReviewDate": null
+    },
+    "publicationPolicy": {
+      "requiresEditorialReview": true,
+      "requiresOfficialConfirmation": true,
+      "automaticPublicationAllowed": false,
+      "allowedContentTypes": [
+        "announcement",
+        "alert",
+        "information",
+        "reminder",
+        "deadline"
+      ]
+    },
+    "attribution": {
+      "required": true,
+      "displayPublisher": true,
+      "displaySourceLink": true,
+      "displayPublicationDate": true
+    },
+    "contact": {
+      "email": null,
+      "phone": null,
+      "contactPage": null
+    },
+    "status": "unverified",
+    "createdAt": null,
+    "updatedAt": null
+  },
+  "sourcePolicies": {
+    "officialSourcePriority": [
+      "Relevant government ministry or department",
+      "Official examination authority",
+      "Official regulatory authority",
+      "Official counselling authority",
+      "Official university or institution",
+      "Authorized scholarship administrator",
+      "Official employer or recruitment organization"
+    ],
+    "verificationRules": [
+      "Verify the publisher's identity and domain ownership.",
+      "Prefer original official notifications over secondary reports.",
+      "Record the original source URL and access date.",
+      "Check the applicable academic session and publication date.",
+      "Verify important dates and deadlines against the original notice.",
+      "Do not publish information based solely on an unverified social media post.",
+      "Secondary reporting must be identified as secondary reporting.",
+      "Expired or withdrawn notices must be reviewed before continued publication."
+    ],
+    "securityRules": [
+      "Use HTTPS wherever supported.",
+      "Do not store API keys, passwords or authentication tokens in public JSON.",
+      "Do not execute scripts or downloaded content from registered sources.",
+      "Validate external URLs before displaying them.",
+      "Restrict automated collection to authorized sources and permitted methods."
+    ]
+  },
+  "notificationMapping": {
+    "sourceReferenceField": "sourceIds",
+    "targetDataset": "./live-notifications.json",
+    "requiredFields": [
+      "id",
+      "title",
+      "message",
+      "sourceIds",
+      "verificationStatus"
+    ],
+    "policy": "Every factual notification should reference one or more registered sources. Notifications must not be automatically marked verified solely because their source is registered."
+  },
+  "statistics": {
+    "totalSources": 0,
+    "officialSources": 0,
+    "secondarySources": 0,
+    "verifiedSources": 0,
+    "pendingSources": 0,
+    "activeSources": 0,
+    "lastCalculatedAt": null,
+    "calculationPolicy": "Calculate all statistics dynamically from the sources array."
+  },
+  "maintenance": {
+    "reviewFrequency": "At least quarterly and whenever a source changes ownership or domain",
+    "updateFrequency": "Whenever a new authoritative information source is approved",
+    "changeLog": [],
+    "maintainer": "MedOrbits Global Content Team"
+  },
+  "disclaimer": {
+    "title": "Source Verification Notice",
+    "message": "Registration of a website or publisher does not guarantee the accuracy of every item it publishes. Each notification must be independently checked against its original source before publication.",
+    "officialConfirmationRequired": true
+  }
 }

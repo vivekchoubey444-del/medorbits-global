@@ -1,4 +1,3 @@
-
 /**
  * MedOrbits -- Application Services
  * File: /src/js/services/application.services.js

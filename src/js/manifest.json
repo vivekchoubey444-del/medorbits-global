@@ -1,24 +1,117 @@
 {
-  "manifestVersion": "1.0.0",
-  "package": {
-    "name": "medorbits-src-js",
-    "version": "3.2.2",
-    "private": true,
-    "license": "MIT",
-    "engines": {
-      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
-      "npm": ">=10.9.0"
-    },
-    "packageManager": "npm",
-    "packageManagerVersion": "10.9.0"
-  },
-  "name": "medorbits-src-js",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "name": "MedOrbits JavaScript Module Manifest",
   "version": "3.2.2",
   "private": true,
-  "license": "MIT",
-  "engines": {
+  "module": "ESM",
+  "description": "Architecture manifest for MedOrbits shared JavaScript modules, browser utilities, frontend integrations and application logic.",
+  "root": "src/js",
+  "runtime": {
     "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
-    "npm": ">=10.9.0"
+    "npm": ">=10.9.0",
+    "packageManager": "npm@10.9.0",
+    "type": "module"
   },
-  "packageManager": "npm@10.9.0"
+  "architecture": {
+    "pattern": "modular",
+    "principles": [
+      "ES modules",
+      "Single responsibility",
+      "Reusable utilities",
+      "Dependency injection",
+      "Explicit exports",
+      "Separation of concerns",
+      "Secure defaults",
+      "Browser and server compatibility"
+    ]
+  },
+  "directories": {
+    "api": "API clients and request utilities",
+    "auth": "Authentication and authorization helpers",
+    "components": "Reusable JavaScript component logic",
+    "config": "Frontend JavaScript configuration",
+    "constants": "Shared application constants",
+    "data": "Data transformation and processing utilities",
+    "dom": "DOM manipulation and browser helpers",
+    "events": "Client-side event handling",
+    "forms": "Form handling and validation",
+    "hooks": "Reusable application hooks",
+    "i18n": "Internationalization and localization",
+    "integrations": "Third-party JavaScript integrations",
+    "navigation": "Routing and navigation helpers",
+    "services": "Frontend application services",
+    "state": "Client-side state management",
+    "storage": "Browser storage abstractions",
+    "utils": "Shared JavaScript utilities",
+    "validation": "Client-side validation",
+    "workers": "Web workers and background browser tasks"
+  },
+  "conventions": {
+    "sourceExtension": ".js",
+    "moduleSystem": "ESM",
+    "imports": "Explicit relative file extensions",
+    "exports": "Named exports preferred",
+    "naming": {
+      "directories": "kebab-case",
+      "files": "kebab-case",
+      "classes": "PascalCase",
+      "functions": "camelCase",
+      "constants": "UPPER_SNAKE_CASE"
+    }
+  },
+  "security": {
+    "rules": [
+      "Never hardcode API credentials or secrets.",
+      "Validate untrusted input.",
+      "Avoid unsafe DOM injection.",
+      "Use textContent instead of innerHTML for untrusted text.",
+      "Do not store authentication secrets in localStorage.",
+      "Apply CSRF protection to state-changing requests where applicable.",
+      "Do not expose sensitive server-side configuration.",
+      "Use HTTPS for external API communication.",
+      "Respect user consent and privacy preferences."
+    ]
+  },
+  "quality": {
+    "linting": true,
+    "formatting": true,
+    "unitTests": true,
+    "accessibility": true,
+    "documentation": true,
+    "dependencyAuditing": true
+  },
+  "compatibility": {
+    "browser": [
+      "Chromium-based browsers",
+      "Mozilla Firefox",
+      "Safari",
+      "Mobile browsers"
+    ],
+    "standards": [
+      "ECMAScript modules",
+      "Web APIs",
+      "Fetch API",
+      "Promise API"
+    ]
+  },
+  "testing": {
+    "recommendedFrameworks": [
+      "Node.js test runner",
+      "Vitest",
+      "Jest"
+    ],
+    "coverageTargets": {
+      "statements": 80,
+      "branches": 75,
+      "functions": 80,
+      "lines": 80
+    }
+  },
+  "notes": [
+    "This manifest documents the intended JavaScript architecture; it does not create directories or validate implementation automatically.",
+    "Browser-only modules must not import Node.js built-in modules.",
+    "Node.js modules must not assume browser globals exist.",
+    "Shared modules should avoid environment-specific side effects during import.",
+    "Actual package scripts, dependencies and exports must be maintained in package.json."
+  ]
 }

@@ -6,7 +6,7 @@
 # =============================================================================
 #
 # File:        deployment/entrypoint.sh
-# Version:     2.0.0
+# Version:     2.1.0
 # Status:      Production-oriented
 # Runtime:     POSIX-compatible shell
 # Node.js:     >= 22.0.0
@@ -29,51 +29,39 @@
 # ENVIRONMENT VARIABLES
 # =============================================================================
 #
+# APP_NAME
+#   Application name. Default: MedOrbits
+#
+# APP_VERSION
+#   Application version. Default: 2.1.0
+#
 # APP_ROOT
-#   Application working directory.
-#   Default: /app
+#   Application working directory. Default: /app
 #
 # APP_ENTRYPOINT
-#   Node.js application entry point.
-#   Default: server.js
+#   Node.js application entry point. Default: server.js
 #
 # NODE_ENV
 #   production | development | test
 #   Default: production
 #
 # NODE_VERSION_MIN
-#   Minimum required Node.js major version.
-#   Default: 22
+#   Minimum required Node.js major version. Default: 22
 #
 # PORT
-#   Application listening port.
-#   Default: 3000
+#   Application listening port. Default: 3000
 #
 # HOST
-#   Application bind address.
-#   Default: 0.0.0.0
+#   Application bind address. Default: 0.0.0.0
 #
 # VALIDATE_NODE_SYNTAX
-#   true | false
-#   Default: false
+#   true | false. Default: false
 #
 # REQUIRE_PACKAGE_JSON
-#   true | false
-#   Default: false
+#   true | false. Default: false
 #
 # ENTRYPOINT_LOG_LEVEL
-#   error | warn | info | debug
-#   Default: info
-#
-# =============================================================================
-# DOCKER COMMAND OVERRIDE
-# =============================================================================
-#
-# docker run medorbits node --version
-# docker run medorbits npm --version
-# docker run medorbits sh
-#
-# Supplied commands replace the default application startup.
+#   error | warn | info | debug. Default: info
 #
 # =============================================================================
 
@@ -84,60 +72,70 @@ set -eu
 # 01. DEFAULT CONFIGURATION
 # =============================================================================
 
-APP_NAME="MedOrbits"
-
-APP_VERSION="2.0.0"
+APP_NAME="${APP_NAME:-MedOrbits}"
+APP_VERSION="${APP_VERSION:-2.1.0}"
 
 APP_ROOT="${APP_ROOT:-/app}"
-
 APP_ENTRYPOINT="${APP_ENTRYPOINT:-server.js}"
 
 NODE_ENV="${NODE_ENV:-production}"
-
 NODE_VERSION_MIN="${NODE_VERSION_MIN:-22}"
 
 PORT="${PORT:-3000}"
-
 HOST="${HOST:-0.0.0.0}"
 
 VALIDATE_NODE_SYNTAX="${VALIDATE_NODE_SYNTAX:-false}"
-
 REQUIRE_PACKAGE_JSON="${REQUIRE_PACKAGE_JSON:-false}"
 
 ENTRYPOINT_LOG_LEVEL="${ENTRYPOINT_LOG_LEVEL:-info}"
 
 
 # =============================================================================
-# 02. LOGGING
+# 02. LOG LEVEL VALIDATION
+# =============================================================================
+
+case "$ENTRYPOINT_LOG_LEVEL" in
+    error|warn|info|debug)
+        ;;
+    *)
+        ENTRYPOINT_LOG_LEVEL="info"
+        printf '%s WARNING: Invalid log level. Falling back to info.\n' \
+            "[MEDORBITS-ENTRYPOINT]" >&2
+        ;;
+esac
+
+
+# =============================================================================
+# 03. LOGGING
 # =============================================================================
 
 log() {
-    if [ "$ENTRYPOINT_LOG_LEVEL" = "error" ]; then
-        return 0
-    fi
-
-    printf '%s %s\n' \
-        "[MEDORBITS-ENTRYPOINT]" \
-        "$1"
+    case "$ENTRYPOINT_LOG_LEVEL" in
+        info|debug)
+            printf '%s %s\n' \
+                "[MEDORBITS-ENTRYPOINT]" "$1"
+            ;;
+    esac
 }
 
 warn() {
-    printf '%s WARNING: %s\n' \
-        "[MEDORBITS-ENTRYPOINT]" \
-        "$1" >&2
+    case "$ENTRYPOINT_LOG_LEVEL" in
+        warn|info|debug)
+            printf '%s WARNING: %s\n' \
+                "[MEDORBITS-ENTRYPOINT]" "$1" >&2
+            ;;
+    esac
 }
 
 error() {
     printf '%s ERROR: %s\n' \
-        "[MEDORBITS-ENTRYPOINT]" \
-        "$1" >&2
+        "[MEDORBITS-ENTRYPOINT]" "$1" >&2
 }
 
 debug() {
     if [ "$ENTRYPOINT_LOG_LEVEL" = "debug" ]; then
         printf '%s DEBUG: %s\n' \
-            "[MEDORBITS-ENTRYPOINT]" \
-            "$1" >&2
+            "[MEDORBITS-ENTRYPOINT]" "$1" >&2
     fi
 }
 
@@ -148,41 +146,55 @@ fail() {
 
 
 # =============================================================================
-# 03. LOG LEVEL VALIDATION
+# 04. EXPORT RUNTIME CONFIGURATION
 # =============================================================================
 
-case "$ENTRYPOINT_LOG_LEVEL" in
-    error|warn|info|debug)
-        ;;
-    *)
-        ENTRYPOINT_LOG_LEVEL="info"
-        warn "Invalid ENTRYPOINT_LOG_LEVEL. Falling back to info."
-        ;;
-esac
-
-
-# =============================================================================
-# 04. BASIC SHELL CONFIGURATION
-# =============================================================================
-
-# Restrict permissions for files created by the application.
 umask 077
 
-# Export core application environment.
-export NODE_ENV
-export PORT
-export HOST
+export APP_NAME
+export APP_VERSION
 export APP_ROOT
 export APP_ENTRYPOINT
 
+export NODE_ENV
+export NODE_VERSION_MIN
+export PORT
+export HOST
+
 log "Initializing ${APP_NAME} container."
-log "Entrypoint version: ${APP_VERSION}"
+log "Entrypoint version: 2.1.0"
+log "Application version: ${APP_VERSION}"
 log "Environment: ${NODE_ENV}"
 log "Configured port: ${PORT}"
 
 
 # =============================================================================
-# 05. NODE ENVIRONMENT VALIDATION
+# 05. DOCKER COMMAND OVERRIDE
+# =============================================================================
+#
+# Supplied commands replace the default application startup.
+#
+# This occurs before application-specific validation so diagnostic commands
+# remain usable even when the application entry point is unavailable.
+#
+# Examples:
+#
+# docker run medorbits node --version
+# docker run medorbits npm --version
+# docker run medorbits sh
+#
+# =============================================================================
+
+if [ "$#" -gt 0 ]; then
+    log "Docker command override detected."
+    debug "Executing supplied command: $1"
+
+    exec "$@"
+fi
+
+
+# =============================================================================
+# 06. NODE ENVIRONMENT VALIDATION
 # =============================================================================
 
 case "$NODE_ENV" in
@@ -195,7 +207,7 @@ esac
 
 
 # =============================================================================
-# 06. NODE VERSION REQUIREMENT VALIDATION
+# 07. NODE VERSION REQUIREMENT VALIDATION
 # =============================================================================
 
 case "$NODE_VERSION_MIN" in
@@ -216,7 +228,7 @@ log "Minimum Node.js major version: ${NODE_VERSION_MIN}"
 
 
 # =============================================================================
-# 07. PORT VALIDATION
+# 08. PORT VALIDATION
 # =============================================================================
 
 case "$PORT" in
@@ -235,7 +247,7 @@ fi
 
 
 # =============================================================================
-# 08. HOST VALIDATION
+# 09. HOST VALIDATION
 # =============================================================================
 
 if [ -z "$HOST" ]; then
@@ -250,7 +262,7 @@ esac
 
 
 # =============================================================================
-# 09. BOOLEAN CONFIGURATION VALIDATION
+# 10. BOOLEAN CONFIGURATION VALIDATION
 # =============================================================================
 
 case "$VALIDATE_NODE_SYNTAX" in
@@ -271,26 +283,7 @@ esac
 
 
 # =============================================================================
-# 10. DOCKER COMMAND OVERRIDE
-# =============================================================================
-#
-# Execute a supplied Docker command instead of starting the application.
-#
-# This deliberately occurs before application-specific checks so diagnostic
-# commands can still run when the application entry point is unavailable.
-#
-# =============================================================================
-
-if [ "$#" -gt 0 ]; then
-    log "Docker command override detected."
-    debug "Executing supplied command."
-
-    exec "$@"
-fi
-
-
-# =============================================================================
-# 11. WORKING DIRECTORY VALIDATION
+# 11. APPLICATION ROOT VALIDATION
 # =============================================================================
 
 if [ ! -d "$APP_ROOT" ]; then
@@ -305,9 +298,7 @@ if ! cd "$APP_ROOT"; then
     fail "Unable to enter application root directory."
 fi
 
-# Resolve the actual working directory.
 APP_ROOT="$(pwd -P)"
-
 export APP_ROOT
 
 log "Application directory validated: ${APP_ROOT}"
@@ -364,7 +355,7 @@ fi
 
 
 # =============================================================================
-# 14. APPLICATION ROOT PACKAGE VALIDATION
+# 14. PACKAGE.JSON VALIDATION
 # =============================================================================
 
 PACKAGE_FILE="${APP_ROOT}/package.json"
@@ -393,14 +384,13 @@ fi
 
 
 # =============================================================================
-# 15. ENTRYPOINT PATH VALIDATION
+# 15. APPLICATION ENTRY POINT VALIDATION
 # =============================================================================
 
 if [ -z "$APP_ENTRYPOINT" ]; then
     fail "APP_ENTRYPOINT cannot be empty."
 fi
 
-# Reject path traversal components.
 case "$APP_ENTRYPOINT" in
     ..|../*|*/../*|*/..)
         fail "APP_ENTRYPOINT must not contain parent-directory traversal."
@@ -451,6 +441,7 @@ fi
 log "Runtime validation completed."
 
 debug "Application: ${APP_NAME}"
+debug "Application version: ${APP_VERSION}"
 debug "Working directory: ${APP_ROOT}"
 debug "Entry point: ${ENTRYPOINT_PATH}"
 debug "Node.js: ${NODE_VERSION}"
@@ -465,18 +456,10 @@ debug "Bind address: ${HOST}"
 
 log "Launching ${APP_NAME} application."
 
-# exec replaces the shell process with Node.js.
+# Replace the shell process with Node.js.
 #
-# Benefits:
-# - Node.js becomes PID 1.
-# - Docker signals reach the Node.js process directly.
-# - The shell does not remain as an unnecessary parent process.
-# - The Node.js exit code is preserved.
-#
-# The application must implement its own graceful shutdown behavior
-# for SIGTERM and SIGINT.
-#
-# =============================================================================
+# Node.js becomes PID 1 and receives Docker termination signals directly.
+# The application must implement graceful SIGTERM/SIGINT shutdown handling.
 
 exec node "$ENTRYPOINT_PATH"
 

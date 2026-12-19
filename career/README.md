@@ -1,37 +1,52 @@
-MedOrbits Career Module
+#MedOrbits Career Module
 
-Module: Career, Recruitment & Employer Services
-Directory: career/
-Brand: MedOrbits
-Design system: Royal Purple / Aubergine and Antique Gold
-Runtime: Browser-based frontend with backend API integration required for production features
-Status: Frontend module documentation
+**Module**: Career, Recruitment & Employer Services
+**Directory**: career/
+**Brand**: MedOrbits Global
+**Design system**: Royal Purple / Aubergine and Antique Gold
+**Runtime**: Browser-based frontend with backend API integration 
+**Status**: Frontend module architecture and implementation documentation
 
 ⸻
 
 1. Overview
 
-The MedOrbits Career Module provides a unified interface for candidates, job seekers, interns, employers, and recruitment-service users.
+The MedOrbits Career Module provides a unified platform for candidates, job seekers, interns, employers, recruiters, and recruitment-service users.
 
-It brings together career discovery, employment listings, internship opportunities, career guidance, resume preparation, interview preparation, employer services, recruitment, and applicant management.
+It brings together:
 
-The module is designed to reuse the existing MedOrbits website structure and visual identity instead of creating a separate, inconsistent interface.
+* Career discovery and employment listings.
+* Internship opportunities.
+* Candidate registration and career profiles.
+* Employer registration and authentication.
+* Job posting and management.
+* Applicant management and recruitment workflows.
+* Career guidance and professional development.
+* Resume preparation and resume-building resources.
+* Interview preparation.
+* Industry-specific career information.
+* Location-based career discovery.
 
-Core objectives:
+The module reuses the existing MedOrbits website architecture, shared assets, navigation, components, and design tokens.
 
-* Provide a central career hub.
-* Help users discover jobs, internships, and career resources.
-* Support candidate registration and career-related forms.
-* Provide employer registration and login interfaces.
-* Support job submission and management workflows.
-* Provide applicant-management interfaces for authorized employers.
-* Organize career information by sector and location.
-* Integrate with approved, verified backend data.
-* Protect candidate information and employer operations through server-side authorization.
+Core objectives
 
-Important: A frontend page or form does not establish that its corresponding backend feature is operational. APIs, authentication, authorization, data validation, and persistence must be implemented and tested separately.
+1. Provide a central career discovery hub.
+2. Organize jobs and internships by sector and location.
+3. Support candidate registration and career-related workflows.
+4. Provide employer registration and secure authentication.
+5. Support job creation, review, publication, and management.
+6. Provide authorized applicant-management interfaces.
+7. Integrate approved and verified backend data.
+8. Protect candidate, employer, and recruitment information.
+9. Maintain consistent responsive design and accessibility.
+10. Support future recruitment and career-service integrations.
 
-2. Directory structure
+Implementation principle: A frontend page or form does not establish that its corresponding backend feature is operational. Production functionality requires implemented APIs, authentication, authorization, validation, persistence, and integration testing.
+
+2. Directory Structure
+
+Recommended module structure:
 
 career/
 ├── README.md
@@ -91,155 +106,230 @@ career/
     ├── manufacturing.html
     └── others.html
 
-This is the documented structure based on the supplied screenshots and file list. Verify the exact filenames and capitalization against the repository before treating the tree as exhaustive.
+This is the intended architecture, not a verified inventory of existing files. Check actual filenames, capitalization, and directory contents before treating it as exhaustive.
 
-3. Main pages and responsibilities
+3. Main Pages and Responsibilities
 
 File	Responsibility
-index.html	Career landing page and module navigation.
-jobs.html	Job directory, search, and filtering interface.
-job-details.html	Job details template.
-job-categories.html	Job category directory.
-internships.html	Internship discovery and listing interface.
-internship-details.html	Internship details template.
-register.html	Candidate registration interface.
-employer-services.html	Employer recruitment and hiring services.
-employer-login.html	Employer authentication interface.
-employer-register.html	Employer account registration interface.
-employer-dashboard.html	Employer dashboard template.
-post-job.html	Job submission form.
-manage-jobs.html	Employer job management interface.
-applicants.html	Applicant-management interface for authorized employers.
-recruitment.html	Recruitment services and associated information.
-guidance.html	Career guidance and planning resources.
-resume-support.html	Resume preparation guidance.
-resume-builder.html	Resume information and creation interface.
-interview-preparation.html	Interview preparation resources.
+index.html	Career landing page and navigation
+jobs.html	Job discovery, search, and filtering
+job-details.html	Job details and application instructions
+job-categories.html	Job category directory
+internships.html	Internship discovery
+internship-details.html	Internship information
+register.html	Candidate registration
+employer-services.html	Employer and recruitment services
+employer-login.html	Employer authentication
+employer-register.html	Employer account registration
+employer-dashboard.html	Employer dashboard
+post-job.html	Job submission
+manage-jobs.html	Employer job management
+applicants.html	Authorized applicant management
+recruitment.html	Recruitment services
+guidance.html	Career guidance
+resume-support.html	Resume preparation guidance
+resume-builder.html	Resume creation interface
+interview-preparation.html	Interview preparation resources
 
-4. Locations directory
+Page classification
+
+Public pages
+
+* Career homepage.
+* Job listings.
+* Job details.
+* Job categories.
+* Internship listings.
+* Internship details.
+* Career guidance.
+* Resume support.
+* Interview preparation.
+* Location and sector directories.
+* Public career resources.
+
+Authenticated candidate pages
+
+* Candidate profile.
+* Saved opportunities, if implemented.
+* Application history, if implemented.
+* Resume management, if implemented.
+
+Authenticated employer pages
+
+* Employer dashboard.
+* Job submission.
+* Job management.
+* Applicant management.
+* Recruitment operations.
+
+Protected pages must enforce authorization through backend APIs. Hiding links or redirecting users in JavaScript is not sufficient security.
+
+4. Locations Directory
 
 Path: career/locations/
 
-The locations section organizes career information by geographic area.
+The locations section organizes career information geographically.
 
 File	Responsibility
-index.html	Location directory.
-bengaluru.html	Bengaluru career information.
-chennai.html	Chennai career information.
-delhi.html	Delhi career information.
-guwahati.html	Guwahati career information.
-hyderabad.html	Hyderabad career information.
-kolkata.html	Kolkata career information.
-mumbai.html	Mumbai career information.
-pune.html	Pune career information.
-uttar-pradesh.html	Uttar Pradesh career information.
-others.html	Other supported locations.
+index.html	Location directory
+bengaluru.html	Bengaluru career information
+chennai.html	Chennai career information
+delhi.html	Delhi career information
+guwahati.html	Guwahati career information
+hyderabad.html	Hyderabad career information
+kolkata.html	Kolkata career information
+mumbai.html	Mumbai career information
+pune.html	Pune career information
+uttar-pradesh.html	Uttar Pradesh career information
+others.html	Other supported locations
 
-Location pages should use consistent layouts and data contracts while displaying location-specific information.
+Location pages should share:
 
-Do not invent local vacancies, employers, salary ranges, or hiring demand. Location-specific claims must be supported by suitable sources or approved records.
+* Common page structure.
+* Consistent metadata.
+* Shared search and filtering components.
+* Standardized job-listing cards.
+* Location-specific data contracts.
+* Appropriate empty and loading states.
 
-5. Resources directory
+Do not invent local vacancies, employers, salary ranges, or hiring-demand statistics.
+
+Location-specific information must originate from approved records or appropriately identified and verified sources.
+
+5. Resources Directory
 
 Path: career/resources/
 
-The resources section provides educational and informational content for job seekers and candidates.
+The resources section provides educational information for candidates and job seekers.
 
 File	Responsibility
-index.html	Career resources directory.
-faqs.html	Frequently asked career questions.
-guides.html	Career and job-search guides.
-interview-questions.html	Interview preparation questions.
-job-fraud-awareness.html	Job scam awareness and safety guidance.
-resume-templates.html	Resume template information.
-salary-guide.html	Salary research and compensation guidance.
+index.html	Resource directory
+faqs.html	Career FAQs
+guides.html	Career and job-search guides
+interview-questions.html	Interview preparation
+job-fraud-awareness.html	Employment fraud awareness
+resume-templates.html	Resume templates
+salary-guide.html	Compensation research
 
-Resources should be reviewed for accuracy and updated when recommendations, recruitment practices, or relevant regulations change.
+Content requirements
 
-Salary information must identify the relevant location, role, experience level, period, and source where applicable. Do not present estimates as guaranteed compensation.
+* Review content for accuracy.
+* Identify outdated recommendations.
+* Use reliable sources for factual claims.
+* Include publication or review dates where appropriate.
+* Distinguish general guidance from professional or legal advice.
+* Avoid guaranteeing employment or compensation outcomes.
 
-Job-fraud awareness content should encourage users to verify employers and application channels independently.
+Salary information must identify relevant location, role, experience level, reporting period, and source.
 
-6. Sectors directory
+Job-fraud awareness resources should encourage independent verification of employers, recruiters, payment requests, and application channels.
+
+6. Sectors Directory
 
 Path: career/sectors/
 
 The sectors section organizes career pathways by industry.
 
 File	Responsibility
-index.html	Sector directory.
-aviation.html	Aviation career information.
-finance.html	Finance career information.
-healthcare.html	Healthcare career information.
-hospitality.html	Hospitality career information.
-it.html	Information technology career information.
-logistics.html	Logistics career information.
-manufacturing.html	Manufacturing career information.
-others.html	Other supported industries.
+index.html	Sector directory
+aviation.html	Aviation careers
+finance.html	Finance careers
+healthcare.html	Healthcare careers
+hospitality.html	Hospitality careers
+it.html	Information technology careers
+logistics.html	Logistics careers
+manufacturing.html	Manufacturing careers
+others.html	Other industries
 
 Sector pages may include:
 
 * Career pathways.
-* Common role categories.
-* Relevant qualifications and skills.
-* Training and professional development.
-* Related job and internship listings.
+* Common job roles.
+* Qualification requirements.
+* Skills and competencies.
+* Training opportunities.
+* Professional development.
+* Relevant job and internship listings.
 * Related career resources.
 
-Industry-specific eligibility, licensing, recognition, and qualification requirements must be verified before publication.
+Industry-specific licensing, recognition, eligibility, and qualification requirements must be verified before publication.
 
-7. Design system and shared layout
+7. Design System and Shared Layout
 
-The Career Module follows the existing MedOrbits visual identity.
+The Career Module must use the existing MedOrbits design architecture.
 
 7.1 Brand direction
 
-* Primary palette: Royal Purple and Aubergine.
-* Accent palette: Antique Gold.
-* Typography: Reuse the established website typography.
-* Backgrounds: Maintain the parent website’s premium, visibly tinted or softly animated background treatment.
-* Components: Reuse shared navigation, buttons, forms, cards, notices, and footer components where available.
+Design element	Specification
+Primary palette	Royal Purple
+Secondary palette	Aubergine
+Accent palette	Antique Gold
+Typography	Existing MedOrbits typography
+Backgrounds	Premium tinted backgrounds
+Cards	Consistent shared card system
+Buttons	Shared MedOrbits button styles
+Forms	Shared accessible form components
+Navigation	Existing global navigation
 
-Do not introduce a competing design system within the Career Module.
+Suggested design tokens, subject to the existing global design system:
+
+:root {
+  —career-purple-900: #32164F;
+  —career-purple-800: #452064;
+  —career-purple-700: #593078;
+  —career-aubergine: #28142F;
+  —career-gold-500: #C6A15B;
+  —career-gold-400: #D6B779;
+  —career-gold-300: #E4CE9D;
+  —career-cream: #F5EBDD;
+  —career-sand: #E9DDCD;
+  —career-text-primary: #291D32;
+  —career-text-secondary: #65566B;
+}
+
+These are proposed module tokens. Integrate them with existing global variables rather than introducing conflicting duplicate definitions.
+
+Do not use pure-white or transparent backgrounds as the default section treatment. Maintain strong contrast and a premium visual hierarchy.
 
 7.2 Shared website elements
 
-Pages should reuse the existing MedOrbits implementation of:
+Reuse the existing implementations of:
 
 * Opening animation.
 * Announcement strip.
 * Brand logo.
 * Primary navigation.
-* Shared header and footer.
-* Common typography and spacing.
-* Responsive layout rules.
+* Header and footer.
+* Typography and spacing.
+* Responsive layout utilities.
 * Shared JavaScript utilities.
-* Accessible interactive components.
+* Search components.
+* Accessible form controls.
+* Notification and feedback components.
 
-Avoid duplicating shared functionality unnecessarily. Where the existing site provides reusable components, use those components rather than copying and independently modifying their implementations.
+Do not independently recreate shared functionality when an established component already exists.
 
 7.3 Page-specific styling
 
-Add page-specific styles only when required by the content or interaction.
-
 Page-specific styles must:
 
-* Respect the global design tokens.
-* Avoid breaking other pages.
-* Remain responsive on mobile, tablet, and desktop.
-* Preserve readable text contrast.
-* Avoid horizontal overflow.
-* Support keyboard navigation and visible focus states.
-* Avoid conflicting with shared scripts and global styles.
+* Respect global design tokens.
+* Avoid unintended global selectors.
+* Remain responsive.
+* Prevent horizontal overflow.
+* Preserve text readability.
+* Support visible focus states.
+* Avoid conflicting with shared JavaScript.
+* Support reduced-motion preferences.
 
-8. Shared asset paths
+8. Shared Asset Paths
 
-The module uses shared MedOrbits assets.
+The Career Module reuses shared MedOrbits assets.
 
-Asset	Path
+Asset	Public path
 Brand logo	/assets/images/logo/medorbits-logo.png
-Homepage hero image	/assets/images/hero/hero-home.jpg
-Global education background	/assets/images/backgrounds/education-global.jpg
+Homepage hero	/assets/images/hero/hero-home.jpg
+Education background	/assets/images/backgrounds/education-global.jpg
 Image placeholder	/assets/images/placeholders/image-placeholder.svg
 Global stylesheet	/assets/css/style.css
 Constants	/assets/js/constants.js
@@ -248,21 +338,21 @@ Utilities	/assets/js/utils.js
 Navigation	/assets/js/navigation.js
 Search	/assets/js/search.js
 Animations	/assets/js/animations.js
-Main application logic	/assets/js/app.js
+Main application	/assets/js/app.js
 
-These paths are root-relative URLs, not filesystem paths.
+These are public URLs, not filesystem paths.
 
-They assume the website is deployed with / as the public application root. If the site is deployed under a subdirectory, configure a consistent base path and update asset resolution accordingly.
+They assume deployment at the domain root. If the website uses a subdirectory or configured application base path, asset and routing resolution must be updated consistently.
 
-Verify every referenced asset exists before deployment. Use the approved placeholder or fallback behavior when an optional image is unavailable.
+Verify that every referenced asset exists. Provide approved fallbacks for optional imagery.
 
-9. Routing and internal links
+9. Routing and Internal Links
 
-The intended deployment directory is:
+The intended public module root is:
 
 /career/
 
-Examples of expected public URLs:
+Examples:
 
 /career/
 /career/jobs.html
@@ -272,223 +362,311 @@ Examples of expected public URLs:
 /career/resources/
 /career/sectors/
 
-Internal links should resolve to the correct public URL regardless of the current page’s directory.
+Use a consistent URL strategy:
 
-For links from nested pages, use an intentional and consistent URL strategy. Root-relative links are suitable when the domain-root deployment is guaranteed.
+* Root-relative paths for domain-root deployment.
+* Configured base paths for subdirectory deployments.
+* Explicit routing rules where extensionless routes are introduced.
+* Valid internal links from nested pages.
 
-Do not assume that copying files into career/ automatically configures server routing, access controls, or backend endpoints.
+Do not assume that creating an HTML file automatically configures a server route.
 
-10. Frontend and backend integration
+Backend authorization and frontend routing are separate concerns.
 
-The Career Module contains interfaces that require server-side implementation.
+10. Frontend and Backend Integration
 
-Illustrative endpoint contracts include:
+Production functionality requires documented API contracts and server-side implementation.
 
-Endpoint	Intended responsibility
-/api/career/register	Candidate registration.
-/api/employer/login	Employer authentication.
-/api/employer/register	Employer registration.
-/api/employer/jobs	Employer job management, subject to authenticated method-specific routes.
-/api/career/resume	Resume-related operations, subject to the approved privacy and storage design.
+10.1 Proposed API architecture
 
-These are proposed integration references, not confirmation that the endpoints exist or that their HTTP methods and request schemas are finalized.
+The following are proposed endpoint contracts, not confirmation that the endpoints currently exist.
 
-Before connecting forms, define the endpoint methods, request and response schemas, authentication requirements, error responses, rate limits, and data-retention rules.
+Method	Endpoint	Responsibility
+POST	/api/career/register	Candidate registration
+GET	/api/career/jobs	Public job listing
+GET	/api/career/jobs/:jobId	Public job details
+GET	/api/career/internships	Internship listing
+GET	/api/career/internships/:internshipId	Internship details
+POST	/api/employer/register	Employer registration
+POST	/api/employer/login	Employer authentication
+GET	/api/employer/jobs	Employer-owned job listings
+POST	/api/employer/jobs	Create job listing
+PATCH	/api/employer/jobs/:jobId	Update owned job listing
+DELETE	/api/employer/jobs/:jobId	Withdraw or remove an authorized listing
+GET	/api/employer/jobs/:jobId/applicants	Authorized applicant listing
+POST	/api/career/resumes	Create or save a resume, if supported
+GET	/api/career/resumes/:resumeId	Retrieve an authorized resume
+DELETE	/api/career/resumes/:resumeId	Delete an authorized resume
 
-10.1 Candidate registration
+The final API contract must define:
 
-The registration workflow should include:
+* HTTP method.
+* Request schema.
+* Response schema.
+* Authentication requirements.
+* Authorization requirements.
+* Validation rules.
+* Error codes.
+* Rate limits.
+* Pagination.
+* Data-retention requirements.
+* Audit requirements.
+
+10.2 Candidate registration
+
+Requirements:
 
 * Server-side validation.
-* Appropriate consent and privacy notices.
-* Secure handling of personal information.
 * Duplicate-account handling.
+* Secure password hashing.
+* Appropriate privacy notices.
+* Consent collection where required.
 * Abuse prevention.
-* Clear success and failure states.
+* Clear success and failure responses.
+* Controlled account verification.
 
-Collect only information needed for the stated purpose.
+Collect only information required for the stated purpose.
 
-10.2 Employer authentication and registration
+10.3 Employer authentication and registration
 
-Employer workflows should include:
+Requirements:
 
-* Secure password hashing using an approved password-hashing algorithm.
-* Authentication and session security.
-* Employer verification or approval where required.
-* Rate limiting and abuse prevention.
+* Secure password hashing.
+* Session lifecycle management.
+* Secure cookies or approved token handling.
+* Rate limiting.
+* Account verification and approval where applicable.
 * Account recovery controls.
-* Audit logging for relevant security-sensitive actions.
+* Employer ownership validation.
+* Security-related audit events.
 
-Never store plaintext passwords or expose session identifiers in public datasets or client-side code.
+Never store plaintext passwords or expose authentication secrets to browser code.
 
-10.3 Job submission and management
+10.4 Job submission and management
 
-The backend must validate employer permissions before accepting or modifying listings.
+The backend must verify employer permissions before accepting or modifying listings.
 
 A production workflow should define:
 
-* Listing creation and editing.
-* Required fields and allowed values.
-* Employer ownership checks.
-* Review and publication status.
-* Expiry and withdrawal handling.
-* Audit history.
-* Safe treatment of external application links.
+1. Job creation.
+2. Input validation.
+3. Employer ownership checks.
+4. Draft and submission states.
+5. Administrative review where required.
+6. Publication approval.
+7. Expiry and withdrawal.
+8. Listing history.
+9. Audit events.
+10. External application URL validation.
 
-A submitted job must not automatically become an approved public listing unless the authorized publication policy explicitly permits it.
+Suggested lifecycle:
 
-10.4 Applicant management
+draft
+  |
+submitted
+  |
+under_review
+  |
+  +-— approved -— published
+  |
+  +-— rejected
+  |
+published
+  |
+  +-— paused
+  |
+  +-— closed
+  |
+  +-— expired
 
-Applicant data must be accessible only to authorized users with the required permissions.
+The backend must enforce permitted transitions.
+
+A submitted listing must not automatically become public unless the approved publication policy explicitly permits it.
+
+10.5 Applicant management
+
+Applicant information must be accessible only to authorized users.
 
 The backend must enforce:
 
-* Employer ownership and job-level access restrictions.
-* Applicant privacy and permitted data use.
-* Authorization for viewing, updating, exporting, or deleting records.
-* Audit trails for sensitive operations.
-* Secure document storage where documents are supported.
+* Employer ownership.
+* Job-level access restrictions.
+* Applicant privacy.
+* Authorized viewing and updating.
+* Controlled export and deletion.
+* Secure document access.
+* Audit history for sensitive operations.
 
-Hiding an applicant table in the frontend is not an access-control mechanism.
+Hiding applicant data in the frontend does not provide access control.
 
-10.5 Resume builder and resume support
+10.6 Resume builder and resume support
 
-The resume builder should distinguish between:
+Separate the following capabilities:
 
-* Public guidance and templates.
-* User-entered personal information.
-* Generated resume documents.
-* Saved resumes and backend records, if supported.
+1. Public resume guidance.
+2. Resume templates.
+3. User-entered personal information.
+4. Generated resume documents.
+5. Saved resumes and backend records.
 
-Do not persist or transmit personal information without an appropriate purpose, disclosure, and security controls. If file generation or uploads are implemented, validate file types, size limits, storage permissions, and download authorization.
+Personal information must not be persisted or transmitted without an appropriate purpose, disclosure, and security controls.
 
-11. Listings and data sources
+For resume uploads or downloads, implement:
 
-Job, internship, employer, and applicant data must come from the approved backend or explicitly approved public datasets.
+* File-type validation.
+* File-size restrictions.
+* Malware scanning.
+* Private storage.
+* Authorized downloads.
+* Retention and deletion policies.
 
-Do not publish illustrative records as real vacancies or employers.
+11. Listings and Data Sources
 
-For production listings, define the relevant data fields, which may include:
+Job, internship, employer, and applicant data must originate from approved backend records or explicitly approved external datasets.
 
-* Stable record ID.
-* Job or internship title.
-* Employer or recruiting organization.
-* Location.
-* Employment or opportunity type.
-* Publication and expiry dates.
-* Application instructions or URL.
-* Review and publication status.
-* Source and verification metadata.
+Never publish illustrative records as real vacancies or verified employers.
 
-Only display records that meet the applicable publication requirements.
+Recommended listing fields
 
-For datasets under assets/data/, follow the canonical data rules documented in assets/data/README.md.
+Field	Purpose
+publicId	Stable public identifier
+title	Job or internship title
+employerName	Approved employer display name
+location	Opportunity location
+employmentType	Employment category
+description	Opportunity details
+publishedAt	Publication timestamp
+expiresAt	Expiry timestamp
+applicationUrl	Approved application destination
+status	Publication status
+verificationStatus	Verification state
 
-Do not expose applicant records, private employer information, or confidential recruitment data through public JSON files.
+The exact data contract must follow the actual backend model.
 
-12. Accessibility and responsive behavior
+Publication rules
 
-All pages should provide a consistent experience across mobile, tablet, and desktop.
+* Display only approved public listings.
+* Distinguish verified employers from unverified submissions.
+* Exclude expired and withdrawn listings from active results.
+* Do not expose applicant records through public APIs.
+* Validate external application destinations.
+* Preserve source and verification metadata.
 
-Required considerations include:
+For datasets under assets/data/, follow the canonical rules in assets/data/README.md.
 
-* Semantic HTML landmarks.
+12. Accessibility and Responsive Design
+
+All pages must support mobile, tablet, and desktop.
+
+Requirements:
+
+* Semantic HTML.
 * Correct heading hierarchy.
-* Accessible form labels and instructions.
-* Keyboard-operable navigation and controls.
+* Accessible form labels.
+* Keyboard-operable controls.
 * Visible focus indicators.
-* Appropriate contrast.
-* Accessible validation and error messages.
-* Responsive tables or alternative mobile layouts.
+* Appropriate text contrast.
+* Accessible validation messages.
+* Responsive tables.
 * Meaningful image alternatives.
-* Reduced-motion support for animations.
+* Reduced-motion support.
+* Screen-reader-friendly status messages.
 
-Test long job titles, organization names, form errors, empty states, and large datasets to prevent clipping and horizontal overflow.
+Test long job titles, employer names, validation errors, empty states, and large listing collections.
 
-13. Security and privacy requirements
+Avoid horizontal overflow and unintended word breaking.
 
-Before production deployment:
+13. Security and Privacy
 
-1. Use HTTPS.
-2. Validate inputs on the server.
-3. Apply authorization to every protected operation.
-4. Use CSRF protections where applicable to the authentication architecture.
-5. Configure secure session cookies and session lifecycle controls.
-6. Apply rate limiting to authentication and public submission endpoints.
-7. Store secrets in approved server-side configuration.
-8. Protect applicant records and uploaded documents.
-9. Escape untrusted content during rendering.
-10. Validate redirects and external application URLs.
-11. Apply appropriate logging and audit policies.
-12. Establish data retention and deletion procedures.
-13. Provide applicable privacy notices and consent mechanisms.
-14. Test authentication, authorization, and data isolation independently of frontend visibility.
+Production deployment requires:
 
-The security requirements must be implemented and tested in the backend; frontend validation alone is insufficient.
+1. HTTPS.
+2. Server-side input validation.
+3. Server-side authorization.
+4. Appropriate CSRF protection for cookie-based authentication.
+5. Secure session cookies.
+6. Rate limiting.
+7. Protected server-side secrets.
+8. Private applicant document storage.
+9. Output escaping for untrusted content.
+10. Safe external redirects and application URLs.
+11. Appropriate audit logging.
+12. Data-retention and deletion policies.
+13. Privacy notices and applicable consent mechanisms.
+14. Authentication and authorization integration tests.
+15. Employer and applicant data-isolation tests.
 
-14. Testing and release checklist
+Frontend validation is a usability feature, not a security boundary.
+
+14. Testing and Release Checklist
 
 Structure and assets
 
 * [ ]	All documented HTML files exist.
-* [ ]	Nested locations/, resources/, and sectors/ directories are present.
-* [ ]	Shared stylesheets and scripts load correctly.
-* [ ]	Logo, backgrounds, and placeholder assets resolve.
-* [ ]	Internal links use the correct deployment paths.
+* [ ]	Locations, resources, and sectors directories are present.
+* [ ]	Shared stylesheets and scripts resolve.
+* [ ]	Logo and image assets resolve.
+* [ ]	Internal links use valid deployment paths.
 
 User interface
 
-* [ ]	Shared header, navigation, and footer are consistent.
-* [ ]	Royal Purple/Aubergine and Antique Gold styling is maintained.
-* [ ]	Layouts are responsive.
-* [ ]	Forms provide accessible validation feedback.
-* [ ]	Loading, empty, success, and failure states are handled.
-* [ ]	Animations respect reduced-motion preferences.
+* [ ]	Shared header and footer are consistent.
+* [ ]	Royal Purple, Aubergine, and Antique Gold styling is maintained.
+* [ ]	Responsive layouts work.
+* [ ]	Forms provide accessible validation.
+* [ ]	Loading, empty, success, and failure states work.
+* [ ]	Reduced-motion preferences are respected.
 
 Backend
 
-* [ ]	Every production form has a defined and tested API contract.
-* [ ]	Authentication and authorization are enforced server-side.
-* [ ]	Job publication and employer permissions are verified.
-* [ ]	Applicant data is protected.
-* [ ]	Rate limiting, validation, and audit requirements are implemented.
-* [ ]	Sensitive information is not exposed in logs or public datasets.
+* [ ]	API contracts are documented.
+* [ ]	Candidate registration is tested.
+* [ ]	Employer authentication is tested.
+* [ ]	Employer ownership is enforced.
+* [ ]	Job publication is authorized.
+* [ ]	Applicant records are protected.
+* [ ]	Document access is controlled.
+* [ ]	Rate limiting and audit requirements are implemented.
 
 Release
 
-* [ ]	No placeholder vacancies are presented as verified listings.
-* [ ]	Data sources and publication rules are reviewed.
-* [ ]	Security and accessibility checks pass.
-* [ ]	Relevant integration tests pass.
-* [ ]	Deployment paths are tested in the actual hosting environment.
-* [ ]	Documentation reflects the deployed implementation.
+* [ ]	No placeholder vacancies appear as verified listings.
+* [ ]	Data sources are reviewed.
+* [ ]	Accessibility checks pass.
+* [ ]	Security checks pass.
+* [ ]	Integration tests pass.
+* [ ]	Deployment paths are verified.
+* [ ]	Documentation reflects the actual implementation.
 
-15. Maintenance
+15. Maintenance Guidelines
 
 When adding or modifying a page:
 
 1. Update this README and the relevant subdirectory README.
-2. Reuse existing shared components and design tokens.
-3. Confirm all assets and internal links resolve.
-4. Document new API contracts and data dependencies.
-5. Add or update relevant tests.
-6. Review accessibility, security, and privacy implications.
+2. Reuse shared components and design tokens.
+3. Verify all asset paths and internal links.
+4. Document new API contracts.
+5. Add or update integration tests.
+6. Review accessibility and security.
 7. Verify responsive layouts.
-8. Keep public content and verification metadata accurate.
-9. Update deployment documentation when routing or configuration changes.
+8. Confirm listing data accuracy.
+9. Update deployment documentation when routing changes.
 
-16. Implementation status and disclaimer
+16. Implementation Status
 
-This README describes the Career Module’s intended structure and integration requirements. It does not certify that every page, endpoint, dashboard, or workflow is operational.
+This document describes the intended Career Module architecture and integration requirements.
 
-Backend integration, persistence, access control, and verification must be confirmed against the current source code before production release.
+It does not certify that every page, endpoint, dashboard, listing, or workflow is implemented or operational.
 
-MedOrbits career information is provided for informational purposes. Listings do not guarantee employment, interviews, salary levels, or recruitment outcomes.
+Before production release, verify the corresponding frontend files, backend routes, database models, authentication, authorization, validation, persistence, and automated tests.
+
+Career information is provided for informational purposes. Job listings and recruitment services do not guarantee employment, interviews, compensation, or recruitment outcomes.
 
 ⸻
 
-Ownership: MedOrbits project maintainers
+Ownership: MedOrbits Engineering
 Module root: career/
 Public route: /career/
-Design direction: Royal Purple / Aubergine and Antique Gold
-Maintenance requirement: Keep documentation, routes, assets, APIs, and actual implementation synchronized.
+Design system: Royal Purple / Aubergine and Antique Gold
+Runtime: Browser frontend with backend API integration
+Maintenance policy: Keep documentation, pages, routes, assets, APIs, and deployed functionality synchronized.

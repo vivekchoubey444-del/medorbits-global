@@ -1,66 +1,760 @@
-
 {
-  "version": 1,
+  "fixtureVersion": "1.0.0",
+  "description": "Synthetic course catalogue fixtures for MedOrbits Global.",
+  "metadata": {
+    "name": "courses",
+    "entity": "courses",
+    "environment": "development",
+    "syntheticData": true,
+    "containsPersonalData": false,
+    "generatedFor": "MedOrbits Global",
+    "academicSession": "2026-27",
+    "notes": [
+      "Course records are illustrative development fixtures.",
+      "Durations and entrance examinations must be verified against current official regulations.",
+      "Eligibility, fees, recognition and admission rules must not be inferred from these fixtures.",
+      "Course identifiers must remain consistent with college and application fixtures."
+    ]
+  },
   "courses": [
     {
-      "id": "COURSE-MBBS",
+      "id": "COURSE-MBBS-001",
+      "code": "MBBS",
+      "slug": "mbbs",
       "name": "Bachelor of Medicine and Bachelor of Surgery",
-      "short_name": "MBBS",
+      "shortName": "MBBS",
       "category": "medical",
+      "discipline": "medicine",
       "level": "undergraduate",
-      "duration_years": 5.5,
-      "description": "Undergraduate medical education, including the required internship.",
-      "eligibility": {
-        "minimum_qualification": "10+2",
-        "required_subjects": ["Physics", "Chemistry", "Biology"],
-        "entrance_exam": "NEET-UG"
+      "qualification": "Bachelor's Degree",
+      "description": "Undergraduate medical education programme leading to the MBBS qualification.",
+      "duration": {
+        "academicYears": 4.5,
+        "internshipYears": 1,
+        "totalYears": 5.5,
+        "unit": "years"
       },
-      "active": true
+      "entranceExaminations": [
+        {
+          "name": "National Eligibility cum Entrance Test",
+          "shortName": "NEET-UG",
+          "required": true
+        }
+      ],
+      "eligibility": {
+        "minimumEducation": "10+2 or equivalent",
+        "requiredSubjects": [
+          "Physics",
+          "Chemistry",
+          "Biology or Biotechnology",
+          "English"
+        ],
+        "minimumAge": null,
+        "minimumMarks": null,
+        "officialReference": null,
+        "verificationRequired": true
+      },
+      "admission": {
+        "mode": "centralized_counselling",
+        "counsellingRequired": true,
+        "counsellingAuthorities": [],
+        "academicSession": "2026-27"
+      },
+      "regulatoryBodies": [],
+      "careerOptions": [
+        "Medical Officer",
+        "General Physician",
+        "Postgraduate Medical Specialization",
+        "Clinical Research",
+        "Public Health"
+      ],
+      "relatedCourseIds": [
+        "COURSE-BDS-001"
+      ],
+      "status": "active",
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [],
+        "verifiedAt": null,
+        "verifiedBy": null
+      },
+      "createdAt": "2026-12-01T09:00:00.000Z",
+      "updatedAt": "2026-12-01T09:00:00.000Z"
     },
     {
-      "id": "COURSE-BDS",
+      "id": "COURSE-BDS-001",
+      "code": "BDS",
+      "slug": "bds",
       "name": "Bachelor of Dental Surgery",
-      "short_name": "BDS",
+      "shortName": "BDS",
       "category": "dental",
+      "discipline": "dentistry",
       "level": "undergraduate",
-      "duration_years": 5,
-      "description": "Undergraduate dental education, including the required internship.",
-      "eligibility": {
-        "minimum_qualification": "10+2",
-        "required_subjects": ["Physics", "Chemistry", "Biology"],
-        "entrance_exam": "NEET-UG"
+      "qualification": "Bachelor's Degree",
+      "description": "Undergraduate professional programme in dental surgery and oral healthcare.",
+      "duration": {
+        "academicYears": null,
+        "internshipYears": null,
+        "totalYears": null,
+        "unit": "years"
       },
-      "active": true
+      "entranceExaminations": [
+        {
+          "name": "National Eligibility cum Entrance Test",
+          "shortName": "NEET-UG",
+          "required": true
+        }
+      ],
+      "eligibility": {
+        "minimumEducation": "10+2 or equivalent",
+        "requiredSubjects": [
+          "Physics",
+          "Chemistry",
+          "Biology or Biotechnology",
+          "English"
+        ],
+        "minimumAge": null,
+        "minimumMarks": null,
+        "officialReference": null,
+        "verificationRequired": true
+      },
+      "admission": {
+        "mode": "centralized_counselling",
+        "counsellingRequired": true,
+        "counsellingAuthorities": [],
+        "academicSession": "2026-27"
+      },
+      "regulatoryBodies": [],
+      "careerOptions": [
+        "Dental Surgeon",
+        "Clinical Dentist",
+        "Dental Researcher",
+        "Public Health Dentist",
+        "Postgraduate Dental Specialization"
+      ],
+      "relatedCourseIds": [
+        "COURSE-MBBS-001"
+      ],
+      "status": "active",
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [],
+        "verifiedAt": null,
+        "verifiedBy": null
+      },
+      "createdAt": "2026-12-01T09:30:00.000Z",
+      "updatedAt": "2026-12-01T09:30:00.000Z"
     },
     {
-      "id": "COURSE-BAMS",
+      "id": "COURSE-BAMS-001",
+      "code": "BAMS",
+      "slug": "bams",
       "name": "Bachelor of Ayurvedic Medicine and Surgery",
-      "short_name": "BAMS",
-      "category": "ayurveda",
+      "shortName": "BAMS",
+      "category": "ayush",
+      "discipline": "ayurveda",
       "level": "undergraduate",
-      "duration_years": 5.5,
-      "description": "Undergraduate education in Ayurvedic medicine.",
-      "eligibility": {
-        "minimum_qualification": "10+2",
-        "required_subjects": ["Physics", "Chemistry", "Biology"],
-        "entrance_exam": "NEET-UG"
+      "qualification": "Bachelor's Degree",
+      "description": "Undergraduate programme in Ayurvedic medicine and healthcare.",
+      "duration": {
+        "academicYears": null,
+        "internshipYears": null,
+        "totalYears": null,
+        "unit": "years"
       },
-      "active": true
+      "entranceExaminations": [
+        {
+          "name": "National Eligibility cum Entrance Test",
+          "shortName": "NEET-UG",
+          "required": true
+        }
+      ],
+      "eligibility": {
+        "minimumEducation": "10+2 or equivalent",
+        "requiredSubjects": [
+          "Physics",
+          "Chemistry",
+          "Biology or Biotechnology"
+        ],
+        "minimumAge": null,
+        "minimumMarks": null,
+        "officialReference": null,
+        "verificationRequired": true
+      },
+      "admission": {
+        "mode": "centralized_counselling",
+        "counsellingRequired": true,
+        "counsellingAuthorities": [],
+        "academicSession": "2026-27"
+      },
+      "regulatoryBodies": [],
+      "careerOptions": [
+        "Ayurvedic Physician",
+        "Clinical Practitioner",
+        "Ayurveda Research",
+        "Healthcare Administration",
+        "Public Health"
+      ],
+      "relatedCourseIds": [
+        "COURSE-BUMS-001"
+      ],
+      "status": "active",
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [],
+        "verifiedAt": null,
+        "verifiedBy": null
+      },
+      "createdAt": "2026-12-02T09:00:00.000Z",
+      "updatedAt": "2026-12-02T09:00:00.000Z"
     },
     {
-      "id": "COURSE-BHMS",
-      "name": "Bachelor of Homoeopathic Medicine and Surgery",
-      "short_name": "BHMS",
-      "category": "homoeopathy",
+      "id": "COURSE-BUMS-001",
+      "code": "BUMS",
+      "slug": "bums",
+      "name": "Bachelor of Unani Medicine and Surgery",
+      "shortName": "BUMS",
+      "category": "ayush",
+      "discipline": "unani",
       "level": "undergraduate",
-      "duration_years": 5.5,
-      "description": "Undergraduate education in homoeopathic medicine.",
-      "eligibility": {
-        "minimum_qualification": "10+2",
-        "required_subjects": ["Physics", "Chemistry", "Biology"],
-        "entrance_exam": "NEET-UG"
+      "qualification": "Bachelor's Degree",
+      "description": "Undergraduate programme in Unani medicine and healthcare.",
+      "duration": {
+        "academicYears": null,
+        "internshipYears": null,
+        "totalYears": null,
+        "unit": "years"
       },
-      "active": true
+      "entranceExaminations": [
+        {
+          "name": "National Eligibility cum Entrance Test",
+          "shortName": "NEET-UG",
+          "required": true
+        }
+      ],
+      "eligibility": {
+        "minimumEducation": "10+2 or equivalent",
+        "requiredSubjects": [
+          "Physics",
+          "Chemistry",
+          "Biology or Biotechnology"
+        ],
+        "minimumAge": null,
+        "minimumMarks": null,
+        "officialReference": null,
+        "verificationRequired": true
+      },
+      "admission": {
+        "mode": "centralized_counselling",
+        "counsellingRequired": true,
+        "counsellingAuthorities": [],
+        "academicSession": "2026-27"
+      },
+      "regulatoryBodies": [],
+      "careerOptions": [
+        "Unani Physician",
+        "Clinical Practitioner",
+        "Unani Research",
+        "Healthcare Administration",
+        "Public Health"
+      ],
+      "relatedCourseIds": [
+        "COURSE-BAMS-001"
+      ],
+      "status": "active",
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [],
+        "verifiedAt": null,
+        "verifiedBy": null
+      },
+      "createdAt": "2026-12-02T09:30:00.000Z",
+      "updatedAt": "2026-12-02T09:30:00.000Z"
+    },
+    {
+      "id": "COURSE-BHMS-001",
+      "code": "BHMS",
+      "slug": "bhms",
+      "name": "Bachelor of Homeopathic Medicine and Surgery",
+      "shortName": "BHMS",
+      "category": "ayush",
+      "discipline": "homeopathy",
+      "level": "undergraduate",
+      "qualification": "Bachelor's Degree",
+      "description": "Undergraduate programme in homeopathic medicine and healthcare.",
+      "duration": {
+        "academicYears": null,
+        "internshipYears": null,
+        "totalYears": null,
+        "unit": "years"
+      },
+      "entranceExaminations": [
+        {
+          "name": "National Eligibility cum Entrance Test",
+          "shortName": "NEET-UG",
+          "required": true
+        }
+      ],
+      "eligibility": {
+        "minimumEducation": "10+2 or equivalent",
+        "requiredSubjects": [
+          "Physics",
+          "Chemistry",
+          "Biology or Biotechnology"
+        ],
+        "minimumAge": null,
+        "minimumMarks": null,
+        "officialReference": null,
+        "verificationRequired": true
+      },
+      "admission": {
+        "mode": "centralized_counselling",
+        "counsellingRequired": true,
+        "counsellingAuthorities": [],
+        "academicSession": "2026-27"
+      },
+      "regulatoryBodies": [],
+      "careerOptions": [
+        "Homeopathic Practitioner",
+        "Clinical Practice",
+        "Research",
+        "Healthcare Administration"
+      ],
+      "relatedCourseIds": [
+        "COURSE-BAMS-001",
+        "COURSE-BUMS-001"
+      ],
+      "status": "active",
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [],
+        "verifiedAt": null,
+        "verifiedBy": null
+      },
+      "createdAt": "2026-12-02T10:00:00.000Z",
+      "updatedAt": "2026-12-02T10:00:00.000Z"
+    },
+    {
+      "id": "COURSE-BSC-MLT-001",
+      "code": "BSC-MLT",
+      "slug": "bsc-medical-laboratory-technology",
+      "name": "Bachelor of Science in Medical Laboratory Technology",
+      "shortName": "BSc MLT",
+      "category": "paramedical",
+      "discipline": "medical_laboratory_technology",
+      "level": "undergraduate",
+      "qualification": "Bachelor's Degree",
+      "description": "Undergraduate allied health programme focused on clinical laboratory science and diagnostic testing.",
+      "duration": {
+        "academicYears": null,
+        "internshipYears": null,
+        "totalYears": null,
+        "unit": "years"
+      },
+      "entranceExaminations": [],
+      "eligibility": {
+        "minimumEducation": "10+2 or equivalent",
+        "requiredSubjects": [
+          "Physics",
+          "Chemistry",
+          "Biology"
+        ],
+        "minimumAge": null,
+        "minimumMarks": null,
+        "officialReference": null,
+        "verificationRequired": true
+      },
+      "admission": {
+        "mode": "institutional_or_state_counselling",
+        "counsellingRequired": null,
+        "counsellingAuthorities": [],
+        "academicSession": "2026-27"
+      },
+      "regulatoryBodies": [],
+      "careerOptions": [
+        "Medical Laboratory Technologist",
+        "Clinical Laboratory Technician",
+        "Laboratory Quality Analyst",
+        "Diagnostic Centre Professional"
+      ],
+      "relatedCourseIds": [
+        "COURSE-BSC-RAD-001",
+        "COURSE-BSC-OTT-001"
+      ],
+      "status": "active",
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [],
+        "verifiedAt": null,
+        "verifiedBy": null
+      },
+      "createdAt": "2026-12-03T09:00:00.000Z",
+      "updatedAt": "2026-12-03T09:00:00.000Z"
+    },
+    {
+      "id": "COURSE-BSC-RAD-001",
+      "code": "BSC-RAD",
+      "slug": "bsc-medical-radiology-imaging-technology",
+      "name": "Bachelor of Science in Medical Radiology and Imaging Technology",
+      "shortName": "BSc Radiology",
+      "category": "paramedical",
+      "discipline": "radiology_imaging",
+      "level": "undergraduate",
+      "qualification": "Bachelor's Degree",
+      "description": "Illustrative allied health programme in medical imaging and radiological technology.",
+      "duration": {
+        "academicYears": null,
+        "internshipYears": null,
+        "totalYears": null,
+        "unit": "years"
+      },
+      "entranceExaminations": [],
+      "eligibility": {
+        "minimumEducation": "10+2 or equivalent",
+        "requiredSubjects": [
+          "Physics",
+          "Chemistry",
+          "Biology or Mathematics"
+        ],
+        "minimumAge": null,
+        "minimumMarks": null,
+        "officialReference": null,
+        "verificationRequired": true
+      },
+      "admission": {
+        "mode": "institutional_or_state_counselling",
+        "counsellingRequired": null,
+        "counsellingAuthorities": [],
+        "academicSession": "2026-27"
+      },
+      "regulatoryBodies": [],
+      "careerOptions": [
+        "Radiology Technologist",
+        "MRI Technologist",
+        "CT Technologist",
+        "Imaging Department Professional"
+      ],
+      "relatedCourseIds": [
+        "COURSE-BSC-MLT-001",
+        "COURSE-BSC-OTT-001"
+      ],
+      "status": "active",
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [],
+        "verifiedAt": null,
+        "verifiedBy": null
+      },
+      "createdAt": "2026-12-03T09:30:00.000Z",
+      "updatedAt": "2026-12-03T09:30:00.000Z"
+    },
+    {
+      "id": "COURSE-BSC-OTT-001",
+      "code": "BSC-OTT",
+      "slug": "bsc-operation-theatre-technology",
+      "name": "Bachelor of Science in Operation Theatre Technology",
+      "shortName": "BSc OTT",
+      "category": "paramedical",
+      "discipline": "operation_theatre_technology",
+      "level": "undergraduate",
+      "qualification": "Bachelor's Degree",
+      "description": "Illustrative allied health programme in operation theatre procedures and technical support.",
+      "duration": {
+        "academicYears": null,
+        "internshipYears": null,
+        "totalYears": null,
+        "unit": "years"
+      },
+      "entranceExaminations": [],
+      "eligibility": {
+        "minimumEducation": "10+2 or equivalent",
+        "requiredSubjects": [
+          "Physics",
+          "Chemistry",
+          "Biology"
+        ],
+        "minimumAge": null,
+        "minimumMarks": null,
+        "officialReference": null,
+        "verificationRequired": true
+      },
+      "admission": {
+        "mode": "institutional_or_state_counselling",
+        "counsellingRequired": null,
+        "counsellingAuthorities": [],
+        "academicSession": "2026-27"
+      },
+      "regulatoryBodies": [],
+      "careerOptions": [
+        "Operation Theatre Technologist",
+        "Surgical Services Assistant",
+        "Clinical Support Professional"
+      ],
+      "relatedCourseIds": [
+        "COURSE-BSC-MLT-001",
+        "COURSE-BSC-RAD-001"
+      ],
+      "status": "active",
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [],
+        "verifiedAt": null,
+        "verifiedBy": null
+      },
+      "createdAt": "2026-12-03T10:00:00.000Z",
+      "updatedAt": "2026-12-03T10:00:00.000Z"
+    },
+    {
+      "id": "COURSE-BSC-NURSING-001",
+      "code": "BSC-NURSING",
+      "slug": "bsc-nursing",
+      "name": "Bachelor of Science in Nursing",
+      "shortName": "BSc Nursing",
+      "category": "nursing",
+      "discipline": "nursing",
+      "level": "undergraduate",
+      "qualification": "Bachelor's Degree",
+      "description": "Undergraduate professional programme in nursing and patient care.",
+      "duration": {
+        "academicYears": null,
+        "internshipYears": null,
+        "totalYears": null,
+        "unit": "years"
+      },
+      "entranceExaminations": [],
+      "eligibility": {
+        "minimumEducation": "10+2 or equivalent",
+        "requiredSubjects": [
+          "Physics",
+          "Chemistry",
+          "Biology",
+          "English"
+        ],
+        "minimumAge": null,
+        "minimumMarks": null,
+        "officialReference": null,
+        "verificationRequired": true
+      },
+      "admission": {
+        "mode": "institutional_or_state_counselling",
+        "counsellingRequired": null,
+        "counsellingAuthorities": [],
+        "academicSession": "2026-27"
+      },
+      "regulatoryBodies": [],
+      "careerOptions": [
+        "Registered Nurse",
+        "Clinical Nurse",
+        "Community Health Nurse",
+        "Nursing Educator",
+        "Nursing Administrator"
+      ],
+      "relatedCourseIds": [
+        "COURSE-GNM-001"
+      ],
+      "status": "active",
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [],
+        "verifiedAt": null,
+        "verifiedBy": null
+      },
+      "createdAt": "2026-12-04T09:00:00.000Z",
+      "updatedAt": "2026-12-04T09:00:00.000Z"
+    },
+    {
+      "id": "COURSE-GNM-001",
+      "code": "GNM",
+      "slug": "general-nursing-midwifery",
+      "name": "General Nursing and Midwifery",
+      "shortName": "GNM",
+      "category": "nursing",
+      "discipline": "nursing",
+      "level": "diploma",
+      "qualification": "Diploma",
+      "description": "Illustrative nursing diploma programme covering general nursing and midwifery.",
+      "duration": {
+        "academicYears": null,
+        "internshipYears": null,
+        "totalYears": null,
+        "unit": "years"
+      },
+      "entranceExaminations": [],
+      "eligibility": {
+        "minimumEducation": "10+2 or equivalent",
+        "requiredSubjects": [],
+        "minimumAge": null,
+        "minimumMarks": null,
+        "officialReference": null,
+        "verificationRequired": true
+      },
+      "admission": {
+        "mode": "institutional_or_state_counselling",
+        "counsellingRequired": null,
+        "counsellingAuthorities": [],
+        "academicSession": "2026-27"
+      },
+      "regulatoryBodies": [],
+      "careerOptions": [
+        "Staff Nurse",
+        "Clinical Nurse",
+        "Community Health Nurse",
+        "Midwifery Professional"
+      ],
+      "relatedCourseIds": [
+        "COURSE-BSC-NURSING-001"
+      ],
+      "status": "active",
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [],
+        "verifiedAt": null,
+        "verifiedBy": null
+      },
+      "createdAt": "2026-12-04T09:30:00.000Z",
+      "updatedAt": "2026-12-04T09:30:00.000Z"
+    },
+    {
+      "id": "COURSE-BPHARM-001",
+      "code": "BPHARM",
+      "slug": "bachelor-of-pharmacy",
+      "name": "Bachelor of Pharmacy",
+      "shortName": "B.Pharm",
+      "category": "pharmacy",
+      "discipline": "pharmacy",
+      "level": "undergraduate",
+      "qualification": "Bachelor's Degree",
+      "description": "Undergraduate programme in pharmaceutical sciences, medicines and pharmacy practice.",
+      "duration": {
+        "academicYears": 4,
+        "internshipYears": null,
+        "totalYears": 4,
+        "unit": "years"
+      },
+      "entranceExaminations": [],
+      "eligibility": {
+        "minimumEducation": "10+2 or equivalent",
+        "requiredSubjects": [
+          "Physics",
+          "Chemistry",
+          "Mathematics or Biology"
+        ],
+        "minimumAge": null,
+        "minimumMarks": null,
+        "officialReference": null,
+        "verificationRequired": true
+      },
+      "admission": {
+        "mode": "institutional_or_state_counselling",
+        "counsellingRequired": null,
+        "counsellingAuthorities": [],
+        "academicSession": "2026-27"
+      },
+      "regulatoryBodies": [],
+      "careerOptions": [
+        "Community Pharmacist",
+        "Hospital Pharmacist",
+        "Pharmaceutical Industry",
+        "Quality Control Analyst",
+        "Pharmaceutical Research"
+      ],
+      "relatedCourseIds": [
+        "COURSE-DPHARM-001",
+        "COURSE-PHARM-D-001"
+      ],
+      "status": "active",
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [],
+        "verifiedAt": null,
+        "verifiedBy": null
+      },
+      "createdAt": "2026-12-05T09:00:00.000Z",
+      "updatedAt": "2026-12-05T09:00:00.000Z"
+    },
+    {
+      "id": "COURSE-DPHARM-001",
+      "code": "DPHARM",
+      "slug": "diploma-in-pharmacy",
+      "name": "Diploma in Pharmacy",
+      "shortName": "D.Pharm",
+      "category": "pharmacy",
+      "discipline": "pharmacy",
+      "level": "diploma",
+      "qualification": "Diploma",
+      "description": "Illustrative diploma programme in pharmaceutical sciences and pharmacy practice.",
+      "duration": {
+        "academicYears": null,
+        "internshipYears": null,
+        "totalYears": null,
+        "unit": "years"
+      },
+      "entranceExaminations": [],
+      "eligibility": {
+        "minimumEducation": "10+2 or equivalent",
+        "requiredSubjects": [
+          "Physics",
+          "Chemistry",
+          "Mathematics or Biology"
+        ],
+        "minimumAge": null,
+        "minimumMarks": null,
+        "officialReference": null,
+        "verificationRequired": true
+      },
+      "admission": {
+        "mode": "institutional_or_state_counselling",
+        "counsellingRequired": null,
+        "counsellingAuthorities": [],
+        "academicSession": "2026-27"
+      },
+      "regulatoryBodies": [],
+      "careerOptions": [
+        "Pharmacy Assistant",
+        "Community Pharmacy Professional",
+        "Hospital Pharmacy Support"
+      ],
+      "relatedCourseIds": [
+        "COURSE-BPHARM-001"
+      ],
+      "status": "active",
+      "verification": {
+        "status": "unverified",
+        "sourceUrls": [],
+        "verifiedAt": null,
+        "verifiedBy": null
+      },
+      "createdAt": "2026-12-05T09:30:00.000Z",
+      "updatedAt": "2026-12-05T09:30:00.000Z"
     }
-  ]
+  ],
+  "categoryDefinitions": {
+    "medical": "Medical education programmes.",
+    "dental": "Dental education programmes.",
+    "ayush": "AYUSH education programmes.",
+    "paramedical": "Paramedical and allied health programmes.",
+    "nursing": "Nursing education programmes.",
+    "pharmacy": "Pharmacy education programmes.",
+    "other": "Other education programmes."
+  },
+  "levelDefinitions": {
+    "certificate": "Certificate-level programme.",
+    "diploma": "Diploma-level programme.",
+    "undergraduate": "Undergraduate degree programme.",
+    "postgraduate": "Postgraduate degree programme.",
+    "doctoral": "Doctoral-level programme.",
+    "fellowship": "Fellowship or advanced professional programme."
+  },
+  "courseStatusDefinitions": {
+    "draft": "Course record is being prepared.",
+    "active": "Course is available in the catalogue.",
+    "inactive": "Course is temporarily unavailable.",
+    "archived": "Course record is retained for historical reference."
+  },
+  "verificationStatusDefinitions": {
+    "unverified": "Course information has not been independently verified.",
+    "pending": "Course information is awaiting verification.",
+    "verified": "Course information has been checked against approved sources.",
+    "rejected": "Course information failed verification."
+  }
 }

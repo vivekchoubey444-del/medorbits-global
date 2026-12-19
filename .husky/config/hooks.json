@@ -1,574 +1,254 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "configVersion": "2.0.0",
-  "project": "MedOrbits",
-  "description": "Centralized Git hook orchestration, lifecycle validation, security enforcement and repository automation policy for MedOrbits.",
+  "version": "1.0.0",
+  "project": "MEDORBITS GLOBAL",
+  "description": "Centralized Git hooks configuration and execution policy.",
   "enabled": true,
-
-  "runtime": {
-    "platform": "cross-platform",
-    "shell": "sh",
-    "minimumGitVersion": "2.30.0",
-    "nodeRequired": true,
-    "minimumNodeVersion": "22.0.0",
-    "npmRequired": true,
-    "minimumNpmVersion": "10.8.0",
-    "pythonRequired": false,
-    "minimumPythonVersion": "3.12",
-    "workingDirectory": "repository-root",
-    "environmentValidation": true,
-    "requireCleanPathResolution": true,
-    "requireUtf8": true,
-    "requireDeterministicExecution": true
-  },
 
   "husky": {
     "enabled": true,
-    "majorVersion": 9,
-    "packageManager": "npm",
-    "prepareScript": "husky",
+    "minimumVersion": "9.0.0",
+    "configurationDirectory": ".husky",
+    "internalDirectory": ".husky/_",
+    "configDirectory": ".husky/config",
     "hooksDirectory": ".husky",
-    "generatedDirectory": ".husky/_",
-    "generatedFilesManagedByHusky": true,
-    "manuallyModifyGeneratedFiles": false,
-    "legacyHuskyShellLoader": false,
-    "requirePrepareScript": true,
-    "validateInstallation": true,
-    "validateHookRegistration": true
+    "initialization": "husky",
+    "allowLegacyHusky": false
   },
 
   "globalPolicy": {
-    "failOnMissingHook": true,
-    "failOnMissingConfiguration": true,
-    "failOnMissingRequiredTool": true,
-    "allowHookBypass": true,
-    "allowHuskyDisableEnvironment": true,
-    "requireExecutablePermissions": true,
-    "rejectSymbolicLinkHooks": true,
-    "rejectUnexpectedHookFiles": false,
-    "preventRecursiveHookExecution": true,
-    "validateRepositoryRoot": true,
-    "validateGitDirectory": true,
-    "validateHookConfiguration": true,
-    "validateHookFileOwnership": true,
-    "maximumExecutionTimeSeconds": 300,
-    "maximumLogSizeBytes": 1048576,
-    "requireExplicitFailureHandling": true,
-    "requireExitCodePropagation": true,
-    "rejectUnsafeCommandExecution": true,
-    "rejectUntrustedConfigurationExecution": true
+    "failOnHookError": true,
+    "allowHookBypass": false,
+    "allowMissingHook": false,
+    "allowDetachedHead": true,
+    "useStrictShell": true,
+    "shell": "sh",
+    "logLevel": "error",
+    "redactSensitiveOutput": true,
+    "timeoutSeconds": 300
+  },
+
+  "configuration": {
+    "branchRules": ".husky/config/branch-rules.json",
+    "commitRules": ".husky/config/commit-rules.json",
+    "hooks": ".husky/config/hooks.json"
+  },
+
+  "registeredHooks": {
+    "applypatch-msg": {
+      "enabled": true,
+      "file": ".husky/applypatch-msg",
+      "stage": "message-validation",
+      "description": "Validate commit messages created through git am."
+    },
+    "commit-msg": {
+      "enabled": true,
+      "file": ".husky/commit-msg",
+      "stage": "message-validation",
+      "description": "Validate Conventional Commit messages.",
+      "config": ".husky/config/commit-rules.json",
+      "required": true
+    },
+    "post-checkout": {
+      "enabled": true,
+      "file": ".husky/post-checkout",
+      "stage": "post-operation",
+      "description": "Run checkout-related repository synchronization."
+    },
+    "post-commit": {
+      "enabled": true,
+      "file": ".husky/post-commit",
+      "stage": "post-operation",
+      "description": "Run post-commit reporting and local maintenance."
+    },
+    "post-merge": {
+      "enabled": true,
+      "file": ".husky/post-merge",
+      "stage": "post-operation",
+      "description": "Refresh local repository state after merges."
+    },
+    "post-rewrite": {
+      "enabled": true,
+      "file": ".husky/post-rewrite",
+      "stage": "post-operation",
+      "description": "Handle commit history rewrite notifications."
+    },
+    "prepare-commit-msg": {
+      "enabled": true,
+      "file": ".husky/prepare-commit-msg",
+      "stage": "message-preparation",
+      "description": "Prepare commit messages consistently."
+    },
+    "pre-commit": {
+      "enabled": true,
+      "file": ".husky/pre-commit",
+      "stage": "pre-commit-validation",
+      "description": "Validate staged files before committing.",
+      "required": true
+    },
+    "pre-push": {
+      "enabled": true,
+      "file": ".husky/pre-push",
+      "stage": "pre-push-validation",
+      "description": "Run repository checks before pushing.",
+      "required": true
+    }
   },
 
   "execution": {
-    "mode": "sequential",
-    "stopOnFirstFailure": true,
-    "continueAfterWarning": true,
-    "parallelExecution": false,
-    "inheritEnvironment": true,
-    "sanitizeSensitiveEnvironment": true,
-    "useRepositoryRelativePaths": true,
-    "preserveExitCodes": true,
-    "allowInteractiveCommands": false,
-    "allowShellEvaluation": false,
-    "useArgumentArrays": true,
-    "validateExecutablePaths": true,
-    "validateCommandTimeouts": true,
-    "captureStandardError": true,
-    "captureStandardOutput": true,
-    "redactSensitiveOutput": true,
-    "preventDuplicateExecution": true,
-    "requireExplicitCommandStatus": true
-  },
-
-  "hooks": {
     "pre-commit": {
-      "enabled": true,
-      "blocking": true,
-      "category": "validation",
-      "priority": 10,
-      "timeoutSeconds": 120,
-      "description": "Validate staged changes before creating a commit.",
-      "checks": [
-        "repository-state",
-        "staged-diff-whitespace",
-        "staged-file-policy",
-        "conflict-marker-detection",
-        "staged-secret-scan",
-        "json-validation",
-        "configuration-validation",
-        "staged-lint"
+      "sequence": [
+        "validate-configuration",
+        "validate-staged-files",
+        "check-secrets",
+        "format-check",
+        "lint-check",
+        "validate-json",
+        "validate-yaml"
       ],
-      "commands": [
-        {
-          "name": "staged-diff-check",
-          "executable": "git",
-          "args": ["diff", "--cached", "--check"],
-          "required": true,
-          "failureAction": "reject",
-          "timeoutSeconds": 15
-        },
-        {
-          "name": "staged-lint",
-          "executable": "npm",
-          "args": ["run", "lint:staged"],
-          "required": false,
-          "failureAction": "reject",
-          "timeoutSeconds": 60
-        }
-      ],
-      "environment": {
-        "MEDORBITS_HOOK_RUN_NPM": "0"
-      }
+      "skipUnchangedFiles": true,
+      "runInParallel": false
     },
-
-    "prepare-commit-msg": {
-      "enabled": true,
-      "blocking": true,
-      "category": "message-preparation",
-      "priority": 20,
-      "timeoutSeconds": 10,
-      "description": "Inspect the commit message file before the editor or commit process completes.",
-      "checks": [
-        "message-file-exists",
-        "message-file-readable",
-        "message-size",
-        "message-source-validation"
-      ],
-      "skipSources": [
-        "merge",
-        "squash",
-        "template"
-      ],
-      "modifyMessage": false,
-      "enforceFinalMessageFormat": false
-    },
-
     "commit-msg": {
-      "enabled": true,
-      "blocking": true,
-      "category": "message-validation",
-      "priority": 30,
-      "timeoutSeconds": 15,
-      "description": "Enforce MedOrbits commit message rules.",
-      "configuration": ".husky/config/commit-rules.json",
-      "checks": [
-        "message-file-exists",
-        "message-size",
-        "conventional-commit-format",
-        "allowed-type",
-        "scope-format",
-        "subject-length",
-        "subject-whitespace",
-        "breaking-change-format",
-        "footer-format",
-        "credential-patterns"
+      "sequence": [
+        "validate-header",
+        "validate-type",
+        "validate-scope",
+        "validate-description",
+        "validate-body",
+        "validate-breaking-change"
       ],
-      "failureAction": "reject"
+      "runInParallel": false
     },
-
-    "applypatch-msg": {
-      "enabled": true,
-      "blocking": true,
-      "category": "message-validation",
-      "priority": 30,
-      "timeoutSeconds": 15,
-      "description": "Validate commit messages generated by git am.",
-      "configuration": ".husky/config/commit-rules.json",
-      "checks": [
-        "message-file-exists",
-        "message-size",
-        "conventional-commit-format",
-        "subject-length",
-        "credential-patterns"
-      ],
-      "failureAction": "reject"
-    },
-
-    "pre-applypatch": {
-      "enabled": true,
-      "blocking": true,
-      "category": "patch-validation",
-      "priority": 35,
-      "timeoutSeconds": 120,
-      "description": "Validate the index and working tree before applying a patch commit.",
-      "checks": [
-        "repository-state",
-        "staged-file-policy",
-        "conflict-marker-detection",
-        "secret-scan",
-        "configuration-validation"
-      ],
-      "failureAction": "reject"
-    },
-
-    "post-applypatch": {
-      "enabled": true,
-      "blocking": false,
-      "category": "notification",
-      "priority": 90,
-      "timeoutSeconds": 15,
-      "description": "Record metadata after a patch commit is applied.",
-      "checks": [
-        "commit-metadata",
-        "optional-local-logging"
-      ],
-      "failureAction": "warn"
-    },
-
     "pre-push": {
-      "enabled": true,
-      "blocking": true,
-      "category": "security-and-validation",
-      "priority": 40,
-      "timeoutSeconds": 240,
-      "description": "Validate outgoing references before pushing to a remote.",
-      "checks": [
-        "push-input-validation",
-        "local-commit-validation",
-        "protected-branch-policy",
-        "branch-deletion-policy",
-        "non-fast-forward-policy",
-        "outgoing-secret-scan",
-        "required-local-tests"
+      "sequence": [
+        "validate-branch",
+        "validate-working-tree",
+        "run-unit-tests",
+        "run-type-checks",
+        "run-security-audit",
+        "validate-build"
       ],
-      "commands": [
-        {
-          "name": "tests",
-          "executable": "npm",
-          "args": ["test"],
-          "required": false,
-          "failureAction": "reject",
-          "timeoutSeconds": 180
-        },
-        {
-          "name": "lint",
-          "executable": "npm",
-          "args": ["run", "lint"],
-          "required": false,
-          "failureAction": "reject",
-          "timeoutSeconds": 90
-        },
-        {
-          "name": "typecheck",
-          "executable": "npm",
-          "args": ["run", "typecheck"],
-          "required": false,
-          "failureAction": "reject",
-          "timeoutSeconds": 90
-        },
-        {
-          "name": "security-audit",
-          "executable": "npm",
-          "args": ["audit", "--omit=dev", "--json"],
-          "required": false,
-          "enabled": false,
-          "failureAction": "reject",
-          "timeoutSeconds": 180,
-          "networkRequired": true
-        }
-      ],
-      "environment": {
-        "MEDORBITS_HOOK_RUN_NPM": "0",
-        "MEDORBITS_ALLOW_BRANCH_DELETE": "0",
-        "MEDORBITS_ALLOW_FORCE_PUSH": "0"
-      }
-    },
-
-    "pre-rebase": {
-      "enabled": true,
-      "blocking": true,
-      "category": "branch-validation",
-      "priority": 45,
-      "timeoutSeconds": 60,
-      "description": "Validate rebase targets and protected branch restrictions.",
-      "checks": [
-        "rebase-arguments",
-        "branch-name-validation",
-        "protected-branch-policy",
-        "base-branch-validation",
-        "working-tree-policy"
-      ],
-      "failureAction": "reject"
-    },
-
-    "post-commit": {
-      "enabled": true,
-      "blocking": false,
-      "category": "notification",
-      "priority": 90,
-      "timeoutSeconds": 15,
-      "description": "Record successful commit metadata for local diagnostics.",
-      "checks": [
-        "commit-metadata",
-        "optional-local-logging"
-      ],
-      "failureAction": "warn"
-    },
-
-    "post-checkout": {
-      "enabled": true,
-      "blocking": false,
-      "category": "notification",
-      "priority": 90,
-      "timeoutSeconds": 15,
-      "description": "Report branch checkout and HEAD changes.",
-      "checks": [
-        "checkout-arguments",
-        "current-branch",
-        "head-validation",
-        "optional-branch-validation"
-      ],
-      "failureAction": "warn"
-    },
-
-    "post-merge": {
-      "enabled": true,
-      "blocking": false,
-      "category": "notification",
-      "priority": 90,
-      "timeoutSeconds": 20,
-      "description": "Report successful merge operations.",
-      "checks": [
-        "merge-arguments",
-        "current-branch",
-        "merge-commit-metadata",
-        "optional-local-logging"
-      ],
-      "failureAction": "warn"
-    },
-
-    "post-rewrite": {
-      "enabled": true,
-      "blocking": false,
-      "category": "notification",
-      "priority": 90,
-      "timeoutSeconds": 20,
-      "description": "Record rewritten commits after amend and rebase operations.",
-      "checks": [
-        "rewrite-type",
-        "rewrite-input-validation",
-        "commit-object-validation",
-        "optional-local-logging"
-      ],
-      "failureAction": "warn"
+      "runInParallel": false
     }
   },
 
-  "validationProfiles": {
-    "development": {
+  "validators": {
+    "configuration": {
       "enabled": true,
-      "runLint": true,
-      "runTypecheck": false,
-      "runTests": false,
-      "runSecurityAudit": false,
-      "scanSecrets": true,
-      "validateConfiguration": true,
-      "validateStagedFiles": true
-    },
-    "pull-request": {
-      "enabled": true,
-      "runLint": true,
-      "runTypecheck": true,
-      "runTests": true,
-      "runSecurityAudit": true,
-      "scanSecrets": true,
-      "validateConfiguration": true,
-      "validateDependencies": true,
-      "validateBuild": true
-    },
-    "strict": {
-      "enabled": true,
-      "runLint": true,
-      "runTypecheck": true,
-      "runTests": true,
-      "runSecurityAudit": true,
-      "scanSecrets": true,
-      "validateConfiguration": true,
-      "validateDependencies": true,
-      "validateBuild": true
-    },
-    "release": {
-      "enabled": true,
-      "runLint": true,
-      "runTypecheck": true,
-      "runTests": true,
-      "runSecurityAudit": true,
-      "scanSecrets": true,
-      "validateConfiguration": true,
-      "validateDependencies": true,
-      "validateBuild": true,
-      "requireCleanWorkingTree": true,
-      "requireProtectedBranch": true,
-      "requireVersionTag": true
-    }
-  },
-
-  "security": {
-    "secretScanning": {
-      "enabled": true,
-      "scanStagedContent": true,
-      "scanOutgoingCommits": true,
-      "scanCommitMessages": true,
-      "rejectDetectedSecrets": true,
-      "redactDetectedValues": true,
-      "includeEnvironmentFiles": true,
-      "allowExampleEnvironmentFiles": true,
-      "allowApprovedTestFixtures": false,
-      "neverPrintSecretValues": true,
-      "validateScannerConfiguration": true
-    },
-    "sensitiveFiles": {
-      "enabled": true,
-      "blockedPatterns": [
-        ".env",
-        ".env.*",
-        "*.pem",
-        "*.key",
-        "*.p12",
-        "*.pfx",
-        "*.keystore",
-        "id_rsa",
-        "id_ed25519",
-        "credentials.json",
-        "service-account.json"
+      "files": [
+        ".husky/config/branch-rules.json",
+        ".husky/config/commit-rules.json",
+        ".husky/config/hooks.json"
       ],
-      "allowedPatterns": [
-        ".env.example",
-        ".env.*.example"
-      ]
+      "rejectInvalidJson": true
     },
-    "remote": {
-      "neverLogRemoteCredentials": true,
-      "neverPrintAccessTokens": true,
-      "neverPrintSecretValues": true,
-      "requireProtectedRemoteBranches": true,
-      "validateRemoteRefInput": true
+    "stagedFiles": {
+      "enabled": true,
+      "rejectEmptyFiles": false,
+      "rejectUnexpectedBinaryFiles": false,
+      "checkFileEncoding": true,
+      "checkTrailingWhitespace": true,
+      "checkLargeFiles": true,
+      "maximumFileSizeMB": 50
+    },
+    "secrets": {
+      "enabled": true,
+      "scanStagedFiles": true,
+      "scanCommitMessage": true,
+      "failOnDetection": true,
+      "redactDetectedValues": true
+    },
+    "formatting": {
+      "enabled": true,
+      "command": "npm run format:check",
+      "required": false
+    },
+    "linting": {
+      "enabled": true,
+      "command": "npm run lint",
+      "required": false
+    },
+    "tests": {
+      "enabled": true,
+      "command": "npm test",
+      "required": false
+    },
+    "typeChecking": {
+      "enabled": true,
+      "command": "npm run typecheck",
+      "required": false
+    },
+    "securityAudit": {
+      "enabled": true,
+      "command": "npm audit --omit=dev",
+      "required": false
+    },
+    "build": {
+      "enabled": true,
+      "command": "npm run build",
+      "required": false
     }
   },
 
   "branchPolicy": {
     "enabled": true,
-    "configuration": ".husky/config/branch-rules.json",
-    "validateOnCheckout": true,
-    "validateOnCommit": true,
-    "validateOnPush": true,
-    "rejectProtectedBranchDeletion": true,
-    "rejectProtectedBranchForcePush": true,
-    "enforcePullRequests": true,
-    "validateBaseBranch": true,
-    "validateRemoteBranch": true,
-    "rejectUnknownBranches": true
+    "config": ".husky/config/branch-rules.json",
+    "validateBranchNames": true,
+    "protectProductionBranches": true,
+    "rejectDirectProductionCommits": true
   },
 
   "commitPolicy": {
     "enabled": true,
-    "configuration": ".husky/config/commit-rules.json",
-    "requireConventionalCommits": true,
-    "requireApprovedCommitTypes": true,
-    "requireValidScopes": true,
-    "rejectEmptyMessages": true,
-    "rejectCredentialPatterns": true,
-    "validateBreakingChanges": true,
-    "validateCommitFooters": true
-  },
-
-  "repositoryPolicy": {
-    "enabled": true,
-    "validationConfiguration": ".husky/config/validation-rules.json",
-    "securityConfiguration": ".husky/config/security-rules.json",
-    "validateRepositoryRoot": true,
-    "validateRequiredFiles": true,
-    "validateRequiredDirectories": true,
-    "validateGitMetadata": true,
-    "rejectPathTraversal": true,
-    "rejectBrokenSymbolicLinks": true
-  },
-
-  "logging": {
-    "enabled": false,
-    "directory": ".husky/logs",
-    "format": "text",
-    "level": "info",
-    "maxFileSizeBytes": 1048576,
-    "maxFiles": 5,
-    "rotateLogs": true,
-    "includeTimestamp": true,
-    "includeHookName": true,
-    "includeExecutionDuration": true,
-    "includeExitCode": true,
-    "includeCommitHash": false,
-    "includeRemoteUrl": false,
-    "includeFullCommitMessage": false,
-    "redactCredentials": true,
-    "redactPersonalInformation": true,
-    "filePermissions": "0600"
+    "config": ".husky/config/commit-rules.json",
+    "conventionalCommits": true,
+    "maximumHeaderLength": 100,
+    "requireDescription": true
   },
 
   "environment": {
-    "MEDORBITS_HOOK_VERBOSE": {
-      "default": "0",
-      "allowedValues": ["0", "1"]
-    },
-    "MEDORBITS_HOOK_LOGGING": {
-      "default": "0",
-      "allowedValues": ["0", "1"]
-    },
-    "MEDORBITS_HOOK_RUN_NPM": {
-      "default": "0",
-      "allowedValues": ["0", "1"]
-    },
-    "MEDORBITS_ALLOW_BRANCH_DELETE": {
-      "default": "0",
-      "allowedValues": ["0", "1"]
-    },
-    "MEDORBITS_ALLOW_FORCE_PUSH": {
-      "default": "0",
-      "allowedValues": ["0", "1"]
-    }
+    "requiredCommands": [
+      "git",
+      "node",
+      "npm"
+    ],
+    "minimumNodeVersion": "22.0.0",
+    "minimumNpmVersion": "10.8.0",
+    "verifyDependencies": true
   },
 
   "bypassPolicy": {
-    "allowHuskyDisable": true,
-    "environmentVariable": "HUSKY",
-    "documentBypassUsage": true,
-    "requireCiRevalidation": true,
-    "neverTrustLocalHooksAsServerEnforcement": true
+    "enabled": false,
+    "rejectHuskySkipEnvironment": false,
+    "rejectNoVerifyFlag": false,
+    "note": "Client-side Git hooks can be bypassed. Enforce critical policies in CI and GitHub rulesets."
   },
 
-  "reporting": {
+  "logging": {
     "enabled": true,
-    "format": "text",
-    "includeHookName": true,
-    "includeCheckIdentifiers": true,
-    "includeExecutionDuration": true,
-    "includeExitCode": true,
-    "includeSkippedChecks": true,
-    "redactSensitiveValues": true,
-    "neverPrintCredentials": true
+    "directory": ".medorbits-local-agent/logs",
+    "file": "git-hooks.log",
+    "rotate": true,
+    "maximumFileSizeMB": 5,
+    "maximumFiles": 5,
+    "excludeSecrets": true
   },
 
-  "exitCodes": {
-    "success": 0,
-    "validationFailure": 1,
-    "configurationError": 2,
-    "missingDependency": 3,
-    "securityViolation": 4,
-    "internalError": 5,
-    "executionTimeout": 6
+  "ciIntegration": {
+    "enabled": true,
+    "duplicateCriticalChecks": true,
+    "workflowDirectory": ".github/workflows",
+    "requireRemoteValidation": true,
+    "requirePassingStatusChecks": true
   },
 
   "messages": {
-    "hookStarted": "[MedOrbits] Running Git hook: {hook}",
-    "hookPassed": "[MedOrbits] Hook validation passed: {hook}",
-    "hookFailed": "[MedOrbits] Hook validation failed: {hook}",
-    "hookSkipped": "[MedOrbits] Hook skipped: {hook}",
-    "missingConfiguration": "[MedOrbits] Required hook configuration is missing.",
-    "missingDependency": "[MedOrbits] Required validation dependency is unavailable.",
-    "securityViolation": "[MedOrbits] Security policy violation detected.",
-    "executionTimeout": "[MedOrbits] Hook execution exceeded the permitted time.",
-    "invalidRepository": "[MedOrbits] Git repository root or metadata validation failed.",
-    "invalidHookArguments": "[MedOrbits] Git supplied invalid hook arguments.",
-    "protectedBranchRejected": "[MedOrbits] Operation rejected by protected branch policy.",
-    "configurationInvalid": "[MedOrbits] Hook configuration is invalid or unsupported."
+    "configurationError": "MedOrbits Git hook configuration is invalid.",
+    "missingHook": "A required Git hook is missing.",
+    "validationFailed": "MedOrbits repository validation failed.",
+    "secretDetected": "Potential sensitive information detected. Operation rejected.",
+    "branchRejected": "The current branch does not comply with repository policy.",
+    "success": "MedOrbits Git hook validation completed successfully."
   }
 }

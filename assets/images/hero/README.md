@@ -1,10 +1,10 @@
-MedOrbits Hero Images
+#MedOrbits Hero Images
 
-Directory: assets/images/hero/
-Project: MedOrbits
-Category: Website Hero and Banner Imagery
-Brand Theme: Royal Burgundy and Champagne Gold
-Documentation Version: 1.2.0
+**Directory**: assets/images/hero/
+**Project**: MedOrbits
+**Category**: Website Hero and Banner Imagery
+**Brand Theme**: Royal Burgundy and Champagne Gold
+**Documentation Version**: 1.2.0
 
 ⸻
 

@@ -1,34 +1,163 @@
+//
+//  AppDelegate.swift.example
+//  MedOrbits Global
+//
+//  Version: 3.2.2
+//  Platform: iOS
+//  Framework: Capacitor
+//
+//  Purpose:
+//  - Initialize the native iOS application.
+//  - Forward URL callbacks to Capacitor.
+//  - Support universal links.
+//  - Handle application lifecycle events.
+//  - Maintain compatibility with Capacitor plugins.
+//
+
 import UIKit
 import Capacitor
 
-@UIApplicationMain
-class AppDelegate: UIResponder, UIApplicationDelegate {
+@main
+@objc class AppDelegate: UIResponder, UIApplicationDelegate {
+
+    // MARK: - Application Window
+
     var window: UIWindow?
+
+    // MARK: - Application Launch
 
     func application(
         _ application: UIApplication,
-        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
+        didFinishLaunchingWithOptions launchOptions:
+            [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
+
+        configureApplication()
+
+        #if DEBUG
+        print("[MedOrbits] iOS application launched.")
+        #endif
+
         return true
     }
+
+    // MARK: - Configuration
+
+    private func configureApplication() {
+
+        // Native application configuration belongs here.
+        //
+        // Keep initialization lightweight.
+        // Avoid blocking the main thread.
+        //
+        // Do not store API secrets or private credentials
+        // in the iOS application bundle.
+    }
+
+    // MARK: - Application Lifecycle
+
+    func applicationWillResignActive(
+        _ application: UIApplication
+    ) {
+
+        #if DEBUG
+        print("[MedOrbits] Application will resign active.")
+        #endif
+    }
+
+    func applicationDidEnterBackground(
+        _ application: UIApplication
+    ) {
+
+        #if DEBUG
+        print("[MedOrbits] Application entered background.")
+        #endif
+    }
+
+    func applicationWillEnterForeground(
+        _ application: UIApplication
+    ) {
+
+        #if DEBUG
+        print("[MedOrbits] Application will enter foreground.")
+        #endif
+    }
+
+    func applicationDidBecomeActive(
+        _ application: UIApplication
+    ) {
+
+        #if DEBUG
+        print("[MedOrbits] Application became active.")
+        #endif
+    }
+
+    func applicationWillTerminate(
+        _ application: UIApplication
+    ) {
+
+        #if DEBUG
+        print("[MedOrbits] Application will terminate.")
+        #endif
+    }
+
+    // MARK: - URL Handling
 
     func application(
         _ app: UIApplication,
         open url: URL,
         options: [UIApplication.OpenURLOptionsKey: Any] = [:]
     ) -> Bool {
-        return ApplicationDelegateProxy.shared.application(app, open: url, options: options)
+
+        return ApplicationDelegateProxy.shared.application(
+            app,
+            open: url,
+            options: options
+        )
     }
+
+    // MARK: - Universal Links
 
     func application(
         _ application: UIApplication,
         continue userActivity: NSUserActivity,
         restorationHandler: @escaping ([UIUserActivityRestoring]?) -> Void
     ) -> Bool {
+
         return ApplicationDelegateProxy.shared.application(
             application,
             continue: userActivity,
             restorationHandler: restorationHandler
         )
+    }
+
+    // MARK: - Remote Notifications
+
+    func application(
+        _ application: UIApplication,
+        didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
+    ) {
+
+        NotificationCenter.default.post(
+            name: .capacitorDidRegisterForRemoteNotifications,
+            object: deviceToken
+        )
+    }
+
+    func application(
+        _ application: UIApplication,
+        didFailToRegisterForRemoteNotificationsWithError error: Error
+    ) {
+
+        NotificationCenter.default.post(
+            name: .capacitorDidFailToRegisterForRemoteNotifications,
+            object: error
+        )
+
+        #if DEBUG
+        print(
+            "[MedOrbits] Remote notification registration failed: \(error.localizedDescription)"
+        )
+        #endif
     }
 }

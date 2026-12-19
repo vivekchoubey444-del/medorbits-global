@@ -1,278 +1,874 @@
-
 {
-  "description": "Synthetic MedOrbits roles and permissions for local development and automated authorization tests. Production authorization must be enforced by the server.",
-  "roles": [
-    {
-      "id": "ROLE-TEST-0001",
-      "name": "user",
-      "description": "Standard registered applicant or platform user.",
-      "permissions": [
-        "profile:read:self",
-        "profile:update:self",
-        "applications:create:self",
-        "applications:read:self",
-        "applications:update:self",
-        "documents:create:self",
-        "documents:read:self",
-        "documents:delete:self",
-        "colleges:read",
-        "courses:read",
-        "subscriptions:read:self",
-        "payments:read:self"
-      ],
-      "isSystemRole": true,
-      "metadata": {
-        "source": "fixture",
-        "synthetic": true,
-        "verified": false
-      }
-    },
-    {
-      "id": "ROLE-TEST-0002",
-      "name": "counsellor",
-      "description": "Counsellor with access to assigned applicant records and admissions workflows.",
-      "permissions": [
-        "profile:read:assigned",
-        "applications:read:assigned",
-        "applications:update:assigned",
-        "documents:read:assigned",
-        "documents:review:assigned",
-        "colleges:read",
-        "courses:read"
-      ],
-      "isSystemRole": true,
-      "metadata": {
-        "source": "fixture",
-        "synthetic": true,
-        "verified": false
-      }
-    },
-    {
-      "id": "ROLE-TEST-0003",
-      "name": "employer",
-      "description": "Employer permitted to manage their own recruitment listings.",
-      "permissions": [
-        "profile:read:self",
-        "profile:update:self",
-        "jobs:create:self",
-        "jobs:read:self",
-        "jobs:update:self",
-        "jobs:close:self",
-        "applications:read:job_applicants"
-      ],
-      "isSystemRole": true,
-      "metadata": {
-        "source": "fixture",
-        "synthetic": true,
-        "verified": false
-      }
-    },
-    {
-      "id": "ROLE-TEST-0004",
-      "name": "admin",
-      "description": "Administrative role for authorized platform operations.",
-      "permissions": [
-        "users:read",
-        "users:update",
-        "users:suspend",
-        "roles:read",
-        "roles:assign",
-        "applications:read",
-        "applications:update",
-        "documents:read",
-        "documents:review",
-        "colleges:create",
-        "colleges:read",
-        "colleges:update",
-        "colleges:archive",
-        "courses:create",
-        "courses:read",
-        "courses:update",
-        "courses:archive",
-        "subscriptions:read",
-        "payments:read",
-        "reports:read",
-        "audit_logs:read"
-      ],
-      "isSystemRole": true,
-      "metadata": {
-        "source": "fixture",
-        "synthetic": true,
-        "verified": false
-      }
-    }
-  ],
+  "fixtureVersion": "1.0.0",
+  "description": "Synthetic role-based access control fixtures for MedOrbits Global.",
+  "metadata": {
+    "name": "roles-permissions",
+    "entity": "roles_permissions",
+    "environment": "development",
+    "syntheticData": true,
+    "generatedFor": "MedOrbits Global",
+    "authorizationModel": "RBAC",
+    "notes": [
+      "These fixtures define proposed application roles and permissions.",
+      "They do not independently enforce authorization.",
+      "Backend middleware and service-level authorization must validate every protected operation.",
+      "Permissions must follow the principle of least privilege.",
+      "Production role assignments require an approved access-control policy."
+    ]
+  },
   "permissions": [
     {
-      "key": "profile:read:self",
-      "description": "Read the authenticated user's own profile."
+      "id": "PERM-0001",
+      "code": "dashboard.view",
+      "name": "View Dashboard",
+      "module": "dashboard",
+      "description": "Access authorized dashboard information.",
+      "riskLevel": "low",
+      "requiresMfa": false
     },
     {
-      "key": "profile:update:self",
-      "description": "Update permitted fields on the authenticated user's own profile."
+      "id": "PERM-0002",
+      "code": "users.view",
+      "name": "View Users",
+      "module": "users",
+      "description": "View authorized user records.",
+      "riskLevel": "medium",
+      "requiresMfa": false
     },
     {
-      "key": "profile:read:assigned",
-      "description": "Read profiles of applicants assigned to the authenticated counsellor."
+      "id": "PERM-0003",
+      "code": "users.create",
+      "name": "Create Users",
+      "module": "users",
+      "description": "Create user accounts.",
+      "riskLevel": "medium",
+      "requiresMfa": false
     },
     {
-      "key": "applications:create:self",
-      "description": "Create an application for the authenticated user."
+      "id": "PERM-0004",
+      "code": "users.update",
+      "name": "Update Users",
+      "module": "users",
+      "description": "Update authorized user information.",
+      "riskLevel": "medium",
+      "requiresMfa": false
     },
     {
-      "key": "applications:read:self",
-      "description": "Read applications owned by the authenticated user."
+      "id": "PERM-0005",
+      "code": "users.deactivate",
+      "name": "Deactivate Users",
+      "module": "users",
+      "description": "Deactivate user accounts.",
+      "riskLevel": "high",
+      "requiresMfa": true
     },
     {
-      "key": "applications:update:self",
-      "description": "Update permitted fields on the user's own applications."
+      "id": "PERM-0006",
+      "code": "roles.view",
+      "name": "View Roles",
+      "module": "access_control",
+      "description": "View available application roles.",
+      "riskLevel": "medium",
+      "requiresMfa": false
     },
     {
-      "key": "applications:read:assigned",
-      "description": "Read applications assigned to the authenticated counsellor."
+      "id": "PERM-0007",
+      "code": "roles.manage",
+      "name": "Manage Roles",
+      "module": "access_control",
+      "description": "Create, update and deactivate roles.",
+      "riskLevel": "critical",
+      "requiresMfa": true
     },
     {
-      "key": "applications:update:assigned",
-      "description": "Update permitted fields on assigned applications."
+      "id": "PERM-0008",
+      "code": "permissions.view",
+      "name": "View Permissions",
+      "module": "access_control",
+      "description": "View the permission catalogue.",
+      "riskLevel": "medium",
+      "requiresMfa": false
     },
     {
-      "key": "applications:read:job_applicants",
-      "description": "Read applicant information relevant to the employer's own job listings, subject to privacy controls."
+      "id": "PERM-0009",
+      "code": "permissions.manage",
+      "name": "Manage Permissions",
+      "module": "access_control",
+      "description": "Manage permission definitions and assignments.",
+      "riskLevel": "critical",
+      "requiresMfa": true
     },
     {
-      "key": "applications:read",
-      "description": "Read applications when authorized by administrative policy."
+      "id": "PERM-0010",
+      "code": "applications.view",
+      "name": "View Applications",
+      "module": "applications",
+      "description": "View applications within the user's authorized scope.",
+      "riskLevel": "medium",
+      "requiresMfa": false
     },
     {
-      "key": "applications:update",
-      "description": "Update applications when authorized by administrative policy."
+      "id": "PERM-0011",
+      "code": "applications.create",
+      "name": "Create Applications",
+      "module": "applications",
+      "description": "Create application records.",
+      "riskLevel": "medium",
+      "requiresMfa": false
     },
     {
-      "key": "documents:create:self",
-      "description": "Register a document upload for the authenticated user."
+      "id": "PERM-0012",
+      "code": "applications.update",
+      "name": "Update Applications",
+      "module": "applications",
+      "description": "Update permitted application fields.",
+      "riskLevel": "medium",
+      "requiresMfa": false
     },
     {
-      "key": "documents:read:self",
-      "description": "Read document metadata owned by the authenticated user."
+      "id": "PERM-0013",
+      "code": "applications.review",
+      "name": "Review Applications",
+      "module": "applications",
+      "description": "Review application submissions and supporting information.",
+      "riskLevel": "high",
+      "requiresMfa": false
     },
     {
-      "key": "documents:delete:self",
-      "description": "Request deletion of the authenticated user's own document where permitted."
+      "id": "PERM-0014",
+      "code": "applications.approve",
+      "name": "Approve Applications",
+      "module": "applications",
+      "description": "Approve applications within the authorized workflow.",
+      "riskLevel": "critical",
+      "requiresMfa": true
     },
     {
-      "key": "documents:read:assigned",
-      "description": "Read document metadata for assigned applicants."
+      "id": "PERM-0015",
+      "code": "applications.reject",
+      "name": "Reject Applications",
+      "module": "applications",
+      "description": "Reject applications with an auditable reason.",
+      "riskLevel": "high",
+      "requiresMfa": false
     },
     {
-      "key": "documents:review:assigned",
-      "description": "Review documents belonging to assigned applicants."
+      "id": "PERM-0016",
+      "code": "applications.assign",
+      "name": "Assign Applications",
+      "module": "applications",
+      "description": "Assign applications to authorized staff.",
+      "riskLevel": "medium",
+      "requiresMfa": false
     },
     {
-      "key": "documents:read",
-      "description": "Read documents under administrative policy and audit controls."
+      "id": "PERM-0017",
+      "code": "documents.view",
+      "name": "View Documents",
+      "module": "documents",
+      "description": "View authorized document metadata and files.",
+      "riskLevel": "high",
+      "requiresMfa": false
     },
     {
-      "key": "documents:review",
-      "description": "Review documents under administrative policy and audit controls."
+      "id": "PERM-0018",
+      "code": "documents.upload",
+      "name": "Upload Documents",
+      "module": "documents",
+      "description": "Upload documents to authorized records.",
+      "riskLevel": "medium",
+      "requiresMfa": false
     },
     {
-      "key": "colleges:read",
-      "description": "Read published or otherwise authorized college records."
+      "id": "PERM-0019",
+      "code": "documents.verify",
+      "name": "Verify Documents",
+      "module": "documents",
+      "description": "Verify or reject submitted documents.",
+      "riskLevel": "high",
+      "requiresMfa": false
     },
     {
-      "key": "colleges:create",
-      "description": "Create college records."
+      "id": "PERM-0020",
+      "code": "documents.delete",
+      "name": "Delete Documents",
+      "module": "documents",
+      "description": "Delete documents according to retention and authorization policies.",
+      "riskLevel": "critical",
+      "requiresMfa": true
     },
     {
-      "key": "colleges:update",
-      "description": "Update college records."
+      "id": "PERM-0021",
+      "code": "payments.view",
+      "name": "View Payments",
+      "module": "payments",
+      "description": "View authorized payment records.",
+      "riskLevel": "high",
+      "requiresMfa": false
     },
     {
-      "key": "colleges:archive",
-      "description": "Archive college records."
+      "id": "PERM-0022",
+      "code": "payments.initiate",
+      "name": "Initiate Payments",
+      "module": "payments",
+      "description": "Initiate authorized payment requests.",
+      "riskLevel": "high",
+      "requiresMfa": false
     },
     {
-      "key": "courses:read",
-      "description": "Read published or otherwise authorized course records."
+      "id": "PERM-0023",
+      "code": "payments.refund",
+      "name": "Process Refunds",
+      "module": "payments",
+      "description": "Request or process authorized payment refunds.",
+      "riskLevel": "critical",
+      "requiresMfa": true
     },
     {
-      "key": "courses:create",
-      "description": "Create course records."
+      "id": "PERM-0024",
+      "code": "payments.reconcile",
+      "name": "Reconcile Payments",
+      "module": "payments",
+      "description": "Reconcile internal transactions with gateway settlement records.",
+      "riskLevel": "critical",
+      "requiresMfa": true
     },
     {
-      "key": "courses:update",
-      "description": "Update course records."
+      "id": "PERM-0025",
+      "code": "colleges.view",
+      "name": "View Colleges",
+      "module": "colleges",
+      "description": "View institution records.",
+      "riskLevel": "low",
+      "requiresMfa": false
     },
     {
-      "key": "courses:archive",
-      "description": "Archive course records."
+      "id": "PERM-0026",
+      "code": "colleges.manage",
+      "name": "Manage Colleges",
+      "module": "colleges",
+      "description": "Create and update institution records.",
+      "riskLevel": "high",
+      "requiresMfa": false
     },
     {
-      "key": "subscriptions:read:self",
-      "description": "Read the authenticated user's own subscription metadata."
+      "id": "PERM-0027",
+      "code": "courses.view",
+      "name": "View Courses",
+      "module": "courses",
+      "description": "View course catalogue records.",
+      "riskLevel": "low",
+      "requiresMfa": false
     },
     {
-      "key": "subscriptions:read",
-      "description": "Read subscription records when authorized."
+      "id": "PERM-0028",
+      "code": "courses.manage",
+      "name": "Manage Courses",
+      "module": "courses",
+      "description": "Create and update course catalogue records.",
+      "riskLevel": "high",
+      "requiresMfa": false
     },
     {
-      "key": "payments:read:self",
-      "description": "Read the authenticated user's own payment history."
+      "id": "PERM-0029",
+      "code": "counselling.view",
+      "name": "View Counselling",
+      "module": "counselling",
+      "description": "View authorized counselling records.",
+      "riskLevel": "medium",
+      "requiresMfa": false
     },
     {
-      "key": "payments:read",
-      "description": "Read payment records when authorized."
+      "id": "PERM-0030",
+      "code": "counselling.manage",
+      "name": "Manage Counselling",
+      "module": "counselling",
+      "description": "Manage counselling workflows and authorized student guidance.",
+      "riskLevel": "high",
+      "requiresMfa": false
     },
     {
-      "key": "jobs:create:self",
-      "description": "Create job listings owned by the authenticated employer."
+      "id": "PERM-0031",
+      "code": "jobs.view",
+      "name": "View Jobs",
+      "module": "jobs",
+      "description": "View job and recruitment records.",
+      "riskLevel": "low",
+      "requiresMfa": false
     },
     {
-      "key": "jobs:read:self",
-      "description": "Read job listings owned by the authenticated employer."
+      "id": "PERM-0032",
+      "code": "jobs.manage",
+      "name": "Manage Jobs",
+      "module": "jobs",
+      "description": "Create and manage job listings.",
+      "riskLevel": "medium",
+      "requiresMfa": false
     },
     {
-      "key": "jobs:update:self",
-      "description": "Update job listings owned by the authenticated employer."
+      "id": "PERM-0033",
+      "code": "recruitment.view",
+      "name": "View Recruitment",
+      "module": "recruitment",
+      "description": "View authorized recruitment records.",
+      "riskLevel": "medium",
+      "requiresMfa": false
     },
     {
-      "key": "jobs:close:self",
-      "description": "Close job listings owned by the authenticated employer."
+      "id": "PERM-0034",
+      "code": "recruitment.manage",
+      "name": "Manage Recruitment",
+      "module": "recruitment",
+      "description": "Manage recruitment and placement workflows.",
+      "riskLevel": "high",
+      "requiresMfa": false
     },
     {
-      "key": "users:read",
-      "description": "Read user records for authorized administrative purposes."
+      "id": "PERM-0035",
+      "code": "analytics.view",
+      "name": "View Analytics",
+      "module": "analytics",
+      "description": "View authorized operational analytics.",
+      "riskLevel": "medium",
+      "requiresMfa": false
     },
     {
-      "key": "users:update",
-      "description": "Update user records under administrative policy."
+      "id": "PERM-0036",
+      "code": "reports.export",
+      "name": "Export Reports",
+      "module": "reports",
+      "description": "Export reports containing authorized data.",
+      "riskLevel": "high",
+      "requiresMfa": false
     },
     {
-      "key": "users:suspend",
-      "description": "Suspend user access under administrative policy."
+      "id": "PERM-0037",
+      "code": "settings.view",
+      "name": "View Settings",
+      "module": "settings",
+      "description": "View application settings.",
+      "riskLevel": "medium",
+      "requiresMfa": false
     },
     {
-      "key": "roles:read",
-      "description": "Read role definitions."
+      "id": "PERM-0038",
+      "code": "settings.manage",
+      "name": "Manage Settings",
+      "module": "settings",
+      "description": "Modify authorized application settings.",
+      "riskLevel": "critical",
+      "requiresMfa": true
     },
     {
-      "key": "roles:assign",
-      "description": "Assign roles through a restricted, audited administrative workflow."
+      "id": "PERM-0039",
+      "code": "audit.view",
+      "name": "View Audit Logs",
+      "module": "audit",
+      "description": "View security and administrative audit records.",
+      "riskLevel": "high",
+      "requiresMfa": true
     },
     {
-      "key": "reports:read",
-      "description": "Read authorized platform reports."
-    },
-    {
-      "key": "audit_logs:read",
-      "description": "Read security and administrative audit logs."
+      "id": "PERM-0040",
+      "code": "audit.export",
+      "name": "Export Audit Logs",
+      "module": "audit",
+      "description": "Export authorized audit records.",
+      "riskLevel": "critical",
+      "requiresMfa": true
     }
   ],
-  "metadata": {
-    "source": "fixture",
-    "environment": "test",
-    "synthetic": true,
-    "verified": false,
-    "securityNote": "Test definitions only. Enforce permissions server-side, check record ownership and assignments, apply least privilege, and audit sensitive actions."
+  "roles": [
+    {
+      "id": "ROLE-0001",
+      "code": "super_admin",
+      "name": "Super Administrator",
+      "description": "Highest-level platform administration role.",
+      "scope": "global",
+      "isSystemRole": true,
+      "isAssignable": false,
+      "isActive": true,
+      "permissions": [
+        "dashboard.view",
+        "users.view",
+        "users.create",
+        "users.update",
+        "users.deactivate",
+        "roles.view",
+        "roles.manage",
+        "permissions.view",
+        "permissions.manage",
+        "applications.view",
+        "applications.create",
+        "applications.update",
+        "applications.review",
+        "applications.approve",
+        "applications.reject",
+        "applications.assign",
+        "documents.view",
+        "documents.upload",
+        "documents.verify",
+        "documents.delete",
+        "payments.view",
+        "payments.initiate",
+        "payments.refund",
+        "payments.reconcile",
+        "colleges.view",
+        "colleges.manage",
+        "courses.view",
+        "courses.manage",
+        "counselling.view",
+        "counselling.manage",
+        "jobs.view",
+        "jobs.manage",
+        "recruitment.view",
+        "recruitment.manage",
+        "analytics.view",
+        "reports.export",
+        "settings.view",
+        "settings.manage",
+        "audit.view",
+        "audit.export"
+      ],
+      "restrictions": [
+        "Require MFA for privileged operations.",
+        "Record all privileged changes in immutable audit storage.",
+        "Use separate approval for high-risk financial operations where configured."
+      ]
+    },
+    {
+      "id": "ROLE-0002",
+      "code": "admin",
+      "name": "Administrator",
+      "description": "Manages platform operations without unrestricted permission administration.",
+      "scope": "global",
+      "isSystemRole": true,
+      "isAssignable": true,
+      "isActive": true,
+      "permissions": [
+        "dashboard.view",
+        "users.view",
+        "users.create",
+        "users.update",
+        "users.deactivate",
+        "roles.view",
+        "permissions.view",
+        "applications.view",
+        "applications.create",
+        "applications.update",
+        "applications.review",
+        "applications.approve",
+        "applications.reject",
+        "applications.assign",
+        "documents.view",
+        "documents.upload",
+        "documents.verify",
+        "payments.view",
+        "payments.initiate",
+        "colleges.view",
+        "colleges.manage",
+        "courses.view",
+        "courses.manage",
+        "counselling.view",
+        "counselling.manage",
+        "jobs.view",
+        "jobs.manage",
+        "recruitment.view",
+        "recruitment.manage",
+        "analytics.view",
+        "reports.export",
+        "settings.view",
+        "audit.view"
+      ],
+      "restrictions": [
+        "Cannot manage permission definitions.",
+        "Cannot grant permissions beyond authorized administrative policy.",
+        "Cannot access records outside assigned organizational scope."
+      ]
+    },
+    {
+      "id": "ROLE-0003",
+      "code": "admission_manager",
+      "name": "Admission Manager",
+      "description": "Supervises admission operations, application reviews and staff assignments.",
+      "scope": "organization",
+      "isSystemRole": true,
+      "isAssignable": true,
+      "isActive": true,
+      "permissions": [
+        "dashboard.view",
+        "applications.view",
+        "applications.update",
+        "applications.review",
+        "applications.approve",
+        "applications.reject",
+        "applications.assign",
+        "documents.view",
+        "documents.verify",
+        "colleges.view",
+        "courses.view",
+        "counselling.view",
+        "counselling.manage",
+        "analytics.view",
+        "reports.export"
+      ],
+      "restrictions": [
+        "Access is limited to assigned organization records.",
+        "Financial operations are not included.",
+        "All application decisions require an audit trail."
+      ]
+    },
+    {
+      "id": "ROLE-0004",
+      "code": "admission_staff",
+      "name": "Admission Staff",
+      "description": "Processes applications and supports admission documentation.",
+      "scope": "assigned",
+      "isSystemRole": true,
+      "isAssignable": true,
+      "isActive": true,
+      "permissions": [
+        "dashboard.view",
+        "applications.view",
+        "applications.create",
+        "applications.update",
+        "applications.review",
+        "applications.assign",
+        "documents.view",
+        "documents.upload",
+        "colleges.view",
+        "courses.view",
+        "counselling.view"
+      ],
+      "restrictions": [
+        "Cannot approve or reject applications unless separately authorized.",
+        "Cannot process refunds.",
+        "Cannot access unassigned applications without explicit authorization."
+      ]
+    },
+    {
+      "id": "ROLE-0005",
+      "code": "counsellor",
+      "name": "Admission Counsellor",
+      "description": "Provides student guidance and manages assigned counselling workflows.",
+      "scope": "assigned",
+      "isSystemRole": true,
+      "isAssignable": true,
+      "isActive": true,
+      "permissions": [
+        "dashboard.view",
+        "applications.view",
+        "applications.update",
+        "colleges.view",
+        "courses.view",
+        "counselling.view",
+        "counselling.manage",
+        "jobs.view"
+      ],
+      "restrictions": [
+        "Cannot approve official admissions.",
+        "Cannot change verified seat matrices or official fee records.",
+        "Cannot access payment credentials or private financial configuration."
+      ]
+    },
+    {
+      "id": "ROLE-0006",
+      "code": "document_verifier",
+      "name": "Document Verification Officer",
+      "description": "Reviews submitted documents and records verification outcomes.",
+      "scope": "assigned",
+      "isSystemRole": true,
+      "isAssignable": true,
+      "isActive": true,
+      "permissions": [
+        "dashboard.view",
+        "applications.view",
+        "documents.view",
+        "documents.verify"
+      ],
+      "restrictions": [
+        "Cannot approve admission applications.",
+        "Cannot modify original uploaded files.",
+        "Cannot access unrelated applicant documents.",
+        "Verification decisions must include an auditable outcome."
+      ]
+    },
+    {
+      "id": "ROLE-0007",
+      "code": "finance_manager",
+      "name": "Finance Manager",
+      "description": "Manages authorized financial records, payment reconciliation and refunds.",
+      "scope": "organization",
+      "isSystemRole": true,
+      "isAssignable": true,
+      "isActive": true,
+      "permissions": [
+        "dashboard.view",
+        "payments.view",
+        "payments.initiate",
+        "payments.refund",
+        "payments.reconcile",
+        "reports.export",
+        "audit.view"
+      ],
+      "restrictions": [
+        "Cannot modify payment gateway secrets.",
+        "Refunds require transaction verification and audit logging.",
+        "High-value refunds may require a second authorized approver."
+      ]
+    },
+    {
+      "id": "ROLE-0008",
+      "code": "finance_staff",
+      "name": "Finance Staff",
+      "description": "Handles routine authorized payment and invoice operations.",
+      "scope": "assigned",
+      "isSystemRole": true,
+      "isAssignable": true,
+      "isActive": true,
+      "permissions": [
+        "dashboard.view",
+        "payments.view",
+        "payments.initiate"
+      ],
+      "restrictions": [
+        "Cannot process refunds.",
+        "Cannot perform settlement reconciliation.",
+        "Cannot modify payment records to simulate successful transactions."
+      ]
+    },
+    {
+      "id": "ROLE-0009",
+      "code": "recruitment_manager",
+      "name": "Recruitment Manager",
+      "description": "Manages authorized job listings, recruitment and placement operations.",
+      "scope": "organization",
+      "isSystemRole": true,
+      "isAssignable": true,
+      "isActive": true,
+      "permissions": [
+        "dashboard.view",
+        "jobs.view",
+        "jobs.manage",
+        "recruitment.view",
+        "recruitment.manage",
+        "analytics.view",
+        "reports.export"
+      ],
+      "restrictions": [
+        "Access to applicant records is limited to recruitment-related authorization.",
+        "Cannot access admission documents unless separately authorized."
+      ]
+    },
+    {
+      "id": "ROLE-0010",
+      "code": "content_manager",
+      "name": "Content Manager",
+      "description": "Manages published educational and institutional catalogue content.",
+      "scope": "organization",
+      "isSystemRole": true,
+      "isAssignable": true,
+      "isActive": true,
+      "permissions": [
+        "dashboard.view",
+        "colleges.view",
+        "colleges.manage",
+        "courses.view",
+        "courses.manage",
+        "jobs.view",
+        "jobs.manage"
+      ],
+      "restrictions": [
+        "Cannot modify verified official data without the required review process.",
+        "Cannot access applicant documents or payment records."
+      ]
+    },
+    {
+      "id": "ROLE-0011",
+      "code": "analyst",
+      "name": "Analytics Analyst",
+      "description": "Views authorized operational analytics and reporting information.",
+      "scope": "organization",
+      "isSystemRole": true,
+      "isAssignable": true,
+      "isActive": true,
+      "permissions": [
+        "dashboard.view",
+        "applications.view",
+        "colleges.view",
+        "courses.view",
+        "analytics.view",
+        "reports.export"
+      ],
+      "restrictions": [
+        "Use aggregated or masked data wherever possible.",
+        "Cannot modify application or financial records.",
+        "Cannot access document contents by default."
+      ]
+    },
+    {
+      "id": "ROLE-0012",
+      "code": "applicant",
+      "name": "Applicant",
+      "description": "Student or applicant using admission and guidance services.",
+      "scope": "self",
+      "isSystemRole": true,
+      "isAssignable": true,
+      "isActive": true,
+      "permissions": [
+        "dashboard.view",
+        "applications.view",
+        "applications.create",
+        "applications.update",
+        "documents.view",
+        "documents.upload",
+        "payments.view",
+        "payments.initiate",
+        "colleges.view",
+        "courses.view",
+        "counselling.view",
+        "jobs.view"
+      ],
+      "restrictions": [
+        "Application access is restricted to records owned by the applicant.",
+        "Only permitted draft or correction fields may be updated.",
+        "Document access is restricted to the applicant's own documents.",
+        "Payment access is restricted to the applicant's own transactions.",
+        "Cannot verify documents or approve applications.",
+        "Cannot view internal staff notes or private administrative records."
+      ]
+    },
+    {
+      "id": "ROLE-0013",
+      "code": "student",
+      "name": "Enrolled Student",
+      "description": "Student using post-admission support and career services.",
+      "scope": "self",
+      "isSystemRole": true,
+      "isAssignable": true,
+      "isActive": true,
+      "permissions": [
+        "dashboard.view",
+        "applications.view",
+        "documents.view",
+        "payments.view",
+        "colleges.view",
+        "courses.view",
+        "jobs.view",
+        "recruitment.view"
+      ],
+      "restrictions": [
+        "Access is restricted to the student's own records.",
+        "Cannot access another student's documents or transactions.",
+        "Cannot modify verified admission records."
+      ]
+    },
+    {
+      "id": "ROLE-0014",
+      "code": "guest",
+      "name": "Guest Visitor",
+      "description": "Unauthenticated or public visitor.",
+      "scope": "public",
+      "isSystemRole": true,
+      "isAssignable": false,
+      "isActive": true,
+      "permissions": [
+        "colleges.view",
+        "courses.view",
+        "jobs.view"
+      ],
+      "restrictions": [
+        "Only explicitly published public records may be accessed.",
+        "No private application, user, document or payment data is accessible.",
+        "No authenticated operations are permitted."
+      ]
+    }
+  ],
+  "roleAssignments": [
+    {
+      "id": "ROLE-ASG-FIX-0001",
+      "userId": "USER-FIX-ADMIN-001",
+      "roleId": "ROLE-0001",
+      "organizationId": null,
+      "scope": "global",
+      "status": "active",
+      "assignedBy": "SYSTEM",
+      "assignedAt": "2026-12-01T08:00:00.000Z",
+      "expiresAt": null
+    },
+    {
+      "id": "ROLE-ASG-FIX-0002",
+      "userId": "USER-FIX-STAFF-001",
+      "roleId": "ROLE-0004",
+      "organizationId": "ORG-FIX-0001",
+      "scope": "assigned",
+      "status": "active",
+      "assignedBy": "USER-FIX-ADMIN-001",
+      "assignedAt": "2026-12-01T09:00:00.000Z",
+      "expiresAt": null
+    },
+    {
+      "id": "ROLE-ASG-FIX-0003",
+      "userId": "USER-FIX-STAFF-002",
+      "roleId": "ROLE-0006",
+      "organizationId": "ORG-FIX-0001",
+      "scope": "assigned",
+      "status": "active",
+      "assignedBy": "USER-FIX-ADMIN-001",
+      "assignedAt": "2026-12-01T09:30:00.000Z",
+      "expiresAt": null
+    },
+    {
+      "id": "ROLE-ASG-FIX-0004",
+      "userId": "USER-FIX-APPLICANT-001",
+      "roleId": "ROLE-0012",
+      "organizationId": null,
+      "scope": "self",
+      "status": "active",
+      "assignedBy": "SYSTEM",
+      "assignedAt": "2026-12-01T10:00:00.000Z",
+      "expiresAt": null
+    }
+  ],
+  "scopeDefinitions": {
+    "global": "Access across the entire platform, subject to explicit authorization rules.",
+    "organization": "Access restricted to the assigned organization.",
+    "assigned": "Access restricted to explicitly assigned records.",
+    "self": "Access restricted to records owned by the authenticated user.",
+    "public": "Access limited to explicitly published public information."
+  },
+  "riskLevelDefinitions": {
+    "low": "Low-impact read access to public or non-sensitive information.",
+    "medium": "Standard authenticated application operations.",
+    "high": "Sensitive data access or consequential workflow operations.",
+    "critical": "Privileged, financial, security or irreversible operations."
+  },
+  "assignmentStatusDefinitions": {
+    "active": "Role assignment is currently active.",
+    "suspended": "Role assignment is temporarily disabled.",
+    "revoked": "Role assignment has been withdrawn.",
+    "expired": "Role assignment has passed its expiry date."
+  },
+  "securityPolicy": {
+    "defaultAccess": "deny",
+    "permissionEvaluation": "server_side",
+    "enforceRecordOwnership": true,
+    "enforceOrganizationScope": true,
+    "requireMfaForPrivilegedOperations": true,
+    "requireAuditLogging": true,
+    "preventPrivilegeEscalation": true,
+    "clientPermissionsAreAdvisory": true,
+    "recommendations": [
+      "Authorize every protected API request on the backend.",
+      "Never rely on hidden frontend controls as an access-control mechanism.",
+      "Check record ownership and organization scope for every resource request.",
+      "Prevent users from assigning themselves privileged roles.",
+      "Require additional approval for sensitive financial operations.",
+      "Log role assignments, permission changes and privileged actions.",
+      "Use short-lived sessions and revoke sessions after role changes.",
+      "Review privileged access periodically.",
+      "Do not grant permissions using wildcard matching unless explicitly designed and reviewed.",
+      "Keep role and permission changes in an auditable transaction."
+    ]
   }
 }

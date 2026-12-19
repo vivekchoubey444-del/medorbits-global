@@ -1,4 +1,3 @@
-
 'use strict';
 
 const APPROVED_STATUSES = new Set([

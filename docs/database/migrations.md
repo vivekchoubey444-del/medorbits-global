@@ -1,351 +1,703 @@
+# MedOrbits Global — Database Migration Standards
 
-# MedOrbits Database Migrations
+**Document:** `docs/database/migrations.md`  
+**Project:** MedOrbits Global  
+**Version:** 1.0.0  
+**Classification:** Internal Technical Documentation  
+**Status:** Proposed engineering standard  
+**Owner:** Backend / Database Engineering Team
 
-**Project:** MedOrbits  
-**Recommended location:** `docs/database-migrations.md`  
-**Scope:** Migration creation, review, testing, deployment, tracking, rollback, and recovery  
-**Status:** Engineering standard — verify the actual database engine, migration runner, and deployment process before treating these controls as implemented.
+—
 
 ## 1. Purpose
 
-This document defines the standards for managing database schema and data changes safely throughout the MedOrbits application lifecycle.
+This document defines the standards and procedures for managing database schema and data migrations within MedOrbits Global.
 
-Migrations must preserve data integrity, support application compatibility, provide traceable execution history, and define recovery procedures appropriate to the risks of each change.
+Database migrations provide a controlled, repeatable, and versioned method for evolving the database as application requirements change.
 
-The intended database is MySQL, subject to verification against the actual connection configuration, database driver, server version, and deployed schema.
+The objectives are to:
 
-**Core rule:** A migration file is not proof that a migration has been executed successfully. The migration runner’s recorded state and the actual database schema must agree.
+- Maintain consistent database schemas across environments.
+- Track database changes through version control.
+- Prevent accidental data loss.
+- Support reliable deployments.
+- Maintain compatibility between application versions and database schemas.
+- Provide safe rollback and recovery strategies.
+- Improve database change auditing.
+- Reduce production migration failures.
 
-## 2. Migration Requirements
+**Implementation status:** This document defines the recommended migration process. The actual migration framework, database engine, directory structure, and migration runner must be confirmed against the repository before implementation.
 
-Every migration must meet the following requirements:
+## 2. Scope
 
-- **Version control:** Store migration files in the repository and review them alongside related application changes.
-- **Deterministic ordering:** Apply migrations in a predictable sequence.
-- **Unique identifiers:** Assign each migration a unique identifier supported by the adopted migration runner.
-- **SQL review:** Inspect schema changes, indexes, constraints, data transformations, and destructive operations.
-- **Testing:** Test the migration sequence against an empty database and a representative, appropriately protected staging environment.
-- **Compatibility:** Preserve compatibility with overlapping application versions where rolling deployments or rollback windows require it.
-- **Status tracking:** Record applied migrations, execution outcomes, timestamps, and checksums where supported.
-- **Failure visibility:** Stop dependent deployment steps when a migration fails and report the failing migration identifier.
-- **Concurrency control:** Prevent multiple deployment processes from applying the same migration concurrently.
-- **Auditability:** Preserve migration history, review decisions, and execution records according to operational requirements.
-- **Least privilege:** Use dedicated migration credentials with only the permissions required for approved schema and data changes.
-- **Reproducibility:** Avoid undocumented manual database changes that cause environments to diverge.
+These standards apply to:
 
-The migration mechanism must be identified and verified before these requirements are considered implemented.
+- Schema creation.
+- Table creation and modification.
+- Column additions and removals.
+- Indexes and constraints.
+- Foreign-key relationships.
+- Views and database functions.
+- Stored procedures and triggers, where used.
+- Reference and lookup data.
+- Data transformation.
+- Data cleanup.
+- Database permission changes.
+- Migration execution and rollback.
+- Production database releases.
 
-## 3. Directory Structure and Naming
+## 3. Database Technology
 
-A possible layout is:
+The production database engine must be explicitly identified before writing engine-specific migrations.
+
+Potential supported technologies include:
+
+- MySQL.
+- PostgreSQL.
+
+Do not assume that migration SQL written for one engine is compatible with another.
+
+The selected database engine, version, SQL dialect, and migration tooling must be documented in the project configuration.
+
+### 3.1 Database Configuration
+
+Database credentials must be provided through secure environment configuration.
+
+Illustrative environment variables:
+
+```env
+DB_HOST=localhost
+DB_PORT=3306
+DB_NAME=medorbits
+DB_USER=application_user
+DB_PASSWORD=replace_with_secret
+```
+
+These names are examples, not a confirmed configuration contract.
+
+Never commit real database credentials to Git.
+
+## 4. Migration Directory Structure
+
+Recommended structure:
 
 ```text
 database/
+├── README.md
 ├── migrations/
-│   ├── 20261015090000_create_users_table.sql
-│   ├── 20261015100000_add_email_verification.sql
-│   └── 20261015110000_add_application_status_index.sql
-├── schema/
+│   ├── README.md
+│   ├── 202612190001_create_users_table.sql
+│   ├── 202612190002_create_roles_table.sql
+│   ├── 202612190003_create_applications_table.sql
+│   └── 202612190004_add_application_status_index.sql
 ├── seeds/
-└── fixtures/
+│   ├── README.md
+│   └── reference-data.sql
+├── schema/
+│   └── README.md
+└── scripts/
+    ├── migrate.js
+    └── migration-status.js
 ```
 
-This is a reference structure, not a claim that these files exist. Follow the migration runner and directory conventions already adopted by MedOrbits.
+This is a recommended layout. It must be adapted to the actual repository and selected migration framework.
 
-### 3.1 Naming convention
+### 4.1 Directory Responsibilities
 
-If supported by the chosen runner, use:
+| Directory | Responsibility |
+|—|—|
+| `database/` | Database-related resources |
+| `migrations/` | Versioned schema and data changes |
+| `seeds/` | Controlled initial and reference data |
+| `schema/` | Schema documentation or approved snapshots |
+| `scripts/` | Migration execution and management tools |
 
-`YYYYMMDDHHMMSS_short_description.sql`
+Do not store production database dumps or real applicant records in the migration directory.
 
-Each migration should:
+## 5. Migration Naming Convention
 
-1. Have a unique, ordered identifier.
-2. Perform one logically coherent change.
-3. Include comments for non-obvious or high-risk operations.
-4. Document assumptions and verification steps.
-5. Avoid relying on undocumented manual database changes.
-6. Be committed and reviewed before deployment.
+Migration filenames must be unique, ordered, and descriptive.
 
-### 3.2 Applied migrations
+Recommended format:
 
-Never edit an already-applied production migration to rewrite its historical meaning.
-
-Create a new migration to correct or extend an earlier change, unless a formally controlled procedure explicitly authorizes another approach.
-
-If a migration is incorrect, determine whether a forward repair or a tested reversal is safer before making changes.
-
-## 4. Safe Schema Evolution
-
-Prefer an expand-and-contract approach when a change spans releases or must support multiple running application versions.
-
-### Phase 1 — Expand
-
-Add compatible schema elements without immediately removing the existing structure.
+```text
+YYYYMMDDHHMM_description.sql
+```
 
 Examples:
 
-- Add a nullable column.
-- Create a new table.
-- Add a compatible index.
-- Introduce a new field while preserving the old field.
+```text
+202612190001_create_users_table.sql
+202612190002_create_roles_table.sql
+202612190003_create_applications_table.sql
+202612190004_add_application_status_index.sql
+202612190005_add_document_verification_column.sql
+```
 
-Evaluate locking, disk usage, index-building behavior, and database-version support before execution.
+Naming rules:
 
-### Phase 2 — Deploy Compatible Code
+- Use a sortable timestamp or approved sequential identifier.
+- Use lowercase snake_case.
+- Describe one primary change.
+- Avoid spaces.
+- Never reuse an existing migration identifier.
+- Never rename an applied migration without an approved migration-history repair procedure.
 
-Deploy application code that safely supports both the old and new schema during the transition.
+## 6. Migration Types
 
-Confirm compatibility with application instances, background workers, scheduled tasks, and other consumers that may still use the old structure.
+### 6.1 Schema Migrations
 
-### Phase 3 — Backfill Data
+Schema migrations change the structure of the database.
 
-Transform existing data in controlled batches where appropriate.
+Examples:
 
-- Define batch size and execution limits.
-- Make the operation safe to retry.
-- Track progress and failures.
-- Monitor database load and replication lag where relevant.
-- Validate the transformed data.
-- Avoid unnecessarily long transactions on large tables.
+- Creating a table.
+- Adding a column.
+- Modifying a column.
+- Creating an index.
+- Adding a constraint.
+- Creating a relationship.
+- Removing an obsolete database object.
 
-For large tables, assess whether online schema changes or a dedicated backfill process is required.
+### 6.2 Data Migrations
 
-### Phase 4 — Verify
+Data migrations transform or correct existing records.
 
-Verify data integrity, application behavior, query performance, and operational metrics.
+Examples:
 
-Confirm that no active application version or dependent job still relies on the old structure.
+- Normalizing stored values.
+- Moving data between columns.
+- Updating reference identifiers.
+- Correcting legacy records.
+- Introducing new data formats.
 
-### Phase 5 — Contract
+Data migrations must define their scope, expected record count, validation strategy, and recovery plan.
 
-Remove obsolete columns, tables, indexes, or compatibility logic in a later, separately reviewed change.
+### 6.3 Seed Operations
 
-Before removal, confirm that the old structure is no longer used and that the recovery plan accounts for irreversible changes.
+Seed operations insert initial or reference data.
 
-## 5. Pre-Migration Review
+Examples:
 
-Before approving a migration, review:
+- Application roles.
+- Course categories.
+- Admission status values.
+- System configuration defaults.
+- Reference tables.
 
-- [ ] Migration identifier and ordering.
-- [ ] SQL statements and expected resulting schema.
-- [ ] Data transformations and expected data volume.
-- [ ] Table sizes, indexes, constraints, and foreign keys.
-- [ ] Locking behavior and estimated execution time.
-- [ ] Disk capacity and database resource requirements.
-- [ ] Compatibility with active application and worker versions.
-- [ ] Transactional behavior and implicit-commit limitations.
-- [ ] Failure conditions and potential partial states.
-- [ ] Backup requirements and recovery objectives.
-- [ ] Rollback or forward-repair strategy.
-- [ ] Required approvals for high-risk operations.
-- [ ] Post-migration verification queries or tests.
+Seed data must be repeatable or explicitly designed to run only once.
 
-Database-specific behavior must be reviewed against the actual MySQL version and storage engine. Do not assume that all DDL statements are transactionally reversible.
+Production user accounts and personal records must never be included as ordinary seed data.
 
-## 6. Testing Requirements
+## 7. Migration Rules
 
-### 6.1 Empty database
+All migrations must follow these rules.
 
-Test the complete migration sequence against a newly created database using the supported database engine and version.
+1. One migration must represent one logical change.
+2. Migrations must be version-controlled.
+3. Applied migrations must be treated as immutable.
+4. Destructive changes require explicit review.
+5. Migrations must be tested before production.
+6. Database constraints must preserve data integrity.
+7. Indexes must be justified by query requirements.
+8. Sensitive data must not appear in migration fixtures.
+9. Migrations must account for existing production data.
+10. Every production migration must have a recovery strategy.
 
-Verify that:
+## 8. Migration Tracking
 
-- All migrations run in the intended order.
-- The resulting schema matches the expected structure.
-- Indexes, constraints, and foreign keys exist as intended.
-- Required seed data follows the project’s seed policy.
-- The application starts and performs essential database operations.
-- The migration runner records the correct final state.
+A migration system should maintain a dedicated migration history table.
 
-### 6.2 Representative staging database
+Recommended logical structure:
 
-Test against a staging environment representative of production schema, data volume, and application compatibility requirements.
+```sql
+CREATE TABLE schema_migrations (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    migration_name VARCHAR(255) NOT NULL,
+    checksum CHAR(64) NOT NULL,
+    applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    execution_time_ms BIGINT UNSIGNED NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_schema_migrations_name (migration_name)
+);
+```
 
-Verify that:
+**Important:** This is MySQL-oriented illustrative SQL. PostgreSQL and other engines require appropriate type and syntax changes.
 
-- Existing data remains valid.
-- Backfills produce expected results.
-- Execution time and locking remain acceptable.
-- Application versions remain compatible during deployment.
-- Failure handling and recovery procedures work.
-- Important queries and business workflows continue to function.
+### 8.1 Tracking Requirements
 
-Protect staging data using appropriate access controls and privacy safeguards. Do not copy production data without an approved data-handling process.
+The migration history must record:
 
-### 6.3 Automated checks
+- Migration identifier.
+- Migration filename.
+- Content checksum.
+- Application timestamp.
+- Execution duration.
+- Execution outcome, if supported by the migration framework.
 
-Where supported, integrate migration checks into CI/CD.
+The system must detect:
 
-Recommended checks include:
+- Duplicate migration identifiers.
+- Missing migration files.
+- Previously applied migrations that have been modified.
+- Failed migration attempts.
+- Unexpected migration ordering.
 
-- Migration naming and ordering.
-- Duplicate identifiers.
-- SQL linting or schema validation, where appropriate.
-- Execution against a disposable database.
-- Migration-state consistency.
-- Application compatibility tests.
-- Data-integrity checks.
-- Relevant integration tests.
+A checksum mismatch must trigger investigation rather than silently accepting the modified migration.
 
-A successful test run establishes evidence for the scenarios tested; it does not guarantee identical performance or locking behavior in production.
+## 9. Writing Safe Migrations
 
-## 7. Migration Tracking and Execution
+### 9.1 Create Table
 
-The migration runner should maintain a reliable record of migration execution.
+Illustrative SQL:
 
-Where supported, track:
+```sql
+CREATE TABLE example_records (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name VARCHAR(150) NOT NULL,
+    status VARCHAR(30) NOT NULL DEFAULT ‘active’,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NULL DEFAULT NULL,
+    PRIMARY KEY (id)
+);
+```
 
-| Field | Purpose |
+Adapt data types and syntax to the selected database engine.
+
+### 9.2 Add Column
+
+```sql
+ALTER TABLE example_records
+ADD COLUMN description TEXT NULL;
+```
+
+Before adding a non-nullable column to an existing populated table, determine how existing rows will receive valid values.
+
+### 9.3 Create Index
+
+```sql
+CREATE INDEX idx_example_records_status
+ON example_records (status);
+```
+
+Evaluate index selectivity, query patterns, storage overhead, and write performance.
+
+### 9.4 Add Foreign Key
+
+```sql
+ALTER TABLE example_records
+ADD CONSTRAINT fk_example_records_user
+FOREIGN KEY (user_id)
+REFERENCES users(id);
+```
+
+The referenced column and child column must have compatible types and appropriate indexing.
+
+Existing records must be validated before applying the constraint.
+
+## 10. Destructive Migration Controls
+
+Destructive operations include:
+
+- Dropping tables.
+- Dropping columns.
+- Deleting records.
+- Changing column types.
+- Removing indexes used by production queries.
+- Changing primary keys.
+- Replacing foreign-key relationships.
+
+Before executing a destructive migration:
+
+1. Identify affected records.
+2. Identify dependent application modules.
+3. Review foreign-key relationships.
+4. Verify recent backups.
+5. Define a recovery strategy.
+6. Test the migration against representative data.
+7. Obtain approval.
+8. Schedule execution appropriately.
+9. Verify application behavior after migration.
+
+Never assume that a database transaction can reverse every DDL operation. Transactional DDL support varies by database engine and operation.
+
+## 11. Expand-and-Contract Strategy
+
+For high-risk production changes, prefer an expand-and-contract deployment strategy.
+
+### Phase 1 — Expand
+
+- Add new nullable columns or compatible structures.
+- Preserve existing application behavior.
+- Deploy code that supports both old and new representations where necessary.
+
+### Phase 2 — Migrate
+
+- Backfill existing records.
+- Validate transformed data.
+- Monitor application behavior.
+- Confirm that new writes use the intended structure.
+
+### Phase 3 — Switch
+
+- Update application reads to use the new structure.
+- Confirm compatibility across deployed application versions.
+
+### Phase 4 — Contract
+
+- Remove obsolete columns or structures.
+- Remove deprecated application logic.
+- Perform final schema cleanup.
+
+Do not remove old structures until all dependent application versions and jobs have stopped using them.
+
+## 12. Data Migration Requirements
+
+Data migrations must:
+
+- Use deterministic transformation logic.
+- Preserve record relationships.
+- Process large datasets safely.
+- Support progress tracking where necessary.
+- Avoid unnecessary table locks.
+- Handle duplicate and invalid records.
+- Validate before and after transformation.
+- Define behavior for partially completed execution.
+
+For large datasets, use controlled batches instead of one unbounded update.
+
+Illustrative SQL:
+
+```sql
+UPDATE example_records
+SET status = ‘active’
+WHERE status IS NULL;
+```
+
+Before execution, determine the affected row count and confirm that assigning the default value is semantically correct.
+
+## 13. Migration Execution Process
+
+### 13.1 Development
+
+1. Create the migration file.
+2. Review the SQL.
+3. Apply the migration to a development database.
+4. Validate the resulting schema.
+5. Run application tests.
+6. Test migration behavior against existing data.
+7. Commit the migration with related application changes.
+
+### 13.2 Staging
+
+1. Deploy the candidate application release.
+2. Verify database connectivity.
+3. Review pending migrations.
+4. Confirm backup availability.
+5. Apply migrations through the approved runner.
+6. Validate the schema and data.
+7. Run integration and smoke tests.
+8. Record migration results.
+
+### 13.3 Production
+
+Production migrations require controlled execution.
+
+Pre-deployment checklist:
+
+- [ ] Migration reviewed.
+- [ ] Database engine and version confirmed.
+- [ ] Application compatibility checked.
+- [ ] Backup or recovery point verified.
+- [ ] Execution duration estimated.
+- [ ] Locking and downtime risks assessed.
+- [ ] Destructive operations approved.
+- [ ] Monitoring available.
+- [ ] Recovery plan documented.
+- [ ] Responsible operator assigned.
+
+After deployment:
+
+- [ ] Migration completed successfully.
+- [ ] Migration history updated.
+- [ ] Schema verified.
+- [ ] Critical application workflows tested.
+- [ ] Database performance monitored.
+- [ ] Deployment record updated.
+
+## 14. Rollback and Recovery Strategy
+
+A rollback must be designed for the specific migration.
+
+Possible recovery methods include:
+
+- Explicit down migration.
+- Compensating migration.
+- Database restore.
+- Point-in-time recovery.
+- Forward-fix migration.
+
+### 14.1 Rollback Rules
+
+- Never automatically reverse a destructive production migration without review.
+- Never assume that deleted data can be reconstructed.
+- Preserve backups before high-risk changes.
+- Check application compatibility before schema rollback.
+- Document irreversible operations.
+- Verify database integrity after recovery.
+
+### 14.2 Forward Fix
+
+When reversing a migration is unsafe, use a new corrective migration.
+
+Example:
+
+```text
+202612190005_correct_application_status_mapping.sql
+```
+
+Do not edit an already applied migration to correct a production problem.
+
+### 14.3 Recovery Coordination
+
+For data corruption or failed production migrations, follow:
+
+`docs/security/backup-recovery.md`
+
+For suspected unauthorized changes or security compromise, also follow:
+
+`docs/security/incident-response.md`
+
+## 15. Application Compatibility
+
+Database and application releases must be coordinated.
+
+Review:
+
+- Required columns.
+- Removed columns.
+- Changed data types.
+- New constraints.
+- Query behavior.
+- Repository implementation.
+- Background jobs.
+- Scheduled tasks.
+- API response compatibility.
+- Multiple application instances during rolling deployment.
+
+Where possible, maintain compatibility between the current and immediately previous application release during schema transitions.
+
+## 16. Migration Testing
+
+Every migration should be tested for:
+
+### Functional Correctness
+
+- Expected schema changes occur.
+- Existing records remain valid.
+- New constraints work.
+- Application queries succeed.
+- Related services remain functional.
+
+### Data Integrity
+
+- Record counts are reasonable.
+- Relationships remain intact.
+- No unintended null values exist.
+- No unintended duplicate records exist.
+- Important values remain accurate.
+
+### Performance
+
+- Execution time is acceptable.
+- Lock duration is assessed.
+- Index creation impact is understood.
+- Large-table operations are controlled.
+
+### Recovery
+
+- Failure behavior is understood.
+- Recovery procedures are documented.
+- Backup availability is verified for high-risk changes.
+
+## 17. Migration Security
+
+Required controls:
+
+- Use a dedicated migration identity where practical.
+- Restrict production database privileges.
+- Avoid embedding credentials in migration files.
+- Review SQL for injection risks.
+- Use parameterized queries in application-driven data migrations.
+- Protect migration logs.
+- Audit production migration execution.
+- Restrict access to production backups.
+- Separate application runtime permissions from schema-administration permissions.
+
+Migration files must not contain:
+
+- Production passwords.
+- API secrets.
+- Private encryption keys.
+- Real applicant records.
+- Unnecessary personal information.
+
+## 18. CI/CD Integration
+
+Migration validation should be integrated into the development workflow.
+
+Recommended checks:
+
+1. Migration filename validation.
+2. Duplicate identifier detection.
+3. Applied migration checksum verification.
+4. SQL syntax validation against the selected engine.
+5. Migration execution in an isolated test database.
+6. Schema consistency checks.
+7. Application test execution.
+8. Migration ordering validation.
+
+Production migration execution must use an approved deployment process with appropriate permissions and review.
+
+Do not automatically run destructive production migrations simply because a build succeeds.
+
+## 19. Migration Status Reporting
+
+A migration status report should include:
+
+| Field | Description |
 |—|—|
-| Migration identifier | Uniquely identifies the migration |
-| Checksum | Detects changes to an existing migration |
-| Execution status | Records success or failure |
-| Start timestamp | Records when execution began |
-| Completion timestamp | Records when execution finished |
-| Execution context | Identifies the release or approved deployment |
-| Error details | Supports diagnosis without exposing secrets |
+| Migration ID | Unique identifier |
+| Migration name | Filename |
+| Status | Pending, applied, failed, or blocked |
+| Checksum | Content integrity value |
+| Applied at | Execution timestamp |
+| Duration | Execution time |
+| Environment | Development, staging, or production |
+| Executed by | Authorized operator or process |
 
-### 7.1 Execution requirements
+Example status output:
 
-- Acquire an appropriate migration lock before executing pending migrations.
-- Check the recorded migration state before applying changes.
-- Execute migrations in deterministic order.
-- Stop dependent deployment steps on failure.
-- Report the failing migration identifier and safe diagnostic information.
-- Record completion only after the migration’s required operations have succeeded.
-- Detect unexpected changes to previously applied migration files.
-- Ensure concurrent deployment processes cannot apply the same migration simultaneously.
+```text
+Migration Status
+-—————
+001_create_users_table          APPLIED
+002_create_roles_table          APPLIED
+003_create_applications_table   PENDING
+004_add_status_index            PENDING
+```
 
-The locking mechanism must be appropriate to the actual database and migration runner. A process-local mutex is insufficient when multiple deployment processes can run on different machines.
+The example is illustrative and does not represent the current MedOrbits database state.
 
-### 7.2 Failure handling
+## 20. Operational Troubleshooting
 
-A failed migration may leave the database partially changed, especially when the database engine implicitly commits DDL operations.
+### Migration Fails
 
-The runner must not assume that failure means the schema is unchanged. Before retrying, inspect the actual database state and follow the migration’s recovery procedure.
+Check:
 
-Never silently continue to later migrations when a failed migration leaves dependent schema changes incomplete.
+- Database connection.
+- Migration SQL syntax.
+- Database permissions.
+- Existing schema.
+- Migration ordering.
+- Foreign-key constraints.
+- Locking and resource limits.
 
-## 8. Production Deployment Safeguards
+Stop repeated execution until the failure is understood.
 
-Before executing a high-risk production migration:
+### Duplicate Migration
 
-1. Obtain the required review and approval.
-2. Confirm the target environment and database identity.
-3. Verify backup availability and the applicable recovery procedure.
-4. Confirm that the backup can be restored or that the documented recovery method has been tested.
-5. Assess locking, runtime, disk space, and expected workload.
-6. Verify compatibility with active application and worker versions.
-7. Define monitoring, stop conditions, and an acceptable execution window.
-8. Identify the responsible operator.
-9. Prepare rollback or forward-repair instructions.
-10. Record the execution outcome and post-migration verification results.
+Check migration history and filenames.
 
-Prefer an approved deployment pipeline with controlled credentials and recorded execution.
+Do not create a second migration with the same identifier.
 
-Never run production migrations from an unreviewed local environment or against an ambiguously identified database.
+### Checksum Mismatch
 
-## 9. Rollback and Recovery
+Check whether an applied migration was modified.
 
-A migration is not automatically reversible merely because a corresponding `down` script can be written.
+Preserve the original migration and investigate the change history.
 
-Rollback may be unsafe when a migration:
+Do not bypass checksum validation to hide an unexplained mismatch.
 
-- Deletes or overwrites data.
-- Changes data formats or meanings.
-- Removes fields used by active application versions.
-- Performs irreversible transformations.
-- Triggers external side effects.
-- Uses database operations that cannot be atomically reversed.
+### Foreign-Key Failure
 
-For each high-risk migration, document:
+Check:
 
-- Failure conditions.
-- Whether a tested down migration exists.
-- Whether a forward repair is safer.
-- Data recovery requirements.
-- Backup restoration implications.
-- Application-version compatibility.
-- Post-recovery verification steps.
+- Referenced records.
+- Column type compatibility.
+- Existing orphan records.
+- Index requirements.
+- Constraint names.
+- Migration execution order.
 
-**Application rollback and database recovery are separate procedures.** Reverting application code does not automatically restore a previous database schema or recover deleted data.
+### Slow Migration
 
-Prefer a forward-fix migration when reversal would cause data loss or further inconsistency.
+Check:
 
-## 10. Destructive Changes
+- Table size.
+- Indexes.
+- Lock duration.
+- Query execution plan.
+- Database resource capacity.
+- Batch-processing strategy.
 
-Destructive operations include dropping tables or columns, truncating data, removing constraints, and performing irreversible transformations.
+### Migration Partially Completed
 
-Such operations require:
+Determine which operations succeeded before attempting recovery.
 
-- Explicit impact assessment.
-- Confirmation that affected data is no longer required.
-- Review and approval by the appropriate owner.
-- A verified backup or approved alternative recovery strategy.
-- A documented execution and recovery plan.
-- Post-migration integrity checks.
-- Confirmation that active application versions no longer depend on the removed structure.
+Do not assume the entire migration was rolled back automatically.
 
-Do not include a destructive operation merely to make a migration pass without understanding its effect on existing data and running application versions.
+## 21. Documentation and Audit Records
 
-## 11. Data Migrations and Seed Data
+Maintain records of:
 
-Keep schema migrations, production data transformations, development seeds, and test fixtures logically distinct.
+- Migration files.
+- Code review approvals.
+- Test results.
+- Migration execution history.
+- Production change approvals.
+- Failure reports.
+- Rollback or forward-fix procedures.
+- Schema changes.
+- Recovery events.
 
-Requirements:
+Migration records must be protected against unauthorized modification.
 
-- Make data transformations deterministic and safe to retry where possible.
-- Validate row counts and important invariants before and after transformations.
-- Avoid embedding private user data in seed files.
-- Keep development seed data separate from production initialization.
-- Avoid destructive seed operations against shared or production databases.
-- Document whether a migration is safe to run on a partially populated database.
-- Define how long-running backfills are monitored, resumed, and verified.
+## 22. Definition of Done
 
-For large data transformations, consider a resumable application-level job rather than a single long-running migration transaction.
+A database migration is complete when:
 
-## 12. Operational Responsibilities
+1. The migration has a unique identifier.
+2. The migration is version-controlled.
+3. The SQL or migration logic has been reviewed.
+4. The migration has been tested.
+5. Existing data integrity has been evaluated.
+6. Application compatibility has been checked.
+7. Recovery requirements have been assessed.
+8. The migration has been applied successfully.
+9. Migration history has been recorded.
+10. Post-migration validation has passed.
+11. Related documentation has been updated.
 
-Adapt these responsibilities to the actual MedOrbits team and deployment process.
+—
 
-| Role | Responsibility |
+## 23. Related Documentation
+
+| Document | Purpose |
 |—|—|
-| Developer | Creates the migration, assesses impact, and provides tests |
-| Reviewer | Reviews correctness, compatibility, performance, and recovery |
-| Release operator | Executes or authorizes the approved deployment |
-| Database/platform owner | Reviews high-risk changes and recovery readiness where applicable |
+| `docs/database/README.md` | Database documentation index |
+| `docs/architecture/overview.md` | System architecture |
+| `docs/architecture/data-flow.md` | Application data flows |
+| `docs/architecture/folder-structure.md` | Repository organization |
+| `docs/api/README.md` | API standards |
+| `docs/security/backup-recovery.md` | Database backup and restoration |
+| `docs/security/incident-response.md` | Security incident procedures |
+| `docs/security/troubleshooting.md` | Technical troubleshooting |
 
-Migration credentials should be restricted to approved operators or deployment services. Application runtime credentials should not receive broad schema-modification privileges unless the deployment architecture explicitly requires and justifies them.
+## 24. Final Policy
 
-## 13. Related Documentation
+All database changes must be controlled, reviewable, versioned, and recoverable.
 
-Maintain links to verified project resources where available:
+Applied migrations must remain immutable. Production changes must be tested, authorized, and validated. Data integrity and application compatibility must take priority over deployment speed.
 
-- Database schema and entity documentation.
-- Migration directory and runner instructions.
-- Database configuration guide.
-- Backup and restoration procedures.
-- Deployment and release procedures.
-- Incident response and recovery documentation.
-- Relevant integration and migration tests.
-
-Use canonical documentation paths from the repository. Do not link to planned files as if they already exist.
-
-## 14. Definition of Done
-
-A migration is ready for production only when:
-
-- [ ] The migration is committed and uniquely identified.
-- [ ] SQL and operational risks have been reviewed.
-- [ ] Empty-database migration tests pass.
-- [ ] Representative staging tests pass.
-- [ ] Application-version compatibility has been assessed.
-- [ ] Migration tracking and concurrency controls have been verified.
-- [ ] Failure behavior and partial-state recovery are documented.
-- [ ] Required approvals have been obtained.
-- [ ] Backup and recovery arrangements are appropriate to the risk.
-- [ ] Deployment and post-migration verification steps are documented.
-- [ ] Relevant automated checks pass.
-
-**Final rule:** Treat database migrations as controlled production changes. Preserve data integrity, make failures observable, and maintain a recovery strategy appropriate to the consequences of each change.
+**Core principle:** A database migration is not complete merely because its SQL executed successfully. It is complete only when the resulting schema, data, application behavior, and recovery requirements have been verified.

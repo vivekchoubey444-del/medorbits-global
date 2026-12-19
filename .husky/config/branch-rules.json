@@ -1,217 +1,222 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "configVersion": "2.0.0",
-  "project": "MedOrbits",
-  "description": "Centralized Git branch naming, protection, merge, release and validation policies for the MedOrbits repository.",
+  "version": "1.0.0",
+  "project": "MEDORBITS GLOBAL",
+  "description": "Centralized Git branch naming, protection, and workflow validation rules.",
   "enabled": true,
-  "policy": {
-    "defaultBranch": "main",
-    "developmentBranch": "develop",
-    "caseSensitive": false,
+  "defaults": {
+    "allowEmptyBranchName": false,
     "allowDetachedHead": true,
-    "allowUnknownBranches": false,
-    "allowBranchDeletion": false,
-    "allowForcePush": false,
+    "requireIssueReference": false,
     "requirePullRequest": true,
     "requireLinearHistory": false,
-    "requireUpToDateBranch": true,
-    "requireCleanWorkingTreeForRelease": true
+    "deleteMergedBranches": true,
+    "allowForcePush": false,
+    "allowDirectPush": false
   },
   "protectedBranches": [
     {
       "name": "main",
-      "description": "Production-ready stable branch.",
-      "protectionLevel": "critical",
+      "type": "production",
+      "protected": true,
       "allowDirectPush": false,
       "allowForcePush": false,
-      "allowDeletion": false,
       "requirePullRequest": true,
-      "requireReview": true,
-      "minimumApprovals": 1,
       "requireStatusChecks": true,
-      "requireSignedCommits": false,
-      "requireLinearHistory": false,
+      "requireCodeReview": true,
+      "minimumApprovals": 1,
+      "requireConversationResolution": true,
+      "requireUpToDateBranch": true
+    },
+    {
+      "name": "master",
+      "type": "legacy-production",
+      "protected": true,
+      "allowDirectPush": false,
+      "allowForcePush": false,
+      "requirePullRequest": true,
+      "requireStatusChecks": true,
+      "requireCodeReview": true,
+      "minimumApprovals": 1,
+      "requireConversationResolution": true,
       "requireUpToDateBranch": true
     },
     {
       "name": "develop",
-      "description": "Integration and development branch.",
-      "protectionLevel": "high",
+      "type": "development",
+      "protected": true,
       "allowDirectPush": false,
       "allowForcePush": false,
-      "allowDeletion": false,
       "requirePullRequest": true,
-      "requireReview": true,
-      "minimumApprovals": 1,
       "requireStatusChecks": true,
-      "requireSignedCommits": false,
-      "requireLinearHistory": false,
-      "requireUpToDateBranch": true
-    },
-    {
-      "name": "staging",
-      "description": "Pre-production verification branch.",
-      "protectionLevel": "high",
-      "allowDirectPush": false,
-      "allowForcePush": false,
-      "allowDeletion": false,
-      "requirePullRequest": true,
-      "requireReview": true,
+      "requireCodeReview": true,
       "minimumApprovals": 1,
-      "requireStatusChecks": true,
-      "requireSignedCommits": false,
-      "requireLinearHistory": false,
+      "requireConversationResolution": true,
       "requireUpToDateBranch": true
     }
   ],
-  "branchTypes": {
-    "feature": {
-      "prefix": "feature/",
-      "description": "New product features and functionality.",
-      "baseBranches": ["develop"],
-      "commitTypes": ["feat", "test", "docs", "refactor"]
-    },
-    "bugfix": {
-      "prefix": "bugfix/",
-      "description": "Non-critical bug fixes.",
-      "baseBranches": ["develop"],
-      "commitTypes": ["fix", "test"]
-    },
-    "hotfix": {
-      "prefix": "hotfix/",
-      "description": "Urgent production fixes.",
-      "baseBranches": ["main"],
-      "commitTypes": ["fix", "security", "test"]
-    },
-    "release": {
-      "prefix": "release/",
-      "description": "Release preparation and stabilization.",
-      "baseBranches": ["develop"],
-      "commitTypes": ["build", "chore", "docs", "fix", "test"]
-    },
-    "chore": {
-      "prefix": "chore/",
-      "description": "Maintenance and repository housekeeping.",
-      "baseBranches": ["develop"],
-      "commitTypes": ["chore", "build", "ci", "docs"]
-    },
-    "security": {
-      "prefix": "security/",
-      "description": "Security improvements and vulnerability remediation.",
-      "baseBranches": ["develop", "main"],
-      "commitTypes": ["security", "fix", "test"]
-    },
-    "docs": {
-      "prefix": "docs/",
-      "description": "Documentation-only changes.",
-      "baseBranches": ["develop"],
-      "commitTypes": ["docs"]
-    },
-    "test": {
-      "prefix": "test/",
-      "description": "Testing infrastructure and test coverage.",
-      "baseBranches": ["develop"],
-      "commitTypes": ["test"]
-    }
-  },
-  "naming": {
-    "pattern": "^(feature|bugfix|hotfix|release|chore|security|docs|test)/[a-z0-9]+([._-][a-z0-9]+)*$",
-    "minimumLength": 5,
-    "maximumLength": 100,
-    "allowUppercase": false,
+  "branchNaming": {
+    "enabled": true,
+    "caseSensitive": true,
     "allowSpaces": false,
-    "allowTrailingSlash": false,
-    "allowConsecutiveSeparators": false,
-    "allowedCharacters": "abcdefghijklmnopqrstuvwxyz0123456789._-/",
-    "reservedNames": [
+    "allowUppercase": false,
+    "maximumLength": 100,
+    "patterns": [
+      {
+        "type": "feature",
+        "prefix": "feature/",
+        "pattern": "^feature/[a-z0-9]+(?:-[a-z0-9]+)*$",
+        "description": "New features and functionality."
+      },
+      {
+        "type": "bugfix",
+        "prefix": "bugfix/",
+        "pattern": "^bugfix/[a-z0-9]+(?:-[a-z0-9]+)*$",
+        "description": "Non-critical bug fixes."
+      },
+      {
+        "type": "hotfix",
+        "prefix": "hotfix/",
+        "pattern": "^hotfix/[a-z0-9]+(?:-[a-z0-9]+)*$",
+        "description": "Urgent production fixes."
+      },
+      {
+        "type": "release",
+        "prefix": "release/",
+        "pattern": "^release/v[0-9]+\\.[0-9]+\\.[0-9]+(?:-[a-z0-9.]+)?$",
+        "description": "Release preparation branches."
+      },
+      {
+        "type": "chore",
+        "prefix": "chore/",
+        "pattern": "^chore/[a-z0-9]+(?:-[a-z0-9]+)*$",
+        "description": "Maintenance and repository housekeeping."
+      },
+      {
+        "type": "docs",
+        "prefix": "docs/",
+        "pattern": "^docs/[a-z0-9]+(?:-[a-z0-9]+)*$",
+        "description": "Documentation-only changes."
+      },
+      {
+        "type": "refactor",
+        "prefix": "refactor/",
+        "pattern": "^refactor/[a-z0-9]+(?:-[a-z0-9]+)*$",
+        "description": "Code restructuring without intended behavior changes."
+      },
+      {
+        "type": "test",
+        "prefix": "test/",
+        "pattern": "^test/[a-z0-9]+(?:-[a-z0-9]+)*$",
+        "description": "Test additions and maintenance."
+      },
+      {
+        "type": "ci",
+        "prefix": "ci/",
+        "pattern": "^ci/[a-z0-9]+(?:-[a-z0-9]+)*$",
+        "description": "Continuous integration and deployment changes."
+      },
+      {
+        "type": "security",
+        "prefix": "security/",
+        "pattern": "^security/[a-z0-9]+(?:-[a-z0-9]+)*$",
+        "description": "Security fixes and hardening."
+      }
+    ],
+    "exceptions": [
       "main",
       "master",
-      "develop",
-      "development",
-      "production",
-      "staging",
-      "release",
-      "HEAD"
+      "develop"
     ]
   },
-  "mergePolicies": {
-    "main": {
-      "allowedStrategies": ["merge", "squash"],
-      "allowRebase": false,
-      "requirePassingChecks": true
+  "workflow": {
+    "feature": {
+      "source": "develop",
+      "target": "develop",
+      "deleteAfterMerge": true
     },
-    "develop": {
-      "allowedStrategies": ["merge", "squash"],
-      "allowRebase": false,
-      "requirePassingChecks": true
+    "bugfix": {
+      "source": "develop",
+      "target": "develop",
+      "deleteAfterMerge": true
     },
-    "staging": {
-      "allowedStrategies": ["merge", "squash"],
-      "allowRebase": false,
-      "requirePassingChecks": true
+    "hotfix": {
+      "source": "main",
+      "target": "main",
+      "additionalTargets": [
+        "develop"
+      ],
+      "deleteAfterMerge": true
     },
-    "feature/*": {
-      "allowedStrategies": ["merge", "squash", "rebase"],
-      "allowRebase": true,
-      "requirePassingChecks": true
+    "release": {
+      "source": "develop",
+      "target": "main",
+      "additionalTargets": [
+        "develop"
+      ],
+      "deleteAfterMerge": true
+    },
+    "chore": {
+      "source": "develop",
+      "target": "develop",
+      "deleteAfterMerge": true
+    },
+    "docs": {
+      "source": "develop",
+      "target": "develop",
+      "deleteAfterMerge": true
+    },
+    "refactor": {
+      "source": "develop",
+      "target": "develop",
+      "deleteAfterMerge": true
+    },
+    "test": {
+      "source": "develop",
+      "target": "develop",
+      "deleteAfterMerge": true
+    },
+    "ci": {
+      "source": "develop",
+      "target": "develop",
+      "deleteAfterMerge": true
+    },
+    "security": {
+      "source": "develop",
+      "target": "develop",
+      "deleteAfterMerge": true
     }
   },
-  "releasePolicy": {
-    "requireVersionTag": true,
-    "tagPrefix": "v",
-    "tagPattern": "^v[0-9]+\\.[0-9]+\\.[0-9]+$",
-    "requireChangelog": true,
-    "requirePassingTests": true,
-    "requireSecurityAudit": true,
-    "requireBuildSuccess": true,
-    "requireApproval": true,
-    "requireAnnotatedTag": true,
-    "requireCleanWorkingTree": true,
-    "requireProtectedBranch": true
-  },
   "validation": {
-    "validateOnCheckout": true,
-    "validateOnCommit": true,
-    "validateOnPush": true,
-    "validateRemoteBranches": true,
-    "validateBaseBranch": true,
-    "validateBranchName": true,
-    "validateProtectedBranch": true,
-    "rejectInvalidBranchNames": true,
-    "rejectDeletedProtectedBranches": true,
-    "rejectForcePushToProtectedBranches": true,
-    "failOnMissingConfiguration": true,
-    "failOnInvalidConfiguration": true,
-    "validateBranchType": true,
-    "validateReleaseTags": true
+    "checkBranchName": true,
+    "checkProtectedBranch": true,
+    "checkTargetBranch": true,
+    "checkMergePolicy": true,
+    "checkIssueReference": false,
+    "checkUncommittedChanges": false,
+    "checkRemoteTracking": true,
+    "checkBranchLength": true,
+    "checkInvalidCharacters": true
   },
-  "exceptions": {
-    "enabled": false,
-    "allowEmergencyHotfix": false,
-    "allowTemporaryBranches": false,
-    "temporaryBranchPrefix": "temp/",
-    "requireReason": true,
-    "requireAuditLog": true
-  },
-  "logging": {
-    "enabled": false,
-    "level": "info",
-    "includeBranchName": true,
-    "includeRemoteName": true,
-    "includeCommitHash": true,
-    "excludeCredentials": true,
-    "excludeEnvironmentVariables": true
-  },
+  "invalidPatterns": [
+    "^tmp/",
+    "^temp/",
+    "^backup/",
+    "^test-branch$",
+    "^new-branch$",
+    "^copy-",
+    "^untitled"
+  ],
+  "excludedBranches": [
+    "gh-pages",
+    "dependabot/**",
+    "renovate/**"
+  ],
   "messages": {
-    "invalidBranch": "Invalid branch name. Use an approved MedOrbits branch prefix.",
-    "protectedBranch": "This branch is protected. Submit changes through an approved pull request.",
-    "forcePushRejected": "Force pushes are not permitted on protected MedOrbits branches.",
-    "branchDeletionRejected": "Deletion of protected branches is prohibited.",
-    "missingBaseBranch": "The configured base branch does not exist.",
-    "validationFailed": "Branch policy validation failed.",
-    "unknownBranch": "This branch is not permitted by the MedOrbits branch policy.",
-    "invalidBranchType": "The branch does not match an approved branch type.",
-    "releaseRejected": "Release validation failed. Verify all release requirements.",
-    "dirtyWorkingTree": "A clean working tree is required for release operations."
+    "invalidBranch": "Invalid branch name. Use an approved branch prefix and lowercase kebab-case.",
+    "protectedBranch": "Direct changes to this protected branch are not permitted.",
+    "invalidTarget": "This branch is not configured to merge into the selected target.",
+    "pullRequestRequired": "Create a pull request before merging into a protected branch.",
+    "statusChecksRequired": "Required CI status checks must pass before merging."
   }
 }

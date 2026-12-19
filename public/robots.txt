@@ -1,302 +1,49 @@
-
-# =====================================================================
-# MEDORBITS | ROBOTS EXCLUSION PROTOCOL
-# =====================================================================
-#
-# Website:          https://medorbits.in
-# Deployment file:  public/robots.txt
-# Public endpoint:  https://medorbits.in/robots.txt
-# Protocol:         Robots Exclusion Protocol (REP)
-# Sitemap:          https://medorbits.in/sitemap.xml
-#
-# PURPOSE
-# ---------------------------------------------------------------------
-# Guide compliant search crawlers toward public education, admissions,
-# career, recruitment, and informational content while discouraging
-# unnecessary crawling of operational and user-specific routes.
-#
-# SECURITY NOTICE
-# ---------------------------------------------------------------------
-# This file is public crawler guidance, NOT access control.
-# Protect accounts, dashboards, private documents, application records,
-# payment endpoints, APIs, and confidential files using server-side
-# authentication, authorization, and appropriate storage permissions.
-#
-# DEPLOYMENT REQUIREMENTS
-# ---------------------------------------------------------------------
-# 1. Confirm that https://medorbits.in is the production canonical host.
-# 2. Ensure this file is served as plain text at /robots.txt.
-# 3. Confirm every rule against the actual deployed URL structure.
-# 4. Keep important public resources crawlable.
-# 5. Do not block resources required to render public pages.
-# 6. Avoid blocking URLs solely to prevent their appearance in search
-#    results; robots.txt is not a reliable deindexing mechanism.
-# 7. Test rules using the relevant search engine's testing tools.
-#
-# =====================================================================
-# 01. DEFAULT POLICY
-# =====================================================================
+# ============================================================
+# MedOrbits Global -- Robots.txt
+# Version: 3.2.2
+# Website: https://medorbits.in
+# ============================================================
 
 User-agent: *
-Allow: /
 
-# Public static assets: keep styles, scripts, fonts and images accessible.
-Allow: /assets/
-Allow: /assets/css/
-Allow: /assets/js/
-Allow: /assets/images/
-Allow: /assets/fonts/
-
-# =====================================================================
-# 02. AUTHENTICATION AND ACCOUNT ROUTES
-# =====================================================================
-
-Disallow: /account/
-Disallow: /accounts/
-Disallow: /auth/
-Disallow: /authentication/
-Disallow: /login/
-Disallow: /logout/
-Disallow: /register/
-Disallow: /registration/
-Disallow: /signup/
-Disallow: /sign-in/
-Disallow: /sign-up/
-Disallow: /password-reset/
-Disallow: /reset-password/
-Disallow: /forgot-password/
-Disallow: /verify-email/
-Disallow: /verify-otp/
-
-# =====================================================================
-# 03. DASHBOARDS AND USER-SPECIFIC ROUTES
-# =====================================================================
-
-Disallow: /dashboard/
+# Block private application areas
 Disallow: /admin/
-Disallow: /administrator/
-Disallow: /staff/
-Disallow: /internal/
-Disallow: /private/
-Disallow: /user/
-Disallow: /users/
-Disallow: /profile/
-Disallow: /profiles/
-Disallow: /my-account/
-Disallow: /my-applications/
-Disallow: /my-documents/
-Disallow: /my-payments/
-Disallow: /saved/
-Disallow: /notifications/
-Disallow: /messages/
-Disallow: /settings/
-Disallow: /security-settings/
-
-# =====================================================================
-# 04. APPLICATIONS, DOCUMENTS AND PRIVATE STORAGE
-# =====================================================================
-
-Disallow: /application-status/
-Disallow: /application-tracking/
-Disallow: /application-review/
-Disallow: /application-submission/
-Disallow: /uploads/
-Disallow: /uploaded-files/
-Disallow: /documents/private/
-Disallow: /documents/uploads/
-Disallow: /storage/private/
-Disallow: /storage/uploads/
-Disallow: /user-files/
-Disallow: /private-files/
-
-# =====================================================================
-# 05. PAYMENTS, BILLING AND TRANSACTIONS
-# =====================================================================
-
-Disallow: /checkout/
-Disallow: /payment/
-Disallow: /payments/
-Disallow: /billing/
-Disallow: /invoices/
-Disallow: /transactions/
-Disallow: /subscription/
-Disallow: /subscriptions/
-Disallow: /refund-request/
-Disallow: /payment-callback/
-Disallow: /payment-success/
-Disallow: /payment-failure/
-
-# =====================================================================
-# 06. API AND BACKEND ROUTES
-# =====================================================================
-
 Disallow: /api/
-Disallow: /graphql
-Disallow: /webhooks/
-Disallow: /server/
-Disallow: /backend/
-Disallow: /internal-api/
-
-# =====================================================================
-# 07. CONFIGURATION AND DEVELOPMENT ROUTES
-# =====================================================================
-
-Disallow: /config/
+Disallow: /dashboard/
+Disallow: /account/
+Disallow: /profile/
+Disallow: /student/
+Disallow: /applications/
+Disallow: /uploads/private/
+Disallow: /internal/
+Disallow: /runtime/
 Disallow: /logs/
-Disallow: /debug/
-Disallow: /test/
-Disallow: /tests/
-Disallow: /testing/
-Disallow: /staging/
-Disallow: /development/
-Disallow: /dev/
+Disallow: /cache/
 Disallow: /tmp/
-Disallow: /temp/
 
-# =====================================================================
-# 08. ERROR AND OPERATIONAL PAGES
-# =====================================================================
+# Block internal and development resources
+Disallow: /.git/
+Disallow: /.github/
+Disallow: /.vscode/
+Disallow: /.idea/
+Disallow: /.env
+Disallow: /node_modules/
+Disallow: /tests/
+Disallow: /coverage/
 
-Disallow: /404.html
-Disallow: /403.html
-Disallow: /500.html
-Disallow: /error/
-Disallow: /errors/
-Disallow: /offline.html
-Disallow: /maintenance.html
-Disallow: /health/
-Disallow: /health-check/
-Disallow: /status/
+# Allow public educational content
+Allow: /
+Allow: /courses/
+Allow: /colleges/
+Allow: /universities/
+Allow: /admissions/
+Allow: /scholarships/
+Allow: /internships/
+Allow: /jobs/
+Allow: /blog/
+Allow: /news/
+Allow: /assets/
+Allow: /sitemap.xml
 
-# =====================================================================
-# 09. INTERNAL SEARCH AND QUERY-PARAMETER CRAWL CONTROL
-# =====================================================================
-#
-# These patterns are primarily intended for crawlers that support
-# wildcard matching in robots.txt. Query-string handling varies among
-# crawlers. Test before deployment.
-#
-# Do not block parameters that generate unique, useful public content.
-# Use canonical tags to consolidate duplicate public URLs where suitable.
-# Keep private tokens out of URLs wherever possible.
-#
-# Internal search routes.
-# The wildcard form matches /search?query=... and /search/?query=...
-# on crawlers supporting the wildcard syntax.
-
-Disallow: /search?*
-Disallow: /search/*?*
-
-# Common sorting and ordering query variants.
-# These patterns are not a universal query-parameter policy.
-
-Disallow: /*?sort=*
-Disallow: /*&sort=*
-Disallow: /*?order=*
-Disallow: /*&order=*
-
-# Session and authentication query parameters.
-# Avoid placing secrets in URLs; robots.txt cannot protect their values.
-
-Disallow: /*?session=*
-Disallow: /*&session=*
-Disallow: /*?sessionid=*
-Disallow: /*&sessionid=*
-Disallow: /*?token=*
-Disallow: /*&token=*
-Disallow: /*?access_token=*
-Disallow: /*&access_token=*
-Disallow: /*?auth=*
-Disallow: /*&auth=*
-Disallow: /*?password=*
-Disallow: /*&password=*
-Disallow: /*?verification=*
-Disallow: /*&verification=*
-Disallow: /*?reset_token=*
-Disallow: /*&reset_token=*
-
-# =====================================================================
-# 10. PUBLIC EDUCATION AND ADMISSIONS CONTENT
-# =====================================================================
-#
-# These routes remain crawlable under the default Allow: / rule.
-# Do not add overlapping Allow rules unless they solve a specific,
-# verified conflict with another rule.
-#
-# Intended public sections:
-# /education/
-# /education/courses.html
-# /education/colleges.html
-# /education/universities.html
-# /education/admissions/
-# /education/resources/
-# /education/study-in-india/
-# /education/study-abroad/
-
-# =====================================================================
-# 11. PUBLIC CAREER AND RECRUITMENT CONTENT
-# =====================================================================
-#
-# Intended public section:
-# /career/
-#
-# Include published career pages only when they exist, return the
-# expected status code, and are intended to be indexed.
-#
-# Example routes:
-# /career/jobs.html
-# /career/internships.html
-# /career/guidance.html
-# /career/resume-support.html
-# /career/recruitment.html
-# /career/employer-services.html
-
-# =====================================================================
-# 12. PUBLIC ORGANISATION AND LEGAL CONTENT
-# =====================================================================
-#
-# Intended public sections:
-# /pages/
-# /legal/
-#
-# Verify the actual deployment paths before relying on this policy.
-
-# =====================================================================
-# 13. GOOGLE IMAGE CRAWLER
-# =====================================================================
-#
-# Public images may be eligible for indexing.
-# Private uploads must be protected by server/storage controls.
-# This dedicated group does not inherit the User-agent: * group.
-# Keep it minimal so public images and their parent resources remain
-# crawlable. Apply private-file protections at the server layer.
-#
-# Do not add a restrictive image-specific group unless its intended
-# scope and inherited-rule behavior have been tested.
-
-# =====================================================================
-# 14. SEARCH CRAWLER NOTES
-# =====================================================================
-#
-# Googlebot, Googlebot-Image, Bingbot, DuckDuckBot, Applebot and other
-# crawlers may interpret rules differently.
-#
-# Googlebot and Bingbot can use the default group when no dedicated
-# group is configured. Avoid duplicating the full policy unnecessarily.
-#
-# No blanket AI-crawler restriction is applied here. If a specific
-# crawler policy is needed, use the crawler's documented user-agent
-# token and define a separate, deliberate policy.
-#
-# Robots directives are voluntary crawler guidance. They do not replace
-# authentication, authorization, rate limiting or server-side security.
-#
-# =====================================================================
-# 15. SITEMAP DISCOVERY
-# =====================================================================
-
+# Sitemap
 Sitemap: https://medorbits.in/sitemap.xml
-
-# =====================================================================
-# END OF MEDORBITS ROBOTS EXCLUSION PROTOCOL
-# =====================================================================

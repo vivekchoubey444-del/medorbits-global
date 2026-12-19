@@ -1,35 +1,44 @@
-# ============================================================
-# MedOrbits OpenAI Integration
-# File: /openai/.gitignore
+# =============================================================================
+# MEDORBITS GLOBAL
+# =============================================================================
 #
-# Purpose:
-# Exclude local development files, secrets, dependencies,
-# generated artifacts, temporary files, and test outputs.
+# File       : /openai/.gitignore
+# Version    : 3.2.2
+# Module     : OpenAI Integration
 #
-# Security:
-# Never commit environment files, API credentials,
-# private keys, or local secret configurations.
-# ============================================================
+# PURPOSE
+# - Exclude local development files.
+# - Protect API credentials and private keys.
+# - Exclude dependencies and generated artifacts.
+# - Exclude local datasets and uploaded documents.
+# - Exclude logs, caches, and test outputs.
+#
+# SECURITY
+# Never commit API keys, access tokens, private credentials,
+# production environment files, or confidential student documents.
+#
+# =============================================================================
 
 
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
 # IDE AND EDITORS
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
 
 .idea/
 .vscode/
 *.swp
 *.swo
-*~
 *.swn
+*~
 .project
 .classpath
 .settings/
+.history/
 
 
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
 # OPERATING SYSTEM
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
 
 .DS_Store
 .DS_Store?
@@ -41,69 +50,106 @@ Desktop.ini
 $RECYCLE.BIN/
 
 
-# ------------------------------------------------------------
-# NODE.JS AND NPM
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
+# NODE.JS AND PACKAGE MANAGERS
+# -----------------------------------------------------------------------------
 
 node_modules/
+.npm/
+.pnpm-store/
+.yarn/
+
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
+
 *.tgz
 *.tsbuildinfo
-.npm/
 .npmrc.local
+.npmrc.*.local
 
 
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
 # PYTHON
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
 
 __pycache__/
 *.py[cod]
 *$py.class
+
 *.egg-info/
+.eggs/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.hypothesis/
+
 .venv/
 venv/
 ENV/
 env/
+
 .coverage
+.coverage.*
 coverage.xml
 htmlcov/
 
 
-# ------------------------------------------------------------
-# ENVIRONMENT AND SECRETS
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
+# ENVIRONMENT FILES
+# -----------------------------------------------------------------------------
 
 .env
 .env.*
 !.env.example
 !.env.template
+!.env.sample
 
-*.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env.staging.local
+
+*.local.env
+*.environment.local
+
+
+# -----------------------------------------------------------------------------
+# API KEYS AND SECRETS
+# -----------------------------------------------------------------------------
+
 *.secret
 *.secrets
-*.pem
-*.key
-*.p12
-*.pfx
-*.crt
-*.cer
+*.credentials
 
 secrets/
 private/
 credentials/
 .local-secrets/
 
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.jks
+*.keystore
 
-# ------------------------------------------------------------
+# OpenAI-specific local credentials
+openai-key*
+openai-secret*
+openai-credentials*
+openai-token*
+api-key*
+api-secret*
+service-account*
+
+
+# -----------------------------------------------------------------------------
 # BUILD AND DISTRIBUTION
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
 
 dist/
 build/
@@ -111,10 +157,12 @@ out/
 release/
 artifacts/
 
+*.map
 
-# ------------------------------------------------------------
+
+# -----------------------------------------------------------------------------
 # TEMPORARY FILES
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
 
 *.tmp
 *.temp
@@ -123,66 +171,121 @@ artifacts/
 *.old
 *.orig
 *.rej
-*.swp
-*.swo
+
 .cache/
 .tmp/
 .temp/
+temp/
+tmp/
 
 
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
 # LOGS AND DIAGNOSTICS
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
 
 *.log
 logs/
 log/
-npm-debug.log*
-debug.log
-error.log
 diagnostics/
 crash-reports/
 
+debug.log
+error.log
+combined.log
 
-# ------------------------------------------------------------
+
+# -----------------------------------------------------------------------------
 # TEST OUTPUTS
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
 
 coverage/
 .nyc_output/
 test-results/
 playwright-report/
 playwright/.cache/
+
 junit.xml
 *.lcov
+*.tap
+*.test-output
+*.test-results
 
 
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
 # GENERATED DOCUMENTATION AND REPORTS
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
 
 generated/
 reports/
+
 *.generated.json
 *.generated.yaml
 *.generated.yml
 
+*.report.json
+*.report.csv
+*.report.xlsx
 
-# ------------------------------------------------------------
+
+# -----------------------------------------------------------------------------
 # LOCAL DATABASES AND STORAGE
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
 
 *.sqlite
 *.sqlite3
 *.db
+
 data/local/
 storage/local/
 uploads/local/
+documents/local/
+
+# Local AI datasets and vector stores
+vector-store/local/
+embeddings/local/
+indexes/local/
+datasets/local/
 
 
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
+# AI INPUTS AND GENERATED CONTENT
+# -----------------------------------------------------------------------------
+
+# Local prompt experiments
+prompts/local/
+experiments/local/
+
+# Local model and embedding artifacts
+models/local/
+checkpoints/
+weights/
+*.safetensors
+*.gguf
+*.onnx
+
+# Generated AI output
+output/local/
+generated/local/
+responses/local/
+
+
+# -----------------------------------------------------------------------------
+# DOCUMENTS AND UPLOADS
+# -----------------------------------------------------------------------------
+
+# Ignore private local uploads, not application source directories.
+private-uploads/
+local-uploads/
+temporary-uploads/
+
+*.private.pdf
+*.private.docx
+*.private.xlsx
+
+
+# -----------------------------------------------------------------------------
 # FRAMEWORK AND TOOL CACHES
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
 
 .parcel-cache/
 .turbo/
@@ -194,16 +297,56 @@ uploads/local/
 .svelte-kit/
 
 
-# ------------------------------------------------------------
-# LOCAL ENVIRONMENT OVERRIDES
-# ------------------------------------------------------------
+# -----------------------------------------------------------------------------
+# RUNTIME AND PROCESS FILES
+# -----------------------------------------------------------------------------
 
-.env.development.local
-.env.test.local
-.env.production.local
-.env.staging.local
+*.pid
+*.pid.lock
+pids/
+*.seed
+
+*.stackdump
+*.core
 
 
-# ============================================================
+# -----------------------------------------------------------------------------
+# LOCAL CONFIGURATION OVERRIDES
+# -----------------------------------------------------------------------------
+
+*.override.json
+*.override.yaml
+*.override.yml
+
+config.local.js
+config.local.json
+settings.local.json
+
+
+# -----------------------------------------------------------------------------
+# SECURITY SCAN OUTPUTS
+# -----------------------------------------------------------------------------
+
+security-reports/
+vulnerability-reports/
+secret-scan-results/
+dependency-audit-results/
+
+
+# -----------------------------------------------------------------------------
+# PRESERVE INTENTIONAL PROJECT FILES
+# -----------------------------------------------------------------------------
+
+# Keep committed examples and templates.
+!.env.example
+!.env.template
+!.env.sample
+
+# Keep documentation.
+!README.md
+!SECURITY.md
+
+
+# =============================================================================
 # END OF FILE
-# ============================================================
+# =============================================================================

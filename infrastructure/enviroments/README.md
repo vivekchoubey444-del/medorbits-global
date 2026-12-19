@@ -1,406 +1,654 @@
+# MedOrbits Global — Environment Infrastructure
 
-# MedOrbits — Environment Management
-
-**Project:** MedOrbits — Education · Medical Admissions · Official Resources · Careers  
-**Directory:** `infrastructure/enviroments/`  
-**Runtime:** Node.js 20+  
-**Backend:** Express.js with ES modules  
-**Database:** PostgreSQL  
-**Environments:** Development · Staging · Production
-
-—
-
-## 1. Purpose
-
-This directory documents the environment-specific configuration, deployment standards, security controls, and operational procedures for MedOrbits.
-
-It provides a consistent reference for managing the application throughout its lifecycle, from local development and pre-release testing to production operation.
-
-The objectives are to:
-
-- Separate development, staging, and production resources.
-- Document environment-specific configuration.
-- Protect credentials and sensitive application data.
-- Standardize deployment and release verification.
-- Maintain database integrity across environments.
-- Support troubleshooting, monitoring, and recovery.
-- Reduce configuration errors and accidental production changes.
-- Keep operational documentation aligned with the actual application.
-
-**Implementation status:** This directory describes recommended standards. Verify the actual environment variables, hosting provider, database configuration, deployment workflows, and repository settings before treating a procedure as implemented or enforced.
+**File:** `infrastructure/enviroments/README.md`  
+**Version:** 1.0.0  
+**Runtime:** Node.js >=20  
+**Backend:** Node.js / Express  
+**Frontend:** Vite / TypeScript (if applicable)  
+**Database:** MySQL / InnoDB  
+**Hosting Platform:** Render  
+**Source Control:** GitHub  
+**Status:** Environment Configuration Baseline  
+**Classification:** Internal
 
 —
 
-## 2. Directory Contents
+## 1. Overview
 
-| File | Purpose |
+The MedOrbits Global environment infrastructure defines the configuration, security, operational requirements, and lifecycle management of application environments.
+
+The platform maintains three primary environments:
+
+1. Development
+2. Staging
+3. Production
+
+Each environment has a separate purpose, configuration, access policy, and data boundary.
+
+The objective is to maintain consistency across development and deployment while protecting production systems and user information.
+
+## 2. Directory Structure
+
+```text
+infrastructure/
+└── enviroments/
+    ├── README.md
+    ├── development.md
+    ├── staging.md
+    └── production.md
+```
+
+### File responsibilities
+
+| File | Responsibility |
 |—|—|
-| `README.md` | Index for environment-management documentation |
-| `development.md` | Local development setup, configuration, and testing |
-| `staging.md` | Pre-production validation, deployment checks, and release readiness |
-| `production.md` | Production security, deployment, monitoring, backups, and recovery |
+| `README.md` | Environment infrastructure overview |
+| `development.md` | Local development configuration |
+| `staging.md` | Pre-production testing environment |
+| `production.md` | Live production environment |
 
-This is the intended documentation set. Add further environment guides only when the project requires them.
+These files define the environment documentation baseline.
 
-—
+## 3. Environment Architecture
 
-## 3. Environment Overview
+```text
+                  MEDORBITS GLOBAL
+                         |
+             +————+————+
+             |           |           |
+             v           v           v
+        DEVELOPMENT   STAGING    PRODUCTION
+             |           |           |
+             v           v           v
+         Local App   Render App  Render App
+             |           |           |
+             v           v           v
+         Local DB   Staging DB  Production DB
+             |           |           |
+             v           v           v
+         Test Data  Test Data   Live Data
+```
 
-MedOrbits should keep environment resources and credentials appropriately isolated.
+Each environment must operate independently.
 
-| Environment | Primary purpose | Data policy | Deployment policy |
+## 4. Environment Comparison
+
+| Feature | Development | Staging | Production |
 |—|—|—|—|
-| Development | Implement and debug features | Prefer synthetic or local test data | Developer-controlled |
-| Staging | Validate release candidates | Synthetic or approved sanitized data | Controlled pre-release deployment |
-| Production | Serve live users | Authorized operational data | Approved, traceable releases |
+| Purpose | Engineering | Pre-release testing | Live operations |
+| Runtime | Node.js | Node.js | Node.js |
+| Backend | Express | Express | Express |
+| Database | Local MySQL | Staging MySQL | Production MySQL |
+| Data | Synthetic | Test data | Authorized live data |
+| Payments | Disabled/sandbox | Sandbox | Live, if approved |
+| Email/SMS | Test | Restricted | Approved providers |
+| Logging | Debug | Debug/info | Info/warn/error |
+| Access | Developers | Authorized testers | Restricted operators |
+| Deployment | Local | Controlled | Approved release |
 
-### Development
+## 5. Environment Separation Policy
 
-Used for local implementation, debugging, unit testing, and integration work.
+Development, staging, and production must not share sensitive resources.
 
-Read [`development.md`](development.md).
+### Required separation
 
-### Staging
+- Database instances or databases.
+- Database credentials.
+- Application secrets.
+- Session and JWT secrets.
+- Payment credentials.
+- File storage.
+- Queue credentials.
+- External integration credentials.
+- Deployment permissions.
+- Logs and monitoring context.
 
-Used to validate application changes, API behavior, database migrations, integrations, and release readiness before production deployment.
+Never connect development or staging services to the production database.
 
-Read [`staging.md`](staging.md).
+Never reuse production credentials in non-production environments.
 
-### Production
+## 6. Configuration Standards
 
-Used to serve the live application. Requires restricted access, protected credentials, controlled releases, operational monitoring, and appropriate recovery procedures.
+Environment configuration must be supplied through approved environment variables.
 
-Read [`production.md`](production.md).
+Example:
 
-—
+```dotenv
+NODE_ENV=production
+APP_ENV=staging
 
-## 4. Environment Configuration Standards
+PORT=<platform-assigned-port>
 
-Environment configuration must be explicit, validated, and consistent with the application’s actual implementation.
+DATABASE_URL=<environment-specific-database-url>
 
-Potential configuration categories include:
+SESSION_SECRET=<environment-specific-secret>
+JWT_SECRET=<environment-specific-secret>
 
-- Node.js runtime and application port.
-- PostgreSQL connection settings.
-- Authentication and session secrets.
-- Frontend origin allowlists and CORS.
-- Application base URL.
-- Logging and monitoring.
-- Optional AI integrations.
-- Email and notification providers.
-- File storage and document processing.
-- External API credentials.
+LOG_LEVEL=info
+```
 
-These categories do not imply that every integration is implemented. Confirm supported configuration variables in the application source code and deployment settings.
+The example illustrates configuration structure only. Actual variable names must match the application’s configuration loader.
 
-### Configuration requirements
+### Configuration rules
 
-1. Document required and optional variables.
-2. Validate mandatory configuration at startup.
-3. Use environment-specific credentials.
-4. Keep secret values outside source control.
-5. Maintain an `.env.example` with placeholder values only, where appropriate.
-6. Never embed server-side credentials in frontend code.
-7. Avoid logging secrets, complete connection strings, or sensitive personal information.
-8. Rotate credentials after exposure or suspected compromise.
-9. Review configuration changes before production deployment.
-10. Keep documentation aligned with the actual configuration contract.
+1. Validate required variables at startup.
+2. Keep secrets outside source control.
+3. Use separate values for every environment.
+4. Do not expose backend secrets to frontend code.
+5. Avoid logging secret values.
+6. Rotate compromised credentials.
+7. Document configuration changes.
+8. Restrict access to production secrets.
 
-Do not assume that a variable is supported merely because it appears in an example or documentation file.
+## 7. Development Environment
 
-—
+Development is used for local engineering and feature implementation.
 
-## 5. Environment Isolation and Access Control
+### Responsibilities
 
-Development, staging, and production must not share sensitive credentials by default.
+- Feature development.
+- Local API testing.
+- Frontend development.
+- Database development.
+- Unit testing.
+- Integration testing.
+- Debugging.
+- Code quality validation.
 
-### Database isolation
+### Requirements
 
-- Use a separate database or appropriately isolated database resources for each environment.
-- Restrict database network access.
-- Use dedicated credentials with minimum required privileges.
-- Keep production data out of development and staging unless a documented, approved, and appropriately safeguarded process permits specific use.
-- Verify the database target before running migrations, seeds, resets, or destructive operations.
-
-### Secret isolation
-
-- Store production credentials in an approved secret-management system.
-- Use staging-specific secrets for staging deployments.
-- Keep local development secrets out of version control.
-- Restrict access to deployment secrets.
-- Avoid exposing production credentials to untrusted pull-request workflows.
-
-### Access control
-
-Grant access according to operational responsibilities.
-
-- Developers should use development resources for routine work.
-- Testers should use authorized staging resources.
-- Production access should be limited to authorized maintainers and operators.
-- Administrative permissions and deployment bypass privileges should be reviewed periodically.
-
-A separate URL is not a substitute for authentication and access controls.
-
-—
-
-## 6. Deployment and Release Management
-
-Use a controlled release process appropriate to each environment.
-
-### Recommended release lifecycle
-
-1. Develop changes in a feature branch.
-2. Run local validation and tests.
-3. Submit a pull request.
-4. Run mandatory continuous integration checks.
-5. Review the code and security-sensitive changes.
-6. Deploy an approved revision to staging.
-7. Verify application behavior and database compatibility.
-8. Approve promotion to production.
-9. Deploy through the established production workflow.
-10. Verify application health and critical user workflows.
-11. Record the deployed revision and any known issues.
-
-Adapt this process to the actual hosting provider and deployment architecture.
-
-### Release safeguards
-
-- Deploy identifiable commits or approved release tags.
-- Require mandatory quality gates.
-- Restrict production deployment permissions.
-- Keep environment-specific credentials separate.
-- Review database migration risks.
-- Verify deployment results.
-- Maintain documented recovery procedures.
-- Avoid assuming that an application rollback automatically reverses database changes.
-
-See the [GitHub infrastructure guide](../github/README.md), [CI guide](../github/ci.md), and [deployment guide](../github/deployment.md).
-
-—
-
-## 7. Database Management
-
-PostgreSQL schema changes and data operations must be handled carefully across all environments.
-
-### Standards
-
-- Keep schema changes and migrations under version control.
-- Use the migration tooling actually configured in the project.
-- Test migrations against staging before production.
-- Apply least-privilege database access.
-- Use backups or recovery points when required by the operation.
-- Avoid destructive database operations without explicit safeguards.
-- Record significant production schema changes.
-- Verify schema and application compatibility after migrations.
-
-Never invent or assume a migration command. Check the project’s package scripts and database tooling.
-
-### Production safeguards
-
-Before a production migration:
-
-- Confirm the target database.
-- Review the migration’s effects.
-- Assess locking and downtime risks.
-- Confirm the required recovery strategy.
-- Obtain appropriate approval.
-- Verify the result after execution.
-
-—
-
-## 8. Security and Data Protection
-
-Environment configuration must support the application’s security and privacy requirements.
-
-### Security requirements
-
-- Enforce HTTPS in deployed environments.
-- Validate request data on the server.
-- Protect authentication and authorization flows.
-- Restrict administrative operations.
-- Apply appropriate rate limits and request-size limits.
-- Use explicit CORS configuration.
-- Protect uploaded documents and private files.
-- Keep dependencies and deployment workflows reviewed.
-- Avoid exposing stack traces or internal configuration in production responses.
-
-### Data protection
-
-- Collect only information required for the intended purpose.
-- Restrict access to personal and confidential records.
-- Avoid unnecessary personal data in logs.
-- Establish appropriate retention and deletion procedures.
-- Protect backups and exported records.
-- Use synthetic data for automated testing whenever possible.
-- Follow applicable legal and contractual obligations.
-
-Security and privacy controls must be implemented and verified in the actual application and infrastructure. Documentation alone does not enforce them.
-
-—
-
-## 9. Monitoring, Backups, and Recovery
-
-Operational requirements differ by environment.
-
-| Capability | Development | Staging | Production |
-|—|—|—|—|
-| Application logs | Debugging-focused | Restricted diagnostic logs | Operational logs with sensitive-data controls |
-| Health checks | Local verification | Release verification | Availability monitoring |
-| Backups | As needed | As needed for test recovery | Defined and monitored recovery strategy |
-| Alerts | Optional | Deployment and test failures | Operationally appropriate alerts |
-| Access restrictions | Developer access | Authorized testers | Restricted operational access |
-| Recovery | Rebuild or reset local state | Redeploy or restore test resources | Approved incident and recovery procedures |
-
-### Production recovery
-
-Production operations should define:
-
-- Recovery Time Objective (RTO).
-- Recovery Point Objective (RPO).
-- Backup frequency and retention.
-- Restoration ownership and permissions.
-- Database and file-storage recovery procedures.
-- Incident escalation and communication.
-
-Test restoration periodically. A successful backup job does not prove that recovery will work.
-
-See [`production.md`](production.md) for additional guidance.
-
-—
-
-## 10. Environment Verification Checklist
-
-Use this checklist when creating an environment or making a significant configuration change.
-
-### Configuration
-
-- [ ] The environment’s purpose is documented.
-- [ ] Required environment variables are identified.
-- [ ] Secrets are stored securely.
-- [ ] Runtime requirements are satisfied.
-- [ ] The correct application URL and frontend origins are configured.
-- [ ] Database connectivity is verified.
-- [ ] Optional integrations are configured or intentionally disabled.
+- Node.js >=20.
+- npm.
+- Git.
+- Local MySQL.
+- Local environment configuration.
+- Synthetic development data.
 
 ### Security
 
-- [ ] Environment resources are appropriately isolated.
-- [ ] Access permissions follow least privilege.
-- [ ] Production credentials are not available to untrusted workflows.
-- [ ] HTTPS and relevant security controls are configured.
-- [ ] Sensitive information is not exposed in logs.
-- [ ] Database and file access controls are verified.
+- Never use production credentials.
+- Never use production payment transactions.
+- Keep local secrets out of Git.
+- Avoid unnecessary personal information.
 
-### Deployment and operations
+Reference:
 
-- [ ] Deployment instructions match the actual hosting provider.
-- [ ] Required CI checks are configured and tested.
-- [ ] Database migration procedures are documented.
-- [ ] Health checks use actual application endpoints.
-- [ ] Relevant logs are available to authorized operators.
-- [ ] Recovery procedures are documented.
-- [ ] Documentation links and filenames have been checked.
+`development.md`
 
-A checklist item should be marked complete only after the relevant behavior has been verified.
+## 8. Staging Environment
 
-—
+Staging is the pre-production validation environment.
 
-## 11. Troubleshooting
+### Responsibilities
 
-### Application starts locally but fails after deployment
+- Release validation.
+- Integration testing.
+- Database migration testing.
+- Workflow acceptance testing.
+- Security testing.
+- Performance testing.
+- Payment sandbox testing.
+- Rollback testing.
 
-Check:
+### Requirements
 
-- Runtime and package requirements.
-- Startup command and working directory.
-- Required environment variables.
-- Module configuration and import paths.
+- Production-compatible runtime.
+- Separate staging database.
+- Separate credentials.
+- Isolated file storage.
+- Sandbox payment integrations.
+- Restricted email and SMS delivery.
+- Controlled deployment access.
+
+### Release approval
+
+A release should not be promoted until critical tests pass and outstanding risks are reviewed.
+
+Reference:
+
+`staging.md`
+
+## 9. Production Environment
+
+Production is the live operating environment.
+
+### Responsibilities
+
+- Live platform availability.
+- Student and user services.
+- Admissions operations.
+- Document processing.
+- Approved payment operations.
+- Career and recruitment services.
+- Administrative operations.
+
+### Requirements
+
+- Restricted access.
+- Secure secrets.
+- Protected database.
+- HTTPS.
+- Monitoring and alerting.
+- Verified backups.
+- Controlled deployments.
+- Tested recovery procedures.
+
+Production changes require appropriate review and authorization.
+
+Reference:
+
+`production.md`
+
+## 10. Runtime Consistency
+
+All environments should use compatible runtime versions.
+
+Recommended baseline:
+
+| Component | Requirement |
+|—|—|
+| Node.js | >=20 |
+| Package manager | npm |
+| Backend | Express |
+| Database | MySQL / InnoDB |
+| Source control | Git |
+
+Verify actual runtime compatibility before changing versions.
+
+Use a supported Node.js LTS release consistently across staging and production.
+
+## 11. Database Isolation
+
+Each environment must have an independent database configuration.
+
+Suggested database names:
+
+```text
+medorbits_development
+medorbits_staging
+medorbits_production
+```
+
+These are proposed names, not confirmation of existing databases.
+
+### Database requirements
+
+- Separate credentials.
+- Restricted network access.
+- Appropriate privileges.
+- Environment-specific connection strings.
+- Migration management.
+- Backup strategy.
+- Connection pooling.
+- Query monitoring.
+
+Never point a non-production service to the production database.
+
+Reference:
+
+`../database/README.md`
+
+## 12. Secrets Management
+
+Secrets must be managed independently for each environment.
+
+Examples:
+
+- Database passwords.
+- JWT signing secrets.
+- Session secrets.
+- AI provider keys.
+- Payment provider keys.
+- Webhook secrets.
+- Email provider keys.
+- SMS provider keys.
+- Storage credentials.
+
+### Security controls
+
+- Use platform secret configuration.
+- Restrict secret access.
+- Rotate exposed secrets.
+- Avoid committing `.env`.
+- Never place secrets in browser bundles.
+- Redact sensitive logs.
+- Maintain an approved secret inventory.
+
+## 13. External Integration Policy
+
+Integrations must use environment-appropriate credentials.
+
+| Integration | Development | Staging | Production |
+|—|—|—|—|
+| AI provider | Optional test | Approved test | Approved live |
+| Payments | Disabled/sandbox | Sandbox | Live, if approved |
+| Email | Test | Restricted | Approved sender |
+| SMS | Test | Restricted | Approved sender |
+| Storage | Local/test | Isolated | Protected production |
+| Analytics | Development | Staging | Production |
+
+Do not allow staging integrations to trigger real customer transactions or unrestricted notifications.
+
+## 14. Deployment Integration
+
+Render is the documented hosting target for staging and production.
+
+Recommended deployment lifecycle:
+
+```text
+Development
+     |
+     v
+Feature Branch
+     |
+     v
+CI Validation
+     |
+     v
+Code Review
+     |
+     v
+Staging Deployment
+     |
+     v
+Acceptance Testing
+     |
+     v
+Release Approval
+     |
+     v
+Production Deployment
+     |
+     v
+Monitoring
+```
+
+### Deployment requirements
+
+- Correct repository.
+- Verified package scripts.
+- Correct runtime.
+- Environment-specific variables.
 - Database connectivity.
-- Hosting-provider logs.
-- Frontend and API URL configuration.
+- Health checks.
+- Deployment records.
+- Rollback plan.
 
-### Database operations affect the wrong environment
+References:
 
-Stop the operation if it is safe to do so. Confirm the connection target, assess whether data was modified, and follow the relevant recovery or incident procedure.
+```text
+../deployment/README.md
+../deployment/render.md
+../deployment/staging.md
+../deployment/production.md
+../deployment/rollback.md
+```
 
-Do not run an unreviewed cleanup operation to correct an environment-selection error.
+## 15. Logging Standards
 
-### Secrets are unavailable
+Logging levels should reflect environment requirements.
 
-Check:
+| Environment | Recommended level |
+|—|—|
+| Development | Debug |
+| Staging | Debug or info |
+| Production | Info, warn, error |
 
-- The exact secret name.
-- Repository or environment scope.
-- Deployment permissions.
-- Environment protection rules.
-- Hosting-provider configuration.
+### Logging requirements
 
-Never print secrets into logs to troubleshoot access.
+- Use structured logs.
+- Record operational errors.
+- Avoid exposing secrets.
+- Avoid unnecessary personal data.
+- Use request correlation identifiers where appropriate.
+- Restrict access to sensitive logs.
+- Define retention policies.
 
-### Staging works but production fails
+Production logs must not expose passwords, tokens, private documents, or payment credentials.
 
-Compare configuration categories, dependency versions, network restrictions, database schema state, and external integration settings. Do not copy staging credentials or loosen production security controls as a shortcut.
+## 16. Monitoring and Health Checks
 
-### Documentation links are broken
+All deployed environments should expose appropriate health information.
 
-Confirm that the referenced file exists and that its path and capitalization match the repository. Create missing documents only when they are part of the agreed architecture.
+Recommended endpoints:
+
+```text
+/health
+/health/live
+/health/ready
+/health/dependencies
+```
+
+Only configure endpoints that are actually implemented.
+
+### Monitoring requirements
+
+- Application availability.
+- API error rate.
+- Request latency.
+- Database connectivity.
+- Worker health.
+- Queue backlog.
+- Resource utilization.
+- External integration failures.
+- Backup freshness.
+
+Production requires operational alerting. Staging monitoring should identify release failures before promotion.
+
+References:
+
+```text
+../monitoring/README.md
+../monitoring/health-checks.md
+../monitoring/alerting.md
+```
+
+## 17. Data Management
+
+### Development
+
+Use synthetic test data.
+
+### Staging
+
+Use synthetic or appropriately anonymized data.
+
+### Production
+
+Use authorized live data with restricted access.
+
+### Data handling requirements
+
+- Apply least-privilege access.
+- Protect uploaded documents.
+- Avoid unnecessary personal information.
+- Use secure transfer mechanisms.
+- Define retention policies.
+- Record authorized deletion operations.
+- Protect backups.
+
+## 18. Access Management
+
+Recommended access model:
+
+| Role | Development | Staging | Production |
+|—|—|—|—|
+| Developer | Full local access | Controlled | Restricted |
+| QA Tester | Test access | Approved access | No routine access |
+| Database Administrator | Local DB | Controlled | Authorized |
+| DevOps Engineer | Local tooling | Deployment access | Restricted deployment access |
+| Release Manager | Review | Approval | Release approval |
+| Administrator | Test roles | Test roles | Authorized operations |
+
+Use individual accounts and least-privilege permissions.
+
+## 19. Backup and Recovery
+
+Production data must have a documented recovery process.
+
+Staging may also require backups where test data or migration validation must be preserved.
+
+Development backups should be based on local project requirements.
+
+### Proposed production planning targets
+
+| Metric | Proposed target |
+|—|—:|
+| RPO | 24 hours |
+| RTO | 4 hours |
+| Backup frequency | Daily |
+| Local retention | 14 days |
+| Restore drill | Monthly |
+
+These values are planning recommendations, not verified production capabilities.
+
+References:
+
+```text
+../backup/README.md
+../backup/restore-drill.md
+../deployment/rollback.md
+```
+
+## 20. Environment Validation Checklist
+
+### Development
+
+- [ ] Local runtime installed.
+- [ ] Dependencies installed.
+- [ ] Local database available.
+- [ ] Environment variables configured.
+- [ ] Backend starts.
+- [ ] Frontend starts.
+- [ ] Tests pass.
+
+### Staging
+
+- [ ] Separate staging services.
+- [ ] Separate database.
+- [ ] Staging credentials verified.
+- [ ] Sandbox integrations configured.
+- [ ] Critical workflows tested.
+- [ ] Database migrations validated.
+- [ ] Rollback tested.
+
+### Production
+
+- [ ] Production hosting verified.
+- [ ] Production secrets secured.
+- [ ] Database protected.
+- [ ] HTTPS active.
+- [ ] Monitoring configured.
+- [ ] Backups verified.
+- [ ] Release approved.
+- [ ] Recovery procedure reviewed.
+
+## 21. Environment Change Management
+
+Every significant environment change should be documented.
+
+Examples:
+
+- Runtime upgrades.
+- Dependency changes.
+- Database connection changes.
+- Secret rotation.
+- Domain changes.
+- Hosting configuration.
+- Storage configuration.
+- Queue configuration.
+- Monitoring changes.
+
+### Change record
+
+```text
+MEDORBITS GLOBAL
+ENVIRONMENT CHANGE RECORD
+
+Change ID:
+Environment:
+
+Description:
+Reason:
+Affected services:
+
+Previous configuration:
+New configuration:
+
+Operator:
+Approval reference:
+Timestamp:
+
+Validation:
+Rollback plan:
+Outcome:
+```
+
+Never include secret values in change records.
+
+## 22. Environment Readiness
+
+An environment should be considered ready only after:
+
+1. Configuration is verified.
+2. Required dependencies are available.
+3. Access controls are configured.
+4. Database connectivity is validated.
+5. Health checks pass.
+6. Logging works.
+7. Security controls are reviewed.
+8. Required tests pass.
+9. Operational ownership is assigned.
+10. Documentation reflects the actual implementation.
+
+## 23. Related Infrastructure
+
+| Directory | Purpose |
+|—|—|
+| `../deployment/` | Application deployment |
+| `../database/` | Database operations |
+| `../backup/` | Backup and recovery |
+| `../monitoring/` | Monitoring and alerting |
+| `../queues/` | Background processing |
+| `../cloudflare/` | DNS and edge configuration |
+
+## 24. Implementation Status
+
+This directory establishes the environment configuration baseline.
+
+It does not confirm that:
+
+- All three environments are provisioned.
+- Render services are active.
+- MySQL instances exist for each environment.
+- All secrets are configured.
+- Payment integrations are enabled.
+- Staging and production domains are active.
+- Background workers are deployed.
+- Monitoring integrations are operational.
+- Recovery targets have been achieved.
+
+Update implementation status only after verifying the actual infrastructure.
+
+## 25. Recommended Implementation Order
+
+1. Establish the development environment.
+2. Provision isolated staging services.
+3. Configure staging database and integrations.
+4. Validate staging deployment.
+5. Provision production infrastructure.
+6. Configure production secrets and access.
+7. Deploy production application.
+8. Verify health checks and monitoring.
+9. Validate backup and recovery.
+10. Test rollback procedures.
+11. Establish recurring environment reviews.
 
 —
 
-## 12. Related Documentation
-
-### Environment guides
-
-- [Development Environment](development.md)
-- [Staging Environment](staging.md)
-- [Production Environment](production.md)
-
-### GitHub infrastructure
-
-- [GitHub Infrastructure Index](../github/README.md)
-- [Continuous Integration](../github/ci.md)
-- [Deployment Guide](../github/deployment.md)
-
-### Project documentation
-
-Review these files when available:
-
-- `../../docs/ARCHITECTURE.md`
-- `../../docs/INTEGRATION.md`
-- `../../docs/VALIDATION.md`
-- `../../docs/TESTING.md`
-- `../../docs/SECURITY.md`
-- `../../docs/PRIVACY.md`
-- `../../docs/DEPLOYMENT.md`
-
-Verify all filenames and relative paths before relying on these references operationally.
-
-—
-
-## 13. Maintenance
-
-Review this directory whenever:
-
-- Runtime or database requirements change.
-- Environment variables are added, removed, or renamed.
-- Hosting providers or deployment workflows change.
-- Authentication, session management, or access controls change.
-- Database migration or recovery procedures change.
-- External services are introduced or replaced.
-- Security requirements change.
-- Operational incidents reveal gaps in the documentation.
-
-Keep the documentation synchronized with the actual application, infrastructure, and repository configuration.
-
-—
-
-## 14. Final Standard
-
-MedOrbits environment management must provide clear separation between development, staging, and production, with secure configuration, controlled deployment, validated database operations, and documented recovery procedures.
-
-**Environment principle:** Separation, least privilege, repeatable releases, protected data, and verified operations.
-
-**Document owner:** MedOrbits maintainers  
-**Review cadence:** Periodically and after significant infrastructure changes  
-**Implementation status:** Recommended standards; verify actual controls  
-**Document status:** Environment-management documentation index
+**Maintainer:** MedOrbits Global Engineering  
+**Runtime:** Node.js >=20  
+**Backend:** Express  
+**Database:** MySQL / InnoDB  
+**Hosting:** Render (documented target; verify actual deployment)  
+**Review Frequency:** Monthly and whenever environment architecture changes

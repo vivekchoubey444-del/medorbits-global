@@ -1,21 +1,45 @@
 {
-  "manifestVersion": "1.0.0",
-  "package": {
-    "name": "admin",
-    "version": "3.2.1",
-    "private": true,
-    "description": "MedOrbits package: admin",
-    "engines": {
-      "node": ">=22.13.0",
-      "npm": ">=10.8.0"
+  "$schema": "https://json.schemastore.org/web-manifest-combined.json",
+  "id": "/admin/",
+  "name": "MedOrbits Administration Portal",
+  "short_name": "MedOrbits Admin",
+  "description": "Secure administration portal for MedOrbits Global -- Study, Career and Consultancy.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/admin/",
+  "scope": "/admin/",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui",
+    "browser"
+  ],
+  "orientation": "any",
+  "theme_color": "#071629",
+  "background_color": "#071629",
+  "categories": [
+    "business",
+    "education",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "/assets/images/icons/admin-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/images/icons/admin-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/images/icons/admin-icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
-  },
-  "name": "admin",
-  "version": "3.2.1",
-  "private": true,
-  "description": "MedOrbits package: admin",
-  "engines": {
-    "node": ">=22.13.0",
-    "npm": ">=10.8.0"
-  }
+  ]
 }

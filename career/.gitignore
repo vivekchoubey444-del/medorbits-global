@@ -1,38 +1,79 @@
-# IDE
+# =============================================================================
+# MEDORBITS CAREER MODULE
+# File: career/.gitignore
+# Purpose: Ignore local, generated, temporary and sensitive files.
+# =============================================================================
+
+# IDE and editors
 .idea/
 .vscode/
 *.swp
 *.swo
 *~
+*.swn
 
-# OS
+# Operating system
 .DS_Store
+.DS_Store?
 Thumbs.db
+Desktop.ini
 
-# Node
+# Node.js
 node_modules/
-npm-debug.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
 *.tgz
-package-lock.json
+
+# Keep lockfiles version-controlled for reproducible installs.
+# package-lock.json
 
 # Python
 __pycache__/
-*.pyc
-*.pyo
+*.py[cod]
 *.egg-info/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
 
-# Environment
+# Environment and secrets
 .env
-.env.local
+.env.*
+!.env.example
+!.env.template
 *.local
 
-# Build
+# Build and generated output
 dist/
 build/
 out/
+coverage/
+.nyc_output/
 
-# Temporary
-*.tmp
-*.log
+# Cache
 .cache/
+.parcel-cache/
+.vite/
+.eslintcache/
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.old
+*.orig
+
+# Runtime and process files
+*.pid
+*.pid.lock
+
+# =============================================================================
+# Keep source files, public assets, documentation and approved configuration
+# files under version control.
+# =============================================================================

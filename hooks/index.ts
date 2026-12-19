@@ -1,26 +1,68 @@
 /**
- * MedOrbits Global
- * File: hooks/index.ts
+ * =============================================================================
+ * MEDORBITS GLOBAL
+ * File: /hooks/index.ts
+ * Version: 1.0.0
  *
- * Central export registry for application hooks.
+ * Purpose:
+ *   Central export entry point for frontend hooks.
+ *
+ * Guidelines:
+ *   - Keep exports explicit.
+ *   - Avoid duplicate export names.
+ *   - Export only modules that exist.
+ *   - Keep shared types and constants accessible.
+ * =============================================================================
  */
 
-export * from "./core";
-export * from "./api";
-export * from "./auth";
-export * from "./workflow";
-export * from "./admissions";
-export * from "./forms";
-export * from "./documents";
-export * from "./payments";
-export * from "./notifications";
-export * from "./security";
-export * from "./admin";
-export * from "./user";
-export * from "./realtime";
-export * from "./ui";
-export * from "./ai";
+/* -------------------------------------------------------------------------- */
+/* SHARED CONSTANTS                                                           */
+/* -------------------------------------------------------------------------- */
 
-// Shared contracts and constants
-export * from "./types";
-export * from "./constants";
+export {
+  API_CONSTANTS,
+  AUTH_CONSTANTS,
+  FORM_CONSTANTS,
+  GENERAL_CONSTANTS,
+  HTTP_STATUS,
+  PAGINATION,
+  QUERY_CONSTANTS,
+  QUERY_KEYS,
+  REALTIME_CONSTANTS,
+  REQUEST_STATUS,
+  SEARCH_CONSTANTS,
+  STORAGE_KEYS,
+  UPLOAD_CONSTANTS,
+  WORKFLOW_STATUS,
+} from './constants';
+
+/* -------------------------------------------------------------------------- */
+/* SHARED TYPES                                                               */
+/* -------------------------------------------------------------------------- */
+
+export type {
+  HttpStatusCode,
+  QueryKeyNamespace,
+  RequestStatus,
+  RequestStatusValue,
+  WorkflowStatus,
+} from './constants';
+
+/* -------------------------------------------------------------------------- */
+/* HOOK MODULES                                                               */
+/* -------------------------------------------------------------------------- */
+
+// Add explicit exports when the corresponding hook files are available.
+//
+// Examples:
+//
+// export { useAuth } from './useAuth';
+// export { useDebounce } from './useDebounce';
+// export { usePagination } from './usePagination';
+// export { useWorkflow } from './useWorkflow';
+// export { useWorkflowWebSocket } from './useWorkflowWebSocket';
+
+/* =============================================================================
+ * END OF FILE
+ * =============================================================================
+ */

@@ -1,20 +1,167 @@
 {
-  "app": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "configVersion": "1.0.0",
+  "application": {
     "name": "MedOrbits",
-    "appId": "in.medorbits.app",
-    "websiteUrl": "https://medorbits.in"
+    "displayName": "MedOrbits Global",
+    "version": "3.2.2",
+    "appId": "com.medorbits.global",
+    "environment": "development",
+    "platform": "capacitor"
+  },
+  "runtime": {
+    "node": ">=22.19.0",
+    "capacitorMajorVersion": 7,
+    "webDirectory": "www",
+    "defaultLanguage": "en",
+    "timezone": "Asia/Kolkata"
   },
   "api": {
     "baseUrl": "https://medorbits.in/api",
-    "timeoutMs": 15000
+    "websiteUrl": "https://medorbits.in",
+    "timeoutMs": 15000,
+    "retry": {
+      "enabled": true,
+      "maxAttempts": 2,
+      "initialDelayMs": 500,
+      "maxDelayMs": 3000,
+      "retryableStatusCodes": [
+        408,
+        429,
+        500,
+        502,
+        503,
+        504
+      ],
+      "retryMethods": [
+        "GET",
+        "HEAD"
+      ]
+    },
+    "headers": {
+      "accept": "application/json"
+    }
+  },
+  "navigation": {
+    "allowExternalLinks": true,
+    "requireHttps": true,
+    "allowedDomains": [
+      "medorbits.in",
+      "www.medorbits.in"
+    ],
+    "openExternalInAppBrowser": true
   },
   "features": {
-    "offlineShell": true,
-    "externalLinksInSystemBrowser": true,
-    "analytics": false
+    "authentication": true,
+    "studentDashboard": true,
+    "admissions": true,
+    "courses": true,
+    "colleges": true,
+    "universities": true,
+    "eligibilityAssessment": true,
+    "applications": true,
+    "documentManagement": true,
+    "counsellingAssistance": true,
+    "careerGuidance": true,
+    "internships": true,
+    "jobAssistance": true,
+    "recruitmentServices": true,
+    "notifications": true,
+    "pushNotifications": false,
+    "payments": false,
+    "offlineMode": false,
+    "analytics": false,
+    "crashReporting": false
+  },
+  "authentication": {
+    "enabled": true,
+    "tokenHeader": "Authorization",
+    "tokenScheme": "Bearer",
+    "refreshEnabled": false,
+    "sessionTimeoutMs": 1800000,
+    "secureStorageRequired": true
+  },
+  "documents": {
+    "enabled": true,
+    "maxUploadSizeBytes": 10485760,
+    "allowedMimeTypes": [
+      "application/pdf",
+      "image/jpeg",
+      "image/png"
+    ],
+    "requireHttps": true,
+    "privateStorageRequired": true,
+    "signedDownloadUrlsRequired": true
+  },
+  "uploads": {
+    "maxConcurrentUploads": 2,
+    "timeoutMs": 60000,
+    "retryEnabled": false
+  },
+  "notifications": {
+    "enabled": true,
+    "pushEnabled": false,
+    "inAppEnabled": true,
+    "requestPermissionOnLaunch": false
+  },
+  "offline": {
+    "enabled": false,
+    "cachePublicContent": false,
+    "cachePrivateContent": false,
+    "queueApplicationSubmissions": false,
+    "queueDocumentUploads": false
+  },
+  "logging": {
+    "enabled": true,
+    "level": "debug",
+    "includeRequestBodies": false,
+    "includeResponseBodies": false,
+    "includeAuthorizationHeaders": false,
+    "includePersonalData": false
+  },
+  "security": {
+    "allowHttp": false,
+    "allowMixedContent": false,
+    "certificateValidation": true,
+    "storeTokensInSecureStorage": true,
+    "exposeInternalErrors": false,
+    "enableSensitiveDataRedaction": true,
+    "requireBackendAuthorization": true
   },
   "privacy": {
-    "collectPreciseLocation": false,
-    "allowTracking": false
+    "privacyPolicyUrl": "https://medorbits.in/privacy-policy",
+    "termsUrl": "https://medorbits.in/terms",
+    "supportUrl": "https://medorbits.in/contact",
+    "analyticsConsentRequired": true,
+    "crashReportingConsentRequired": true
+  },
+  "branding": {
+    "colors": {
+      "forestGreen": "#162D25",
+      "deepGreen": "#203B30",
+      "champagneGold": "#D6B779",
+      "warmCream": "#F5EBD8",
+      "warmSand": "#E8DDC9"
+    },
+    "appearance": "system",
+    "avoidPureWhiteSections": true
+  },
+  "platforms": {
+    "android": {
+      "enabled": true,
+      "applicationId": "com.medorbits.global",
+      "minSdkVersion": 23,
+      "compileSdkVersion": 35,
+      "targetSdkVersion": 35
+    },
+    "ios": {
+      "enabled": true,
+      "bundleId": "com.medorbits.global",
+      "deploymentTarget": "15.0"
+    }
+  },
+  "support": {
+    "email": "support@medorbits.in",
+    "website": "https://medorbits.in/contact"
   }
 }

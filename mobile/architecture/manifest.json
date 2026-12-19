@@ -1,95 +1,124 @@
 {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "manifest_version": "1.0.0",
+  "name": "medorbits-mobile-architecture",
+  "version": "3.2.2",
+  "status": "proposed",
+  "description": "Architecture documentation and specifications for the MedOrbits Global mobile application",
   "package": {
     "name": "medorbits-mobile-architecture",
     "version": "3.2.2",
     "private": true,
     "license": "MIT",
+    "type": "module",
+    "packageManager": "npm@10.9.0",
     "engines": {
       "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
       "npm": ">=10.9.0"
-    },
-    "packageManager": "npm",
-    "packageManagerVersion": "10.9.0"
-  },
-  "version": "3.2.2",
-  "status": "proposed",
-  "file_count": 17,
-  "files": [
-    {
-      "path": "README.md",
-      "bytes": 4047
-    },
-    {
-      "path": "accessibility.md",
-      "bytes": 1890
-    },
-    {
-      "path": "architecture-overview.md",
-      "bytes": 3333
-    },
-    {
-      "path": "data-storage.md",
-      "bytes": 2380
-    },
-    {
-      "path": "deep-links.md",
-      "bytes": 1537
-    },
-    {
-      "path": "error-handling.md",
-      "bytes": 1472
-    },
-    {
-      "path": "feature-modules.md",
-      "bytes": 1985
-    },
-    {
-      "path": "localization.md",
-      "bytes": 1841
-    },
-    {
-      "path": "navigation.md",
-      "bytes": 2540
-    },
-    {
-      "path": "networking.md",
-      "bytes": 2900
-    },
-    {
-      "path": "notifications.md",
-      "bytes": 1883
-    },
-    {
-      "path": "observability.md",
-      "bytes": 1483
-    },
-    {
-      "path": "offline-support.md",
-      "bytes": 4213
-    },
-    {
-      "path": "release-and-configuration.md",
-      "bytes": 2057
-    },
-    {
-      "path": "security.md",
-      "bytes": 3879
-    },
-    {
-      "path": "state-management.md",
-      "bytes": 2311
-    },
-    {
-      "path": "testing.md",
-      "bytes": 2292
     }
-  ],
-  "name": "medorbits-mobile-architecture",
-  "private": true,
-  "license": "MIT",
-  "engines": {
-    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
-    "npm": ">=10.9.0"
   },
-  "packageManager": "npm@10.9.0"
+  "project": {
+    "name": "MedOrbits Global",
+    "platform": "mobile",
+    "architecture": "Capacitor",
+    "capacitor_major_version": 7,
+    "supported_platforms": [
+      "android",
+      "ios"
+    ],
+    "documentation_directory": "/mobile/architecture"
+  },
+  "inventory": {
+    "file_count": 17,
+    "inventory_status": "declared_not_verified",
+    "byte_counts_status": "unverified",
+    "files": [
+      {
+        "path": "README.md",
+        "bytes": 4047
+      },
+      {
+        "path": "accessibility.md",
+        "bytes": 1890
+      },
+      {
+        "path": "architecture-overview.md",
+        "bytes": 3333
+      },
+      {
+        "path": "data-storage.md",
+        "bytes": 2380
+      },
+      {
+        "path": "deep-links.md",
+        "bytes": 1537
+      },
+      {
+        "path": "error-handling.md",
+        "bytes": 1472
+      },
+      {
+        "path": "feature-modules.md",
+        "bytes": 1985
+      },
+      {
+        "path": "localization.md",
+        "bytes": 1841
+      },
+      {
+        "path": "navigation.md",
+        "bytes": 2540
+      },
+      {
+        "path": "networking.md",
+        "bytes": 2900
+      },
+      {
+        "path": "notifications.md",
+        "bytes": 1883
+      },
+      {
+        "path": "observability.md",
+        "bytes": 1483
+      },
+      {
+        "path": "offline-support.md",
+        "bytes": 4213
+      },
+      {
+        "path": "release-and-configuration.md",
+        "bytes": 2057
+      },
+      {
+        "path": "security.md",
+        "bytes": 3879
+      },
+      {
+        "path": "state-management.md",
+        "bytes": 2311
+      },
+      {
+        "path": "testing.md",
+        "bytes": 2292
+      }
+    ]
+  },
+  "scripts": {
+    "check:environment": "node --version && npm --version",
+    "check:json": "node --check package.json",
+    "check": "npm run check:environment && npm run check:json"
+  },
+  "directories": {
+    "documentation": "."
+  },
+  "keywords": [
+    "medorbits",
+    "mobile",
+    "architecture",
+    "capacitor",
+    "android",
+    "ios",
+    "documentation",
+    "engineering"
+  ]
 }
