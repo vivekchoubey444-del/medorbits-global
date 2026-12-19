@@ -109,7 +109,7 @@ jobs:
       - name: Checkout repository
         id: checkout
         continue-on-error: true
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -234,7 +234,7 @@ jobs:
         id: upload_language_report
         if: always()
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-codeql-status-${{ matrix.language }}
           path: codeql-security-report/status-${{ matrix.language }}.json
@@ -316,7 +316,7 @@ jobs:
         id: download_status
         if: always()
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: medorbits-codeql-status-*
           path: codeql-status
@@ -547,7 +547,7 @@ jobs:
         id: upload_report
         if: always()
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medorbits-codeql-security-report-${{ github.run_number }}
           path: |
