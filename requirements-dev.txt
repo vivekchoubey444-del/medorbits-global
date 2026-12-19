@@ -77,7 +77,7 @@ responses>=0.25.0,<1.0.0
 
 # Keep these minimums aligned with the repository's approved tool versions.
 ruff>=0.17.3,<1.0.0
-mypy>=1.15.0,<2.0.0
+mypy>=1.15.0,<3.0.0
 pyright>=1.1.390,<2.0.0
 
 
