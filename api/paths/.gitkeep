@@ -1,0 +1,1 @@
+This directory stores modular API path definitions, endpoint specifications, HTTP method configurations, route parameters, request and response references, authentication requirements, validation rules, and reusable OpenAPI path components for organizing, documenting, versioning, and maintaining the MedOrbits API architecture.

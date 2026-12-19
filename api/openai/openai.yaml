@@ -1,0 +1,1028 @@
+# =============================================================================
+# MEDORBITS GLOBAL
+# API: OpenAI Integration
+# File: /api/openai/openai.yaml
+# Version: 2.0.0
+# Standard: OpenAPI 3.1.0
+# API Provider: OpenAI
+# Classification: External AI Service Integration
+# Status: Production Specification
+#
+# PURPOSE
+#   - Integrate OpenAI models with MedOrbits services.
+#   - Support AI-powered admission and educational assistance.
+#   - Support career guidance and intelligent information retrieval.
+#   - Provide conversational AI and structured outputs.
+#   - Support model discovery and availability checks.
+#   - Standardize authentication, validation and error handling.
+#   - Document upstream API contracts and response structures.
+#
+# SECURITY
+#   - Server-side API key management.
+#   - Bearer token authentication.
+#   - No frontend API key exposure.
+#   - No hardcoded credentials.
+#   - Sensitive data minimization.
+#   - Request and response logging restrictions.
+#
+# IMPORTANT
+#   This specification documents OpenAI's external API.
+#   It does not define internal MedOrbits application endpoints.
+# =============================================================================
+
+openapi: 3.1.0
+
+info:
+  title: MedOrbits OpenAI Integration API
+  summary: AI integration contract for the MedOrbits platform.
+  description: |
+    # Overview
+
+    The MedOrbits OpenAI Integration API defines the external API
+    contract used by MedOrbits services to communicate with OpenAI.
+
+    It provides a standardized integration layer for AI-powered
+    educational services, medical admission guidance, career
+    assistance, document processing and conversational applications.
+
+    # Integration Capabilities
+
+    - OpenAI model discovery.
+    - AI conversational responses.
+    - Structured AI response generation.
+    - Educational question answering.
+    - MBBS, BDS, BAMS and other admission guidance.
+    - Career and employment assistance.
+    - Intelligent information processing.
+    - Application-level AI workflow integration.
+    - Token usage reporting.
+    - API error handling.
+
+    # Architecture
+
+    MedOrbits Backend
+      -> OpenAI Integration Service
+      -> OpenAI API
+      -> Response Processing
+      -> MedOrbits Application Services
+
+    # Security Requirements
+
+    OpenAI credentials must be maintained exclusively in secure
+    server-side environment variables or an approved secrets manager.
+
+    Never expose provider credentials in frontend bundles,
+    public repositories, browser storage or application logs.
+
+    # Data Handling
+
+    Applications must minimize the transmission of personally
+    identifiable information, confidential documents and sensitive
+    educational or medical records.
+
+    # Compatibility
+
+    OpenAPI 3.1.0 specification.
+    OpenAI API version: Provider-managed.
+    Authentication: Bearer token.
+  version: 2.0.0
+
+  contact:
+    name: MedOrbits API Support
+    url: https://medorbits.in
+
+  license:
+    name: Proprietary
+    url: https://medorbits.in
+
+  termsOfService: https://medorbits.in
+
+externalDocs:
+  description: Official OpenAI API documentation.
+  url: https://platform.openai.com/docs/api-reference
+
+servers:
+  - url: https://api.openai.com/v1
+    description: OpenAI Production API
+
+tags:
+  - name: Models
+    description: Model discovery and model information.
+
+  - name: Responses
+    description: Recommended API for modern AI response generation.
+
+  - name: Chat
+    description: Chat Completions compatibility endpoints.
+
+security:
+  - BearerAuth: []
+
+paths:
+
+  # ---------------------------------------------------------------------------
+  # MODEL DISCOVERY
+  # ---------------------------------------------------------------------------
+
+  /models:
+    get:
+      operationId: listModels
+      summary: List available OpenAI models
+      description: |
+        Retrieves the list of models accessible to the authenticated
+        OpenAI account.
+
+        MedOrbits may use this endpoint for model discovery and
+        administrative integration diagnostics.
+
+        Model availability and permissions depend on the provider
+        account and its associated access policies.
+      tags:
+        - Models
+
+      responses:
+        "200":
+          description: Models retrieved successfully.
+          headers:
+            x-request-id:
+              $ref: "#/components/headers/RequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelList"
+              examples:
+                successful:
+                  summary: Successful model listing.
+                  value:
+                    object: list
+                    data:
+                      - id: gpt-4.1
+                        object: model
+                        created: 1744316540
+                        owned_by: openai
+
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+        "429":
+          $ref: "#/components/responses/RateLimited"
+
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /models/{model_id}:
+    get:
+      operationId: retrieveModel
+      summary: Retrieve model information
+      description: Retrieves information about a specified model.
+      tags:
+        - Models
+
+      parameters:
+        - name: model_id
+          in: path
+          required: true
+          description: OpenAI model identifier.
+          schema:
+            type: string
+          example: gpt-4.1
+
+      responses:
+        "200":
+          description: Model information retrieved successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Model"
+
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+        "429":
+          $ref: "#/components/responses/RateLimited"
+
+  # ---------------------------------------------------------------------------
+  # RESPONSES API
+  # ---------------------------------------------------------------------------
+
+  /responses:
+    post:
+      operationId: createResponse
+      summary: Generate an AI response
+      description: |
+        Creates an AI-generated response using the OpenAI Responses API.
+
+        This is the recommended primary integration endpoint for
+        new MedOrbits AI workflows.
+
+        Supported application scenarios include:
+
+        - Educational assistance.
+        - Admission counselling support.
+        - Career guidance.
+        - Conversational assistance.
+        - Structured output generation.
+        - Intelligent information processing.
+
+        The application must validate user input and apply its own
+        authorization, rate limiting and data handling policies
+        before forwarding requests to OpenAI.
+      tags:
+        - Responses
+
+      requestBody:
+        required: true
+        description: AI response generation request.
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResponseRequest"
+
+            examples:
+              admissionGuidance:
+                summary: Admission guidance request.
+                value:
+                  model: gpt-4.1
+                  instructions: >
+                    Provide clear educational admission guidance.
+                    Distinguish verified official information
+                    from general guidance.
+                  input: >
+                    Explain the MBBS admission process in India.
+                  store: false
+
+              careerGuidance:
+                summary: Career guidance request.
+                value:
+                  model: gpt-4.1
+                  instructions: >
+                    Provide practical career guidance.
+                  input: >
+                    Explain career opportunities after BSc Data Science.
+                  store: false
+
+      responses:
+        "200":
+          description: AI response generated successfully.
+          headers:
+            x-request-id:
+              $ref: "#/components/headers/RequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResponseObject"
+
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+        "429":
+          $ref: "#/components/responses/RateLimited"
+
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+        "502":
+          $ref: "#/components/responses/BadGateway"
+
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  # ---------------------------------------------------------------------------
+  # CHAT COMPLETIONS API
+  # ---------------------------------------------------------------------------
+
+  /chat/completions:
+    post:
+      operationId: createChatCompletion
+      summary: Create a chat completion
+      description: |
+        Creates a model-generated chat completion using the
+        OpenAI Chat Completions API.
+
+        This endpoint is retained for compatibility with existing
+        MedOrbits conversational integrations.
+
+        New integrations should evaluate the Responses API.
+
+        Chat history management, conversation authorization,
+        session persistence and application-level moderation
+        remain the responsibility of MedOrbits.
+      tags:
+        - Chat
+
+      requestBody:
+        required: true
+        description: Chat completion request.
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatCompletionRequest"
+
+            examples:
+              standardChat:
+                summary: Standard conversational request.
+                value:
+                  model: gpt-4.1
+                  messages:
+                    - role: system
+                      content: >
+                        You are an educational guidance assistant.
+                    - role: user
+                      content: >
+                        Explain the MBBS admission process in India.
+                  stream: false
+
+      responses:
+        "200":
+          description: Chat completion generated successfully.
+          headers:
+            x-request-id:
+              $ref: "#/components/headers/RequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatCompletionResponse"
+
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+        "429":
+          $ref: "#/components/responses/RateLimited"
+
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+        "502":
+          $ref: "#/components/responses/BadGateway"
+
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+# =============================================================================
+# COMPONENTS
+# =============================================================================
+
+components:
+
+  # ---------------------------------------------------------------------------
+  # AUTHENTICATION
+  # ---------------------------------------------------------------------------
+
+  securitySchemes:
+
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: API Key
+      description: |
+        OpenAI API key authentication.
+
+        Required HTTP header:
+
+        Authorization: Bearer YOUR_OPENAI_API_KEY
+
+        The credential must be injected by the MedOrbits backend
+        from a secure environment variable or secrets manager.
+
+        Never expose this credential to client-side applications.
+
+  # ---------------------------------------------------------------------------
+  # REUSABLE HEADERS
+  # ---------------------------------------------------------------------------
+
+  headers:
+
+    RequestId:
+      description: Unique identifier assigned to the API request.
+      schema:
+        type: string
+      example: req_123456789abcdef
+
+  # ---------------------------------------------------------------------------
+  # REUSABLE PARAMETERS
+  # ---------------------------------------------------------------------------
+
+  parameters:
+
+    ModelId:
+      name: model_id
+      in: path
+      required: true
+      description: OpenAI model identifier.
+      schema:
+        type: string
+      example: gpt-4.1
+
+  # ---------------------------------------------------------------------------
+  # DATA SCHEMAS
+  # ---------------------------------------------------------------------------
+
+  schemas:
+
+    # -------------------------------------------------------------------------
+    # MODEL SCHEMAS
+    # -------------------------------------------------------------------------
+
+    ModelList:
+      type: object
+      description: Collection of available OpenAI models.
+      required:
+        - object
+        - data
+      properties:
+        object:
+          type: string
+          const: list
+
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Model"
+
+      additionalProperties: true
+
+    Model:
+      type: object
+      description: OpenAI model information.
+      properties:
+        id:
+          type: string
+          description: Model identifier.
+          example: gpt-4.1
+
+        object:
+          type: string
+          example: model
+
+        created:
+          type: integer
+          format: int64
+          description: Model creation timestamp.
+
+        owned_by:
+          type: string
+          description: Model owner.
+          example: openai
+
+      additionalProperties: true
+
+    # -------------------------------------------------------------------------
+    # RESPONSES API REQUEST
+    # -------------------------------------------------------------------------
+
+    ResponseRequest:
+      type: object
+      description: Request for AI response generation.
+      required:
+        - model
+        - input
+
+      properties:
+        model:
+          type: string
+          description: OpenAI model identifier.
+          example: gpt-4.1
+
+        instructions:
+          type: string
+          description: >
+            Application instructions provided to the model.
+
+        input:
+          description: Input text or structured input items.
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: object
+                additionalProperties: true
+
+        previous_response_id:
+          type: string
+          description: >
+            Identifier of a previous response when supported
+            continuation is required.
+
+        conversation:
+          type: string
+          description: >
+            Existing OpenAI conversation identifier, when used.
+
+        store:
+          type: boolean
+          default: false
+          description: >
+            Controls provider-side response storage where supported.
+            Review provider retention and applicable policies.
+
+        stream:
+          type: boolean
+          default: false
+          description: >
+            Enables server-sent event streaming when supported.
+            Streaming responses use a different response format.
+
+        max_output_tokens:
+          type: integer
+          minimum: 1
+          description: Maximum output token budget.
+
+        temperature:
+          type: number
+          minimum: 0
+          maximum: 2
+          description: >
+            Sampling temperature when supported by the selected model.
+
+        top_p:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: >
+            Nucleus sampling parameter when supported.
+
+        metadata:
+          type: object
+          description: Optional application metadata.
+          additionalProperties:
+            type: string
+
+        tools:
+          type: array
+          description: Optional tool definitions.
+          items:
+            type: object
+            additionalProperties: true
+
+      additionalProperties: true
+
+    # -------------------------------------------------------------------------
+    # RESPONSES API RESPONSE
+    # -------------------------------------------------------------------------
+
+    ResponseObject:
+      type: object
+      description: OpenAI Responses API response object.
+      properties:
+        id:
+          type: string
+          description: Unique response identifier.
+          example: resp_example123
+
+        object:
+          type: string
+          example: response
+
+        created_at:
+          type: integer
+          format: int64
+
+        status:
+          type: string
+          description: Response processing status.
+          example: completed
+
+        model:
+          type: string
+          description: Model used to generate the response.
+
+        output:
+          type: array
+          description: Generated output items.
+          items:
+            type: object
+            additionalProperties: true
+
+        output_text:
+          type: string
+          description: >
+            Convenience representation of generated output text.
+            May be exposed by SDKs and application wrappers.
+
+        usage:
+          $ref: "#/components/schemas/TokenUsage"
+
+        error:
+          oneOf:
+            - $ref: "#/components/schemas/Error"
+            - type: "null"
+
+      additionalProperties: true
+
+    # -------------------------------------------------------------------------
+    # CHAT COMPLETION REQUEST
+    # -------------------------------------------------------------------------
+
+    ChatCompletionRequest:
+      type: object
+      description: Chat completion request parameters.
+      required:
+        - model
+        - messages
+
+      properties:
+        model:
+          type: string
+          description: OpenAI model identifier.
+          example: gpt-4.1
+
+        messages:
+          type: array
+          minItems: 1
+          description: Conversation message history.
+          items:
+            $ref: "#/components/schemas/ChatMessage"
+
+        temperature:
+          type: number
+          minimum: 0
+          maximum: 2
+          description: Sampling temperature when supported.
+
+        top_p:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Nucleus sampling parameter.
+
+        max_completion_tokens:
+          type: integer
+          minimum: 1
+          description: Maximum generated completion token budget.
+
+        stream:
+          type: boolean
+          default: false
+          description: Enables streaming responses.
+
+        stop:
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: string
+          description: Optional stop sequences.
+
+        presence_penalty:
+          type: number
+          minimum: -2
+          maximum: 2
+
+        frequency_penalty:
+          type: number
+          minimum: -2
+          maximum: 2
+
+        n:
+          type: integer
+          minimum: 1
+          description: Number of completion choices.
+
+        user:
+          type: string
+          description: >
+            Optional end-user identifier.
+            Avoid sending personally identifiable information.
+
+        metadata:
+          type: object
+          additionalProperties:
+            type: string
+
+      additionalProperties: true
+
+    # -------------------------------------------------------------------------
+    # CHAT MESSAGE
+    # -------------------------------------------------------------------------
+
+    ChatMessage:
+      type: object
+      description: Individual conversational message.
+      required:
+        - role
+        - content
+
+      properties:
+        role:
+          type: string
+          enum:
+            - system
+            - developer
+            - user
+            - assistant
+            - tool
+
+        content:
+          description: Message content.
+          oneOf:
+            - type: string
+            - type: "null"
+            - type: array
+              items:
+                type: object
+                additionalProperties: true
+
+        name:
+          type: string
+
+        tool_call_id:
+          type: string
+
+        tool_calls:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+
+      additionalProperties: true
+
+    # -------------------------------------------------------------------------
+    # CHAT COMPLETION RESPONSE
+    # -------------------------------------------------------------------------
+
+    ChatCompletionResponse:
+      type: object
+      description: Chat completion response object.
+      properties:
+        id:
+          type: string
+          example: chatcmpl_example123
+
+        object:
+          type: string
+          example: chat.completion
+
+        created:
+          type: integer
+          format: int64
+
+        model:
+          type: string
+
+        choices:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatChoice"
+
+        usage:
+          $ref: "#/components/schemas/TokenUsage"
+
+        system_fingerprint:
+          type: string
+
+      additionalProperties: true
+
+    ChatChoice:
+      type: object
+      properties:
+        index:
+          type: integer
+
+        message:
+          $ref: "#/components/schemas/ChatMessage"
+
+        finish_reason:
+          type:
+            - string
+            - "null"
+
+      additionalProperties: true
+
+    # -------------------------------------------------------------------------
+    # TOKEN USAGE
+    # -------------------------------------------------------------------------
+
+    TokenUsage:
+      type: object
+      description: Token consumption information.
+      properties:
+        input_tokens:
+          type: integer
+          minimum: 0
+
+        output_tokens:
+          type: integer
+          minimum: 0
+
+        total_tokens:
+          type: integer
+          minimum: 0
+
+        prompt_tokens:
+          type: integer
+          minimum: 0
+
+        completion_tokens:
+          type: integer
+          minimum: 0
+
+      additionalProperties: true
+
+    # -------------------------------------------------------------------------
+    # ERROR SCHEMAS
+    # -------------------------------------------------------------------------
+
+    Error:
+      type: object
+      description: Standardized API error representation.
+      properties:
+        error:
+          $ref: "#/components/schemas/ErrorDetails"
+
+      required:
+        - error
+
+    ErrorDetails:
+      type: object
+      properties:
+        message:
+          type: string
+
+        type:
+          type: string
+
+        param:
+          type:
+            - string
+            - "null"
+
+        code:
+          type:
+            - string
+            - "null"
+
+      required:
+        - message
+
+      additionalProperties: true
+
+  # ---------------------------------------------------------------------------
+  # STANDARD API RESPONSES
+  # ---------------------------------------------------------------------------
+
+  responses:
+
+    BadRequest:
+      description: Invalid request parameters or malformed payload.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error:
+              message: Invalid request parameters.
+              type: invalid_request_error
+              param: model
+              code: null
+
+    Unauthorized:
+      description: Authentication failed or API key is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error:
+              message: Invalid authentication credentials.
+              type: authentication_error
+              param: null
+              code: invalid_api_key
+
+    Forbidden:
+      description: The authenticated account cannot access the resource.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+    NotFound:
+      description: Requested model or resource was not found.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+    RateLimited:
+      description: API request or usage limit exceeded.
+      headers:
+        x-request-id:
+          $ref: "#/components/headers/RequestId"
+        Retry-After:
+          description: Suggested retry delay, when supplied.
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error:
+              message: Rate limit exceeded.
+              type: rate_limit_error
+              param: null
+              code: null
+
+    ServerError:
+      description: Internal OpenAI service error.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+    BadGateway:
+      description: Upstream service communication failure.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+    ServiceUnavailable:
+      description: OpenAI service is temporarily unavailable.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+# =============================================================================
+# EXTENSIONS AND INTEGRATION METADATA
+# =============================================================================
+
+x-medorbits:
+  application:
+    name: MedOrbits
+    domain: https://medorbits.in
+    integration: openai
+    category: artificial-intelligence
+
+  ownership:
+    team: MedOrbits Engineering
+    specification-owner: API Engineering
+
+  integration:
+    provider: OpenAI
+    base-url: https://api.openai.com/v1
+    authentication: bearer
+    primary-endpoint: /responses
+    compatibility-endpoint: /chat/completions
+
+  supported-workflows:
+    - educational-assistance
+    - medical-admission-guidance
+    - career-guidance
+    - document-processing
+    - conversational-ai
+    - information-retrieval
+    - structured-output-generation
+
+  security:
+    credential-storage: server-side
+    frontend-key-exposure: prohibited
+    secrets-in-source-control: prohibited
+    sensitive-data-logging: prohibited
+    transport-security: https-required
+
+  operational-requirements:
+    request-validation: required
+    rate-limiting: required
+    timeout-handling: required
+    retry-policy: exponential-backoff
+    usage-monitoring: required
+    error-logging: sanitized
+    health-monitoring: required
+
+  data-governance:
+    data-minimization: required
+    user-consent: application-policy
+    document-access-control: required
+    retention-policy: application-defined
+    sensitive-information-redaction: recommended
+
+  documentation:
+    official-provider-docs: https://platform.openai.com/docs
+    api-reference: https://platform.openai.com/docs/api-reference
+    authentication-guide: https://platform.openai.com/docs/api-reference/authentication
+
+# =============================================================================
+# END OF SPECIFICATION
+# =============================================================================
