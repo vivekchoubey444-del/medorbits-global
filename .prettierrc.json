@@ -18,17 +18,25 @@
   "proseWrap": "preserve",
   "requirePragma": false,
   "insertPragma": false,
+
   "overrides": [
     {
-      "files": ["*.json", "*.jsonc"],
+      "files": [
+        "*.json",
+        "*.jsonc"
+      ],
       "options": {
         "singleQuote": false,
+        "quoteProps": "preserve",
         "tabWidth": 2,
         "trailingComma": "none"
       }
     },
     {
-      "files": ["*.yml", "*.yaml"],
+      "files": [
+        "*.yml",
+        "*.yaml"
+      ],
       "options": {
         "singleQuote": false,
         "tabWidth": 2,
@@ -36,14 +44,19 @@
       }
     },
     {
-      "files": ["*.md", "*.mdx"],
+      "files": [
+        "*.md",
+        "*.mdx"
+      ],
       "options": {
         "proseWrap": "preserve",
         "printWidth": 100
       }
     },
     {
-      "files": ["*.html"],
+      "files": [
+        "*.html"
+      ],
       "options": {
         "htmlWhitespaceSensitivity": "css",
         "bracketSameLine": false,
@@ -51,28 +64,41 @@
       }
     },
     {
-      "files": ["*.css", "*.scss", "*.less"],
+      "files": [
+        "*.css",
+        "*.scss",
+        "*.less"
+      ],
       "options": {
         "singleQuote": false,
         "printWidth": 120
       }
     },
     {
-      "files": ["*.py"],
+      "files": [
+        "*.py"
+      ],
       "options": {
         "singleQuote": false,
         "printWidth": 100
       }
     },
     {
-      "files": ["*.ts", "*.tsx", "*.mts", "*.cts"],
+      "files": [
+        "*.ts",
+        "*.tsx",
+        "*.mts",
+        "*.cts"
+      ],
       "options": {
         "singleQuote": true,
         "printWidth": 100
       }
     },
     {
-      "files": ["*.sql"],
+      "files": [
+        "*.sql"
+      ],
       "options": {
         "printWidth": 120
       }

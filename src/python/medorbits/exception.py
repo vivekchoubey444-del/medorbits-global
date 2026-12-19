@@ -1,331 +1,462 @@
-“””MedOrbits exception hierarchy.
-
+“””
+MedOrbits Global
 File: src/python/medorbits/exception.py
 
-Purpose:
-    Provide consistent, safe exceptions for MedOrbits Python services.
+Centralized application exception hierarchy.
 
-Security:
-    - Never include secrets, credentials, tokens, or connection strings in
-      public error messages.
-    - Avoid exposing internal implementation details to API clients.
-    - Preserve exception chaining for internal debugging.
-    - Keep exception types independent of web frameworks.
+Python: >=3.9
 “””
 
 from __future__ import annotations
 
-from typing import ClassVar, Final
+from typing import Any, Dict, Optional
 
-
-__all__ = [
-    “MedOrbitsError”,
-    “ConfigurationError”,
-    “ValidationError”,
-    “AuthenticationError”,
-    “AuthorizationError”,
-    “ResourceNotFoundError”,
-    “ResourceConflictError”,
-    “RateLimitError”,
-    “DependencyError”,
-    “DependencyTimeoutError”,
-    “ServiceUnavailableError”,
-    “ImportDataError”,
-    “ExportDataError”,
-    “StorageError”,
-    “ExternalServiceError”,
-    “ErrorCode”,
-    “safe_error_message”,
-]
-
-
-# ============================================================
-# ERROR CODES
-# ============================================================
-
-class ErrorCode:
-    “””Stable, non-sensitive application error codes.”””
-
-    INTERNAL: Final[str] = “INTERNAL_ERROR”
-    CONFIGURATION: Final[str] = “CONFIGURATION_ERROR”
-    VALIDATION: Final[str] = “VALIDATION_ERROR”
-    AUTHENTICATION: Final[str] = “AUTHENTICATION_ERROR”
-    AUTHORIZATION: Final[str] = “AUTHORIZATION_ERROR”
-    NOT_FOUND: Final[str] = “NOT_FOUND”
-    CONFLICT: Final[str] = “CONFLICT”
-    RATE_LIMITED: Final[str] = “RATE_LIMITED”
-    DEPENDENCY: Final[str] = “DEPENDENCY_ERROR”
-    DEPENDENCY_TIMEOUT: Final[str] = “DEPENDENCY_TIMEOUT”
-    SERVICE_UNAVAILABLE: Final[str] = “SERVICE_UNAVAILABLE”
-    IMPORT_FAILED: Final[str] = “IMPORT_FAILED”
-    EXPORT_FAILED: Final[str] = “EXPORT_FAILED”
-    STORAGE: Final[str] = “STORAGE_ERROR”
-    EXTERNAL_SERVICE: Final[str] = “EXTERNAL_SERVICE_ERROR”
-
-
-# ============================================================
-# PUBLIC ERROR MESSAGE SANITIZATION
-# ============================================================
-
-def safe_error_message(
-    message: str,
-    *,
-    fallback: str = “The request could not be completed.”,
-    max_length: int = 300,
-) -> str:
-    “””Normalize a public-facing error message.
-
-    This function removes control characters and bounds message length.
-
-    It does not automatically detect or redact every possible secret.
-    Callers must use fixed, reviewed public messages rather than raw
-    exception text.
-    “””
-
-    if not isinstance(message, str):
-        raise TypeError(“message must be a string.”)
-
-    if not isinstance(fallback, str) or not fallback.strip():
-        raise ValueError(“fallback must be a non-empty string.”)
-
-    if (
-        isinstance(max_length, bool)
-        or not isinstance(max_length, int)
-        or not 1 <= max_length <= 2000
-    ):
-        raise ValueError(“max_length must be between 1 and 2000.”)
-
-    def normalize(value: str) -> str:
-        cleaned = “”.join(
-            character
-            for character in value
-            if character == “\t” or ord(character) >= 32
-        )
-
-        cleaned = cleaned.replace(“\x7f”, “”)
-        return “ “.join(cleaned.split()).strip()
-
-    cleaned = normalize(message)
-
-    if not cleaned:
-        cleaned = normalize(fallback)
-
-    if len(cleaned) > max_length:
-        cleaned = cleaned[:max_length].rstrip()
-
-    return cleaned or “The request could not be completed.”
-
-
-# ============================================================
-# BASE EXCEPTION
-# ============================================================
 
 class MedOrbitsError(Exception):
-    “””Base exception for expected MedOrbits application failures.”””
+    “””Base exception for all MedOrbits application errors.”””
 
-    # These are ClassVar rather than Final because subclasses override them.
-    default_code: ClassVar[str] = ErrorCode.INTERNAL
-    default_public_message: ClassVar[str] = (
-        “An unexpected application error occurred.”
-    )
+    default_message = “An unexpected MedOrbits error occurred.”
+    default_code = “MEDORBITS_ERROR”
+    default_status_code = 500
 
     def __init__(
         self,
-        message: str | None = None,
+        message: Optional[str] = None,
         *,
-        code: str | None = None,
-        public_message: str | None = None,
+        code: Optional[str] = None,
+        status_code: Optional[int] = None,
+        details: Optional[Dict[str, Any]] = None,
     ) -> None:
-        internal_message = (
-            message
-            if message is not None
-            else self.default_public_message
+        self.message = message or self.default_message
+        self.code = code or self.default_code
+        self.status_code = (
+            status_code
+            if status_code is not None
+            else self.default_status_code
         )
+        self.details = details or {}
 
-        if not isinstance(internal_message, str):
-            raise TypeError(“Exception message must be a string.”)
+        super().__init__(self.message)
 
-        if code is not None:
-            if (
-                not isinstance(code, str)
-                or not code
-                or len(code) > 64
-                or not code.replace(“_”, “”).isalnum()
-                or not code.isascii()
-            ):
-                raise ValueError(“Exception code is invalid.”)
-
-        if public_message is not None and not isinstance(
-            public_message,
-            str,
-        ):
-            raise TypeError(“Public error message must be a string.”)
-
-        self.code = code if code is not None else self.default_code
-
-        self.public_message = safe_error_message(
-            (
-                public_message
-                if public_message is not None
-                else self.default_public_message
-            )
-        )
-
-        # Internal messages are available to trusted server-side exception
-        # handling only. Never serialize str(exc) directly to API clients.
-        super().__init__(internal_message)
+    def to_dict(self) -> Dict[str, Any]:
+        “””Return a serializable error representation.”””
+        return {
+            “error”: {
+                “code”: self.code,
+                “message”: self.message,
+                “details”: self.details,
+            }
+        }
 
 
-# ============================================================
-# APPLICATION EXCEPTIONS
-# ============================================================
-
-class ConfigurationError(MedOrbitsError):
-    “””Invalid or incomplete application configuration.”””
-
-    default_code: ClassVar[str] = ErrorCode.CONFIGURATION
-    default_public_message: ClassVar[str] = (
-        “Application configuration is invalid.”
-    )
-
+# =============================================================================
+# VALIDATION EXCEPTIONS
+# =============================================================================
 
 class ValidationError(MedOrbitsError):
-    “””Request, payload, or domain validation failure.”””
+    “””Raised when input or business data fails validation.”””
 
-    default_code: ClassVar[str] = ErrorCode.VALIDATION
-    default_public_message: ClassVar[str] = (
-        “The supplied data is invalid.”
-    )
+    default_message = “Validation failed.”
+    default_code = “VALIDATION_ERROR”
+    default_status_code = 422
 
+
+class InvalidInputError(ValidationError):
+    “””Raised when supplied input is invalid.”””
+
+    default_message = “Invalid input.”
+    default_code = “INVALID_INPUT”
+
+
+class MissingFieldError(ValidationError):
+    “””Raised when a required field is missing.”””
+
+    default_message = “A required field is missing.”
+    default_code = “MISSING_FIELD”
+
+
+class InvalidFormatError(ValidationError):
+    “””Raised when data has an invalid format.”””
+
+    default_message = “Invalid data format.”
+    default_code = “INVALID_FORMAT”
+
+
+class SchemaValidationError(ValidationError):
+    “””Raised when data does not match its expected schema.”””
+
+    default_message = “Schema validation failed.”
+    default_code = “SCHEMA_VALIDATION_ERROR”
+
+
+# =============================================================================
+# AUTHENTICATION AND AUTHORIZATION
+# =============================================================================
 
 class AuthenticationError(MedOrbitsError):
-    “””Missing or invalid authentication credentials.”””
+    “””Raised when authentication fails.”””
 
-    default_code: ClassVar[str] = ErrorCode.AUTHENTICATION
-    default_public_message: ClassVar[str] = (
-        “Authentication is required or invalid.”
-    )
+    default_message = “Authentication failed.”
+    default_code = “AUTHENTICATION_ERROR”
+    default_status_code = 401
 
 
 class AuthorizationError(MedOrbitsError):
-    “””Authenticated caller lacks required permissions.”””
+    “””Raised when an operation is not permitted.”””
 
-    default_code: ClassVar[str] = ErrorCode.AUTHORIZATION
-    default_public_message: ClassVar[str] = (
-        “You are not authorized to perform this action.”
-    )
-
-
-class ResourceNotFoundError(MedOrbitsError):
-    “””Requested resource does not exist or is not accessible.”””
-
-    default_code: ClassVar[str] = ErrorCode.NOT_FOUND
-    default_public_message: ClassVar[str] = (
-        “The requested resource was not found.”
-    )
+    default_message = “You are not authorized to perform this action.”
+    default_code = “AUTHORIZATION_ERROR”
+    default_status_code = 403
 
 
-class ResourceConflictError(MedOrbitsError):
-    “””Request conflicts with the current resource state.”””
+class PermissionDeniedError(AuthorizationError):
+    “””Raised when a required permission is unavailable.”””
 
-    default_code: ClassVar[str] = ErrorCode.CONFLICT
-    default_public_message: ClassVar[str] = (
-        “The request conflicts with the current resource state.”
-    )
+    default_message = “Permission denied.”
+    default_code = “PERMISSION_DENIED”
+
+
+class TokenError(AuthenticationError):
+    “””Raised when an authentication token is invalid.”””
+
+    default_message = “Invalid or expired authentication token.”
+    default_code = “TOKEN_ERROR”
+
+
+# =============================================================================
+# RESOURCE AND RECORD EXCEPTIONS
+# =============================================================================
+
+class NotFoundError(MedOrbitsError):
+    “””Raised when a requested resource cannot be found.”””
+
+    default_message = “Requested resource was not found.”
+    default_code = “RESOURCE_NOT_FOUND”
+    default_status_code = 404
+
+
+class AlreadyExistsError(MedOrbitsError):
+    “””Raised when a resource already exists.”””
+
+    default_message = “Resource already exists.”
+    default_code = “RESOURCE_ALREADY_EXISTS”
+    default_status_code = 409
+
+
+class ConflictError(MedOrbitsError):
+    “””Raised when an operation conflicts with existing state.”””
+
+    default_message = “A resource conflict occurred.”
+    default_code = “RESOURCE_CONFLICT”
+    default_status_code = 409
+
+
+class DuplicateRecordError(ConflictError):
+    “””Raised when a duplicate record is detected.”””
+
+    default_message = “Duplicate record detected.”
+    default_code = “DUPLICATE_RECORD”
+
+
+# =============================================================================
+# CONFIGURATION AND ENVIRONMENT
+# =============================================================================
+
+class ConfigurationError(MedOrbitsError):
+    “””Raised when application configuration is invalid.”””
+
+    default_message = “Application configuration is invalid.”
+    default_code = “CONFIGURATION_ERROR”
+
+
+class MissingConfigurationError(ConfigurationError):
+    “””Raised when required configuration is unavailable.”””
+
+    default_message = “Required configuration is missing.”
+    default_code = “MISSING_CONFIGURATION”
+
+
+class EnvironmentError(MedOrbitsError):
+    “””Raised when the execution environment is invalid.”””
+
+    default_message = “Environment validation failed.”
+    default_code = “ENVIRONMENT_ERROR”
+
+
+# =============================================================================
+# DATABASE EXCEPTIONS
+# =============================================================================
+
+class DatabaseError(MedOrbitsError):
+    “””Base exception for database operations.”””
+
+    default_message = “A database operation failed.”
+    default_code = “DATABASE_ERROR”
+    default_status_code = 500
+
+
+class DatabaseConnectionError(DatabaseError):
+    “””Raised when a database connection cannot be established.”””
+
+    default_message = “Unable to connect to the database.”
+    default_code = “DATABASE_CONNECTION_ERROR”
+    default_status_code = 503
+
+
+class DatabaseQueryError(DatabaseError):
+    “””Raised when a database query fails.”””
+
+    default_message = “Database query execution failed.”
+    default_code = “DATABASE_QUERY_ERROR”
+
+
+class DatabaseIntegrityError(DatabaseError):
+    “””Raised when a database integrity constraint fails.”””
+
+    default_message = “Database integrity constraint failed.”
+    default_code = “DATABASE_INTEGRITY_ERROR”
+    default_status_code = 409
+
+
+class MigrationError(DatabaseError):
+    “””Raised when a database migration fails.”””
+
+    default_message = “Database migration failed.”
+    default_code = “MIGRATION_ERROR”
+
+
+# =============================================================================
+# FILE AND STORAGE EXCEPTIONS
+# =============================================================================
+
+class FileOperationError(MedOrbitsError):
+    “””Raised when a file operation fails.”””
+
+    default_message = “File operation failed.”
+    default_code = “FILE_OPERATION_ERROR”
+
+
+class FileNotFoundError(MedOrbitsError):
+    “””Raised when an expected file is missing.”””
+
+    default_message = “Required file was not found.”
+    default_code = “FILE_NOT_FOUND”
+    default_status_code = 404
+
+
+class FileAccessError(MedOrbitsError):
+    “””Raised when a file cannot be accessed.”””
+
+    default_message = “File access denied.”
+    default_code = “FILE_ACCESS_ERROR”
+    default_status_code = 403
+
+
+class FileIntegrityError(FileOperationError):
+    “””Raised when file integrity verification fails.”””
+
+    default_message = “File integrity verification failed.”
+    default_code = “FILE_INTEGRITY_ERROR”
+
+
+class UnsupportedFileTypeError(ValidationError):
+    “””Raised when a file type is not supported.”””
+
+    default_message = “Unsupported file type.”
+    default_code = “UNSUPPORTED_FILE_TYPE”
+
+
+# =============================================================================
+# EXTERNAL SERVICE AND API EXCEPTIONS
+# =============================================================================
+
+class ExternalServiceError(MedOrbitsError):
+    “””Raised when an external service fails.”””
+
+    default_message = “External service request failed.”
+    default_code = “EXTERNAL_SERVICE_ERROR”
+    default_status_code = 502
+
+
+class ExternalServiceUnavailableError(ExternalServiceError):
+    “””Raised when an external service is unavailable.”””
+
+    default_message = “External service is temporarily unavailable.”
+    default_code = “EXTERNAL_SERVICE_UNAVAILABLE”
+    default_status_code = 503
+
+
+class ExternalServiceTimeoutError(ExternalServiceError):
+    “””Raised when an external service request times out.”””
+
+    default_message = “External service request timed out.”
+    default_code = “EXTERNAL_SERVICE_TIMEOUT”
+    default_status_code = 504
+
+
+class APIError(MedOrbitsError):
+    “””Raised when an API operation fails.”””
+
+    default_message = “API request failed.”
+    default_code = “API_ERROR”
 
 
 class RateLimitError(MedOrbitsError):
-    “””Caller has exceeded an application rate limit.”””
+    “””Raised when an operation exceeds its rate limit.”””
 
-    default_code: ClassVar[str] = ErrorCode.RATE_LIMITED
-    default_public_message: ClassVar[str] = (
-        “Too many requests. Please try again later.”
-    )
-
-
-class DependencyError(MedOrbitsError):
-    “””A required application dependency failed.”””
-
-    default_code: ClassVar[str] = ErrorCode.DEPENDENCY
-    default_public_message: ClassVar[str] = (
-        “A required dependency is unavailable.”
-    )
+    default_message = “Rate limit exceeded.”
+    default_code = “RATE_LIMIT_EXCEEDED”
+    default_status_code = 429
 
 
-class DependencyTimeoutError(DependencyError):
-    “””A dependency operation exceeded its configured timeout.”””
+# =============================================================================
+# DATA PROCESSING EXCEPTIONS
+# =============================================================================
 
-    default_code: ClassVar[str] = ErrorCode.DEPENDENCY_TIMEOUT
-    default_public_message: ClassVar[str] = (
-        “A required dependency timed out.”
-    )
+class DataProcessingError(MedOrbitsError):
+    “””Raised when data processing fails.”””
+
+    default_message = “Data processing failed.”
+    default_code = “DATA_PROCESSING_ERROR”
+
+
+class DataImportError(DataProcessingError):
+    “””Raised when data import fails.”””
+
+    default_message = “Data import failed.”
+    default_code = “DATA_IMPORT_ERROR”
+
+
+class DataExportError(DataProcessingError):
+    “””Raised when data export fails.”””
+
+    default_message = “Data export failed.”
+    default_code = “DATA_EXPORT_ERROR”
+
+
+class DataIntegrityError(DataProcessingError):
+    “””Raised when data integrity validation fails.”””
+
+    default_message = “Data integrity validation failed.”
+    default_code = “DATA_INTEGRITY_ERROR”
+
+
+# =============================================================================
+# BUSINESS LOGIC EXCEPTIONS
+# =============================================================================
+
+class BusinessRuleError(MedOrbitsError):
+    “””Raised when a business rule is violated.”””
+
+    default_message = “Business rule validation failed.”
+    default_code = “BUSINESS_RULE_ERROR”
+    default_status_code = 422
+
+
+class AdmissionError(BusinessRuleError):
+    “””Raised when an admission workflow cannot proceed.”””
+
+    default_message = “Admission operation could not be completed.”
+    default_code = “ADMISSION_ERROR”
+
+
+class ApplicationError(BusinessRuleError):
+    “””Raised when an application workflow fails.”””
+
+    default_message = “Application operation could not be completed.”
+    default_code = “APPLICATION_ERROR”
+
+
+class PaymentError(MedOrbitsError):
+    “””Raised when a payment operation fails.”””
+
+    default_message = “Payment operation failed.”
+    default_code = “PAYMENT_ERROR”
+    default_status_code = 402
+
+
+class IntegrationError(MedOrbitsError):
+    “””Raised when an application integration fails.”””
+
+    default_message = “Integration operation failed.”
+    default_code = “INTEGRATION_ERROR”
+
+
+# =============================================================================
+# RESOURCE AND EXECUTION EXCEPTIONS
+# =============================================================================
+
+class ResourceLimitError(MedOrbitsError):
+    “””Raised when an application resource limit is exceeded.”””
+
+    default_message = “Resource limit exceeded.”
+    default_code = “RESOURCE_LIMIT_EXCEEDED”
+    default_status_code = 429
+
+
+class TimeoutError(MedOrbitsError):
+    “””Raised when an application operation times out.”””
+
+    default_message = “Operation timed out.”
+    default_code = “OPERATION_TIMEOUT”
+    default_status_code = 504
 
 
 class ServiceUnavailableError(MedOrbitsError):
-    “””The application cannot currently fulfill a request.”””
+    “””Raised when an application service is unavailable.”””
 
-    default_code: ClassVar[str] = ErrorCode.SERVICE_UNAVAILABLE
-    default_public_message: ClassVar[str] = (
-        “The service is temporarily unavailable.”
-    )
-
-
-class ImportDataError(MedOrbitsError):
-    “””A data import operation failed.”””
-
-    default_code: ClassVar[str] = ErrorCode.IMPORT_FAILED
-    default_public_message: ClassVar[str] = (
-        “The data could not be imported.”
-    )
+    default_message = “Service is temporarily unavailable.”
+    default_code = “SERVICE_UNAVAILABLE”
+    default_status_code = 503
 
 
-class ExportDataError(MedOrbitsError):
-    “””A data export operation failed.”””
-
-    default_code: ClassVar[str] = ErrorCode.EXPORT_FAILED
-    default_public_message: ClassVar[str] = (
-        “The data could not be exported.”
-    )
-
-
-class StorageError(MedOrbitsError):
-    “””A local or remote storage operation failed.”””
-
-    default_code: ClassVar[str] = ErrorCode.STORAGE
-    default_public_message: ClassVar[str] = (
-        “A storage operation could not be completed.”
-    )
-
-
-class ExternalServiceError(MedOrbitsError):
-    “””An external API or service operation failed.”””
-
-    default_code: ClassVar[str] = ErrorCode.EXTERNAL_SERVICE
-    default_public_message: ClassVar[str] = (
-        “An external service request failed.”
-    )
-
-
-# ============================================================
-# PUBLIC API
-# ============================================================
+# =============================================================================
+# EXPORTS
+# =============================================================================
 
 __all__ = [
     “MedOrbitsError”,
-    “ConfigurationError”,
     “ValidationError”,
+    “InvalidInputError”,
+    “MissingFieldError”,
+    “InvalidFormatError”,
+    “SchemaValidationError”,
     “AuthenticationError”,
     “AuthorizationError”,
-    “ResourceNotFoundError”,
-    “ResourceConflictError”,
-    “RateLimitError”,
-    “DependencyError”,
-    “DependencyTimeoutError”,
-    “ServiceUnavailableError”,
-    “ImportDataError”,
-    “ExportDataError”,
-    “StorageError”,
+    “PermissionDeniedError”,
+    “TokenError”,
+    “NotFoundError”,
+    “AlreadyExistsError”,
+    “ConflictError”,
+    “DuplicateRecordError”,
+    “ConfigurationError”,
+    “MissingConfigurationError”,
+    “EnvironmentError”,
+    “DatabaseError”,
+    “DatabaseConnectionError”,
+    “DatabaseQueryError”,
+    “DatabaseIntegrityError”,
+    “MigrationError”,
+    “FileOperationError”,
+    “FileNotFoundError”,
+    “FileAccessError”,
+    “FileIntegrityError”,
+    “UnsupportedFileTypeError”,
     “ExternalServiceError”,
-    “ErrorCode”,
-    “safe_error_message”,
+    “ExternalServiceUnavailableError”,
+    “ExternalServiceTimeoutError”,
+    “APIError”,
+    “RateLimitError”,
+    “DataProcessingError”,
+    “DataImportError”,
+    “DataExportError”,
+    “DataIntegrityError”,
+    “BusinessRuleError”,
+    “AdmissionError”,
+    “ApplicationError”,
+    “PaymentError”,
+    “IntegrationError”,
+    “ResourceLimitError”,
+    “TimeoutError”,
+    “ServiceUnavailableError”,
 ]

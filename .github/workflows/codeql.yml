@@ -1,7 +1,7 @@
 # =============================================================================
 # MEDORBITS GLOBAL
 # File: .github/workflows/codeql.yml
-# Version: 3.1.0
+# Version: 3.2.0
 #
 # Purpose:
 #   - CodeQL static application security analysis.
@@ -20,21 +20,21 @@ on:
       - main
       - develop
     paths-ignore:
-      - "**/*.md"
-      - "docs/**"
-      - "assets/images/**"
+      - '**/*.md'
+      - 'docs/**'
+      - 'assets/images/**'
 
   pull_request:
     branches:
       - main
       - develop
     paths-ignore:
-      - "**/*.md"
-      - "docs/**"
-      - "assets/images/**"
+      - '**/*.md'
+      - 'docs/**'
+      - 'assets/images/**'
 
   schedule:
-    - cron: "30 2 * * 1"
+    - cron: '30 2 * * 1'
 
   workflow_dispatch:
 
@@ -61,9 +61,6 @@ jobs:
       contents: read
       security-events: write
 
-    outputs:
-      analysis-result: ${{ steps.analysis-status.outputs.result }}
-
     strategy:
       fail-fast: false
       matrix:
@@ -78,34 +75,40 @@ jobs:
           fetch-depth: 2
 
       - name: Initialize CodeQL
+        id: codeql-init
         uses: github/codeql-action/init@v3
         with:
           languages: ${{ matrix.language }}
           queries: security-and-quality
 
       - name: Perform CodeQL Analysis
-        id: codeql-analysis
+        id: codeql-analyze
         uses: github/codeql-action/analyze@v3
         with:
-          category: "/language:${{ matrix.language }}"
+          category: /language:${{ matrix.language }}
           upload: true
 
-      - name: Record analysis status
-        id: analysis-status
+      - name: Record language analysis status
         if: always()
         shell: bash
         env:
-          ANALYSIS_OUTCOME: ${{ steps.codeql-analysis.outcome }}
-          INIT_OUTCOME: ${{ steps.codeql-analysis.conclusion }}
+          LANGUAGE: ${{ matrix.language }}
+          INIT_OUTCOME: ${{ steps.codeql-init.outcome }}
+          ANALYSIS_OUTCOME: ${{ steps.codeql-analyze.outcome }}
         run: |
           set -euo pipefail
 
-          if [[ "$ANALYSIS_OUTCOME" == "success" ]]; then
-            echo "result=success" >> "$GITHUB_OUTPUT"
-          elif [[ "$ANALYSIS_OUTCOME" == "cancelled" ]]; then
-            echo "result=cancelled" >> "$GITHUB_OUTPUT"
-          else
-            echo "result=failure" >> "$GITHUB_OUTPUT"
+          echo "## CodeQL: ${LANGUAGE}" >> "$GITHUB_STEP_SUMMARY"
+          echo >> "$GITHUB_STEP_SUMMARY"
+          echo "- Initialization: ${INIT_OUTCOME:-unknown}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Analysis and SARIF upload: ${ANALYSIS_OUTCOME:-unknown}" >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$INIT_OUTCOME" != "success" ]]; then
+            echo "::error::CodeQL initialization failed for ${LANGUAGE}."
+          fi
+
+          if [[ "$ANALYSIS_OUTCOME" != "success" ]]; then
+            echo "::error::CodeQL analysis or SARIF upload did not complete successfully for ${LANGUAGE}."
           fi
 
   # ---------------------------------------------------------------------------
@@ -126,11 +129,9 @@ jobs:
       contents: read
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
       - name: Generate CodeQL security report
         id: report
+        if: always()
         shell: bash
         env:
           ANALYSIS_RESULT: ${{ needs.codeql-analysis.result }}
@@ -142,10 +143,26 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           RUN_ID: ${{ github.run_id }}
           SERVER_URL: ${{ github.server_url }}
+          ACTOR: ${{ github.actor }}
         run: |
           set -euo pipefail
 
           REPORT="codeql-security-summary.md"
+
+          case "$ANALYSIS_RESULT" in
+            success)
+              RESULT_MESSAGE="All CodeQL matrix jobs completed successfully."
+              ;;
+            cancelled)
+              RESULT_MESSAGE="CodeQL analysis was cancelled."
+              ;;
+            skipped)
+              RESULT_MESSAGE="CodeQL analysis was skipped."
+              ;;
+            *)
+              RESULT_MESSAGE="One or more CodeQL matrix jobs failed."
+              ;;
+          esac
 
           {
             echo "# MedOrbits CodeQL Security Report"
@@ -154,35 +171,35 @@ jobs:
             echo
             echo "| Property | Value |"
             echo "|---|---|"
-            echo "| Repository | $REPOSITORY |"
+            echo "| Repository | \`$REPOSITORY\` |"
             echo "| Commit | \`$COMMIT_SHA\` |"
-            echo "| Branch | $BRANCH |"
-            echo "| Event | $EVENT_NAME |"
-            echo "| Languages | $LANGUAGES |"
-            echo "| Query suite | $QUERY_SUITE |"
-            echo "| Analysis result | $ANALYSIS_RESULT |"
+            echo "| Branch | \`$BRANCH\` |"
+            echo "| Event | \`$EVENT_NAME\` |"
+            echo "| Triggered by | \`$ACTOR\` |"
+            echo "| Languages | \`$LANGUAGES\` |"
+            echo "| Query suite | \`$QUERY_SUITE\` |"
+            echo "| Analysis result | **$ANALYSIS_RESULT** |"
             echo "| Workflow run | [$RUN_ID]($SERVER_URL/$REPOSITORY/actions/runs/$RUN_ID) |"
+            echo
+            echo "## Analysis Status"
+            echo
+            echo "$RESULT_MESSAGE"
+            echo
+            echo "## Languages Analyzed"
+            echo
+            echo "- JavaScript"
+            echo "- TypeScript"
+            echo "- Python"
             echo
             echo "## Security Analysis"
             echo
-            echo "CodeQL performs static application security testing."
+            echo "CodeQL performs static application security analysis using the configured security-and-quality query suite."
             echo
-            echo "Languages analyzed:"
+            echo "The analysis result indicates workflow execution status. It does not independently establish that the repository has zero security findings."
             echo
-            echo "- JavaScript / TypeScript"
-            echo "- Python"
+            echo "## Reviewing Findings"
             echo
-            echo "## Results"
-            echo
-            if [[ "$ANALYSIS_RESULT" == "success" ]]; then
-              echo "CodeQL analysis completed successfully."
-            elif [[ "$ANALYSIS_RESULT" == "cancelled" ]]; then
-              echo "CodeQL analysis was cancelled."
-            else
-              echo "CodeQL analysis failed or did not complete successfully."
-            fi
-            echo
-            echo "Review security findings in:"
+            echo "Review uploaded SARIF results and available alerts in:"
             echo
             echo "GitHub → Security → Code scanning"
             echo
@@ -192,9 +209,17 @@ jobs:
             echo "- JavaScript / TypeScript analysis"
             echo "- Python analysis"
             echo "- Security and quality query suite"
-            echo "- SARIF security result upload"
+            echo "- SARIF result upload"
             echo "- Scheduled security scanning"
             echo "- Pull request security analysis"
+            echo "- Manual workflow execution"
+            echo
+            echo "## Execution Details"
+            echo
+            echo "- Workflow: \`$GITHUB_WORKFLOW\`"
+            echo "- Run ID: \`$RUN_ID\`"
+            echo "- Run attempt: \`$GITHUB_RUN_ATTEMPT\`"
+            echo "- Generated: \`$(date -u '+%Y-%m-%d %H:%M:%S UTC')\`"
           } > "$REPORT"
 
           cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
@@ -205,7 +230,7 @@ jobs:
         with:
           name: medorbits-codeql-security-report
           path: codeql-security-summary.md
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 30
 
       - name: Evaluate analysis result
@@ -229,7 +254,7 @@ jobs:
               exit 1
               ;;
             *)
-              echo "::error::CodeQL analysis failed. Inspect the CodeQL initialization, database creation, analysis and SARIF upload logs."
+              echo "::error::CodeQL analysis failed. Inspect initialization, database creation, analysis and SARIF upload logs."
               exit 1
               ;;
           esac

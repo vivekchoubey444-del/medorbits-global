@@ -1,5 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
+
   "compilerOptions": {
     // ========================================================================
     // 01. LANGUAGE AND RUNTIME
@@ -17,6 +18,7 @@
 
     "module": "ESNext",
     "moduleResolution": "Bundler",
+    "moduleDetection": "force",
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
     "allowImportingTsExtensions": true,
@@ -37,17 +39,26 @@
     "strictNullChecks": true,
     "strictFunctionTypes": true,
     "strictBindCallApply": true,
+    "strictPropertyInitialization": true,
     "noImplicitThis": true,
     "useUnknownInCatchVariables": true,
     "noImplicitOverride": true,
+
+    // ========================================================================
+    // 05. CODE QUALITY
+    // ========================================================================
+
     "noFallthroughCasesInSwitch": true,
+    "noImplicitReturns": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
     "noPropertyAccessFromIndexSignature": true,
     "noUncheckedIndexedAccess": true,
     "exactOptionalPropertyTypes": true,
     "forceConsistentCasingInFileNames": true,
 
     // ========================================================================
-    // 05. CLOUDFLARE WORKERS TYPE DEFINITIONS
+    // 06. CLOUDFLARE WORKERS TYPE DEFINITIONS
     // ========================================================================
 
     "types": [
@@ -55,7 +66,7 @@
     ],
 
     // ========================================================================
-    // 06. MODULE RESOLUTION
+    // 07. MODULE RESOLUTION AND INTEROPERABILITY
     // ========================================================================
 
     "resolveJsonModule": true,
@@ -64,18 +75,19 @@
     "preserveSymlinks": false,
 
     // ========================================================================
-    // 07. BUILD AND TYPE VALIDATION
+    // 08. BUILD AND TYPE VALIDATION
     // ========================================================================
 
     "skipLibCheck": true,
     "noEmit": true,
+    "noEmitOnError": true,
     "declaration": false,
     "declarationMap": false,
     "sourceMap": true,
     "inlineSources": true,
 
     // ========================================================================
-    // 08. PROJECT REFERENCES AND INCREMENTAL BUILD
+    // 09. PROJECT REFERENCES AND INCREMENTAL BUILD
     // ========================================================================
 
     "composite": true,
@@ -83,7 +95,7 @@
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.worker.tsbuildinfo",
 
     // ========================================================================
-    // 09. INTEROPERABILITY
+    // 10. CLASS AND DECORATOR CONFIGURATION
     // ========================================================================
 
     "experimentalDecorators": false,
@@ -92,37 +104,68 @@
   },
 
   // ==========================================================================
-  // 10. WORKER SOURCE FILES
+  // 11. WORKER SOURCE FILES
   // ==========================================================================
 
   "include": [
     "worker-configuration.d.ts",
     "cloudflare/**/*.ts",
     "cloudflare/**/*.tsx",
+    "cloudflare/**/*.mts",
+    "cloudflare/**/*.cts",
     "cloudflare/**/*.js",
-    "cloudflare/**/*.mjs"
+    "cloudflare/**/*.mjs",
+    "cloudflare/**/*.d.ts"
   ],
 
   // ==========================================================================
-  // 11. EXCLUDED FILES
+  // 12. EXCLUDED FILES AND DIRECTORIES
   // ==========================================================================
 
   "exclude": [
     "node_modules",
     "**/node_modules/**",
+
     ".git",
+    "**/.git/**",
+
     ".github",
+    "**/.github/**",
+
     ".next",
+    "**/.next/**",
+
     ".vercel",
+    "**/.vercel/**",
+
     ".wrangler",
+    "**/.wrangler/**",
+
     "dist",
+    "**/dist/**",
+
     "build",
+    "**/build/**",
+
     "coverage",
+    "**/coverage/**",
+
     "reports",
+    "**/reports/**",
+
     "logs",
+    "**/logs/**",
+
     "tests",
+    "**/tests/**",
+
     "test",
+    "**/test/**",
+
     "playwright-report",
-    "test-results"
+    "**/playwright-report/**",
+
+    "test-results",
+    "**/test-results/**"
   ]
 }

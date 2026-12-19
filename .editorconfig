@@ -1,7 +1,7 @@
 # ==============================================================================
 # MEDORBITS GLOBAL | ENTERPRISE EDITORCONFIG
 # File: /.editorconfig
-# Version: 5.0.0
+# Version: 5.1.0
 #
 # Policy: MO-EDITOR-001
 #
@@ -18,14 +18,14 @@
 #   Python: Ruff / mypy
 #   YAML: Prettier / yamllint
 #
-# Purpose:
+# PURPOSE
 #   - Consistent formatting across supported editors.
 #   - Predictable indentation and line endings.
 #   - Cross-platform development compatibility.
 #   - Alignment with repository .gitattributes.
 #   - Support automated code generation and validation.
 #
-# NOTE:
+# NOTE
 #   EditorConfig controls editor behavior.
 #   It does not replace formatters, linters or CI validation.
 # ==============================================================================
@@ -68,7 +68,7 @@ trim_trailing_whitespace = true
 
 
 # ==============================================================================
-# 03. JSON / JSONC / JSON5 / WEB MANIFESTS
+# 03. JSON / JSONC / WEB MANIFESTS
 # ==============================================================================
 
 [*.{json,jsonc,json5,jsonl,ndjson,webmanifest}]
@@ -81,13 +81,19 @@ trim_trailing_whitespace = true
 
 
 # ==============================================================================
-# 04. VISUAL STUDIO CODE CONFIGURATION
+# 04. EDITOR CONFIGURATION FILES
 # ==============================================================================
 
 [*.{code-snippets,code-profile,code-workspace}]
 charset = utf-8
 indent_style = space
 indent_size = 2
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[.vscode/**]
+charset = utf-8
 end_of_line = lf
 insert_final_newline = true
 trim_trailing_whitespace = true
@@ -109,14 +115,6 @@ trim_trailing_whitespace = true
 charset = utf-8
 indent_style = space
 indent_size = 1
-end_of_line = lf
-insert_final_newline = true
-trim_trailing_whitespace = true
-
-[{pyproject.toml,ruff.toml,.ruff.toml,mypy.ini}]
-charset = utf-8
-indent_style = space
-indent_size = 4
 end_of_line = lf
 insert_final_newline = true
 trim_trailing_whitespace = true
@@ -229,14 +227,6 @@ end_of_line = lf
 insert_final_newline = true
 trim_trailing_whitespace = true
 
-[*.{hush,hook}]
-charset = utf-8
-indent_style = space
-indent_size = 2
-end_of_line = lf
-insert_final_newline = true
-trim_trailing_whitespace = true
-
 
 # ==============================================================================
 # 12. POWERSHELL
@@ -305,7 +295,15 @@ trim_trailing_whitespace = true
 # 15. ENVIRONMENT FILES
 # ==============================================================================
 
-[.env*]
+[.env]
+charset = utf-8
+indent_style = space
+indent_size = 2
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[.env.*]
 charset = utf-8
 indent_style = space
 indent_size = 2
@@ -318,15 +316,7 @@ trim_trailing_whitespace = true
 # 16. GIT / REPOSITORY CONFIGURATION
 # ==============================================================================
 
-[.gitattributes]
-charset = utf-8
-indent_style = space
-indent_size = 2
-end_of_line = lf
-insert_final_newline = true
-trim_trailing_whitespace = true
-
-[.gitignore]
+[{.gitattributes,.gitignore,.gitmodules,.gitmessage}]
 charset = utf-8
 indent_style = space
 indent_size = 2
@@ -370,6 +360,12 @@ indent_size = 2
 end_of_line = lf
 insert_final_newline = true
 trim_trailing_whitespace = true
+
+[*.lock]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = false
 
 
 # ==============================================================================
@@ -457,14 +453,20 @@ trim_trailing_whitespace = false
 # 23. GENERATED / MINIFIED FILES
 # ==============================================================================
 
-[*.min.{js,css}]
+[*.min.js]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = false
+trim_trailing_whitespace = false
+
+[*.min.css]
 charset = utf-8
 end_of_line = lf
 insert_final_newline = false
 trim_trailing_whitespace = false
 
 [*.map]
-charset = utf-8
+charset = unset
 end_of_line = unset
 insert_final_newline = unset
 trim_trailing_whitespace = unset

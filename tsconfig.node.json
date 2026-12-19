@@ -1,5 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
+
   "compilerOptions": {
     // ========================================================================
     // 01. NODE.JS LANGUAGE TARGET
@@ -16,11 +17,8 @@
 
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
+    "moduleDetection": "force",
     "verbatimModuleSyntax": true,
-    "esModuleInterop": true,
-    "allowSyntheticDefaultImports": true,
-    "resolveJsonModule": true,
-    "forceConsistentCasingInFileNames": true,
 
     // ========================================================================
     // 03. NODE.JS TYPE DEFINITIONS
@@ -31,7 +29,17 @@
     ],
 
     // ========================================================================
-    // 04. STRICT TYPE CHECKING
+    // 04. MODULE INTEROPERABILITY
+    // ========================================================================
+
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "resolveJsonModule": true,
+    "forceConsistentCasingInFileNames": true,
+    "preserveSymlinks": false,
+
+    // ========================================================================
+    // 05. STRICT TYPE CHECKING
     // ========================================================================
 
     "strict": true,
@@ -45,16 +53,15 @@
     "noImplicitOverride": true,
 
     // ========================================================================
-    // 05. JAVASCRIPT AND TYPESCRIPT SUPPORT
+    // 06. JAVASCRIPT AND TYPESCRIPT SUPPORT
     // ========================================================================
 
     "allowJs": true,
     "checkJs": false,
     "isolatedModules": true,
-    "preserveSymlinks": false,
 
     // ========================================================================
-    // 06. CODE QUALITY
+    // 07. CODE QUALITY
     // ========================================================================
 
     "noFallthroughCasesInSwitch": true,
@@ -66,76 +73,127 @@
     "noUncheckedIndexedAccess": true,
 
     // ========================================================================
-    // 07. BUILD BEHAVIOR
+    // 08. BUILD AND PROJECT REFERENCES
     // ========================================================================
 
-    "noEmit": true,
-    "declaration": false,
-    "declarationMap": false,
-    "sourceMap": true,
-    "inlineSources": true,
+    "composite": true,
     "incremental": true,
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
+
+    "noEmit": true,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "inlineSources": true,
+
+    // ========================================================================
+    // 09. COMPILER COMPATIBILITY
+    // ========================================================================
+
     "skipLibCheck": true,
-
-    // ========================================================================
-    // 08. IMPORT AND DECORATOR RULES
-    // ========================================================================
-
     "allowImportingTsExtensions": true,
     "useDefineForClassFields": true,
+
+    // ========================================================================
+    // 10. DECORATORS
+    // ========================================================================
+
     "experimentalDecorators": false,
     "emitDecoratorMetadata": false
   },
 
   // ==========================================================================
-  // 09. NODE.JS CONFIGURATION FILES
+  // 11. NODE.JS CONFIGURATION FILES
   // ==========================================================================
 
   "include": [
     "vite.config.ts",
+
     "vitest.config.ts",
     "vitest.config.js",
+
     "next.config.js",
+
     "eslint.config.js",
+    "eslint.config.mjs",
+
     "postcss.config.js",
+    "postcss.config.mjs",
+
     "tailwind.config.js",
+    "tailwind.config.ts",
+
     "playwright.config.ts",
+
     "scripts/**/*.ts",
     "scripts/**/*.mts",
     "scripts/**/*.js",
     "scripts/**/*.mjs",
+
     "tools/**/*.ts",
     "tools/**/*.mts",
     "tools/**/*.js",
     "tools/**/*.mjs",
+
     "tests/**/*.node.test.ts",
     "tests/**/*.node.test.mts",
     "tests/**/*.node.spec.ts",
-    "tests/**/*.node.spec.mts"
+    "tests/**/*.node.spec.mts",
+
+    "tests/**/*.node.test.js",
+    "tests/**/*.node.spec.js"
   ],
 
   // ==========================================================================
-  // 10. EXCLUDED DIRECTORIES
+  // 12. EXCLUDED DIRECTORIES
   // ==========================================================================
 
   "exclude": [
     "node_modules",
     "**/node_modules/**",
+
     ".git",
+    "**/.git/**",
+
     ".next",
+    "**/.next/**",
+
     ".vercel",
+    "**/.vercel/**",
+
     ".wrangler",
+    "**/.wrangler/**",
+
     "dist",
+    "**/dist/**",
+
     "build",
+    "**/build/**",
+
     "coverage",
+    "**/coverage/**",
+
     "reports",
+    "**/reports/**",
+
     "logs",
+    "**/logs/**",
+
     "backups",
+    "**/backups/**",
+
     "public",
+    "**/public/**",
+
     "vendor",
+    "**/vendor/**",
+
     "playwright-report",
+    "**/playwright-report/**",
+
     "test-results",
+    "**/test-results/**",
+
     "tests/e2e",
     "tests/browser",
     "tests/python"

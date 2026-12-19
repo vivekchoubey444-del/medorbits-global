@@ -1,7 +1,7 @@
 # =============================================================================
 # MEDORBITS GLOBAL
 # File: .github/workflows/automated-repository-maintenance.yml
-# Version: 5.0.0
+# Version: 6.0.0
 #
 # INTELLIGENT REPOSITORY MAINTENANCE & GOVERNANCE ENGINE
 #
@@ -21,6 +21,7 @@
 #   - JavaScript and Python ecosystem monitoring.
 #   - Formatting compliance assessment.
 #   - Automated maintenance reporting.
+#   - Optional maintenance-report branch publishing.
 #   - Strict maintenance governance.
 #
 # EXECUTION
@@ -30,16 +31,14 @@
 #   - Scheduled Execution
 #
 # RUNTIME
-#   Node.js: 22
+#   Node.js: 22.19.0
 #   Python: 3.12
 #
-# SECURITY
-#   - Least privilege permissions.
-#   - No automatic destructive cleanup.
-#   - No secret values in reports.
-#   - No automatic dependency modification.
-#   - No automatic repository commits.
-#   - Isolated job execution.
+# PERMISSIONS
+#   - Repository read access for inspection jobs.
+#   - Repository write access for final report publishing.
+#   - No pull_request_target execution.
+#   - No automatic deletion of tracked source files.
 #
 # =============================================================================
 
@@ -55,7 +54,6 @@ run-name: >-
 # =============================================================================
 
 on:
-
   push:
     branches:
       - main
@@ -64,6 +62,7 @@ on:
     paths:
       - "package.json"
       - "package-lock.json"
+      - "npm-shrinkwrap.json"
       - "apps/**"
       - "src/**"
       - "python/**"
@@ -76,14 +75,25 @@ on:
       - "models/**"
       - "config/**"
       - "scripts/**"
+      - "tools/**"
       - "data/**"
       - "docs/**"
+      - "assets/**"
+      - "public/**"
+      - ".editorconfig"
+      - ".gitattributes"
       - ".gitignore"
       - ".dockerignore"
-      - ".github/**"
+      - ".prettierrc*"
+      - "prettier.config.*"
+      - "eslint.config.*"
       - "requirements*.txt"
+      - "requirements*.lock"
       - "pyproject.toml"
       - "Dockerfile"
+      - "docker-compose.yml"
+      - "compose.yml"
+      - ".github/**"
 
   pull_request:
     branches:
@@ -92,12 +102,11 @@ on:
       - develop
 
   schedule:
-    # Monday 02:00 Asia/Kolkata
+    # Monday 02:00 Asia/Kolkata = Sunday 20:30 UTC.
     - cron: "30 20 * * 0"
 
   workflow_dispatch:
     inputs:
-
       maintenance_mode:
         description: "Select maintenance operation"
         required: true
@@ -113,13 +122,13 @@ on:
           - reports
 
       cleanup_enabled:
-        description: "Generate detailed cleanup plan"
+        description: "Generate a detailed cleanup assessment"
         required: true
         default: false
         type: boolean
 
       strict_mode:
-        description: "Fail when configured maintenance gates fail"
+        description: "Fail the workflow when maintenance quality gates fail"
         required: true
         default: false
         type: boolean
@@ -130,13 +139,19 @@ on:
         default: true
         type: boolean
 
+      publish_reports:
+        description: "Publish generated reports to automation/maintenance-reports"
+        required: true
+        default: false
+        type: boolean
+
 # =============================================================================
 # GLOBAL PERMISSIONS
 # =============================================================================
 
+# Read is the default. Write access is granted only to the final-report job.
 permissions:
   contents: read
-  actions: read
 
 # =============================================================================
 # CONCURRENCY CONTROL
@@ -152,23 +167,23 @@ concurrency:
 # =============================================================================
 
 env:
-  NODE_VERSION: "22"
+  NODE_VERSION: "22.19.0"
   PYTHON_VERSION: "3.12"
   REPORT_DIRECTORY: "maintenance-reports"
   CI: "true"
+  PYTHONUNBUFFERED: "1"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  NPM_CONFIG_AUDIT: "false"
+  NPM_CONFIG_FUND: "false"
 
 # =============================================================================
 # JOB 01: INITIALIZATION AND CONFIGURATION
 # =============================================================================
 
 jobs:
-
   initialize:
-
     name: "01 | Maintenance Initialization"
-
     runs-on: ubuntu-latest
-
     timeout-minutes: 10
 
     permissions:
@@ -179,9 +194,9 @@ jobs:
       cleanup_enabled: ${{ steps.config.outputs.cleanup }}
       strict_mode: ${{ steps.config.outputs.strict }}
       python_enabled: ${{ steps.config.outputs.python }}
+      publish_reports: ${{ steps.config.outputs.publish }}
 
     steps:
-
       - name: Resolve execution configuration
         id: config
         shell: bash
@@ -190,6 +205,7 @@ jobs:
           INPUT_CLEANUP: ${{ inputs.cleanup_enabled }}
           INPUT_STRICT: ${{ inputs.strict_mode }}
           INPUT_PYTHON: ${{ inputs.python_enabled }}
+          INPUT_PUBLISH: ${{ inputs.publish_reports }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
@@ -198,12 +214,14 @@ jobs:
           CLEANUP="${INPUT_CLEANUP:-false}"
           STRICT="${INPUT_STRICT:-false}"
           PYTHON="${INPUT_PYTHON:-true}"
+          PUBLISH="${INPUT_PUBLISH:-false}"
 
           if [[ "$EVENT_NAME" != "workflow_dispatch" ]]; then
             MODE="full"
             CLEANUP="false"
             STRICT="false"
             PYTHON="true"
+            PUBLISH="false"
           fi
 
           case "$MODE" in
@@ -215,7 +233,7 @@ jobs:
               ;;
           esac
 
-          for value in "$CLEANUP" "$STRICT" "$PYTHON"; do
+          for value in "$CLEANUP" "$STRICT" "$PYTHON" "$PUBLISH"; do
             if [[ "$value" != "true" && "$value" != "false" ]]; then
               echo "::error::Invalid boolean input."
               exit 1
@@ -227,6 +245,7 @@ jobs:
             echo "cleanup=$CLEANUP"
             echo "strict=$STRICT"
             echo "python=$PYTHON"
+            echo "publish=$PUBLISH"
           } >> "$GITHUB_OUTPUT"
 
           {
@@ -235,11 +254,13 @@ jobs:
             echo "| Configuration | Value |"
             echo "|---|---|"
             echo "| Mode | $MODE |"
-            echo "| Cleanup plan | $CLEANUP |"
+            echo "| Cleanup assessment | $CLEANUP |"
             echo "| Strict mode | $STRICT |"
             echo "| Python inspection | $PYTHON |"
+            echo "| Publish reports | $PUBLISH |"
             echo "| Repository | $GITHUB_REPOSITORY |"
             echo "| Branch | $GITHUB_REF_NAME |"
+            echo "| Commit | $GITHUB_SHA |"
           } >> "$GITHUB_STEP_SUMMARY"
 
 # =============================================================================
@@ -247,9 +268,7 @@ jobs:
 # =============================================================================
 
   repository-structure:
-
     name: "02 | Repository Structure & Inventory"
-
     needs: initialize
 
     if: >-
@@ -258,30 +277,28 @@ jobs:
       needs.initialize.outputs.maintenance_mode == 'reports'
 
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     permissions:
       contents: read
 
-    timeout-minutes: 20
-
     outputs:
-      large_files: ${{ steps.inventory.outputs.large_files }}
       file_count: ${{ steps.inventory.outputs.file_count }}
+      large_files: ${{ steps.inventory.outputs.large_files }}
 
     steps:
-
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Configure Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
-      - name: Create maintenance report directory
-        run: mkdir -p "$REPORT_DIRECTORY"
+      - name: Create report directory
+        run: mkdir -p maintenance-reports/repository-structure
 
       - name: Generate repository inventory
         id: inventory
@@ -293,11 +310,12 @@ jobs:
           from pathlib import Path
           import csv
           import json
+          import os
           import subprocess
 
           root = Path.cwd()
-          reports = root / "maintenance-reports"
-          reports.mkdir(exist_ok=True)
+          reports = root / "maintenance-reports" / "repository-structure"
+          reports.mkdir(parents=True, exist_ok=True)
 
           result = subprocess.run(
               ["git", "ls-files", "-z"],
@@ -316,21 +334,26 @@ jobs:
           total_bytes = 0
           large_files = []
 
-          with (reports / "file-inventory.csv").open(
-              "w", newline="", encoding="utf-8"
-          ) as stream:
+          csv_path = reports / "file-inventory.csv"
 
+          with csv_path.open(
+              "w",
+              newline="",
+              encoding="utf-8"
+          ) as stream:
               writer = csv.DictWriter(
                   stream,
                   fieldnames=[
                       "relative_path",
                       "file_name",
+                      "directory",
                       "extension",
                       "size_bytes",
                       "size_kb",
                       "category"
                   ]
               )
+
               writer.writeheader()
 
               for relative in sorted(paths):
@@ -343,27 +366,33 @@ jobs:
                   extension = path.suffix.lower() or "[none]"
 
                   total_bytes += size
-                  extensions[extension] = (
-                      extensions.get(extension, 0) + 1
-                  )
+                  extensions[extension] = extensions.get(extension, 0) + 1
 
-                  category = (
-                      "source" if extension in {
-                          ".js", ".jsx", ".ts", ".tsx",
-                          ".py", ".java", ".go"
-                      }
-                      else "configuration" if extension in {
-                          ".json", ".yml", ".yaml", ".toml"
-                      }
-                      else "documentation" if extension in {
-                          ".md", ".rst", ".txt"
-                      }
-                      else "other"
-                  )
+                  if extension in {
+                      ".js", ".jsx", ".mjs", ".cjs",
+                      ".ts", ".tsx", ".py", ".java", ".go"
+                  }:
+                      category = "source"
+                  elif extension in {
+                      ".json", ".jsonc", ".yml", ".yaml", ".toml"
+                  }:
+                      category = "configuration"
+                  elif extension in {
+                      ".md", ".mdx", ".rst", ".txt"
+                  }:
+                      category = "documentation"
+                  elif extension in {
+                      ".png", ".jpg", ".jpeg", ".webp",
+                      ".svg", ".ico", ".woff", ".woff2"
+                  }:
+                      category = "asset"
+                  else:
+                      category = "other"
 
                   row = {
                       "relative_path": relative,
                       "file_name": path.name,
+                      "directory": str(path.parent),
                       "extension": extension,
                       "size_bytes": size,
                       "size_kb": round(size / 1024, 2),
@@ -380,9 +409,7 @@ jobs:
               "schema_version": "1.0",
               "total_tracked_files": len(inventory),
               "total_size_bytes": total_bytes,
-              "total_size_mb": round(
-                  total_bytes / (1024 * 1024), 2
-              ),
+              "total_size_mb": round(total_bytes / (1024 * 1024), 2),
               "file_extensions": extensions,
               "large_files_over_10mb": large_files
           }
@@ -392,42 +419,48 @@ jobs:
               encoding="utf-8"
           )
 
+          directories = sorted({
+              str(Path(item).parent)
+              for item in paths
+          })
+
           (reports / "directory-inventory.txt").write_text(
-              "\n".join(sorted({
-                  str(Path(item).parent)
-                  for item in paths
-              })),
+              "\n".join(directories) + "\n",
               encoding="utf-8"
           )
 
-          with open(
-              __import__("os").environ["GITHUB_OUTPUT"], "a"
-          ) as output:
-              output.write(
-                  f"file_count={len(inventory)}\n"
-              )
-              output.write(
-                  f"large_files={len(large_files)}\n"
-              )
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"file_count={len(inventory)}\n")
+              output.write(f"large_files={len(large_files)}\n")
 
           print(f"Tracked files: {len(inventory)}")
           print(f"Large files: {len(large_files)}")
           PY
 
-      - name: Analyze empty directories
+      - name: Analyze empty and placeholder directories
         shell: bash
         run: |
+          set -euo pipefail
+
           python - <<'PY'
           from pathlib import Path
+          import json
 
           root = Path(".")
           ignored = {
-              ".git", "node_modules", ".next",
-              "dist", "build", "coverage",
-              ".venv", "__pycache__"
+              ".git",
+              "node_modules",
+              ".next",
+              "dist",
+              "build",
+              "coverage",
+              ".venv",
+              "venv",
+              "__pycache__"
           }
 
           empty = []
+          placeholder_only = []
 
           for directory in root.rglob("*"):
               if not directory.is_dir():
@@ -436,63 +469,84 @@ jobs:
               if any(part in ignored for part in directory.parts):
                   continue
 
-              if not any(directory.iterdir()):
+              files = [
+                  item for item in directory.iterdir()
+                  if item.is_file()
+              ]
+
+              child_dirs = [
+                  item for item in directory.iterdir()
+                  if item.is_dir()
+              ]
+
+              if not files and not child_dirs:
                   empty.append(str(directory))
+              elif files and all(
+                  item.name == ".gitkeep" for item in files
+              ) and not child_dirs:
+                  placeholder_only.append(str(directory))
+
+          report = {
+              "empty_directories": sorted(empty),
+              "placeholder_only_directories": sorted(placeholder_only),
+              "automatic_deletion": False
+          }
 
           Path(
-              "maintenance-reports/empty-directories.txt"
-          ).write_text(
-              "\n".join(sorted(empty)),
-              encoding="utf-8"
-          )
+              "maintenance-reports/repository-structure/directory-health.json"
+          ).write_text(json.dumps(report, indent=2), encoding="utf-8")
           PY
 
       - name: Upload structure reports
-        uses: actions/upload-artifact@v4
+        if: always()
+        uses: actions/upload-artifact@v7
         with:
-          name: medorbits-repository-structure
-          path: maintenance-reports/
+          name: medorbits-maintenance-structure
+          path: maintenance-reports/repository-structure/
           retention-days: 30
           if-no-files-found: error
 
 # =============================================================================
-# JOB 03: DEPENDENCY INVENTORY AND MAINTENANCE
+# JOB 03: DEPENDENCY INVENTORY AND AUDIT
 # =============================================================================
 
   dependency-maintenance:
-
     name: "03 | Dependency Inventory & Audit"
-
     needs: initialize
 
     if: >-
       needs.initialize.outputs.maintenance_mode == 'full' ||
-      needs.initialize.outputs.maintenance_mode == 'dependencies'
+      needs.initialize.outputs.maintenance_mode == 'dependencies' ||
+      needs.initialize.outputs.maintenance_mode == 'security'
 
     runs-on: ubuntu-latest
+    timeout-minutes: 35
 
     permissions:
       contents: read
 
-    timeout-minutes: 30
-
     steps:
-
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Configure Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
 
-      - name: Initialize dependency reports
-        run: mkdir -p "$REPORT_DIRECTORY"
+      - name: Configure Python
+        if: needs.initialize.outputs.python_enabled == 'true'
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Create dependency report directory
+        run: mkdir -p maintenance-reports/dependencies
 
       - name: Discover npm projects
-        id: discover
         shell: bash
         run: |
           set -euo pipefail
@@ -510,150 +564,216 @@ jobs:
           ]:
               manifest = directory / "package.json"
 
-              if manifest.is_file():
-                  try:
-                      json.loads(manifest.read_text())
-                      projects.append(str(directory))
-                  except Exception as error:
-                      raise SystemExit(
-                          f"Invalid package manifest: {manifest}: {error}"
-                      )
+              if not manifest.is_file():
+                  continue
 
-          Path("maintenance-reports/npm-projects.json").write_text(
-              json.dumps(projects, indent=2)
+              try:
+                  data = json.loads(
+                      manifest.read_text(encoding="utf-8")
+                  )
+              except Exception as error:
+                  raise SystemExit(
+                      f"Invalid package manifest {manifest}: {error}"
+                  )
+
+              projects.append({
+                  "directory": str(directory),
+                  "name": data.get("name"),
+                  "version": data.get("version"),
+                  "private": data.get("private"),
+                  "lockfile": (
+                      "package-lock.json"
+                      if (directory / "package-lock.json").exists()
+                      else "npm-shrinkwrap.json"
+                      if (directory / "npm-shrinkwrap.json").exists()
+                      else None
+                  )
+              })
+
+          Path(
+              "maintenance-reports/dependencies/npm-projects.json"
+          ).write_text(
+              json.dumps(projects, indent=2),
+              encoding="utf-8"
           )
 
-          print("Detected projects:", projects)
+          print(f"Detected npm projects: {len(projects)}")
           PY
 
-      - name: Install and inspect npm dependencies
+      - name: Install and inspect root npm dependencies
         shell: bash
         run: |
           set -euo pipefail
 
-          python - <<'PY'
+          REPORT="maintenance-reports/dependencies"
+
+          if [[ ! -f package.json ]]; then
+            echo '{"status":"skipped","reason":"Root package.json not found"}' \
+              > "$REPORT/npm-install-status.json"
+            exit 0
+          fi
+
+          if [[ ! -f package-lock.json &&
+                ! -f npm-shrinkwrap.json ]]; then
+            echo '{"status":"missing-lockfile"}' \
+              > "$REPORT/npm-install-status.json"
+            exit 0
+          fi
+
+          if npm ci --ignore-scripts --no-audit --no-fund; then
+            echo '{"status":"success"}' \
+              > "$REPORT/npm-install-status.json"
+          else
+            echo '{"status":"failed"}' \
+              > "$REPORT/npm-install-status.json"
+            echo "::error::npm ci failed."
+            exit 1
+          fi
+
+          if npm ls --depth=0 --json \
+            > "$REPORT/npm-dependency-tree.json" 2>&1; then
+            echo "Dependency tree generated."
+          else
+            echo "::warning::npm dependency tree contains errors."
+          fi
+
+          npm outdated --json \
+            > "$REPORT/npm-outdated.json" 2>&1 || true
+
+      - name: Run npm security audit
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          REPORT="maintenance-reports/dependencies"
+          EXIT_CODE=0
+
+          npm audit --json > "$REPORT/npm-audit.json" || EXIT_CODE=$?
+
+          python - "$REPORT/npm-audit.json" "$EXIT_CODE" <<'PY'
           import json
+          import sys
           from pathlib import Path
 
-          projects = json.loads(
-              Path("maintenance-reports/npm-projects.json").read_text()
+          path = Path(sys.argv[1])
+          exit_code = int(sys.argv[2])
+
+          try:
+              data = json.loads(path.read_text(encoding="utf-8"))
+          except Exception:
+              data = {}
+
+          vulnerabilities = data.get("metadata", {}).get(
+              "vulnerabilities", {}
           )
 
-          with open(
-              "maintenance-reports/npm-install-status.txt",
-              "w"
-          ) as output:
+          report = {
+              "status": "completed",
+              "command_exit_code": exit_code,
+              "vulnerabilities": vulnerabilities,
+              "total_vulnerabilities": sum(
+                  int(value)
+                  for value in vulnerabilities.values()
+                  if isinstance(value, (int, float))
+              )
+          }
 
-              for project in projects:
-                  directory = Path(project)
+          path.with_name("npm-audit-status.json").write_text(
+              json.dumps(report, indent=2),
+              encoding="utf-8"
+          )
 
-                  lock = directory / "package-lock.json"
-                  shrinkwrap = directory / "npm-shrinkwrap.json"
-
-                  if not lock.exists() and not shrinkwrap.exists():
-                      output.write(
-                          f"{project}: LOCKFILE MISSING\n"
-                      )
-                  else:
-                      output.write(
-                          f"{project}: LOCKFILE PRESENT\n"
-                      )
+          print(json.dumps(report, indent=2))
           PY
 
-          while IFS= read -r PROJECT; do
-            [[ -n "$PROJECT" ]] || continue
-
-            echo "Inspecting $PROJECT"
-
-            (
-              cd "$PROJECT"
-
-              if [[ -f package-lock.json ||
-                    -f npm-shrinkwrap.json ]]; then
-                npm ci --ignore-scripts --no-audit --no-fund
-              else
-                echo "Dependency installation skipped: no lockfile."
-                exit 0
-              fi
-
-              npm ls --depth=0 --json \
-                > "$GITHUB_WORKSPACE/$REPORT_DIRECTORY/$(echo "$PROJECT" | tr '/' '_')-dependency-tree.json" \
-                2>&1 || true
-
-              npm outdated --json \
-                > "$GITHUB_WORKSPACE/$REPORT_DIRECTORY/$(echo "$PROJECT" | tr '/' '_')-outdated.json" \
-                2>&1 || true
-
-              npm audit --json \
-                > "$GITHUB_WORKSPACE/$REPORT_DIRECTORY/$(echo "$PROJECT" | tr '/' '_')-audit.json" \
-                2>&1 || true
-            )
-
-          done < <(
-            python -c '
-          import json
-          from pathlib import Path
-          for item in json.loads(Path("maintenance-reports/npm-projects.json").read_text()):
-              print(item)
-          '
-          )
-
-      - name: Configure Python
+      - name: Install Python audit tooling
         if: needs.initialize.outputs.python_enabled == 'true'
-        uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
+        run: python -m pip install pip-audit
 
-      - name: Python dependency inspection
+      - name: Audit Python dependency manifests
         if: needs.initialize.outputs.python_enabled == 'true'
         shell: bash
         run: |
           set -euo pipefail
 
-          python -m pip install --upgrade pip pip-audit
-
-          REQUIREMENTS=""
+          REPORT="maintenance-reports/dependencies"
+          FOUND="false"
 
           for candidate in \
             requirements.txt \
-            python/requirements.txt
+            requirements-dev.txt \
+            requirements.lock \
+            requirements-dev.lock \
+            requirements/requirements.txt \
+            src/python/requirements.txt \
+            src/python/requirements-dev.txt
           do
-            if [[ -f "$candidate" ]]; then
-              REQUIREMENTS="$candidate"
-              break
-            fi
+            [[ -f "$candidate" ]] || continue
+
+            FOUND="true"
+            SAFE_NAME="${candidate//\//_}"
+            EXIT_CODE=0
+
+            python -m pip_audit \
+              -r "$candidate" \
+              --format json \
+              > "$REPORT/python-audit-$SAFE_NAME.json" \
+              || EXIT_CODE=$?
+
+            python - "$REPORT/python-audit-$SAFE_NAME.json" "$EXIT_CODE" "$candidate" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          report_path = Path(sys.argv[1])
+          exit_code = int(sys.argv[2])
+          manifest = sys.argv[3]
+
+          try:
+              data = json.loads(report_path.read_text(encoding="utf-8"))
+          except Exception:
+              data = {}
+
+          vulnerabilities = data if isinstance(data, list) else []
+
+          summary = {
+              "manifest": manifest,
+              "status": "completed",
+              "command_exit_code": exit_code,
+              "vulnerability_count": len(vulnerabilities)
+          }
+
+          report_path.with_suffix(
+              report_path.suffix + ".status.json"
+          ).write_text(
+              json.dumps(summary, indent=2),
+              encoding="utf-8"
+          )
+
+          print(json.dumps(summary))
+          PY
           done
 
-          if [[ -n "$REQUIREMENTS" ]]; then
-            pip-audit \
-              -r "$REQUIREMENTS" \
-              --format json \
-              > "$REPORT_DIRECTORY/python-audit.json" || true
-          elif [[ -f pyproject.toml ]]; then
-            echo "pyproject.toml detected; direct requirements audit requires an exported lock or requirements file." \
-              > "$REPORT_DIRECTORY/python-audit-status.txt"
-          else
-            echo "No Python dependency manifest detected." \
-              > "$REPORT_DIRECTORY/python-audit-status.txt"
+          if [[ "$FOUND" == "false" ]]; then
+            echo '{"status":"skipped","reason":"No supported requirements files found"}' \
+              > "$REPORT/python-audit-status.json"
           fi
 
       - name: Upload dependency reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: medorbits-dependency-maintenance
-          path: maintenance-reports/
+          name: medorbits-maintenance-dependencies
+          path: maintenance-reports/dependencies/
           retention-days: 30
-          if-no-files-found: ignore
+          if-no-files-found: warn
 
 # =============================================================================
 # JOB 04: DOCUMENTATION GOVERNANCE
 # =============================================================================
 
   documentation-maintenance:
-
     name: "04 | Documentation Governance"
-
     needs: initialize
 
     if: >-
@@ -661,28 +781,28 @@ jobs:
       needs.initialize.outputs.maintenance_mode == 'documentation'
 
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     permissions:
       contents: read
 
-    timeout-minutes: 15
-
     steps:
-
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Configure Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
       - name: Generate documentation inventory
         shell: bash
         run: |
-          mkdir -p "$REPORT_DIRECTORY"
+          set -euo pipefail
+
+          mkdir -p maintenance-reports/documentation
 
           python - <<'PY'
           from pathlib import Path
@@ -690,8 +810,14 @@ jobs:
 
           root = Path(".")
           excluded = {
-              ".git", "node_modules", "dist",
-              "build", ".next", "coverage"
+              ".git",
+              "node_modules",
+              "dist",
+              "build",
+              ".next",
+              "coverage",
+              ".venv",
+              "venv"
           }
 
           documents = []
@@ -703,7 +829,7 @@ jobs:
               if any(part in excluded for part in path.parts):
                   continue
 
-              if path.suffix.lower() in {".md", ".rst", ".txt"}:
+              if path.suffix.lower() in {".md", ".mdx", ".rst", ".txt"}:
                   documents.append({
                       "path": str(path),
                       "size_bytes": path.stat().st_size
@@ -733,37 +859,40 @@ jobs:
           }
 
           Path(
-              "maintenance-reports/documentation-report.json"
-          ).write_text(json.dumps(report, indent=2))
+              "maintenance-reports/documentation/documentation-report.json"
+          ).write_text(
+              json.dumps(report, indent=2),
+              encoding="utf-8"
+          )
           PY
 
       - name: Generate Markdown inventory
         shell: bash
         run: |
           find . -type f \
-            \( -iname "*.md" -o -iname "*.rst" \) \
+            \( -iname "*.md" -o -iname "*.mdx" -o -iname "*.rst" \) \
             -not -path "*/.git/*" \
             -not -path "*/node_modules/*" \
             -not -path "*/dist/*" \
+            -not -path "*/build/*" \
             | sort \
-            > "$REPORT_DIRECTORY/markdown-inventory.txt"
+            > maintenance-reports/documentation/markdown-inventory.txt
 
       - name: Upload documentation reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: medorbits-documentation-maintenance
-          path: maintenance-reports/
+          name: medorbits-maintenance-documentation
+          path: maintenance-reports/documentation/
           retention-days: 30
+          if-no-files-found: error
 
 # =============================================================================
 # JOB 05: CLEANUP ASSESSMENT
 # =============================================================================
 
   cleanup:
-
     name: "05 | Cleanup Assessment"
-
     needs: initialize
 
     if: >-
@@ -771,16 +900,14 @@ jobs:
       needs.initialize.outputs.maintenance_mode == 'cleanup'
 
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     permissions:
       contents: read
 
-    timeout-minutes: 15
-
     steps:
-
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
@@ -791,11 +918,12 @@ jobs:
         run: |
           set -euo pipefail
 
-          mkdir -p "$REPORT_DIRECTORY"
+          mkdir -p maintenance-reports/cleanup
 
           python - <<'PY'
           from pathlib import Path
           import json
+          import os
 
           root = Path(".")
           patterns = {
@@ -811,7 +939,12 @@ jobs:
               ".git",
               "node_modules",
               ".venv",
-              "__pycache__"
+              "venv",
+              "__pycache__",
+              ".next",
+              "dist",
+              "build",
+              "coverage"
           }
 
           candidates = []
@@ -830,20 +963,35 @@ jobs:
                       "action": "REVIEW_REQUIRED"
                   })
 
-          Path(
-              "maintenance-reports/cleanup-candidates.json"
-          ).write_text(json.dumps(candidates, indent=2))
+          report = {
+              "schema_version": "1.0",
+              "plan_requested": os.environ.get(
+                  "CLEANUP_ENABLED", "false"
+              ) == "true",
+              "candidate_count": len(candidates),
+              "candidates": candidates,
+              "automatic_deletion": False,
+              "automatic_commit": False
+          }
 
           Path(
-              "maintenance-reports/cleanup-candidates.txt"
+              "maintenance-reports/cleanup/cleanup-candidates.json"
           ).write_text(
-              "\n".join(item["path"] for item in candidates)
+              json.dumps(report, indent=2),
+              encoding="utf-8"
+          )
+
+          Path(
+              "maintenance-reports/cleanup/cleanup-candidates.txt"
+          ).write_text(
+              "\n".join(item["path"] for item in candidates) + "\n",
+              encoding="utf-8"
           )
 
           print(f"Cleanup candidates: {len(candidates)}")
           PY
 
-      - name: Generate cleanup policy
+      - name: Generate cleanup policy report
         shell: bash
         env:
           CLEANUP_ENABLED: ${{ needs.initialize.outputs.cleanup_enabled }}
@@ -851,30 +999,28 @@ jobs:
           {
             echo "# Cleanup Assessment"
             echo ""
-            echo "- Plan requested: $CLEANUP_ENABLED"
+            echo "- Detailed plan requested: $CLEANUP_ENABLED"
             echo "- Automatic deletion: DISABLED"
+            echo "- Automatic source modification: DISABLED"
             echo "- Automatic commit: DISABLED"
-            echo "- Review required: YES"
-            echo ""
-            echo "Only explicitly reviewed cleanup changes should be committed."
-          } > "$REPORT_DIRECTORY/cleanup-policy.md"
+            echo "- Review status: REQUIRED"
+          } > maintenance-reports/cleanup/cleanup-policy.md
 
       - name: Upload cleanup assessment
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: medorbits-cleanup-assessment
-          path: maintenance-reports/
+          name: medorbits-maintenance-cleanup
+          path: maintenance-reports/cleanup/
           retention-days: 30
+          if-no-files-found: error
 
 # =============================================================================
 # JOB 06: SECURITY AND CONFIGURATION ASSESSMENT
 # =============================================================================
 
   security-maintenance:
-
     name: "06 | Security & Configuration Assessment"
-
     needs: initialize
 
     if: >-
@@ -882,34 +1028,34 @@ jobs:
       needs.initialize.outputs.maintenance_mode == 'security'
 
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     permissions:
       contents: read
 
-    timeout-minutes: 20
-
     steps:
-
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Configure Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Create security report directory
+        run: mkdir -p maintenance-reports/security
 
       - name: Inspect tracked environment files
         shell: bash
         run: |
-          mkdir -p "$REPORT_DIRECTORY"
+          set -euo pipefail
 
           python - <<'PY'
           import subprocess
-          from pathlib import PurePosixPath
           import json
-          from pathlib import Path
+          from pathlib import Path, PurePosixPath
 
           result = subprocess.run(
               ["git", "ls-files", "-z"],
@@ -926,35 +1072,47 @@ jobs:
           suspicious = []
 
           for item in paths:
-              name = PurePosixPath(item).name
+              name = PurePosixPath(item).name.lower()
 
-              if name in {
-                  ".env",
-                  ".env.local",
-                  ".env.production",
-                  ".env.development",
-                  ".env.staging"
-              }:
+              if name == ".env" or (
+                  name.startswith(".env.")
+                  and not name.endswith((".example", ".sample", ".template"))
+              ):
                   suspicious.append(item)
 
-          Path(
-              "maintenance-reports/tracked-env-files.json"
-          ).write_text(json.dumps({
+          report = {
               "potentially_sensitive_paths": suspicious,
               "count": len(suspicious),
-              "note": "Paths only. File contents were not inspected."
-          }, indent=2))
+              "file_contents_inspected": False
+          }
+
+          Path(
+              "maintenance-reports/security/tracked-env-files.json"
+          ).write_text(
+              json.dumps(report, indent=2),
+              encoding="utf-8"
+          )
           PY
 
       - name: Inspect Git ignore configuration
         shell: bash
         run: |
+          set -euo pipefail
+
           if [[ -f .gitignore ]]; then
             cp .gitignore \
-              "$REPORT_DIRECTORY/gitignore-review.txt"
+              maintenance-reports/security/gitignore-review.txt
           else
             echo "MISSING: .gitignore" \
-              > "$REPORT_DIRECTORY/gitignore-review.txt"
+              > maintenance-reports/security/gitignore-review.txt
+          fi
+
+          if [[ -f .dockerignore ]]; then
+            cp .dockerignore \
+              maintenance-reports/security/dockerignore-review.txt
+          else
+            echo "MISSING: .dockerignore" \
+              > maintenance-reports/security/dockerignore-review.txt
           fi
 
       - name: Inspect oversized tracked files
@@ -991,8 +1149,11 @@ jobs:
                       })
 
           Path(
-              "maintenance-reports/oversized-files.json"
-          ).write_text(json.dumps(large, indent=2))
+              "maintenance-reports/security/oversized-files.json"
+          ).write_text(
+              json.dumps(large, indent=2),
+              encoding="utf-8"
+          )
           PY
 
       - name: Inspect package configuration
@@ -1016,14 +1177,18 @@ jobs:
               if not manifest.exists():
                   continue
 
-              data = json.loads(manifest.read_text())
+              data = json.loads(
+                  manifest.read_text(encoding="utf-8")
+              )
 
               report.append({
                   "directory": str(project),
                   "package_name": data.get("name"),
                   "version": data.get("version"),
                   "private": data.get("private"),
-                  "scripts": sorted(data.get("scripts", {}).keys()),
+                  "scripts": sorted(
+                      data.get("scripts", {}).keys()
+                  ),
                   "lockfile_present": (
                       (project / "package-lock.json").exists()
                       or (project / "npm-shrinkwrap.json").exists()
@@ -1031,26 +1196,59 @@ jobs:
               })
 
           Path(
-              "maintenance-reports/package-configuration.json"
-          ).write_text(json.dumps(report, indent=2))
+              "maintenance-reports/security/package-configuration.json"
+          ).write_text(
+              json.dumps(report, indent=2),
+              encoding="utf-8"
+          )
+          PY
+
+      - name: Run repository secret inspection
+        id: secret-check
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          SCRIPT=".github/scripts/check-secrets.py"
+          STATUS="skipped"
+
+          if [[ -f "$SCRIPT" ]]; then
+            if python "$SCRIPT"; then
+              STATUS="passed"
+            else
+              STATUS="failed"
+              echo "::warning::Repository secret inspection reported a failure."
+            fi
+          fi
+
+          python - "$STATUS" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          Path(
+              "maintenance-reports/security/secret-check-status.json"
+          ).write_text(
+              json.dumps({"status": sys.argv[1]}, indent=2),
+              encoding="utf-8"
+          )
           PY
 
       - name: Upload security assessment
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: medorbits-security-maintenance
-          path: maintenance-reports/
+          name: medorbits-maintenance-security
+          path: maintenance-reports/security/
           retention-days: 30
+          if-no-files-found: error
 
 # =============================================================================
 # JOB 07: FORMATTING AND QUALITY ASSESSMENT
 # =============================================================================
 
   formatting:
-
     name: "07 | Formatting & Quality Assessment"
-
     needs: initialize
 
     if: >-
@@ -1058,54 +1256,79 @@ jobs:
       needs.initialize.outputs.maintenance_mode == 'structure'
 
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     permissions:
       contents: read
 
-    timeout-minutes: 20
-
     steps:
-
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Configure Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
 
-      - name: Initialize formatting report
-        run: mkdir -p "$REPORT_DIRECTORY"
+      - name: Create formatting report directory
+        run: mkdir -p maintenance-reports/formatting
 
-      - name: Inspect formatting
+      - name: Run Prettier formatting inspection
+        id: prettier
         shell: bash
         run: |
           set -euo pipefail
 
-          npx --yes prettier@3 \
-            --check \
-            "**/*.{js,mjs,cjs,ts,tsx,jsx,json,md,yml,yaml,css,html}" \
-            --ignore-path .gitignore \
-            > "$REPORT_DIRECTORY/formatting-report.txt" 2>&1 || true
+          EXIT_CODE=0
 
-          echo "Formatting assessment completed."
+          npm exec --yes --package=prettier@3 -- \
+            prettier --check \
+            "**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,json,jsonc,md,mdx,yml,yaml,css,scss,html}" \
+            --ignore-path .gitignore \
+            --no-error-on-unmatched-pattern \
+            > maintenance-reports/formatting/prettier-report.txt 2>&1 \
+            || EXIT_CODE=$?
+
+          python - "$EXIT_CODE" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          exit_code = int(sys.argv[1])
+
+          report = {
+              "tool": "Prettier",
+              "status": "passed" if exit_code == 0 else "failed",
+              "exit_code": exit_code
+          }
+
+          Path(
+              "maintenance-reports/formatting/formatting-status.json"
+          ).write_text(
+              json.dumps(report, indent=2),
+              encoding="utf-8"
+          )
+
+          print(json.dumps(report, indent=2))
+          PY
 
       - name: Upload formatting report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: medorbits-formatting-report
-          path: maintenance-reports/
+          name: medorbits-maintenance-formatting
+          path: maintenance-reports/formatting/
           retention-days: 30
+          if-no-files-found: error
 
 # =============================================================================
 # JOB 08: FINAL GOVERNANCE AND REPORTING
 # =============================================================================
 
   final-report:
-
     name: "08 | Final Maintenance Governance"
 
     needs:
@@ -1120,13 +1343,34 @@ jobs:
     if: always()
 
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
+    # Write access is restricted to this reporting job.
     permissions:
-      contents: read
+      contents: write
 
-    timeout-minutes: 10
+    outputs:
+      status: ${{ steps.evaluate.outputs.status }}
 
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: true
+
+      - name: Configure Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Download maintenance reports
+        if: always()
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          pattern: medorbits-maintenance-*
+          path: maintenance-reports
+          merge-multiple: true
 
       - name: Evaluate maintenance results
         id: evaluate
@@ -1135,6 +1379,7 @@ jobs:
           MODE: ${{ needs.initialize.outputs.maintenance_mode }}
           STRICT: ${{ needs.initialize.outputs.strict_mode }}
 
+          PREFLIGHT: ${{ needs.initialize.result }}
           STRUCTURE: ${{ needs.repository-structure.result }}
           DEPENDENCIES: ${{ needs.dependency-maintenance.result }}
           DOCUMENTATION: ${{ needs.documentation-maintenance.result }}
@@ -1142,88 +1387,147 @@ jobs:
           SECURITY: ${{ needs.security-maintenance.result }}
           FORMATTING: ${{ needs.formatting.result }}
 
-          PREFLIGHT: ${{ needs.initialize.result }}
         run: |
           set -euo pipefail
 
-          {
-            echo "# MedOrbits Global"
-            echo "## Automated Repository Maintenance Report"
-            echo ""
-            echo "| Component | Status |"
-            echo "|---|---|"
-            echo "| Initialization | $PREFLIGHT |"
-            echo "| Repository Structure | $STRUCTURE |"
-            echo "| Dependency Maintenance | $DEPENDENCIES |"
-            echo "| Documentation | $DOCUMENTATION |"
-            echo "| Cleanup Assessment | $CLEANUP |"
-            echo "| Security Assessment | $SECURITY |"
-            echo "| Formatting Assessment | $FORMATTING |"
-            echo ""
-            echo "## Execution Metadata"
-            echo ""
-            echo "- Repository: $GITHUB_REPOSITORY"
-            echo "- Branch: $GITHUB_REF_NAME"
-            echo "- Commit: $GITHUB_SHA"
-            echo "- Event: $GITHUB_EVENT_NAME"
-            echo "- Run ID: $GITHUB_RUN_ID"
-            echo "- Maintenance mode: $MODE"
-            echo "- Strict mode: $STRICT"
-            echo ""
-            echo "Detailed reports are available in workflow artifacts."
-          } >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p maintenance-reports
 
-          FAILED="false"
-
-          for result in \
-            "$PREFLIGHT" \
-            "$STRUCTURE" \
-            "$DEPENDENCIES" \
-            "$DOCUMENTATION" \
-            "$CLEANUP" \
-            "$SECURITY" \
-            "$FORMATTING"
-          do
-            if [[ "$result" == "failure" ||
-                  "$result" == "cancelled" ]]; then
-              FAILED="true"
-            fi
-          done
-
-          if [[ "$FAILED" == "true" ]]; then
-            echo "status=failure" >> "$GITHUB_OUTPUT"
-            echo "::error::One or more maintenance jobs failed."
-
-            if [[ "$STRICT" == "true" ]]; then
-              exit 1
-            fi
-
-            echo "Non-strict mode: findings are reported."
-          else
-            echo "status=success" >> "$GITHUB_OUTPUT"
-            echo "Repository maintenance execution completed."
-          fi
-
-      - name: Generate final machine-readable report
-        if: always()
-        shell: bash
-        env:
-          MODE: ${{ needs.initialize.outputs.maintenance_mode }}
-          STRUCTURE: ${{ needs.repository-structure.result }}
-          DEPENDENCIES: ${{ needs.dependency-maintenance.result }}
-          DOCUMENTATION: ${{ needs.documentation-maintenance.result }}
-          CLEANUP: ${{ needs.cleanup.result }}
-          SECURITY: ${{ needs.security-maintenance.result }}
-          FORMATTING: ${{ needs.formatting.result }}
-        run: |
           python - <<'PY'
           import json
           import os
+          import sys
           from pathlib import Path
           from datetime import datetime, timezone
 
+          root = Path("maintenance-reports")
+          mode = os.environ.get("MODE") or "full"
+          strict = os.environ.get("STRICT") == "true"
+
+          jobs = {
+              "initialize": os.environ["PREFLIGHT"],
+              "repository_structure": os.environ["STRUCTURE"],
+              "dependencies": os.environ["DEPENDENCIES"],
+              "documentation": os.environ["DOCUMENTATION"],
+              "cleanup": os.environ["CLEANUP"],
+              "security": os.environ["SECURITY"],
+              "formatting": os.environ["FORMATTING"]
+          }
+
+          active = {
+              "full": {
+                  "repository_structure",
+                  "dependencies",
+                  "documentation",
+                  "cleanup",
+                  "security",
+                  "formatting"
+              },
+              "dependencies": {"dependencies"},
+              "structure": {
+                  "repository_structure",
+                  "formatting"
+              },
+              "cleanup": {"cleanup"},
+              "documentation": {"documentation"},
+              "security": {
+                  "dependencies",
+                  "security"
+              },
+              "reports": {"repository_structure"}
+          }
+
+          expected = active.get(mode, active["full"])
+
+          job_failures = [
+              name for name in expected
+              if jobs.get(name) in {"failure", "cancelled"}
+          ]
+
+          if jobs["initialize"] != "success":
+              job_failures.append("initialize")
+
+          strict_findings = []
+
+          def read_json(path):
+              try:
+                  return json.loads(path.read_text(encoding="utf-8"))
+              except (OSError, json.JSONDecodeError):
+                  return {}
+
+          # Formatting findings.
+          formatting = read_json(
+              root / "formatting" / "formatting-status.json"
+          )
+
+          if formatting.get("status") == "failed":
+              strict_findings.append("Prettier formatting failed")
+
+          # Documentation findings.
+          documentation = read_json(
+              root / "documentation" / "documentation-report.json"
+          )
+
+          missing_docs = documentation.get("missing_documents", [])
+
+          if missing_docs:
+              strict_findings.append(
+                  f"Missing documentation: {len(missing_docs)}"
+              )
+
+          # Environment file exposure findings.
+          env_report = read_json(
+              root / "security" / "tracked-env-files.json"
+          )
+
+          if env_report.get("count", 0) > 0:
+              strict_findings.append(
+                  f"Potentially sensitive tracked environment files: "
+                  f"{env_report['count']}"
+              )
+
+          # Repository secret scanner findings.
+          secret_report = read_json(
+              root / "security" / "secret-check-status.json"
+          )
+
+          if secret_report.get("status") == "failed":
+              strict_findings.append(
+                  "Repository secret inspection failed"
+              )
+
+          # npm audit findings.
+          npm_audit = read_json(
+              root / "dependencies" / "npm-audit-status.json"
+          )
+
+          if npm_audit.get("total_vulnerabilities", 0) > 0:
+              strict_findings.append(
+                  "npm vulnerabilities detected: "
+                  f"{npm_audit['total_vulnerabilities']}"
+              )
+
+          # Python audit findings.
+          for path in root.glob("dependencies/*.status.json"):
+              report = read_json(path)
+
+              if report.get("vulnerability_count", 0) > 0:
+                  strict_findings.append(
+                      f"Python vulnerabilities detected in "
+                      f"{report.get('manifest', path.name)}: "
+                      f"{report['vulnerability_count']}"
+                  )
+
+          strict_failure = strict and bool(strict_findings)
+          operational_failure = bool(job_failures)
+
+          status = (
+              "failure"
+              if operational_failure or strict_failure
+              else "success"
+          )
+
           report = {
-              "schema_version": "1.0",
+              "schema_version": "2.0",
               "platform": "MedOrbits Global",
               "policy": "MO-REPOSITORY-MAINTENANCE-001",
               "generated_at": datetime.now(
@@ -1233,31 +1537,114 @@ jobs:
               "branch": os.environ["GITHUB_REF_NAME"],
               "commit": os.environ["GITHUB_SHA"],
               "run_id": os.environ["GITHUB_RUN_ID"],
-              "mode": os.environ["MODE"],
-              "jobs": {
-                  "structure": os.environ["STRUCTURE"],
-                  "dependencies": os.environ["DEPENDENCIES"],
-                  "documentation": os.environ["DOCUMENTATION"],
-                  "cleanup": os.environ["CLEANUP"],
-                  "security": os.environ["SECURITY"],
-                  "formatting": os.environ["FORMATTING"]
-              }
+              "event": os.environ["GITHUB_EVENT_NAME"],
+              "mode": mode,
+              "strict_mode": strict,
+              "status": status,
+              "jobs": jobs,
+              "expected_jobs": sorted(expected),
+              "job_failures": sorted(set(job_failures)),
+              "strict_findings": strict_findings
           }
 
-          Path("maintenance-final-report.json").write_text(
+          root.mkdir(parents=True, exist_ok=True)
+
+          (root / "final-report.json").write_text(
               json.dumps(report, indent=2),
               encoding="utf-8"
           )
+
+          with open(
+              os.environ["GITHUB_OUTPUT"],
+              "a",
+              encoding="utf-8"
+          ) as output:
+              output.write(f"status={status}\n")
+
+          with open(
+              os.environ["GITHUB_STEP_SUMMARY"],
+              "a",
+              encoding="utf-8"
+          ) as summary:
+              summary.write("# MedOrbits Global\n")
+              summary.write("## Automated Repository Maintenance\n\n")
+              summary.write(f"**Overall status:** {status}\n\n")
+              summary.write(f"**Maintenance mode:** {mode}\n\n")
+              summary.write("| Component | Status |\n")
+              summary.write("|---|---|\n")
+
+              for name, result in jobs.items():
+                  summary.write(f"| {name} | {result} |\n")
+
+              summary.write("\n## Strict findings\n\n")
+
+              if strict_findings:
+                  for finding in strict_findings:
+                      summary.write(f"- {finding}\n")
+              else:
+                  summary.write("No strict findings recorded.\n")
+
+              summary.write(
+                  "\nDetailed reports are available in workflow artifacts.\n"
+              )
+
+          print(json.dumps(report, indent=2))
+
+          if status == "failure":
+              print("::error::Maintenance governance failed.")
+              sys.exit(1)
           PY
 
-      - name: Upload final report
+      - name: Publish reports to maintenance branch
+        if: >-
+          success() &&
+          needs.initialize.outputs.publish_reports == 'true' &&
+          github.event_name != 'pull_request'
+        shell: bash
+        env:
+          REPORT_BRANCH: automation/maintenance-reports
+        run: |
+          set -euo pipefail
+
+          REPORT_COPY="$RUNNER_TEMP/medorbits-maintenance-reports"
+
+          mkdir -p "$REPORT_COPY"
+          cp -a maintenance-reports/. "$REPORT_COPY/"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git fetch origin "$REPORT_BRANCH" || true
+
+          if git ls-remote --exit-code --heads origin "$REPORT_BRANCH" >/dev/null 2>&1; then
+            git checkout -B "$REPORT_BRANCH" "origin/$REPORT_BRANCH"
+          else
+            git checkout -b "$REPORT_BRANCH"
+          fi
+
+          rm -rf maintenance-reports
+          mkdir -p maintenance-reports
+          cp -a "$REPORT_COPY/." maintenance-reports/
+
+          git add maintenance-reports/
+
+          if git diff --cached --quiet; then
+            echo "No report changes to publish."
+            exit 0
+          fi
+
+          git commit -m "chore(maintenance): update repository reports"
+
+          git push origin "HEAD:$REPORT_BRANCH"
+
+      - name: Upload consolidated maintenance report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: medorbits-final-maintenance-report
-          path: maintenance-final-report.json
+          name: medorbits-maintenance-final-report
+          path: maintenance-reports/
           retention-days: 90
-          if-no-files-found: error
+          if-no-files-found: warn
 
 # =============================================================================
 # END OF MEDORBITS GLOBAL REPOSITORY MAINTENANCE ENGINE

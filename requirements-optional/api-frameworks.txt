@@ -1,0 +1,104 @@
+# =============================================================================
+# MEDORBITS GLOBAL
+# File: requirements-optional/api-frameworks.txt
+# Purpose: Optional API frameworks and ASGI/WSGI server integrations
+# Python: >=3.12
+#
+# Install:
+#   python -m pip install -r requirements-optional/api-frameworks.txt
+#
+# Policy:
+#   - Optional dependencies only.
+#   - Not required by the core MedOrbits runtime.
+#   - Install only when the corresponding API service is enabled.
+# =============================================================================
+
+
+# -----------------------------------------------------------------------------
+# FASTAPI -- Modern asynchronous API framework
+# -----------------------------------------------------------------------------
+fastapi>=0.115.0,<1.0
+
+
+# -----------------------------------------------------------------------------
+# ASGI SERVER -- FastAPI and asynchronous application hosting
+# -----------------------------------------------------------------------------
+uvicorn[standard]>=0.30.0,<1.0
+
+
+# -----------------------------------------------------------------------------
+# FLASK -- Lightweight WSGI API framework
+# -----------------------------------------------------------------------------
+Flask>=3.0.0,<4.0
+
+
+# -----------------------------------------------------------------------------
+# GUNICORN -- Production WSGI/ASGI process manager
+# -----------------------------------------------------------------------------
+gunicorn>=23.0.0,<24.0
+
+
+# -----------------------------------------------------------------------------
+# DJANGO -- Full-featured web and REST API framework
+# -----------------------------------------------------------------------------
+Django>=5.1.0,<6.0
+
+
+# -----------------------------------------------------------------------------
+# DJANGO REST FRAMEWORK -- REST API support for Django
+# -----------------------------------------------------------------------------
+djangorestframework>=3.15.0,<4.0
+
+
+# -----------------------------------------------------------------------------
+# GRANIAN -- High-performance ASGI/WSGI/RSGI server
+# -----------------------------------------------------------------------------
+granian>=1.6.0,<3.0
+
+
+# -----------------------------------------------------------------------------
+# HYPERCORN -- ASGI and WSGI server
+# -----------------------------------------------------------------------------
+hypercorn>=0.17.0,<1.0
+
+
+# -----------------------------------------------------------------------------
+# API DOCUMENTATION AND SCHEMA
+# -----------------------------------------------------------------------------
+# OpenAPI schema validation and tooling
+openapi-spec-validator>=0.7.0,<1.0
+
+# OpenAPI schema generation and manipulation
+openapi-schema-validator>=0.6.0,<1.0
+
+
+# -----------------------------------------------------------------------------
+# OPTIONAL API INTEGRATIONS
+# -----------------------------------------------------------------------------
+# Cross-Origin Resource Sharing
+# Enable when API services require browser-based cross-origin access.
+fastapi-cors>=0.0.6,<1.0
+
+
+# =============================================================================
+# INSTALLATION NOTES
+# =============================================================================
+#
+# Install only the framework required by the selected service.
+#
+# FastAPI:
+#   python -m pip install "fastapi>=0.115.0,<1.0" "uvicorn[standard]>=0.30.0,<1.0"
+#
+# Flask:
+#   python -m pip install "Flask>=3.0.0,<4.0"
+#
+# Django REST:
+#   python -m pip install "Django>=5.1.0,<6.0" "djangorestframework>=3.15.0,<4.0"
+#
+# Production deployment:
+#   Use a production-grade server and configure process management,
+#   timeouts, logging, TLS termination, and health checks.
+#
+# Do not install multiple API frameworks unless the architecture requires them.
+#
+# =============================================================================

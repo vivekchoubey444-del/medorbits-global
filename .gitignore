@@ -1,11 +1,11 @@
 # ==============================================================================
 # MEDORBITS GLOBAL | REPOSITORY IGNORE AND SECRET PROTECTION
 # File: /.gitignore
-# Version: 6.0.0
+# Version: 6.1.0
 # Policy: MO-SEC-ENV-001
 #
 # PURPOSE:
-#   Exclude local credentials, environment overrides, private key material,
+#   Protect credentials, environment overrides, private key material,
 #   machine-specific state, generated artifacts, caches and local reports.
 #
 # SECURITY POLICY:
@@ -20,16 +20,14 @@
 #   Git ignore rules do not replace secret scanning.
 # ==============================================================================
 
+
 # ------------------------------------------------------------------------------
 # 01. ENVIRONMENT FILES
 # ------------------------------------------------------------------------------
 
+# Root environment files.
 .env
 .env.*
-**/.env
-**/.env.*
-
-# Approved placeholder-only templates.
 !.env.example
 !.env.production.example
 !.env.development.example
@@ -38,10 +36,9 @@
 !.env.sample
 !.env.template
 
-# Re-open directories for nested approved templates.
-!*/
-!**/
-
+# Nested environment files.
+**/.env
+**/.env.*
 !**/.env.example
 !**/.env.production.example
 !**/.env.development.example
@@ -50,7 +47,7 @@
 !**/.env.sample
 !**/.env.template
 
-# Explicit local environment files.
+# Explicit local overrides.
 .env.local
 .env.development
 .env.test
@@ -67,8 +64,19 @@
 **/.env.e2e
 **/.env.e2e.local
 
-.env.*.local
-**/.env.*.local
+# Environment backups.
+.env.backup
+.env.old
+.env.bak
+.env.*.bak
+.env.*.backup
+
+**/.env.backup
+**/.env.old
+**/.env.bak
+**/.env.*.bak
+**/.env.*.backup
+
 
 # ------------------------------------------------------------------------------
 # 02. SECRET AND CREDENTIAL FILES
@@ -103,6 +111,20 @@ secrets.yml
 **/secrets.yaml
 **/secrets.yml
 
+*.token
+*.tokens
+*.session
+*.cookie
+
+auth.json
+token.json
+session.json
+
+**/auth.json
+**/token.json
+**/session.json
+
+
 # ------------------------------------------------------------------------------
 # 03. LOCAL SECRET DIRECTORIES
 # ------------------------------------------------------------------------------
@@ -120,6 +142,7 @@ secrets.yml
 **/.deployment-secrets/
 **/.deploy-credentials/
 **/private-credentials/
+
 
 # ------------------------------------------------------------------------------
 # 04. PRIVATE KEYS AND KEY STORES
@@ -151,13 +174,15 @@ identity.*
 **/identity
 **/identity.*
 
-# ------------------------------------------------------------------------------
-# 05. CERTIFICATES AND CERTIFICATE AUTHORITIES
-# ------------------------------------------------------------------------------
-
+# Public certificates and keys require explicit security review.
 *.crt
 *.cer
 *.der
+
+
+# ------------------------------------------------------------------------------
+# 05. CERTIFICATE AUTHORITIES
+# ------------------------------------------------------------------------------
 
 .local-ca/
 .private-ca/
@@ -165,7 +190,6 @@ identity.*
 **/.local-ca/
 **/.private-ca/
 
-# Public certificates and keys require explicit review before tracking.
 
 # ------------------------------------------------------------------------------
 # 06. CLOUD CREDENTIALS
@@ -186,6 +210,7 @@ identity.*
 
 **/*-service-account*.json
 **/*-service-account-key*.json
+
 
 # ------------------------------------------------------------------------------
 # 07. CLOUD AND DEPLOYMENT LOCAL STATE
@@ -208,6 +233,7 @@ deployment-secrets/
 **/.deploy/
 **/.deployment/
 **/deployment-secrets/
+
 
 # ------------------------------------------------------------------------------
 # 08. DATABASE AND CONNECTION SECRETS
@@ -240,6 +266,7 @@ database.secret.*
 .pgpass
 .pg_service.conf
 
+
 # ------------------------------------------------------------------------------
 # 09. CONTAINER AND ORCHESTRATION SECRETS
 # ------------------------------------------------------------------------------
@@ -253,7 +280,7 @@ kubeconfig.*
 **/kubeconfig
 **/kubeconfig.*
 
-# Terraform local state and secret variables.
+# Terraform state and local secret variables.
 *.tfvars
 *.tfvars.json
 *.tfstate
@@ -262,22 +289,10 @@ kubeconfig.*
 .terraform/
 **/.terraform/
 
+
 # ------------------------------------------------------------------------------
 # 10. LOCAL AUTHENTICATION AND SESSION MATERIAL
 # ------------------------------------------------------------------------------
-
-*.token
-*.tokens
-*.session
-*.cookie
-
-auth.json
-token.json
-session.json
-
-**/auth.json
-**/token.json
-**/session.json
 
 .netrc
 .git-credentials
@@ -289,14 +304,7 @@ session.json
 **/.npmrc.local
 **/.pypirc
 
-# ------------------------------------------------------------------------------
-# 11. LOCAL TOOLING AND AUTHENTICATION CONFIGURATION
-# ------------------------------------------------------------------------------
-
-.envrc
-.direnv/
-**/.direnv/
-
+# SSH and local authentication directories.
 .ssh/
 **/.ssh/
 
@@ -310,8 +318,18 @@ session.json
 **/.auth/
 **/.credentials/
 
+
 # ------------------------------------------------------------------------------
-# 12. LOCAL BACKUPS AND SECRET EXPORTS
+# 11. LOCAL TOOLING AND AUTHENTICATION CONFIGURATION
+# ------------------------------------------------------------------------------
+
+.envrc
+.direnv/
+**/.direnv/
+
+
+# ------------------------------------------------------------------------------
+# 12. LOCAL BACKUPS AND TEMPORARY SECRET EXPORTS
 # ------------------------------------------------------------------------------
 
 *.secret.bak
@@ -319,14 +337,13 @@ session.json
 *.env.bak
 *.env.backup
 
-.env.backup
-.env.old
+*.old
+*.orig
+*.rej
 
-**/.env.backup
-**/.env.old
 
 # ------------------------------------------------------------------------------
-# 13. PYTHON, TESTING AND BUILD ARTIFACTS
+# 13. PYTHON ENVIRONMENTS AND ARTIFACTS
 # ------------------------------------------------------------------------------
 
 __pycache__/
@@ -356,8 +373,9 @@ dist/
 .eggs/
 pip-wheel-metadata/
 
+
 # ------------------------------------------------------------------------------
-# 14. JAVASCRIPT AND FRONTEND BUILD ARTIFACTS
+# 14. JAVASCRIPT AND FRONTEND ARTIFACTS
 # ------------------------------------------------------------------------------
 
 node_modules/
@@ -370,43 +388,47 @@ node_modules/
 .yarn/install-state.gz
 
 .next/
+**/.next/
+
 .nuxt/
 .output/
 .svelte-kit/
 .parcel-cache/
 .turbo/
 .vite/
-coverage/
 
-# Keep package manifests and lockfiles trackable.
+coverage/
+**/coverage/
+
+# Keep source package manifests and lockfiles trackable.
+
 
 # ------------------------------------------------------------------------------
-# 15. GENERATED REPORTS, LOGS AND TEMPORARY FILES
+# 15. GENERATED REPORTS, LOGS AND CACHE FILES
 # ------------------------------------------------------------------------------
 
 *.log
 *.log.*
 
+# Runtime logs and temporary directories.
 logs/
 **/logs/
 
 .tmp/
 temp/
 tmp/
+
 .cache/
 .cache-*/
 **/.cache/
 
-# ENFORCE reports and repair backups.
+# Repository enforcement reports and repair backups.
 /tools/repository-reports/enforce/
 /tools/repository-reports/backups/enforce/
 
-# Generic generated reports.
-reports/
-**/reports/
 
 # ------------------------------------------------------------------------------
-# 16. EDITOR, OPERATING SYSTEM AND LOCAL WORKSPACE FILES
+# 16. EDITOR AND OPERATING SYSTEM FILES
 # ------------------------------------------------------------------------------
 
 .DS_Store
@@ -417,6 +439,7 @@ Desktop.ini
 
 .idea/
 
+# Keep only reviewed, non-sensitive VS Code configuration.
 .vscode/*
 !.vscode/extensions.json
 !.vscode/settings.json
@@ -426,20 +449,34 @@ Desktop.ini
 *.swp
 *.swo
 *~
-*.bak
-*.orig
-*.rej
+
 
 # ------------------------------------------------------------------------------
-# 17. SECURITY POLICY AND VALIDATION
+# 17. GENERATED TEST AND AUTOMATION ARTIFACTS
 # ------------------------------------------------------------------------------
 
-# Never:
-#   - Commit real credentials, access tokens, private keys or session cookies.
-#   - Add broad exceptions that hide application source from secret scanners.
+playwright-report/
+test-results/
+.nyc_output/
+artifacts/
+*.lcov
+
+# Temporary test outputs.
+pytestdebug.log
+test-output.log
+
+
+# ------------------------------------------------------------------------------
+# 18. SECURITY POLICY AND VALIDATION
+# ------------------------------------------------------------------------------
+
+# NEVER:
+#   - Commit real credentials, access tokens or private keys.
+#   - Commit production .env files.
+#   - Put actual secrets in approved environment templates.
+#   - Add broad exceptions that hide source from secret scanners.
 #   - Disable secret scanning to make CI pass.
-#   - Treat ignored files as safe without checking Git tracking status.
-#   - Commit real values in .env.example or other approved templates.
+#   - Assume ignored files are safe without checking Git tracking status.
 #
 # Ignore rules do not affect files already tracked by Git.
 #
@@ -449,34 +486,39 @@ Desktop.ini
 #
 # Inspect tracked likely credential files:
 #
-#   git ls-files | grep -Ei '(^|/)(credentials|secrets?|auth|token)([._-]|$)'
+#   git ls-files | grep -Ei \
+#     '(^|/)(credentials|secrets?|auth|token)([._-]|$)'
 #
-# Check ignore decisions:
+# Check root environment ignore decisions:
 #
 #   git check-ignore -v --no-index .env
 #   git check-ignore -v --no-index .env.production
 #   git check-ignore -v --no-index .env.local
 #
-# Approved templates should not be ignored:
+# Approved templates must remain trackable:
 #
 #   git check-ignore -v --no-index .env.example
 #   git check-ignore -v --no-index path/to/.env.example
 #
-# If a template is ignored, inspect matching negation and parent-directory rules.
-# Do not force-add a file containing real credentials.
-#
-# To stop tracking an exposed local file while retaining it locally:
+# Stop tracking a local environment file without deleting it locally:
 #
 #   git rm --cached -- .env
 #   git rm --cached -- .env.e2e
+#
+# For nested environment files:
+#
 #   git rm --cached -- path/to/.env
 #
-# Then commit the index change. If a credential was exposed, rotate it.
-# Removing a file from the latest commit does not erase Git history.
+# After an exposure:
+#   1. Revoke or rotate the affected credentials.
+#   2. Review access and deployment logs.
+#   3. Remove exposed secrets from active repository content.
+#   4. Follow the approved Git history remediation process.
+#   5. Run secret scanning again.
 #
-# For history exposure, follow the organization's incident-response process
-# and perform an approved history rewrite only when authorized.
-
+# Do not force-add files containing real credentials.
+#
 # ==============================================================================
+
 # END OF MEDORBITS REPOSITORY IGNORE AND SECRET PROTECTION
 # ==============================================================================

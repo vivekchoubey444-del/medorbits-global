@@ -1,35 +1,40 @@
-
-# ============================================================
+# ==============================================================================
 # MEDORBITS GLOBAL
 # File: /Dockerfile
-# Version: 4.0.0
+# Version: 5.0.0
+# Project Version: 3.2.3
+# Policy: MO-DOCKER-001
 #
-# Production Docker Image
+# Production Next.js Docker Image
 #
 # Runtime:
-#   Node.js >= 22
-#   npm >= 10.8
-#   PostgreSQL (external service)
+#   Node.js 26
+#   npm >= 10.9.0
+#   Docker Engine
+#   Docker Compose v2
+#   External PostgreSQL
 #
 # Architecture:
 #   1. Base image
-#   2. Application build
-#   3. Production dependencies
+#   2. Dependency installation
+#   3. Next.js standalone build
 #   4. Minimal production runtime
 #
 # Security:
-#   - Non-root execution
-#   - Production-only runtime dependencies
-#   - Multi-stage build
-#   - No build dependencies in runtime
-#   - Health monitoring
-#   - Container-owned writable directories
-# ============================================================
+#   - Non-root UID/GID 10001
+#   - Multi-stage production build
+#   - Standalone Next.js runtime
+#   - No development dependencies in runtime
+#   - Read-only filesystem compatible
+#   - Persistent storage directories
+#   - No embedded credentials
+#   - Container health monitoring
+# ==============================================================================
 
 
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 # 1. BASE IMAGE
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 
 FROM node:26-bookworm-slim AS base
 
@@ -37,106 +42,143 @@ WORKDIR /app
 
 ENV NODE_ENV=production \
     PORT=3000 \
-    HOST=0.0.0.0 \
+    HOSTNAME=0.0.0.0 \
+    NEXT_TELEMETRY_DISABLED=1 \
     NPM_CONFIG_FUND=false \
     NPM_CONFIG_AUDIT=false \
     NPM_CONFIG_UPDATE_NOTIFIER=false
 
 
-# ------------------------------------------------------------
-# 2. APPLICATION BUILD
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
+# 2. DEPENDENCY INSTALLATION
+# ------------------------------------------------------------------------------
 
-FROM base AS build
+FROM base AS dependencies
 
-ENV NODE_ENV=development
+# Install development dependencies because Next.js and build tools
+# may be declared under devDependencies.
 
-# Copy dependency manifests first for layer caching.
 COPY package.json package-lock.json ./
 
-# Install complete dependency tree.
-RUN npm ci
+RUN npm ci --include=dev \
+    && npm cache clean --force
+
+
+# ------------------------------------------------------------------------------
+# 3. NEXT.JS PRODUCTION BUILD
+# ------------------------------------------------------------------------------
+
+FROM dependencies AS build
+
+ARG APP_VERSION=3.2.3
+
+ARG API_INTERNAL_BASE_URL=""
+
+# Force standalone output.
+# This value is read by the root next.config.js during the build.
+
+ENV NEXT_OUTPUT_MODE=standalone \
+    APP_VERSION=${APP_VERSION} \
+    API_INTERNAL_BASE_URL=${API_INTERNAL_BASE_URL}
 
 # Copy application source.
+# .dockerignore must exclude credentials and local dependencies.
+
 COPY . .
 
-# Run the build only when a build script exists.
-# Build failures must stop the Docker build.
-RUN if node -e "\
-    const p = require('./package.json'); \
-    process.exit(p.scripts && p.scripts.build ? 0 : 1); \
-  "; then \
-    npm run build; \
-  else \
-    echo 'No build script configured; skipping build.'; \
-  fi
+# Verify the required build script exists.
+RUN node -e "\
+  const p = require('./package.json'); \
+  if (!p.scripts || !p.scripts.build) { \
+    throw new Error('Missing required npm build script.'); \
+  } \
+"
 
-# Remove development dependencies before transferring source.
-# Production dependencies are installed in a separate stage.
-RUN rm -rf /app/node_modules \
-    && npm cache clean --force
+# Build must succeed; do not silently skip production builds.
+RUN npm run build
 
-
-# ------------------------------------------------------------
-# 3. PRODUCTION DEPENDENCIES
-# ------------------------------------------------------------
-
-FROM base AS production-dependencies
-
-ENV NODE_ENV=production
-
-# Copy dependency manifests.
-COPY package.json package-lock.json ./
-
-# Install production dependencies only.
-RUN npm ci --omit=dev \
-    && npm cache clean --force
+# Validate standalone output and prepare production assets.
+RUN set -eu; \
+    test -f .next/standalone/server.js; \
+    mkdir -p .next/standalone/.next/static; \
+    if [ -d .next/static ]; then \
+      cp -a .next/static/. .next/standalone/.next/static/; \
+    fi; \
+    if [ -d public ]; then \
+      mkdir -p .next/standalone/public; \
+      cp -a public/. .next/standalone/public/; \
+    fi
 
 
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 # 4. PRODUCTION RUNTIME
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 
 FROM base AS production
 
-ENV NODE_ENV=production \
-    PORT=3000 \
-    HOST=0.0.0.0
+LABEL org.opencontainers.image.title="MedOrbits Global" \
+      org.opencontainers.image.description="Medical education, admissions, student services and career guidance platform" \
+      org.opencontainers.image.version="3.2.3" \
+      org.opencontainers.image.vendor="MedOrbits Global"
 
-# Copy application source and build output.
-# Build-stage node_modules have already been removed.
-COPY --from=build --chown=node:node /app/ ./
+# Runtime identity.
+# Matches Docker Compose tmpfs UID/GID configuration.
 
-# Copy production dependencies separately.
-COPY --from=production-dependencies --chown=node:node \
-    /app/node_modules ./node_modules
+RUN groupadd --system --gid 10001 medorbits \
+    && useradd \
+       --system \
+       --uid 10001 \
+       --gid 10001 \
+       --home-dir /app \
+       --no-create-home \
+       --shell /usr/sbin/nologin \
+       medorbits
 
-# Create writable runtime directories.
+# Copy only the standalone production application.
+# No separate production npm installation is necessary.
+
+COPY --from=build --chown=10001:10001 \
+    /app/.next/standalone/ ./
+
+# Create persistent storage directories.
+# Docker named volumes will mount over these directories.
+
 RUN mkdir -p \
       /app/storage/uploads \
       /app/storage/downloads \
+      /app/storage/private \
       /app/logs \
-    && chown -R node:node \
+      /app/.next/cache \
+    && chown -R 10001:10001 \
       /app/storage \
-      /app/logs
+      /app/logs \
+      /app/.next
 
-# Run as an unprivileged user.
-USER node
+# Production environment.
+ENV NODE_ENV=production \
+    PORT=3000 \
+    HOSTNAME=0.0.0.0 \
+    NEXT_TELEMETRY_DISABLED=1
+
+# Application process runs without root privileges.
+USER 10001:10001
 
 # Application port.
 EXPOSE 3000
 
 # Container health monitoring.
+# Docker Compose also defines its own health check.
+
 HEALTHCHECK \
     --interval=30s \
-    --timeout=10s \
-    --start-period=40s \
+    --timeout=5s \
+    --start-period=60s \
     --retries=3 \
-    CMD node -e "\
-      fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/api/health') \
-        .then(response => process.exit(response.ok ? 0 : 1)) \
-        .catch(() => process.exit(1)); \
-    "
+    CMD ["node", "-e", "fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/api/health', {signal: AbortSignal.timeout(4000)}).then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
 
-# Start the application.
-CMD ["npm", "start"]
+# Start the Next.js standalone server.
+CMD ["node", "server.js"]
+
+# ==============================================================================
+# END OF MEDORBITS DOCKERFILE
+# ==============================================================================

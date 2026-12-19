@@ -1,16 +1,132 @@
-import { defineConfig, loadEnv } from 'vite';
+/// <reference types="node" />
+
+import { defineConfig, loadEnv, type UserConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), '');
+// =============================================================================
+// MEDORBITS GLOBAL
+// File: apps/web/vite.config.ts
+// Version: 1.0.0
+//
+// Frontend: React + TypeScript + Vite
+// Runtime: Node.js >=20
+// =============================================================================
 
-  const apiTarget =
-    env.VITE_API_PROXY_TARGET || 'http://localhost:3000';
+const CONFIG_DIR = path.dirname(
+  fileURLToPath(import.meta.url),
+);
 
-  const base = env.VITE_BASE_PATH || '/';
+const DEFAULT_API_TARGET = 'http://localhost:3000';
+const DEFAULT_BASE_PATH = '/';
+
+const DEFAULT_DEV_PORT = 5173;
+const DEFAULT_PREVIEW_PORT = 4173;
+
+const CHUNK_SIZE_WARNING_LIMIT = 1000;
+
+function normalizeBasePath(value: string): string {
+  const trimmed = value.trim();
+
+  if (!trimmed) {
+    return DEFAULT_BASE_PATH;
+  }
+
+  if (
+    trimmed.includes('\\') ||
+    trimmed.includes('?') ||
+    trimmed.includes('#')
+  ) {
+    throw new Error(
+      'VITE_BASE_PATH must be a valid URL pathname.',
+    );
+  }
+
+  const normalized = trimmed.startsWith('/')
+    ? trimmed
+    : `/${trimmed}`;
+
+  return normalized.endsWith('/')
+    ? normalized
+    : `${normalized}/`;
+}
+
+function validateApiTarget(value: string): string {
+  let target: URL;
+
+  try {
+    target = new URL(value);
+  } catch {
+    throw new Error(
+      `Invalid VITE_API_PROXY_TARGET: ${value}`,
+    );
+  }
+
+  if (!['http:', 'https:'].includes(target.protocol)) {
+    throw new Error(
+      'VITE_API_PROXY_TARGET must use HTTP or HTTPS.',
+    );
+  }
+
+  if (target.username || target.password) {
+    throw new Error(
+      'Do not include credentials in VITE_API_PROXY_TARGET.',
+    );
+  }
+
+  if (target.search || target.hash) {
+    throw new Error(
+      'VITE_API_PROXY_TARGET must not contain query parameters or fragments.',
+    );
+  }
+
+  return target.origin;
+}
+
+function createAliases(): Record<string, string> {
+  const sourceDirectory = path.resolve(
+    CONFIG_DIR,
+    'src',
+  );
 
   return {
+    '@': sourceDirectory,
+    '@app': path.resolve(sourceDirectory, 'app'),
+    '@components': path.resolve(sourceDirectory, 'components'),
+    '@features': path.resolve(sourceDirectory, 'features'),
+    '@hooks': path.resolve(sourceDirectory, 'hooks'),
+    '@services': path.resolve(sourceDirectory, 'services'),
+    '@utils': path.resolve(sourceDirectory, 'utils'),
+    '@types': path.resolve(sourceDirectory, 'types'),
+    '@assets': path.resolve(sourceDirectory, 'assets'),
+  };
+}
+
+export default defineConfig(({ mode }): UserConfig => {
+  const env = loadEnv(
+    mode,
+    CONFIG_DIR,
+    'VITE_',
+  );
+
+  const apiTarget = validateApiTarget(
+    env.VITE_API_PROXY_TARGET || DEFAULT_API_TARGET,
+  );
+
+  const base = normalizeBasePath(
+    env.VITE_BASE_PATH || DEFAULT_BASE_PATH,
+  );
+
+  const isProduction = mode === 'production';
+
+  const appVersion =
+    process.env.npm_package_version || '1.0.0';
+
+  return {
+    root: CONFIG_DIR,
+
     base,
 
     plugins: [
@@ -18,17 +134,7 @@ export default defineConfig(({ mode }) => {
     ],
 
     resolve: {
-      alias: {
-        '@': path.resolve(__dirname, 'src'),
-        '@app': path.resolve(__dirname, 'src/app'),
-        '@components': path.resolve(__dirname, 'src/components'),
-        '@features': path.resolve(__dirname, 'src/features'),
-        '@hooks': path.resolve(__dirname, 'src/hooks'),
-        '@services': path.resolve(__dirname, 'src/services'),
-        '@utils': path.resolve(__dirname, 'src/utils'),
-        '@types': path.resolve(__dirname, 'src/types'),
-        '@assets': path.resolve(__dirname, 'src/assets'),
-      },
+      alias: createAliases(),
 
       extensions: [
         '.mjs',
@@ -39,42 +145,53 @@ export default defineConfig(({ mode }) => {
         '.tsx',
         '.json',
       ],
+
+      dedupe: [
+        'react',
+        'react-dom',
+      ],
     },
 
     server: {
       host: '0.0.0.0',
-      port: 5173,
+      port: DEFAULT_DEV_PORT,
       strictPort: true,
 
       proxy: {
         '/api': {
           target: apiTarget,
           changeOrigin: true,
-          secure: !apiTarget.startsWith('http://'),
+          secure: apiTarget.startsWith('https://'),
         },
 
         '/uploads': {
           target: apiTarget,
           changeOrigin: true,
-          secure: !apiTarget.startsWith('http://'),
+          secure: apiTarget.startsWith('https://'),
         },
       },
     },
 
     preview: {
       host: '0.0.0.0',
-      port: 4173,
+      port: DEFAULT_PREVIEW_PORT,
       strictPort: true,
     },
 
     build: {
-      outDir: 'dist',
+      outDir: path.resolve(CONFIG_DIR, 'dist'),
+
       emptyOutDir: true,
-      sourcemap: mode !== 'production',
+
+      sourcemap: !isProduction,
+
       minify: 'esbuild',
+
       target: 'es2022',
 
       assetsDir: 'assets',
+
+      cssCodeSplit: true,
 
       rollupOptions: {
         output: {
@@ -88,7 +205,7 @@ export default defineConfig(({ mode }) => {
         },
       },
 
-      chunkSizeWarningLimit: 1000,
+      chunkSizeWarningLimit: CHUNK_SIZE_WARNING_LIMIT,
     },
 
     esbuild: {
@@ -96,9 +213,7 @@ export default defineConfig(({ mode }) => {
     },
 
     define: {
-      __APP_VERSION__: JSON.stringify(
-        process.env.npm_package_version || '1.0.0',
-      ),
+      __APP_VERSION__: JSON.stringify(appVersion),
     },
   };
 });

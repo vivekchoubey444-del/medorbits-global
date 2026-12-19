@@ -1,0 +1,127 @@
+# =============================================================================
+# MEDORBITS GLOBAL
+# File: requirements-optional/database.txt
+# Purpose: Optional database drivers, ORM, migrations and database utilities
+# Python: >=3.12
+#
+# Installation:
+#   python -m pip install -r requirements-optional/database.txt
+#
+# Policy:
+#   - Optional database integrations.
+#   - Install only the drivers and tools required by the deployment.
+#   - Core application dependencies remain in requirements.txt.
+#   - Never commit database credentials.
+# =============================================================================
+
+
+# -----------------------------------------------------------------------------
+# SQL ORM AND DATABASE ABSTRACTION
+# -----------------------------------------------------------------------------
+SQLAlchemy>=2.0.36,<3.0
+
+
+# -----------------------------------------------------------------------------
+# DATABASE MIGRATIONS
+# -----------------------------------------------------------------------------
+alembic>=1.14.0,<2.0
+
+
+# -----------------------------------------------------------------------------
+# POSTGRESQL DRIVERS
+# -----------------------------------------------------------------------------
+# Recommended modern PostgreSQL driver
+psycopg[binary]>=3.2.3,<4.0
+
+# Alternative legacy-compatible PostgreSQL driver
+# psycopg2-binary>=2.9.10,<3.0
+
+
+# -----------------------------------------------------------------------------
+# MYSQL / MARIADB DRIVERS
+# -----------------------------------------------------------------------------
+mysql-connector-python>=9.1.0,<10.0
+
+# Alternative MySQL driver
+PyMySQL>=1.1.1,<2.0
+
+
+# -----------------------------------------------------------------------------
+# SQLITE UTILITIES
+# -----------------------------------------------------------------------------
+# SQLite is included with standard Python installations.
+# No additional driver is required for standard SQLite usage.
+
+
+# -----------------------------------------------------------------------------
+# MICROSOFT SQL SERVER
+# -----------------------------------------------------------------------------
+# Requires an appropriate system-level ODBC driver.
+pyodbc>=5.2.0,<6.0
+
+
+# -----------------------------------------------------------------------------
+# REDIS -- CACHE, QUEUES AND SESSION STORAGE
+# -----------------------------------------------------------------------------
+redis>=5.2.0,<7.0
+
+
+# -----------------------------------------------------------------------------
+# DATABASE CONNECTION POOLING
+# -----------------------------------------------------------------------------
+# PostgreSQL connection pool
+psycopg-pool>=3.2.3,<4.0
+
+
+# -----------------------------------------------------------------------------
+# ASYNC DATABASE ACCESS
+# -----------------------------------------------------------------------------
+asyncpg>=0.30.0,<1.0
+aiomysql>=0.2.0,<1.0
+
+
+# -----------------------------------------------------------------------------
+# DATABASE TESTING
+# -----------------------------------------------------------------------------
+# Optional database fixtures and testing utilities
+factory-boy>=3.3.1,<4.0
+
+
+# =============================================================================
+# INSTALLATION EXAMPLES
+# =============================================================================
+#
+# PostgreSQL:
+#   python -m pip install "psycopg[binary]" SQLAlchemy alembic
+#
+# MySQL:
+#   python -m pip install mysql-connector-python SQLAlchemy alembic
+#
+# MariaDB / MySQL with PyMySQL:
+#   python -m pip install PyMySQL SQLAlchemy alembic
+#
+# SQL Server:
+#   python -m pip install pyodbc SQLAlchemy
+#
+# Redis:
+#   python -m pip install redis
+#
+# Async PostgreSQL:
+#   python -m pip install asyncpg SQLAlchemy
+#
+# =============================================================================
+# DATABASE SECURITY AND OPERATIONS
+# =============================================================================
+#
+# 1. Use environment variables or a secrets manager for connection strings.
+# 2. Use separate database accounts for development, testing and production.
+# 3. Apply least-privilege database permissions.
+# 4. Enable TLS for remote database connections.
+# 5. Use connection pooling with appropriate limits and timeouts.
+# 6. Run schema migrations through Alembic or a controlled migration process.
+# 7. Never run destructive migrations automatically in production.
+# 8. Use parameterized queries; never concatenate untrusted SQL input.
+# 9. Back up databases and periodically test restoration.
+# 10. Never log passwords, tokens or complete credential-bearing URLs.
+#
+# =============================================================================

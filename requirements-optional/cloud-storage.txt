@@ -1,0 +1,105 @@
+# =============================================================================
+# MEDORBITS GLOBAL
+# File: requirements-optional/cloud-storage.txt
+# Purpose: Optional cloud storage providers and object-storage integrations
+# Python: >=3.12
+#
+# Installation:
+#   python -m pip install -r requirements-optional/cloud-storage.txt
+#
+# Policy:
+#   - Optional integrations; not required by the core runtime.
+#   - Install only the provider required by the deployment.
+#   - Store credentials in environment variables or a secrets manager.
+#   - Never commit access keys, tokens, or service-account files.
+# =============================================================================
+
+
+# -----------------------------------------------------------------------------
+# AMAZON WEB SERVICES -- S3 OBJECT STORAGE
+# -----------------------------------------------------------------------------
+boto3>=1.35.0,<2.0
+botocore>=1.35.0,<2.0
+
+
+# -----------------------------------------------------------------------------
+# GOOGLE CLOUD -- CLOUD STORAGE
+# -----------------------------------------------------------------------------
+google-cloud-storage>=2.18.0,<4.0
+
+
+# -----------------------------------------------------------------------------
+# MICROSOFT AZURE -- BLOB STORAGE
+# -----------------------------------------------------------------------------
+azure-storage-blob>=12.23.0,<13.0
+azure-identity>=1.19.0,<2.0
+
+
+# -----------------------------------------------------------------------------
+# CLOUDINARY -- MEDIA AND IMAGE STORAGE
+# -----------------------------------------------------------------------------
+cloudinary>=1.41.0,<2.0
+
+
+# -----------------------------------------------------------------------------
+# SUPABASE -- STORAGE CLIENT
+# -----------------------------------------------------------------------------
+supabase>=2.10.0,<3.0
+
+
+# -----------------------------------------------------------------------------
+# S3-COMPATIBLE STORAGE
+# -----------------------------------------------------------------------------
+# MinIO Python SDK
+minio>=7.2.0,<8.0
+
+
+# -----------------------------------------------------------------------------
+# GENERIC HTTP AND ASYNC STORAGE SUPPORT
+# -----------------------------------------------------------------------------
+aiofiles>=24.1.0,<25.0
+httpx>=0.28.0,<1.0
+
+
+# -----------------------------------------------------------------------------
+# OPTIONAL STORAGE UTILITIES
+# -----------------------------------------------------------------------------
+filetype>=1.2.0,<2.0
+
+
+# =============================================================================
+# INSTALLATION EXAMPLES
+# =============================================================================
+#
+# AWS S3:
+#   python -m pip install boto3
+#
+# Google Cloud Storage:
+#   python -m pip install google-cloud-storage
+#
+# Azure Blob Storage:
+#   python -m pip install azure-storage-blob azure-identity
+#
+# Cloudinary:
+#   python -m pip install cloudinary
+#
+# Supabase:
+#   python -m pip install supabase
+#
+# MinIO:
+#   python -m pip install minio
+#
+# =============================================================================
+# SECURITY AND CONFIGURATION
+# =============================================================================
+#
+# 1. Use environment variables or a secrets manager for credentials.
+# 2. Apply least-privilege IAM policies and bucket-level permissions.
+# 3. Keep storage buckets private unless public access is explicitly required.
+# 4. Validate file type, size, and content before uploading.
+# 5. Generate short-lived signed URLs for private downloads.
+# 6. Configure encryption, retention, and lifecycle policies.
+# 7. Avoid logging credentials, signed URLs, or sensitive file contents.
+# 8. Pin resolved versions and hashes in generated lockfiles.
+#
+# =============================================================================

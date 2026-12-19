@@ -1,21 +1,22 @@
 # =============================================================================
 # MEDORBITS GLOBAL | DOCKER BUILD CONTEXT EXCLUSIONS
-# File: .dockerignore
-# Version: 4.0.0
-#
+# File: /.dockerignore
+# Version: 4.1.0
+# Project Version: 3.2.3
 # Policy: MO-DOCKER-001
 #
-# Purpose:
-#   Minimize Docker build context size.
-#   Prevent accidental secret and personal-data exposure.
-#   Exclude local development and generated artifacts.
-#   Preserve production application source and dependencies.
+# Runtime:
+#   Node.js 26
+#   npm >=10.9.0
+#   Docker Engine
+#   Docker Compose v2
 #
-# Compatibility:
-#   Dockerfile v4.x
-#   Node.js >= 22
-#   npm >= 10.9.0
-#   Production multi-stage Docker builds
+# Purpose:
+#   - Minimize Docker build context.
+#   - Prevent accidental credential exposure.
+#   - Exclude local development dependencies and caches.
+#   - Exclude private student and medical records.
+#   - Preserve production source, assets and manifests.
 #
 # IMPORTANT:
 #   Review every exclusion against the active Dockerfile.
@@ -28,19 +29,19 @@
 
 .git
 .git/**
+
 .gitignore
 .gitattributes
 .gitmodules
 .gitmessage
 
+# Keep CI workflows out of the image context unless the Dockerfile
+# explicitly requires them.
 .github
 .github/**
 
 .husky
 .husky/**
-
-# Keep source-control-independent application files.
-
 
 # -----------------------------------------------------------------------------
 # 02. ENVIRONMENT FILES AND SECRETS
@@ -51,46 +52,105 @@
 **/.env
 **/.env.*
 
-!.env.example
-!.env.production.example
-!.env.development.example
+# Approved example templates are not normally needed by the production image.
+.env.example
+.env.production.example
+.env.development.example
+.env.test.example
+.env.e2e.example
+.env.sample
+.env.template
 
-!**/.env.example
-!**/.env.production.example
-!**/.env.development.example
+**/.env.example
+**/.env.production.example
+**/.env.development.example
+**/.env.test.example
+**/.env.e2e.example
+**/.env.sample
+**/.env.template
 
+# Authentication and package-manager credentials.
 .npmrc
 .pypirc
 .netrc
+.git-credentials
 
+**/.npmrc
+**/.pypirc
+**/.netrc
+**/.git-credentials
+
+# SSH and cloud credentials.
 .ssh/
-.aws/
-.azure/
-.gcloud/
+**/.ssh/
 
+.aws/
+**/.aws/
+
+.azure/
+**/.azure/
+
+.gcloud/
+**/.gcloud/
+
+.google/
+**/.google/
+
+# Secret directories.
 secrets/
 **/secrets/
 
-private/
-**/private/
+private-secrets/
+**/private-secrets/
+
+.local-secrets/
+**/.local-secrets/
+
+.deployment-secrets/
+**/.deployment-secrets/
 
 credentials/
 **/credentials/
 
-certificates/
-**/certificates/
-
+# Private keys and certificates.
 *.pem
 *.key
 *.p12
 *.pfx
+*.p7b
+*.p7c
+*.p8
 *.crt
 *.cer
 *.der
 *.jks
 *.keystore
+*.mobileprovision
 
-# Never include actual credentials in the Docker context.
+# Credential files.
+credentials.json
+credentials.*.json
+secret.json
+secrets.json
+secrets.yaml
+secrets.yml
+
+service-account.json
+serviceAccountKey.json
+service-account-key.json
+
+**/credentials.json
+**/credentials.*.json
+**/secret.json
+**/secrets.json
+**/secrets.yaml
+**/secrets.yml
+
+**/service-account.json
+**/serviceAccountKey.json
+**/service-account-key.json
+
+# Never copy actual credentials into the build context.
 
 
 # -----------------------------------------------------------------------------
@@ -109,14 +169,21 @@ node_modules/
 .yarn/cache/
 **/.yarn/cache/
 
+.yarn/unplugged/
+**/.yarn/unplugged/
+
+.yarn/install-state.gz
+
 npm-debug.log*
 yarn-debug.log*
+yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
 *.tsbuildinfo
 
-# Dependencies are installed inside Docker build stages.
+# Dependencies must be installed inside Docker build stages.
+# Preserve package manifests and lockfiles.
 
 
 # -----------------------------------------------------------------------------
@@ -130,23 +197,33 @@ ENV/
 
 **/.venv/
 **/venv/
+**/ENV/
+
+__pycache__/
 **/__pycache__/
 
+*.py[cod]
 **/*.py[cod]
-**/*$py.class
 
 .pytest_cache/
+**/.pytest_cache/
+
 .mypy_cache/
+**/.mypy_cache/
+
 .ruff_cache/
+**/.ruff_cache/
+
 .pytype/
 .hypothesis/
+.tox/
+.nox/
 
 .coverage
 .coverage.*
-htmlcov/
 
-.tox/
-.nox/
+htmlcov/
+coverage.xml
 
 pip-wheel-metadata/
 wheels/
@@ -165,7 +242,6 @@ coverage/
 **/coverage/
 
 coverage-final.json
-coverage.xml
 lcov.info
 junit.xml
 
@@ -177,7 +253,10 @@ playwright/.cache/
 vitest-reports/
 jest-reports/
 
-# Preserve test source files and test configuration.
+pytestdebug.log
+
+# Preserve test source only if needed by the Docker build.
+# Test suites should normally execute in CI, not in the production image.
 
 
 # -----------------------------------------------------------------------------
@@ -199,6 +278,9 @@ out/
 .nuxt/
 **/.nuxt/
 
+.output/
+**/.output/
+
 .svelte-kit/
 **/.svelte-kit/
 
@@ -214,8 +296,8 @@ out/
 .angular/
 **/.angular/
 
-# Build artifacts should be generated inside the Docker build stage.
-# Do not exclude source directories or application assets.
+# Build outputs are generated inside Docker build stages.
+# Preserve application source and public assets.
 
 
 # -----------------------------------------------------------------------------
@@ -223,6 +305,8 @@ out/
 # -----------------------------------------------------------------------------
 
 .DS_Store
+**/.DS_Store
+
 Thumbs.db
 Desktop.ini
 
@@ -235,14 +319,21 @@ Desktop.ini
 *~
 
 .idea/
+**/.idea/
+
 .vscode/
+**/.vscode/
+
 .history/
+**/.history/
 
 *.log
+*.log.*
+
 logs/
 **/logs/
 
-# Preserve source-controlled configuration and application log code.
+# Preserve application logging source code and configuration.
 
 
 # -----------------------------------------------------------------------------
@@ -255,6 +346,12 @@ runtime/
 cache/
 caches/
 
+**/tmp/
+**/temp/
+**/runtime/
+**/cache/
+**/caches/
+
 *.pid
 *.pid.lock
 
@@ -262,10 +359,12 @@ pids/
 sessions/
 uploads-temp/
 
-# Do not exclude:
+# Preserve production application directories when required:
 #   storage/uploads/
 #   storage/downloads/
-# unless the deployment explicitly provisions them externally.
+#   storage/private/
+#
+# Docker volumes should provide runtime persistence.
 
 
 # -----------------------------------------------------------------------------
@@ -290,7 +389,7 @@ backups/
 #   schema/
 #   database initialization scripts.
 #
-# Do not exclude SQL migration source files globally.
+# Do not globally exclude SQL migration source files.
 
 
 # -----------------------------------------------------------------------------
@@ -306,11 +405,11 @@ performance-reports/
 *.html.report
 *.json.report
 
-# Preserve source documentation and API specifications.
+# Preserve source documentation and API specifications when required.
 
 
 # -----------------------------------------------------------------------------
-# 11. OPERATING SYSTEM AND EDITOR ARTIFACTS
+# 11. OPERATING SYSTEM ARTIFACTS
 # -----------------------------------------------------------------------------
 
 .AppleDouble
@@ -328,18 +427,19 @@ performance-reports/
 
 
 # -----------------------------------------------------------------------------
-# 12. DOCKER LOCAL CONFIGURATION
+# 12. LOCAL DOCKER CONFIGURATION
 # -----------------------------------------------------------------------------
+
+.docker/
+.dockerignore.local
 
 docker-compose.override.yml
 compose.override.yaml
 compose.override.yml
 
-.docker/
-.dockerignore.local
-
 # Preserve:
 #   Dockerfile
+#   docker-compose.yml
 #   compose.yaml
 #   compose.yml
 #   production deployment configuration.
@@ -354,8 +454,9 @@ compose.override.yml
 
 .envrc
 .direnv/
+**/.direnv/
 
-# Preserve root and application configuration:
+# Preserve production build configuration:
 #   package.json
 #   package-lock.json
 #   npm-shrinkwrap.json
@@ -364,9 +465,10 @@ compose.override.yml
 #   pyproject.toml
 #   requirements.txt
 #   requirements-dev.txt
+#   next.config.js
 #   tsconfig.json
 #   eslint.config.js
-#   .prettierrc
+#   postcss.config.js
 #   .editorconfig
 
 
@@ -401,6 +503,12 @@ admission-private-data/
 medical-records/
 identity-documents/
 
+**/personal-data/
+**/student-private-data/
+**/admission-private-data/
+**/medical-records/
+**/identity-documents/
+
 # Never package real student, patient or identity records.
 
 
@@ -423,9 +531,8 @@ checkpoints/
 # 17. LOCAL TESTING AND AUTOMATION ARTIFACTS
 # -----------------------------------------------------------------------------
 
-.nyc_output/
-.pytest_cache/
 .cache/
+**/.cache/
 
 reports/
 artifacts/
@@ -433,21 +540,23 @@ artifacts/
 *.trace
 *.har
 
-# Preserve application-owned production assets.
+# Preserve production application assets and source-controlled reports
+# only when they are explicitly required by the application.
 
 
 # -----------------------------------------------------------------------------
-# 18. PACKAGE AND BUILD METADATA
+# 18. ADDITIONAL GENERATED FILES
 # -----------------------------------------------------------------------------
+
+*.orig
+*.rej
 
 .DS_Store
-npm-debug.log*
-yarn-error.log*
 
 # Do not exclude package manifests or lockfiles.
 # Docker dependency installation requires these files.
 
 
-# -----------------------------------------------------------------------------
-# END OF MEDORBITS DOCKER IGNORE POLICY
+# =============================================================================
+# END OF MEDORBITS DOCKER BUILD CONTEXT EXCLUSIONS
 # =============================================================================

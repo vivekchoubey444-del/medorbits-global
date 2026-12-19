@@ -4,32 +4,24 @@
  * ============================================================================
  * MEDORBITS GLOBAL
  * File: /middleware.js
- * Version: 3.2.2
+ * Version: 3.2.3
  * Module: ES Module
  * Runtime: Node.js >=22.19.0
  * Framework: Express 4
  *
  * PURPOSE
- *   Centralized HTTP middleware configuration for MedOrbits.
+ *   Centralized HTTP middleware configuration.
  *
  * FEATURES
  *   - Helmet security headers and production CSP
- *   - Environment-based CORS with origin validation
+ *   - Explicit environment-based CORS
  *   - HTTP response compression
  *   - Cryptographically generated request IDs
  *   - JSON and URL-encoded body parsing
- *   - Privacy-conscious request logging
- *   - No-store response middleware
- *   - 404 response handling
+ *   - Privacy-conscious structured request logging
+ *   - Selective no-store response middleware
+ *   - 404 handling
  *   - Centralized production-safe error handling
- *
- * SECURITY
- *   - No hardcoded credentials
- *   - No wildcard CORS
- *   - No sensitive request-body logging
- *   - No query-string logging
- *   - No production stack-trace exposure
- *   - Configurable request body limits
  *
  * REQUIRED PACKAGES
  *   express
@@ -67,6 +59,8 @@ const DEFAULT_ALLOWED_HEADERS = Object.freeze([
   'Authorization',
   'X-Requested-With',
   'X-Request-ID',
+  'X-CSRF-Token',
+  'Idempotency-Key',
   'Accept',
   'Origin'
 ]);
@@ -89,7 +83,17 @@ const PRODUCTION_ORIGINS = Object.freeze([
   'https://www.medorbits.in'
 ]);
 
-const SAFE_ERROR_CODES = /^[A-Z0-9_.-]{1,100}$/;
+const REQUEST_ID_PATTERN = /^[a-zA-Z0-9._-]{1,100}$/;
+const SAFE_ERROR_CODE_PATTERN = /^[A-Z0-9_.-]{1,100}$/;
+
+const HTTP_ERROR_CODES = Object.freeze({
+  'entity.parse.failed': 'INVALID_JSON',
+  'entity.too.large': 'PAYLOAD_TOO_LARGE',
+  'encoding.unsupported': 'UNSUPPORTED_CONTENT_ENCODING',
+  'charset.unsupported': 'UNSUPPORTED_CHARSET',
+  'parameters.too.many': 'TOO_MANY_PARAMETERS',
+  'CORS_ORIGIN_DENIED': 'CORS_ORIGIN_DENIED'
+});
 
 /**
  * Parse comma-separated environment values.
@@ -110,10 +114,15 @@ function parseList(value, fallback = []) {
 }
 
 /**
- * Validate and normalize a configured CORS origin.
+ * Validate and normalize a CORS origin.
  *
- * Only explicit HTTP/HTTPS origins are accepted.
- * Wildcards, credentials, paths, query strings and fragments are rejected.
+ * Rejects:
+ *   - Wildcard origins
+ *   - Non-HTTP protocols
+ *   - Credentials
+ *   - Paths
+ *   - Query strings
+ *   - Fragments
  *
  * @param {string} value
  * @returns {string}
@@ -122,7 +131,7 @@ function normalizeOrigin(value) {
   if (
     typeof value !== 'string' ||
     !value.trim() ||
-    value === '*'
+    value.trim() === '*'
   ) {
     throw new TypeError('Invalid CORS origin configuration.');
   }
@@ -130,7 +139,7 @@ function normalizeOrigin(value) {
   let parsed;
 
   try {
-    parsed = new URL(value);
+    parsed = new URL(value.trim());
   } catch {
     throw new TypeError('Invalid CORS origin configuration.');
   }
@@ -157,14 +166,11 @@ function normalizeOrigin(value) {
 }
 
 /**
- * Resolve allowed CORS origins.
+ * Resolve configured CORS origins.
  *
- * Environment variables:
+ * Environment:
  *   CORS_ORIGINS
  *   ALLOWED_ORIGINS
- *
- * Example:
- *   CORS_ORIGINS=https://medorbits.in,https://www.medorbits.in
  *
  * @returns {string[]}
  */
@@ -175,29 +181,26 @@ function getAllowedOrigins() {
 
   const configuredOrigins = parseList(configuredValue);
 
-  if (configuredOrigins.length > 0) {
-    return [
-      ...new Set(configuredOrigins.map(normalizeOrigin))
-    ];
-  }
+  const origins = configuredOrigins.length > 0
+    ? configuredOrigins
+    : IS_PRODUCTION
+      ? [...PRODUCTION_ORIGINS]
+      : [...DEVELOPMENT_ORIGINS];
 
-  return IS_PRODUCTION
-    ? [...PRODUCTION_ORIGINS]
-    : [...DEVELOPMENT_ORIGINS];
+  return [...new Set(origins.map(normalizeOrigin))];
 }
 
-const ALLOWED_ORIGINS = Object.freeze(getAllowedOrigins());
-
 /**
- * Determine whether a browser origin is permitted.
+ * Determine whether an origin is permitted.
  *
- * Requests without an Origin header are allowed because server-to-server,
- * CLI, health-check and same-origin requests may not send one.
+ * Requests without an Origin header are allowed for non-browser
+ * clients, health checks, CLI tools and server-to-server traffic.
  *
  * @param {string | undefined} origin
+ * @param {Set<string>} allowedOrigins
  * @returns {boolean}
  */
-function isOriginAllowed(origin) {
+function isOriginAllowed(origin, allowedOrigins) {
   if (!origin) {
     return true;
   }
@@ -210,14 +213,14 @@ function isOriginAllowed(origin) {
     return false;
   }
 
-  return ALLOWED_ORIGINS.includes(normalizedOrigin);
+  return allowedOrigins.has(normalizedOrigin);
 }
 
 /**
- * Generate a cryptographically random request identifier.
+ * Generate a request ID.
  *
- * Incoming IDs are accepted only if they match a restricted character set.
- * This supports request correlation across trusted infrastructure.
+ * Incoming request IDs are accepted only when they match a
+ * restricted character set. Otherwise a new UUID is generated.
  *
  * @param {import('express').Request} req
  * @param {import('express').Response} res
@@ -226,13 +229,11 @@ function isOriginAllowed(origin) {
 export function requestId(req, res, next) {
   const suppliedId = req.get('X-Request-ID');
 
-  const validSuppliedId =
+  const id =
     typeof suppliedId === 'string' &&
-    /^[a-zA-Z0-9._-]{1,100}$/.test(suppliedId);
-
-  const id = validSuppliedId
-    ? suppliedId
-    : crypto.randomUUID();
+    REQUEST_ID_PATTERN.test(suppliedId)
+      ? suppliedId
+      : crypto.randomUUID();
 
   req.id = id;
   res.locals.requestId = id;
@@ -245,9 +246,9 @@ export function requestId(req, res, next) {
 /**
  * Configure Helmet security headers.
  *
- * Production CSP is restrictive by default.
- * Review it if the frontend uses inline scripts, external APIs,
- * third-party authentication, analytics or external asset providers.
+ * Production CSP uses same-origin connections by default.
+ * Extend the directives deliberately when external resources
+ * are required by the frontend.
  *
  * @returns {import('express').RequestHandler}
  */
@@ -259,18 +260,14 @@ export function securityHeaders() {
           directives: {
             'default-src': ["'self'"],
             'base-uri': ["'self'"],
-            'connect-src': ["'self'", 'https:'],
-            'font-src': ["'self'", 'https:', 'data:'],
+            'connect-src': ["'self'"],
+            'font-src': ["'self'", 'data:'],
             'form-action': ["'self'"],
             'frame-ancestors': ["'self'"],
             'img-src': ["'self'", 'data:', 'https:'],
             'object-src': ["'none'"],
             'script-src': ["'self'"],
-            'style-src': [
-              "'self'",
-              "'unsafe-inline'",
-              'https:'
-            ],
+            'style-src': ["'self'", "'unsafe-inline'"],
             'upgrade-insecure-requests': []
           }
         }
@@ -295,14 +292,17 @@ export function securityHeaders() {
 /**
  * Configure CORS.
  *
- * CORS is a browser access policy, not authentication or authorization.
+ * CORS is not authentication or authorization.
  *
- * @returns {import('cors').CorsOptions}
+ * @returns {import('cors').RequestHandler}
  */
 export function corsMiddleware() {
+  // Resolve configuration at setup time, not module import time.
+  const allowedOrigins = new Set(getAllowedOrigins());
+
   return cors({
     origin(origin, callback) {
-      if (isOriginAllowed(origin)) {
+      if (isOriginAllowed(origin, allowedOrigins)) {
         return callback(null, true);
       }
 
@@ -331,7 +331,7 @@ export function corsMiddleware() {
 }
 
 /**
- * Configure HTTP response compression.
+ * Configure response compression.
  *
  * @returns {import('express').RequestHandler}
  */
@@ -351,7 +351,7 @@ export function compressionMiddleware() {
 }
 
 /**
- * Resolve and validate the request body limit.
+ * Resolve the configured request body limit.
  *
  * @returns {string}
  */
@@ -390,34 +390,35 @@ export function bodyParserMiddleware() {
 /**
  * Resolve a privacy-conscious route label.
  *
- * Does not log query strings or arbitrary URL path parameters.
+ * Uses Express route patterns only.
+ * Does not log actual URL paths, query strings or path parameters.
  *
  * @param {import('express').Request} req
  * @returns {string}
  */
 function getRouteLabel(req) {
-  if (req.route?.path) {
-    const routePath = Array.isArray(req.route.path)
-      ? req.route.path.join('|')
-      : req.route.path;
-
-    return `${req.baseUrl || ''}${routePath}`;
+  if (!req.route?.path) {
+    return '[unmatched]';
   }
 
-  return '[unmatched]';
+  const routePath = Array.isArray(req.route.path)
+    ? req.route.path.map(String).join('|')
+    : String(req.route.path);
+
+  return routePath.slice(0, 300);
 }
 
 /**
- * Basic structured request logger.
+ * Structured request logger.
  *
- * Does not log:
+ * Never logs:
  *   - Request or response bodies
  *   - Authorization headers
  *   - Cookies
  *   - Passwords
  *   - Payment information
  *   - Query strings
- *   - Arbitrary unmatched URL paths
+ *   - Actual unmatched URL paths
  *
  * @param {import('express').Request} req
  * @param {import('express').Response} res
@@ -457,8 +458,8 @@ export function requestLogger(req, res, next) {
 /**
  * Prevent caching of sensitive responses.
  *
- * Apply selectively to authenticated, account, application,
- * payment and other sensitive API routes.
+ * Apply selectively to authenticated APIs, account information,
+ * applications, payment operations and other sensitive resources.
  *
  * @param {import('express').Request} req
  * @param {import('express').Response} res
@@ -477,55 +478,95 @@ export function noStore(req, res, next) {
 }
 
 /**
- * Create a safe error code.
+ * Resolve a safe error code.
  *
- * @param {unknown} value
+ * Known parser and middleware errors receive explicit codes.
+ * Unknown internal error codes are not exposed to clients.
+ *
+ * @param {unknown} error
  * @returns {string}
  */
-function getSafeErrorCode(value) {
+function getSafeErrorCode(error) {
+  const type =
+    typeof error?.type === 'string'
+      ? error.type
+      : '';
+
+  if (HTTP_ERROR_CODES[type]) {
+    return HTTP_ERROR_CODES[type];
+  }
+
+  const code =
+    typeof error?.code === 'string'
+      ? error.code
+      : '';
+
+  if (HTTP_ERROR_CODES[code]) {
+    return HTTP_ERROR_CODES[code];
+  }
+
   if (
-    typeof value === 'string' &&
-    SAFE_ERROR_CODES.test(value)
+    code.startsWith('VALIDATION_') ||
+    code.startsWith('AUTH_') ||
+    code.startsWith('RESOURCE_') ||
+    code.startsWith('APPLICATION_')
   ) {
-    return value;
+    return SAFE_ERROR_CODE_PATTERN.test(code)
+      ? code
+      : 'REQUEST_ERROR';
   }
 
   return 'INTERNAL_SERVER_ERROR';
 }
 
 /**
- * Map common request errors to safe client-facing messages.
+ * Resolve a safe public error message.
  *
  * @param {number} statusCode
  * @param {string} errorCode
  * @returns {string}
  */
 function getPublicErrorMessage(statusCode, errorCode) {
-  if (statusCode === 404) {
-    return 'The requested resource was not found.';
-  }
+  const messages = {
+    400: 'Invalid request.',
+    401: 'Authentication is required.',
+    403: 'Access to this resource is forbidden.',
+    404: 'The requested resource was not found.',
+    405: 'The requested method is not allowed.',
+    408: 'The request timed out.',
+    409: 'The request conflicts with the current resource state.',
+    413: 'Request body exceeds the permitted size.',
+    415: 'Unsupported request media type.',
+    422: 'Request validation failed.',
+    429: 'Too many requests. Please try again later.'
+  };
 
-  if (statusCode === 403 && errorCode === 'CORS_ORIGIN_DENIED') {
+  if (errorCode === 'CORS_ORIGIN_DENIED') {
     return 'Origin is not permitted.';
   }
 
-  if (statusCode === 413) {
-    return 'Request body exceeds the permitted size.';
+  if (errorCode === 'INVALID_JSON') {
+    return 'Request contains invalid JSON.';
   }
 
-  if (statusCode === 415) {
-    return 'Unsupported media type.';
+  if (errorCode === 'UNSUPPORTED_CONTENT_ENCODING') {
+    return 'Unsupported content encoding.';
   }
 
-  if (statusCode === 400) {
-    return 'Invalid request.';
+  if (errorCode === 'UNSUPPORTED_CHARSET') {
+    return 'Unsupported character encoding.';
   }
 
-  if (statusCode === 422) {
-    return 'Request validation failed.';
+  if (errorCode === 'TOO_MANY_PARAMETERS') {
+    return 'Request contains too many parameters.';
   }
 
-  return 'Request could not be completed.';
+  if (errorCode === 'PAYLOAD_TOO_LARGE') {
+    return messages[413];
+  }
+
+  return messages[statusCode] ||
+    'Request could not be completed.';
 }
 
 /**
@@ -549,7 +590,7 @@ export function notFoundHandler(req, res, next) {
 /**
  * Centralized Express error handler.
  *
- * Register after all application routes and notFoundHandler.
+ * Register after application routes and notFoundHandler.
  *
  * @param {Error & {
  *   status?: number,
@@ -566,22 +607,18 @@ export function errorHandler(error, req, res, next) {
     return next(error);
   }
 
-  let statusCode = Number(
+  const candidateStatus = Number(
     error.status || error.statusCode || 500
   );
 
-  if (
-    !Number.isInteger(statusCode) ||
-    statusCode < 400 ||
-    statusCode > 599
-  ) {
-    statusCode = 500;
-  }
+  const statusCode =
+    Number.isInteger(candidateStatus) &&
+    candidateStatus >= 400 &&
+    candidateStatus <= 599
+      ? candidateStatus
+      : 500;
 
-  const errorCode = getSafeErrorCode(
-    error.code || error.type
-  );
-
+  const errorCode = getSafeErrorCode(error);
   const isServerError = statusCode >= 500;
 
   const response = {
@@ -592,7 +629,11 @@ export function errorHandler(error, req, res, next) {
 
       message: IS_PRODUCTION
         ? getPublicErrorMessage(statusCode, errorCode)
-        : error.message || 'Request could not be completed.'
+        : (
+            typeof error.message === 'string'
+              ? error.message
+              : 'Request could not be completed.'
+          )
     },
 
     requestId: req.id || null,
@@ -628,10 +669,9 @@ export function errorHandler(error, req, res, next) {
 }
 
 /**
- * Configure all global application middleware.
+ * Configure global application middleware.
  *
- * IMPORTANT:
- * Call this before mounting API routes.
+ * Register before mounting application routes.
  *
  * @param {import('express').Express} app
  * @param {object} [options]
@@ -684,8 +724,7 @@ export function configureMiddleware(app, options = {}) {
 /**
  * Register terminal middleware.
  *
- * IMPORTANT:
- * Call this after mounting all application routes.
+ * Register after all application routes.
  *
  * @param {import('express').Express} app
  * @returns {import('express').Express}
@@ -704,7 +743,7 @@ export function configureErrorHandling(app) {
 }
 
 /**
- * Default middleware configuration.
+ * Default middleware export.
  */
 const middleware = Object.freeze({
   requestId,

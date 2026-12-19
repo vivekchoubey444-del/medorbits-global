@@ -1,33 +1,38 @@
 # ==============================================================================
 # MEDORBITS GLOBAL
 # File: /docker-compose.yml
-# Version: 5.0.0
+# Version: 5.1.0
+# Project Version: 3.2.3
 # Policy: MO-DOCKER-COMPOSE-001
 #
 # Runtime:
-#   Node.js 26 (built from root Dockerfile)
+#   Node.js 26
 #   Docker Engine
 #   Docker Compose v2
 #
-# Database:
-#   External PostgreSQL
+# Architecture:
+#   Next.js / Node.js application
+#   External PostgreSQL database
+#   Persistent Docker volumes
 #
-# SECURITY:
+# Security:
 #   - No embedded production credentials.
-#   - Required secrets supplied through environment variables.
-#   - Read-only application filesystem.
-#   - Non-root container execution.
+#   - Non-root application execution (enforced by Dockerfile).
+#   - Read-only container filesystem.
 #   - All Linux capabilities dropped.
-#   - Persistent application storage.
+#   - No-new-privileges enabled.
 #   - Restricted host port exposure.
+#   - Persistent application storage.
+#   - Resource and process limits.
 # ==============================================================================
 
 name: medorbits
 
 services:
-  # --------------------------------------------------------------------------
+
+  # ============================================================================
   # APPLICATION
-  # --------------------------------------------------------------------------
+  # ============================================================================
 
   app:
     image: medorbits:local
@@ -40,8 +45,16 @@ services:
     restart: unless-stopped
 
     environment:
+
+      # ------------------------------------------------------------------------
+      # Application
+      # ------------------------------------------------------------------------
+
       NODE_ENV: production
+      NODE_OPTIONS: "--enable-source-maps"
+
       HOST: "0.0.0.0"
+      HOSTNAME: "0.0.0.0"
       PORT: "3000"
 
       APP_NAME: "MedOrbits"
@@ -49,33 +62,64 @@ services:
       APP_VERSION: "${APP_VERSION:-3.2.3}"
       API_PREFIX: "${API_PREFIX:-/api}"
 
-      # External PostgreSQL.
+      NEXT_TELEMETRY_DISABLED: "1"
+
+      # ------------------------------------------------------------------------
+      # Next.js API proxy
+      # ------------------------------------------------------------------------
+
+      API_INTERNAL_BASE_URL: "${API_INTERNAL_BASE_URL:-}"
+
+      # ------------------------------------------------------------------------
+      # External PostgreSQL
+      # ------------------------------------------------------------------------
+
       DATABASE_URL: "${DATABASE_URL:?DATABASE_URL must be configured}"
+
       DB_SSL: "${DB_SSL:-true}"
 
-      # Authentication secrets.
+      # ------------------------------------------------------------------------
+      # Authentication
+      # ------------------------------------------------------------------------
+
       SESSION_SECRET: "${SESSION_SECRET:?SESSION_SECRET must be configured}"
+
       JWT_SECRET: "${JWT_SECRET:?JWT_SECRET must be configured}"
+
       JWT_REFRESH_SECRET: "${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET must be configured}"
 
-      # Browser security.
+      # ------------------------------------------------------------------------
+      # Browser security
+      # ------------------------------------------------------------------------
+
       CORS_ORIGINS: "${CORS_ORIGINS:-https://medorbits.in}"
 
-      # Logging.
+      # ------------------------------------------------------------------------
+      # Logging
+      # ------------------------------------------------------------------------
+
       LOG_LEVEL: "${LOG_LEVEL:-info}"
 
-      # Optional AI integration.
+      LOG_FORMAT: "${LOG_FORMAT:-json}"
+
+      # ------------------------------------------------------------------------
+      # Optional AI integration
+      # ------------------------------------------------------------------------
+
       AI_ENABLED: "${AI_ENABLED:-false}"
       AI_API_KEY: "${AI_API_KEY:-}"
       AI_API_URL: "${AI_API_URL:-}"
       AI_MODEL: "${AI_MODEL:-}"
 
-      # Graceful shutdown.
+      # ------------------------------------------------------------------------
+      # Graceful shutdown
+      # ------------------------------------------------------------------------
+
       SHUTDOWN_TIMEOUT_MS: "${SHUTDOWN_TIMEOUT_MS:-10000}"
 
-    # ------------------------------------------------------------------------
+    # ==========================================================================
     # NETWORK EXPOSURE
-    # ------------------------------------------------------------------------
+    # ==========================================================================
 
     ports:
       - target: 3000
@@ -83,14 +127,12 @@ services:
         host_ip: "${APP_BIND_ADDRESS:-127.0.0.1}"
         protocol: tcp
 
-    expose:
-      - "3000"
-
-    # ------------------------------------------------------------------------
+    # ==========================================================================
     # PERSISTENT STORAGE
-    # ------------------------------------------------------------------------
+    # ==========================================================================
 
     volumes:
+
       - type: volume
         source: app_uploads
         target: /app/storage/uploads
@@ -107,14 +149,15 @@ services:
         source: app_logs
         target: /app/logs
 
-    # ------------------------------------------------------------------------
+    # ==========================================================================
     # FILESYSTEM HARDENING
-    # ------------------------------------------------------------------------
+    # ==========================================================================
 
     read_only: true
 
     tmpfs:
       - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+      - /app/.next/cache:rw,nosuid,nodev,size=128m,uid=10001,gid=10001,mode=0750
 
     security_opt:
       - no-new-privileges:true
@@ -122,13 +165,15 @@ services:
     cap_drop:
       - ALL
 
-    # ------------------------------------------------------------------------
+    # ==========================================================================
     # RESOURCE LIMITS
-    # ------------------------------------------------------------------------
+    # ==========================================================================
 
-    mem_limit: 512m
-    mem_reservation: 128m
-    cpus: 1.0
+    mem_limit: 768m
+    mem_reservation: 256m
+
+    cpus: 1.5
+
     pids_limit: 200
 
     ulimits:
@@ -136,16 +181,22 @@ services:
         soft: 4096
         hard: 8192
 
-    # ------------------------------------------------------------------------
+    # ==========================================================================
     # GRACEFUL SHUTDOWN
-    # ------------------------------------------------------------------------
+    # ==========================================================================
 
     stop_signal: SIGTERM
+
     stop_grace_period: 30s
 
-    # ------------------------------------------------------------------------
+    # ==========================================================================
     # HEALTH MONITORING
-    # ------------------------------------------------------------------------
+    #
+    # Requires an application health endpoint:
+    #   GET /api/health
+    #
+    # The endpoint should return HTTP 200 when the application is ready.
+    # ==========================================================================
 
     healthcheck:
       test:
@@ -155,7 +206,7 @@ services:
         - >-
           fetch('http://127.0.0.1:3000/api/health',
           {signal: AbortSignal.timeout(4000)})
-          .then(response => process.exit(response.ok ? 0 : 1))
+          .then(r => process.exit(r.ok ? 0 : 1))
           .catch(() => process.exit(1))
 
       interval: 30s
@@ -163,9 +214,9 @@ services:
       start_period: 60s
       retries: 3
 
-    # ------------------------------------------------------------------------
-    # CONTAINER LOGGING
-    # ------------------------------------------------------------------------
+    # ==========================================================================
+    # LOG ROTATION
+    # ==========================================================================
 
     logging:
       driver: json-file
@@ -173,18 +224,19 @@ services:
         max-size: "10m"
         max-file: "5"
 
-    # ------------------------------------------------------------------------
+    # ==========================================================================
     # APPLICATION NETWORK
-    # ------------------------------------------------------------------------
+    # ==========================================================================
 
     networks:
       - medorbits_network
 
 # ==============================================================================
-# NAMED VOLUMES
+# PERSISTENT VOLUMES
 # ==============================================================================
 
 volumes:
+
   app_uploads:
     driver: local
 
@@ -198,10 +250,11 @@ volumes:
     driver: local
 
 # ==============================================================================
-# APPLICATION NETWORK
+# NETWORK
 # ==============================================================================
 
 networks:
+
   medorbits_network:
     driver: bridge
     attachable: false

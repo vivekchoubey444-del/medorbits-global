@@ -1,422 +1,168 @@
-# MedOrbits Python Scripts
+# MedOrbits Global — Python Scripts
 
+**Directory:** `src/python/scripts/`  
 **Project:** MedOrbits Global  
-**Version:** 3.2.2  
-**Directory:** `/src/python/scripts/`  
-**Runtime:** Python 3.10+  
-**License:** MIT
+**Purpose:** Repository automation, data processing, validation, reporting, and maintenance.
 
 —
 
 ## 1. Overview
 
-The `scripts/` directory contains standalone Python utilities for maintaining, validating, automating, and supporting the MedOrbits platform.
+The `src/python/scripts/` directory contains reusable Python command-line scripts for maintaining and supporting the MedOrbits Global platform.
 
-Scripts should be independently executable, reusable, testable, and safe to run in development, staging, and production environments.
+Scripts in this directory may handle:
 
-Typical responsibilities include:
+- Data validation and normalization.
+- JSON and structured-data processing.
+- Repository integrity checks.
+- SEO and sitemap generation.
+- Data import and export.
+- File inventory and reporting.
+- Dependency and security audits.
+- Environment and runtime diagnostics.
+- Backup, restoration, and synchronization.
+- Automated maintenance tasks.
 
-- Data processing and transformation.
-- Import and export automation.
-- Dataset validation.
-- Repository maintenance.
-- Database migration support.
-- File inventory and integrity checks.
-- Scheduled maintenance operations.
-- Deployment preparation.
-- Diagnostic and reporting utilities.
-- Security and compliance checks.
+These scripts should be reusable, documented, and safe to execute.
 
-—
-
-## 2. Directory Architecture
-
-Recommended structure:
+## 2. Directory Structure
 
 ```text
-scripts/
+src/python/scripts/
 ├── README.md
-│
-├── bootstrap/
-│   ├── setup_environment.py
-│   ├── initialize_project.py
-│   └── verify_runtime.py
-│
-├── data/
-│   ├── import_data.py
-│   ├── export_data.py
-│   ├── validate_data.py
-│   ├── normalize_data.py
-│   ├── deduplicate_data.py
-│   └── generate_reports.py
-│
-├── database/
-│   ├── check_connection.py
-│   ├── backup_database.py
-│   ├── restore_database.py
-│   ├── migrate_database.py
-│   └── verify_schema.py
-│
-├── development/
-│   ├── dev_check.py
-│   ├── generate_fixtures.py
-│   └── reset_local_environment.py
-│
-├── diagnostics/
-│   ├── system_health.py
-│   ├── dependency_check.py
-│   ├── inspect_environment.py
-│   └── diagnose_imports.py
-│
-├── maintenance/
-│   ├── cleanup_cache.py
-│   ├── cleanup_temp_files.py
-│   ├── archive_logs.py
-│   └── verify_file_integrity.py
-│
-├── migrations/
-│   ├── README.md
-│   └── versions/
-│
-├── reports/
-│   ├── repository_report.py
-│   ├── data_quality_report.py
-│   └── dependency_report.py
-│
-├── security/
-│   ├── audit_dependencies.py
-│   ├── scan_secrets.py
-│   ├── validate_permissions.py
-│   └── check_configuration.py
-│
-├── testing/
-│   ├── run_unit_tests.py
-│   ├── run_integration_tests.py
-│   └── validate_test_data.py
-│
-└── deployment/
-    ├── pre_deploy_check.py
-    ├── verify_release.py
-    └── post_deploy_check.py
+├── __init__.py
+├── common.py
+├── config.py
+├── validate_json.py
+├── validate_data.py
+├── validate_links.py
+├── validate_documents.py
+├── validate_repository.py
+├── generate_sitemap.py
+├── generate_manifest.py
+├── generate_file_inventory.py
+├── export_data_on_template.py
+├── import_data.py
+├── export_data.py
+├── normalize_data.py
+├── deduplicate_data.py
+├── backup_data.py
+├── restore_data.py
+├── sync_data.py
+├── migrate_data.py
+├── generate_reports.py
+├── audit_dependencies.py
+├── audit_security.py
+├── audit_accessibility.py
+├── audit_seo.py
+├── check_environment.py
+├── check_runtime.py
+├── check_database.py
+├── check_api.py
+├── check_integrity.py
+└── requirements.txt
 ```
 
-This is a recommended architecture. Create individual scripts only when their functionality is implemented and tested.
+This is the recommended structure. Individual scripts should be added only when their functionality is implemented.
 
-—
+## 3. Responsibilities
 
-## 3. Script Naming Conventions
-
-Use descriptive lowercase `snake_case` names.
-
-| Convention | Example |
+| Component | Responsibility |
 |—|—|
-| Data import | `import_data.py` |
-| Data export | `export_data.py` |
-| Validation | `validate_data.py` |
-| Diagnostics | `system_health.py` |
-| Maintenance | `cleanup_cache.py` |
-| Security | `audit_dependencies.py` |
-| Deployment | `pre_deploy_check.py` |
-| Reporting | `generate_reports.py` |
+| `common.py` | Shared utilities and helpers |
+| `config.py` | Centralized script configuration |
+| `validate_json.py` | JSON syntax validation |
+| `validate_data.py` | Structured-data validation |
+| `validate_links.py` | Internal and external link checks |
+| `validate_documents.py` | Document metadata validation |
+| `validate_repository.py` | Repository structure checks |
+| `generate_sitemap.py` | Sitemap generation |
+| `generate_manifest.py` | Manifest generation |
+| `generate_file_inventory.py` | File inventory generation |
+| `export_data_on_template.py` | Template-based data export |
+| `import_data.py` | Data import operations |
+| `export_data.py` | Data export operations |
+| `normalize_data.py` | Data normalization |
+| `deduplicate_data.py` | Duplicate detection and cleanup |
+| `backup_data.py` | Backup creation |
+| `restore_data.py` | Backup restoration |
+| `sync_data.py` | Data synchronization |
+| `migrate_data.py` | Data migration |
+| `generate_reports.py` | Automated report generation |
+| `audit_dependencies.py` | Dependency auditing |
+| `audit_security.py` | Security checks |
+| `audit_accessibility.py` | Accessibility checks |
+| `audit_seo.py` | SEO validation |
+| `check_environment.py` | Environment configuration checks |
+| `check_runtime.py` | Python runtime diagnostics |
+| `check_database.py` | Database connectivity checks |
+| `check_api.py` | API availability checks |
+| `check_integrity.py` | Data and file integrity checks |
 
-Avoid:
+## 4. Execution Standards
 
-- Generic names such as `script1.py`.
-- Ambiguous names such as `helper.py`.
-- Duplicate functionality across directories.
-- Names that conflict with Python standard-library modules.
-
-—
-
-## 4. Python Runtime Standards
-
-All scripts should:
-
-- Support Python 3.10 or newer.
-- Use UTF-8 encoding.
-- Include type hints.
-- Include meaningful docstrings.
-- Use `pathlib` for filesystem operations.
+- Use Python 3.11 or later.
+- Follow PEP 8 conventions.
+- Include type hints where practical.
+- Use `pathlib.Path` for filesystem operations.
 - Use `logging` instead of uncontrolled print statements.
-- Use explicit exception handling.
-- Provide predictable exit codes.
-- Avoid unnecessary third-party dependencies.
+- Provide meaningful command-line arguments.
+- Return appropriate process exit codes.
+- Handle exceptions explicitly.
+- Avoid hardcoded credentials and environment-specific paths.
+- Keep scripts compatible with CI environments.
 
-Use the following standard structure:
+## 5. Execution
 
-```python
-from __future__ import annotations
-
-import argparse
-import logging
-import sys
-
-LOGGER = logging.getLogger(__name__)
-
-
-def run() -> int:
-    “””Execute the script.”””
-
-    LOGGER.info(“Starting operation.”)
-
-    return 0
-
-
-def main() -> int:
-    “””Application entry point.”””
-
-    try:
-        return run()
-
-    except KeyboardInterrupt:
-        LOGGER.warning(“Operation cancelled.”)
-        return 130
-
-    except Exception:
-        LOGGER.exception(“Operation failed.”)
-        return 1
-
-
-if __name__ == “__main__”:
-    logging.basicConfig(
-        level=logging.INFO,
-        format=(
-            “%(asctime)s “
-            “%(levelname)s “
-            “%(name)s: %(message)s”
-        ),
-    )
-
-    sys.exit(main())
-```
-
-—
-
-## 5. CLI Integration
-
-The centralized CLI is:
-
-`/src/python/cli.py`
-
-The data-import module is:
-
-`/src/python/medorbits/data_import.py`
-
-Scripts should reuse these modules rather than duplicating import, validation, and reporting logic.
-
-Example:
+Run scripts from the repository root.
 
 ```bash
-python -m medorbits.cli —help
-
-python -m medorbits.cli health
-
-python -m medorbits.cli version
-
-python -m medorbits.cli data-validate colleges.csv
-
-python -m medorbits.cli data-import colleges.csv —json
+python -m src.python.scripts.validate_json
 ```
 
-Standalone scripts should provide their own `—help` documentation and appropriate command-line arguments.
-
-—
-
-## 6. Configuration Management
-
-Configuration should come from:
-
-1. Explicit command-line arguments.
-2. Environment variables.
-3. Approved configuration files.
-4. Safe application defaults.
-
-Never hardcode:
-
-- Database passwords.
-- API keys.
-- Authentication tokens.
-- SMTP credentials.
-- Payment gateway secrets.
-- Production connection strings.
-
-Example:
-
-```python
-import os
-
-DATABASE_URL = os.getenv(“DATABASE_URL”)
-
-if not DATABASE_URL:
-    raise RuntimeError(
-        “DATABASE_URL is not configured.”
-    )
-```
-
-Do not print secret values in logs or diagnostic reports.
-
-—
-
-## 7. Logging Standards
-
-Use Python’s standard logging framework.
-
-Recommended levels:
-
-| Level | Purpose |
-|—|—|
-| DEBUG | Detailed development diagnostics |
-| INFO | Normal execution progress |
-| WARNING | Recoverable problems |
-| ERROR | Operation failures |
-| CRITICAL | Severe system failures |
-
-Recommended practices:
-
-- Include timestamps.
-- Include script and module names.
-- Avoid logging sensitive student information.
-- Avoid logging passwords and authentication tokens.
-- Use rotating log handlers for persistent application logs.
-- Keep console output suitable for automation.
-
-—
-
-## 8. Data Processing Standards
-
-Data-processing scripts must:
-
-- Validate input before processing.
-- Support CSV and JSON where appropriate.
-- Detect duplicate records.
-- Preserve source data.
-- Use explicit field mappings.
-- Validate required fields.
-- Report rejected records.
-- Avoid silently discarding invalid information.
-- Support dry-run execution for potentially destructive operations.
-
-For large datasets, prefer streaming and bounded batch processing.
-
-—
-
-## 9. Database Operations
-
-Database scripts must use approved repository and database adapters.
-
-Requirements:
-
-- Use parameterized SQL queries.
-- Apply transactions to related changes.
-- Validate backup destinations.
-- Verify backup integrity.
-- Never overwrite production data without explicit authorization.
-- Require confirmation for destructive operations.
-- Maintain migration history.
-- Record execution results in audit logs.
-
-Database credentials must be obtained from secure environment configuration.
-
-—
-
-## 10. Security Requirements
-
-Every script must follow the MedOrbits security baseline.
-
-### File operations
-
-- Restrict access to approved directories.
-- Resolve and validate file paths.
-- Protect against path traversal.
-- Avoid unsafe symbolic-link handling.
-- Validate uploaded and imported file types.
-- Apply file-size limits.
-
-### External input
-
-- Validate command-line arguments.
-- Validate API responses.
-- Reject malformed JSON.
-- Avoid executing imported content.
-- Never use `eval()` or unsafe dynamic execution.
-
-### Production operations
-
-- Require appropriate authorization.
-- Prefer explicit dry-run modes.
-- Protect production credentials.
-- Record security-sensitive actions.
-- Avoid exposing personal or confidential data.
-
-—
-
-## 11. Testing Requirements
-
-Scripts should be tested before integration into automated workflows.
-
-Recommended testing tools:
-
-- `unittest`
-- `pytest` (if installed)
-- `ruff`
-- `mypy`
-- `bandit`
-
-Example commands:
+Alternatively:
 
 ```bash
-python -m compileall -q src/python
-
-python -m unittest discover \
-  -s src/python/tests \
-  -v
-
-ruff check src/python
-
-mypy src/python
-
-bandit -r src/python
+python src/python/scripts/validate_json.py
 ```
 
-Only execute commands for tools installed in the environment.
+The module-based command requires the appropriate Python package structure, including `__init__.py` files.
 
-Test coverage should include:
+## 6. Dependencies
 
-- Valid inputs.
-- Invalid inputs.
-- Empty files.
-- Missing configuration.
-- Permission failures.
-- Duplicate records.
-- Unexpected exceptions.
-- Large datasets.
-- Interrupted execution.
+Install the dependencies listed in this directory:
 
-—
+```bash
+python -m pip install -r src/python/scripts/requirements.txt
+```
 
-## 12. Automation and Scheduling
+Use the minimum necessary dependencies. Prefer Python’s standard library whenever practical.
 
-Scripts may be integrated with:
+## 7. Configuration and Environment
 
-- GitHub Actions.
-- Cron.
-- Windows Task Scheduler.
-- CI/CD workflows.
-- Approved background workers.
+- Read configuration from environment variables or centralized configuration modules.
+- Keep secrets outside source control.
+- Use `.env` files only through an approved environment-loading mechanism.
+- Provide safe defaults for optional configuration.
+- Validate required configuration before execution.
 
-Scheduled scripts must be:
+Never commit passwords, API keys, database credentials, access tokens, or private certificates.
 
-- Idempotent where possible.
-- Safe to retry.
-- Observable through logs.
-- Protected against overlapping execution.
-- Designed with explicit timeout and failure behavior.
+## 8. File-System Safety
 
-Critical jobs should use durable job queues or distributed scheduling rather than relying on an individual local script process.
+Scripts that modify repository files must:
 
-—
+1. Resolve and validate target paths.
+2. Reject paths outside approved repository directories.
+3. Avoid following untrusted symbolic links.
+4. Preserve existing files unless replacement is explicitly requested.
+5. Create backups before destructive operations when appropriate.
+6. Report every modified, created, or deleted file.
+7. Support dry-run mode for potentially destructive operations.
 
-## 13. Exit Code Convention
+## 9. Logging and Exit Codes
+
+Use consistent exit-code conventions:
 
 | Exit code | Meaning |
 |—|—|
@@ -424,78 +170,62 @@ Critical jobs should use durable job queues or distributed scheduling rather tha
 | `1` | General execution failure |
 | `2` | Invalid arguments or configuration |
 | `3` | Validation failure |
-| `4` | Database or external service failure |
-| `5` | Permission or security failure |
-| `130` | Operation interrupted |
+| `4` | External dependency or service failure |
+| `5` | Filesystem or data-integrity failure |
 
-Use consistent exit codes across scripts.
+Scripts should provide actionable error messages without exposing secrets.
 
-—
+## 10. Testing and Quality
 
-## 14. Documentation Requirements
+Before integrating a script into automated workflows:
 
-Every production-ready script should document:
+- Verify syntax and imports.
+- Test normal and failure scenarios.
+- Test invalid and missing inputs.
+- Verify filesystem safety.
+- Check exit codes.
+- Confirm compatibility with the supported Python versions.
+- Add automated tests where appropriate.
 
-- Purpose.
-- File location.
-- Required Python version.
-- Dependencies.
-- Command-line arguments.
-- Environment variables.
-- Input and output formats.
-- Permissions.
-- Side effects.
-- Failure behavior.
-- Example commands.
+## 11. Integration
 
-Scripts that modify production data must explicitly document their rollback and recovery procedures.
+These scripts may be invoked by:
 
-—
+- GitHub Actions workflows.
+- Local development commands.
+- Repository maintenance processes.
+- Approved deployment pipelines.
+- Scheduled maintenance jobs.
 
-## 15. Implementation Status
+Do not place long-running background workers, application business logic, or automated test suites in this directory. Keep those responsibilities in their dedicated project modules.
 
-The directory structure in this document describes the recommended architecture.
+## 12. Development Guidelines
 
-It does not confirm that all listed scripts currently exist.
+Every production-ready script should include:
 
-Current known Python modules:
+- A clear module-level description.
+- A `main()` entry point.
+- An `if __name__ == “__main__”:` guard.
+- Input validation.
+- Predictable output.
+- Structured logging.
+- Explicit error handling.
+- A documented command-line interface.
 
-| File | Responsibility |
-|—|—|
-| `../cli.py` | Centralized command-line interface |
-| `../medorbits/data_import.py` | Structured CSV and JSON importing |
-| `../manifest.json` | Python package architecture metadata |
-| `../package.json` | Node/npm metadata for this subtree |
+Example:
 
-—
+```python
+def main() -> int:
+    “””Execute the script.”””
+    return 0
 
-## 16. Development Checklist
 
-Before adding a new script:
-
-- [ ] Confirm the functionality does not already exist.
-- [ ] Select the correct directory.
-- [ ] Follow Python naming conventions.
-- [ ] Add type hints and docstrings.
-- [ ] Validate external inputs.
-- [ ] Add structured logging.
-- [ ] Define exit codes.
-- [ ] Add unit tests.
-- [ ] Document CLI usage.
-- [ ] Review security implications.
-- [ ] Test on supported Python versions.
-- [ ] Update the relevant documentation.
+if __name__ == “__main__”:
+    raise SystemExit(main())
+```
 
 —
-
-## 17. Maintenance Policy
-
-The MedOrbits Python scripts directory should remain modular, secure, maintainable, and automation-friendly.
-
-Prefer shared services and utilities over duplicated implementations.
-
-All production scripts must be reviewed and tested before deployment.
 
 **Maintainer:** MedOrbits Global  
-**Version:** 3.2.2  
-**License:** MIT
+**Directory status:** Python automation and maintenance scripts  
+**Documentation:** `src/python/scripts/README.md`

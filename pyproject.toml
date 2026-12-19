@@ -1,8 +1,14 @@
 # ============================================================
-# MEDORBITS | PYTHON PROJECT CONFIGURATION
+# MEDORBITS GLOBAL | PYTHON PROJECT CONFIGURATION
 # File: /pyproject.toml
-# Version: 4.0.0 | Python >= 3.12
-# Policy: PEP 517, 518, 621, 639, 660
+# Configuration Version: 4.1.0
+# Project Version: 3.2.3
+# Policy: MO-PYPROJECT-001
+# Python: >=3.12
+#
+# Standards:
+#   PEP 517, 518, 621, 639, 660
+#
 # ============================================================
 
 [build-system]
@@ -12,14 +18,24 @@ requires = [
 ]
 build-backend = "setuptools.build_meta"
 
+
+# ------------------------------------------------------------
+# Project metadata
+# ------------------------------------------------------------
+
 [project]
 name = "medorbits"
-version = "3.0.7"
-description = "Medical education, admissions guidance, college discovery, and career support platform."
+version = "3.2.3"
+
+description = "Medical education, admissions guidance, college discovery, student services, and career support platform."
+
 readme = "README.md"
+
 requires-python = ">=3.12"
+
 license = "LicenseRef-Proprietary"
 license-files = ["LICENSE*"]
+
 keywords = [
     "medorbits",
     "medical-education",
@@ -27,7 +43,10 @@ keywords = [
     "college-admissions",
     "education-platform",
     "career-guidance",
+    "student-services",
+    "recruitment",
 ]
+
 classifiers = [
     "Development Status :: 4 - Beta",
     "Environment :: Web Environment",
@@ -42,67 +61,148 @@ classifiers = [
     "Topic :: Internet :: WWW/HTTP",
     "Typing :: Typed",
 ]
-dependencies = []
 
-[project.optional-dependencies]
-test = [
-    "pytest>=9.0",
-    "pytest-asyncio>=1.0.0",
-    "pytest-cov>=6.0.0",
-    "coverage[toml]>=7.6.0",
+# Runtime dependencies.
+# Keep synchronized with the root requirements.txt.
+dependencies = [
+    "requests>=2.32.4,<3.0",
+    "httpx>=0.28.1,<1.0",
+    "python-dotenv>=1.0.1,<2.0",
+    "PyYAML>=6.0.2,<7.0",
+    "jsonschema>=4.23.0,<5.0",
+    "pydantic>=2.9.2,<3.0",
+    "beautifulsoup4>=4.12.3,<5.0",
+    "lxml>=5.3.0,<7.0",
+    "html5lib>=1.1,<2.0",
+    "tenacity>=9.0.0,<10.0",
+    "tzdata>=2025.2",
+    "filetype>=1.2.0,<2.0",
 ]
-lint = [
-    "ruff>=0.11.0",
-]
-typecheck = [
-    "mypy>=1.15.0",
-    "typing-extensions>=4.12.0",
-]
-security = [
-    "bandit[toml]>=1.8.0",
-    "pip-audit>=2.7.0",
-]
-build = [
-    "build>=1.2.0",
-    "twine>=6.0.0",
-    "check-wheel-contents>=0.6.0",
-]
-dev = [
-    "pytest>=9.0",
-    "pytest-asyncio>=1.0.0",
-    "pytest-cov>=6.0.0",
-    "coverage[toml]>=7.6.0",
-    "ruff>=0.11.0",
-    "mypy>=1.15.0",
-    "typing-extensions>=4.12.0",
-    "bandit[toml]>=1.8.0",
-    "pip-audit>=2.7.0",
-    "build>=1.2.0",
-    "twine>=6.0.0",
-    "check-wheel-contents>=0.6.0",
-]
+
 
 # ------------------------------------------------------------
-# Setuptools package discovery
+# Optional dependency groups
+# ------------------------------------------------------------
+
+[project.optional-dependencies]
+
+# Testing
+test = [
+    "pytest>=9.0,<10.0",
+    "pytest-asyncio>=1.0,<2.0",
+    "pytest-cov>=7.0,<8.0",
+    "pytest-timeout>=2.3.1,<3.0",
+    "pytest-mock>=3.14,<4.0",
+    "hypothesis>=6.100,<7.0",
+]
+
+# Code quality and formatting
+lint = [
+    "ruff>=0.11.0,<1.0",
+]
+
+# Static type checking
+typecheck = [
+    "mypy>=1.15.0,<2.0",
+    "pyright>=1.1.390,<2.0",
+    "typing-extensions>=4.12.0",
+]
+
+# Security auditing
+security = [
+    "bandit[toml]>=1.8.0,<2.0",
+    "pip-audit>=2.7.3,<3.0",
+]
+
+# Package building and validation
+build = [
+    "build>=1.2.0,<2.0",
+    "twine>=6.0.0,<7.0",
+    "check-wheel-contents>=0.6.0,<1.0",
+]
+
+# Development utilities
+dev = [
+    "pytest>=9.0,<10.0",
+    "pytest-asyncio>=1.0,<2.0",
+    "pytest-cov>=7.0,<8.0",
+    "pytest-timeout>=2.3.1,<3.0",
+    "pytest-mock>=3.14,<4.0",
+    "hypothesis>=6.100,<7.0",
+    "ruff>=0.11.0,<1.0",
+    "mypy>=1.15.0,<2.0",
+    "pyright>=1.1.390,<2.0",
+    "typing-extensions>=4.12.0",
+    "bandit[toml]>=1.8.0,<2.0",
+    "pip-audit>=2.7.3,<3.0",
+    "build>=1.2.0,<2.0",
+    "twine>=6.0.0,<7.0",
+    "check-wheel-contents>=0.6.0,<1.0",
+    "pip-tools>=7.4.0,<9.0",
+]
+
+
+# ------------------------------------------------------------
+# Project URLs
+# ------------------------------------------------------------
+
+[project.urls]
+Homepage = "https://medorbits.in"
+Repository = "https://github.com/vivekchoubey366-dot/MedOrbits"
+Documentation = "https://medorbits.in"
+Issues = "https://github.com/vivekchoubey366-dot/MedOrbits/issues"
+
+
+# ------------------------------------------------------------
+# Setuptools configuration
 # ------------------------------------------------------------
 
 [tool.setuptools]
+
 package-dir = {"" = "src/python"}
+
 include-package-data = true
 
+zip-safe = false
+
+
 [tool.setuptools.packages.find]
-where = ["src/python"]
-include = ["medorbits*"]
+
+where = [
+    "src/python",
+]
+
+include = [
+    "medorbits",
+    "medorbits.*",
+]
+
 namespaces = false
 
+
+[tool.setuptools.package-data]
+
+medorbits = [
+    "py.typed",
+    "*.json",
+    "*.yaml",
+    "*.yml",
+    "*.toml",
+]
+
+
 # ------------------------------------------------------------
-# Ruff: linting, import sorting, and formatting
+# Ruff
 # ------------------------------------------------------------
 
 [tool.ruff]
+
 target-version = "py312"
+
 line-length = 100
+
 indent-width = 4
+
 src = [
     "src/python",
     ".github/scripts",
@@ -110,13 +210,16 @@ src = [
     "tools",
     "tests",
 ]
+
 respect-gitignore = true
+
 force-exclude = true
+
 include = [
     "*.py",
     "*.pyi",
-    "pyproject.toml",
 ]
+
 exclude = [
     ".git",
     ".venv",
@@ -139,7 +242,9 @@ exclude = [
     "migrations",
 ]
 
+
 [tool.ruff.lint]
+
 select = [
     "E",
     "F",
@@ -152,59 +257,96 @@ select = [
     "PERF",
     "S",
 ]
-ignore = ["E501"]
-fixable = ["ALL"]
+
+ignore = [
+    "E501",
+]
+
+fixable = [
+    "ALL",
+]
+
 unfixable = [
     "F401",
     "F841",
 ]
+
 preview = false
 
+
 [tool.ruff.lint.per-file-ignores]
+
 "tests/**/*.py" = ["S101"]
 "**/test_*.py" = ["S101"]
 "**/*_test.py" = ["S101"]
 "**/*.test.py" = ["S101"]
 "**/*.spec.py" = ["S101"]
 
+
 [tool.ruff.lint.isort]
+
 force-single-line = false
+
 combine-as-imports = true
+
 force-sort-within-sections = true
+
 split-on-trailing-comma = true
+
 known-first-party = [
     "medorbits",
     "scripts",
     "tools",
 ]
 
+
 [tool.ruff.format]
+
 quote-style = "double"
+
 indent-style = "space"
+
 line-ending = "lf"
+
 docstring-code-format = true
+
 docstring-code-line-length = 88
+
 skip-magic-trailing-comma = false
+
 
 # ------------------------------------------------------------
 # Pytest
 # ------------------------------------------------------------
 
 [tool.pytest.ini_options]
+
 minversion = "9.0"
-pythonpath = ["src/python"]
+
+pythonpath = [
+    "src/python",
+]
+
 testpaths = [
     "tests",
     ".github/scripts/tests",
     "scripts/tests",
     "tools/tests",
 ]
+
 python_files = [
     "test_*.py",
     "*_test.py",
 ]
-python_classes = ["Test*"]
-python_functions = ["test_*"]
+
+python_classes = [
+    "Test*",
+]
+
+python_functions = [
+    "test_*",
+]
+
 norecursedirs = [
     ".git",
     ".venv",
@@ -225,35 +367,52 @@ norecursedirs = [
     "third_party",
     "generated",
 ]
+
 addopts = [
     "-ra",
     "--strict-config",
     "--strict-markers",
     "--tb=short",
 ]
+
 asyncio_mode = "auto"
+
 asyncio_default_fixture_loop_scope = "function"
+
 required_plugins = [
     "pytest-asyncio>=1.0.0",
 ]
+
 xfail_strict = true
+
 junit_family = "xunit2"
+
 empty_parameter_set_mark = "fail_at_collect"
+
 console_output_style = "progress"
+
 log_cli = false
+
 log_level = "INFO"
+
 log_format = "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+
 log_date_format = "%Y-%m-%d %H:%M:%S"
+
 log_auto_indent = true
+
 cache_dir = ".pytest_cache"
+
 filterwarnings = [
     "error",
     "ignore::DeprecationWarning:pkg_resources",
 ]
+
 doctest_optionflags = [
     "ELLIPSIS",
     "NORMALIZE_WHITESPACE",
 ]
+
 markers = [
     "unit: isolated unit tests",
     "integration: integration tests",
@@ -279,15 +438,23 @@ markers = [
     "contract: API and service contract tests",
 ]
 
+
 # ------------------------------------------------------------
 # Coverage
 # ------------------------------------------------------------
 
 [tool.coverage.run]
+
 branch = true
+
 parallel = true
+
 relative_files = true
-source = ["medorbits"]
+
+source = [
+    "medorbits",
+]
+
 omit = [
     "*/tests/*",
     "*/test_*.py",
@@ -299,12 +466,19 @@ omit = [
     "*/generated/*",
 ]
 
+
 [tool.coverage.report]
+
 precision = 2
+
 show_missing = true
+
 skip_covered = true
+
 skip_empty = true
+
 fail_under = 80
+
 exclude_lines = [
     "pragma: no cover",
     "if TYPE_CHECKING:",
@@ -313,34 +487,59 @@ exclude_lines = [
     "except ImportError:",
 ]
 
+
 [tool.coverage.html]
+
 directory = "htmlcov"
+
 title = "MedOrbits Python Test Coverage"
 
+
 [tool.coverage.xml]
+
 output = "coverage.xml"
+
 
 # ------------------------------------------------------------
 # Mypy
 # ------------------------------------------------------------
 
 [tool.mypy]
+
 python_version = "3.12"
+
 mypy_path = "src/python"
-files = ["src/python"]
+
+files = [
+    "src/python/medorbits",
+]
+
 warn_return_any = true
+
 warn_unused_configs = true
+
 warn_redundant_casts = true
+
 warn_unused_ignores = true
+
 warn_unreachable = true
+
 check_untyped_defs = true
+
 disallow_untyped_defs = false
+
 disallow_incomplete_defs = false
+
 no_implicit_optional = true
+
 strict_equality = true
+
 show_error_codes = true
+
 pretty = true
-namespace_packages = true
+
+namespace_packages = false
+
 exclude = [
     "^\\.venv/",
     "^venv/",
@@ -350,11 +549,13 @@ exclude = [
     "^tests/fixtures/",
 ]
 
+
 # ------------------------------------------------------------
 # Bandit
 # ------------------------------------------------------------
 
 [tool.bandit]
+
 exclude_dirs = [
     ".venv",
     "venv",
@@ -362,31 +563,52 @@ exclude_dirs = [
     "dist",
     "node_modules",
     "vendor",
+    "third_party",
+    "generated",
 ]
+
 skips = []
+
 
 # ------------------------------------------------------------
 # Wheel validation
 # ------------------------------------------------------------
 
 [tool.check-wheel-contents]
-toplevel = ["medorbits"]
+
+toplevel = [
+    "medorbits",
+]
+
 
 # ------------------------------------------------------------
 # MedOrbits project policy
 # ------------------------------------------------------------
 
 [tool.medorbits]
+
 application = "MedOrbits"
-configuration-version = "4.0.0"
+
+configuration-version = "4.1.0"
+
+project-version = "3.2.3"
+
 minimum-python = "3.12"
+
 line-ending = "LF"
+
 encoding = "UTF-8"
+
 security-scanning = true
+
 type-checking = true
+
 coverage-required = true
+
 minimum-coverage = 80
+
 package-source = "src/python"
+
 
 # ============================================================
 # END MEDORBITS PYTHON PROJECT CONFIGURATION

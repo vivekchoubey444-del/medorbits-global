@@ -1,0 +1,121 @@
+# =============================================================================
+# MEDORBITS GLOBAL
+# File: requirements-optional/security.txt
+# Purpose: Optional security, authentication, cryptography and validation tools
+# Python: >=3.12
+#
+# Installation:
+#   python -m pip install -r requirements-optional/security.txt
+#
+# Policy:
+#   - Optional security integrations.
+#   - Use maintained, supported packages.
+#   - Prefer established cryptographic libraries.
+#   - Never implement custom cryptographic algorithms.
+# =============================================================================
+
+
+# -----------------------------------------------------------------------------
+# PASSWORD HASHING
+# -----------------------------------------------------------------------------
+argon2-cffi>=23.1.0,<26.0
+bcrypt>=4.2.0,<6.0
+
+
+# -----------------------------------------------------------------------------
+# CRYPTOGRAPHY AND CERTIFICATE UTILITIES
+# -----------------------------------------------------------------------------
+cryptography>=44.0.0,<47.0
+pyOpenSSL>=24.3.0,<27.0
+
+
+# -----------------------------------------------------------------------------
+# JWT AUTHENTICATION
+# -----------------------------------------------------------------------------
+PyJWT[crypto]>=2.10.0,<3.0
+
+
+# -----------------------------------------------------------------------------
+# OAUTH 2.0 AND OPENID CONNECT
+# -----------------------------------------------------------------------------
+Authlib>=1.4.0,<2.0
+
+
+# -----------------------------------------------------------------------------
+# AUTHENTICATION AND AUTHORIZATION UTILITIES
+# -----------------------------------------------------------------------------
+itsdangerous>=2.2.0,<3.0
+passlib[argon2,bcrypt]>=1.7.4,<2.0
+
+
+# -----------------------------------------------------------------------------
+# HTTP SECURITY AND REQUEST VALIDATION
+# -----------------------------------------------------------------------------
+defusedxml>=0.7.1,<1.0
+email-validator>=2.2.0,<3.0
+
+
+# -----------------------------------------------------------------------------
+# RATE LIMITING
+# -----------------------------------------------------------------------------
+limits>=4.0.0,<6.0
+
+
+# -----------------------------------------------------------------------------
+# SECURITY HEADERS AND COOKIE UTILITIES
+# -----------------------------------------------------------------------------
+secure>=1.0.1,<2.0
+
+
+# -----------------------------------------------------------------------------
+# OPTIONAL MALWARE AND FILE SCANNING INTEGRATION
+# -----------------------------------------------------------------------------
+# Python client for ClamAV daemon
+clamd>=1.0.2,<2.0
+
+
+# -----------------------------------------------------------------------------
+# SECURITY TESTING AND AUDITING
+# -----------------------------------------------------------------------------
+bandit>=1.8.0,<2.0
+pip-audit>=2.7.3,<3.0
+safety>=3.2.0,<4.0
+
+
+# =============================================================================
+# INSTALLATION EXAMPLES
+# =============================================================================
+#
+# Password hashing:
+#   python -m pip install argon2-cffi
+#
+# JWT authentication:
+#   python -m pip install "PyJWT[crypto]"
+#
+# OAuth / OpenID Connect:
+#   python -m pip install Authlib
+#
+# Cryptographic operations:
+#   python -m pip install cryptography
+#
+# Security scanning:
+#   python -m pip install bandit pip-audit
+#
+# =============================================================================
+# SECURITY IMPLEMENTATION POLICY
+# =============================================================================
+#
+# 1. Use Argon2id for new password-hashing implementations.
+# 2. Never store plaintext passwords or reversible password hashes.
+# 3. Validate JWT signature, issuer, audience, expiry and allowed algorithms.
+# 4. Never accept an algorithm selected solely by an untrusted JWT header.
+# 5. Store signing keys and secrets outside source control.
+# 6. Rotate credentials and signing keys through a controlled process.
+# 7. Enforce HTTPS for authentication and sensitive API traffic.
+# 8. Apply rate limits to login, registration, password reset and OTP endpoints.
+# 9. Validate uploads by content, size and permitted file types.
+# 10. Scan untrusted uploads before making them available.
+# 11. Keep security dependencies patched and audit them regularly.
+# 12. Do not expose internal exceptions, tokens or sensitive data in responses.
+#
+# =============================================================================

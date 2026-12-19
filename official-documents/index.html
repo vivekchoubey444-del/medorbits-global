@@ -1,34 +1,45 @@
 <!doctype html>
-<html lang="en-IN">
+<html lang="en" class="theme-royal" data-royal="true">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#050914">
-  <meta name="description" content="Explore official education documents, admission notices, important dates, prospectuses, examination notifications, counselling schedules, scholarships and application resources with MedOrbits.">
+  <meta name="description" content="Explore official education documents, admission forms, academic certificates, identity documents, verification guidance and application checklists with MedOrbits.">
   <meta name="robots" content="index, follow">
   <meta name="author" content="MedOrbits">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <title>Official Documents & Education Resources | MedOrbits</title>
+
+  <title>Official Documents & Application Checklist | MedOrbits</title>
   <link rel="canonical" href="https://medorbits.in/official-documents/index.html">
   <link rel="icon" href="/assets/images/logo/medorbits-logo.png" type="image/png">
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://images.unsplash.com">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Official Documents & Application Checklist | MedOrbits">
+  <meta property="og:description" content="Organise academic, identity, admission and career documents with MedOrbits.">
+  <meta property="og:url" content="https://medorbits.in/official-documents/index.html">
+  <meta property="og:site_name" content="MedOrbits">
+  <meta property="og:image" content="https://medorbits.in/assets/images/logo/medorbits-logo.png">
+  <meta name="twitter:card" content="summary_large_image">
+
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
-    "name": "Official Documents & Education Resources | MedOrbits",
+    "name": "Official Documents & Application Checklist | MedOrbits",
     "url": "https://medorbits.in/official-documents/index.html",
-    "description": "A central directory for discovering and organising education documents, admission notices, important dates, examination updates, prospectuses and counselling information.",
+    "description": "A document guidance directory covering academic records, identity documents, admission forms, eligibility certificates and application preparation.",
     "inLanguage": "en-IN",
     "isPartOf": {
       "@type": "WebSite",
       "name": "MedOrbits",
       "url": "https://medorbits.in/"
     },
-    "publisher": {
+    "about": {
       "@type": "Organization",
       "name": "MedOrbits",
       "url": "https://medorbits.in/",
@@ -36,34 +47,36 @@
     }
   }
   </script>
+
   <style>
     :root {
-      color-scheme: dark;
-      --bg: #050914;
-      --deep: #02040a;
-      --surface: #0b1730;
-      --surface-2: #10244a;
-      --surface-3: #152e59;
-      --blue: #3569d4;
-      --blue-light: #91baff;
-      --blue-bright: #d7e6ff;
-      --gold: #d8ad50;
-      --gold-bright: #ffe3a0;
-      --cream: #f7edda;
-      --text: #f3f6ff;
-      --soft: #d1dbee;
-      --muted: #9eacc6;
-      --border: rgba(145,186,255,.19);
-      --border-gold: rgba(216,173,80,.36);
-      --container: 1200px;
-      --radius: 21px;
-      --shadow: 0 25px 70px rgba(0,0,0,.44);
+      color-scheme:dark;
+      --bg:#050914;
+      --deep:#02040a;
+      --surface:#0b1730;
+      --surface2:#10244a;
+      --blue:#3569d4;
+      --blue-light:#91baff;
+      --gold:#d8ad50;
+      --gold-light:#ffe3a0;
+      --cream:#f7edda;
+      --text:#f3f6ff;
+      --soft:#d1dbee;
+      --muted:#9eacc6;
+      --border:rgba(145,186,255,.19);
+      --gold-border:rgba(216,173,80,.36);
+      --container:1200px;
+      --radius:21px;
+      --shadow:0 25px 70px rgba(0,0,0,.44);
     }
+
     *,*::before,*::after { box-sizing:border-box; }
+
     html {
       scroll-behavior:smooth;
       scroll-padding-top:100px;
     }
+
     body {
       min-height:100vh;
       margin:0;
@@ -76,21 +89,24 @@
       -webkit-font-smoothing:antialiased;
       text-rendering:optimizeLegibility;
     }
+
     img { display:block;max-width:100%; }
     a { color:inherit;text-decoration:none; }
-    button,input,select,textarea { color:inherit;font:inherit; }
+    button,input { color:inherit;font:inherit; }
     button,a { -webkit-tap-highlight-color:transparent; }
     [hidden] { display:none!important; }
     ::selection { background:var(--gold);color:#080d19; }
-    a:focus-visible,button:focus-visible,input:focus-visible,
-    select:focus-visible,summary:focus-visible {
-      outline:2px solid var(--gold-bright);
+
+    a:focus-visible,button:focus-visible,input:focus-visible {
+      outline:2px solid var(--gold-light);
       outline-offset:4px;
     }
+
     .container {
       width:min(var(--container),calc(100% - 40px));
       margin-inline:auto;
     }
+
     .skip-link {
       position:absolute;
       top:-80px;
@@ -98,12 +114,13 @@
       z-index:10000;
       padding:10px 15px;
       border-radius:8px;
-      background:var(--gold-bright);
+      background:var(--gold-light);
       color:var(--deep);
       font-weight:800;
     }
+
     .skip-link:focus { top:12px; }
-    /* Ambient background */
+
     .background-decoration {
       position:fixed;
       z-index:0;
@@ -112,6 +129,7 @@
       pointer-events:none;
       contain:layout paint;
     }
+
     .orb {
       position:absolute;
       width:360px;
@@ -120,6 +138,7 @@
       border-radius:50%;
       animation:orb-float 19s ease-in-out infinite;
     }
+
     .orb::before,.orb::after {
       position:absolute;
       inset:20%;
@@ -127,9 +146,11 @@
       border-radius:50%;
       content:"";
     }
+
     .orb::after { inset:41%;border-color:rgba(145,186,255,.16); }
-    .orb.one { top:9%;right:-230px; }
-    .orb.two { bottom:8%;left:-250px;width:420px;animation-delay:-8s; }
+    .orb.one { top:8%;right:-230px; }
+    .orb.two { bottom:4%;left:-240px;width:420px;animation-delay:-8s; }
+
     .sparkles {
       position:absolute;
       inset:0;
@@ -141,15 +162,17 @@
       background-size:370px 330px;
       animation:sparkle-drift 65s linear infinite;
     }
+
     @keyframes sparkle-drift {
       from { background-position:0 0; }
       to { background-position:370px 330px; }
     }
+
     @keyframes orb-float {
       0%,100% { transform:translateY(0) rotate(0); }
       50% { transform:translateY(-24px) rotate(8deg); }
     }
-    /* Announcement */
+
     .announcement {
       position:relative;
       z-index:4;
@@ -159,17 +182,18 @@
       flex-wrap:wrap;
       gap:9px;
       padding:8px 14px;
-      border-bottom:1px solid var(--border-gold);
+      border-bottom:1px solid var(--gold-border);
       background:#03060e;
       color:#e9d9b7;
       font-size:9px;
       font-weight:800;
-      letter-spacing:.09em;
+      letter-spacing:.1em;
       text-align:center;
       text-transform:uppercase;
     }
-    .announcement .symbol { color:var(--gold-bright); }
-    /* Header */
+
+    .announcement .symbol { color:var(--gold-light); }
+
     .site-header {
       position:sticky;
       top:0;
@@ -178,10 +202,12 @@
       background:#050914;
       transition:box-shadow .25s ease,background .25s ease;
     }
+
     .site-header.scrolled {
       background:#02040a;
       box-shadow:0 12px 35px rgba(0,0,0,.45);
     }
+
     .nav-wrap {
       position:relative;
       min-height:78px;
@@ -190,12 +216,14 @@
       justify-content:space-between;
       gap:22px;
     }
+
     .brand {
       display:inline-flex;
       align-items:center;
       gap:10px;
       flex-shrink:0;
     }
+
     .brand-logo {
       width:48px;
       height:48px;
@@ -203,14 +231,16 @@
       object-fit:contain;
       filter:drop-shadow(0 0 10px rgba(216,173,80,.22));
     }
+
     .brand strong {
       display:block;
-      color:var(--gold-bright);
+      color:var(--gold-light);
       font-size:15px;
       font-weight:800;
       letter-spacing:.13em;
       line-height:1.35;
     }
+
     .brand small {
       display:block;
       color:#b7c6df;
@@ -218,6 +248,7 @@
       letter-spacing:.08em;
       text-transform:uppercase;
     }
+
     .menu-toggle {
       display:none;
       justify-content:center;
@@ -232,15 +263,18 @@
       font-weight:800;
       cursor:pointer;
     }
+
     .main-nav {
       display:flex;
       align-items:center;
       gap:16px;
       font-size:11px;
     }
+
     .main-nav>a,.nav-trigger { color:var(--soft); }
-    .main-nav>a:hover,.nav-trigger:hover { color:var(--gold-bright); }
+    .main-nav>a:hover,.nav-trigger:hover { color:var(--gold-light); }
     .nav-group { position:relative; }
+
     .nav-trigger {
       padding:12px 0;
       border:0;
@@ -248,7 +282,9 @@
       white-space:nowrap;
       cursor:pointer;
     }
+
     .nav-trigger span { margin-left:4px;color:var(--gold); }
+
     .dropdown {
       position:absolute;
       top:100%;
@@ -256,24 +292,27 @@
       display:none;
       width:245px;
       padding:9px;
-      border:1px solid var(--border-gold);
+      border:1px solid var(--gold-border);
       border-radius:12px;
       background:#070c18;
       box-shadow:var(--shadow);
     }
+
     .nav-group.open .dropdown,
     .nav-group:focus-within .dropdown { display:grid; }
+
     .dropdown a {
       padding:10px 11px;
       border-radius:7px;
       color:var(--soft);
       font-size:11px;
     }
+
     .dropdown a:hover {
       background:var(--surface);
-      color:var(--gold-bright);
+      color:var(--gold-light);
     }
-    /* Shared components */
+
     .btn {
       display:inline-flex;
       justify-content:center;
@@ -292,24 +331,29 @@
       cursor:pointer;
       transition:transform .22s ease,filter .22s ease;
     }
+
     .btn:hover { transform:translateY(-2px);filter:brightness(1.08); }
+
     .btn-outline {
       border-color:rgba(145,186,255,.4);
       background:transparent;
-      color:var(--blue-bright)!important;
+      color:var(--blue-light)!important;
       box-shadow:none;
     }
+
     .btn-outline:hover { background:var(--surface); }
+
     .eyebrow {
       display:inline-flex;
       align-items:center;
       gap:10px;
-      color:var(--gold-bright);
+      color:var(--gold-light);
       font-size:10px;
       font-weight:800;
-      letter-spacing:.15em;
+      letter-spacing:.16em;
       text-transform:uppercase;
     }
+
     .eyebrow::before {
       width:28px;
       height:2px;
@@ -317,8 +361,9 @@
       background:var(--gold);
       content:"";
     }
+
     .gradient-text {
-      color:var(--gold-bright);
+      color:var(--gold-light);
       background:linear-gradient(100deg,#fff0c7,#d8ad50,#a8c9ff,#ffe3a0,#f6f0df);
       background-size:250% auto;
       -webkit-background-clip:text;
@@ -326,22 +371,12 @@
       -webkit-text-fill-color:transparent;
       animation:text-shimmer 7s ease-in-out infinite;
     }
+
     @keyframes text-shimmer {
       0%,100% { background-position:0% center; }
       50% { background-position:100% center; }
     }
-    .section {
-      position:relative;
-      z-index:1;
-      padding:64px 0;
-      background:var(--bg);
-    }
-    .blue-section {
-      border-top:1px solid var(--border);
-      border-bottom:1px solid var(--border);
-      background:#070e1d;
-    }
-    .section-heading { margin-bottom:28px; }
+
     .section-title {
       margin:12px 0;
       font-family:"Playfair Display",Georgia,serif;
@@ -351,6 +386,7 @@
       letter-spacing:-.035em;
       text-wrap:balance;
     }
+
     .section-intro {
       max-width:780px;
       margin:0;
@@ -358,6 +394,9 @@
       font-size:13px;
       line-height:2;
     }
+
+    .section-heading { margin-bottom:28px; }
+
     .badge {
       display:inline-flex;
       align-items:center;
@@ -374,679 +413,639 @@
       line-height:1.5;
       overflow-wrap:anywhere;
     }
-    .badge-blue {
-      border-color:rgba(145,186,255,.42);
-      background:#102449;
-      color:#d7e6ff;
-    }
-    .badge-gold {
-      border-color:rgba(216,173,80,.48);
-      background:#302514;
-      color:#ffe8b1;
-    }
-    .badge-obsidian {
-      border-color:rgba(255,255,255,.17);
-      background:#111723;
-      color:#e0e6f3;
-    }
-    .badge-violet {
-      border-color:rgba(169,154,245,.4);
-      background:#24203e;
-      color:#e0d9ff;
-    }
-    /* Hero */
+
+    .badge-blue { border-color:rgba(145,186,255,.42);background:#102449;color:#d7e6ff; }
+    .badge-gold { border-color:rgba(216,173,80,.48);background:#302514;color:#ffe8b1; }
+    .badge-obsidian { border-color:rgba(255,255,255,.17);background:#111723;color:#e0e6f3; }
+    .badge-violet { border-color:rgba(169,154,245,.4);background:#24203e;color:#e0d9ff; }
+
     .hero {
       position:relative;
       z-index:1;
-      padding:34px 0 58px;
+      padding:36px 0 62px;
       overflow:hidden;
       background:
-        radial-gradient(ellipse at 82% 16%,rgba(53,105,212,.2),transparent 38%),
-        linear-gradient(140deg,#0b1730,#050914 72%);
+        radial-gradient(ellipse at 80% 20%,rgba(53,105,212,.16),transparent 38%),
+        linear-gradient(140deg,#0b1730,#050914 70%);
     }
+
     .breadcrumbs {
       display:flex;
       flex-wrap:wrap;
       gap:8px;
-      margin-bottom:26px;
+      margin-bottom:27px;
       color:var(--muted);
       font-size:11px;
     }
-    .breadcrumbs a { color:var(--gold-bright); }
+
+    .breadcrumbs a { color:var(--gold-light); }
+
     .hero-layout {
       display:grid;
-      grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);
+      grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);
       align-items:center;
-      gap:clamp(30px,5vw,65px);
+      gap:clamp(30px,5vw,70px);
     }
+
     .hero-copy { min-width:0; }
+
     .hero-copy h1 {
       margin:18px 0;
       font-family:"Playfair Display",Georgia,serif;
-      font-size:clamp(39px,5.2vw,66px);
+      font-size:clamp(40px,5.4vw,69px);
       font-weight:700;
       line-height:1.08;
       letter-spacing:-.045em;
       overflow-wrap:anywhere;
       text-wrap:balance;
     }
+
     .hero-copy>p {
-      max-width:650px;
+      max-width:630px;
       margin:0;
       color:#d5deef;
       font-size:13px;
       line-height:2.05;
     }
+
     .hero-actions {
       display:flex;
       flex-wrap:wrap;
       gap:11px;
       margin-top:25px;
     }
+
     .hero-note {
       display:flex;
       align-items:flex-start;
-      gap:10px;
+      gap:9px;
       margin-top:22px;
-      padding:13px 14px;
-      border:1px solid var(--border-gold);
-      border-radius:12px;
-      background:rgba(2,4,10,.38);
-      color:var(--soft);
+      color:var(--muted);
       font-size:10px;
-      line-height:1.9;
     }
-    .hero-note strong { color:var(--gold-bright); }
+
+    .hero-note span:first-child { color:var(--gold-light);font-size:16px; }
+
     .hero-badges {
       display:flex;
       flex-wrap:wrap;
       gap:8px;
-      margin-top:18px;
+      margin-top:20px;
     }
+
     .hero-art {
       position:relative;
       isolation:isolate;
-      display:flex;
-      flex-direction:column;
-      justify-content:space-between;
+      display:grid;
+      place-items:center;
       min-width:0;
       min-height:425px;
-      padding:22px;
-      border:1px solid var(--border-gold);
-      border-radius:27px;
-      background:
-        radial-gradient(ellipse at 70% 15%,rgba(53,105,212,.2),transparent 48%),
-        linear-gradient(145deg,#0d1a32,#050914);
+      border:1px solid var(--gold-border);
+      border-radius:30px;
+      background:#080d19;
       box-shadow:0 30px 80px rgba(0,0,0,.42);
       overflow:hidden;
     }
-    .hero-art-photo {
+
+    .hero-photo {
       position:absolute;
       inset:0;
       z-index:-2;
       width:100%;
       height:100%;
       object-fit:cover;
-      opacity:.2;
+      opacity:.28;
     }
+
     .hero-art::after {
       position:absolute;
       z-index:-1;
       inset:0;
-      background:linear-gradient(150deg,rgba(5,9,20,.32),rgba(2,4,10,.94));
+      background:linear-gradient(145deg,rgba(5,9,20,.48),rgba(2,4,10,.94));
       content:"";
     }
-    .art-topline {
-      display:flex;
-      justify-content:space-between;
-      align-items:center;
-      gap:12px;
+
+    .art-glow {
+      position:absolute;
+      top:47%;
+      left:50%;
+      width:70%;
+      aspect-ratio:1;
+      border-radius:50%;
+      background:#244ea5;
+      opacity:.42;
+      filter:blur(55px);
+      transform:translate(-50%,-50%);
     }
-    .art-topline span:last-child {
-      color:var(--muted);
+
+    .orbit {
+      position:absolute;
+      top:47%;
+      left:50%;
+      border:1px solid rgba(216,173,80,.42);
+      border-radius:50%;
+      pointer-events:none;
+    }
+
+    .orbit.one {
+      width:205px;height:205px;
+      transform:translate(-50%,-50%);
+    }
+
+    .orbit.two {
+      width:285px;height:285px;
+      border-style:dashed;
+      border-color:rgba(145,186,255,.36);
+      transform:translate(-50%,-50%);
+    }
+
+    .orbit.three {
+      width:350px;height:350px;
+      border-color:rgba(216,173,80,.26);
+      transform:translate(-50%,-50%);
+    }
+
+    .hero-symbol {
+      position:relative;
+      z-index:3;
+      font-size:clamp(110px,14vw,160px);
+      line-height:1;
+      filter:drop-shadow(0 15px 22px rgba(0,0,0,.4));
+      animation:hero-float 5s ease-in-out infinite;
+    }
+
+    .art-emoji {
+      position:absolute;
+      z-index:3;
+      font-size:27px;
+      animation:emoji-bob 4s ease-in-out infinite;
+    }
+
+    .emoji-one { top:18%;right:18%; }
+    .emoji-two { bottom:25%;left:16%;animation-delay:-.9s; }
+    .emoji-three { top:25%;left:15%;font-size:21px;animation-delay:-1.7s; }
+    .emoji-four { right:19%;bottom:24%;font-size:22px;animation-delay:-2.2s; }
+
+    .art-label {
+      position:absolute;
+      z-index:4;
+      bottom:23px;
+      display:inline-flex;
+      justify-content:center;
+      align-items:center;
+      gap:9px;
+      padding:9px 15px;
+      border:1px solid var(--gold-border);
+      border-radius:100px;
+      background:#050914;
+      color:var(--gold-light);
       font-size:9px;
+      font-weight:800;
       letter-spacing:.1em;
       text-transform:uppercase;
     }
-    .document-illustration {
+
+    @keyframes hero-float {
+      0%,100% { transform:translateY(-5px) rotate(-3deg); }
+      50% { transform:translateY(-15px) rotate(3deg); }
+    }
+
+    @keyframes emoji-bob {
+      0%,100% { transform:translateY(0) rotate(-5deg); }
+      50% { transform:translateY(-10px) rotate(5deg); }
+    }
+
+    .section {
       position:relative;
-      display:grid;
-      place-items:center;
-      min-height:230px;
+      z-index:1;
+      padding:64px 0;
+      background:var(--bg);
     }
-    .document-orbit {
-      position:absolute;
-      width:245px;
-      max-width:88%;
-      aspect-ratio:1;
-      border:1px solid rgba(145,186,255,.35);
-      border-radius:50%;
-      animation:orbit-spin 35s linear infinite;
-    }
-    .document-orbit::before,.document-orbit::after {
-      position:absolute;
-      inset:15%;
-      border:1px dashed rgba(216,173,80,.4);
-      border-radius:50%;
-      content:"";
-    }
-    .document-orbit::after {
-      inset:31%;
-      border-style:solid;
-      border-color:rgba(145,186,255,.3);
-    }
-    .document-symbol {
-      position:relative;
-      z-index:2;
-      display:grid;
-      place-items:center;
-      width:135px;
-      height:165px;
-      border:1px solid rgba(255,227,160,.6);
-      border-radius:16px 16px 27px 16px;
-      background:linear-gradient(150deg,rgba(19,42,79,.97),rgba(4,10,24,.98));
-      box-shadow:0 20px 45px rgba(0,0,0,.4),inset 0 0 25px rgba(145,186,255,.08);
-      font-size:64px;
-      transform:rotate(-5deg);
-      animation:document-float 5s ease-in-out infinite;
-    }
-    .document-symbol::after {
-      position:absolute;
-      right:-1px;
-      bottom:27px;
-      left:23px;
-      height:4px;
-      border-radius:5px;
-      background:var(--gold);
-      box-shadow:0 13px 0 rgba(145,186,255,.65),0 26px 0 rgba(145,186,255,.3);
-      content:"";
-    }
-    .art-float {
-      position:absolute;
-      z-index:3;
-      display:grid;
-      place-items:center;
-      width:45px;
-      height:45px;
-      border:1px solid var(--border-gold);
-      border-radius:14px;
-      background:#071020;
-      font-size:23px;
-      animation:document-float 4s ease-in-out infinite;
-    }
-    .art-float.one { top:20%;right:14%; }
-    .art-float.two { bottom:21%;left:12%;animation-delay:-1.5s; }
-    .art-float.three { top:26%;left:12%;animation-delay:-2.1s; }
-    .art-caption {
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      flex-wrap:wrap;
-      gap:12px;
-      padding-top:17px;
+
+    .blue-section {
       border-top:1px solid var(--border);
+      border-bottom:1px solid var(--border);
+      background:#070e1d;
     }
-    .art-caption strong { color:var(--gold-bright);font-size:12px; }
-    .art-caption small { display:block;color:var(--muted);font-size:9px; }
-    .art-status {
-      display:inline-flex;
-      align-items:center;
-      gap:7px;
-      padding:7px 10px;
-      border:1px solid var(--border);
-      border-radius:100px;
-      background:#0b1730;
-      color:var(--soft);
-      font-size:9px;
-      font-weight:700;
-    }
-    .status-dot {
-      width:7px;
-      height:7px;
-      border-radius:50%;
-      background:var(--gold);
-      box-shadow:0 0 12px rgba(216,173,80,.4);
-    }
-    @keyframes orbit-spin {
-      from { transform:rotate(0); }
-      to { transform:rotate(360deg); }
-    }
-    @keyframes document-float {
-      0%,100% { transform:translateY(0) rotate(-4deg); }
-      50% { transform:translateY(-10px) rotate(3deg); }
-    }
-    /* Quick navigation */
-    .quick-nav {
-      position:relative;
-      z-index:2;
-      margin-top:-22px;
-    }
-    .quick-nav-grid {
+
+    .stats-grid {
       display:grid;
       grid-template-columns:repeat(4,minmax(0,1fr));
-      gap:12px;
+      gap:13px;
     }
-    .quick-nav-card {
-      display:flex;
-      align-items:center;
-      gap:12px;
-      min-width:0;
-      padding:16px;
+
+    .stat-card {
+      padding:20px;
       border:1px solid var(--border);
-      border-radius:15px;
-      background:#0b1730;
-      box-shadow:0 12px 30px rgba(0,0,0,.18);
-      transition:border-color .2s ease,transform .2s ease;
+      border-radius:17px;
+      background:linear-gradient(145deg,#0d1b36,#080d19);
     }
-    .quick-nav-card:hover {
-      transform:translateY(-3px);
-      border-color:var(--border-gold);
-    }
-    .quick-nav-icon {
+
+    .stat-icon {
       display:grid;
       place-items:center;
       width:43px;
       height:43px;
-      flex:0 0 43px;
-      border:1px solid var(--border-gold);
+      margin-bottom:13px;
+      border:1px solid var(--gold-border);
       border-radius:13px;
-      background:#132447;
+      background:#142447;
       font-size:22px;
     }
-    .quick-nav-card strong { display:block;font-size:11px;line-height:1.5; }
-    .quick-nav-card small { display:block;margin-top:3px;color:var(--muted);font-size:9px;line-height:1.5; }
-    /* Overview cards */
-    .overview-grid {
-      display:grid;
-      grid-template-columns:repeat(3,minmax(0,1fr));
-      gap:16px;
-    }
-    .overview-card {
-      position:relative;
-      display:flex;
-      flex-direction:column;
-      min-width:0;
-      min-height:250px;
-      padding:23px;
-      border:1px solid var(--border);
-      border-radius:18px;
-      background:linear-gradient(155deg,#0d1a32,#080d19);
-      overflow:hidden;
-      transition:transform .22s ease,border-color .22s ease;
-    }
-    .overview-card::before {
-      position:absolute;
-      top:0;
-      right:0;
-      left:0;
-      height:2px;
-      background:linear-gradient(90deg,transparent,var(--blue-light),var(--gold),transparent);
-      content:"";
-    }
-    .overview-card:hover {
-      transform:translateY(-4px);
-      border-color:var(--border-gold);
-    }
-    .overview-card-top {
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      flex-wrap:wrap;
-      gap:8px;
-    }
-    .overview-icon {
-      display:grid;
-      place-items:center;
-      width:48px;
-      height:48px;
-      margin-bottom:15px;
-      border:1px solid var(--border-gold);
-      border-radius:14px;
-      background:#132447;
-      font-size:25px;
-    }
-    .overview-card h3 {
-      margin:12px 0 8px;
+
+    .stat-card h3 {
+      margin:0 0 6px;
       font-family:"Playfair Display",Georgia,serif;
-      font-size:21px;
+      font-size:19px;
       line-height:1.35;
-      overflow-wrap:anywhere;
     }
-    .overview-card p {
+
+    .stat-card p {
       margin:0;
       color:var(--muted);
-      font-size:11px;
-      line-height:1.9;
-    }
-    .card-link {
-      display:inline-flex;
-      align-items:center;
-      gap:7px;
-      margin-top:auto;
-      padding-top:18px;
-      color:var(--gold-bright);
       font-size:10px;
-      font-weight:800;
+      line-height:1.8;
     }
-    .card-link:hover { color:var(--blue-bright); }
-    /* Searchable directory */
-    .directory-panel {
-      padding:clamp(18px,3vw,30px);
-      border:1px solid var(--border);
-      border-radius:22px;
+
+    .resource-panel {
+      padding:clamp(21px,4vw,38px);
+      border:1px solid var(--gold-border);
+      border-radius:23px;
       background:
-        radial-gradient(ellipse at 100% 0,rgba(53,105,212,.13),transparent 38%),
-        #080f1f;
+        radial-gradient(ellipse at 100% 0,rgba(53,105,212,.17),transparent 44%),
+        #0a1326;
     }
-    .directory-toolbar {
+
+    .resource-panel h2 {
+      margin:12px 0;
+      font-family:"Playfair Display",Georgia,serif;
+      font-size:clamp(25px,3.5vw,35px);
+      line-height:1.3;
+    }
+
+    .resource-panel>p {
+      max-width:750px;
+      margin:0;
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.95;
+    }
+
+    .resource-search {
       display:grid;
-      grid-template-columns:minmax(0,1.4fr) minmax(170px,.65fr);
-      gap:11px;
-      align-items:end;
+      grid-template-columns:minmax(0,1fr) auto;
+      gap:10px;
+      max-width:760px;
+      margin-top:22px;
     }
-    .field-label {
-      display:block;
-      margin-bottom:7px;
-      color:var(--soft);
-      font-size:10px;
-      font-weight:800;
-    }
-    .field-control {
+
+    .search-input {
       width:100%;
       min-width:0;
-      min-height:47px;
-      padding:11px 13px;
+      min-height:49px;
+      padding:12px 15px;
       border:1px solid var(--border);
-      border-radius:10px;
+      border-radius:11px;
       background:#050914;
       color:var(--text);
+      font-size:12px;
+    }
+
+    .search-input::placeholder { color:#8292ad; }
+
+    .resource-chips {
+      display:flex;
+      flex-wrap:wrap;
+      gap:9px;
+      margin-top:17px;
+    }
+
+    .resource-chip {
+      padding:9px 12px;
+      border:1px solid var(--border);
+      border-radius:100px;
+      background:#101c33;
+      color:var(--soft);
+      font-size:10px;
+      font-weight:700;
+      cursor:pointer;
+    }
+
+    .resource-chip:hover {
+      border-color:var(--gold-border);
+      color:var(--gold-light);
+    }
+
+    .search-feedback {
+      min-height:22px;
+      margin-top:12px;
+      color:var(--gold-light);
       font-size:11px;
     }
-    .field-control::placeholder { color:#8292ad; }
-    .filter-chips {
+
+    .catalog-toolbar {
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      flex-wrap:wrap;
+      gap:13px;
+      margin-bottom:22px;
+    }
+
+    .catalog-filters {
       display:flex;
       flex-wrap:wrap;
       gap:8px;
-      margin:18px 0 21px;
     }
-    .filter-chip {
-      display:inline-flex;
-      align-items:center;
-      justify-content:center;
-      gap:7px;
-      min-height:37px;
-      padding:8px 13px;
+
+    .filter-button {
+      padding:9px 13px;
       border:1px solid var(--border);
       border-radius:100px;
-      background:#0d1a32;
+      background:#0b1730;
       color:var(--soft);
       font-size:10px;
       font-weight:800;
       cursor:pointer;
-      transition:background .2s ease,border-color .2s ease;
     }
-    .filter-chip:hover { border-color:var(--border-gold); }
-    .filter-chip[aria-pressed="true"] {
-      border-color:var(--gold);
+
+    .filter-button[aria-pressed="true"] {
+      border-color:var(--gold-border);
       background:#302514;
-      color:var(--gold-bright);
+      color:var(--gold-light);
     }
-    .directory-results-bar {
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      flex-wrap:wrap;
-      gap:10px;
-      margin-bottom:15px;
-      padding-bottom:14px;
-      border-bottom:1px solid var(--border);
+
+    .catalog-count {
+      color:var(--muted);
+      font-size:10px;
     }
-    .directory-results-bar strong { font-size:12px; }
-    .directory-results-bar span { color:var(--muted);font-size:10px; }
-    .directory-grid {
+
+    .catalog-grid {
       display:grid;
       grid-template-columns:repeat(3,minmax(0,1fr));
-      gap:15px;
+      gap:17px;
     }
-    .directory-card {
+
+    .catalog-card {
       position:relative;
       display:flex;
       flex-direction:column;
       min-width:0;
-      min-height:300px;
-      padding:19px;
+      min-height:365px;
       border:1px solid var(--border);
-      border-radius:17px;
-      background:linear-gradient(155deg,#0d1a32,#080d19);
+      border-radius:19px;
+      background:linear-gradient(150deg,#0c1a34,#080d19);
       overflow:hidden;
-      transition:transform .22s ease,border-color .22s ease;
+      transition:transform .25s ease,border-color .25s ease;
     }
-    .directory-card::before {
+
+    .catalog-card:hover {
+      transform:translateY(-4px);
+      border-color:var(--gold-border);
+    }
+
+    .catalog-image-wrap {
+      position:relative;
+      height:165px;
+      flex:0 0 165px;
+      overflow:hidden;
+      background:#0e1c34;
+    }
+
+    .catalog-image {
+      width:100%;
+      height:100%;
+      object-fit:cover;
+      opacity:.84;
+      transition:transform .55s ease,opacity .3s ease;
+    }
+
+    .catalog-card:hover .catalog-image {
+      transform:scale(1.05);
+      opacity:1;
+    }
+
+    .catalog-image-wrap::after {
       position:absolute;
-      top:0;
-      right:0;
-      left:0;
-      height:2px;
-      background:linear-gradient(90deg,transparent,var(--blue-light),var(--gold),transparent);
+      inset:0;
+      background:linear-gradient(180deg,transparent 40%,rgba(5,9,20,.85));
       content:"";
     }
-    .directory-card:hover {
-      transform:translateY(-4px);
-      border-color:var(--border-gold);
+
+    .catalog-emoji {
+      position:absolute;
+      z-index:2;
+      right:13px;
+      bottom:11px;
+      display:grid;
+      place-items:center;
+      width:46px;
+      height:46px;
+      border:1px solid var(--gold-border);
+      border-radius:14px;
+      background:#050914;
+      font-size:25px;
     }
-    .directory-card-top {
+
+    .catalog-content {
       display:flex;
-      align-items:center;
-      justify-content:space-between;
-      flex-wrap:wrap;
-      gap:8px;
+      flex:1;
+      flex-direction:column;
+      align-items:flex-start;
+      padding:19px;
     }
-    .directory-type {
-      display:inline-flex;
-      align-items:center;
-      gap:6px;
-      color:var(--blue-bright);
-      font-size:9px;
-      font-weight:800;
-      letter-spacing:.07em;
-      text-transform:uppercase;
-    }
-    .directory-card h3 {
-      margin:15px 0 8px;
+
+    .catalog-content h3 {
+      margin:11px 0 8px;
       font-family:"Playfair Display",Georgia,serif;
-      font-size:20px;
+      font-size:21px;
       line-height:1.35;
-      overflow-wrap:anywhere;
     }
-    .directory-card>p {
+
+    .catalog-content p {
       margin:0;
       color:var(--muted);
       font-size:11px;
       line-height:1.9;
     }
-    .directory-card .directory-detail {
-      margin-top:13px;
-      padding:10px;
-      border:1px solid var(--border);
-      border-radius:10px;
-      background:rgba(2,4,10,.28);
-      color:var(--soft);
-      font-size:10px;
-      line-height:1.8;
-    }
-    .directory-card .directory-detail strong { color:var(--gold-bright); }
-    .directory-card-actions {
+
+    .catalog-meta {
       display:flex;
-      align-items:flex-start;
       flex-wrap:wrap;
-      gap:10px;
+      gap:7px;
+      margin-top:12px;
+    }
+
+    .catalog-link {
+      display:inline-flex;
+      align-items:center;
+      gap:7px;
       margin-top:auto;
       padding-top:17px;
-    }
-    .directory-card-actions a {
-      color:var(--gold-bright);
+      color:var(--gold-light);
       font-size:10px;
       font-weight:800;
     }
-    .directory-card-actions a:hover { color:var(--blue-bright); }
+
+    .catalog-link:hover { color:var(--blue-light); }
+
     .empty-state {
-      grid-column:1/-1;
-      padding:40px 20px;
-      border:1px dashed var(--border-gold);
-      border-radius:15px;
+      padding:28px;
+      border:1px dashed var(--gold-border);
+      border-radius:17px;
       color:var(--muted);
       text-align:center;
     }
-    .empty-state strong {
-      display:block;
-      margin-bottom:8px;
-      color:var(--cream);
-      font-family:"Playfair Display",Georgia,serif;
-      font-size:22px;
-    }
-    .archive-note {
-      display:flex;
-      align-items:flex-start;
-      gap:12px;
-      margin-top:20px;
-      padding:15px;
-      border-left:3px solid var(--gold);
-      border-radius:0 10px 10px 0;
-      background:#101a2d;
-      color:var(--muted);
-      font-size:10px;
+
+    .notice-panel {
+      padding:18px 20px;
+      border:1px solid var(--gold-border);
+      border-radius:15px;
+      background:linear-gradient(140deg,#161f32,#0a1326);
+      color:var(--soft);
+      font-size:11px;
       line-height:1.9;
     }
-    .archive-note strong { color:var(--gold-bright); }
-    /* Verification guide */
-    .verification-grid {
+
+    .notice-panel strong { color:var(--gold-light); }
+
+    .steps-grid {
       display:grid;
-      grid-template-columns:repeat(3,minmax(0,1fr));
-      gap:15px;
+      grid-template-columns:repeat(4,minmax(0,1fr));
+      gap:13px;
+      counter-reset:steps;
     }
-    .verification-card {
+
+    .step-card {
       min-width:0;
-      padding:23px;
+      padding:21px;
       border:1px solid var(--border);
-      border-radius:17px;
+      border-radius:16px;
       background:#0b1730;
+      counter-increment:steps;
     }
-    .verification-icon {
+
+    .step-card::before {
       display:grid;
       place-items:center;
-      width:49px;
-      height:49px;
+      width:38px;
+      height:38px;
       margin-bottom:16px;
-      border:1px solid var(--border-gold);
-      border-radius:15px;
-      background:#142447;
-      font-size:23px;
+      border:1px solid var(--gold-border);
+      border-radius:12px;
+      background:#192746;
+      color:var(--gold-light);
+      font-size:12px;
+      font-weight:800;
+      content:"0" counter(steps);
     }
-    .verification-card h3 {
+
+    .step-card h3 { margin:0 0 8px;font-size:13px;line-height:1.5; }
+    .step-card p { margin:0;color:var(--muted);font-size:10px;line-height:1.9; }
+
+    .checklist-panel {
+      padding:clamp(20px,4vw,32px);
+      border:1px solid var(--border);
+      border-radius:20px;
+      background:linear-gradient(145deg,#0d1b36,#080d19);
+    }
+
+    .checklist-panel h3 {
       margin:0 0 8px;
       font-family:"Playfair Display",Georgia,serif;
-      font-size:19px;
-      line-height:1.4;
+      font-size:25px;
     }
-    .verification-card p {
-      margin:0;
+
+    .checklist-panel>p {
+      margin:0 0 18px;
       color:var(--muted);
       font-size:11px;
       line-height:1.9;
     }
-    /* Checklist */
-    .checklist-layout {
-      display:grid;
-      grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);
-      gap:23px;
-      align-items:start;
-    }
-    .checklist-intro {
-      padding:28px;
-      border:1px solid var(--border-gold);
-      border-radius:20px;
-      background:
-        radial-gradient(ellipse at 100% 0,rgba(53,105,212,.2),transparent 45%),
-        #0b1730;
-    }
-    .checklist-intro .big-icon { font-size:49px; }
-    .checklist-intro h3 {
-      margin:14px 0 10px;
-      font-family:"Playfair Display",Georgia,serif;
-      font-size:29px;
-      line-height:1.25;
-    }
-    .checklist-intro p {
-      margin:0;
-      color:var(--muted);
-      font-size:11px;
-      line-height:1.95;
-    }
-    .checklist-progress {
-      height:7px;
-      margin-top:20px;
-      border-radius:100px;
-      background:#202b3f;
-      overflow:hidden;
-    }
-    .checklist-progress span {
-      display:block;
-      width:0;
-      height:100%;
-      border-radius:100px;
-      background:linear-gradient(90deg,var(--blue),var(--gold));
-      transition:width .25s ease;
-    }
-    .checklist-count {
-      display:block;
-      margin-top:9px;
-      color:var(--gold-bright);
-      font-size:10px;
-      font-weight:800;
-    }
-    .checklist-items {
+
+    .checklist-grid {
       display:grid;
       grid-template-columns:repeat(2,minmax(0,1fr));
       gap:10px;
     }
-    .checklist-item {
+
+    .check-item {
       display:flex;
       align-items:flex-start;
       gap:11px;
       min-width:0;
-      padding:15px;
+      padding:13px;
       border:1px solid var(--border);
-      border-radius:13px;
-      background:#0b1730;
+      border-radius:12px;
+      background:#081225;
       color:var(--soft);
       font-size:11px;
-      line-height:1.8;
+      line-height:1.7;
       cursor:pointer;
     }
-    .checklist-item input {
+
+    .check-item input {
       width:17px;
       height:17px;
-      flex:0 0 17px;
       margin-top:3px;
-      accent-color:#d8ad50;
+      flex:0 0 17px;
+      accent-color:var(--gold);
       cursor:pointer;
     }
-    .checklist-item:has(input:checked) {
-      border-color:var(--border-gold);
-      background:#111e34;
+
+    .check-item:has(input:checked) {
+      border-color:var(--gold-border);
+      background:#171a24;
+      color:var(--gold-light);
     }
+
+    .checklist-progress {
+      height:7px;
+      margin-top:18px;
+      border-radius:100px;
+      background:#17233a;
+      overflow:hidden;
+    }
+
+    .checklist-progress span {
+      display:block;
+      width:0;
+      height:100%;
+      border-radius:inherit;
+      background:linear-gradient(90deg,#3569d4,#d8ad50);
+      transition:width .25s ease;
+    }
+
+    .checklist-status {
+      display:flex;
+      justify-content:space-between;
+      flex-wrap:wrap;
+      gap:10px;
+      margin-top:10px;
+      color:var(--muted);
+      font-size:10px;
+    }
+
     .checklist-actions {
       display:flex;
       flex-wrap:wrap;
-      gap:10px;
-      margin-top:15px;
+      gap:9px;
+      margin-top:18px;
     }
-    /* FAQ */
+
+    .checklist-save-note {
+      margin-top:12px;
+      color:var(--muted);
+      font-size:10px;
+      line-height:1.7;
+    }
+
     .faq-list {
       display:grid;
       grid-template-columns:repeat(2,minmax(0,1fr));
       gap:12px;
     }
+
     .faq-item {
       min-width:0;
       border:1px solid var(--border);
@@ -1054,6 +1053,7 @@
       background:#0b1730;
       overflow:hidden;
     }
+
     .faq-item summary {
       position:relative;
       padding:17px 42px 17px 17px;
@@ -1063,42 +1063,48 @@
       cursor:pointer;
       list-style:none;
     }
+
     .faq-item summary::-webkit-details-marker { display:none; }
+
     .faq-item summary::after {
       position:absolute;
       top:50%;
       right:16px;
-      color:var(--gold-bright);
+      color:var(--gold-light);
       font-size:19px;
       content:"+";
       transform:translateY(-50%);
     }
+
     .faq-item[open] summary::after { content:"−"; }
+
     .faq-answer {
       padding:0 17px 17px;
       color:var(--muted);
       font-size:11px;
       line-height:1.9;
     }
+
     .faq-answer a {
-      color:var(--gold-bright);
+      color:var(--gold-light);
       text-decoration:underline;
       text-underline-offset:3px;
     }
-    /* CTA */
+
     .cta-panel {
       display:grid;
       grid-template-columns:minmax(0,1fr) auto;
       align-items:center;
       gap:25px;
       padding:clamp(27px,5vw,48px);
-      border:1px solid var(--border-gold);
+      border:1px solid var(--gold-border);
       border-radius:24px;
       background:
         radial-gradient(ellipse at 85% 15%,rgba(53,105,212,.2),transparent 45%),
         linear-gradient(140deg,#101d37,#070b15);
       box-shadow:0 25px 65px rgba(0,0,0,.28);
     }
+
     .cta-panel h2 {
       max-width:750px;
       margin:12px 0;
@@ -1108,6 +1114,7 @@
       letter-spacing:-.035em;
       text-wrap:balance;
     }
+
     .cta-panel p {
       max-width:720px;
       margin:0;
@@ -1115,9 +1122,14 @@
       font-size:12px;
       line-height:2;
     }
+
+    .cta-emoji {
+      font-size:clamp(70px,11vw,125px);
+      animation:hero-float 5s ease-in-out infinite;
+    }
+
     .cta-actions { display:flex;flex-wrap:wrap;gap:11px;margin-top:23px; }
-    .cta-emoji { font-size:clamp(70px,11vw,120px);animation:document-float 5s ease-in-out infinite; }
-    /* Footer */
+
     .site-footer {
       position:relative;
       z-index:3;
@@ -1126,12 +1138,14 @@
       border-top:1px solid var(--border);
       background:#02040a;
     }
+
     .footer-grid {
       display:grid;
       grid-template-columns:1.4fr repeat(4,minmax(0,1fr));
       gap:23px;
       padding-bottom:26px;
     }
+
     .footer-brand p {
       max-width:290px;
       margin-top:12px;
@@ -1139,16 +1153,18 @@
       font-size:10px;
       line-height:1.9;
     }
+
     .footer-grid h2 {
       margin:0 0 12px;
       padding-bottom:9px;
       border-bottom:1px solid var(--border);
-      color:var(--gold-bright);
+      color:var(--gold-light);
       font-size:9px;
       font-weight:800;
       letter-spacing:.12em;
       text-transform:uppercase;
     }
+
     .footer-links a {
       display:block;
       margin:8px 0;
@@ -1157,7 +1173,9 @@
       overflow-wrap:anywhere;
       transition:color .2s ease;
     }
-    .footer-links a:hover { color:var(--gold-bright); }
+
+    .footer-links a:hover { color:var(--gold-light); }
+
     .footer-disclaimer {
       margin:0 0 15px;
       padding:14px 15px;
@@ -1168,6 +1186,7 @@
       font-size:10px;
       line-height:1.9;
     }
+
     .footer-bottom {
       display:flex;
       justify-content:space-between;
@@ -1178,9 +1197,18 @@
       color:var(--muted);
       font-size:9px;
     }
-    /* Responsive */
+
+    .image-fallback {
+      background:
+        radial-gradient(circle at 50% 40%,rgba(53,105,212,.3),transparent 55%),
+        linear-gradient(145deg,#142447,#050914);
+    }
+
+    .image-fallback img { display:none; }
+
     @media (max-width:1100px) {
       .menu-toggle { display:inline-flex; }
+
       .main-nav {
         position:absolute;
         top:100%;
@@ -1199,116 +1227,101 @@
         background:#030711;
         box-shadow:0 20px 45px rgba(0,0,0,.5);
       }
+
       .main-nav.open { display:flex; }
       .main-nav>a,.nav-trigger { display:block;width:100%;padding:11px 8px;text-align:left; }
       .dropdown { position:static;width:100%;margin-bottom:5px;box-shadow:none; }
       .footer-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
       .footer-brand { grid-column:1/-1; }
-      .directory-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-      .overview-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-      .quick-nav-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-      .verification-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .catalog-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .steps-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
     }
+
     @media (max-width:800px) {
       .container { width:calc(100% - 30px); }
-      .hero { padding:28px 0 46px; }
-      .hero-layout { grid-template-columns:minmax(0,1fr);gap:25px; }
-      .hero-art { order:-1;min-height:350px; }
-      .checklist-layout { grid-template-columns:minmax(0,1fr); }
+      .hero { padding:28px 0 48px; }
+      .hero-layout { grid-template-columns:minmax(0,1fr);gap:26px; }
+      .hero-art { order:-1;min-height:320px; }
+      .hero-symbol { font-size:clamp(125px,27vw,160px); }
       .cta-panel { grid-template-columns:minmax(0,1fr); }
       .cta-emoji { display:none; }
     }
+
     @media (max-width:560px) {
       .container { width:calc(100% - 26px); }
-      .announcement { gap:6px;padding:8px 10px;font-size:8px;letter-spacing:.025em; }
+      .announcement { gap:6px;padding:8px 10px;font-size:8px;letter-spacing:.035em; }
       .nav-wrap { min-height:69px;gap:10px; }
       .brand { gap:7px; }
       .brand-logo { width:40px;height:40px;flex-basis:40px; }
       .brand strong { font-size:13px; }
       .brand small { font-size:7px;letter-spacing:.04em; }
       .menu-toggle { min-height:39px;padding:8px 10px;font-size:10px; }
-      .hero-art { min-height:280px;padding:16px;border-radius:21px; }
-      .document-symbol { width:105px;height:135px;font-size:49px; }
-      .document-orbit { width:215px; }
-      .art-float { width:38px;height:38px;font-size:20px; }
+      .hero-art { min-height:250px;border-radius:23px; }
+      .hero-symbol { font-size:clamp(105px,29vw,140px); }
+      .orbit.one { width:155px;height:155px; }
+      .orbit.two { width:210px;height:210px; }
+      .orbit.three { width:260px;height:260px; }
+      .art-label { bottom:14px;padding:8px 12px;font-size:8px; }
       .hero-copy h1 { font-size:clamp(36px,9vw,47px); }
       .hero-copy>p { font-size:12px; }
       .hero-actions,.cta-actions { flex-direction:column; }
       .hero-actions .btn,.cta-actions .btn { width:100%; }
-      .hero-note { font-size:10px; }
-      .quick-nav { margin-top:-13px; }
-      .quick-nav-grid { gap:8px; }
-      .quick-nav-card { gap:9px;padding:11px; }
-      .quick-nav-icon { width:35px;height:35px;flex-basis:35px;font-size:18px; }
-      .quick-nav-card strong { font-size:10px; }
-      .quick-nav-card small { font-size:8px; }
       .section { padding:46px 0; }
       .section-title { font-size:30px; }
-      .overview-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:9px; }
-      .overview-card { min-height:0;padding:13px;border-radius:14px; }
-      .overview-icon { width:39px;height:39px;margin-bottom:10px;font-size:20px; }
-      .overview-card h3 { margin:10px 0 7px;font-size:15px;line-height:1.4; }
-      .overview-card p { font-size:10px;line-height:1.8; }
-      .overview-card .badge { padding:4px 7px;font-size:8px; }
-      .card-link { padding-top:13px;font-size:9px; }
-      .directory-panel { padding:14px;border-radius:17px; }
-      .directory-toolbar { grid-template-columns:minmax(0,1fr); }
-      .filter-chips { gap:7px; }
-      .filter-chip { min-height:34px;padding:7px 10px;font-size:9px; }
-      .directory-results-bar { align-items:flex-start;flex-direction:column; }
-      /* Compact two-column directory cards on mobile */
-      .directory-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:9px; }
-      .directory-card { min-height:0;padding:12px;border-radius:13px; }
-      .directory-card-top { align-items:flex-start;flex-direction:column;gap:7px; }
-      .directory-card .badge { padding:4px 7px;font-size:8px; }
-      .directory-type { font-size:8px;letter-spacing:.035em; }
-      .directory-card h3 { margin:10px 0 7px;font-size:15px;line-height:1.4; }
-      .directory-card>p { font-size:9px;line-height:1.75; }
-      .directory-card .directory-detail { margin-top:9px;padding:8px;font-size:9px;line-height:1.7; }
-      .directory-card-actions { align-items:flex-start;flex-direction:column;gap:9px;padding-top:13px; }
-      .directory-card-actions a { font-size:9px; }
-      .verification-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:9px; }
-      .verification-card { padding:13px;border-radius:14px; }
-      .verification-icon { width:39px;height:39px;margin-bottom:11px;font-size:20px; }
-      .verification-card h3 { font-size:15px; }
-      .verification-card p { font-size:10px;line-height:1.8; }
-      .checklist-intro { padding:20px; }
-      .checklist-intro h3 { font-size:26px; }
-      .checklist-items { grid-template-columns:repeat(2,minmax(0,1fr));gap:8px; }
-      .checklist-item { gap:8px;padding:10px;font-size:10px; }
-      .checklist-actions { flex-direction:column; }
-      .checklist-actions .btn { width:100%; }
-      .faq-list { grid-template-columns:minmax(0,1fr); }
+      .catalog-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:9px; }
+      .catalog-card { min-height:340px;border-radius:15px; }
+      .catalog-image-wrap { height:120px;flex-basis:120px; }
+      .catalog-emoji { right:8px;bottom:8px;width:36px;height:36px;font-size:20px; }
+      .catalog-content { padding:12px; }
+      .catalog-content h3 { font-size:15px;line-height:1.35; }
+      .catalog-content p { font-size:10px;line-height:1.75; }
+      .catalog-content .badge { padding:5px 7px;font-size:8px; }
+      .catalog-meta { gap:5px; }
+      .catalog-link { gap:4px;font-size:9px;overflow-wrap:anywhere; }
+      .catalog-toolbar { align-items:flex-start; }
+      .catalog-filters { gap:6px; }
+      .filter-button { padding:8px 10px;font-size:9px; }
+      .stats-grid { gap:9px; }
+      .stat-card { padding:13px; }
+      .stat-card h3 { font-size:16px; }
+      .stat-card p { font-size:9px; }
+      .steps-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:9px; }
+      .step-card { padding:13px; }
+      .step-card h3 { font-size:12px; }
+      .step-card p { font-size:10px; }
+      .resource-search { grid-template-columns:minmax(0,1fr); }
+      .resource-search .btn { width:100%; }
+      .checklist-grid,.faq-list { grid-template-columns:minmax(0,1fr); }
       .faq-item summary { font-size:11px; }
       .footer-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:21px 15px; }
       .footer-brand { grid-column:1/-1; }
       .footer-bottom { flex-direction:column; }
       .cta-panel { padding:24px; }
     }
+
     @media (max-width:360px) {
       .container { width:calc(100% - 22px); }
       .brand-logo { width:35px;height:35px;flex-basis:35px; }
       .brand strong { font-size:12px; }
       .brand small { font-size:6px; }
       .menu-toggle { padding:7px 8px; }
-      .directory-grid,.overview-grid { gap:7px; }
-      .directory-card,.overview-card { padding:9px; }
-      .directory-card h3,.overview-card h3 { font-size:14px; }
-      .directory-card>p,.overview-card p { font-size:9px; }
-      .directory-card-actions a { font-size:8px; }
-      .quick-nav-card { padding:9px; }
-      .quick-nav-icon { width:31px;height:31px;flex-basis:31px;font-size:16px; }
-      .checklist-item { padding:8px;font-size:9px; }
+      .catalog-grid { gap:7px; }
+      .catalog-content { padding:10px; }
+      .catalog-content h3 { font-size:14px; }
+      .catalog-content p { font-size:9px; }
+      .catalog-link { font-size:9px; }
       .footer-grid { gap:18px 12px; }
     }
+
     @media (hover:none) {
-      .directory-card:hover,.overview-card:hover,.quick-nav-card:hover,.btn:hover {
-        transform:none;
-      }
+      .catalog-card:hover,.btn:hover { transform:none; }
     }
+
     @media (prefers-reduced-motion:reduce) {
       html { scroll-behavior:auto; }
       .background-decoration { display:none; }
+
       *,*::before,*::after {
         animation-duration:.01ms!important;
         animation-iteration-count:1!important;
@@ -1316,272 +1329,122 @@
         scroll-behavior:auto!important;
       }
     }
+
     @media (forced-colors:active) {
       .gradient-text {
         color:CanvasText;
         background:none;
         -webkit-text-fill-color:currentColor;
       }
-      .badge,.btn,.btn-outline,.directory-card,.overview-card,.verification-card {
+
+      .badge,.btn,.btn-outline,.catalog-card {
         border:1px solid ButtonText;
       }
     }
+
     @media print {
-      .background-decoration,.announcement,.site-header,.hero-art,
-      .quick-nav,.hero-actions,.filter-chips,.directory-toolbar,
-      .checklist-actions,.cta-actions,.site-footer {
-        display:none!important;
-      }
-      body,.section,.blue-section {
+      body.printing-checklist {
+        display:block;
         background:#fff!important;
         color:#111!important;
       }
-      .container { width:100%; }
-      .section { padding:15px 0; }
-      .checklist-layout { grid-template-columns:1fr; }
-      .checklist-item,.checklist-intro {
+
+      body.printing-checklist * {
+        visibility:hidden!important;
+      }
+
+      body.printing-checklist #documentChecklist,
+      body.printing-checklist #documentChecklist * {
+        visibility:visible!important;
+      }
+
+      body.printing-checklist #documentChecklist {
+        position:absolute;
+        inset:0;
+        width:100%;
+        padding:0;
         background:#fff!important;
         color:#111!important;
+      }
+
+      body.printing-checklist #documentChecklist .container {
+        width:100%;
+      }
+
+      body.printing-checklist #documentChecklist .section-heading,
+      body.printing-checklist #documentChecklist .checklist-panel {
+        border:0;
+        background:#fff!important;
+        color:#111!important;
+        box-shadow:none!important;
+      }
+
+      body.printing-checklist #documentChecklist h2,
+      body.printing-checklist #documentChecklist h3,
+      body.printing-checklist #documentChecklist p,
+      body.printing-checklist #documentChecklist label,
+      body.printing-checklist #documentChecklist span {
+        color:#111!important;
+        -webkit-text-fill-color:#111!important;
+      }
+
+      body.printing-checklist #documentChecklist .check-item {
         border:1px solid #aaa;
+        background:#fff!important;
+        color:#111!important;
+        break-inside:avoid;
       }
-      .checklist-intro p,.checklist-item span,.checklist-count {
-        color:#222!important;
+
+      body.printing-checklist #documentChecklist .checklist-actions,
+      body.printing-checklist #documentChecklist .checklist-progress {
+        display:none!important;
       }
     }
   </style>
 
-<style id="medorbits-official-documents-enhancement">
-
-/* MedOrbits Official Documents — expanded visual system (additive only) */
-:root {
-  --doc-accent: var(--accent, #d94b78);
-  --doc-accent-soft: var(--accent-soft, #ff9db8);
-  --doc-accent-light: var(--accent-light, #ffe0ea);
-  --doc-gold: #efc68a;
-  --doc-dual-a: rgba(217,75,120,.20);
-  --doc-dual-b: rgba(239,198,138,.12);
-  --doc-line: rgba(239,198,138,.26);
-}
-@supports (background: color-mix(in srgb, red, blue)) {
-  :root {
-    --doc-dual-a: color-mix(in srgb, var(--doc-accent) 20%, transparent);
-    --doc-dual-b: color-mix(in srgb, var(--doc-gold) 14%, transparent);
-    --doc-line: color-mix(in srgb, var(--doc-accent-soft) 34%, transparent);
-  }
-}
-/* Dual-tone page atmosphere without replacing existing page backgrounds. */
-body {
-  background-image:
-    radial-gradient(ellipse at 0% 0%, var(--doc-dual-a), transparent 35%),
-    radial-gradient(ellipse at 100% 28%, var(--doc-dual-b), transparent 34%),
-    radial-gradient(ellipse at 50% 100%, rgba(76,143,191,.08), transparent 42%),
-    var(--existing-page-background, none);
-  background-attachment: fixed;
-}
-main { position: relative; isolation: isolate; }
-main::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  top: 3%;
-  right: -90px;
-  width: clamp(180px, 28vw, 360px);
-  aspect-ratio: 1;
-  border: 1px solid var(--doc-line);
-  border-radius: 42% 58% 63% 37% / 46% 43% 57% 54%;
-  background: radial-gradient(circle at 35% 35%, var(--doc-dual-a), transparent 66%);
-  filter: blur(.2px);
-  animation: doc-ambient-orbit 28s linear infinite;
-  pointer-events: none;
-}
-/* Broader card selector set to support future pages and newly added catalogs. */
-.topic-grid,.category-grid,.info-grid,.support-grid,.shortcut-grid,.process-grid,
-.action-grid,.resource-grid,.catalog-grid,.feature-grid,.benefit-grid,.topic-catalog,
-.help-grid,.document-grid,.documents-grid,.file-grid,.policy-grid,.step-grid,
-.guide-grid,.service-grid,.audience-grid,.mission-grid,.trust-grid,.card-grid,
-.cards-grid,.catalog,.catalogue,.document-catalog,.resource-catalog {
-  display: grid;
-  grid-template-columns: repeat(2,minmax(0,1fr));
-  gap: clamp(12px,1.8vw,21px);
-  align-items: stretch;
-}
-.topic-card,.category-card,.info-card,.support-card,.process-step,.shortcut-card,
-.action-card,.resource-card,.catalog-card,.feature-card,.benefit-card,
-.document-card,.file-card,.policy-card,.step-card,.guide-card,.service-card,
-.audience-card,.mission-card,.trust-card,.card,.catalog-item,.document-item,
-.resource-item,article[class$="-card"] {
-  position: relative;
-  isolation: isolate;
-  min-width: 0;
-  overflow: hidden;
-  border-color: var(--doc-line);
-  background:
-    radial-gradient(ellipse at 100% 0%,var(--doc-dual-a),transparent 49%),
-    radial-gradient(ellipse at 0% 100%,var(--doc-dual-b),transparent 54%),
-    linear-gradient(140deg,rgba(255,255,255,.045),transparent 43%),
-    linear-gradient(145deg,var(--surface,rgba(27,21,35,.96)),var(--bg-soft,rgba(8,10,20,.98)));
-  box-shadow: 0 14px 34px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.05);
-  transition: transform .3s cubic-bezier(.2,.7,.2,1),border-color .3s ease,box-shadow .3s ease,filter .3s ease;
-}
-.topic-card::before,.category-card::before,.info-card::before,.support-card::before,
-.process-step::before,.shortcut-card::before,.action-card::before,.resource-card::before,
-.catalog-card::before,.feature-card::before,.benefit-card::before,.document-card::before,
-.file-card::before,.policy-card::before,.step-card::before,.guide-card::before,
-.service-card::before,.audience-card::before,.mission-card::before,.trust-card::before,
-.card::before,.catalog-item::before,.document-item::before,.resource-item::before,
-article[class$="-card"]::before {
-  content:"";
-  position:absolute;
-  z-index:-1;
-  top:-22px;right:-18px;
-  width:clamp(90px,12vw,150px);
-  aspect-ratio:1;
-  border-radius:36% 64% 61% 39% / 42% 40% 60% 58%;
-  border:1px solid var(--doc-line);
-  background:
-    radial-gradient(circle at 30% 28%,rgba(255,255,255,.24) 0 2px,transparent 3px),
-    radial-gradient(circle at 65% 65%,var(--doc-dual-a),transparent 62%),
-    linear-gradient(145deg,var(--doc-dual-a),var(--doc-dual-b));
-  opacity:.88;
-  transform:rotate(14deg);
-  transition:transform .45s ease,opacity .3s ease;
-  pointer-events:none;
-}
-.topic-card::after,.category-card::after,.info-card::after,.support-card::after,
-.process-step::after,.shortcut-card::after,.action-card::after,.resource-card::after,
-.catalog-card::after,.feature-card::after,.benefit-card::after,.document-card::after,
-.file-card::after,.policy-card::after,.step-card::after,.guide-card::after,
-.service-card::after,.audience-card::after,.mission-card::after,.trust-card::after,
-.card::after,.catalog-item::after,.document-item::after,.resource-item::after,
-article[class$="-card"]::after {
-  content:"✦";
-  position:absolute;top:13px;right:15px;z-index:1;
-  color:var(--doc-accent-light);
-  font-size:clamp(20px,2.4vw,29px);
-  line-height:1;
-  text-shadow:0 0 18px var(--doc-dual-a);
-  pointer-events:none;
-  animation:doc-spark-drift 5.2s ease-in-out infinite;
-}
-.topic-card:nth-child(4n+2)::after,.category-card:nth-child(4n+2)::after,
-.document-card:nth-child(4n+2)::after,.file-card:nth-child(4n+2)::after {content:"📄"}
-.topic-card:nth-child(4n+3)::after,.category-card:nth-child(4n+3)::after,
-.document-card:nth-child(4n+3)::after,.file-card:nth-child(4n+3)::after {content:"🔐"}
-.topic-card:nth-child(4n)::after,.category-card:nth-child(4n)::after,
-.document-card:nth-child(4n)::after,.file-card:nth-child(4n)::after {content:"✨"}
-.topic-card:nth-child(even),.category-card:nth-child(even),.info-card:nth-child(even),
-.support-card:nth-child(even),.document-card:nth-child(even),.file-card:nth-child(even),
-.policy-card:nth-child(even),.resource-card:nth-child(even),article[class$="-card"]:nth-child(even) {
-  --doc-dual-a: rgba(239,198,138,.17);
-  --doc-dual-b: rgba(217,75,120,.12);
-  --doc-line: rgba(239,198,138,.33);
-}
-.topic-card:hover,.category-card:hover,.info-card:hover,.support-card:hover,
-.process-step:hover,.shortcut-card:hover,.action-card:hover,.resource-card:hover,
-.catalog-card:hover,.feature-card:hover,.benefit-card:hover,.document-card:hover,
-.file-card:hover,.policy-card:hover,.step-card:hover,.guide-card:hover,
-.service-card:hover,.audience-card:hover,.mission-card:hover,.trust-card:hover,
-.card:hover,.catalog-item:hover,.document-item:hover,.resource-item:hover,
-article[class$="-card"]:hover {
-  transform:translateY(-5px);
-  border-color:var(--doc-accent-soft);
-  box-shadow:0 20px 42px rgba(0,0,0,.27),0 0 25px var(--doc-dual-a);
-  filter:saturate(1.08);
-}
-.topic-card:hover::before,.category-card:hover::before,.info-card:hover::before,
-.support-card:hover::before,.document-card:hover::before,.file-card:hover::before,
-article[class$="-card"]:hover::before {transform:rotate(-5deg) scale(1.08);opacity:1}
-.topic-icon,.category-icon,.info-icon,.support-icon,.card-icon,.process-icon,
-.shortcut-icon,.document-icon,.file-icon,.resource-icon {
-  display:inline-grid;place-items:center;min-width:46px;min-height:46px;padding:7px;
-  border:1px solid var(--doc-line);border-radius:14px;
-  background:linear-gradient(135deg,var(--doc-dual-a),var(--doc-dual-b));
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 8px 20px rgba(0,0,0,.12);
-  font-size:25px;
-}
-/* Optional horizontal image/feature carousel; injected only when the page has useful visual content. */
-.doc-visual-carousel {
-  position:relative;
-  margin:clamp(24px,4vw,48px) auto;
-  width:min(1180px,calc(100% - 32px));
-  overflow:hidden;
-  border:1px solid var(--doc-line);
-  border-radius:24px;
-  background:linear-gradient(135deg,var(--doc-dual-a),var(--doc-dual-b)),rgba(5,12,24,.72);
-  box-shadow:0 24px 65px rgba(0,0,0,.25);
-}
-.doc-carousel-track {
-  display:flex;gap:0;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;
-  scrollbar-width:none;
-}
-.doc-carousel-track::-webkit-scrollbar{display:none}
-.doc-slide {
-  flex:0 0 100%;min-width:0;position:relative;isolation:isolate;
-  display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,.8fr);
-  align-items:center;gap:clamp(16px,4vw,42px);
-  padding:clamp(22px,5vw,48px);
-  scroll-snap-align:center;
-}
-.doc-slide-copy{position:relative;z-index:2}
-.doc-slide-kicker{display:inline-flex;align-items:center;gap:8px;color:var(--doc-accent-light);font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
-.doc-slide h2{margin:10px 0;font-size:clamp(24px,3.5vw,38px);line-height:1.18;text-wrap:balance}
-.doc-slide p{max-width:560px;color:var(--muted,#b6c4d3);font-size:13px;line-height:1.9}
-.doc-slide-art{display:grid;place-items:center;min-height:190px;border:1px solid var(--doc-line);border-radius:22px;background:radial-gradient(circle,var(--doc-dual-a),transparent 66%),linear-gradient(145deg,var(--doc-dual-b),rgba(255,255,255,.025));font-size:clamp(70px,10vw,125px);animation:doc-art-float 5.5s ease-in-out infinite}
-.doc-carousel-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 20px 18px}
-.doc-carousel-dots{display:flex;gap:7px;align-items:center}
-.doc-carousel-dot{width:8px;height:8px;border:0;border-radius:99px;background:rgba(255,255,255,.32);cursor:pointer;padding:0}
-.doc-carousel-dot[aria-current="true"]{width:24px;background:var(--doc-accent-soft)}
-.doc-carousel-button{min-width:40px;min-height:38px;border:1px solid var(--doc-line);border-radius:11px;background:linear-gradient(135deg,var(--doc-dual-a),var(--doc-dual-b));cursor:pointer}
-.doc-carousel-button:hover{filter:brightness(1.2)}
-.doc-image-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:26px 0}
-.doc-image-tile{position:relative;overflow:hidden;min-height:130px;border:1px solid var(--doc-line);border-radius:17px;background:linear-gradient(135deg,var(--doc-dual-a),var(--doc-dual-b))}
-.doc-image-tile img{width:100%;height:100%;min-height:130px;object-fit:cover;display:block;transition:transform .5s ease,filter .5s ease}
-.doc-image-tile:hover img{transform:scale(1.06);filter:saturate(1.12)}
-.doc-image-tile figcaption{position:absolute;inset:auto 0 0;padding:28px 12px 11px;background:linear-gradient(transparent,rgba(0,0,0,.78));color:#fff;font-size:11px;font-weight:700}
-@media(max-width:700px){.doc-slide{grid-template-columns:minmax(0,1fr)}.doc-slide-art{min-height:140px}.doc-image-strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:420px){.topic-grid,.category-grid,.info-grid,.support-grid,.shortcut-grid,.process-grid,.action-grid,.resource-grid,.catalog-grid,.feature-grid,.benefit-grid,.topic-catalog,.help-grid,.document-grid,.documents-grid,.file-grid,.policy-grid,.step-grid,.guide-grid,.service-grid,.audience-grid,.mission-grid,.trust-grid,.card-grid,.cards-grid,.catalog,.catalogue,.document-catalog,.resource-catalog{grid-template-columns:minmax(0,1fr)}.doc-image-strip{grid-template-columns:minmax(0,1fr)}}
-@keyframes doc-ambient-orbit{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
-@keyframes doc-spark-drift{0%,100%{transform:translateY(0) rotate(0) scale(1)}50%{transform:translateY(-5px) rotate(8deg) scale(1.07)}}
-@keyframes doc-art-float{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-8px) rotate(1deg)}}
-@keyframes doc-slide-in{from{opacity:.6;transform:translateX(14px)}to{opacity:1;transform:translateX(0)}}
-@media(prefers-reduced-motion:reduce){main::before,.doc-slide-art,.topic-card::after,.category-card::after,.document-card::after{animation:none!important}.doc-carousel-track{scroll-behavior:auto}.topic-card,.category-card,.info-card,.support-card,.doc-image-tile img{transition:none!important}}
-
-</style>
   <link rel="stylesheet" href="/assets/css/global-enhancements.css">
+  <link rel="stylesheet" href="/assets/css/royal-theme.css">
 </head>
+
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
+
   <div class="background-decoration" aria-hidden="true">
     <div class="sparkles"></div>
     <span class="orb one"></span>
     <span class="orb two"></span>
   </div>
+
   <div class="announcement">
-    <span>📚 Official documents hub</span>
+    <span>Prepare</span>
     <span class="symbol" aria-hidden="true">✦</span>
-    <span>Find · Organise · Verify</span>
+    <span>Organise</span>
     <span class="symbol" aria-hidden="true">✦</span>
-    <span>Make informed decisions</span>
+    <span>Documents for your next opportunity</span>
+    <span aria-hidden="true">📂</span>
   </div>
+
   <header class="site-header" id="siteHeader">
     <div class="container nav-wrap">
       <a class="brand" href="/index.html" aria-label="MedOrbits home">
-        <img class="brand-logo"
-          src="/assets/images/logo/medorbits-logo.png"
+        <img class="brand-logo" src="/assets/images/logo/medorbits-logo.png"
           alt="MedOrbits logo" width="48" height="48">
         <span>
           <strong>MEDORBITS</strong>
           <small>Education · Career · Opportunities</small>
         </span>
       </a>
+
       <button class="menu-toggle" id="menuToggle" type="button"
         aria-expanded="false" aria-controls="mainNav"
         aria-label="Open navigation menu">
         <span class="menu-symbol" aria-hidden="true">☰</span>
         <span class="menu-label">MENU</span>
       </button>
+
       <nav class="main-nav" id="mainNav" aria-label="Main navigation">
         <a href="/index.html">Home</a>
+
         <div class="nav-group">
           <button class="nav-trigger" type="button" aria-expanded="false" aria-controls="educationDropdown">
             Education <span aria-hidden="true">⌄</span>
@@ -1597,19 +1460,7 @@ article[class$="-card"]:hover::before {transform:rotate(-5deg) scale(1.08);opaci
             <a href="/pages/scholarships.html">Scholarships</a>
           </div>
         </div>
-        <div class="nav-group">
-          <button class="nav-trigger" type="button" aria-expanded="false" aria-controls="documentsDropdown">
-            Documents <span aria-hidden="true">⌄</span>
-          </button>
-          <div class="dropdown" id="documentsDropdown">
-            <a href="/official-documents/index.html" aria-current="page">Official documents hub</a>
-            <a href="/official-documents/admission-notices.html">Admission notices</a>
-            <a href="/official-documents/important-dates.html">Important dates</a>
-            <a href="/pages/entrance-exams.html">Entrance examinations</a>
-            <a href="/pages/medical-admissions.html">Medical admissions</a>
-            <a href="/pages/support.html">Document support</a>
-          </div>
-        </div>
+
         <div class="nav-group">
           <button class="nav-trigger" type="button" aria-expanded="false" aria-controls="careerDropdown">
             Careers <span aria-hidden="true">⌄</span>
@@ -1622,762 +1473,705 @@ article[class$="-card"]:hover::before {transform:rotate(-5deg) scale(1.08);opaci
             <a href="/career/recruitment.html">Recruitment services</a>
           </div>
         </div>
+
+        <div class="nav-group">
+          <button class="nav-trigger" type="button" aria-expanded="false" aria-controls="companyDropdown">
+            Company <span aria-hidden="true">⌄</span>
+          </button>
+          <div class="dropdown" id="companyDropdown">
+            <a href="/pages/about.html">About MedOrbits</a>
+            <a href="/pages/our-vision.html">Our vision</a>
+            <a href="/pages/our-mission.html">Our mission</a>
+            <a href="/pages/leadership.html">Leadership</a>
+            <a href="/pages/institutional-partners.html">Institutional partners</a>
+            <a href="/pages/corporate-services.html">Corporate services</a>
+          </div>
+        </div>
+
         <div class="nav-group">
           <button class="nav-trigger" type="button" aria-expanded="false" aria-controls="helpDropdown">
             Help <span aria-hidden="true">⌄</span>
           </button>
           <div class="dropdown" id="helpDropdown">
             <a href="/pages/support.html">Support centre</a>
-            <a href="/pages/help-centre.html">Help centre</a>
+            <a href="/official-documents/index.html" aria-current="page">Official documents</a>
             <a href="/pages/contact.html">Contact MedOrbits</a>
           </div>
         </div>
-        <a class="btn" href="#documentDirectory">Explore documents ↗</a>
+
+        <a class="btn" href="#documentCatalog">Explore documents ↗</a>
       </nav>
     </div>
   </header>
+
   <main id="main-content">
-    <!-- Hero -->
     <section class="hero" aria-labelledby="heroTitle">
       <div class="container">
         <nav class="breadcrumbs" aria-label="Breadcrumb">
           <a href="/index.html">Home</a>
           <span aria-hidden="true">›</span>
+          <a href="/pages/education.html">Education</a>
+          <span aria-hidden="true">›</span>
           <span aria-current="page">Official documents</span>
         </nav>
+
         <div class="hero-layout">
           <div class="hero-copy">
-            <span class="eyebrow">Documents · Notices · Schedules</span>
-            <h1 id="heroTitle">
-              Your central hub for
-              <span class="gradient-text">official documents.</span>
-            </h1>
-            <p>
-              Explore a structured directory of admission notices, important
-              dates, prospectuses, examination notifications, counselling
-              information, scholarship resources and education-related documents.
-              Find the right starting point, organise your preparation and
-              verify every requirement with the authority responsible for it.
-            </p>
-            <div class="hero-actions">
-              <a class="btn" href="#documentDirectory">Explore document directory ↗</a>
-              <a class="btn btn-outline" href="#documentChecklist">Prepare your checklist</a>
-            </div>
-            <div class="hero-note">
-              <span aria-hidden="true">🛡️</span>
-              <span>
-                <strong>Official-source first.</strong>
-                MedOrbits is an information and discovery resource. Always
-                confirm the authenticity, applicable year, latest version,
-                deadlines and requirements with the issuing authority.
-              </span>
-            </div>
-            <div class="hero-badges" aria-label="Document categories">
-              <span class="badge badge-blue">📢 Notices</span>
-              <span class="badge badge-gold">📅 Important dates</span>
-              <span class="badge badge-obsidian">📄 Prospectuses</span>
-              <span class="badge badge-violet">📝 Examination updates</span>
-            </div>
-          </div>
-          <div class="hero-art" aria-label="Illustration representing an organised document library">
-            <img class="hero-art-photo"
-              src="https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=1100&q=85"
-              alt="" fetchpriority="high">
-            <div class="art-topline">
-              <span class="badge badge-gold">DOCUMENT LIBRARY</span>
-              <span>Find · Review · Record</span>
-            </div>
-            <div class="document-illustration" aria-hidden="true">
-              <span class="document-orbit"></span>
-              <span class="art-float one">📅</span>
-              <span class="art-float two">🔎</span>
-              <span class="art-float three">🎓</span>
-              <div class="document-symbol">📄</div>
-            </div>
-            <div class="art-caption">
-              <div>
-                <strong>Every document, better organised.</strong>
-                <small>Start with the right category and verify the source.</small>
-              </div>
-              <span class="art-status"><span class="status-dot"></span> Verify before acting</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-<section class="doc-visual-carousel" data-doc-carousel aria-label="Document resources slideshow">
-<div class="doc-carousel-track" tabindex="0" aria-label="Slides; use arrow keys to navigate"><article class="doc-slide" aria-roledescription="slide" aria-label="Slide 1 of 3">
-<div class="doc-slide-copy"><span class="doc-slide-kicker">📄 MEDORBITS · DOCUMENTS</span><h2>Official document resources</h2><p>Find the right document information and prepare your next step with a clear, organised workflow.</p><a class="btn" href="#main-content">Explore this page ↗</a></div>
-<div class="doc-slide-art" aria-hidden="true">📄</div></article><article class="doc-slide" aria-roledescription="slide" aria-label="Slide 2 of 3">
-<div class="doc-slide-copy"><span class="doc-slide-kicker">🔐 MEDORBITS · DOCUMENTS</span><h2>Secure and careful handling</h2><p>Review requirements, protect sensitive details and check submission instructions before sharing files.</p><a class="btn" href="#main-content">Explore this page ↗</a></div>
-<div class="doc-slide-art" aria-hidden="true">🔐</div></article><article class="doc-slide" aria-roledescription="slide" aria-label="Slide 3 of 3">
-<div class="doc-slide-copy"><span class="doc-slide-kicker">🧭 MEDORBITS · DOCUMENTS</span><h2>A clearer path forward</h2><p>Use the available guidance to identify what is required, what needs verification and where to continue.</p><a class="btn" href="#main-content">Explore this page ↗</a></div>
-<div class="doc-slide-art" aria-hidden="true">🧭</div></article></div>
-<div class="doc-carousel-controls"><div class="doc-carousel-dots"><button class="doc-carousel-dot" type="button" aria-label="Go to slide 1" aria-current="true"></button><button class="doc-carousel-dot" type="button" aria-label="Go to slide 2" aria-current="false"></button><button class="doc-carousel-dot" type="button" aria-label="Go to slide 3" aria-current="false"></button></div><div><button class="doc-carousel-button" type="button" data-carousel-prev aria-label="Previous slide">←</button> <button class="doc-carousel-button" type="button" data-carousel-next aria-label="Next slide">→</button></div></div>
-</section>
+            <span class="eyebrow">Document directory · Application readiness</span>
 
-    <!-- Quick links -->
-    <section class="quick-nav" aria-label="Official document shortcuts">
-      <div class="container">
-        <div class="quick-nav-grid">
-          <a class="quick-nav-card" href="/official-documents/admission-notices.html">
-            <span class="quick-nav-icon" aria-hidden="true">📢</span>
-            <span>
-              <strong>Admission notices</strong>
-              <small>Announcements and updates</small>
-            </span>
-          </a>
-          <a class="quick-nav-card" href="/official-documents/important-dates.html">
-            <span class="quick-nav-icon" aria-hidden="true">📅</span>
-            <span>
-              <strong>Important dates</strong>
-              <small>Schedules and deadlines</small>
-            </span>
-          </a>
-          <a class="quick-nav-card" href="/pages/entrance-exams.html">
-            <span class="quick-nav-icon" aria-hidden="true">📝</span>
-            <span>
-              <strong>Examination resources</strong>
-              <small>Exam information and guidance</small>
-            </span>
-          </a>
-          <a class="quick-nav-card" href="#documentChecklist">
-            <span class="quick-nav-icon" aria-hidden="true">📂</span>
-            <span>
-              <strong>Document checklist</strong>
-              <small>Prepare before applying</small>
-            </span>
-          </a>
+            <h1 id="heroTitle">
+              Every document.
+              A more confident
+              <span class="gradient-text">next step.</span>
+            </h1>
+
+            <p>
+              Find guidance for preparing academic records, identity documents,
+              admission forms, eligibility certificates, financial records and
+              supporting paperwork. Use the directory to organise your files
+              and prepare for education and career applications.
+            </p>
+
+            <div class="hero-actions">
+              <a class="btn" href="#documentCatalog">Explore documents ✨</a>
+              <a class="btn btn-outline" href="#documentChecklist">Build your checklist ↗</a>
+            </div>
+
+            <div class="hero-note">
+              <span aria-hidden="true">✦</span>
+              <span>Document requirements vary by institution, authority, course, jurisdiction and application year. Confirm the current official checklist before submitting anything.</span>
+            </div>
+
+            <div class="hero-badges" aria-label="Document directory highlights">
+              <span class="badge badge-blue">🎓 Academic records</span>
+              <span class="badge badge-gold">🪪 Identity documents</span>
+              <span class="badge badge-obsidian">📝 Application forms</span>
+              <span class="badge badge-violet">📁 File preparation</span>
+            </div>
+          </div>
+
+          <div class="hero-art" aria-hidden="true">
+            <img class="hero-photo"
+              src="https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=1100&q=85"
+              alt="" fetchpriority="high">
+            <div class="art-glow"></div>
+            <span class="orbit one"></span>
+            <span class="orbit two"></span>
+            <span class="orbit three"></span>
+            <span class="art-emoji emoji-one">📂</span>
+            <span class="art-emoji emoji-two">📄</span>
+            <span class="art-emoji emoji-three">🔐</span>
+            <span class="art-emoji emoji-four">✅</span>
+            <div class="hero-symbol">🗂️</div>
+            <div class="art-label">Prepare · Verify · Submit</div>
+          </div>
         </div>
       </div>
     </section>
-    <!-- Main categories -->
-    <section class="section" aria-labelledby="categoriesTitle">
+
+    <section class="section" aria-labelledby="overviewTitle">
       <div class="container">
         <div class="section-heading">
-          <span class="eyebrow">Explore by document type</span>
-          <h2 class="section-title" id="categoriesTitle">
-            Everything starts with
-            <span class="gradient-text">the right information.</span>
+          <span class="eyebrow">Start with the essentials</span>
+          <h2 class="section-title" id="overviewTitle">
+            Organise your documents
+            <span class="gradient-text">with purpose.</span>
           </h2>
           <p class="section-intro">
-            Choose a category to explore the relevant resource. Each destination
-            should be checked for its latest content, applicability and official
-            source before you rely on it for an application or decision.
+            Applications often involve several kinds of records. Begin by
+            identifying what you have, what must be renewed or obtained, and
+            what the receiving institution specifically requires.
           </p>
         </div>
-        <div class="overview-grid">
-          <article class="overview-card">
-            <div class="overview-card-top">
-              <span class="badge badge-blue">01 · UPDATES</span>
-              <span class="overview-icon" aria-hidden="true">📢</span>
-            </div>
-            <h3>Admission notices</h3>
-            <p>
-              Explore admission announcement topics, prospectus releases,
-              application instructions and notice-verification guidance.
-            </p>
-            <a class="card-link" href="/official-documents/admission-notices.html">
-              Explore admission notices ↗
-            </a>
+
+        <div class="stats-grid">
+          <article class="stat-card">
+            <div class="stat-icon" aria-hidden="true">🎓</div>
+            <h3>Academic records</h3>
+            <p>Keep mark sheets, certificates, transcripts and qualification records organised.</p>
           </article>
-          <article class="overview-card">
-            <div class="overview-card-top">
-              <span class="badge badge-gold">02 · DEADLINES</span>
-              <span class="overview-icon" aria-hidden="true">📅</span>
-            </div>
-            <h3>Important dates</h3>
-            <p>
-              Organise registration windows, application deadlines, examination
-              dates, counselling stages and document-submission milestones.
-            </p>
-            <a class="card-link" href="/official-documents/important-dates.html">
-              Explore important dates ↗
-            </a>
+
+          <article class="stat-card">
+            <div class="stat-icon" aria-hidden="true">🪪</div>
+            <h3>Identity records</h3>
+            <p>Check identity, date-of-birth and address documentation against official requirements.</p>
           </article>
-          <article class="overview-card">
-            <div class="overview-card-top">
-              <span class="badge badge-blue">03 · EXAMS</span>
-              <span class="overview-icon" aria-hidden="true">📝</span>
-            </div>
-            <h3>Entrance examinations</h3>
-            <p>
-              Find examination-related resources covering notifications,
-              registration guidance, admit-card topics and results.
-            </p>
-            <a class="card-link" href="/pages/entrance-exams.html">
-              Explore exam resources ↗
-            </a>
+
+          <article class="stat-card">
+            <div class="stat-icon" aria-hidden="true">📝</div>
+            <h3>Application forms</h3>
+            <p>Review application forms, declarations, photographs and signature requirements.</p>
           </article>
-          <article class="overview-card">
-            <div class="overview-card-top">
-              <span class="badge badge-violet">04 · ADMISSIONS</span>
-              <span class="overview-icon" aria-hidden="true">🩺</span>
-            </div>
-            <h3>Medical admissions</h3>
-            <p>
-              Explore medical admission guidance, examination pathways,
-              counselling resources and relevant document preparation.
-            </p>
-            <a class="card-link" href="/pages/medical-admissions.html">
-              Explore medical admissions ↗
-            </a>
-          </article>
-          <article class="overview-card">
-            <div class="overview-card-top">
-              <span class="badge badge-gold">05 · FUNDING</span>
-              <span class="overview-icon" aria-hidden="true">💰</span>
-            </div>
-            <h3>Scholarship resources</h3>
-            <p>
-              Review scholarship discovery resources and prepare to check
-              provider eligibility, required evidence and application conditions.
-            </p>
-            <a class="card-link" href="/pages/scholarships.html">
-              Explore scholarships ↗
-            </a>
-          </article>
-          <article class="overview-card">
-            <div class="overview-card-top">
-              <span class="badge badge-obsidian">06 · INSTITUTIONS</span>
-              <span class="overview-icon" aria-hidden="true">🏛️</span>
-            </div>
-            <h3>Prospectuses and institutions</h3>
-            <p>
-              Find institution directories and use official prospectuses to
-              confirm programme details, fees and admission conditions.
-            </p>
-            <a class="card-link" href="/education/universities.html">
-              Explore universities ↗
-            </a>
-          </article>
-          <article class="overview-card">
-            <div class="overview-card-top">
-              <span class="badge badge-blue">07 · PAPERWORK</span>
-              <span class="overview-icon" aria-hidden="true">🪪</span>
-            </div>
-            <h3>Identity and supporting documents</h3>
-            <p>
-              Organise identity, qualification and supporting-document tasks.
-              Confirm the required formats with the organisation requesting them.
-            </p>
-            <a class="card-link" href="#documentChecklist">
-              Open preparation checklist ↗
-            </a>
-          </article>
-          <article class="overview-card">
-            <div class="overview-card-top">
-              <span class="badge badge-violet">08 · COUNSELLING</span>
-              <span class="overview-icon" aria-hidden="true">🗂️</span>
-            </div>
-            <h3>Counselling and allocation</h3>
-            <p>
-              Review counselling-related guidance, choice-filling topics,
-              seat-allocation stages and reporting-document preparation.
-            </p>
-            <a class="card-link" href="/pages/medical-admissions.html">
-              Explore admission guidance ↗
-            </a>
-          </article>
-          <article class="overview-card">
-            <div class="overview-card-top">
-              <span class="badge badge-gold">09 · ASSISTANCE</span>
-              <span class="overview-icon" aria-hidden="true">🤝</span>
-            </div>
-            <h3>Document support</h3>
-            <p>
-              Find support resources for understanding document requirements,
-              locating relevant information and identifying the next step.
-            </p>
-            <a class="card-link" href="/pages/support.html">
-              Visit support centre ↗
-            </a>
+
+          <article class="stat-card">
+            <div class="stat-icon" aria-hidden="true">🔎</div>
+            <h3>Verification</h3>
+            <p>Confirm issuing authorities, document validity, attestation and verification rules.</p>
           </article>
         </div>
       </div>
     </section>
-    <!-- Searchable directory -->
-    <section class="section blue-section" id="documentDirectory" aria-labelledby="directoryTitle">
+
+    <section class="section blue-section" id="documentSearch" aria-labelledby="searchTitle">
       <div class="container">
-        <div class="section-heading">
-          <span class="eyebrow">Search the directory</span>
-          <h2 class="section-title" id="directoryTitle">
-            Find the right
-            <span class="gradient-text">document destination.</span>
-          </h2>
-          <p class="section-intro">
-            Search by subject, resource name or purpose. This directory links to
-            MedOrbits resource pages; it is not a live feed of official notices.
-            Verify the actual source documents before acting.
+        <div class="resource-panel">
+          <span class="eyebrow">Find document guidance</span>
+          <h2 id="searchTitle">Which document are you preparing?</h2>
+          <p>
+            Search the document categories on this page. The finder filters
+            the displayed guidance cards; it does not access government
+            records, issue certificates or verify personal documents.
           </p>
-        </div>
-        <div class="directory-panel">
-          <form id="directorySearchForm" role="search">
-            <div class="directory-toolbar">
-              <div>
-                <label class="field-label" for="directorySearch">Search resources</label>
-                <input class="field-control" id="directorySearch" name="q"
-                  type="search" maxlength="120"
-                  placeholder="Try important dates, admissions, scholarships, exams...">
-              </div>
-              <div>
-                <label class="field-label" for="directoryCategory">Resource category</label>
-                <select class="field-control" id="directoryCategory" name="category">
-                  <option value="all">All resources</option>
-                  <option value="notices">Admission notices</option>
-                  <option value="dates">Important dates</option>
-                  <option value="exams">Examinations</option>
-                  <option value="medical">Medical admissions</option>
-                  <option value="scholarships">Scholarships</option>
-                  <option value="institutions">Institutions</option>
-                  <option value="support">Document support</option>
-                </select>
-              </div>
-            </div>
-            <div class="filter-chips" aria-label="Filter resources by category">
-              <button class="filter-chip" type="button" data-filter="all" aria-pressed="true">✨ All resources</button>
-              <button class="filter-chip" type="button" data-filter="notices" aria-pressed="false">📢 Notices</button>
-              <button class="filter-chip" type="button" data-filter="dates" aria-pressed="false">📅 Important dates</button>
-              <button class="filter-chip" type="button" data-filter="exams" aria-pressed="false">📝 Exams</button>
-              <button class="filter-chip" type="button" data-filter="medical" aria-pressed="false">🩺 Medical</button>
-              <button class="filter-chip" type="button" data-filter="scholarships" aria-pressed="false">💰 Scholarships</button>
-              <button class="filter-chip" type="button" data-filter="institutions" aria-pressed="false">🏛️ Institutions</button>
-              <button class="filter-chip" type="button" data-filter="support" aria-pressed="false">🤝 Support</button>
-            </div>
+
+          <form class="resource-search" id="resourceSearch" role="search">
+            <input class="search-input" id="resourceQuery"
+              type="search" name="q" maxlength="100"
+              placeholder="Try marksheet, Aadhaar, passport, NEET, income certificate..."
+              aria-label="Search document guidance">
+            <button class="btn" type="submit">Find guidance ↗</button>
           </form>
-          <div class="directory-results-bar">
-            <strong id="resultsCount" role="status" aria-live="polite">8 resources</strong>
-            <span>Resource directory · Verify original sources</span>
+
+          <div class="resource-chips" aria-label="Popular document searches">
+            <button class="resource-chip" type="button" data-query="academic">🎓 Academic</button>
+            <button class="resource-chip" type="button" data-query="identity">🪪 Identity</button>
+            <button class="resource-chip" type="button" data-query="medical admission">🩺 Medical admission</button>
+            <button class="resource-chip" type="button" data-query="income">💰 Income</button>
+            <button class="resource-chip" type="button" data-query="domicile">📍 Domicile</button>
+            <button class="resource-chip" type="button" data-query="passport">🌍 Passport</button>
+            <button class="resource-chip" type="button" data-query="scholarship">📚 Scholarship</button>
           </div>
-          <div class="directory-grid" id="directoryGrid">
-            <article class="directory-card" data-category="notices"
-              data-title="Admission notices and official updates">
-              <div class="directory-card-top">
-                <span class="directory-type">📢 Notices</span>
-                <span class="badge badge-blue">Resource page</span>
-              </div>
-              <h3>Admission notices and official updates</h3>
-              <p>
-                Explore admission announcement topics, prospectus releases,
-                application instructions and notice-verification guidance.
-              </p>
-              <div class="directory-detail">
-                <strong>Check:</strong> issuing authority, notice date,
-                admission cycle and later corrections.
-              </div>
-              <div class="directory-card-actions">
-                <a href="/official-documents/admission-notices.html">Open notice desk ↗</a>
-              </div>
-            </article>
-            <article class="directory-card" data-category="dates"
-              data-title="Important dates and deadlines">
-              <div class="directory-card-top">
-                <span class="directory-type">📅 Schedules</span>
-                <span class="badge badge-gold">Resource page</span>
-              </div>
-              <h3>Important dates and deadlines</h3>
-              <p>
-                Organise application periods, examination milestones,
-                counselling stages and document-submission deadlines.
-              </p>
-              <div class="directory-detail">
-                <strong>Check:</strong> current-year schedule, time zone,
-                closing time and formal extensions.
-              </div>
-              <div class="directory-card-actions">
-                <a href="/official-documents/important-dates.html">Open date guide ↗</a>
-              </div>
-            </article>
-            <article class="directory-card" data-category="exams"
-              data-title="Entrance examinations and notifications">
-              <div class="directory-card-top">
-                <span class="directory-type">📝 Examinations</span>
-                <span class="badge badge-blue">Resource page</span>
-              </div>
-              <h3>Entrance examinations</h3>
-              <p>
-                Explore examination information, registration guidance,
-                syllabus resources and exam-related document topics.
-              </p>
-              <div class="directory-detail">
-                <strong>Check:</strong> examination authority, eligibility,
-                registration requirements and latest schedule.
-              </div>
-              <div class="directory-card-actions">
-                <a href="/pages/entrance-exams.html">Open exam resources ↗</a>
-              </div>
-            </article>
-            <article class="directory-card" data-category="medical"
-              data-title="Medical admissions and counselling">
-              <div class="directory-card-top">
-                <span class="directory-type">🩺 Medical</span>
-                <span class="badge badge-violet">Resource page</span>
-              </div>
-              <h3>Medical admissions and counselling</h3>
-              <p>
-                Review medical admission pathways, counselling information
-                and document-preparation topics.
-              </p>
-              <div class="directory-detail">
-                <strong>Check:</strong> applicable counselling body,
-                eligibility, round-specific instructions and notices.
-              </div>
-              <div class="directory-card-actions">
-                <a href="/pages/medical-admissions.html">Open medical resources ↗</a>
-              </div>
-            </article>
-            <article class="directory-card" data-category="scholarships"
-              data-title="Scholarships and funding resources">
-              <div class="directory-card-top">
-                <span class="directory-type">💰 Scholarships</span>
-                <span class="badge badge-gold">Resource page</span>
-              </div>
-              <h3>Scholarships and funding resources</h3>
-              <p>
-                Explore scholarship information and prepare to verify provider
-                eligibility, supporting evidence and award conditions.
-              </p>
-              <div class="directory-detail">
-                <strong>Check:</strong> official provider, eligibility,
-                funding conditions and application window.
-              </div>
-              <div class="directory-card-actions">
-                <a href="/pages/scholarships.html">Open scholarship resources ↗</a>
-              </div>
-            </article>
-            <article class="directory-card" data-category="institutions"
-              data-title="Colleges universities and prospectuses">
-              <div class="directory-card-top">
-                <span class="directory-type">🏛️ Institutions</span>
-                <span class="badge badge-blue">Directory</span>
-              </div>
-              <h3>Colleges and universities</h3>
-              <p>
-                Explore institution directories and use official prospectuses
-                to verify programme-specific admission requirements.
-              </p>
-              <div class="directory-detail">
-                <strong>Check:</strong> programme, campus, recognition,
-                fee disclosures and current prospectus.
-              </div>
-              <div class="directory-card-actions">
-                <a href="/pages/colleges.html">Open college directory ↗</a>
-                <a href="/education/universities.html">Universities ↗</a>
-              </div>
-            </article>
-            <article class="directory-card" data-category="support"
-              data-title="Official document support centre">
-              <div class="directory-card-top">
-                <span class="directory-type">🤝 Support</span>
-                <span class="badge badge-obsidian">Help resources</span>
-              </div>
-              <h3>Official document support</h3>
-              <p>
-                Find help resources for understanding document requirements,
-                locating information and planning your next step.
-              </p>
-              <div class="directory-detail">
-                <strong>Remember:</strong> only the relevant authority can
-                confirm official acceptance requirements.
-              </div>
-              <div class="directory-card-actions">
-                <a href="/pages/support.html">Open support centre ↗</a>
-                <a href="/pages/contact.html">Contact ↗</a>
-              </div>
-            </article>
-            <article class="directory-card" data-category="notices"
-              data-title="Official documents hub and document checklist">
-              <div class="directory-card-top">
-                <span class="directory-type">📂 Documents</span>
-                <span class="badge badge-gold">Preparation</span>
-              </div>
-              <h3>Document preparation checklist</h3>
-              <p>
-                Organise qualification records, identity documents, application
-                instructions and submission receipts.
-              </p>
-              <div class="directory-detail">
-                <strong>Check:</strong> accepted formats, file size limits,
-                document validity and submission instructions.
-              </div>
-              <div class="directory-card-actions">
-                <a href="#documentChecklist">Open checklist ↗</a>
-                <a href="/pages/official-documents.html">Documents hub ↗</a>
-              </div>
-            </article>
-            <div class="empty-state" id="emptyState" hidden>
-              <strong>No matching resources found.</strong>
-              Try a different keyword or choose another category.
-            </div>
-          </div>
-          <div class="archive-note">
-            <span aria-hidden="true">🔎</span>
-            <span>
-              <strong>Directory note:</strong> These cards are navigation
-              resources, not proof of a current official announcement. Where
-              live records are added, include the original source URL, issuing
-              authority, applicable year, publication date, last-checked date,
-              document version and any later correction or withdrawal.
-            </span>
-          </div>
+
+          <div class="search-feedback" id="searchFeedback" role="status" aria-live="polite"></div>
         </div>
       </div>
     </section>
-    <!-- Verification guide -->
-    <section class="section" id="verificationGuide" aria-labelledby="verificationTitle">
+
+    <section class="section" id="documentCatalog" aria-labelledby="catalogTitle">
       <div class="container">
         <div class="section-heading">
-          <span class="eyebrow">Source verification</span>
-          <h2 class="section-title" id="verificationTitle">
-            Three checks before
-            <span class="gradient-text">you rely on a document.</span>
+          <span class="eyebrow">Browse document categories</span>
+          <h2 class="section-title" id="catalogTitle">
+            Your document
+            <span class="gradient-text">directory.</span>
           </h2>
           <p class="section-intro">
-            A professional-looking PDF, screenshot or forwarded message is
-            not sufficient proof of authenticity. Verify the original source,
-            document version and instructions before taking action.
+            Explore common document groups, understand what they are generally
+            used for and follow the receiving authority's official instructions
+            for the exact format, validity and submission process.
           </p>
         </div>
-        <div class="verification-grid">
-          <article class="verification-card">
-            <div class="verification-icon" aria-hidden="true">🏛️</div>
-            <h3>1. Identify the issuing authority</h3>
-            <p>
-              Identify the university, institution, examination authority,
-              government department or counselling body responsible for the
-              process. Prefer its official website and notice repository.
-            </p>
+
+        <div class="catalog-toolbar">
+          <div class="catalog-filters" role="group" aria-label="Filter document categories">
+            <button class="filter-button" type="button" data-filter="all" aria-pressed="true">All documents</button>
+            <button class="filter-button" type="button" data-filter="academic" aria-pressed="false">Academic</button>
+            <button class="filter-button" type="button" data-filter="identity" aria-pressed="false">Identity</button>
+            <button class="filter-button" type="button" data-filter="admission" aria-pressed="false">Admissions</button>
+            <button class="filter-button" type="button" data-filter="certificates" aria-pressed="false">Certificates</button>
+            <button class="filter-button" type="button" data-filter="career" aria-pressed="false">Career & travel</button>
+          </div>
+          <span class="catalog-count" id="catalogCount" aria-live="polite">12 categories</span>
+        </div>
+
+        <div class="catalog-grid" id="catalogGrid">
+          <article class="catalog-card" data-category="academic" data-search="academic marksheet mark sheet transcript certificate class 10 class 12 school college university degree diploma">
+            <div class="catalog-image-wrap">
+              <img class="catalog-image" src="https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=800&q=80" alt="Study notes and academic paperwork" loading="lazy">
+              <span class="catalog-emoji" aria-hidden="true">🎓</span>
+            </div>
+            <div class="catalog-content">
+              <span class="badge badge-blue">ACADEMIC</span>
+              <h3>Academic certificates and marksheets</h3>
+              <p>Organise school and college marksheets, passing certificates, transcripts, degree certificates and diplomas.</p>
+              <div class="catalog-meta"><span class="badge badge-obsidian">Education records</span></div>
+              <a class="catalog-link" href="/pages/education.html">Explore education resources ↗</a>
+            </div>
           </article>
-          <article class="verification-card">
-            <div class="verification-icon" aria-hidden="true">🗓️</div>
-            <h3>2. Confirm the year and version</h3>
-            <p>
-              Check the publication date, applicable admission cycle,
-              notification number, eligibility conditions and any later
-              corrigendum, extension, revision or withdrawal.
-            </p>
+
+          <article class="catalog-card" data-category="identity" data-search="identity identification aadhaar pan voter id voter card passport photo date of birth address proof">
+            <div class="catalog-image-wrap">
+              <img class="catalog-image" src="https://images.unsplash.com/photo-1563013544-824ae1b704d3?auto=format&fit=crop&w=800&q=80" alt="Secure personal information and documents" loading="lazy">
+              <span class="catalog-emoji" aria-hidden="true">🪪</span>
+            </div>
+            <div class="catalog-content">
+              <span class="badge badge-gold">IDENTITY</span>
+              <h3>Identity and address proof</h3>
+              <p>Review commonly requested identity, date-of-birth and address records, including accepted alternatives where permitted.</p>
+              <div class="catalog-meta"><span class="badge badge-obsidian">Personal records</span></div>
+              <a class="catalog-link" href="https://uidai.gov.in/" target="_blank" rel="noopener noreferrer">UIDAI official website ↗</a>
+            </div>
           </article>
-          <article class="verification-card">
-            <div class="verification-icon" aria-hidden="true">🔐</div>
-            <h3>3. Follow official instructions</h3>
-            <p>
-              Independently locate the official source when possible. Avoid
-              unverified payment links, unofficial forms and messages asking
-              for passwords or sensitive personal information.
-            </p>
+
+          <article class="catalog-card" data-category="admission" data-search="admission application form neet ug mbbs bds counselling entrance exam registration confirmation allotment letter">
+            <div class="catalog-image-wrap">
+              <img class="catalog-image" src="https://images.unsplash.com/photo-1453738773917-9c3eff1db985?auto=format&fit=crop&w=800&q=80" alt="Documents and stationery prepared for an application" loading="lazy">
+              <span class="catalog-emoji" aria-hidden="true">📝</span>
+            </div>
+            <div class="catalog-content">
+              <span class="badge badge-blue">ADMISSIONS</span>
+              <h3>Admission and counselling documents</h3>
+              <p>Prepare application confirmations, admit cards, scorecards, allotment letters and institution-specific forms.</p>
+              <div class="catalog-meta"><span class="badge badge-obsidian">Application preparation</span></div>
+              <a class="catalog-link" href="/pages/admissions.html">Explore admission resources ↗</a>
+            </div>
           </article>
+
+          <article class="catalog-card" data-category="certificates" data-search="domicile residence certificate state residence proof permanent resident bonafide address">
+            <div class="catalog-image-wrap">
+              <img class="catalog-image" src="https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=800&q=80" alt="Paperwork being organised and reviewed" loading="lazy">
+              <span class="catalog-emoji" aria-hidden="true">📍</span>
+            </div>
+            <div class="catalog-content">
+              <span class="badge badge-gold">RESIDENCE</span>
+              <h3>Domicile and residence certificates</h3>
+              <p>Understand when proof of residence may be required and where to check state-specific issuance rules.</p>
+              <div class="catalog-meta"><span class="badge badge-obsidian">State requirements</span></div>
+              <a class="catalog-link" href="https://services.india.gov.in/" target="_blank" rel="noopener noreferrer">India government services ↗</a>
+            </div>
+          </article>
+
+          <article class="catalog-card" data-category="certificates" data-search="income certificate ews economically weaker section financial proof family income scholarship fee concession">
+            <div class="catalog-image-wrap">
+              <img class="catalog-image" src="https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=800&q=80" alt="Financial records being reviewed" loading="lazy">
+              <span class="catalog-emoji" aria-hidden="true">💰</span>
+            </div>
+            <div class="catalog-content">
+              <span class="badge badge-gold">FINANCIAL</span>
+              <h3>Income and EWS certificates</h3>
+              <p>Check the applicable issuing authority, income assessment period, supporting evidence and current eligibility rules.</p>
+              <div class="catalog-meta"><span class="badge badge-obsidian">Funding applications</span></div>
+              <a class="catalog-link" href="https://services.india.gov.in/" target="_blank" rel="noopener noreferrer">Find government services ↗</a>
+            </div>
+          </article>
+
+          <article class="catalog-card" data-category="certificates" data-search="caste certificate sc st obc non creamy layer category reservation central state certificate">
+            <div class="catalog-image-wrap">
+              <img class="catalog-image" src="https://images.unsplash.com/photo-1450101499163-c8848c66ca85?auto=format&fit=crop&w=800&q=80" alt="Official paperwork on a desk" loading="lazy">
+              <span class="catalog-emoji" aria-hidden="true">📑</span>
+            </div>
+            <div class="catalog-content">
+              <span class="badge badge-gold">CATEGORY</span>
+              <h3>Caste and category certificates</h3>
+              <p>Review the applicable certificate format, issuing authority and central or state requirements for the intended application.</p>
+              <div class="catalog-meta"><span class="badge badge-obsidian">Eligibility evidence</span></div>
+              <a class="catalog-link" href="https://services.india.gov.in/" target="_blank" rel="noopener noreferrer">Government service directory ↗</a>
+            </div>
+          </article>
+
+          <article class="catalog-card" data-category="admission" data-search="medical mbbs bds neet ug admit card scorecard counselling registration medical fitness certificate allotment">
+            <div class="catalog-image-wrap">
+              <img class="catalog-image" src="https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=800&q=80" alt="Healthcare professional in a medical setting" loading="lazy">
+              <span class="catalog-emoji" aria-hidden="true">🩺</span>
+            </div>
+            <div class="catalog-content">
+              <span class="badge badge-blue">MEDICAL</span>
+              <h3>Medical admission documents</h3>
+              <p>Review common MBBS, BDS and other medical admission records, then confirm the counselling authority's current checklist.</p>
+              <div class="catalog-meta"><span class="badge badge-obsidian">Medical admissions</span></div>
+              <a class="catalog-link" href="/pages/medical-admissions.html">Medical admission guidance ↗</a>
+            </div>
+          </article>
+
+          <article class="catalog-card" data-category="academic" data-search="transfer certificate migration certificate character certificate school leaving bonafide college">
+            <div class="catalog-image-wrap">
+              <img class="catalog-image" src="https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&w=800&q=80" alt="Notebook and paperwork on a desk" loading="lazy">
+              <span class="catalog-emoji" aria-hidden="true">📚</span>
+            </div>
+            <div class="catalog-content">
+              <span class="badge badge-blue">SCHOOL & COLLEGE</span>
+              <h3>Transfer and migration records</h3>
+              <p>Check whether a transfer certificate, migration certificate, character certificate or bonafide letter is required.</p>
+              <div class="catalog-meta"><span class="badge badge-obsidian">Institution-issued</span></div>
+              <a class="catalog-link" href="/pages/education.html">Education guidance ↗</a>
+            </div>
+          </article>
+
+          <article class="catalog-card" data-category="career" data-search="passport travel visa immigration overseas study abroad identity passport application">
+            <div class="catalog-image-wrap">
+              <img class="catalog-image" src="https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=800&q=80" alt="Airplane flying through the sky" loading="lazy">
+              <span class="catalog-emoji" aria-hidden="true">🌍</span>
+            </div>
+            <div class="catalog-content">
+              <span class="badge badge-blue">TRAVEL & GLOBAL STUDY</span>
+              <h3>Passport and visa paperwork</h3>
+              <p>Find the official application route for passport services and check destination-specific visa documentation.</p>
+              <div class="catalog-meta"><span class="badge badge-obsidian">Official travel guidance</span></div>
+              <a class="catalog-link" href="https://www.passportindia.gov.in/" target="_blank" rel="noopener noreferrer">Passport Seva official website ↗</a>
+            </div>
+          </article>
+
+          <article class="catalog-card" data-category="academic" data-search="scholarship financial aid grant application bank account passbook income academic marksheet">
+            <div class="catalog-image-wrap">
+              <img class="catalog-image" src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=800&q=80" alt="Students working together on academic materials" loading="lazy">
+              <span class="catalog-emoji" aria-hidden="true">🏅</span>
+            </div>
+            <div class="catalog-content">
+              <span class="badge badge-gold">SCHOLARSHIPS</span>
+              <h3>Scholarship application records</h3>
+              <p>Prepare academic evidence, income details, bank information and declarations only as required by the scheme.</p>
+              <div class="catalog-meta"><span class="badge badge-obsidian">Funding support</span></div>
+              <a class="catalog-link" href="/pages/scholarships.html">Scholarship guidance ↗</a>
+            </div>
+          </article>
+
+          <article class="catalog-card" data-category="career" data-search="resume cv employment job internship recruitment experience qualification portfolio professional documents">
+            <div class="catalog-image-wrap">
+              <img class="catalog-image" src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=800&q=80" alt="Team collaborating in a professional environment" loading="lazy">
+              <span class="catalog-emoji" aria-hidden="true">💼</span>
+            </div>
+            <div class="catalog-content">
+              <span class="badge badge-blue">CAREER</span>
+              <h3>Employment and career records</h3>
+              <p>Organise a CV, qualification evidence, experience letters, references and other records requested by employers.</p>
+              <div class="catalog-meta"><span class="badge badge-obsidian">Career preparation</span></div>
+              <a class="catalog-link" href="/career/index.html">Explore career resources ↗</a>
+            </div>
+          </article>
+
+          <article class="catalog-card" data-category="identity" data-search="photograph photo signature scanned copies pdf file size format upload document scan">
+            <div class="catalog-image-wrap">
+              <img class="catalog-image" src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=800&q=80" alt="Digital equipment used for document preparation" loading="lazy">
+              <span class="catalog-emoji" aria-hidden="true">📱</span>
+            </div>
+            <div class="catalog-content">
+              <span class="badge badge-violet">DIGITAL FILES</span>
+              <h3>Scans, photographs and signatures</h3>
+              <p>Check image dimensions, file types, size limits, readability and upload instructions before submitting digital copies.</p>
+              <div class="catalog-meta"><span class="badge badge-obsidian">Digital preparation</span></div>
+              <a class="catalog-link" href="#documentChecklist">Use the preparation checklist ↗</a>
+            </div>
+          </article>
+        </div>
+
+        <p class="empty-state" id="catalogEmpty" hidden>
+          No document categories match your selection. Choose another filter or try a different search.
+        </p>
+
+        <div class="notice-panel" style="margin-top:22px">
+          <strong>Important:</strong> These categories are general guidance, not a universal document list. Some applications require originals, certified copies, specific formats, recent certificates or additional declarations. Follow the latest instructions issued by the receiving institution or authority.
         </div>
       </div>
     </section>
-    <!-- Checklist -->
+
     <section class="section blue-section" id="documentChecklist" aria-labelledby="checklistTitle">
       <div class="container">
         <div class="section-heading">
-          <span class="eyebrow">Prepare before applying</span>
+          <span class="eyebrow">Interactive preparation tool</span>
           <h2 class="section-title" id="checklistTitle">
-            Your document
-            <span class="gradient-text">readiness checklist.</span>
+            Build your document
+            <span class="gradient-text">checklist.</span>
           </h2>
           <p class="section-intro">
-            Use this interactive checklist to organise common preparation tasks.
-            Requirements vary by course, institution, examination and current
-            official instructions.
+            Use this local checklist to track common preparation tasks.
+            Tick items as you complete them. Your selections are saved locally
+            in this browser when storage is available; they are not uploaded
+            to MedOrbits.
           </p>
         </div>
-        <div class="checklist-layout">
-          <div class="checklist-intro">
-            <div class="big-icon" aria-hidden="true">📂</div>
-            <h3>Keep your documents organised.</h3>
-            <p>
-              Mark tasks as you complete them. This checklist runs in the
-              current page and does not upload or save your personal documents.
-              It is a general planning aid, not an official list of required documents.
-            </p>
-            <div class="checklist-progress" aria-hidden="true">
-              <span id="checklistProgress"></span>
-            </div>
-            <span class="checklist-count" id="checklistCount" role="status" aria-live="polite">0 of 8 tasks completed</span>
-            <div class="checklist-actions">
-              <button class="btn btn-outline" type="button" id="resetChecklist">Reset checklist ↺</button>
-              <button class="btn" type="button" id="printChecklist">Print checklist ↗</button>
-            </div>
-          </div>
-          <div class="checklist-items" id="checklistItems">
-            <label class="checklist-item">
-              <input type="checkbox" value="qualification">
-              <span>Review academic qualification certificates and mark sheets.</span>
-            </label>
-            <label class="checklist-item">
+
+        <div class="checklist-panel">
+          <h3>Application readiness</h3>
+          <p>Start with these checks, then add any extra requirements from the official application instructions to your own records.</p>
+
+          <div class="checklist-grid" id="checklistItems">
+            <label class="check-item">
               <input type="checkbox" value="identity">
-              <span>Check identity and date-of-birth documents, where required.</span>
+              <span>Confirm which identity and date-of-birth documents are accepted.</span>
             </label>
-            <label class="checklist-item">
-              <input type="checkbox" value="photograph">
-              <span>Prepare a recent photograph and signature in the specified format.</span>
+
+            <label class="check-item">
+              <input type="checkbox" value="academic">
+              <span>Collect the required academic certificates, marksheets and transcripts.</span>
             </label>
-            <label class="checklist-item">
+
+            <label class="check-item">
               <input type="checkbox" value="eligibility">
-              <span>Confirm course-specific eligibility and subject requirements.</span>
+              <span>Check whether eligibility, domicile, income or category certificates apply.</span>
             </label>
-            <label class="checklist-item">
-              <input type="checkbox" value="category">
-              <span>Check whether applicable category or reservation certificates are required.</span>
+
+            <label class="check-item">
+              <input type="checkbox" value="forms">
+              <span>Complete the current official application form and required declarations.</span>
             </label>
-            <label class="checklist-item">
-              <input type="checkbox" value="prospectus">
-              <span>Read the complete prospectus and application instructions.</span>
+
+            <label class="check-item">
+              <input type="checkbox" value="photos">
+              <span>Prepare photographs and signatures in the specified format and dimensions.</span>
             </label>
-            <label class="checklist-item">
+
+            <label class="check-item">
+              <input type="checkbox" value="digital">
+              <span>Scan documents clearly and verify file types, sizes and upload limits.</span>
+            </label>
+
+            <label class="check-item">
+              <input type="checkbox" value="validity">
+              <span>Check certificate issue dates, validity periods and attestation rules.</span>
+            </label>
+
+            <label class="check-item">
               <input type="checkbox" value="deadline">
-              <span>Record verified registration, payment and submission deadlines.</span>
-            </label>
-            <label class="checklist-item">
-              <input type="checkbox" value="receipt">
-              <span>Keep permitted copies of the submitted form and payment receipt.</span>
+              <span>Confirm the deadline, submission method, fees and acknowledgement process.</span>
             </label>
           </div>
+
+          <div class="checklist-progress" role="progressbar"
+            id="checklistProgress" aria-label="Checklist completion"
+            aria-valuemin="0" aria-valuemax="8" aria-valuenow="0">
+            <span id="checklistProgressBar"></span>
+          </div>
+
+          <div class="checklist-status">
+            <span id="checklistStatus" role="status" aria-live="polite">0 of 8 tasks completed</span>
+            <button class="resource-chip" id="resetChecklist" type="button">Reset checklist ↺</button>
+          </div>
+
+          <div class="checklist-actions" aria-label="Checklist actions">
+            <button class="btn" id="downloadChecklist" type="button">Download checklist ↓</button>
+            <button class="btn btn-outline" id="printChecklist" type="button">Print checklist ↗</button>
+          </div>
+
+          <p class="checklist-save-note">
+            Checklist selections are stored in your browser's local storage when available.
+            They are not uploaded to MedOrbits. Clear browser data or use another browser
+            and the saved checklist may no longer be available. Download a copy for backup.
+          </p>
         </div>
       </div>
     </section>
-    <!-- FAQ -->
+
+    <section class="section" aria-labelledby="stepsTitle">
+      <div class="container">
+        <div class="section-heading">
+          <span class="eyebrow">From preparation to submission</span>
+          <h2 class="section-title" id="stepsTitle">
+            A clearer document
+            <span class="gradient-text">workflow.</span>
+          </h2>
+          <p class="section-intro">
+            A simple workflow helps reduce missing files, avoid unnecessary
+            disclosures and make it easier to respond to official requests.
+          </p>
+        </div>
+
+        <div class="steps-grid">
+          <article class="step-card">
+            <h3>Read the official checklist</h3>
+            <p>Use the exact instructions published for your application, course, scheme or service.</p>
+          </article>
+          <article class="step-card">
+            <h3>Gather the correct records</h3>
+            <p>Check names, dates, document versions and whether originals or certified copies are needed.</p>
+          </article>
+          <article class="step-card">
+            <h3>Verify and scan carefully</h3>
+            <p>Make sure each page is readable and meets the authority's format and file-size rules.</p>
+          </article>
+          <article class="step-card">
+            <h3>Submit through the right channel</h3>
+            <p>Use the authorised portal or office, keep the acknowledgement and monitor official updates.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section blue-section" aria-labelledby="officialSourcesTitle">
+      <div class="container">
+        <div class="section-heading">
+          <span class="eyebrow">Use trusted sources</span>
+          <h2 class="section-title" id="officialSourcesTitle">
+            Verify requirements
+            <span class="gradient-text">at the source.</span>
+          </h2>
+          <p class="section-intro">
+            Start with the relevant official authority. The correct portal
+            depends on the document, service, state and application type.
+          </p>
+        </div>
+
+        <div class="catalog-grid">
+          <article class="catalog-card">
+            <div class="catalog-content">
+              <span class="badge badge-blue">IDENTITY</span>
+              <h3>UIDAI -- Aadhaar</h3>
+              <p>Find official Aadhaar services, updates and instructions relating to identity records.</p>
+              <a class="catalog-link" href="https://uidai.gov.in/" target="_blank" rel="noopener noreferrer">Visit UIDAI ↗</a>
+            </div>
+          </article>
+
+          <article class="catalog-card">
+            <div class="catalog-content">
+              <span class="badge badge-gold">PASSPORT</span>
+              <h3>Passport Seva</h3>
+              <p>Review passport application services, document requirements and official appointment guidance.</p>
+              <a class="catalog-link" href="https://www.passportindia.gov.in/" target="_blank" rel="noopener noreferrer">Visit Passport Seva ↗</a>
+            </div>
+          </article>
+
+          <article class="catalog-card">
+            <div class="catalog-content">
+              <span class="badge badge-blue">GOVERNMENT SERVICES</span>
+              <h3>National Government Services Portal</h3>
+              <p>Search for relevant government services and official information, including services provided by states.</p>
+              <a class="catalog-link" href="https://services.india.gov.in/" target="_blank" rel="noopener noreferrer">Visit services portal ↗</a>
+            </div>
+          </article>
+        </div>
+
+        <div class="notice-panel" style="margin-top:22px">
+          <strong>Security reminder:</strong> Never send passwords, one-time passwords, full identity numbers, bank credentials or unredacted sensitive documents through an unverified link or contact. Use the official portal and confirm the recipient before sharing personal information.
+        </div>
+      </div>
+    </section>
+
     <section class="section" aria-labelledby="faqTitle">
       <div class="container">
         <div class="section-heading">
-          <span class="eyebrow">Official documents help</span>
+          <span class="eyebrow">Document guidance FAQ</span>
           <h2 class="section-title" id="faqTitle">
-            Questions before
-            <span class="gradient-text">you take the next step.</span>
+            Frequently asked
+            <span class="gradient-text">questions.</span>
           </h2>
           <p class="section-intro">
-            These general answers help you navigate education-related documents.
-            Follow the specific instructions published by the relevant authority.
+            General answers to common questions about preparing and submitting
+            documents for education, employment and related services.
           </p>
         </div>
+
         <div class="faq-list">
           <details class="faq-item">
-            <summary>What can I find in the Official Documents hub?</summary>
+            <summary>Does every institution require the same documents?</summary>
             <div class="faq-answer">
-              The hub provides navigation to admission notices, important dates,
-              examination resources, medical admission guidance, scholarship
-              resources, institution directories and document support.
-              Check each destination for its scope and latest content.
+              No. Requirements vary by institution, programme, application
+              type, authority and year. Use the latest official checklist for
+              the specific application you are preparing.
             </div>
           </details>
+
           <details class="faq-item">
-            <summary>Does this page contain a live official notice feed?</summary>
+            <summary>Should I submit original certificates?</summary>
             <div class="faq-answer">
-              No. This page is a resource directory. Its cards link to MedOrbits
-              pages and do not independently establish that an official notice
-              is current. Confirm the original notification on the issuing
-              authority's website.
+              Follow the receiving authority's written instructions. Some
+              processes require originals for verification, while others accept
+              uploads or certified copies. Do not surrender original records
+              without understanding the official process and receipt procedure.
             </div>
           </details>
+
           <details class="faq-item">
-            <summary>How do I verify a prospectus or admission notice?</summary>
+            <summary>Can MedOrbits issue government certificates?</summary>
             <div class="faq-answer">
-              Locate the document on the issuing institution or authority's
-              official website. Compare its title, notice number, publication
-              date, applicable year and instructions. Look for subsequent
-              corrections, extensions or withdrawals.
+              This directory provides general document guidance. Government
+              certificates must be obtained through the relevant authorised
+              issuing authority or official service portal.
             </div>
           </details>
+
           <details class="faq-item">
-            <summary>What should I do if two websites show different dates?</summary>
+            <summary>Can I use a scanned PDF for every application?</summary>
             <div class="faq-answer">
-              Check the latest official notification and any formal extension
-              or corrigendum. Do not rely only on reposted information. If the
-              discrepancy remains unresolved, contact the issuing authority.
+              Not necessarily. Check the permitted file types, file-size limits,
+              page requirements, scan quality and whether physical verification
+              is also required.
             </div>
           </details>
+
           <details class="faq-item">
-            <summary>Can application dates or eligibility requirements change?</summary>
+            <summary>What if my name differs across documents?</summary>
             <div class="faq-answer">
-              Yes. An authority may issue a revised schedule, addendum,
-              corrigendum or withdrawal. Recheck the official source throughout
-              the application process, especially before payment or submission.
+              Check the authority's correction or clarification procedure before
+              submitting. Do not alter official documents yourself. The required
+              supporting evidence depends on the issuing authority and the
+              application rules.
             </div>
           </details>
+
           <details class="faq-item">
-            <summary>Is it safe to pay through a link sent in a message?</summary>
+            <summary>Does this page store my checklist or documents?</summary>
             <div class="faq-answer">
-              Independently navigate to the official institution or authority
-              website and verify its payment instructions first. Avoid
-              unverified links and requests for sensitive information.
+              The checklist can be saved locally in your browser. It does not
+              upload documents or save checklist selections to a MedOrbits
+              account. No document-upload service is provided here.
             </div>
           </details>
+
           <details class="faq-item">
-            <summary>Does MedOrbits guarantee admission or seat allocation?</summary>
+            <summary>Where can I find medical admission document guidance?</summary>
             <div class="faq-answer">
-              No. Admission, scholarship and seat-allocation decisions are made
-              by the relevant institutions or authorised bodies under their
-              published rules. Information resources cannot guarantee a specific outcome.
+              Start with
+              <a href="/pages/medical-admissions.html">medical admission resources</a>
+              and verify the current list with the applicable examination
+              authority, counselling body and institution.
             </div>
           </details>
+
           <details class="faq-item">
-            <summary>Where can I get help understanding document requirements?</summary>
+            <summary>Can this directory guarantee approval or admission?</summary>
             <div class="faq-answer">
-              Visit the <a href="/pages/support.html">Support Centre</a> or
-              <a href="/pages/contact.html">Contact MedOrbits</a> to explore
-              available resources. Confirm official document formats and
-              acceptance criteria with the authority requesting them.
+              No. Approval, admission, funding, visa issuance and employment
+              decisions are made by the relevant authority, institution or
+              employer under its own current rules.
             </div>
           </details>
         </div>
       </div>
     </section>
-    <!-- CTA -->
+
     <section class="section" aria-labelledby="ctaTitle">
       <div class="container">
         <div class="cta-panel">
           <div>
-            <span class="eyebrow">Read carefully. Prepare confidently.</span>
+            <span class="eyebrow">Prepare your next application</span>
             <h2 id="ctaTitle">
-              The right information.
-              <span class="gradient-text">A better-informed next step.</span>
+              Get organised. Verify carefully.
+              <span class="gradient-text">Move forward.</span>
             </h2>
             <p>
-              Continue exploring admission resources, official documents,
-              important dates and education pathways. Keep a record of relevant
-              milestones and verify each requirement with the authority
-              responsible for your application.
+              Continue to education and admission resources, explore
+              scholarships or contact MedOrbits for general guidance on
+              navigating the available information.
             </p>
             <div class="cta-actions">
-              <a class="btn" href="/official-documents/admission-notices.html">Admission notices ↗</a>
-              <a class="btn btn-outline" href="/official-documents/important-dates.html">Important dates</a>
+              <a class="btn" href="/pages/admissions.html">Admission resources ↗</a>
+              <a class="btn btn-outline" href="/pages/scholarships.html">Scholarships</a>
               <a class="btn btn-outline" href="/pages/contact.html">Contact MedOrbits</a>
             </div>
           </div>
-          <div class="cta-emoji" aria-hidden="true">🎓</div>
+          <div class="cta-emoji" aria-hidden="true">📂</div>
         </div>
       </div>
     </section>
   </main>
+
   <footer class="site-footer">
     <div class="container">
       <div class="footer-grid">
         <div class="footer-brand">
           <a class="brand" href="/index.html" aria-label="MedOrbits home">
-            <img class="brand-logo"
-              src="/assets/images/logo/medorbits-logo.png"
+            <img class="brand-logo" src="/assets/images/logo/medorbits-logo.png"
               alt="MedOrbits logo" width="48" height="48" loading="lazy">
             <span>
               <strong>MEDORBITS</strong>
               <small>Education · Career · Opportunities</small>
             </span>
           </a>
+
           <p>
-            Explore education, official documents, admission resources and
-            career development information. Use verified sources and make
-            informed decisions at every stage of your journey. 📚
+            Explore education, admission requirements, academic records,
+            document preparation and career resources through MedOrbits.
+            Use official sources to verify requirements before applying. 🎓
           </p>
+
           <div class="hero-badges">
-            <span class="badge badge-blue">🔎 Verify</span>
-            <span class="badge badge-gold">📅 Prepare</span>
+            <span class="badge badge-blue">📚 Education</span>
+            <span class="badge badge-gold">📂 Documents</span>
           </div>
         </div>
+
         <div class="footer-links">
           <h2>Education</h2>
           <a href="/pages/education.html">Education hub</a>
+          <a href="/education/index.html">Education directory</a>
           <a href="/education/courses.html">Courses</a>
           <a href="/pages/colleges.html">Colleges</a>
           <a href="/education/universities.html">Universities</a>
@@ -2385,15 +2179,7 @@ article[class$="-card"]:hover::before {transform:rotate(-5deg) scale(1.08);opaci
           <a href="/pages/scholarships.html">Scholarships</a>
           <a href="/pages/study-abroad.html">Study abroad</a>
         </div>
-        <div class="footer-links">
-          <h2>Official documents</h2>
-          <a href="/official-documents/index.html" aria-current="page">Documents hub</a>
-          <a href="/official-documents/admission-notices.html">Admission notices</a>
-          <a href="/official-documents/important-dates.html">Important dates</a>
-          <a href="/pages/entrance-exams.html">Entrance examinations</a>
-          <a href="/pages/medical-admissions.html">Medical admissions</a>
-          <a href="/pages/support.html">Document support</a>
-        </div>
+
         <div class="footer-links">
           <h2>Careers</h2>
           <a href="/career/index.html">Career hub</a>
@@ -2402,274 +2188,698 @@ article[class$="-card"]:hover::before {transform:rotate(-5deg) scale(1.08);opaci
           <a href="/career/resume-support.html">Resume support</a>
           <a href="/career/recruitment.html">Recruitment</a>
         </div>
+
         <div class="footer-links">
-          <h2>Help & policies</h2>
-          <a href="/pages/about.html">About MedOrbits</a>
+          <h2>Company</h2>
+          <a href="/pages/about.html">About us</a>
+          <a href="/pages/our-vision.html">Our vision</a>
+          <a href="/pages/our-mission.html">Our mission</a>
+          <a href="/pages/leadership.html">Leadership</a>
+          <a href="/pages/institutional-partners.html">Institutional partners</a>
+          <a href="/pages/corporate-services.html">Corporate services</a>
           <a href="/pages/contact.html">Contact</a>
-          <a href="/pages/help-centre.html">Help centre</a>
+          <a href="/pages/sitemap.html">Website sitemap</a>
+        </div>
+
+        <div class="footer-links">
+          <h2>Help & Policies</h2>
+          <a href="/pages/support.html">Support centre</a>
+          <a href="/official-documents/index.html" aria-current="page">Official documents</a>
           <a href="/legal/privacy-policy.html">Privacy policy</a>
           <a href="/legal/terms.html">Terms and conditions</a>
           <a href="/legal/refund-policy.html">Refund policy</a>
           <a href="/pages/disclaimer.html">Disclaimer</a>
         </div>
       </div>
+
       <p class="footer-disclaimer">
-        MedOrbits is an educational discovery and informational resource.
-        This directory does not independently authenticate or guarantee the
-        validity of third-party documents or notices. Verify all application
-        dates, fees, eligibility, recognition, document requirements and
-        instructions with the relevant issuing authority. No admission, seat,
-        scholarship or other outcome is guaranteed.
+        MedOrbits provides general informational and educational resources.
+        It does not issue government certificates, authenticate official
+        records, guarantee application approval or replace instructions from
+        an authorised institution or government authority. Requirements and
+        deadlines can change. Verify the current rules before taking action.
       </p>
+
       <div class="footer-bottom">
         <span>© <span id="currentYear"></span> MedOrbits. All rights reserved.</span>
-        <span>OFFICIAL DOCUMENTS · ADMISSIONS · EDUCATION RESOURCES</span>
+        <span>DOCUMENTS · VERIFICATION · OPPORTUNITY</span>
       </div>
     </div>
   </footer>
+
   <script>
-    (() => {
-      "use strict";
-      const header = document.getElementById("siteHeader");
-      const menuToggle = document.getElementById("menuToggle");
-      const menuLabel = menuToggle.querySelector(".menu-label");
-      const menuSymbol = menuToggle.querySelector(".menu-symbol");
-      const mainNav = document.getElementById("mainNav");
-      const navGroups = [...document.querySelectorAll(".nav-group")];
-      const desktopQuery = window.matchMedia("(min-width: 1101px)");
-      document.getElementById("currentYear").textContent =
-        String(new Date().getFullYear());
-      /* Navigation */
-      function setMenuState(isOpen) {
-        mainNav.classList.toggle("open", isOpen);
-        menuToggle.setAttribute("aria-expanded", String(isOpen));
-        menuToggle.setAttribute(
-          "aria-label",
-          isOpen ? "Close navigation menu" : "Open navigation menu"
-        );
-        menuLabel.textContent = isOpen ? "CLOSE" : "MENU";
-        menuSymbol.textContent = isOpen ? "×" : "☰";
+  (() => {
+    "use strict";
+
+    const $ = (selector, root = document) =>
+      root.querySelector(selector);
+
+    const $$ = (selector, root = document) =>
+      Array.from(root.querySelectorAll(selector));
+
+    const STORAGE_KEY = "medorbits.officialDocuments.checklist.v2";
+
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    );
+
+    /* Safe local storage */
+
+    const storage = {
+      get(key) {
+        try {
+          return localStorage.getItem(key);
+        } catch {
+          return null;
+        }
+      },
+
+      set(key, value) {
+        try {
+          localStorage.setItem(key, value);
+          return true;
+        } catch {
+          return false;
+        }
+      },
+
+      remove(key) {
+        try {
+          localStorage.removeItem(key);
+        } catch {
+          // Browser storage may be disabled.
+        }
       }
-      function closeDropdowns(exceptGroup = null) {
-        navGroups.forEach(group => {
-          if (group === exceptGroup) return;
-          group.classList.remove("open");
-          group.querySelector(".nav-trigger")
-            .setAttribute("aria-expanded", "false");
-        });
+    };
+
+    /* Footer year */
+
+    const year = $("#currentYear");
+
+    if (year) {
+      year.textContent = String(new Date().getFullYear());
+    }
+
+    /* Header and navigation */
+
+    const header = $("#siteHeader");
+    const menuToggle = $("#menuToggle");
+    const mainNav = $("#mainNav");
+    const menuLabel = $(".menu-label");
+    const menuSymbol = $(".menu-symbol");
+    const navGroups = $$(".nav-group");
+    const desktopQuery = window.matchMedia("(min-width: 1101px)");
+
+    function setMenuState(open) {
+      if (!menuToggle || !mainNav) return;
+
+      mainNav.classList.toggle("open", open);
+
+      menuToggle.setAttribute("aria-expanded", String(open));
+      menuToggle.setAttribute(
+        "aria-label",
+        open ? "Close navigation menu" : "Open navigation menu"
+      );
+
+      if (menuLabel) {
+        menuLabel.textContent = open ? "CLOSE" : "MENU";
       }
-      function closeNavigation() {
-        setMenuState(false);
-        closeDropdowns();
+
+      if (menuSymbol) {
+        menuSymbol.textContent = open ? "×" : "☰";
       }
-      menuToggle.addEventListener("click", () => {
-        const isOpen = !mainNav.classList.contains("open");
-        setMenuState(isOpen);
-        if (!isOpen) closeDropdowns();
-      });
+    }
+
+    function closeDropdowns(except = null) {
       navGroups.forEach(group => {
-        const trigger = group.querySelector(".nav-trigger");
+        if (group === except) return;
+
+        group.classList.remove("open");
+
+        const trigger = $(".nav-trigger", group);
+
+        if (trigger) {
+          trigger.setAttribute("aria-expanded", "false");
+        }
+      });
+    }
+
+    function closeNavigation() {
+      setMenuState(false);
+      closeDropdowns();
+    }
+
+    if (menuToggle && mainNav) {
+      menuToggle.addEventListener("click", () => {
+        setMenuState(!mainNav.classList.contains("open"));
+      });
+
+      navGroups.forEach(group => {
+        const trigger = $(".nav-trigger", group);
+
+        if (!trigger) return;
+
         trigger.addEventListener("click", event => {
           event.stopPropagation();
+
           const shouldOpen = !group.classList.contains("open");
+
           closeDropdowns();
+
           if (shouldOpen) {
             group.classList.add("open");
             trigger.setAttribute("aria-expanded", "true");
           }
         });
       });
-      mainNav.querySelectorAll("a").forEach(link => {
+
+      $$("a", mainNav).forEach(link => {
         link.addEventListener("click", closeNavigation);
       });
+
       document.addEventListener("click", event => {
-        if (!(event.target instanceof Element)) return;
-        if (!event.target.closest(".nav-group")) {
+        const target = event.target;
+
+        if (!(target instanceof Element)) return;
+
+        if (!target.closest(".nav-group")) {
           closeDropdowns();
         }
+
         if (
           mainNav.classList.contains("open") &&
-          !event.target.closest("#mainNav") &&
-          !event.target.closest("#menuToggle")
+          !target.closest("#mainNav") &&
+          !target.closest("#menuToggle")
         ) {
           closeNavigation();
         }
       });
+
       document.addEventListener("keydown", event => {
-        if (event.key === "Escape") closeNavigation();
+        if (event.key === "Escape") {
+          closeNavigation();
+        }
       });
-      function updateHeader() {
-        header.classList.toggle("scrolled", window.scrollY > 20);
-      }
-      window.addEventListener("scroll", updateHeader, { passive:true });
-      updateHeader();
-      function handleDesktopChange(event) {
-        if (event.matches) closeNavigation();
-      }
-      if (typeof desktopQuery.addEventListener === "function") {
-        desktopQuery.addEventListener("change", handleDesktopChange);
-      } else {
-        desktopQuery.addListener(handleDesktopChange);
-      }
-      /* Searchable document directory */
-      const searchForm = document.getElementById("directorySearchForm");
-      const searchInput = document.getElementById("directorySearch");
-      const categorySelect = document.getElementById("directoryCategory");
-      const directoryGrid = document.getElementById("directoryGrid");
-      const resultsCount = document.getElementById("resultsCount");
-      const emptyState = document.getElementById("emptyState");
-      const filterButtons = [...document.querySelectorAll(".filter-chip")];
-      const directoryCards = [
-        ...directoryGrid.querySelectorAll(".directory-card")
-      ];
-      let activeFilter = "all";
-      function updateFilterButtons() {
-        filterButtons.forEach(button => {
-          button.setAttribute(
-            "aria-pressed",
-            String((button.dataset.filter || "all") === activeFilter)
-          );
-        });
-      }
-      function renderDirectory() {
-        const query = searchInput.value.trim().toLowerCase();
-        const selectedCategory = categorySelect.value;
-        const visibleCards = [];
-        directoryCards.forEach(card => {
-          const category = card.dataset.category || "";
-          const title = card.dataset.title || "";
-          const content = card.textContent.toLowerCase();
-          const matchesQuery =
-            !query ||
-            title.toLowerCase().includes(query) ||
-            content.includes(query);
-          const matchesSelect =
-            selectedCategory === "all" ||
-            category === selectedCategory;
-          const matchesChip =
-            activeFilter === "all" ||
-            category === activeFilter;
-          const visible =
-            matchesQuery && matchesSelect && matchesChip;
-          card.hidden = !visible;
-          if (visible) visibleCards.push(card);
-        });
-        visibleCards.sort((a, b) =>
-          (a.dataset.title || "").localeCompare(b.dataset.title || "")
-        );
-        visibleCards.forEach(card => {
-          directoryGrid.insertBefore(card, emptyState);
-        });
-        emptyState.hidden = visibleCards.length !== 0;
-        resultsCount.textContent =
-          visibleCards.length +
-          (visibleCards.length === 1 ? " matching resource" : " resources");
-        updateFilterButtons();
-      }
-      searchForm.addEventListener("submit", event => {
-        event.preventDefault();
-        renderDirectory();
+    }
+
+    function updateHeader() {
+      if (!header) return;
+
+      header.classList.toggle(
+        "scrolled",
+        window.scrollY > 20
+      );
+    }
+
+    window.addEventListener("scroll", updateHeader, {
+      passive: true
+    });
+
+    updateHeader();
+
+    function handleBreakpoint(event) {
+      if (event.matches) closeNavigation();
+    }
+
+    if (typeof desktopQuery.addEventListener === "function") {
+      desktopQuery.addEventListener("change", handleBreakpoint);
+    } else {
+      desktopQuery.addListener(handleBreakpoint);
+    }
+
+    /* Document catalog */
+
+    const filterButtons = $$(".filter-button");
+    const catalogCards = $$(".catalog-card[data-category]");
+    const catalogCount = $("#catalogCount");
+    const catalogEmpty = $("#catalogEmpty");
+
+    const resourceSearch = $("#resourceSearch");
+    const resourceQuery = $("#resourceQuery");
+    const searchFeedback = $("#searchFeedback");
+
+    let activeFilter = "all";
+    let activeTerms = [];
+
+    function normaliseText(value) {
+      return String(value || "")
+        .normalize("NFKD")
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}\s-]/gu, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function getSearchTerms(value) {
+      return normaliseText(value)
+        .split(" ")
+        .filter(Boolean)
+        .slice(0, 12);
+    }
+
+    function cardMatches(card) {
+      const category = normaliseText(card.dataset.category);
+
+      const searchable = normaliseText(
+        (card.dataset.search || "") + " " + card.textContent
+      );
+
+      const matchesCategory =
+        activeFilter === "all" || category === activeFilter;
+
+      const matchesTerms = activeTerms.every(term =>
+        searchable.includes(term)
+      );
+
+      return matchesCategory && matchesTerms;
+    }
+
+    function updateCatalog() {
+      let visible = 0;
+
+      catalogCards.forEach(card => {
+        const show = cardMatches(card);
+
+        card.hidden = !show;
+
+        if (show) visible++;
       });
-      searchInput.addEventListener("input", renderDirectory);
-      categorySelect.addEventListener("change", () => {
-        activeFilter = "all";
-        renderDirectory();
-      });
+
+      if (catalogCount) {
+        catalogCount.textContent =
+          visible + (visible === 1 ? " category" : " categories");
+      }
+
+      if (catalogEmpty) {
+        catalogEmpty.hidden = visible !== 0;
+      }
+
+      return visible;
+    }
+
+    function updateFilterButtons(selected) {
       filterButtons.forEach(button => {
-        button.addEventListener("click", () => {
-          activeFilter = button.dataset.filter || "all";
-          categorySelect.value = "all";
-          renderDirectory();
+        button.setAttribute(
+          "aria-pressed",
+          String(button === selected)
+        );
+      });
+    }
+
+    function updateSearchUrl() {
+      try {
+        const url = new URL(window.location.href);
+        const query = resourceQuery?.value.trim() || "";
+
+        if (query) {
+          url.searchParams.set("q", query);
+        } else {
+          url.searchParams.delete("q");
+        }
+
+        if (activeFilter !== "all") {
+          url.searchParams.set("category", activeFilter);
+        } else {
+          url.searchParams.delete("category");
+        }
+
+        window.history.replaceState({}, "", url);
+      } catch {
+        // Search remains functional if URL changes are unavailable.
+      }
+    }
+
+    function updateSearchFeedback() {
+      if (!searchFeedback) return;
+
+      const query = resourceQuery?.value.trim() || "";
+
+      if (!query && activeFilter === "all") {
+        searchFeedback.textContent = "";
+        return;
+      }
+
+      const visible = catalogCards.filter(
+        card => !card.hidden
+      ).length;
+
+      searchFeedback.textContent = visible
+        ? visible + (
+            visible === 1
+              ? " matching document category found."
+              : " matching document categories found."
+          )
+        : "No matching categories found. Try different keywords or select All documents.";
+    }
+
+    function applySearch(value, options = {}) {
+      activeTerms = getSearchTerms(value);
+
+      const visible = updateCatalog();
+
+      updateSearchFeedback();
+
+      if (options.updateUrl !== false) {
+        updateSearchUrl();
+      }
+
+      return visible;
+    }
+
+    filterButtons.forEach(button => {
+      button.addEventListener("click", () => {
+        activeFilter = button.dataset.filter || "all";
+
+        updateFilterButtons(button);
+        updateCatalog();
+        updateSearchFeedback();
+        updateSearchUrl();
+      });
+    });
+
+    if (resourceQuery && resourceSearch) {
+      resourceQuery.addEventListener("input", () => {
+        applySearch(resourceQuery.value);
+      });
+
+      resourceSearch.addEventListener("submit", event => {
+        event.preventDefault();
+
+        const query = resourceQuery.value.trim();
+
+        if (!query) {
+          searchFeedback.textContent =
+            "Enter a document name or topic to search.";
+
+          resourceQuery.focus();
+          return;
+        }
+
+        applySearch(query);
+
+        $("#documentCatalog")?.scrollIntoView({
+          behavior: reducedMotion.matches ? "auto" : "smooth",
+          block: "start"
         });
       });
-      renderDirectory();
-      /* Application checklist */
-      const checklistItems = [
-        ...document.querySelectorAll(
-          "#checklistItems input[type='checkbox']"
-        )
-      ];
-      const checklistProgress =
-        document.getElementById("checklistProgress");
-      const checklistCount =
-        document.getElementById("checklistCount");
-      const resetChecklist =
-        document.getElementById("resetChecklist");
-      const printChecklist =
-        document.getElementById("printChecklist");
-      function updateChecklist() {
-        const completed =
-          checklistItems.filter(item => item.checked).length;
-        const total = checklistItems.length;
-        const percentage = total ? (completed / total) * 100 : 0;
-        checklistProgress.style.width = percentage + "%";
-        checklistCount.textContent =
+    }
+
+    /* Only search chips are selected. The reset button is excluded. */
+
+    $$(".resource-chips .resource-chip[data-query]").forEach(chip => {
+      chip.addEventListener("click", () => {
+        const query = chip.dataset.query || "";
+
+        if (resourceQuery) {
+          resourceQuery.value = query;
+        }
+
+        applySearch(query);
+
+        $("#documentCatalog")?.scrollIntoView({
+          behavior: reducedMotion.matches ? "auto" : "smooth",
+          block: "start"
+        });
+      });
+    });
+
+    /* Restore shareable search state from URL */
+
+    function restoreSearchFromUrl() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+
+        const query = params.get("q") || "";
+        const category = params.get("category") || "all";
+
+        const allowed = [
+          "all",
+          "academic",
+          "identity",
+          "admission",
+          "certificates",
+          "career"
+        ];
+
+        activeFilter = allowed.includes(category)
+          ? category
+          : "all";
+
+        if (resourceQuery) {
+          resourceQuery.value = query;
+        }
+
+        const selected = filterButtons.find(
+          button => button.dataset.filter === activeFilter
+        );
+
+        if (selected) {
+          updateFilterButtons(selected);
+        }
+
+        applySearch(query, { updateUrl: false });
+      } catch {
+        updateCatalog();
+      }
+    }
+
+    restoreSearchFromUrl();
+
+    /* Checklist */
+
+    const checklistContainer = $("#checklistItems");
+
+    const checklistItems = checklistContainer
+      ? $$('input[type="checkbox"]', checklistContainer)
+      : [];
+
+    const checklistStatus = $("#checklistStatus");
+    const checklistProgress = $("#checklistProgress");
+    const checklistProgressBar = $("#checklistProgressBar");
+    const resetChecklist = $("#resetChecklist");
+
+    function readChecklist() {
+      const raw = storage.get(STORAGE_KEY);
+
+      if (!raw) return {};
+
+      try {
+        const value = JSON.parse(raw);
+
+        if (
+          !value ||
+          typeof value !== "object" ||
+          Array.isArray(value)
+        ) {
+          return {};
+        }
+
+        return value;
+      } catch {
+        return {};
+      }
+    }
+
+    function saveChecklist() {
+      const state = {};
+
+      checklistItems.forEach(item => {
+        state[item.value] = item.checked;
+      });
+
+      return storage.set(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function updateChecklist() {
+      const completed = checklistItems.filter(
+        item => item.checked
+      ).length;
+
+      const total = checklistItems.length;
+
+      const percentage = total
+        ? Math.round((completed / total) * 100)
+        : 0;
+
+      if (checklistStatus) {
+        checklistStatus.textContent =
           completed + " of " + total + " tasks completed";
       }
+
+      if (checklistProgress) {
+        checklistProgress.setAttribute(
+          "aria-valuenow",
+          String(completed)
+        );
+
+        checklistProgress.setAttribute(
+          "aria-valuemax",
+          String(total)
+        );
+      }
+
+      if (checklistProgressBar) {
+        checklistProgressBar.style.width =
+          percentage + "%";
+      }
+    }
+
+    function restoreChecklist() {
+      const saved = readChecklist();
+
       checklistItems.forEach(item => {
-        item.addEventListener("change", updateChecklist);
+        if (
+          Object.prototype.hasOwnProperty.call(
+            saved,
+            item.value
+          )
+        ) {
+          item.checked = saved[item.value] === true;
+        }
       });
+
+      updateChecklist();
+    }
+
+    checklistItems.forEach(item => {
+      item.addEventListener("change", () => {
+        updateChecklist();
+        saveChecklist();
+      });
+    });
+
+    if (resetChecklist) {
       resetChecklist.addEventListener("click", () => {
+        const confirmed = window.confirm(
+          "Reset all completed checklist tasks?"
+        );
+
+        if (!confirmed) return;
+
         checklistItems.forEach(item => {
           item.checked = false;
         });
+
+        storage.remove(STORAGE_KEY);
         updateChecklist();
       });
-      printChecklist.addEventListener("click", () => {
-        window.print();
+    }
+
+    /* Checklist export */
+
+    function createChecklistText() {
+      const lines = [
+        "MEDORBITS -- APPLICATION READINESS CHECKLIST",
+        "Generated: " + new Date().toLocaleString(),
+        "",
+        "CHECKLIST"
+      ];
+
+      checklistItems.forEach(item => {
+        const label = item.closest(".check-item");
+
+        const description =
+          label?.querySelector("span")?.textContent.trim()
+          || item.value;
+
+        lines.push(
+          (item.checked ? "[x] " : "[ ] ") + description
+        );
       });
-      updateChecklist();
-    })();
-  </script>
 
+      const completed = checklistItems.filter(
+        item => item.checked
+      ).length;
 
-<script id="medorbits-document-carousel">
-(() => {
-  "use strict";
-  document.querySelectorAll("[data-doc-carousel]").forEach((carousel) => {
-    const track = carousel.querySelector(".doc-carousel-track");
-    const slides = [...carousel.querySelectorAll(".doc-slide")];
-    const dots = [...carousel.querySelectorAll(".doc-carousel-dot")];
-    const prev = carousel.querySelector("[data-carousel-prev]");
-    const next = carousel.querySelector("[data-carousel-next]");
-    if (!track || slides.length < 2) return;
-    let active = 0;
-    let timer = null;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    function goTo(index, smooth = true) {
-      active = (index + slides.length) % slides.length;
-      track.scrollTo({left: slides[active].offsetLeft - track.offsetLeft, behavior: smooth && !reduced ? "smooth" : "auto"});
-      dots.forEach((dot, i) => dot.setAttribute("aria-current", String(i === active)));
+      lines.push("");
+      lines.push(
+        "Completed: " + completed + " of " + checklistItems.length
+      );
+
+      lines.push("");
+      lines.push(
+        "Note: This is a personal preparation checklist. Verify all requirements with the relevant official authority."
+      );
+
+      return lines.join("\n");
     }
-    prev?.addEventListener("click", () => { goTo(active - 1); restart(); });
-    next?.addEventListener("click", () => { goTo(active + 1); restart(); });
-    dots.forEach((dot, i) => dot.addEventListener("click", () => { goTo(i); restart(); }));
-    track.addEventListener("keydown", (event) => {
-      if (event.key === "ArrowRight") { event.preventDefault(); goTo(active + 1); restart(); }
-      if (event.key === "ArrowLeft") { event.preventDefault(); goTo(active - 1); restart(); }
-    });
-    track.addEventListener("scroll", () => {
-      const closest = slides.reduce((best, slide, i) => {
-        const distance = Math.abs(slide.offsetLeft - track.scrollLeft);
-        return distance < best.distance ? {i, distance} : best;
-      }, {i: 0, distance: Infinity});
-      active = closest.i;
-      dots.forEach((dot, i) => dot.setAttribute("aria-current", String(i === active)));
-    }, {passive:true});
-    function restart() {
-      if (timer) window.clearInterval(timer);
-      if (!reduced && !carousel.matches(":hover") && !carousel.matches(":focus-within")) {
-        timer = window.setInterval(() => goTo(active + 1), 6000);
+
+    function downloadChecklist() {
+      const blob = new Blob(
+        [createChecklistText()],
+        { type: "text/plain;charset=utf-8" }
+      );
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = "medorbits-document-checklist.txt";
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      window.setTimeout(() => {
+        URL.revokeObjectURL(url);
+      }, 1000);
+    }
+
+    $("#downloadChecklist")?.addEventListener(
+      "click",
+      downloadChecklist
+    );
+
+    /* Checklist-only printing */
+
+    const printButton = $("#printChecklist");
+
+    if (printButton) {
+      printButton.addEventListener("click", () => {
+        const cleanup = () => {
+          document.body.classList.remove("printing-checklist");
+          window.removeEventListener("afterprint", cleanup);
+        };
+
+        document.body.classList.add("printing-checklist");
+
+        window.addEventListener("afterprint", cleanup);
+
+        window.print();
+
+        window.setTimeout(cleanup, 1500);
+      });
+    }
+
+    restoreChecklist();
+
+    /* Broken image fallback */
+
+    function handleBrokenImage(image) {
+      if (!(image instanceof HTMLImageElement)) return;
+
+      const wrapper = image.closest(
+        ".catalog-image-wrap, .hero-art, .featured-visual"
+      );
+
+      if (!wrapper) return;
+
+      wrapper.classList.add("image-fallback");
+      image.setAttribute("aria-hidden", "true");
+    }
+
+    $$("img").forEach(image => {
+      image.addEventListener("error", () => {
+        handleBrokenImage(image);
+      });
+
+      if (image.complete && image.naturalWidth === 0) {
+        handleBrokenImage(image);
       }
-    }
-    carousel.addEventListener("mouseenter", () => { if (timer) window.clearInterval(timer); });
-    carousel.addEventListener("mouseleave", restart);
-    carousel.addEventListener("focusin", () => { if (timer) window.clearInterval(timer); });
-    carousel.addEventListener("focusout", restart);
-    restart();
-  });
-})();
-</script>
+    });
+
+  })();
+  </script>
 
   <script src="/assets/js/global-enhancements.js" defer></script>
 </body>

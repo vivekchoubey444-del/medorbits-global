@@ -2,7 +2,7 @@
  * ============================================================================
  * MEDORBITS GLOBAL
  * File: /next.config.js
- * Version: 5.0.0
+ * Version: 5.1.0
  * Project Version: 3.2.3
  * Policy: MO-NEXT-CONFIG-001
  *
@@ -18,26 +18,28 @@
  * FEATURES
  *   - React strict mode
  *   - Production build optimization
- *   - Security response headers
+ *   - Global security response headers
  *   - Restricted remote image optimization
  *   - Compression
  *   - Trailing slash normalization
- *   - Optional API proxy configuration
- *   - API URL validation
- *   - Source map protection
+ *   - Optional API proxy
+ *   - Strict API origin validation
+ *   - Production source map protection
  *   - Optional standalone deployment
  *
  * SECURITY
  *   - No embedded credentials.
  *   - No unrestricted remote image domains.
  *   - Production API URLs require HTTPS.
- *   - Production source maps disabled.
+ *   - Production browser source maps disabled.
  *   - Security headers applied globally.
  *
  * ============================================================================
  */
 
-/** @type {import("next").NextConfig} */
+import process from 'node:process';
+
+/** @type {import('next').NextConfig} */
 
 const NODE_ENV = process.env.NODE_ENV || 'development';
 
@@ -50,12 +52,15 @@ const APP_VERSION =
   process.env.APP_VERSION ||
   '3.2.3';
 
-const API_BASE_URL =
+const API_BASE_URL = (
   process.env.API_INTERNAL_BASE_URL ||
   process.env.NEXT_PUBLIC_API_BASE_URL ||
-  '';
+  ''
+).trim();
 
-const NEXT_OUTPUT_MODE = process.env.NEXT_OUTPUT_MODE || 'default';
+const NEXT_OUTPUT_MODE = (
+  process.env.NEXT_OUTPUT_MODE || 'default'
+).trim().toLowerCase();
 
 const HSTS_INCLUDE_SUBDOMAINS =
   process.env.HSTS_INCLUDE_SUBDOMAINS === 'true';
@@ -65,50 +70,88 @@ const IMAGE_HOSTNAMES = Object.freeze([
   'www.medorbits.in',
 ]);
 
+const APP_VERSION_PATTERN =
+  /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+
 /**
- * Validate application configuration.
+ * Validate and normalize the API origin.
+ *
+ * Only an origin is accepted.
+ * Example:
+ *   https://api.medorbits.in
+ *
+ * Invalid:
+ *   https://api.medorbits.in/api
+ *   https://user:password@api.medorbits.in
  */
-function validateConfiguration() {
-  if (!['default', 'standalone'].includes(NEXT_OUTPUT_MODE)) {
-    throw new Error(
-      'Invalid NEXT_OUTPUT_MODE. Supported values: default, standalone.',
-    );
-  }
-
-  if (!/^\d+\.\d+\.\d+(?:[-+][\w.-]+)?$/.test(APP_VERSION)) {
-    throw new Error('Invalid MedOrbits application version.');
-  }
-
-  if (!API_BASE_URL) {
-    return;
+function validateApiBaseUrl(value) {
+  if (!value) {
+    return '';
   }
 
   let parsed;
 
   try {
-    parsed = new URL(API_BASE_URL);
+    parsed = new URL(value);
   } catch {
-    throw new Error('API base URL must be a valid absolute URL.');
+    throw new Error(
+      '[MedOrbits] API_BASE_URL must be a valid absolute URL.',
+    );
   }
 
   if (!['http:', 'https:'].includes(parsed.protocol)) {
-    throw new Error('API base URL must use HTTP or HTTPS.');
+    throw new Error(
+      '[MedOrbits] API_BASE_URL must use HTTP or HTTPS.',
+    );
   }
 
   if (parsed.username || parsed.password) {
-    throw new Error('API base URL must not contain credentials.');
+    throw new Error(
+      '[MedOrbits] API_BASE_URL must not contain credentials.',
+    );
   }
 
   if (parsed.search || parsed.hash) {
-    throw new Error('API base URL must not contain query parameters or fragments.');
+    throw new Error(
+      '[MedOrbits] API_BASE_URL must not contain query parameters or fragments.',
+    );
+  }
+
+  if (parsed.pathname !== '/') {
+    throw new Error(
+      '[MedOrbits] API_BASE_URL must contain only the origin, without a path.',
+    );
   }
 
   if (IS_PRODUCTION && parsed.protocol !== 'https:') {
-    throw new Error('Production API base URL must use HTTPS.');
+    throw new Error(
+      '[MedOrbits] Production API_BASE_URL must use HTTPS.',
+    );
+  }
+
+  return parsed.origin;
+}
+
+/**
+ * Validate centralized application configuration.
+ */
+function validateConfiguration() {
+  if (!['default', 'standalone'].includes(NEXT_OUTPUT_MODE)) {
+    throw new Error(
+      '[MedOrbits] Invalid NEXT_OUTPUT_MODE. Supported values: default, standalone.',
+    );
+  }
+
+  if (!APP_VERSION_PATTERN.test(APP_VERSION)) {
+    throw new Error(
+      '[MedOrbits] Invalid application version. Expected semantic version format.',
+    );
   }
 }
 
 validateConfiguration();
+
+const API_ORIGIN = validateApiBaseUrl(API_BASE_URL);
 
 /**
  * Global security headers.
@@ -137,14 +180,16 @@ const securityHeaders = [
 ];
 
 /**
- * Production-only security headers.
+ * Production-only HSTS.
  */
 if (IS_PRODUCTION) {
   securityHeaders.push({
     key: 'Strict-Transport-Security',
     value: [
       'max-age=31536000',
-      ...(HSTS_INCLUDE_SUBDOMAINS ? ['includeSubDomains'] : []),
+      ...(HSTS_INCLUDE_SUBDOMAINS
+        ? ['includeSubDomains']
+        : []),
     ].join('; '),
   });
 }
@@ -154,9 +199,9 @@ if (IS_PRODUCTION) {
  */
 const nextConfig = {
   /**
-   * Application identity.
+   * Public application metadata.
    *
-   * Only public, non-sensitive values belong here.
+   * Do not place secrets in this configuration.
    */
   env: {
     NEXT_PUBLIC_APP_NAME: APP_NAME,
@@ -164,12 +209,12 @@ const nextConfig = {
   },
 
   /**
-   * React configuration.
+   * React.
    */
   reactStrictMode: true,
 
   /**
-   * Build configuration.
+   * Build and runtime behavior.
    */
   productionBrowserSourceMaps: false,
 
@@ -178,29 +223,18 @@ const nextConfig = {
   compress: true,
 
   /**
-   * URL configuration.
+   * URL normalization.
    */
   trailingSlash: false,
-
-  /**
-   * TypeScript build validation.
-   */
-  typescript: {
-    ignoreBuildErrors: false,
-  },
-
-  /**
-   * ESLint build validation.
-   */
-  eslint: {
-    ignoreDuringBuilds: false,
-  },
 
   /**
    * Image optimization.
    */
   images: {
-    formats: ['image/avif', 'image/webp'],
+    formats: [
+      'image/avif',
+      'image/webp',
+    ],
 
     deviceSizes: [
       360,
@@ -232,19 +266,23 @@ const nextConfig = {
     remotePatterns: IMAGE_HOSTNAMES.map((hostname) => ({
       protocol: 'https',
       hostname,
+      port: '',
       pathname: '/**',
     })),
   },
 
   /**
-   * Security response headers.
+   * Global response headers.
    */
   async headers() {
     return [
       {
         source: '/:path*',
-        headers: securityHeaders,
+        headers: securityHeaders.map((header) => ({
+          ...header,
+        })),
       },
+
       {
         source: '/manifest.json',
         headers: [
@@ -258,6 +296,7 @@ const nextConfig = {
           },
         ],
       },
+
       {
         source: '/sw.js',
         headers: [
@@ -275,7 +314,7 @@ const nextConfig = {
   },
 
   /**
-   * Redirect configuration.
+   * Redirects.
    */
   async redirects() {
     return [
@@ -288,27 +327,31 @@ const nextConfig = {
   },
 
   /**
-   * API proxy configuration.
+   * Optional API proxy.
    *
-   * Preferred server-side variable:
-   * API_INTERNAL_BASE_URL=https://api.medorbits.in
+   * Environment:
+   *   API_INTERNAL_BASE_URL=https://api.medorbits.in
    *
-   * Backward-compatible variable:
-   * NEXT_PUBLIC_API_BASE_URL=https://api.medorbits.in
+   * Backward-compatible:
+   *   NEXT_PUBLIC_API_BASE_URL=https://api.medorbits.in
    *
-   * The configured URL must identify the API origin, not include /api.
+   * API_BASE_URL must contain only the API origin.
+   *
+   * Request:
+   *   /api/proxy/users
+   *
+   * Destination:
+   *   https://api.medorbits.in/api/users
    */
   async rewrites() {
-    if (!API_BASE_URL) {
+    if (!API_ORIGIN) {
       return [];
     }
-
-    const apiOrigin = API_BASE_URL.replace(/\/+$/, '');
 
     return [
       {
         source: '/api/proxy/:path*',
-        destination: `${apiOrigin}/api/:path*`,
+        destination: `${API_ORIGIN}/api/:path*`,
       },
     ];
   },
@@ -319,7 +362,10 @@ const nextConfig = {
   compiler: {
     removeConsole: IS_PRODUCTION
       ? {
-          exclude: ['error', 'warn'],
+          exclude: [
+            'error',
+            'warn',
+          ],
         }
       : false,
   },
@@ -334,12 +380,14 @@ const nextConfig = {
     : {}),
 
   /**
-   * Experimental optimizations.
+   * Package import optimization.
    *
-   * Verify compatibility with the installed Next.js version.
+   * Verify package compatibility with the installed Next.js version.
    */
   experimental: {
-    optimizePackageImports: ['lucide-react'],
+    optimizePackageImports: [
+      'lucide-react',
+    ],
   },
 };
 
