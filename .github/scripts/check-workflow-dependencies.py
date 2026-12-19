@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-# ============================================================
+# =============================================================================
 # MEDORBITS GLOBAL | GITHUB ACTIONS WORKFLOW DEPENDENCY AUDITOR
 # File: .github/scripts/check-workflow-dependencies.py
 #
-# Version: 3.0.0
+# Version: 3.1.0
 # Policy: MO-GITHUB-WORKFLOW-DEPENDENCIES-001
 # Python: >=3.12
 #
@@ -43,9 +43,9 @@
 #   python .github/scripts/check-workflow-dependencies.py
 #   python .github/scripts/check-workflow-dependencies.py —strict
 #   python .github/scripts/check-workflow-dependencies.py —json
-#   python .github/scripts/check-workflow-dependencies.py —report reports/workflow-dependencies.json
-#   python .github/scripts/check-workflow-dependencies.py —strict —report reports/workflow-dependencies.json
-# ============================================================
+#   python .github/scripts/check-workflow-dependencies.py —report ci-reports/workflow-dependencies.json
+#   python .github/scripts/check-workflow-dependencies.py —strict —report ci-reports/workflow-dependencies.json
+# =============================================================================
 
 from __future__ import annotations
 
@@ -72,11 +72,11 @@ except ImportError:
     raise SystemExit(2)
 
 
-# ============================================================
+# =============================================================================
 # CONSTANTS
-# ============================================================
+# =============================================================================
 
-SCRIPT_VERSION = “3.0.0”
+SCRIPT_VERSION = “3.1.0”
 POLICY_ID = “MO-GITHUB-WORKFLOW-DEPENDENCIES-001”
 
 DEFAULT_WORKFLOW_DIR = Path(“.github/workflows”)
@@ -104,19 +104,12 @@ EXCLUDED_DIRECTORIES = {
     “coverage”,
 }
 
-# Supports:
-#   actions/checkout@v4
-#   actions/checkout@<40-character SHA>
-#   owner/repository/path/to/action@v1
 ACTION_REFERENCE_PATTERN = re.compile(
     r”^(?P<repository>[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)”
     r”(?P<path>/[^@\s]+)?”
     r”@(?P<ref>[^@\s]+)$”
 )
 
-# Reusable workflows require:
-#   owner/repository/.github/workflows/file.yml@ref
-#   owner/repository/path/to/workflow.yaml@ref
 REUSABLE_WORKFLOW_PATTERN = re.compile(
     r”^(?P<repository>[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)”
     r”/(?P<path>[^@\s]+\.ya?ml)”
@@ -126,6 +119,10 @@ REUSABLE_WORKFLOW_PATTERN = re.compile(
 
 SHA_PATTERN = re.compile(
     r”^[a-fA-F0-9]{40}$”
+)
+
+DOCKER_DIGEST_PATTERN = re.compile(
+    r”@sha256:[a-fA-F0-9]{64}$”
 )
 
 SEMVER_PATTERN = re.compile(
@@ -145,21 +142,27 @@ PULL_REQUEST_TARGET_PATTERN = re.compile(
     re.MULTILINE,
 )
 
-WRITE_ALL_PATTERN = re.compile(
-    r”^\s*permissions\s*:\s*write-all\s*$”,
-    re.MULTILINE,
-)
-
 VALID_PERMISSION_VALUES = {
     “read”,
     “write”,
     “none”,
 }
 
+MUTABLE_REFERENCES = {
+    “main”,
+    “master”,
+    “latest”,
+    “head”,
+    “develop”,
+    “development”,
+    “stable”,
+    “nightly”,
+}
 
-# ============================================================
+
+# =============================================================================
 # DATA MODELS
-# ============================================================
+# =============================================================================
 
 @dataclass
 class Finding:
@@ -253,9 +256,9 @@ class AuditResult:
         }
 
 
-# ============================================================
+# =============================================================================
 # YAML LOADER: DUPLICATE KEY DETECTION
-# ============================================================
+# =============================================================================
 
 class UniqueKeyLoader(yaml.SafeLoader):
     “””Safe YAML loader that rejects duplicate mapping keys.”””
@@ -266,6 +269,8 @@ def construct_unique_mapping(
     node: yaml.nodes.MappingNode,
     deep: bool = False,
 ) -> dict[Any, Any]:
+    loader.flatten_mapping(node)
+
     mapping: dict[Any, Any] = {}
 
     for key_node, value_node in node.value:
@@ -306,9 +311,9 @@ UniqueKeyLoader.add_constructor(
 )
 
 
-# ============================================================
+# =============================================================================
 # GENERAL UTILITIES
-# ============================================================
+# =============================================================================
 
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
@@ -328,16 +333,7 @@ def is_mutable_reference(reference: str) -> bool:
     if is_commit_sha(reference):
         return False
 
-    if normalized in {
-        “main”,
-        “master”,
-        “latest”,
-        “head”,
-        “develop”,
-        “development”,
-        “stable”,
-        “nightly”,
-    }:
+    if normalized in MUTABLE_REFERENCES:
         return True
 
     if normalized.startswith(“refs/heads/“):
@@ -399,9 +395,22 @@ def add_finding(
     )
 
 
-# ============================================================
+def is_inside(
+    candidate: Path,
+    parent: Path,
+) -> bool:
+    try:
+        candidate.resolve().relative_to(
+            parent.resolve()
+        )
+        return True
+    except ValueError:
+        return False
+
+
+# =============================================================================
 # REPOSITORY DISCOVERY
-# ============================================================
+# =============================================================================
 
 def discover_repository_root(start: Path) -> Path:
     current = start.resolve()
@@ -439,12 +448,10 @@ def discover_workflows(
 
     resolved_workflow_dir = workflow_dir.resolve()
 
-    try:
-        resolved_workflow_dir.relative_to(root.resolve())
-    except ValueError as exc:
+    if not is_inside(resolved_workflow_dir, root):
         raise ValueError(
             “Workflow directory must remain inside the repository.”
-        ) from exc
+        )
 
     workflows: list[Path] = []
 
@@ -475,9 +482,9 @@ def discover_workflows(
     return sorted(workflows)
 
 
-# ============================================================
+# =============================================================================
 # YAML LOADING
-# ============================================================
+# =============================================================================
 
 def load_yaml_document(
     file_path: Path,
@@ -505,6 +512,9 @@ def load_yaml_document(
             Loader=UniqueKeyLoader,
         )
     except yaml.YAMLError as exc:
+        mark = getattr(exc, “problem_mark”, None)
+        line = mark.line + 1 if mark else None
+
         add_finding(
             result,
             “error”,
@@ -512,6 +522,7 @@ def load_yaml_document(
             f”Invalid workflow YAML: {exc}”,
             file_path,
             root,
+            line=line,
         )
         return None, source
 
@@ -529,9 +540,9 @@ def load_yaml_document(
     return document, source
 
 
-# ============================================================
+# =============================================================================
 # DEPENDENCY INVENTORY
-# ============================================================
+# =============================================================================
 
 def add_dependency(
     result: AuditResult,
@@ -550,18 +561,16 @@ def add_dependency(
             name=name,
             reference=reference,
             file=relative_path(file_path, root),
-            line=get_line_number(source, name)
-            if name in source
-            else None,
+            line=get_line_number(source, name),
             pinned_to_sha=pinned_to_sha,
             local=local,
         )
     )
 
 
-# ============================================================
+# =============================================================================
 # EXTERNAL ACTION VALIDATION
-# ============================================================
+# =============================================================================
 
 def validate_external_action(
     value: str,
@@ -584,14 +593,14 @@ def validate_external_action(
             dependency=value,
         )
 
-        result.dependencies.append(
-            Dependency(
-                kind=“dynamic-action”,
-                name=value,
-                reference=value,
-                file=relative_path(file_path, root),
-                line=get_line_number(source, value),
-            )
+        add_dependency(
+            result,
+            “dynamic-action”,
+            value,
+            value,
+            file_path,
+            root,
+            source,
         )
         return
 
@@ -602,7 +611,7 @@ def validate_external_action(
             result,
             “error”,
             “INVALID_ACTION_REFERENCE”,
-            “Action reference must use owner/repository[@ref] “
+            “Action reference must use owner/repository@ref “
             “or owner/repository/path@ref format.”,
             file_path,
             root,
@@ -618,16 +627,15 @@ def validate_external_action(
     dependency_name = f”{repository}{action_path}”
     pinned = is_commit_sha(reference)
 
-    result.dependencies.append(
-        Dependency(
-            kind=“action”,
-            name=dependency_name,
-            reference=reference,
-            file=relative_path(file_path, root),
-            line=get_line_number(source, value),
-            pinned_to_sha=pinned,
-            local=False,
-        )
+    add_dependency(
+        result,
+        “action”,
+        dependency_name,
+        reference,
+        file_path,
+        root,
+        source,
+        pinned_to_sha=pinned,
     )
 
     if pinned:
@@ -661,9 +669,9 @@ def validate_external_action(
         )
 
 
-# ============================================================
+# =============================================================================
 # LOCAL ACTION VALIDATION
-# ============================================================
+# =============================================================================
 
 def validate_local_action(
     value: str,
@@ -704,9 +712,7 @@ def validate_local_action(
 
     resolved = action_path.resolve()
 
-    try:
-        resolved.relative_to(root.resolve())
-    except ValueError:
+    if not is_inside(resolved, root):
         add_finding(
             result,
             “error”,
@@ -732,15 +738,14 @@ def validate_local_action(
         )
         return
 
-    metadata_files = [
-        resolved / name
-        for name in LOCAL_ACTION_FILE_NAMES
-    ]
+    metadata_found = False
 
-    metadata_found = any(
-        candidate.is_file() and not candidate.is_symlink()
-        for candidate in metadata_files
-    )
+    for filename in LOCAL_ACTION_FILE_NAMES:
+        candidate = resolved / filename
+
+        if candidate.is_file() and not candidate.is_symlink():
+            metadata_found = True
+            break
 
     if not metadata_found:
         add_finding(
@@ -754,22 +759,21 @@ def validate_local_action(
             dependency=value,
         )
 
-    result.dependencies.append(
-        Dependency(
-            kind=“local-action”,
-            name=value,
-            reference=“local”,
-            file=relative_path(file_path, root),
-            line=get_line_number(source, value),
-            pinned_to_sha=False,
-            local=True,
-        )
+    add_dependency(
+        result,
+        “local-action”,
+        value,
+        “local”,
+        file_path,
+        root,
+        source,
+        local=True,
     )
 
 
-# ============================================================
+# =============================================================================
 # REUSABLE WORKFLOW VALIDATION
-# ============================================================
+# =============================================================================
 
 def validate_reusable_workflow(
     value: str,
@@ -814,9 +818,7 @@ def validate_reusable_workflow(
 
         resolved = workflow_path.resolve()
 
-        try:
-            resolved.relative_to(root.resolve())
-        except ValueError:
+        if not is_inside(resolved, root):
             add_finding(
                 result,
                 “error”,
@@ -842,11 +844,9 @@ def validate_reusable_workflow(
             )
             return
 
-        expected_directory = (
-            root / “.github” / “workflows”
-        ).resolve()
+        expected_directory = root / “.github” / “workflows”
 
-        if resolved.parent != expected_directory:
+        if resolved.parent != expected_directory.resolve():
             add_finding(
                 result,
                 “error”,
@@ -873,15 +873,15 @@ def validate_reusable_workflow(
             )
             return
 
-        result.dependencies.append(
-            Dependency(
-                kind=“local-reusable-workflow”,
-                name=value,
-                reference=“local”,
-                file=relative_path(file_path, root),
-                line=line,
-                local=True,
-            )
+        add_dependency(
+            result,
+            “local-reusable-workflow”,
+            value,
+            “local”,
+            file_path,
+            root,
+            source,
+            local=True,
         )
         return
 
@@ -896,6 +896,16 @@ def validate_reusable_workflow(
             root,
             line=line,
             dependency=value,
+        )
+
+        add_dependency(
+            result,
+            “dynamic-reusable-workflow”,
+            value,
+            value,
+            file_path,
+            root,
+            source,
         )
         return
 
@@ -916,21 +926,20 @@ def validate_reusable_workflow(
         return
 
     repository = match.group(“repository”)
-    workflow_path = match.group(“path”)
+    workflow_name = match.group(“path”)
     reference = match.group(“ref”)
 
     pinned = is_commit_sha(reference)
 
-    result.dependencies.append(
-        Dependency(
-            kind=“reusable-workflow”,
-            name=f”{repository}/{workflow_path}”,
-            reference=reference,
-            file=relative_path(file_path, root),
-            line=line,
-            pinned_to_sha=pinned,
-            local=False,
-        )
+    add_dependency(
+        result,
+        “reusable-workflow”,
+        f”{repository}/{workflow_name}”,
+        reference,
+        file_path,
+        root,
+        source,
+        pinned_to_sha=pinned,
     )
 
     if not pinned:
@@ -947,9 +956,9 @@ def validate_reusable_workflow(
         )
 
 
-# ============================================================
+# =============================================================================
 # DOCKER ACTION VALIDATION
-# ============================================================
+# =============================================================================
 
 def validate_docker_action(
     value: str,
@@ -960,20 +969,20 @@ def validate_docker_action(
     source: str,
 ) -> None:
     image = value.removeprefix(“docker://“)
+
     digest_pinned = bool(
-        re.search(r”@sha256:[a-fA-F0-9]{64}$”, image)
+        DOCKER_DIGEST_PATTERN.search(image)
     )
 
-    result.dependencies.append(
-        Dependency(
-            kind=“docker-action”,
-            name=image,
-            reference=“sha256-digest” if digest_pinned else “mutable”,
-            file=relative_path(file_path, root),
-            line=get_line_number(source, value),
-            pinned_to_sha=digest_pinned,
-            local=False,
-        )
+    add_dependency(
+        result,
+        “docker-action”,
+        image,
+        “sha256-digest” if digest_pinned else “mutable”,
+        file_path,
+        root,
+        source,
+        pinned_to_sha=digest_pinned,
     )
 
     if not digest_pinned:
@@ -990,9 +999,9 @@ def validate_docker_action(
         )
 
 
-# ============================================================
+# =============================================================================
 # WORKFLOW STEP AND JOB INSPECTION
-# ============================================================
+# =============================================================================
 
 def inspect_step(
     step: Any,
@@ -1119,9 +1128,9 @@ def inspect_job(
         )
 
 
-# ============================================================
+# =============================================================================
 # WORKFLOW POLICY VALIDATION
-# ============================================================
+# =============================================================================
 
 def validate_workflow_structure(
     document: dict[str, Any],
@@ -1190,6 +1199,17 @@ def inspect_permissions(
         return
 
     for scope, permission in permissions.items():
+        if not isinstance(permission, str):
+            add_finding(
+                result,
+                “error”,
+                “INVALID_PERMISSION_VALUE”,
+                f”Invalid permission value for ‘{scope}’: {permission!r}”,
+                file_path,
+                root,
+            )
+            continue
+
         if permission not in VALID_PERMISSION_VALUES:
             add_finding(
                 result,
@@ -1241,20 +1261,10 @@ def inspect_expression_usage(
             root,
         )
 
-    if WRITE_ALL_PATTERN.search(source):
-        add_finding(
-            result,
-            “error”,
-            “WRITE_ALL_TEXTUAL_PERMISSION”,
-            “Workflow contains permissions: write-all.”,
-            file_path,
-            root,
-        )
 
-
-# ============================================================
+# =============================================================================
 # WORKFLOW AUDIT
-# ============================================================
+# =============================================================================
 
 def inspect_workflow(
     file_path: Path,
@@ -1311,15 +1321,12 @@ def inspect_workflow(
         )
 
 
-# ============================================================
+# =============================================================================
 # DUPLICATE DETECTION
-# ============================================================
+# =============================================================================
 
 def detect_duplicates(result: AuditResult) -> None:
-    seen: dict[
-        tuple[str, str, str, str],
-        Dependency,
-    ] = {}
+    seen: set[tuple[str, str, str, str]] = set()
 
     for dependency in result.dependencies:
         key = (
@@ -1335,8 +1342,8 @@ def detect_duplicates(result: AuditResult) -> None:
                     severity=“info”,
                     code=“DUPLICATE_DEPENDENCY”,
                     message=(
-                        “The same dependency is referenced more than “
-                        “once in this workflow.”
+                        “The same dependency is referenced more “
+                        “than once in this workflow.”
                     ),
                     file=dependency.file,
                     line=dependency.line,
@@ -1344,7 +1351,7 @@ def detect_duplicates(result: AuditResult) -> None:
                 )
             )
         else:
-            seen[key] = dependency
+            seen.add(key)
 
 
 def summarize_dependencies(
@@ -1360,9 +1367,9 @@ def summarize_dependencies(
     )
 
 
-# ============================================================
+# =============================================================================
 # AUDIT ORCHESTRATION
-# ============================================================
+# =============================================================================
 
 def run_audit(
     root: Path,
@@ -1408,15 +1415,15 @@ def run_audit(
     return result
 
 
-# ============================================================
+# =============================================================================
 # REPORTING
-# ============================================================
+# =============================================================================
 
 def print_text_report(result: AuditResult) -> None:
     print()
-    print(“=“ * 68)
+    print(“=“ * 72)
     print(“ MEDORBITS - GITHUB ACTIONS DEPENDENCY AUDIT”)
-    print(“=“ * 68)
+    print(“=“ * 72)
 
     print(f”Repository:          {result.repository}”)
     print(f”Generated:           {result.generated_at}”)
@@ -1424,11 +1431,11 @@ def print_text_report(result: AuditResult) -> None:
     print(f”Workflows scanned:   {result.workflows_scanned}”)
     print(f”Dependencies:        {result.dependencies_scanned}”)
 
-    print(“-“ * 68)
+    print(“-“ * 72)
     print(f”Errors:              {result.error_count}”)
     print(f”Warnings:            {result.warning_count}”)
     print(f”Informational:       {result.info_count}”)
-    print(“-“ * 68)
+    print(“-“ * 72)
 
     if result.dependencies:
         print(“\nDEPENDENCY INVENTORY”)
@@ -1451,20 +1458,21 @@ def print_text_report(result: AuditResult) -> None:
                 f”[{finding.severity.upper()}] “
                 f”{finding.code} - {location}”
             )
+
             print(f”  {finding.message}”)
 
             if finding.dependency:
                 print(f”  Dependency: {finding.dependency}”)
 
     print()
-    print(“=“ * 68)
+    print(“=“ * 72)
 
     if result.error_count:
         print(“RESULT: FAILED”)
     else:
         print(“RESULT: PASSED”)
 
-    print(“=“ * 68)
+    print(“=“ * 72)
     print()
 
 
@@ -1476,19 +1484,17 @@ def write_json_report(
     root_resolved = root.resolve()
     output_resolved = output_path.resolve()
 
-    try:
-        output_resolved.relative_to(root_resolved)
-    except ValueError as exc:
+    if not is_inside(output_resolved, root_resolved):
         raise ValueError(
             “Report output must remain inside the repository.”
-        ) from exc
+        )
 
     if output_resolved == root_resolved:
         raise ValueError(
             “Report output must be a file inside the repository.”
         )
 
-    if output_resolved.is_symlink():
+    if output_path.is_symlink():
         raise ValueError(
             “Report output must not be a symbolic link.”
         )
@@ -1526,14 +1532,14 @@ def write_json_report(
             temporary.unlink()
 
     print(
-        f”JSON report written: “
+        “JSON report written: “
         f”{relative_path(output_resolved, root)}”
     )
 
 
-# ============================================================
+# =============================================================================
 # COMMAND-LINE INTERFACE
-# ============================================================
+# =============================================================================
 
 def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
@@ -1586,9 +1592,9 @@ def parse_arguments() -> argparse.Namespace:
     return parser.parse_args()
 
 
-# ============================================================
+# =============================================================================
 # MAIN
-# ============================================================
+# =============================================================================
 
 def main() -> int:
     args = parse_arguments()

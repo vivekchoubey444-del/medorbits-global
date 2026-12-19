@@ -1,7 +1,7 @@
 # =============================================================================
 # MEDORBITS GLOBAL | ADVANCED CONTINUOUS INTEGRATION ENGINE
 # File: .github/workflows/ci.yml
-# Version: 8.0.0
+# Version: 8.1.0
 # Policy: MO-CI-001
 # Runtime: Node.js 22 / 24 | Python 3.12
 # =============================================================================
@@ -19,26 +19,18 @@
 #
 # DATABASE POLICY
 #   - Database provisioning and integration tests belong to database.yml.
-#   - This workflow does not provision PostgreSQL.
 #
 # FAILURE POLICY
 #   - Independent checks continue after individual failures.
 #   - Non-strict mode reports failures without failing the quality gate.
 #   - Strict mode fails when an executed quality check fails.
-#   - Skipped jobs are reported separately from failed jobs.
-#   - Final gate evaluates step-level failures, not only job results.
+#   - Skipped jobs are reported separately.
 #
 # WRITE POLICY
 #   - Standard CI jobs use read-only repository access.
 #   - Auto-fix is restricted to manual workflow dispatch.
 #   - Repairs are proposed through pull requests.
 #   - No force push or branch protection bypass.
-#
-# SECURITY
-#   - No deployment credentials are required.
-#   - Checkout credentials are not persisted in standard jobs.
-#   - Dependency installation scripts are not run by validation-only jobs.
-#   - Auto-fix requires explicit manual activation.
 #
 # =============================================================================
 
@@ -90,7 +82,7 @@ on:
           - "24"
 
       strict_mode:
-        description: "Fail final quality gate when executed checks fail"
+        description: "Fail when executed checks fail"
         required: true
         type: boolean
         default: false
@@ -203,7 +195,7 @@ jobs:
           {
             echo "# MedOrbits Continuous Integration"
             echo ""
-            echo "- Version: 8.0.0"
+            echo "- Version: 8.1.0"
             echo "- Mode: $MODE"
             echo "- Node.js matrix: $NODE_MATRIX"
             echo "- Python: $PYTHON_VERSION"
@@ -242,8 +234,30 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Configure Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
       - name: Initialize reports
         run: mkdir -p "$REPORT_DIRECTORY"
+
+      # -----------------------------------------------------------------------
+      # PYTHON DEPENDENCIES
+      # -----------------------------------------------------------------------
+
+      - name: Install Python validation dependencies
+        id: python_dependencies
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          python -m pip install --disable-pip-version-check PyYAML
+
+      # -----------------------------------------------------------------------
+      # REPOSITORY INVENTORY
+      # -----------------------------------------------------------------------
 
       - name: Generate repository inventory
         id: inventory
@@ -338,6 +352,32 @@ jobs:
           }, indent=2))
           PY
 
+      # -----------------------------------------------------------------------
+      # PYTHON COMPILATION
+      # -----------------------------------------------------------------------
+
+      - name: Compile Python files
+        id: python_compile
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          mapfile -d '' files < <(git ls-files -z '*.py')
+
+          if (( ${#files[@]} == 0 )); then
+            echo "No tracked Python files found."
+            exit 0
+          fi
+
+          python -m py_compile "${files[@]}"
+
+          echo "Successfully compiled ${#files[@]} Python files."
+
+      # -----------------------------------------------------------------------
+      # JSON VALIDATION
+      # -----------------------------------------------------------------------
+
       - name: Validate JSON files
         id: json
         continue-on-error: true
@@ -399,10 +439,9 @@ jobs:
               raise SystemExit(1)
           PY
 
-      - name: Install YAML validator
-        id: yaml_install
-        continue-on-error: true
-        run: python -m pip install --disable-pip-version-check PyYAML
+      # -----------------------------------------------------------------------
+      # YAML VALIDATION
+      # -----------------------------------------------------------------------
 
       - name: Validate YAML files
         id: yaml
@@ -466,6 +505,10 @@ jobs:
               raise SystemExit(1)
           PY
 
+      # -----------------------------------------------------------------------
+      # TOML VALIDATION
+      # -----------------------------------------------------------------------
+
       - name: Validate TOML files
         id: toml
         continue-on-error: true
@@ -523,6 +566,10 @@ jobs:
           if errors:
               raise SystemExit(1)
           PY
+
+      # -----------------------------------------------------------------------
+      # PYTHON SOURCE VALIDATION
+      # -----------------------------------------------------------------------
 
       - name: Validate Python syntax
         id: python_syntax
@@ -584,6 +631,10 @@ jobs:
           if errors:
               raise SystemExit(1)
           PY
+
+      # -----------------------------------------------------------------------
+      # JAVASCRIPT VALIDATION
+      # -----------------------------------------------------------------------
 
       - name: Validate JavaScript syntax
         id: javascript_syntax
@@ -648,6 +699,10 @@ jobs:
               raise SystemExit(1)
           PY
 
+      # -----------------------------------------------------------------------
+      # SHELL VALIDATION
+      # -----------------------------------------------------------------------
+
       - name: Validate shell scripts
         id: shell_syntax
         continue-on-error: true
@@ -709,6 +764,10 @@ jobs:
               raise SystemExit(1)
           PY
 
+      # -----------------------------------------------------------------------
+      # PACKAGE VALIDATION
+      # -----------------------------------------------------------------------
+
       - name: Validate package metadata
         id: package_validation
         continue-on-error: true
@@ -720,19 +779,25 @@ jobs:
             echo "Package validation script not found; skipped."
           fi
 
+      # -----------------------------------------------------------------------
+      # WORKFLOW DEPENDENCY VALIDATION
+      # -----------------------------------------------------------------------
+
       - name: Audit workflow dependencies
         id: workflow_audit
         continue-on-error: true
         shell: bash
         run: |
           if [ -f .github/scripts/check-workflow-dependencies.py ]; then
-            python -m pip install --disable-pip-version-check PyYAML
-
             python .github/scripts/check-workflow-dependencies.py \
               --report ci-reports/workflow-dependencies.json
           else
             echo "Workflow dependency auditor not found; skipped."
           fi
+
+      # -----------------------------------------------------------------------
+      # EVALUATION
+      # -----------------------------------------------------------------------
 
       - name: Evaluate repository checks
         id: evaluation
@@ -741,7 +806,8 @@ jobs:
         env:
           INVENTORY: ${{ steps.inventory.outcome }}
           JSON: ${{ steps.json.outcome }}
-          YAML_INSTALL: ${{ steps.yaml_install.outcome }}
+          PYTHON_DEPENDENCIES: ${{ steps.python_dependencies.outcome }}
+          PYTHON_COMPILE: ${{ steps.python_compile.outcome }}
           YAML: ${{ steps.yaml.outcome }}
           TOML: ${{ steps.toml.outcome }}
           PYTHON: ${{ steps.python_syntax.outcome }}
@@ -758,7 +824,8 @@ jobs:
             echo "|---|---|"
             echo "| Inventory | $INVENTORY |"
             echo "| JSON | $JSON |"
-            echo "| YAML dependency installation | $YAML_INSTALL |"
+            echo "| Python dependencies | $PYTHON_DEPENDENCIES |"
+            echo "| Python compilation | $PYTHON_COMPILE |"
             echo "| YAML | $YAML |"
             echo "| TOML | $TOML |"
             echo "| Python syntax | $PYTHON |"
@@ -771,9 +838,10 @@ jobs:
           FAILED=false
 
           for RESULT in \
-            "$INVENTORY" "$JSON" "$YAML_INSTALL" "$YAML" \
-            "$TOML" "$PYTHON" "$JAVASCRIPT" "$SHELL" \
-            "$PACKAGE" "$WORKFLOW_AUDIT"; do
+            "$INVENTORY" "$JSON" "$PYTHON_DEPENDENCIES" \
+            "$PYTHON_COMPILE" "$YAML" "$TOML" "$PYTHON" \
+            "$JAVASCRIPT" "$SHELL" "$PACKAGE" "$WORKFLOW_AUDIT"; do
+
             if [ "$RESULT" = "failure" ]; then
               FAILED=true
             fi
@@ -871,14 +939,10 @@ jobs:
 
           if [ -f apps/web/package-lock.json ] || \
              [ -f apps/web/npm-shrinkwrap.json ]; then
-            npm ci \
-              --prefix apps/web \
-              --no-audit \
-              --no-fund
+            npm ci --prefix apps/web --no-audit --no-fund
           elif [ -f package.json ] && \
                node -e "process.exit(require('./package.json').workspaces ? 0 : 1)"; then
             echo "Frontend is managed by root npm workspaces."
-            echo "Root installation already handles its dependencies."
           else
             npm install \
               --prefix apps/web \
@@ -1224,6 +1288,8 @@ jobs:
         continue-on-error: true
         shell: bash
         run: |
+          set -Eeuo pipefail
+
           python -m pip install --upgrade pip
 
           if [ -f requirements-dev.txt ]; then
@@ -1239,6 +1305,22 @@ jobs:
           fi
 
           python -m pip install pytest
+
+      - name: Compile Python files
+        id: compile
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          mapfile -d '' files < <(git ls-files -z '*.py')
+
+          if (( ${#files[@]} == 0 )); then
+            echo "No tracked Python files found."
+            exit 0
+          fi
+
+          python -m py_compile "${files[@]}"
 
       - name: Run Ruff lint
         id: ruff
@@ -1321,6 +1403,7 @@ jobs:
         env:
           STRICT_MODE: ${{ needs.initialize.outputs.strict_mode }}
           INSTALL: ${{ steps.install.outcome }}
+          COMPILE: ${{ steps.compile.outcome }}
           RUFF: ${{ steps.ruff.outcome }}
           BLACK: ${{ steps.black.outcome }}
           TESTS: ${{ steps.tests.outcome }}
@@ -1332,6 +1415,7 @@ jobs:
             echo "| Check | Result |"
             echo "|---|---|"
             echo "| Dependency installation | $INSTALL |"
+            echo "| Python compilation | $COMPILE |"
             echo "| Ruff | $RUFF |"
             echo "| Black | $BLACK |"
             echo "| Tests | $TESTS |"
@@ -1340,7 +1424,8 @@ jobs:
 
           FAILED=false
 
-          for RESULT in "$INSTALL" "$RUFF" "$BLACK" "$TESTS" "$COVERAGE"; do
+          for RESULT in \
+            "$INSTALL" "$COMPILE" "$RUFF" "$BLACK" "$TESTS" "$COVERAGE"; do
             if [ "$RESULT" = "failure" ]; then
               FAILED=true
             fi
@@ -1544,7 +1629,6 @@ jobs:
           for RESULT in \
             "$NPM_INSTALL" "$NPM_AUDIT" "$FRONTEND_AUDIT" \
             "$PYTHON_AUDIT" "$ENV_AUDIT"; do
-
             if [ "$RESULT" = "failure" ]; then
               FAILED=true
             fi
@@ -1708,8 +1792,7 @@ jobs:
 
             Review all changes before merging.
 
-            No deployment credentials or application secrets are
-            intentionally modified by this repair job.
+            No forced dependency upgrades were performed.
 
   # ===========================================================================
   # JOB 7: FINAL CI REPORT AND QUALITY GATE
@@ -1769,7 +1852,7 @@ jobs:
             echo "| Automatic repair | $AUTO_FIX | - |"
             echo ""
             echo "## Execution metadata"
-            echo "- CI version: 8.0.0"
+            echo "- CI version: 8.1.0"
             echo "- Mode: ${MODE:-unknown}"
             echo "- Strict mode: ${STRICT:-false}"
             echo "- Repository: $GITHUB_REPOSITORY"
