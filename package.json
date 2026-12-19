@@ -240,7 +240,7 @@
 
   "dependencies": {
     "express": "^4.22.3",
-    "mongoose": "^9.13.4",
+    "mongoose": "^9.13.6",
     "dotenv": "^17.4.2",
     "bcrypt": "^6.0.0",
     "jsonwebtoken": "^9.0.3",
