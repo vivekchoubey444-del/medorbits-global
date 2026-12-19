@@ -1,9 +1,9 @@
 {
   "$schema": "https://json.schemastore.org/web-manifest-combined.json",
   "id": "/",
-  "name": "MedOrbits Global",
+  "name": "@medorbits/web-public",
   "short_name": "MedOrbits",
-  "description": "MedOrbits Global -- Education, Medical Admissions, Career Guidance, Student Services and Recruitment.",
+  "description": "Static public assets for the MedOrbits Global web application.",
   "lang": "en",
   "dir": "ltr",
   "start_url": "/",
@@ -68,5 +68,15 @@
       "url": "/careers/"
     }
   ],
-  "prefer_related_applications": false
+  "prefer_related_applications": false,
+  "package": {
+    "name": "@medorbits/web-public",
+    "version": "1.0.0",
+    "private": true,
+    "license": "UNLICENSED",
+    "description": "Static public assets for the MedOrbits Global web application."
+  },
+  "version": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED"
 }

@@ -5,14 +5,18 @@
     "name": "@medorbits/config",
     "displayName": "MedOrbits Global Configuration",
     "version": "1.0.0",
-    "description": "Centralized configuration, environment management, database connectivity, security policies and application logging.",
+    "description": "Centralized configuration, environment validation, database management, security settings and logging for MedOrbits Global.",
     "private": true,
     "moduleSystem": "esm",
     "runtime": {
       "node": ">=20.0.0",
       "npm": ">=10.0.0"
     },
-    "license": "UNLICENSED"
+    "license": "UNLICENSED",
+    "engines": {
+      "node": ">=20.0.0",
+      "npm": ">=10.0.0"
+    }
   },
   "entrypoints": {
     "default": "./index.js",
@@ -255,5 +259,14 @@
     "backwardCompatibility": true,
     "documentationRequired": true,
     "schemaUpdatesRequiredWithConfigChanges": true
+  },
+  "name": "@medorbits/config",
+  "version": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "Centralized configuration, environment validation, database management, security settings and logging for MedOrbits Global.",
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
   }
 }

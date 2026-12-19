@@ -8,7 +8,6 @@
   "private": true,
   "license": "UNLICENSED",
   "description": "Secure, modular, server-side OpenAI integration for MedOrbits Global.",
-
   "metadata": {
     "project": "MedOrbits Global",
     "project_version": "3.2.2",
@@ -21,7 +20,6 @@
     "configuration": "./config/openai.config.js",
     "environment_configuration": "./config/environment.config.js"
   },
-
   "runtime": {
     "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
     "npm": ">=10.9.0",
@@ -32,7 +30,6 @@
       "darwin"
     ]
   },
-
   "dependencies": {
     "openai": "^6.0.0",
     "ajv": "^8.17.1",
@@ -40,11 +37,9 @@
     "dotenv": "^16.4.7",
     "express-rate-limit": "^8.0.1"
   },
-
   "development_dependencies": {
     "@apidevtools/swagger-parser": "^12.1.0"
   },
-
   "architecture": {
     "clients": [
       "clients/openai.client.js"
@@ -75,7 +70,6 @@
       "scripts/check-api-version.js"
     ]
   },
-
   "capabilities": {
     "responses_api": true,
     "chat_completions": true,
@@ -86,7 +80,6 @@
     "tool_execution": false,
     "webhooks": false
   },
-
   "security": {
     "server_side_only": true,
     "api_key_in_frontend": false,
@@ -102,7 +95,6 @@
     "production_logging_of_prompts": false,
     "production_logging_of_completions": false
   },
-
   "privacy": {
     "store_responses_by_default": false,
     "allow_personal_data_by_default": false,
@@ -111,7 +103,6 @@
     "require_authorization_before_processing": true,
     "data_minimization": true
   },
-
   "testing": {
     "runner": "node:test",
     "command": "node --test tests/*.test.js",
@@ -123,7 +114,6 @@
       "tests/openai-client.test.js"
     ]
   },
-
   "commands": {
     "test": "npm test",
     "test_client": "npm run test:client",
@@ -135,7 +125,6 @@
     "audit": "npm audit",
     "verify": "npm run verify"
   },
-
   "environment": {
     "required": [
       "OPENAI_API_KEY",
@@ -156,7 +145,6 @@
     "secret_storage": "environment",
     "frontend_exposure": false
   },
-
   "integration": {
     "parent_project": "MedOrbits Global",
     "parent_version": "3.2.2",
@@ -165,25 +153,37 @@
     "frontend_direct_access": false,
     "api_prefix": "/api/ai"
   },
-
   "documentation": {
     "readme": "./README.md",
     "security": "./SECURITY.md",
     "api_reference": "./docs/",
     "openapi_specification": "./openapi/"
   },
-
   "maintenance": {
     "version_policy": "semantic-versioning",
     "dependency_audit": true,
     "security_review": true,
     "automated_testing": true
   },
-
   "status": {
     "enabled_by_default": false,
     "production_ready": false,
     "requires_environment_configuration": true,
     "requires_security_review": true
+  },
+  "package": {
+    "name": "@medorbits/openai-integration",
+    "version": "3.2.2",
+    "private": true,
+    "license": "UNLICENSED",
+    "description": "Secure, modular, server-side OpenAI integration for MedOrbits Global.",
+    "engines": {
+      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+      "npm": ">=10.9.0"
+    }
+  },
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
   }
 }

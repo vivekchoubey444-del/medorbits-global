@@ -2,11 +2,11 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "manifestVersion": "1.0.0",
   "id": "medorbits-official-documents",
-  "name": "MedOrbits Official Documents",
+  "name": "medorbits-official-documents",
   "packageName": "medorbits-official-documents",
   "version": "3.2.2",
   "project": "MedOrbits Global",
-  "description": "Official educational documents, verified admission resources, student guidance, and public information pages.",
+  "description": "Official documents, verified educational resources, admission information, and public guidance pages for MedOrbits Global.",
   "private": true,
   "license": "MIT",
   "moduleSystem": "ESM",
@@ -235,5 +235,23 @@
     "Existing page-specific HTML and CSS must remain the source of truth for presentation.",
     "A valid HTTP or HTTPS URL does not establish that a resource is an official government source.",
     "Production readiness requires functional, security, accessibility, and deployment verification."
-  ]
+  ],
+  "package": {
+    "name": "medorbits-official-documents",
+    "version": "3.2.2",
+    "private": true,
+    "license": "MIT",
+    "description": "Official documents, verified educational resources, admission information, and public guidance pages for MedOrbits Global.",
+    "engines": {
+      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+      "npm": ">=10.9.0"
+    },
+    "packageManager": "npm",
+    "packageManagerVersion": "10.9.0"
+  },
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "packageManager": "npm@10.9.0"
 }

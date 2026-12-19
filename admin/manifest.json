@@ -1,9 +1,9 @@
 {
   "$schema": "https://json.schemastore.org/web-manifest-combined.json",
   "id": "/admin/",
-  "name": "MedOrbits Administration Portal",
+  "name": "@medorbits/admin",
   "short_name": "MedOrbits Admin",
-  "description": "Secure administration portal for MedOrbits Global -- Study, Career and Consultancy.",
+  "description": "MedOrbits Global -- Administration Portal",
   "lang": "en",
   "dir": "ltr",
   "start_url": "/admin/",
@@ -41,5 +41,23 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "package": {
+    "name": "@medorbits/admin",
+    "version": "1.0.0",
+    "private": true,
+    "license": "UNLICENSED",
+    "description": "MedOrbits Global -- Administration Portal",
+    "engines": {
+      "node": ">=20.0.0",
+      "npm": ">=10.0.0"
+    }
+  },
+  "version": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  }
 }

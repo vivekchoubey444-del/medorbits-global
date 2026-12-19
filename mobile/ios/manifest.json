@@ -1,8 +1,8 @@
 {
   "$schema": "https://json.schemastore.org/manifest.json",
-  "name": "MedOrbits Global",
+  "name": "medorbits-mobile-ios",
   "short_name": "MedOrbits",
-  "description": "Medical education, admissions, student services and career guidance platform.",
+  "description": "MedOrbits Global iOS application and Capacitor native project tooling",
   "version": "3.2.2",
   "version_code": 1,
   "platform": "ios",
@@ -64,5 +64,24 @@
     "app_store_distribution": true,
     "testflight_distribution": true,
     "code_signing_required": true
-  }
+  },
+  "package": {
+    "name": "medorbits-mobile-ios",
+    "version": "3.2.2",
+    "private": true,
+    "license": "MIT",
+    "description": "MedOrbits Global iOS application and Capacitor native project tooling",
+    "engines": {
+      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+      "npm": ">=10.9.0"
+    },
+    "packageManager": "npm",
+    "packageManagerVersion": "10.9.0"
+  },
+  "private": true,
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "packageManager": "npm@10.9.0"
 }

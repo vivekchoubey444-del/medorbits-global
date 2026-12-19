@@ -1,10 +1,10 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "name": "MedOrbits JavaScript Module Manifest",
+  "name": "medorbits-src-js",
   "version": "3.2.2",
   "private": true,
   "module": "ESM",
-  "description": "Architecture manifest for MedOrbits shared JavaScript modules, browser utilities, frontend integrations and application logic.",
+  "description": "MedOrbits JavaScript modules, utilities, browser integrations and shared frontend logic.",
   "root": "src/js",
   "runtime": {
     "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
@@ -113,5 +113,24 @@
     "Node.js modules must not assume browser globals exist.",
     "Shared modules should avoid environment-specific side effects during import.",
     "Actual package scripts, dependencies and exports must be maintained in package.json."
-  ]
+  ],
+  "package": {
+    "name": "medorbits-src-js",
+    "version": "3.2.2",
+    "private": true,
+    "license": "MIT",
+    "description": "MedOrbits JavaScript modules, utilities, browser integrations and shared frontend logic.",
+    "engines": {
+      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+      "npm": ">=10.9.0"
+    },
+    "packageManager": "npm",
+    "packageManagerVersion": "10.9.0"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "packageManager": "npm@10.9.0"
 }

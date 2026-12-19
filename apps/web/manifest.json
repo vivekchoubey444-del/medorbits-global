@@ -1,9 +1,9 @@
 {
   "$schema": "https://json.schemastore.org/web-manifest-combined.json",
   "id": "/",
-  "name": "MedOrbits Global",
+  "name": "@medorbits/web",
   "short_name": "MedOrbits",
-  "description": "MedOrbits Global -- Education, Medical Admissions, Student Services, Career Guidance and Recruitment.",
+  "description": "MedOrbits Global frontend -- Education, Medical Admissions, Student Services, Career Guidance and Recruitment Platform.",
   "lang": "en",
   "dir": "ltr",
   "start_url": "/",
@@ -68,5 +68,26 @@
       "url": "/careers/"
     }
   ],
-  "prefer_related_applications": false
+  "prefer_related_applications": false,
+  "package": {
+    "name": "@medorbits/web",
+    "version": "1.0.0",
+    "private": true,
+    "license": "UNLICENSED",
+    "description": "MedOrbits Global frontend -- Education, Medical Admissions, Student Services, Career Guidance and Recruitment Platform.",
+    "engines": {
+      "node": ">=20.0.0",
+      "npm": ">=10.0.0"
+    },
+    "packageManager": "npm",
+    "packageManagerVersion": "10.9.0"
+  },
+  "version": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  },
+  "packageManager": "npm@10.9.0"
 }

@@ -18,11 +18,7 @@
     "husky": ">=9.0.0",
     "moduleSystem": "ESM"
   },
-  "packageManager": {
-    "name": "npm",
-    "version": "10.9.0",
-    "specification": "npm@10.9.0"
-  },
+  "packageManager": "npm@10.9.0",
   "configuration": {
     "managedBy": "Husky",
     "directory": ".husky",
@@ -215,6 +211,11 @@
       "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
       "npm": ">=10.9.0"
     },
-    "packageManager": "npm@10.9.0"
+    "packageManager": "npm",
+    "packageManagerVersion": "10.9.0"
+  },
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
   }
 }

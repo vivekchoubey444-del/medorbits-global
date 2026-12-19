@@ -5,7 +5,6 @@
   "private": true,
   "description": "MedOrbits Local Agent - Local repository diagnostics, validation, security auditing, task planning and read-only automation.",
   "license": "UNLICENSED",
-
   "metadata": {
     "product": "MedOrbits Global",
     "application": "MedOrbits Local Agent",
@@ -19,14 +18,12 @@
     "architecture": "local-first",
     "executionMode": "read-only"
   },
-
   "entrypoints": {
     "server": "server.js",
     "web": "public/index.html",
     "styles": "public/styles.css",
     "client": "public/main.js"
   },
-
   "directories": {
     "public": "public",
     "src": "src",
@@ -37,7 +34,6 @@
     "reports": "reports",
     "config": "config"
   },
-
   "api": {
     "basePath": "/api/agent",
     "version": "v1",
@@ -68,7 +64,6 @@
       }
     }
   },
-
   "capabilities": {
     "repositoryCatalog": true,
     "repositoryValidation": true,
@@ -82,7 +77,6 @@
     "taskCancellation": true,
     "resumePlanning": true
   },
-
   "tasks": {
     "allowed": [
       "validate",
@@ -103,7 +97,6 @@
       "requireExplicitTaskSelection": true
     }
   },
-
   "security": {
     "mode": "read-only",
     "allowRepositoryMutation": false,
@@ -121,7 +114,6 @@
     "restrictEnvironmentVariables": true,
     "auditLogging": true
   },
-
   "automation": {
     "enabled": true,
     "automaticReports": true,
@@ -133,7 +125,6 @@
     "backgroundExecution": false,
     "requireUserInitiation": true
   },
-
   "limits": {
     "maxFiles": 10000,
     "maxFileBytes": 1048576,
@@ -144,7 +135,6 @@
     "maxTaskHistory": 100,
     "maxReportBytes": 5242880
   },
-
   "storage": {
     "logs": "logs",
     "reports": "reports",
@@ -152,7 +142,6 @@
     "temporary": "tmp",
     "persistentTaskHistory": false
   },
-
   "logging": {
     "enabled": true,
     "level": "info",
@@ -162,7 +151,6 @@
     "includeTaskIds": true,
     "redactSecrets": true
   },
-
   "reporting": {
     "enabled": true,
     "format": [
@@ -174,7 +162,6 @@
     "includeAnalytics": true,
     "includeExecutionSummary": true
   },
-
   "health": {
     "enabled": true,
     "checks": [
@@ -186,7 +173,6 @@
       "storage"
     ]
   },
-
   "compatibility": {
     "operatingSystems": [
       "windows",
@@ -197,7 +183,6 @@
     "eslint": ">=9",
     "pythonEncoding": "utf-8"
   },
-
   "environment": {
     "required": [],
     "optional": [
@@ -209,7 +194,6 @@
     "loadLocalEnv": false,
     "exposeSecretsToBrowser": false
   },
-
   "features": {
     "webDashboard": true,
     "taskHistory": true,
@@ -220,5 +204,23 @@
     "analytics": true,
     "reportGeneration": true,
     "accessibility": true
-  }
+  },
+  "package": {
+    "name": "medorbits-local-agent",
+    "version": "1.3.0",
+    "private": true,
+    "license": "UNLICENSED",
+    "description": "MedOrbits Local Agent - Local repository diagnostics, validation, security auditing, task planning and read-only automation.",
+    "engines": {
+      "node": ">=20.0.0",
+      "npm": ">=10.8.0"
+    },
+    "packageManager": "npm",
+    "packageManagerVersion": "10.9.0"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.8.0"
+  },
+  "packageManager": "npm@10.9.0"
 }

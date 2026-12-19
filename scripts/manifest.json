@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "name": "MedOrbits Global Scripts Manifest",
+  "name": "medorbits-scripts",
   "version": "1.0.0",
-  "description": "Central manifest for MedOrbits Global repository automation, maintenance, validation and utility scripts.",
+  "description": "MedOrbits Global repository automation, maintenance, validation and utility scripts.",
   "project": "MedOrbits Global",
   "root": "/scripts",
   "runtime": {
@@ -56,5 +56,25 @@
     "maintainer": "MedOrbits Global Engineering",
     "status": "development",
     "generated": false
-  }
+  },
+  "package": {
+    "name": "medorbits-scripts",
+    "version": "1.0.0",
+    "private": true,
+    "license": "UNLICENSED",
+    "description": "MedOrbits Global repository automation, maintenance, validation and utility scripts.",
+    "engines": {
+      "node": ">=22.0.0",
+      "npm": ">=10.8.0"
+    },
+    "packageManager": "npm",
+    "packageManagerVersion": "10.9.0"
+  },
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.8.0"
+  },
+  "packageManager": "npm@10.9.0"
 }
