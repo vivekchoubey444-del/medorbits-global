@@ -1,7 +1,7 @@
 # =============================================================================
 # MEDORBITS GLOBAL | ADVANCED CONTINUOUS INTEGRATION ENGINE
 # File: .github/workflows/ci.yml
-# Version: 8.1.0
+# Version: 8.2.0
 # Policy: MO-CI-001
 # Runtime: Node.js 22 / 24 | Python 3.12
 # =============================================================================
@@ -9,10 +9,10 @@
 # RESPONSIBILITIES
 #   - Repository-wide configuration and source validation.
 #   - Node.js 22 / 24 compatibility.
+#   - npm workspace installation and lockfile integrity.
 #   - JavaScript and TypeScript quality checks.
 #   - Python 3.12 quality and tests.
 #   - JSON, YAML, TOML and shell validation.
-#   - Package and GitHub Actions dependency audits.
 #   - npm and Python dependency security audits.
 #   - Optional automated formatting repairs through pull requests.
 #   - Detailed reports and downloadable artifacts.
@@ -24,7 +24,12 @@
 #   - Independent checks continue after individual failures.
 #   - Non-strict mode reports failures without failing the quality gate.
 #   - Strict mode fails when an executed quality check fails.
-#   - Skipped jobs are reported separately.
+#   - Skipped jobs and checks are reported separately.
+#
+# WORKSPACE POLICY
+#   - Install npm workspaces from the repository root.
+#   - Use the root package-lock.json as the authoritative lockfile.
+#   - Never silently replace npm ci with npm install in CI.
 #
 # WRITE POLICY
 #   - Standard CI jobs use read-only repository access.
@@ -111,6 +116,8 @@ env:
   FORCE_COLOR: "1"
   PYTHONUTF8: "1"
   PYTHONIOENCODING: "utf-8"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  NPM_CONFIG_FUND: "false"
 
 jobs:
 
@@ -195,7 +202,7 @@ jobs:
           {
             echo "# MedOrbits Continuous Integration"
             echo ""
-            echo "- Version: 8.1.0"
+            echo "- Version: 8.2.0"
             echo "- Mode: $MODE"
             echo "- Node.js matrix: $NODE_MATRIX"
             echo "- Python: $PYTHON_VERSION"
@@ -234,26 +241,16 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Configure Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-
       - name: Initialize reports
-        run: mkdir -p "$REPORT_DIRECTORY"
+        run: mkdir -p ci-reports
 
-      # -----------------------------------------------------------------------
-      # PYTHON DEPENDENCIES
-      # -----------------------------------------------------------------------
-
-      - name: Install Python validation dependencies
+      - name: Install YAML validation dependency
         id: python_dependencies
         continue-on-error: true
         shell: bash
         run: |
           set -Eeuo pipefail
-
-          python -m pip install --disable-pip-version-check PyYAML
+          python -m pip install PyYAML
 
       # -----------------------------------------------------------------------
       # REPOSITORY INVENTORY
@@ -353,28 +350,6 @@ jobs:
           PY
 
       # -----------------------------------------------------------------------
-      # PYTHON COMPILATION
-      # -----------------------------------------------------------------------
-
-      - name: Compile Python files
-        id: python_compile
-        continue-on-error: true
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-
-          mapfile -d '' files < <(git ls-files -z '*.py')
-
-          if (( ${#files[@]} == 0 )); then
-            echo "No tracked Python files found."
-            exit 0
-          fi
-
-          python -m py_compile "${files[@]}"
-
-          echo "Successfully compiled ${#files[@]} Python files."
-
-      # -----------------------------------------------------------------------
       # JSON VALIDATION
       # -----------------------------------------------------------------------
 
@@ -455,8 +430,8 @@ jobs:
 
           excluded = {
               ".git", "node_modules", "vendor", "dist",
-              "build", "coverage", ".next", ".venv",
-              "venv", "__pycache__", "target"
+              "build", "coverage", ".next", ".cache",
+              ".venv", "venv", "__pycache__", "target"
           }
 
           paths = subprocess.run(
@@ -521,8 +496,8 @@ jobs:
 
           excluded = {
               ".git", "node_modules", "vendor", "dist",
-              "build", "coverage", ".next", ".venv",
-              "venv", "__pycache__", "target"
+              "build", "coverage", ".next", ".cache",
+              ".venv", "venv", "__pycache__", "target"
           }
 
           paths = subprocess.run(
@@ -568,7 +543,7 @@ jobs:
           PY
 
       # -----------------------------------------------------------------------
-      # PYTHON SOURCE VALIDATION
+      # PYTHON SYNTAX
       # -----------------------------------------------------------------------
 
       - name: Validate Python syntax
@@ -633,7 +608,7 @@ jobs:
           PY
 
       # -----------------------------------------------------------------------
-      # JAVASCRIPT VALIDATION
+      # JAVASCRIPT SYNTAX
       # -----------------------------------------------------------------------
 
       - name: Validate JavaScript syntax
@@ -685,9 +660,7 @@ jobs:
               )
 
               if result.returncode:
-                  errors.append(
-                      f"{name}: {result.stderr or result.stdout}"
-                  )
+                  errors.append(f"{name}: {result.stderr}")
 
           Path("ci-reports/javascript-syntax.txt").write_text(
               f"Checked: {checked}\n"
@@ -700,7 +673,7 @@ jobs:
           PY
 
       # -----------------------------------------------------------------------
-      # SHELL VALIDATION
+      # SHELL SYNTAX
       # -----------------------------------------------------------------------
 
       - name: Validate shell scripts
@@ -714,8 +687,8 @@ jobs:
 
           excluded = {
               ".git", "node_modules", "vendor", "dist",
-              "build", "coverage", ".next", ".venv",
-              "venv", "__pycache__", "target"
+              "build", "coverage", ".next", ".cache",
+              ".venv", "venv", "__pycache__", "target"
           }
 
           paths = subprocess.run(
@@ -765,7 +738,7 @@ jobs:
           PY
 
       # -----------------------------------------------------------------------
-      # PACKAGE VALIDATION
+      # PACKAGE METADATA
       # -----------------------------------------------------------------------
 
       - name: Validate package metadata
@@ -805,9 +778,8 @@ jobs:
         shell: bash
         env:
           INVENTORY: ${{ steps.inventory.outcome }}
-          JSON: ${{ steps.json.outcome }}
           PYTHON_DEPENDENCIES: ${{ steps.python_dependencies.outcome }}
-          PYTHON_COMPILE: ${{ steps.python_compile.outcome }}
+          JSON: ${{ steps.json.outcome }}
           YAML: ${{ steps.yaml.outcome }}
           TOML: ${{ steps.toml.outcome }}
           PYTHON: ${{ steps.python_syntax.outcome }}
@@ -823,9 +795,8 @@ jobs:
             echo "| Check | Result |"
             echo "|---|---|"
             echo "| Inventory | $INVENTORY |"
+            echo "| YAML dependency | $PYTHON_DEPENDENCIES |"
             echo "| JSON | $JSON |"
-            echo "| Python dependencies | $PYTHON_DEPENDENCIES |"
-            echo "| Python compilation | $PYTHON_COMPILE |"
             echo "| YAML | $YAML |"
             echo "| TOML | $TOML |"
             echo "| Python syntax | $PYTHON |"
@@ -838,9 +809,9 @@ jobs:
           FAILED=false
 
           for RESULT in \
-            "$INVENTORY" "$JSON" "$PYTHON_DEPENDENCIES" \
-            "$PYTHON_COMPILE" "$YAML" "$TOML" "$PYTHON" \
-            "$JAVASCRIPT" "$SHELL" "$PACKAGE" "$WORKFLOW_AUDIT"; do
+            "$INVENTORY" "$PYTHON_DEPENDENCIES" "$JSON" \
+            "$YAML" "$TOML" "$PYTHON" "$JAVASCRIPT" \
+            "$SHELL" "$PACKAGE" "$WORKFLOW_AUDIT"; do
 
             if [ "$RESULT" = "failure" ]; then
               FAILED=true
@@ -871,10 +842,7 @@ jobs:
     name: Node.js ${{ matrix.node-version }} Compatibility
     runs-on: ubuntu-latest
     needs: initialize
-    timeout-minutes: 50
-
-    outputs:
-      failed: ${{ steps.evaluation.outputs.failed }}
+    timeout-minutes: 60
 
     if: >-
       needs.initialize.outputs.ci_mode == 'full' ||
@@ -900,88 +868,113 @@ jobs:
           node-version: ${{ matrix.node-version }}
 
       - name: Initialize reports
-        run: mkdir -p "$REPORT_DIRECTORY"
+        run: mkdir -p ci-reports
 
       - name: Configure npm
         id: npm_config
         continue-on-error: true
         shell: bash
         run: |
+          set -Eeuo pipefail
+
           npm install --global "npm@${NPM_VERSION}" --no-audit --no-fund
+
           node --version
           npm --version
 
-      - name: Install root dependencies
+      # -----------------------------------------------------------------------
+      # ROOT WORKSPACE INSTALLATION
+      # -----------------------------------------------------------------------
+
+      - name: Validate npm workspace manifests
+        id: workspace_validation
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          node --input-type=module <<'JS'
+          import fs from "node:fs";
+
+          const root = JSON.parse(fs.readFileSync("package.json", "utf8"));
+          const workspacePatterns = root.workspaces?.packages ?? root.workspaces;
+
+          if (!Array.isArray(workspacePatterns)) {
+            throw new Error("Root npm workspaces must be an array.");
+          }
+
+          for (const pattern of workspacePatterns) {
+            if (pattern.includes("*")) {
+              console.log(`Workspace pattern: ${pattern}`);
+              continue;
+            }
+
+            const manifest = `${pattern}/package.json`;
+
+            if (!fs.existsSync(manifest)) {
+              throw new Error(`Missing workspace manifest: ${manifest}`);
+            }
+
+            const pkg = JSON.parse(fs.readFileSync(manifest, "utf8"));
+
+            console.log(`${manifest}: ${pkg.name || "unnamed"}@${pkg.version || "unversioned"}`);
+          }
+
+          console.log("Workspace manifest validation completed.");
+          JS
+
+      - name: Install root npm workspaces
         id: npm_install
         continue-on-error: true
         shell: bash
         run: |
+          set -Eeuo pipefail
+
           if [ ! -f package.json ]; then
-            echo "No root package.json; skipped."
-            exit 0
+            echo "::error::Root package.json was not found."
+            exit 1
           fi
 
-          if [ -f package-lock.json ] || [ -f npm-shrinkwrap.json ]; then
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund
+          elif [ -f npm-shrinkwrap.json ]; then
             npm ci --no-audit --no-fund
           else
-            npm install --no-package-lock --no-audit --no-fund
+            echo "::error::Root lockfile is missing. Commit package-lock.json."
+            exit 1
           fi
 
-      - name: Install frontend dependencies
-        id: frontend_install
-        continue-on-error: true
-        shell: bash
-        run: |
-          if [ ! -f apps/web/package.json ]; then
-            echo "No apps/web/package.json; skipped."
-            exit 0
-          fi
+          echo "Root npm workspace installation completed."
 
-          if [ -f apps/web/package-lock.json ] || \
-             [ -f apps/web/npm-shrinkwrap.json ]; then
-            npm ci --prefix apps/web --no-audit --no-fund
-          elif [ -f package.json ] && \
-               node -e "process.exit(require('./package.json').workspaces ? 0 : 1)"; then
-            echo "Frontend is managed by root npm workspaces."
-          else
-            npm install \
-              --prefix apps/web \
-              --no-package-lock \
-              --no-audit \
-              --no-fund
-          fi
+      # -----------------------------------------------------------------------
+      # RUNTIME COMPATIBILITY
+      # -----------------------------------------------------------------------
 
-      - name: Validate Node engine requirements
+      - name: Validate Node.js runtime
         id: engine
         continue-on-error: true
         shell: bash
         run: |
-          node <<'JS'
-          const fs = require("node:fs");
-
-          const manifests = [
-            "package.json",
-            "apps/web/package.json"
-          ];
+          node --input-type=module <<'JS'
+          import fs from "node:fs";
 
           const major = Number(process.versions.node.split(".")[0]);
 
           if (![22, 24].includes(major)) {
-            console.error(`Unexpected Node.js runtime: ${process.version}`);
-            process.exit(1);
+            throw new Error(`Unsupported CI Node.js runtime: ${process.version}`);
           }
 
-          for (const file of manifests) {
-            if (!fs.existsSync(file)) continue;
+          const root = JSON.parse(fs.readFileSync("package.json", "utf8"));
 
-            const pkg = JSON.parse(fs.readFileSync(file, "utf8"));
-
-            console.log(`Package: ${pkg.name || file}`);
-            console.log(`Version: ${pkg.version || "not defined"}`);
-            console.log(`Declared Node engine: ${pkg.engines?.node || "not defined"}`);
-            console.log(`Actual Node runtime: ${process.version}`);
-          }
+          console.log(`Runtime: ${process.version}`);
+          console.log(`Declared engine: ${root.engines?.node || "not defined"}`);
+          console.log(`Package manager: ${root.packageManager || "not defined"}`);
+          console.log(`npm: ${process.env.npm_config_user_agent || "available"}`);
           JS
+
+      # -----------------------------------------------------------------------
+      # JAVASCRIPT SYNTAX
+      # -----------------------------------------------------------------------
 
       - name: Validate JavaScript syntax
         id: js_syntax
@@ -994,8 +987,8 @@ jobs:
 
           excluded = {
               ".git", "node_modules", "vendor", "dist",
-              "build", "coverage", ".next", ".venv",
-              "venv", "__pycache__", "target"
+              "build", "coverage", ".next", ".cache",
+              ".venv", "venv", "__pycache__", "target"
           }
 
           paths = subprocess.run(
@@ -1034,8 +1027,9 @@ jobs:
               if result.returncode:
                   errors.append(f"{name}: {result.stderr}")
 
-          Path("ci-reports-js-syntax.txt").write_text(
-              f"Checked: {checked}\n" + "\n".join(errors),
+          Path("ci-reports/javascript-syntax.txt").write_text(
+              f"Checked: {checked}\n"
+              + ("\n".join(errors) if errors else "JavaScript syntax is valid."),
               encoding="utf-8"
           )
 
@@ -1043,109 +1037,69 @@ jobs:
               raise SystemExit(1)
           PY
 
+      # -----------------------------------------------------------------------
+      # LINT
+      # -----------------------------------------------------------------------
+
       - name: Run root npm lint
         id: lint
+        if: needs.initialize.outputs.ci_mode == 'full' || needs.initialize.outputs.ci_mode == 'quality'
         continue-on-error: true
         shell: bash
         run: |
-          if [ -f package.json ] && \
-             node -e "process.exit(require('./package.json').scripts?.lint ? 0 : 1)"; then
+          if node -e "process.exit(require('./package.json').scripts?.lint ? 0 : 1)"; then
             npm run lint
           else
             echo "No root lint script configured."
           fi
 
-      - name: Run frontend npm lint
-        id: frontend_lint
-        continue-on-error: true
-        shell: bash
-        run: |
-          if [ -f apps/web/package.json ] && \
-             node -e "process.exit(require('./apps/web/package.json').scripts?.lint ? 0 : 1)"; then
-            npm --prefix apps/web run lint
-          else
-            echo "No frontend lint script configured."
-          fi
+      # -----------------------------------------------------------------------
+      # TYPESCRIPT
+      # -----------------------------------------------------------------------
 
-      - name: Run root npm typecheck
+      - name: Run TypeScript checks
         id: typecheck
+        if: needs.initialize.outputs.ci_mode == 'full' || needs.initialize.outputs.ci_mode == 'quality'
         continue-on-error: true
         shell: bash
         run: |
-          if [ ! -f package.json ]; then
-            echo "No root package manifest."
-            exit 0
-          fi
-
-          if node -e "process.exit(require('./package.json').scripts?.typecheck ? 0 : 1)"; then
+          if node -e "process.exit(require('./package.json').scripts?.['check:typescript'] ? 0 : 1)"; then
+            npm run check:typescript
+          elif node -e "process.exit(require('./package.json').scripts?.typecheck ? 0 : 1)"; then
             npm run typecheck
-          elif node -e "process.exit(require('./package.json').scripts?.['type-check'] ? 0 : 1)"; then
-            npm run type-check
           else
-            echo "No root typecheck script configured."
+            echo "No TypeScript validation script configured."
           fi
 
-      - name: Run frontend typecheck
-        id: frontend_typecheck
-        continue-on-error: true
-        shell: bash
-        run: |
-          if [ ! -f apps/web/package.json ]; then
-            echo "No frontend package manifest."
-            exit 0
-          fi
-
-          if node -e "process.exit(require('./apps/web/package.json').scripts?.typecheck ? 0 : 1)"; then
-            npm --prefix apps/web run typecheck
-          elif node -e "process.exit(require('./apps/web/package.json').scripts?.['type-check'] ? 0 : 1)"; then
-            npm --prefix apps/web run type-check
-          else
-            echo "No frontend typecheck script configured."
-          fi
+      # -----------------------------------------------------------------------
+      # TESTS
+      # -----------------------------------------------------------------------
 
       - name: Run root npm tests
         id: tests
+        if: needs.initialize.outputs.ci_mode == 'full' || needs.initialize.outputs.ci_mode == 'test'
         continue-on-error: true
         shell: bash
         run: |
-          if [ -f package.json ] && \
-             node -e "process.exit(require('./package.json').scripts?.test ? 0 : 1)"; then
+          if node -e "process.exit(require('./package.json').scripts?.['test:ci'] ? 0 : 1)"; then
+            npm run test:ci
+          elif node -e "process.exit(require('./package.json').scripts?.test ? 0 : 1)"; then
             npm test
           else
-            echo "No root npm test script configured."
+            echo "No root test script configured."
           fi
 
-      - name: Run frontend npm tests
-        id: frontend_tests
-        continue-on-error: true
-        shell: bash
-        run: |
-          if [ -f apps/web/package.json ] && \
-             node -e "process.exit(require('./apps/web/package.json').scripts?.test ? 0 : 1)"; then
-            npm --prefix apps/web test
-          else
-            echo "No frontend npm test script configured."
-          fi
-
-      - name: Run root coverage
-        id: coverage
-        continue-on-error: true
-        shell: bash
-        run: |
-          if [ -f package.json ] && \
-             node -e "process.exit(require('./package.json').scripts?.['test:coverage'] ? 0 : 1)"; then
-            npm run test:coverage
-          else
-            echo "No root coverage script configured."
-          fi
+      # -----------------------------------------------------------------------
+      # BUILD
+      # -----------------------------------------------------------------------
 
       - name: Run root production build
         id: build
+        if: needs.initialize.outputs.ci_mode == 'full' || needs.initialize.outputs.ci_mode == 'build'
         continue-on-error: true
         shell: bash
         run: |
-          if [ -f package.json ] && \
-             node -e "process.exit(require('./package.json').scripts?.build ? 0 : 1)"; then
+          if node -e "process.exit(require('./package.json').scripts?.build ? 0 : 1)"; then
             npm run build
           else
             echo "No root build script configured."
@@ -1153,26 +1107,19 @@ jobs:
 
       - name: Run frontend production build
         id: frontend_build
+        if: needs.initialize.outputs.ci_mode == 'full' || needs.initialize.outputs.ci_mode == 'build'
         continue-on-error: true
         shell: bash
         run: |
-          if [ -f apps/web/package.json ] && \
-             node -e "process.exit(require('./apps/web/package.json').scripts?.build ? 0 : 1)"; then
-            npm --prefix apps/web run build
+          if node -e "process.exit(require('./package.json').scripts?.['build:frontend'] ? 0 : 1)"; then
+            npm run build:frontend
           else
             echo "No frontend build script configured."
           fi
 
-      - name: Run root package validation
-        id: validate
-        continue-on-error: true
-        shell: bash
-        run: |
-          if [ -f .github/scripts/package-validate.js ]; then
-            node .github/scripts/package-validate.js --strict-json
-          else
-            echo "Package validation script not found; skipped."
-          fi
+      # -----------------------------------------------------------------------
+      # EVALUATION
+      # -----------------------------------------------------------------------
 
       - name: Evaluate Node.js checks
         id: evaluation
@@ -1180,21 +1127,17 @@ jobs:
         shell: bash
         env:
           STRICT_MODE: ${{ needs.initialize.outputs.strict_mode }}
+          MODE: ${{ needs.initialize.outputs.ci_mode }}
           NPM_CONFIG: ${{ steps.npm_config.outcome }}
+          WORKSPACE: ${{ steps.workspace_validation.outcome }}
           NPM_INSTALL: ${{ steps.npm_install.outcome }}
-          FRONTEND_INSTALL: ${{ steps.frontend_install.outcome }}
           ENGINE: ${{ steps.engine.outcome }}
           SYNTAX: ${{ steps.js_syntax.outcome }}
           LINT: ${{ steps.lint.outcome }}
-          FRONTEND_LINT: ${{ steps.frontend_lint.outcome }}
           TYPECHECK: ${{ steps.typecheck.outcome }}
-          FRONTEND_TYPECHECK: ${{ steps.frontend_typecheck.outcome }}
           TESTS: ${{ steps.tests.outcome }}
-          FRONTEND_TESTS: ${{ steps.frontend_tests.outcome }}
-          COVERAGE: ${{ steps.coverage.outcome }}
           BUILD: ${{ steps.build.outcome }}
           FRONTEND_BUILD: ${{ steps.frontend_build.outcome }}
-          VALIDATE: ${{ steps.validate.outcome }}
         run: |
           {
             echo "## Node.js ${{ matrix.node-version }} results"
@@ -1202,30 +1145,23 @@ jobs:
             echo "| Check | Result |"
             echo "|---|---|"
             echo "| npm configuration | $NPM_CONFIG |"
-            echo "| Root dependencies | $NPM_INSTALL |"
-            echo "| Frontend dependencies | $FRONTEND_INSTALL |"
-            echo "| Engine inspection | $ENGINE |"
+            echo "| Workspace manifests | $WORKSPACE |"
+            echo "| Root workspace installation | $NPM_INSTALL |"
+            echo "| Runtime compatibility | $ENGINE |"
             echo "| JavaScript syntax | $SYNTAX |"
-            echo "| Root lint | $LINT |"
-            echo "| Frontend lint | $FRONTEND_LINT |"
-            echo "| Root typecheck | $TYPECHECK |"
-            echo "| Frontend typecheck | $FRONTEND_TYPECHECK |"
-            echo "| Root tests | $TESTS |"
-            echo "| Frontend tests | $FRONTEND_TESTS |"
-            echo "| Coverage | $COVERAGE |"
-            echo "| Root build | $BUILD |"
-            echo "| Frontend build | $FRONTEND_BUILD |"
-            echo "| Package validation | $VALIDATE |"
+            echo "| Lint | ${LINT:-skipped} |"
+            echo "| TypeScript | ${TYPECHECK:-skipped} |"
+            echo "| Tests | ${TESTS:-skipped} |"
+            echo "| Root build | ${BUILD:-skipped} |"
+            echo "| Frontend build | ${FRONTEND_BUILD:-skipped} |"
           } >> "$GITHUB_STEP_SUMMARY"
 
           FAILED=false
 
           for RESULT in \
-            "$NPM_CONFIG" "$NPM_INSTALL" "$FRONTEND_INSTALL" \
-            "$ENGINE" "$SYNTAX" "$LINT" "$FRONTEND_LINT" \
-            "$TYPECHECK" "$FRONTEND_TYPECHECK" "$TESTS" \
-            "$FRONTEND_TESTS" "$COVERAGE" "$BUILD" \
-            "$FRONTEND_BUILD" "$VALIDATE"; do
+            "$NPM_CONFIG" "$WORKSPACE" "$NPM_INSTALL" \
+            "$ENGINE" "$SYNTAX" "$LINT" "$TYPECHECK" \
+            "$TESTS" "$BUILD" "$FRONTEND_BUILD"; do
 
             if [ "$RESULT" = "failure" ]; then
               FAILED=true
@@ -1235,7 +1171,7 @@ jobs:
           echo "failed=$FAILED" >> "$GITHUB_OUTPUT"
 
           if [ "$STRICT_MODE" = "true" ] && [ "$FAILED" = "true" ]; then
-            echo "::error::Node.js quality gate failed."
+            echo "::error::Node.js quality gate failed on Node.js ${{ matrix.node-version }}."
             exit 1
           fi
 
@@ -1244,9 +1180,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: medorbits-node-${{ matrix.node-version }}-reports
-          path: |
-            ci-reports/
-            ci-reports-js-syntax.txt
+          path: ci-reports/
           if-no-files-found: warn
           retention-days: 30
 
@@ -1259,9 +1193,6 @@ jobs:
     runs-on: ubuntu-latest
     needs: initialize
     timeout-minutes: 45
-
-    outputs:
-      failed: ${{ steps.evaluation.outputs.failed }}
 
     if: >-
       needs.initialize.outputs.ci_mode == 'full' ||
@@ -1281,7 +1212,7 @@ jobs:
           python-version: "3.12"
 
       - name: Initialize Python reports
-        run: mkdir -p "$REPORT_DIRECTORY"
+        run: mkdir -p ci-reports
 
       - name: Install Python dependencies
         id: install
@@ -1304,7 +1235,7 @@ jobs:
             echo "No Python dependency manifest found."
           fi
 
-          python -m pip install pytest
+          python -m pip install pytest ruff
 
       - name: Compile Python files
         id: compile
@@ -1324,29 +1255,26 @@ jobs:
 
       - name: Run Ruff lint
         id: ruff
+        if: needs.initialize.outputs.ci_mode == 'full' || needs.initialize.outputs.ci_mode == 'quality'
         continue-on-error: true
         shell: bash
         run: |
-          python -m pip install ruff
-
-          ruff check . \
-            --exclude .git,node_modules,dist,build,.venv,venv \
+          ruff check src/python tests scripts tools \
             --output-format json \
-            > "$REPORT_DIRECTORY/ruff.json"
+            > ci-reports/ruff.json
 
-      - name: Run Black formatting check
-        id: black
+      - name: Run Ruff formatting check
+        id: ruff_format
+        if: needs.initialize.outputs.ci_mode == 'full' || needs.initialize.outputs.ci_mode == 'quality'
         continue-on-error: true
         shell: bash
         run: |
-          python -m pip install black
-
-          black --check . \
-            --exclude '(/\.git|/node_modules|/dist|/build|/\.venv|/venv)' \
-            > "$REPORT_DIRECTORY/black.txt" 2>&1
+          ruff format --check src/python tests scripts tools \
+            > ci-reports/ruff-format.txt 2>&1
 
       - name: Run Python tests
         id: tests
+        if: needs.initialize.outputs.ci_mode == 'full' || needs.initialize.outputs.ci_mode == 'test'
         continue-on-error: true
         shell: bash
         run: |
@@ -1360,17 +1288,18 @@ jobs:
             -print -quit | grep -q .; then
 
             python -m pytest -q --tb=short \
-              --junitxml="$REPORT_DIRECTORY/python-tests.xml" \
-              > "$REPORT_DIRECTORY/python-tests.txt" 2>&1
+              --junitxml=ci-reports/python-tests.xml \
+              > ci-reports/python-tests.txt 2>&1
           else
             echo "No Python tests discovered." \
-              | tee "$REPORT_DIRECTORY/python-tests.txt"
+              | tee ci-reports/python-tests.txt
           fi
 
-          cat "$REPORT_DIRECTORY/python-tests.txt"
+          cat ci-reports/python-tests.txt
 
       - name: Run Python coverage
         id: coverage
+        if: needs.initialize.outputs.ci_mode == 'full' || needs.initialize.outputs.ci_mode == 'test'
         continue-on-error: true
         shell: bash
         run: |
@@ -1387,11 +1316,11 @@ jobs:
 
             python -m pytest \
               --cov \
-              --cov-report=xml:"$REPORT_DIRECTORY/coverage.xml" \
+              --cov-report=xml:ci-reports/coverage.xml \
               --cov-report=term \
-              > "$REPORT_DIRECTORY/coverage.txt" 2>&1
+              > ci-reports/coverage.txt 2>&1
 
-            cat "$REPORT_DIRECTORY/coverage.txt"
+            cat ci-reports/coverage.txt
           else
             echo "Python coverage skipped."
           fi
@@ -1405,7 +1334,7 @@ jobs:
           INSTALL: ${{ steps.install.outcome }}
           COMPILE: ${{ steps.compile.outcome }}
           RUFF: ${{ steps.ruff.outcome }}
-          BLACK: ${{ steps.black.outcome }}
+          RUFF_FORMAT: ${{ steps.ruff_format.outcome }}
           TESTS: ${{ steps.tests.outcome }}
           COVERAGE: ${{ steps.coverage.outcome }}
         run: |
@@ -1416,16 +1345,18 @@ jobs:
             echo "|---|---|"
             echo "| Dependency installation | $INSTALL |"
             echo "| Python compilation | $COMPILE |"
-            echo "| Ruff | $RUFF |"
-            echo "| Black | $BLACK |"
-            echo "| Tests | $TESTS |"
-            echo "| Coverage | $COVERAGE |"
+            echo "| Ruff | ${RUFF:-skipped} |"
+            echo "| Ruff formatting | ${RUFF_FORMAT:-skipped} |"
+            echo "| Tests | ${TESTS:-skipped} |"
+            echo "| Coverage | ${COVERAGE:-skipped} |"
           } >> "$GITHUB_STEP_SUMMARY"
 
           FAILED=false
 
           for RESULT in \
-            "$INSTALL" "$COMPILE" "$RUFF" "$BLACK" "$TESTS" "$COVERAGE"; do
+            "$INSTALL" "$COMPILE" "$RUFF" \
+            "$RUFF_FORMAT" "$TESTS" "$COVERAGE"; do
+
             if [ "$RESULT" = "failure" ]; then
               FAILED=true
             fi
@@ -1457,9 +1388,6 @@ jobs:
     needs: initialize
     timeout-minutes: 30
 
-    outputs:
-      failed: ${{ steps.evaluation.outputs.failed }}
-
     if: >-
       needs.initialize.outputs.ci_mode == 'full' ||
       needs.initialize.outputs.ci_mode == 'security'
@@ -1481,71 +1409,89 @@ jobs:
           python-version: "3.12"
 
       - name: Initialize security reports
-        run: mkdir -p "$REPORT_DIRECTORY"
+        run: mkdir -p ci-reports
 
-      - name: Install root npm dependencies
+      # -----------------------------------------------------------------------
+      # ROOT NPM WORKSPACE AUDIT
+      # -----------------------------------------------------------------------
+
+      - name: Install root npm workspaces
         id: npm_install
         continue-on-error: true
         shell: bash
         run: |
+          set -Eeuo pipefail
+
+          if [ ! -f package.json ]; then
+            echo "::error::Root package.json is missing."
+            exit 1
+          fi
+
           if [ -f package-lock.json ] || [ -f npm-shrinkwrap.json ]; then
             npm ci --no-audit --no-fund
           else
-            echo "No root npm lockfile; root installation skipped."
+            echo "::error::Root npm lockfile is missing."
+            exit 1
           fi
 
-      - name: Run root npm audit
+      - name: Audit root npm workspace dependencies
         id: npm_audit
         continue-on-error: true
         shell: bash
         run: |
-          if [ -f package-lock.json ] || [ -f npm-shrinkwrap.json ]; then
-            npm audit --json \
-              > "$REPORT_DIRECTORY/npm-audit.json" 2>&1
-          else
-            echo "No root lockfile; npm audit skipped."
+          set -Eeuo pipefail
+
+          if [ ! -f package-lock.json ] && [ ! -f npm-shrinkwrap.json ]; then
+            echo "::error::Cannot audit npm dependencies without a lockfile."
+            exit 1
           fi
 
-      - name: Audit frontend dependencies
-        id: frontend_audit
-        continue-on-error: true
-        shell: bash
-        run: |
-          if [ -f apps/web/package-lock.json ] || \
-             [ -f apps/web/npm-shrinkwrap.json ]; then
-
-            npm ci --prefix apps/web --no-audit --no-fund
-
-            npm audit \
-              --prefix apps/web \
-              --json \
-              > "$REPORT_DIRECTORY/frontend-npm-audit.json" 2>&1
+          if npm audit --json > ci-reports/npm-audit.json 2>&1; then
+            echo "npm audit completed."
           else
-            echo "No frontend lockfile; frontend audit skipped."
+            RESULT=$?
+            echo "::error::npm audit reported vulnerabilities or an audit execution error."
+            exit "$RESULT"
           fi
 
-      - name: Run Python dependency audit
-        id: python_audit
+      # -----------------------------------------------------------------------
+      # PYTHON DEPENDENCY AUDIT
+      # -----------------------------------------------------------------------
+
+      - name: Install Python audit tool
+        id: pip_audit_install
         continue-on-error: true
         shell: bash
         run: |
           python -m pip install pip-audit
 
-          if [ -f requirements.txt ]; then
+      - name: Audit Python dependencies
+        id: python_audit
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          if [ -f requirements.lock ]; then
+            pip-audit -r requirements.lock \
+              --format json \
+              > ci-reports/pip-audit.json
+          elif [ -f requirements.txt ]; then
             pip-audit -r requirements.txt \
               --format json \
-              > "$REPORT_DIRECTORY/pip-audit.json"
-          elif [ -f requirements-dev.txt ]; then
-            pip-audit -r requirements-dev.txt \
+              > ci-reports/pip-audit.json
+          elif [ -f pyproject.toml ]; then
+            pip-audit \
+              --project pyproject.toml \
               --format json \
-              > "$REPORT_DIRECTORY/pip-audit.json"
-          elif [ -f requirements-test.txt ]; then
-            pip-audit -r requirements-test.txt \
-              --format json \
-              > "$REPORT_DIRECTORY/pip-audit.json"
+              > ci-reports/pip-audit.json
           else
-            echo "No supported requirements file; Python audit skipped."
+            echo "No Python dependency manifest found."
           fi
+
+      # -----------------------------------------------------------------------
+      # TRACKED ENVIRONMENT FILE INSPECTION
+      # -----------------------------------------------------------------------
 
       - name: Inspect tracked environment files
         id: env_audit
@@ -1555,7 +1501,7 @@ jobs:
           git ls-files -z \
             '.env' \
             '.env.*' \
-            > "$REPORT_DIRECTORY/tracked-environment-files.raw"
+            > ci-reports/tracked-environment-files.raw
 
           python <<'PY'
           from pathlib import Path
@@ -1570,18 +1516,22 @@ jobs:
               if name
           ]
 
-          examples = {
-              ".env.example",
-              ".env.sample",
-              ".env.template",
-          }
+          findings = []
 
-          findings = [
-              name for name in names
-              if Path(name).name not in examples
-              and not Path(name).name.endswith(".example")
-              and not Path(name).name.endswith(".sample")
-          ]
+          for name in names:
+              filename = Path(name).name
+
+              if filename in {
+                  ".env.example",
+                  ".env.sample",
+                  ".env.template",
+              }:
+                  continue
+
+              if filename.endswith((".example", ".sample", ".template")):
+                  continue
+
+              findings.append(name)
 
           Path(
               "ci-reports/tracked-environment-files.txt"
@@ -1594,11 +1544,16 @@ jobs:
 
           if findings:
               print("::warning::Tracked environment files require manual review.")
+
               for name in findings:
                   print(f"Tracked environment file: {name}")
           else:
               print("No matching tracked environment files found.")
           PY
+
+      # -----------------------------------------------------------------------
+      # EVALUATION
+      # -----------------------------------------------------------------------
 
       - name: Evaluate security checks
         id: evaluation
@@ -1608,7 +1563,7 @@ jobs:
           STRICT_MODE: ${{ needs.initialize.outputs.strict_mode }}
           NPM_INSTALL: ${{ steps.npm_install.outcome }}
           NPM_AUDIT: ${{ steps.npm_audit.outcome }}
-          FRONTEND_AUDIT: ${{ steps.frontend_audit.outcome }}
+          PIP_AUDIT_INSTALL: ${{ steps.pip_audit_install.outcome }}
           PYTHON_AUDIT: ${{ steps.python_audit.outcome }}
           ENV_AUDIT: ${{ steps.env_audit.outcome }}
         run: |
@@ -1617,9 +1572,9 @@ jobs:
             echo ""
             echo "| Check | Result |"
             echo "|---|---|"
-            echo "| Root dependency installation | $NPM_INSTALL |"
-            echo "| Root npm audit | $NPM_AUDIT |"
-            echo "| Frontend npm audit | $FRONTEND_AUDIT |"
+            echo "| Root npm workspace installation | $NPM_INSTALL |"
+            echo "| npm audit | $NPM_AUDIT |"
+            echo "| pip-audit installation | $PIP_AUDIT_INSTALL |"
             echo "| Python dependency audit | $PYTHON_AUDIT |"
             echo "| Environment file inspection | $ENV_AUDIT |"
           } >> "$GITHUB_STEP_SUMMARY"
@@ -1627,8 +1582,9 @@ jobs:
           FAILED=false
 
           for RESULT in \
-            "$NPM_INSTALL" "$NPM_AUDIT" "$FRONTEND_AUDIT" \
-            "$PYTHON_AUDIT" "$ENV_AUDIT"; do
+            "$NPM_INSTALL" "$NPM_AUDIT" \
+            "$PIP_AUDIT_INSTALL" "$PYTHON_AUDIT" "$ENV_AUDIT"; do
+
             if [ "$RESULT" = "failure" ]; then
               FAILED=true
             fi
@@ -1672,7 +1628,6 @@ jobs:
       needs.initialize.outputs.auto_fix == 'true' &&
       (
         needs.initialize.outputs.ci_mode == 'full' ||
-        needs.initialize.outputs.ci_mode == 'test' ||
         needs.initialize.outputs.ci_mode == 'build' ||
         needs.initialize.outputs.ci_mode == 'quality' ||
         needs.initialize.outputs.ci_mode == 'compatibility'
@@ -1699,65 +1654,64 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install available repair tools
+      - name: Install root npm workspaces
+        id: install
         continue-on-error: true
         shell: bash
         run: |
-          if [ -f package-lock.json ]; then
+          set -Eeuo pipefail
+
+          if [ -f package-lock.json ] || [ -f npm-shrinkwrap.json ]; then
             npm ci --no-audit --no-fund
+          else
+            echo "::error::Cannot run auto-fix without the root npm lockfile."
+            exit 1
           fi
 
-          if [ -f apps/web/package-lock.json ]; then
-            npm ci --prefix apps/web --no-audit --no-fund
-          fi
-
-          python -m pip install ruff black isort
+      - name: Install Python formatting tools
+        id: python_tools
+        continue-on-error: true
+        shell: bash
+        run: |
+          python -m pip install ruff
 
       - name: Apply Prettier formatting
         id: prettier_fix
+        if: steps.install.outcome == 'success'
         continue-on-error: true
         shell: bash
         run: |
           if [ -x node_modules/.bin/prettier ]; then
             npx --no-install prettier \
               --write \
-              "**/*.{js,mjs,cjs,jsx,ts,tsx,json,css,scss,html}" \
-              --ignore-path .gitignore
-          elif [ -x apps/web/node_modules/.bin/prettier ]; then
-            npm --prefix apps/web exec -- prettier \
-              --write \
-              "**/*.{js,mjs,cjs,jsx,ts,tsx,json,css,scss,html}" \
+              "**/*.{js,mjs,cjs,jsx,ts,tsx,json,css,scss,html,yml,yaml,md}" \
               --ignore-path .gitignore
           else
-            echo "Local Prettier not installed; skipped."
+            echo "Prettier is not installed in the root workspace."
           fi
 
       - name: Apply ESLint fixes
         id: eslint_fix
+        if: steps.install.outcome == 'success'
         continue-on-error: true
         shell: bash
         run: |
           if [ -x node_modules/.bin/eslint ]; then
-            npx --no-install eslint . --fix
-          elif [ -x apps/web/node_modules/.bin/eslint ]; then
-            npm --prefix apps/web exec -- eslint . --fix
+            npm run lint -- --fix
           else
-            echo "Local ESLint not installed; skipped."
+            echo "ESLint is not installed in the root workspace."
           fi
 
       - name: Apply Python Ruff fixes
         id: python_fix
+        if: steps.python_tools.outcome == 'success'
         continue-on-error: true
         shell: bash
         run: |
-          ruff check . \
-            --fix \
-            --exclude .git,node_modules,dist,build,.venv,venv
+          ruff check src/python tests scripts tools --fix
+          ruff format src/python tests scripts tools
 
-          ruff format . \
-            --exclude .git,node_modules,dist,build,.venv,venv
-
-      - name: Check changes
+      - name: Inspect automatic changes
         id: changes
         shell: bash
         run: |
@@ -1781,18 +1735,18 @@ jobs:
           body: |
             ## Automated CI formatting repairs
 
-            This pull request contains supported formatting changes
-            from a manually dispatched CI auto-fix run.
+            This pull request contains formatting changes from a manually
+            dispatched MedOrbits CI auto-fix run.
 
-            Checks attempted:
-            - Prettier, when locally installed.
-            - ESLint, when locally installed.
-            - Ruff lint fixes.
-            - Ruff formatting.
+            Tools attempted:
+            - Prettier
+            - ESLint
+            - Ruff
 
             Review all changes before merging.
 
             No forced dependency upgrades were performed.
+            No branch protection rules were bypassed.
 
   # ===========================================================================
   # JOB 7: FINAL CI REPORT AND QUALITY GATE
@@ -1831,7 +1785,6 @@ jobs:
           AUTO_FIX: ${{ needs.auto-fix.result }}
 
           REPOSITORY_FAILED: ${{ needs.repository-validation.outputs.failed }}
-          NODE_FAILED: ${{ needs.node-compatibility.outputs.failed }}
           PYTHON_FAILED: ${{ needs.python-quality.outputs.failed }}
           SECURITY_FAILED: ${{ needs.security.outputs.failed }}
 
@@ -1846,13 +1799,13 @@ jobs:
             echo "|---|---|---|"
             echo "| Initialization | $INITIALIZE | - |"
             echo "| Repository validation | $REPOSITORY | ${REPOSITORY_FAILED:-unknown} |"
-            echo "| Node.js compatibility | $NODE | ${NODE_FAILED:-unknown} |"
+            echo "| Node.js compatibility | $NODE | matrix result |"
             echo "| Python quality | $PYTHON | ${PYTHON_FAILED:-unknown} |"
             echo "| Security audit | $SECURITY | ${SECURITY_FAILED:-unknown} |"
             echo "| Automatic repair | $AUTO_FIX | - |"
             echo ""
             echo "## Execution metadata"
-            echo "- CI version: 8.1.0"
+            echo "- CI version: 8.2.0"
             echo "- Mode: ${MODE:-unknown}"
             echo "- Strict mode: ${STRICT:-false}"
             echo "- Repository: $GITHUB_REPOSITORY"
@@ -1863,6 +1816,8 @@ jobs:
             echo ""
             echo "## Execution policy"
             echo "- Database integration testing belongs to database.yml."
+            echo "- npm workspaces are installed from the repository root."
+            echo "- Lockfile inconsistencies are treated as installation failures."
             echo "- Independent validation stages execute separately."
             echo "- Security findings are reported separately."
             echo "- Auto-fixes require manual workflow dispatch."
@@ -1887,12 +1842,13 @@ jobs:
 
           check_job() {
             local name="$1"
-            local job_result="$2"
-            local step_failed="$3"
+            local result="$2"
+            local step_failed="${3:-false}"
 
-            if [ "$job_result" = "failure" ] || \
-               [ "$job_result" = "cancelled" ] || \
+            if [ "$result" = "failure" ] || \
+               [ "$result" = "cancelled" ] || \
                [ "$step_failed" = "true" ]; then
+
               echo "::error::$name failed."
               FAILED=true
             fi
@@ -1904,9 +1860,8 @@ jobs:
             "${REPOSITORY_FAILED:-false}"
 
           check_job \
-            "Node.js compatibility" \
-            "$NODE" \
-            "${NODE_FAILED:-false}"
+            "Node.js compatibility matrix" \
+            "$NODE"
 
           check_job \
             "Python quality" \

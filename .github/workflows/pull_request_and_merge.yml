@@ -2,12 +2,13 @@
 # MEDORBITS GLOBAL | PULL REQUEST AND AUTOMATED MERGE PIPELINE
 # File: .github/workflows/pull_request_and_merge.yml
 # Policy: MO-PULL-MERGE-001
-# Version: 2.0.0
+# Version: 3.0.0
 #
 # PURPOSE
 #   - Validate pull request metadata and eligibility.
 #   - Execute reusable repository validation.
 #   - Verify all merge prerequisites.
+#   - Detect pull request changes between validation and merge.
 #   - Enable GitHub squash auto-merge when explicitly eligible.
 #   - Support manually selected pull requests.
 #   - Publish accurate final pipeline results.
@@ -18,7 +19,14 @@
 #   - Pull request must originate from this repository.
 #   - Required label: automerge.
 #   - Repository validation must pass.
+#   - Validated head SHA must remain unchanged.
 #   - GitHub branch protection and required checks remain authoritative.
+#
+# SECURITY
+#   - Read-only permissions for policy and validation jobs.
+#   - Write permissions restricted to the merge job.
+#   - No repository secrets are required.
+#   - No direct merge bypass or force push.
 # =============================================================================
 
 name: "MedOrbits | Pull Request and Automated Merge"
@@ -82,8 +90,10 @@ jobs:
       pr-number: ${{ steps.policy.outputs.pr-number }}
       base-branch: ${{ steps.policy.outputs.base-branch }}
       head-repository: ${{ steps.policy.outputs.head-repository }}
+      head-sha: ${{ steps.policy.outputs.head-sha }}
 
     steps:
+
       - name: Evaluate pull request metadata
         id: policy
         env:
@@ -92,7 +102,6 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           EVENT_PR_NUMBER: ${{ github.event.pull_request.number }}
           INPUT_PR_NUMBER: ${{ inputs['pull-request-number'] }}
-          MANUAL_AUTO_MERGE: ${{ inputs['enable-auto-merge'] }}
         run: |
           set -Eeuo pipefail
 
@@ -112,7 +121,7 @@ jobs:
           if ! pr_json="$(
             gh pr view "$pr_number" \
               --repo "$GH_REPO" \
-              --json number,state,isDraft,baseRefName,headRepository,labels
+              --json number,state,isDraft,baseRefName,headRepository,headRefOid,labels
           )"; then
             echo "::error::Unable to retrieve pull request metadata."
             exit 1
@@ -135,6 +144,7 @@ jobs:
 
           head = pr.get("headRepository") or {}
           head_repository = head.get("nameWithOwner") or ""
+          head_sha = pr.get("headRefOid") or ""
 
           labels = {
               item.get("name", "")
@@ -154,10 +164,15 @@ jobs:
               errors.append("Pull request must target main.")
 
           if head_repository != expected_repository:
-              errors.append("Fork or external repository pull requests are not eligible.")
+              errors.append(
+                  "Fork or external repository pull requests are not eligible."
+              )
 
           if "automerge" not in labels:
               errors.append("Required automerge label is missing.")
+
+          if not head_sha:
+              errors.append("Pull request head SHA is unavailable.")
 
           eligible = not errors
 
@@ -165,15 +180,21 @@ jobs:
           print(f"pr-number={number}")
           print(f"base-branch={base}")
           print(f"head-repository={head_repository}")
-
-          print("")
+          print(f"head-sha={head_sha}")
 
           if errors:
-              print("Pull request eligibility:")
+              print(
+                  "Pull request eligibility failed:",
+                  file=sys.stderr,
+              )
+
               for error in errors:
                   print(f"- {error}", file=sys.stderr)
           else:
-              print("Pull request metadata eligibility verified.", file=sys.stderr)
+              print(
+                  "Pull request metadata eligibility verified.",
+                  file=sys.stderr,
+              )
           PY
 
           {
@@ -240,13 +261,13 @@ jobs:
       checks-passed: ${{ steps.check.outputs.checks-passed }}
 
     steps:
+
       - name: Evaluate validation and eligibility
         id: check
         env:
           POLICY_RESULT: ${{ needs.pull-request-policy.result }}
           POLICY_ELIGIBLE: ${{ needs.pull-request-policy.outputs.eligible }}
           VALIDATION_RESULT: ${{ needs.repository-validation.result }}
-          VALIDATION_OUTPUT: ${{ needs.repository-validation.outputs.validation-result }}
         run: |
           set -Eeuo pipefail
 
@@ -254,8 +275,7 @@ jobs:
 
           if [[ "$POLICY_RESULT" == "success" &&
                 "$POLICY_ELIGIBLE" == "true" &&
-                "$VALIDATION_RESULT" == "success" &&
-                "$VALIDATION_OUTPUT" == "success" ]]; then
+                "$VALIDATION_RESULT" == "success" ]]; then
             checks_passed=true
           fi
 
@@ -264,16 +284,14 @@ jobs:
           echo "Policy result: $POLICY_RESULT"
           echo "Policy eligibility: ${POLICY_ELIGIBLE:-false}"
           echo "Validation result: $VALIDATION_RESULT"
-          echo "Validation output: ${VALIDATION_OUTPUT:-unavailable}"
           echo "Merge eligibility: $checks_passed"
 
           {
             echo "## Merge Eligibility"
             echo
-            echo "- Policy: $POLICY_RESULT"
+            echo "- Policy result: $POLICY_RESULT"
             echo "- Policy eligible: ${POLICY_ELIGIBLE:-false}"
             echo "- Repository validation: $VALIDATION_RESULT"
-            echo "- Validation output: ${VALIDATION_OUTPUT:-unavailable}"
             echo "- Merge prerequisites passed: $checks_passed"
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -295,7 +313,6 @@ jobs:
       needs.pull-request-policy.result == 'success' &&
       needs.pull-request-policy.outputs.eligible == 'true' &&
       needs.repository-validation.result == 'success' &&
-      needs.repository-validation.outputs.validation-result == 'success' &&
       needs.merge-eligibility.outputs.checks-passed == 'true' &&
       (
         github.event_name == 'pull_request' ||
@@ -310,12 +327,15 @@ jobs:
       pull-requests: write
 
     steps:
-      - name: Verify PR metadata and enable auto-merge
+
+      - name: Verify PR metadata and validated head SHA
+        id: verify
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           PR_NUMBER: ${{ needs.pull-request-policy.outputs.pr-number }}
           EXPECTED_HEAD_REPOSITORY: ${{ github.repository }}
+          VALIDATED_HEAD_SHA: ${{ needs.pull-request-policy.outputs.head-sha }}
         run: |
           set -Eeuo pipefail
 
@@ -324,19 +344,25 @@ jobs:
             exit 1
           fi
 
+          if [[ ! "$VALIDATED_HEAD_SHA" =~ ^[0-9a-fA-F]{40}$ ]]; then
+            echo "::error::Validated pull request head SHA is invalid."
+            exit 1
+          fi
+
           pr_json="$(
             gh pr view "$PR_NUMBER" \
               --repo "$GH_REPO" \
-              --json number,state,isDraft,baseRefName,headRepository,labels
+              --json number,state,isDraft,baseRefName,headRepository,headRefOid,labels
           )"
 
-          python - "$pr_json" "$EXPECTED_HEAD_REPOSITORY" "$PR_NUMBER" <<'PY'
+          python - "$pr_json" "$EXPECTED_HEAD_REPOSITORY" "$PR_NUMBER" "$VALIDATED_HEAD_SHA" <<'PY'
           import json
           import sys
 
           pr = json.loads(sys.argv[1])
           expected_repository = sys.argv[2]
           expected_number = int(sys.argv[3])
+          validated_sha = sys.argv[4].lower()
 
           errors = []
 
@@ -355,7 +381,18 @@ jobs:
           head = pr.get("headRepository") or {}
 
           if head.get("nameWithOwner") != expected_repository:
-              errors.append("Pull request originates from an external repository.")
+              errors.append(
+                  "Pull request originates from an external repository."
+              )
+
+          current_sha = (pr.get("headRefOid") or "").lower()
+
+          if not current_sha:
+              errors.append("Current pull request head SHA is unavailable.")
+          elif current_sha != validated_sha:
+              errors.append(
+                  "Pull request head changed after repository validation."
+              )
 
           labels = {
               item.get("name", "")
@@ -367,12 +404,25 @@ jobs:
 
           if errors:
               print("Final eligibility verification failed:")
+
               for error in errors:
                   print(f"- {error}")
+
               raise SystemExit(1)
 
           print("Final pull request eligibility verified.")
+          print("Validated head SHA still matches the current PR head.")
           PY
+
+          echo "Pull request metadata and validated commit verified."
+
+      - name: Enable GitHub squash auto-merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ needs.pull-request-policy.outputs.pr-number }}
+        run: |
+          set -Eeuo pipefail
 
           gh pr merge "$PR_NUMBER" \
             --repo "$GH_REPO" \
@@ -385,7 +435,7 @@ jobs:
             echo
             echo "GitHub squash auto-merge was enabled for PR #$PR_NUMBER."
             echo
-            echo "GitHub will complete the merge after all applicable repository rules and required checks pass."
+            echo "GitHub will complete the merge only after applicable repository rules and required checks pass."
           } >> "$GITHUB_STEP_SUMMARY"
 
   # ---------------------------------------------------------------------------
@@ -409,14 +459,16 @@ jobs:
       contents: read
 
     steps:
+
       - name: Publish final PR status
         env:
           POLICY: ${{ needs.pull-request-policy.result }}
           VALIDATION: ${{ needs.repository-validation.result }}
-          VALIDATION_OUTPUT: ${{ needs.repository-validation.outputs.validation-result }}
           ELIGIBILITY: ${{ needs.merge-eligibility.outputs.checks-passed }}
           AUTO_MERGE: ${{ needs.enable-auto-merge.result }}
           PR_NUMBER: ${{ needs.pull-request-policy.outputs.pr-number }}
+          EVENT_NAME: ${{ github.event_name }}
+          MANUAL_AUTO_MERGE: ${{ inputs['enable-auto-merge'] }}
         run: |
           set -Eeuo pipefail
 
@@ -427,27 +479,14 @@ jobs:
             echo "|---|---|"
             echo "| Pull request policy | $POLICY |"
             echo "| Repository validation | $VALIDATION |"
-            echo "| Validation output | ${VALIDATION_OUTPUT:-unavailable} |"
             echo "| Merge eligibility | ${ELIGIBILITY:-false} |"
             echo "| Auto-merge job | $AUTO_MERGE |"
             echo
             echo "Pull request: ${PR_NUMBER:-unresolved}"
           } >> "$GITHUB_STEP_SUMMARY"
 
-          if [[ "$POLICY" == "cancelled" ||
-                "$VALIDATION" == "cancelled" ||
-                "$AUTO_MERGE" == "cancelled" ]]; then
-            echo "::error::The pull request pipeline was cancelled."
-            exit 1
-          fi
-
           if [[ "$POLICY" != "success" ]]; then
             echo "::error::Pull request policy evaluation failed."
-            exit 1
-          fi
-
-          if [[ "$VALIDATION" == "skipped" ]]; then
-            echo "::error::Repository validation was skipped."
             exit 1
           fi
 
@@ -456,19 +495,29 @@ jobs:
             exit 1
           fi
 
-          if [[ "$VALIDATION_OUTPUT" != "success" ]]; then
-            echo "::error::Reusable validation workflow did not report success."
-            exit 1
-          fi
+          if [[ "$ELIGIBILITY" == "true" ]]; then
 
-          if [[ "${ELIGIBILITY:-false}" == "true" ]]; then
-            if [[ "$AUTO_MERGE" != "success" ]]; then
-              echo "::error::Eligible auto-merge operation did not complete successfully."
-              exit 1
+            if [[ "$EVENT_NAME" == "pull_request" ||
+                  (
+                    "$EVENT_NAME" == "workflow_dispatch" &&
+                    "$MANUAL_AUTO_MERGE" == "true"
+                  ) ]]; then
+
+              if [[ "$AUTO_MERGE" != "success" ]]; then
+                echo "::error::Eligible auto-merge operation did not complete successfully."
+                exit 1
+              fi
+
+              echo "Pull request validation passed and GitHub auto-merge was enabled."
+
+            else
+              echo "Pull request validation passed."
+              echo "Manual auto-merge was not requested."
             fi
 
-            echo "Pull request validation passed and GitHub auto-merge was enabled."
           else
             echo "Repository validation passed."
             echo "Pull request is not eligible for automatic merging."
           fi
+
+          echo "Pull request pipeline completed."

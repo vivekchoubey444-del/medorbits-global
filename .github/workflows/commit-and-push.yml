@@ -1,20 +1,30 @@
 # =============================================================================
 # MEDORBITS GLOBAL
 # File: .github/workflows/commit-and-push.yml
-# Version: 1.0.0
+# Version: 2.0.0
 #
 # POLICY: MO-GIT-001
 #
 # PURPOSE
-#   - Reusable commit-and-push workflow.
-#   - Commit only files supplied by a validated workflow artifact.
-#   - Push approved changes automatically to the main branch.
-#   - Prevent empty commits and unsafe path selection.
-#   - Never commit directly from an unvalidated pull-request workflow.
+#   - Reusable validated commit-and-push workflow.
+#   - Accept validated repository artifacts.
+#   - Support approved target branches.
+#   - Stage only explicitly authorized paths.
+#   - Prevent unsafe paths and sensitive-file publication.
+#   - Prevent empty commits unless explicitly permitted.
+#   - Push without force.
+#
+# SECURITY
+#   - Pull-request events are rejected.
+#   - Artifact contents are treated as untrusted input.
+#   - No arbitrary shell execution from artifact contents.
+#   - No force pushes.
+#   - No production secrets are required.
 #
 # REQUIREMENT
-#   The calling workflow must upload the validated files as an artifact.
-#   Call this workflow only after all required validation and test jobs pass.
+#   The calling workflow must upload the validated artifact only after
+#   all required validation and test jobs have succeeded.
+#
 # =============================================================================
 
 name: MedOrbits | Validated Commit and Push
@@ -23,165 +33,435 @@ on:
   workflow_call:
     inputs:
       artifact_name:
-        description: "Artifact containing validated repository files"
+        description: "Name of the validated repository artifact"
         required: true
         type: string
 
       target_branch:
-        description: "Branch receiving validated changes"
+        description: "Existing or permitted target branch"
         required: false
         type: string
         default: main
 
       commit_message:
-        description: "Commit message"
+        description: "Commit message for validated changes"
         required: false
         type: string
         default: "chore: apply validated repository updates"
 
       paths:
-        description: "Newline-separated repository paths to stage"
+        description: "Newline-separated repository-relative paths to stage"
         required: true
         type: string
 
       allow_empty_commit:
-        description: "Allow an empty commit"
+        description: "Allow an empty commit when no staged changes exist"
         required: false
         type: boolean
         default: false
 
     outputs:
       committed:
-        description: "Whether a commit was created and pushed"
+        description: "Whether a commit was pushed"
         value: ${{ jobs.commit-and-push.outputs.committed }}
 
       commit_sha:
-        description: "Created commit SHA"
+        description: "SHA of the created commit"
         value: ${{ jobs.commit-and-push.outputs.commit_sha }}
 
+      target_branch:
+        description: "Branch receiving the commit"
+        value: ${{ jobs.commit-and-push.outputs.target_branch }}
+
+      result:
+        description: "Final commit operation result"
+        value: ${{ jobs.commit-and-push.outputs.result }}
+
 permissions:
-  contents: write
-  actions: read
+  contents: read
 
 concurrency:
-  group: medorbits-validated-commit-main
+  group: medorbits-validated-commit-${{ inputs.target_branch }}
   cancel-in-progress: false
 
 jobs:
-  commit-and-push:
-    name: Commit Validated Files
-    runs-on: ubuntu-latest
 
+  # ===========================================================================
+  # JOB: VALIDATED COMMIT AND PUSH
+  # ===========================================================================
+
+  commit-and-push:
+    name: Commit Validated Repository Changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # Do not permit direct commits from pull-request execution contexts.
     if: >-
       github.event_name != 'pull_request' &&
-      inputs.target_branch == 'main'
+      github.event_name != 'pull_request_target' &&
+      github.event_name != 'merge_group'
+
+    permissions:
+      contents: write
+      actions: read
 
     outputs:
       committed: ${{ steps.commit.outputs.committed }}
       commit_sha: ${{ steps.commit.outputs.commit_sha }}
+      target_branch: ${{ steps.configuration.outputs.target_branch }}
+      result: ${{ steps.commit.outputs.result }}
 
     steps:
-      # -----------------------------------------------------------------------
-      # 1. Checkout target branch
-      # -----------------------------------------------------------------------
-
-      - name: Checkout main
-        uses: actions/checkout@v4
-        with:
-          ref: main
-          fetch-depth: 0
-          persist-credentials: true
 
       # -----------------------------------------------------------------------
-      # 2. Download validated files
-      # -----------------------------------------------------------------------
-
-      - name: Download validated artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: ${{ inputs.artifact_name }}
-          path: .
-
-      # -----------------------------------------------------------------------
-      # 3. Validate commit configuration
+      # 1. Validate workflow inputs
       # -----------------------------------------------------------------------
 
       - name: Validate commit configuration
+        id: configuration
         shell: bash
         env:
+          ARTIFACT_NAME: ${{ inputs.artifact_name }}
           TARGET_BRANCH: ${{ inputs.target_branch }}
           COMMIT_MESSAGE: ${{ inputs.commit_message }}
           FILE_PATHS: ${{ inputs.paths }}
+          ALLOW_EMPTY_COMMIT: ${{ inputs.allow_empty_commit }}
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
-          if [[ "$TARGET_BRANCH" != "main" ]]; then
-            echo "::error::Only the main branch is permitted."
-            exit 1
-          fi
-
-          if [[ -z "$COMMIT_MESSAGE" ]]; then
-            echo "::error::Commit message cannot be empty."
-            exit 1
-          fi
-
-          if [[ -z "$FILE_PATHS" ]]; then
-            echo "::error::No file paths were supplied."
-            exit 1
-          fi
-
-          python - <<'PY'
+          python3 <<'PY'
           import os
+          import re
+          import subprocess
           import sys
 
-          paths = os.environ["FILE_PATHS"].splitlines()
+          artifact = os.environ["ARTIFACT_NAME"].strip()
+          branch = os.environ["TARGET_BRANCH"].strip()
+          message = os.environ["COMMIT_MESSAGE"]
+          raw_paths = os.environ["FILE_PATHS"]
+          allow_empty = os.environ["ALLOW_EMPTY_COMMIT"].lower()
+
+          if not artifact:
+              sys.exit("Artifact name cannot be empty.")
+
+          if len(artifact) > 255:
+              sys.exit("Artifact name is too long.")
+
+          if not branch:
+              sys.exit("Target branch cannot be empty.")
+
+          if branch.startswith("-"):
+              sys.exit("Invalid target branch.")
+
+          result = subprocess.run(
+              ["git", "check-ref-format", "--branch", branch],
+              capture_output=True,
+              text=True,
+          )
+
+          if result.returncode != 0:
+              sys.exit(f"Invalid Git branch name: {branch}")
+
+          if branch.startswith("refs/"):
+              sys.exit("Provide a branch name, not a full Git ref.")
+
+          if not message.strip():
+              sys.exit("Commit message cannot be empty.")
+
+          if len(message) > 500:
+              sys.exit("Commit message exceeds 500 characters.")
+
+          if "\n" in message or "\r" in message:
+              sys.exit("Commit message must be a single line.")
+
+          if any(ord(char) < 32 for char in message):
+              sys.exit("Commit message contains control characters.")
+
+          if allow_empty not in ("true", "false"):
+              sys.exit("Invalid allow_empty_commit value.")
+
+          paths = [
+              line.strip()
+              for line in raw_paths.splitlines()
+              if line.strip()
+          ]
 
           if not paths:
-              sys.exit("No paths supplied.")
+              sys.exit("At least one repository path is required.")
 
-          for raw in paths:
-              path = raw.strip()
+          if len(paths) > 500:
+              sys.exit("Too many paths supplied.")
 
-              if not path:
-                  continue
-
+          for path in paths:
               normalized = path.replace("\\", "/")
               parts = normalized.split("/")
 
               if normalized.startswith("/"):
                   sys.exit(f"Absolute path rejected: {path}")
 
-              if ".." in parts:
-                  sys.exit(f"Parent-directory traversal rejected: {path}")
+              if normalized.startswith("../") or ".." in parts:
+                  sys.exit(f"Path traversal rejected: {path}")
+
+              if "." in parts:
+                  sys.exit(f"Ambiguous path rejected: {path}")
 
               if ".git" in parts:
                   sys.exit(f"Git metadata path rejected: {path}")
 
-              if "\x00" in path:
-                  sys.exit("Invalid null byte in path.")
+              if any(not part for part in parts):
+                  sys.exit(f"Invalid path component: {path}")
 
+              if "\x00" in path:
+                  sys.exit("Null byte in path.")
+
+              if normalized in (".", ""):
+                  sys.exit("Repository root cannot be staged as a path.")
+
+          if len(set(paths)) != len(paths):
+              sys.exit("Duplicate paths are not permitted.")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(f"target_branch={branch}\n")
+              output.write(f"artifact_name={artifact}\n")
+              output.write(f"allow_empty={allow_empty}\n")
+
+          print(f"Target branch: {branch}")
+          print(f"Artifact: {artifact}")
+          print(f"Approved path count: {len(paths)}")
           print("Commit configuration validated.")
           PY
 
       # -----------------------------------------------------------------------
-      # 4. Configure Git identity
+      # 2. Checkout target branch
       # -----------------------------------------------------------------------
 
-      - name: Configure Git
+      - name: Checkout target branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.configuration.outputs.target_branch }}
+          fetch-depth: 0
+          persist-credentials: true
+          clean: true
+
+      # -----------------------------------------------------------------------
+      # 3. Verify checked-out branch
+      # -----------------------------------------------------------------------
+
+      - name: Verify target branch
+        shell: bash
+        env:
+          TARGET_BRANCH: ${{ steps.configuration.outputs.target_branch }}
         run: |
+          set -Eeuo pipefail
+
+          CURRENT_BRANCH="$(git branch --show-current)"
+
+          if [[ "$CURRENT_BRANCH" != "$TARGET_BRANCH" ]]; then
+            echo "::error::Checked-out branch does not match target branch."
+            exit 1
+          fi
+
+          git status --short
+
+          echo "Target branch verified: $CURRENT_BRANCH"
+
+      # -----------------------------------------------------------------------
+      # 4. Download validated artifact into isolated staging
+      # -----------------------------------------------------------------------
+
+      - name: Download validated artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.configuration.outputs.artifact_name }}
+          path: ${{ runner.temp }}/medorbits-validated-artifact
+
+      # -----------------------------------------------------------------------
+      # 5. Validate artifact and copy approved files
+      # -----------------------------------------------------------------------
+
+      - name: Validate artifact contents
+        id: artifact
+        shell: bash
+        env:
+          FILE_PATHS: ${{ inputs.paths }}
+          ARTIFACT_DIRECTORY: ${{ runner.temp }}/medorbits-validated-artifact
+          REPOSITORY_DIRECTORY: ${{ github.workspace }}
+        run: |
+          set -Eeuo pipefail
+
+          python3 <<'PY'
+          import os
+          import shutil
+          import stat
+          import sys
+          from pathlib import Path
+
+          artifact_root = Path(
+              os.environ["ARTIFACT_DIRECTORY"]
+          ).resolve()
+
+          repository = Path(
+              os.environ["REPOSITORY_DIRECTORY"]
+          ).resolve()
+
+          raw_paths = os.environ["FILE_PATHS"]
+
+          if not artifact_root.is_dir():
+              sys.exit("Artifact staging directory is missing.")
+
+          paths = [
+              line.strip().replace("\\", "/")
+              for line in raw_paths.splitlines()
+              if line.strip()
+          ]
+
+          forbidden_names = {
+              ".env",
+              ".env.local",
+              ".env.production",
+              "id_rsa",
+              "id_ed25519",
+              "credentials.json",
+          }
+
+          forbidden_suffixes = {
+              ".pem",
+              ".key",
+              ".p12",
+              ".pfx",
+              ".sqlite",
+              ".sqlite3",
+          }
+
+          copied = 0
+
+          for relative in paths:
+              source = artifact_root / relative
+              destination = repository / relative
+
+              try:
+                  source_resolved = source.resolve(strict=True)
+              except FileNotFoundError:
+                  sys.exit(
+                      f"Approved artifact path does not exist: {relative}"
+                  )
+
+              if not source_resolved.is_relative_to(artifact_root):
+                  sys.exit(f"Artifact path escapes staging directory: {relative}")
+
+              if source.is_symlink():
+                  sys.exit(f"Symbolic link rejected: {relative}")
+
+              if source.is_dir():
+                  candidates = list(source.rglob("*"))
+
+                  for candidate in candidates:
+                      if candidate.is_symlink():
+                          sys.exit(
+                              f"Symbolic link rejected: {candidate}"
+                          )
+
+                      if candidate.is_file():
+                          name = candidate.name.lower()
+
+                          if name in forbidden_names:
+                              sys.exit(
+                                  f"Sensitive filename rejected: {candidate}"
+                              )
+
+                          if candidate.suffix.lower() in forbidden_suffixes:
+                              sys.exit(
+                                  f"Sensitive file type rejected: {candidate}"
+                              )
+
+                          if not candidate.resolve().is_relative_to(
+                              source_resolved
+                          ):
+                              sys.exit(
+                                  f"Artifact file escapes approved directory: {candidate}"
+                              )
+
+                  if not candidates and not destination.exists():
+                      sys.exit(
+                          f"Empty artifact directory is not permitted: {relative}"
+                      )
+
+                  if destination.is_symlink():
+                      sys.exit(
+                          f"Repository destination is a symlink: {relative}"
+                      )
+
+                  destination.mkdir(parents=True, exist_ok=True)
+
+                  shutil.copytree(
+                      source_resolved,
+                      destination,
+                      dirs_exist_ok=True,
+                      symlinks=False,
+                  )
+
+                  copied += sum(
+                      1 for item in source_resolved.rglob("*")
+                      if item.is_file()
+                  )
+
+              elif source.is_file():
+                  name = source.name.lower()
+
+                  if name in forbidden_names:
+                      sys.exit(f"Sensitive filename rejected: {relative}")
+
+                  if source.suffix.lower() in forbidden_suffixes:
+                      sys.exit(f"Sensitive file type rejected: {relative}")
+
+                  if destination.is_symlink():
+                      sys.exit(
+                          f"Repository destination is a symlink: {relative}"
+                      )
+
+                  destination.parent.mkdir(
+                      parents=True,
+                      exist_ok=True,
+                  )
+
+                  shutil.copy2(source_resolved, destination)
+                  copied += 1
+
+              else:
+                  sys.exit(f"Unsupported artifact entry: {relative}")
+
+          if copied == 0:
+              print("::notice::No files were copied from the artifact.")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(f"copied_files={copied}\n")
+
+          print(f"Approved files copied: {copied}")
+          PY
+
+      # -----------------------------------------------------------------------
+      # 6. Configure Git identity
+      # -----------------------------------------------------------------------
+
+      - name: Configure Git identity
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.email \
+            "41898282+github-actions[bot]@users.noreply.github.com"
 
       # -----------------------------------------------------------------------
-      # 5. Stage only explicitly approved paths
+      # 7. Stage only explicitly approved paths
       # -----------------------------------------------------------------------
 
-      - name: Stage validated files
+      - name: Stage approved repository paths
         shell: bash
         env:
           FILE_PATHS: ${{ inputs.paths }}
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
           while IFS= read -r path; do
             path="${path#"${path%%[![:space:]]*}"}"
@@ -192,78 +472,169 @@ jobs:
             git add -A -- "$path"
           done <<< "$FILE_PATHS"
 
-          echo "Staged changes:"
+          echo "Staged repository changes:"
           git status --short
 
       # -----------------------------------------------------------------------
-      # 6. Verify staged changes
+      # 8. Verify staged changes and sensitive files
       # -----------------------------------------------------------------------
 
       - name: Verify staged changes
         id: verify
+        shell: bash
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
           if git diff --cached --quiet; then
             echo "has_changes=false" >> "$GITHUB_OUTPUT"
-            echo "No changes to commit."
+            echo "No staged changes found."
           else
             echo "has_changes=true" >> "$GITHUB_OUTPUT"
+
+            git diff --cached --check
+
+            echo "Staged change summary:"
             git diff --cached --stat
+
+            echo "Staged filenames:"
+            git diff --cached --name-only
           fi
 
+      - name: Validate staged file paths
+        if: steps.verify.outputs.has_changes == 'true'
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          python3 <<'PY'
+          import subprocess
+          import sys
+
+          output = subprocess.check_output(
+              ["git", "diff", "--cached", "--name-only", "-z"]
+          )
+
+          paths = [
+              path.decode("utf-8", errors="strict")
+              for path in output.split(b"\0")
+              if path
+          ]
+
+          forbidden_names = {
+              ".env",
+              ".env.local",
+              ".env.production",
+              "id_rsa",
+              "id_ed25519",
+              "credentials.json",
+          }
+
+          forbidden_suffixes = {
+              ".pem",
+              ".key",
+              ".p12",
+              ".pfx",
+              ".sqlite",
+              ".sqlite3",
+          }
+
+          for path in paths:
+              parts = path.replace("\\", "/").split("/")
+              name = parts[-1].lower()
+
+              if ".git" in parts:
+                  sys.exit(f"Git metadata path rejected: {path}")
+
+              if name in forbidden_names:
+                  sys.exit(f"Sensitive file rejected: {path}")
+
+              if name.startswith(".env."):
+                  sys.exit(f"Environment file rejected: {path}")
+
+              if any(
+                  name.endswith(suffix)
+                  for suffix in forbidden_suffixes
+              ):
+                  sys.exit(f"Sensitive file type rejected: {path}")
+
+          print(f"Validated {len(paths)} staged paths.")
+          PY
+
       # -----------------------------------------------------------------------
-      # 7. Commit and push
+      # 9. Commit and push
       # -----------------------------------------------------------------------
 
-      - name: Commit and push to main
+      - name: Commit and push validated changes
         id: commit
-        if: steps.verify.outputs.has_changes == 'true'
         shell: bash
         env:
           COMMIT_MESSAGE: ${{ inputs.commit_message }}
+          ALLOW_EMPTY: ${{ inputs.allow_empty_commit }}
+          TARGET_BRANCH: ${{ steps.configuration.outputs.target_branch }}
+          HAS_CHANGES: ${{ steps.verify.outputs.has_changes }}
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
-          git commit -m "$COMMIT_MESSAGE"
+          if [[ "$HAS_CHANGES" != "true" &&
+                "$ALLOW_EMPTY" != "true" ]]; then
 
-          git push origin HEAD:main
+            echo "No changes to commit."
 
-          SHA="$(git rev-parse HEAD)"
+            echo "committed=false" >> "$GITHUB_OUTPUT"
+            echo "commit_sha=" >> "$GITHUB_OUTPUT"
+            echo "result=no_changes" >> "$GITHUB_OUTPUT"
+
+            exit 0
+          fi
+
+          if [[ "$HAS_CHANGES" == "true" ]]; then
+            git commit -m "$COMMIT_MESSAGE"
+          else
+            git commit --allow-empty -m "$COMMIT_MESSAGE"
+          fi
+
+          COMMIT_SHA="$(git rev-parse HEAD)"
+
+          # A non-force push deliberately rejects concurrent branch changes.
+          git push origin "HEAD:refs/heads/$TARGET_BRANCH"
 
           echo "committed=true" >> "$GITHUB_OUTPUT"
-          echo "commit_sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "commit_sha=$COMMIT_SHA" >> "$GITHUB_OUTPUT"
+          echo "result=success" >> "$GITHUB_OUTPUT"
 
-          echo "Successfully pushed validated changes."
-          echo "Commit: $SHA"
-
-      # -----------------------------------------------------------------------
-      # 8. No-change result
-      # -----------------------------------------------------------------------
-
-      - name: Record no-change result
-        id: no-change
-        if: steps.verify.outputs.has_changes == 'false'
-        run: |
-          echo "committed=false" >> "$GITHUB_OUTPUT"
-          echo "commit_sha=" >> "$GITHUB_OUTPUT"
+          echo "Commit successfully pushed."
+          echo "Branch: $TARGET_BRANCH"
+          echo "Commit: $COMMIT_SHA"
 
       # -----------------------------------------------------------------------
-      # 9. Summary
+      # 10. Final summary
       # -----------------------------------------------------------------------
 
-      - name: Commit summary
+      - name: Commit and push summary
         if: always()
+        shell: bash
         env:
           JOB_STATUS: ${{ job.status }}
+          TARGET_BRANCH: ${{ steps.configuration.outputs.target_branch }}
           COMMITTED: ${{ steps.commit.outputs.committed }}
           COMMIT_SHA: ${{ steps.commit.outputs.commit_sha }}
+          RESULT: ${{ steps.commit.outputs.result }}
+          COPIED_FILES: ${{ steps.artifact.outputs.copied_files }}
         run: |
           {
             echo "## MedOrbits Validated Commit"
-            echo ""
-            echo "- Target branch: \`main\`"
-            echo "- Workflow status: \`$JOB_STATUS\`"
-            echo "- Commit created: \`${COMMITTED:-false}\`"
-            echo "- Commit SHA: \`${COMMIT_SHA:-N/A}\`"
+            echo
+            echo "| Property | Result |"
+            echo "|---|---|"
+            echo "| Workflow status | $JOB_STATUS |"
+            echo "| Target branch | ${TARGET_BRANCH:-unavailable} |"
+            echo "| Artifact files copied | ${COPIED_FILES:-unavailable} |"
+            echo "| Commit created | ${COMMITTED:-false} |"
+            echo "| Commit SHA | ${COMMIT_SHA:-N/A} |"
+            echo "| Operation result | ${RESULT:-not_completed} |"
+            echo
           } >> "$GITHUB_STEP_SUMMARY"
+
+# =============================================================================
+# END OF WORKFLOW
+# =============================================================================

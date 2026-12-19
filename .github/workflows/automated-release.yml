@@ -1,37 +1,31 @@
 # =============================================================================
 # MEDORBITS GLOBAL | AUTOMATED RELEASE ORCHESTRATION
 # File: .github/workflows/automated-release.yml
-# Version: 3.0.0
+# Version: 4.0.0
 # Policy: MO-RELEASE-001
 #
-# RESPONSIBILITIES
-#   - Repository and package inspection.
-#   - Node.js and Python runtime validation.
-#   - Dependency installation and metadata validation.
-#   - JavaScript, TypeScript and Python syntax checks.
-#   - Lint, typecheck, test and production build execution.
-#   - Dependency security audits.
-#   - Release artifact generation.
-#   - GitHub release publication from validated version tags.
-#   - PR auto-merge enrollment for explicitly labeled same-repository PRs.
+# EXECUTION POLICY
+#   - Continue independent checks after individual failures.
+#   - Record every executed check and its exit status.
+#   - Attempt builds, tests and audits even when dependency installation fails.
+#   - Do not treat missing or failed required runtimes as successful.
+#   - Do not treat skipped validation as a successful validation.
+#
+# RELEASE POLICY
+#   - Publish only after all recorded release-critical checks pass.
+#   - Validate semantic version tags against package.json when available.
+#   - Publish against the actual pushed tag; do not rewrite tag names.
+#   - Never publish private npm packages.
+#
+# SECURITY POLICY
+#   - No force pushes or branch-protection bypass.
+#   - No automatic application-source modifications.
+#   - No arbitrary workflow execution.
+#   - Permissions are scoped to the jobs that require them.
+#   - PR auto-merge relies on GitHub required checks and branch protection.
 #
 # DATABASE POLICY
 #   - Database provisioning and integration tests belong to database.yml.
-#   - This workflow does not provision PostgreSQL or duplicate database tests.
-#
-# FAILURE POLICY
-#   - Independent quality checks continue after individual failures.
-#   - Release publication requires successful release-critical checks.
-#   - Missing required runtime or dependency installation is a failure.
-#   - Skipped checks are not counted as successful checks.
-#
-# SECURITY POLICY
-#   - No branch protection bypass.
-#   - No force pushes.
-#   - No automatic application-source modifications.
-#   - No private npm package publication.
-#   - No arbitrary workflow execution.
-#   - PR auto-merge uses GitHub required checks and branch protection.
 # =============================================================================
 
 name: Automated Release
@@ -95,6 +89,7 @@ jobs:
     timeout-minutes: 10
 
     outputs:
+      repository_checkout: ${{ steps.detect.outputs.repository_checkout }}
       node_project: ${{ steps.detect.outputs.node_project }}
       frontend_project: ${{ steps.detect.outputs.frontend_project }}
       python_project: ${{ steps.detect.outputs.python_project }}
@@ -105,6 +100,8 @@ jobs:
 
     steps:
       - name: Checkout repository
+        id: checkout
+        continue-on-error: true
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -112,7 +109,10 @@ jobs:
 
       - name: Inspect repository structure
         id: detect
+        if: always()
         shell: bash
+        env:
+          CHECKOUT_RESULT: ${{ steps.checkout.outcome }}
         run: |
           set -euo pipefail
 
@@ -123,12 +123,20 @@ jobs:
           PACKAGE_NAME=""
           TAG_VERSION=""
           IS_TAG=false
+          CHECKOUT_SUCCESS=false
+
+          if [ "$CHECKOUT_RESULT" = "success" ]; then
+            CHECKOUT_SUCCESS=true
+          fi
 
           if [ -f package.json ]; then
             NODE_PROJECT=true
 
-            VERSION="$(node -p "require('./package.json').version || ''")"
-            PACKAGE_NAME="$(node -p "require('./package.json').name || ''")"
+            VERSION="$(node -e \
+              "const p=require('./package.json'); process.stdout.write(String(p.version || ''))")"
+
+            PACKAGE_NAME="$(node -e \
+              "const p=require('./package.json'); process.stdout.write(String(p.name || ''))")"
           fi
 
           if [ -f apps/web/package.json ]; then
@@ -157,6 +165,7 @@ jobs:
           fi
 
           {
+            echo "repository_checkout=$CHECKOUT_SUCCESS"
             echo "node_project=$NODE_PROJECT"
             echo "frontend_project=$FRONTEND_PROJECT"
             echo "python_project=$PYTHON_PROJECT"
@@ -169,6 +178,7 @@ jobs:
           {
             echo "# Release inspection"
             echo ""
+            echo "- Repository checkout: $CHECKOUT_SUCCESS"
             echo "- Node project: $NODE_PROJECT"
             echo "- Frontend project: $FRONTEND_PROJECT"
             echo "- Python project: $PYTHON_PROJECT"
@@ -178,14 +188,14 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   # ===========================================================================
-  # JOB 2: QUALITY, VALIDATION AND BUILD
+  # JOB 2: VALIDATION, TESTING, AUDITING AND BUILD
   # ===========================================================================
 
   quality:
     name: Full Validation and Build
     needs: inspect
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
 
     if: >-
       github.event_name != 'workflow_dispatch' ||
@@ -195,24 +205,26 @@ jobs:
       contents: read
 
     outputs:
-      release_ready: ${{ steps.result.outputs.release_ready }}
-      failure_count: ${{ steps.result.outputs.failure_count }}
-      check_count: ${{ steps.result.outputs.check_count }}
+      release_ready: ${{ steps.evaluate.outputs.release_ready }}
+      failure_count: ${{ steps.evaluate.outputs.failure_count }}
+      check_count: ${{ steps.evaluate.outputs.check_count }}
 
     steps:
 
       - name: Checkout repository
+        id: checkout
+        continue-on-error: true
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
 
       - name: Initialize execution report
+        if: always()
         shell: bash
         run: |
-          set -euo pipefail
-
           mkdir -p "$REPORT_DIRECTORY"
+
           : > "$REPORT_DIRECTORY/results.tsv"
 
           {
@@ -221,6 +233,7 @@ jobs:
             echo "- Commit: $GITHUB_SHA"
             echo "- Ref: $GITHUB_REF"
             echo "- Event: $GITHUB_EVENT_NAME"
+            echo "- Run: $GITHUB_RUN_ID"
             echo ""
           } > "$REPORT_DIRECTORY/summary.md"
 
@@ -233,269 +246,313 @@ jobs:
         if: >-
           needs.inspect.outputs.node_project == 'true' ||
           needs.inspect.outputs.frontend_project == 'true'
+        continue-on-error: true
         uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      - name: Configure npm
-        id: setup_npm
-        if: >-
-          needs.inspect.outputs.node_project == 'true' ||
-          needs.inspect.outputs.frontend_project == 'true'
-        continue-on-error: true
-        shell: bash
-        run: |
-          set +e
-
-          npm install --global "npm@${NPM_VERSION}" --no-audit --no-fund
-          STATUS=$?
-
-          {
-            echo "Node: $(node --version)"
-            echo "npm: $(npm --version)"
-          } >> "$GITHUB_STEP_SUMMARY"
-
-          printf "npm_runtime\t%s\n" "$STATUS" \
-            >> "$REPORT_DIRECTORY/results.tsv"
-
-          exit 0
-
       - name: Set up Python
         id: setup_python
         if: needs.inspect.outputs.python_project == 'true'
+        continue-on-error: true
         uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version: ${{ env.PYTHON_VERSION }}
 
       # -----------------------------------------------------------------------
-      # Dependency installation
+      # Execute all independent checks.
+      #
+      # Every run_check invocation records its exit code and returns success
+      # to the workflow so later checks are still attempted.
       # -----------------------------------------------------------------------
 
-      - name: Install root Node dependencies
-        id: npm_install
-        if: needs.inspect.outputs.node_project == 'true'
-        continue-on-error: true
+      - name: Execute validation and build pipeline
+        id: pipeline
+        if: always()
         shell: bash
+        env:
+          NODE_PROJECT: ${{ needs.inspect.outputs.node_project }}
+          FRONTEND_PROJECT: ${{ needs.inspect.outputs.frontend_project }}
+          PYTHON_PROJECT: ${{ needs.inspect.outputs.python_project }}
+          NODE_SETUP_RESULT: ${{ steps.setup_node.outcome }}
+          PYTHON_SETUP_RESULT: ${{ steps.setup_python.outcome }}
+          CHECKOUT_RESULT: ${{ steps.checkout.outcome }}
         run: |
           set +e
+          set -o pipefail
 
-          if [ -f package-lock.json ] || [ -f npm-shrinkwrap.json ]; then
-            npm ci --no-audit --no-fund
-            STATUS=$?
-          else
-            echo "::error::Root package has no npm lockfile."
-            STATUS=1
-          fi
+          mkdir -p "$REPORT_DIRECTORY"
+          touch "$REPORT_DIRECTORY/results.tsv"
 
-          printf "npm_install\t%s\n" "$STATUS" \
-            >> "$REPORT_DIRECTORY/results.tsv"
+          REPORT="$REPORT_DIRECTORY/results.tsv"
 
-          exit 0
+          record_result() {
+            local name="$1"
+            local status="$2"
 
-      - name: Install frontend Node dependencies
-        id: frontend_install
-        if: needs.inspect.outputs.frontend_project == 'true'
-        continue-on-error: true
-        shell: bash
-        run: |
-          set +e
+            printf '%s\t%s\n' "$name" "$status" >> "$REPORT"
 
-          if [ -f apps/web/package-lock.json ] || \
-             [ -f apps/web/npm-shrinkwrap.json ]; then
+            if [ "$status" -eq 0 ]; then
+              echo "::notice::$name passed."
+            else
+              echo "::error::$name failed with exit code $status."
+            fi
+          }
 
-            npm ci --prefix apps/web --no-audit --no-fund
-            STATUS=$?
-          else
-            echo "::error::Frontend package has no npm lockfile."
-            STATUS=1
-          fi
+          run_check() {
+            local name="$1"
+            shift
 
-          printf "frontend_install\t%s\n" "$STATUS" \
-            >> "$REPORT_DIRECTORY/results.tsv"
+            echo ""
+            echo "============================================================"
+            echo "CHECK: $name"
+            echo "============================================================"
 
-          exit 0
+            "$@"
+            local status=$?
 
-      - name: Install Python dependencies
-        id: python_install
-        if: needs.inspect.outputs.python_project == 'true'
-        continue-on-error: true
-        shell: bash
-        run: |
-          set +e
+            record_result "$name" "$status"
+            return 0
+          }
 
-          FAILURE=0
+          run_node_script() {
+            local directory="$1"
+            local script_name="$2"
+            local package_file
 
-          python -m pip install --upgrade pip
-          PIP_STATUS=$?
+            if [ "$directory" = "." ]; then
+              package_file="package.json"
+            else
+              package_file="$directory/package.json"
+            fi
 
-          if [ "$PIP_STATUS" -ne 0 ]; then
-            FAILURE=1
-          fi
+            if [ ! -f "$package_file" ]; then
+              echo "Package file not found: $package_file"
+              return 0
+            fi
 
-          for FILE in requirements.txt requirements-dev.txt requirements-test.txt; do
-            if [ -f "$FILE" ]; then
-              python -m pip install -r "$FILE"
-              STATUS=$?
+            node - "$package_file" "$script_name" <<'NODE'
+          const fs = require("node:fs");
 
-              printf "python_%s\t%s\n" "$FILE" "$STATUS" \
-                >> "$REPORT_DIRECTORY/results.tsv"
+          const file = process.argv[2];
+          const script = process.argv[3];
 
-              if [ "$STATUS" -ne 0 ]; then
-                FAILURE=1
+          try {
+            const pkg = JSON.parse(fs.readFileSync(file, "utf8"));
+            process.exit(pkg.scripts && pkg.scripts[script] ? 0 : 1);
+          } catch {
+            process.exit(1);
+          }
+          NODE
+            local exists=$?
+
+            if [ "$exists" -ne 0 ]; then
+              echo "Optional npm script not configured: $directory:$script_name"
+              return 0
+            fi
+
+            if [ "$directory" = "." ]; then
+              run_check "npm_${script_name}" npm run "$script_name"
+            else
+              run_check "${directory//\//_}_${script_name}" \
+                npm --prefix "$directory" run "$script_name"
+            fi
+          }
+
+          run_node_typecheck() {
+            local directory="$1"
+
+            if [ "$directory" = "." ]; then
+              run_node_script "." "typecheck"
+
+              if [ -f package.json ] && \
+                 ! node -e "process.exit(require('./package.json').scripts?.typecheck ? 0 : 1)"; then
+                run_node_script "." "type-check"
+              fi
+            else
+              run_node_script "$directory" "typecheck"
+
+              if [ -f "$directory/package.json" ] && \
+                 ! node -e \
+                   "const p=require('./$directory/package.json'); process.exit(p.scripts?.typecheck ? 0 : 1)"; then
+                run_node_script "$directory" "type-check"
               fi
             fi
-          done
+          }
 
-          if [ -f pyproject.toml ]; then
-            python -m pip install -e .
-            STATUS=$?
+          install_npm_project() {
+            local directory="$1"
+            local lockfile_found=false
 
-            printf "python_pyproject\t%s\n" "$STATUS" \
-              >> "$REPORT_DIRECTORY/results.tsv"
-
-            if [ "$STATUS" -ne 0 ]; then
-              FAILURE=1
+            if [ "$directory" = "." ]; then
+              if [ -f package-lock.json ] || [ -f npm-shrinkwrap.json ]; then
+                lockfile_found=true
+              fi
+            else
+              if [ -f "$directory/package-lock.json" ] || \
+                 [ -f "$directory/npm-shrinkwrap.json" ]; then
+                lockfile_found=true
+              fi
             fi
+
+            if [ "$lockfile_found" != "true" ]; then
+              echo "::error::Missing npm lockfile for $directory"
+              return 1
+            fi
+
+            if [ "$directory" = "." ]; then
+              npm ci --no-audit --no-fund
+            else
+              npm ci --prefix "$directory" --no-audit --no-fund
+            fi
+          }
+
+          install_python_project() {
+            local failure=0
+            local found=false
+
+            python -m pip install --upgrade pip
+            local pip_status=$?
+
+            if [ "$pip_status" -ne 0 ]; then
+              failure=1
+            fi
+
+            for file in \
+              requirements.txt \
+              requirements-dev.txt \
+              requirements-test.txt; do
+
+              if [ -f "$file" ]; then
+                found=true
+                run_check "python_install_${file//./_}" \
+                  python -m pip install -r "$file"
+
+                if [ "${PIPESTATUS[0]}" -ne 0 ]; then
+                  failure=1
+                fi
+              fi
+            done
+
+            if [ -f pyproject.toml ]; then
+              found=true
+              run_check "python_install_pyproject" \
+                python -m pip install -e .
+            fi
+
+            if [ "$found" != "true" ]; then
+              echo "::error::Python project has no supported dependency manifest."
+              failure=1
+            fi
+
+            return "$failure"
+          }
+
+          # -------------------------------------------------------------------
+          # Repository and runtime prerequisites
+          # -------------------------------------------------------------------
+
+          run_check "repository_checkout" \
+            bash -c '[ "$1" = "success" ]' _ "$CHECKOUT_RESULT"
+
+          if [ "$NODE_PROJECT" = "true" ] || \
+             [ "$FRONTEND_PROJECT" = "true" ]; then
+
+            run_check "node_runtime_setup" \
+              bash -c '[ "$1" = "success" ]' _ "$NODE_SETUP_RESULT"
+
+            run_check "npm_runtime_configuration" \
+              npm install --global "npm@${NPM_VERSION}" --no-audit --no-fund
+
+            run_check "node_runtime_validation" \
+              node --version
+
+            run_check "npm_runtime_validation" \
+              npm --version
           fi
 
-          python -m pip install pytest
-          TEST_STATUS=$?
+          if [ "$PYTHON_PROJECT" = "true" ]; then
+            run_check "python_runtime_setup" \
+              bash -c '[ "$1" = "success" ]' _ "$PYTHON_SETUP_RESULT"
 
-          if [ "$TEST_STATUS" -ne 0 ]; then
-            FAILURE=1
+            run_check "python_runtime_validation" \
+              python --version
+
+            run_check "python_pip_validation" \
+              python -m pip --version
           fi
 
-          printf "python_pip_upgrade\t%s\n" "$PIP_STATUS" \
-            >> "$REPORT_DIRECTORY/results.tsv"
-          printf "python_pytest_install\t%s\n" "$TEST_STATUS" \
-            >> "$REPORT_DIRECTORY/results.tsv"
+          # -------------------------------------------------------------------
+          # Dependency installation
+          # -------------------------------------------------------------------
 
-          printf "python_install\t%s\n" "$FAILURE" \
-            >> "$REPORT_DIRECTORY/results.tsv"
+          if [ "$NODE_PROJECT" = "true" ]; then
+            run_check "root_npm_install" \
+              install_npm_project "."
+          fi
 
-          exit 0
+          if [ "$FRONTEND_PROJECT" = "true" ]; then
+            run_check "frontend_npm_install" \
+              install_npm_project "apps/web"
+          fi
 
-      # -----------------------------------------------------------------------
-      # Metadata validation
-      # -----------------------------------------------------------------------
+          if [ "$PYTHON_PROJECT" = "true" ]; then
+            run_check "python_dependency_installation" \
+              install_python_project
 
-      - name: Validate root package metadata
-        id: package_metadata
-        if: needs.inspect.outputs.node_project == 'true'
-        continue-on-error: true
-        shell: bash
-        run: |
-          set +e
+            run_check "python_pytest_installation" \
+              python -m pip install pytest
+          fi
 
-          node <<'JS'
-          const fs = require("node:fs");
+          # -------------------------------------------------------------------
+          # Package metadata
+          # -------------------------------------------------------------------
 
-          const pkg = JSON.parse(
-            fs.readFileSync("package.json", "utf8")
-          );
+          if [ "$NODE_PROJECT" = "true" ]; then
+            run_check "root_package_metadata" \
+              node -e '
+                const p = require("./package.json");
+                if (!p.name || !p.version) process.exit(1);
+                if (p.engines && !p.engines.node) process.exit(1);
+                console.log(p.name, p.version);
+              '
+          fi
 
-          const errors = [];
+          if [ "$FRONTEND_PROJECT" = "true" ]; then
+            run_check "frontend_package_metadata" \
+              node -e '
+                const p = require("./apps/web/package.json");
+                if (!p.name || !p.version) process.exit(1);
+                console.log(p.name, p.version);
+              '
+          fi
 
-          if (!pkg.name) errors.push("Missing package name.");
-          if (!pkg.version) errors.push("Missing package version.");
-
-          if (pkg.engines && !pkg.engines.node) {
-            errors.push("Node engine declaration is missing.");
-          }
-
-          if (errors.length) {
-            for (const error of errors) console.error(error);
-            process.exit(1);
-          }
-
-          console.log("Root package metadata is valid.");
-          JS
-
-          STATUS=$?
-
-          printf "package_metadata\t%s\n" "$STATUS" \
-            >> "$REPORT_DIRECTORY/results.tsv"
-
-          exit 0
-
-      - name: Validate frontend package metadata
-        id: frontend_metadata
-        if: needs.inspect.outputs.frontend_project == 'true'
-        continue-on-error: true
-        shell: bash
-        run: |
-          set +e
-
-          node <<'JS'
-          const fs = require("node:fs");
-
-          const pkg = JSON.parse(
-            fs.readFileSync("apps/web/package.json", "utf8")
-          );
-
-          if (!pkg.name || !pkg.version) {
-            console.error("Frontend package name and version are required.");
-            process.exit(1);
-          }
-
-          console.log("Frontend package metadata is valid.");
-          JS
-
-          STATUS=$?
-
-          printf "frontend_metadata\t%s\n" "$STATUS" \
-            >> "$REPORT_DIRECTORY/results.tsv"
-
-          exit 0
-
-      - name: Validate Python project metadata
-        id: python_metadata
-        if: needs.inspect.outputs.python_project == 'true'
-        continue-on-error: true
-        shell: bash
-        run: |
-          set +e
-
-          python <<'PY'
+          if [ "$PYTHON_PROJECT" = "true" ] && [ -f pyproject.toml ]; then
+            run_check "python_project_metadata" python - <<'PY'
           import tomllib
           from pathlib import Path
 
-          path = Path("pyproject.toml")
+          data = tomllib.loads(
+              Path("pyproject.toml").read_text(encoding="utf-8")
+          )
 
-          if not path.exists():
-              print("No pyproject.toml; metadata validation skipped.")
-          else:
-              data = tomllib.loads(path.read_text(encoding="utf-8"))
-              project = data.get("project", {})
+          project = data.get("project", {})
 
-              print("Python project metadata parsed.")
+          if not project.get("name"):
+              raise SystemExit("Missing project.name in pyproject.toml")
 
-              if project.get("name"):
-                  print("Project:", project["name"])
+          print("Python project:", project["name"])
           PY
+          fi
 
-          STATUS=$?
+          # -------------------------------------------------------------------
+          # JavaScript and TypeScript syntax
+          # -------------------------------------------------------------------
 
-          printf "python_metadata\t%s\n" "$STATUS" \
-            >> "$REPORT_DIRECTORY/results.tsv"
+          if [ "$NODE_PROJECT" = "true" ] || \
+             [ "$FRONTEND_PROJECT" = "true" ]; then
 
-          exit 0
-
-      # -----------------------------------------------------------------------
-      # Source syntax validation
-      # -----------------------------------------------------------------------
-
-      - name: Validate JavaScript and TypeScript syntax
-        id: javascript_syntax
-        if: >-
-          needs.inspect.outputs.node_project == 'true' ||
-          needs.inspect.outputs.frontend_project == 'true'
-        continue-on-error: true
-        shell: bash
-        run: |
-          set +e
-
-          python <<'PY'
+            run_check "javascript_syntax" python - <<'PY'
           import subprocess
           from pathlib import Path
 
@@ -505,17 +562,19 @@ jobs:
               ".venv", "venv", "__pycache__", "target"
           }
 
-          paths = subprocess.run(
+          result = subprocess.run(
               ["git", "ls-files", "-co", "--exclude-standard", "-z"],
               capture_output=True,
-              text=True,
-              check=True
-          ).stdout.split("\0")
+              text=True
+          )
+
+          if result.returncode:
+              raise SystemExit(result.stderr or "Unable to enumerate repository files")
 
           errors = []
           checked = 0
 
-          for name in paths:
+          for name in result.stdout.split("\0"):
               if not name:
                   continue
 
@@ -532,40 +591,26 @@ jobs:
 
               checked += 1
 
-              result = subprocess.run(
+              check = subprocess.run(
                   ["node", "--check", name],
                   capture_output=True,
                   text=True
               )
 
-              if result.returncode:
-                  errors.append(f"{name}: {result.stderr or result.stdout}")
+              if check.returncode:
+                  errors.append(f"{name}: {check.stderr or check.stdout}")
 
           print(f"JavaScript files checked: {checked}")
 
-          if errors:
-              for error in errors:
-                  print(error)
+          for error in errors:
+              print(error)
 
           raise SystemExit(1 if errors else 0)
           PY
+          fi
 
-          STATUS=$?
-
-          printf "javascript_syntax\t%s\n" "$STATUS" \
-            >> "$REPORT_DIRECTORY/results.tsv"
-
-          exit 0
-
-      - name: Validate Python syntax
-        id: python_syntax
-        if: needs.inspect.outputs.python_project == 'true'
-        continue-on-error: true
-        shell: bash
-        run: |
-          set +e
-
-          python <<'PY'
+          if [ "$PYTHON_PROJECT" = "true" ]; then
+            run_check "python_syntax" python - <<'PY'
           import ast
           import subprocess
           from pathlib import Path
@@ -576,17 +621,19 @@ jobs:
               "venv", "__pycache__", "target"
           }
 
-          paths = subprocess.run(
+          result = subprocess.run(
               ["git", "ls-files", "-co", "--exclude-standard", "-z"],
               capture_output=True,
-              text=True,
-              check=True
-          ).stdout.split("\0")
+              text=True
+          )
+
+          if result.returncode:
+              raise SystemExit(result.stderr or "Unable to enumerate repository files")
 
           errors = []
           checked = 0
 
-          for name in paths:
+          for name in result.stdout.split("\0"):
               if not name:
                   continue
 
@@ -613,401 +660,156 @@ jobs:
 
           print(f"Python files checked: {checked}")
 
-          if errors:
-              for error in errors:
-                  print(error)
+          for error in errors:
+              print(error)
 
           raise SystemExit(1 if errors else 0)
           PY
-
-          STATUS=$?
-
-          printf "python_syntax\t%s\n" "$STATUS" \
-            >> "$REPORT_DIRECTORY/results.tsv"
-
-          exit 0
-
-      # -----------------------------------------------------------------------
-      # Root package quality scripts
-      # -----------------------------------------------------------------------
-
-      - name: Run root npm lint
-        id: npm_lint
-        if: needs.inspect.outputs.node_project == 'true'
-        continue-on-error: true
-        shell: bash
-        run: |
-          set +e
-
-          if node -e "process.exit(require('./package.json').scripts?.lint ? 0 : 1)"; then
-            npm run lint
-            STATUS=$?
-          else
-            echo "No root lint script configured."
-            STATUS=0
           fi
 
-          printf "npm_lint\t%s\n" "$STATUS" \
-            >> "$REPORT_DIRECTORY/results.tsv"
+          # -------------------------------------------------------------------
+          # Root Node.js quality scripts
+          # -------------------------------------------------------------------
 
-          exit 0
-
-      - name: Run root npm typecheck
-        id: npm_typecheck
-        if: needs.inspect.outputs.node_project == 'true'
-        continue-on-error: true
-        shell: bash
-        run: |
-          set +e
-
-          if node -e "process.exit(require('./package.json').scripts?.typecheck ? 0 : 1)"; then
-            npm run typecheck
-            STATUS=$?
-          elif node -e "process.exit(require('./package.json').scripts?.['type-check'] ? 0 : 1)"; then
-            npm run type-check
-            STATUS=$?
-          else
-            echo "No root typecheck script configured."
-            STATUS=0
+          if [ "$NODE_PROJECT" = "true" ]; then
+            run_node_script "." "lint"
+            run_node_typecheck "."
+            run_node_script "." "format:check"
+            run_node_script "." "prettier:check"
+            run_node_script "." "test"
+            run_node_script "." "validate"
+            run_node_script "." "build"
+            run_node_script "." "build:production"
           fi
 
-          printf "npm_typecheck\t%s\n" "$STATUS" \
-            >> "$REPORT_DIRECTORY/results.tsv"
+          # -------------------------------------------------------------------
+          # Frontend quality scripts
+          # -------------------------------------------------------------------
 
-          exit 0
-
-      - name: Run root npm tests
-        id: npm_tests
-        if: needs.inspect.outputs.node_project == 'true'
-        continue-on-error: true
-        shell: bash
-        run: |
-          set +e
-
-          if node -e "process.exit(require('./package.json').scripts?.test ? 0 : 1)"; then
-            npm test
-            STATUS=$?
-          else
-            echo "No root npm test script configured."
-            STATUS=0
+          if [ "$FRONTEND_PROJECT" = "true" ]; then
+            run_node_script "apps/web" "lint"
+            run_node_typecheck "apps/web"
+            run_node_script "apps/web" "format:check"
+            run_node_script "apps/web" "prettier:check"
+            run_node_script "apps/web" "test"
+            run_node_script "apps/web" "build"
           fi
 
-          printf "npm_tests\t%s\n" "$STATUS" \
-            >> "$REPORT_DIRECTORY/results.tsv"
+          # -------------------------------------------------------------------
+          # Python tests
+          # -------------------------------------------------------------------
 
-          exit 0
+          if [ "$PYTHON_PROJECT" = "true" ]; then
+            if find . \
+              -type d \( \
+                -name .git -o -name node_modules -o -name .venv \
+                -o -name venv -o -name __pycache__ -o -name dist \
+                -o -name build -o -name target \
+              \) -prune -o \
+              -type f \( \
+                -name 'test_*.py' -o -name '*_test.py' \
+              \) -print -quit | grep -q .; then
 
-      - name: Run root npm validation
-        id: npm_validate
-        if: needs.inspect.outputs.node_project == 'true'
-        continue-on-error: true
-        shell: bash
-        run: |
-          set +e
-
-          if node -e "process.exit(require('./package.json').scripts?.validate ? 0 : 1)"; then
-            npm run validate
-            STATUS=$?
-          else
-            echo "No root validation script configured."
-            STATUS=0
+              run_check "python_tests" \
+                python -m pytest -q --tb=short
+            else
+              echo "No Python test files discovered."
+            fi
           fi
 
-          printf "npm_validate\t%s\n" "$STATUS" \
-            >> "$REPORT_DIRECTORY/results.tsv"
+          # -------------------------------------------------------------------
+          # Dependency security audits
+          # -------------------------------------------------------------------
 
-          exit 0
-
-      - name: Run frontend npm lint
-        id: frontend_lint
-        if: needs.inspect.outputs.frontend_project == 'true'
-        continue-on-error: true
-        shell: bash
-        run: |
-          set +e
-
-          if node -e "process.exit(require('./apps/web/package.json').scripts?.lint ? 0 : 1)"; then
-            npm --prefix apps/web run lint
-            STATUS=$?
-          else
-            echo "No frontend lint script configured."
-            STATUS=0
+          if [ "$NODE_PROJECT" = "true" ]; then
+            if [ -f package-lock.json ] || [ -f npm-shrinkwrap.json ]; then
+              run_check "root_npm_audit" npm audit --omit=dev
+            else
+              run_check "root_npm_audit_missing_lockfile" \
+                bash -c 'echo "Missing root npm lockfile."; exit 1'
+            fi
           fi
 
-          printf "frontend_lint\t%s\n" "$STATUS" \
-            >> "$REPORT_DIRECTORY/results.tsv"
-
-          exit 0
-
-      - name: Run frontend typecheck
-        id: frontend_typecheck
-        if: needs.inspect.outputs.frontend_project == 'true'
-        continue-on-error: true
-        shell: bash
-        run: |
-          set +e
-
-          if node -e "process.exit(require('./apps/web/package.json').scripts?.typecheck ? 0 : 1)"; then
-            npm --prefix apps/web run typecheck
-            STATUS=$?
-          elif node -e "process.exit(require('./apps/web/package.json').scripts?.['type-check'] ? 0 : 1)"; then
-            npm --prefix apps/web run type-check
-            STATUS=$?
-          else
-            echo "No frontend typecheck script configured."
-            STATUS=0
-          fi
-
-          printf "frontend_typecheck\t%s\n" "$STATUS" \
-            >> "$REPORT_DIRECTORY/results.tsv"
-
-          exit 0
-
-      - name: Run frontend tests
-        id: frontend_tests
-        if: needs.inspect.outputs.frontend_project == 'true'
-        continue-on-error: true
-        shell: bash
-        run: |
-          set +e
-
-          if node -e "process.exit(require('./apps/web/package.json').scripts?.test ? 0 : 1)"; then
-            npm --prefix apps/web test
-            STATUS=$?
-          else
-            echo "No frontend test script configured."
-            STATUS=0
-          fi
-
-          printf "frontend_tests\t%s\n" "$STATUS" \
-            >> "$REPORT_DIRECTORY/results.tsv"
-
-          exit 0
-
-      # -----------------------------------------------------------------------
-      # Python quality and tests
-      # -----------------------------------------------------------------------
-
-      - name: Run Python tests
-        id: python_tests
-        if: needs.inspect.outputs.python_project == 'true'
-        continue-on-error: true
-        shell: bash
-        run: |
-          set +e
-
-          if find . \
-            -type d \( \
-              -name .git -o -name node_modules -o -name .venv \
-              -o -name venv -o -name __pycache__ -o -name dist \
-              -o -name build -o -name target \
-            \) -prune -o \
-            -type f \( \
-              -name 'test_*.py' -o -name '*_test.py' \
-            \) -print -quit | grep -q .; then
-
-            python -m pytest -q --tb=short
-            STATUS=$?
-          else
-            echo "No Python tests discovered."
-            STATUS=0
-          fi
-
-          printf "python_tests\t%s\n" "$STATUS" \
-            >> "$REPORT_DIRECTORY/results.tsv"
-
-          exit 0
-
-      # -----------------------------------------------------------------------
-      # Production builds
-      # -----------------------------------------------------------------------
-
-      - name: Run root production build
-        id: root_build
-        if: needs.inspect.outputs.node_project == 'true'
-        continue-on-error: true
-        shell: bash
-        run: |
-          set +e
-
-          if node -e "process.exit(require('./package.json').scripts?.build ? 0 : 1)"; then
-            npm run build
-            STATUS=$?
-          else
-            echo "No root build script configured."
-            STATUS=0
-          fi
-
-          printf "root_build\t%s\n" "$STATUS" \
-            >> "$REPORT_DIRECTORY/results.tsv"
-
-          exit 0
-
-      - name: Run frontend production build
-        id: frontend_build
-        if: needs.inspect.outputs.frontend_project == 'true'
-        continue-on-error: true
-        shell: bash
-        run: |
-          set +e
-
-          if node -e "process.exit(require('./apps/web/package.json').scripts?.build ? 0 : 1)"; then
-            npm --prefix apps/web run build
-            STATUS=$?
-          else
-            echo "No frontend build script configured."
-            STATUS=0
-          fi
-
-          printf "frontend_build\t%s\n" "$STATUS" \
-            >> "$REPORT_DIRECTORY/results.tsv"
-
-          exit 0
-
-      # -----------------------------------------------------------------------
-      # Dependency audits
-      # -----------------------------------------------------------------------
-
-      - name: Run root npm dependency audit
-        id: npm_audit
-        if: needs.inspect.outputs.node_project == 'true'
-        continue-on-error: true
-        shell: bash
-        run: |
-          set +e
-
-          if [ -f package-lock.json ] || [ -f npm-shrinkwrap.json ]; then
-            npm audit --omit=dev
-            STATUS=$?
-          else
-            echo "::error::Root npm audit cannot run without a lockfile."
-            STATUS=1
-          fi
-
-          printf "npm_audit\t%s\n" "$STATUS" \
-            >> "$REPORT_DIRECTORY/results.tsv"
-
-          exit 0
-
-      - name: Run frontend npm dependency audit
-        id: frontend_audit
-        if: needs.inspect.outputs.frontend_project == 'true'
-        continue-on-error: true
-        shell: bash
-        run: |
-          set +e
-
-          if [ -f apps/web/package-lock.json ] || \
-             [ -f apps/web/npm-shrinkwrap.json ]; then
-            npm audit \
-              --prefix apps/web \
-              --omit=dev
-            STATUS=$?
-          else
-            echo "::error::Frontend npm audit cannot run without a lockfile."
-            STATUS=1
-          fi
-
-          printf "frontend_audit\t%s\n" "$STATUS" \
-            >> "$REPORT_DIRECTORY/results.tsv"
-
-          exit 0
-
-      - name: Run Python dependency audit
-        id: python_audit
-        if: needs.inspect.outputs.python_project == 'true'
-        continue-on-error: true
-        shell: bash
-        run: |
-          set +e
-
-          python -m pip install pip-audit
-          INSTALL_STATUS=$?
-
-          if [ "$INSTALL_STATUS" -ne 0 ]; then
-            STATUS=$INSTALL_STATUS
-          elif [ -f requirements.txt ]; then
-            pip-audit -r requirements.txt
-            STATUS=$?
-          elif [ -f requirements-dev.txt ]; then
-            pip-audit -r requirements-dev.txt
-            STATUS=$?
-          elif [ -f requirements-test.txt ]; then
-            pip-audit -r requirements-test.txt
-            STATUS=$?
-          elif [ -f pyproject.toml ]; then
-            pip-audit --local
-            STATUS=$?
-          else
-            echo "No supported Python dependency manifest found."
-            STATUS=0
-          fi
-
-          printf "python_audit\t%s\n" "$STATUS" \
-            >> "$REPORT_DIRECTORY/results.tsv"
-
-          exit 0
-
-      # -----------------------------------------------------------------------
-      # Git integrity
-      # -----------------------------------------------------------------------
-
-      - name: Validate Git patch integrity
-        id: git_integrity
-        continue-on-error: true
-        shell: bash
-        run: |
-          set +e
-
-          git diff --check
-          STATUS=$?
-
-          printf "git_diff_check\t%s\n" "$STATUS" \
-            >> "$REPORT_DIRECTORY/results.tsv"
-
-          exit 0
-
-      # -----------------------------------------------------------------------
-      # Evaluate release readiness
-      # -----------------------------------------------------------------------
-
-      - name: Evaluate release readiness
-        id: result
-        if: always()
-        shell: bash
-        env:
-          SETUP_NODE: ${{ steps.setup_node.outcome }}
-          SETUP_PYTHON: ${{ steps.setup_python.outcome }}
-          NODE_PROJECT: ${{ needs.inspect.outputs.node_project }}
-          FRONTEND_PROJECT: ${{ needs.inspect.outputs.frontend_project }}
-          PYTHON_PROJECT: ${{ needs.inspect.outputs.python_project }}
-        run: |
-          set -euo pipefail
-
-          REPORT="$REPORT_DIRECTORY/results.tsv"
-          FAILURE_COUNT=0
-          CHECK_COUNT=0
-
-          # Runtime setup failures must not be hidden.
-          if [ "$NODE_PROJECT" = "true" ] || [ "$FRONTEND_PROJECT" = "true" ]; then
-            if [ "$SETUP_NODE" != "success" ]; then
-              printf "node_runtime_setup\t1\n" >> "$REPORT"
+          if [ "$FRONTEND_PROJECT" = "true" ]; then
+            if [ -f apps/web/package-lock.json ] || \
+               [ -f apps/web/npm-shrinkwrap.json ]; then
+              run_check "frontend_npm_audit" \
+                npm audit --prefix apps/web --omit=dev
+            else
+              run_check "frontend_npm_audit_missing_lockfile" \
+                bash -c 'echo "Missing frontend npm lockfile."; exit 1'
             fi
           fi
 
           if [ "$PYTHON_PROJECT" = "true" ]; then
-            if [ "$SETUP_PYTHON" != "success" ]; then
-              printf "python_runtime_setup\t1\n" >> "$REPORT"
+            run_check "pip_audit_installation" \
+              python -m pip install pip-audit
+
+            if command -v pip-audit >/dev/null 2>&1; then
+              AUDIT_MANIFEST_FOUND=false
+
+              for file in \
+                requirements.txt \
+                requirements-dev.txt \
+                requirements-test.txt; do
+
+                if [ -f "$file" ]; then
+                  AUDIT_MANIFEST_FOUND=true
+                  run_check "pip_audit_${file//./_}" \
+                    pip-audit -r "$file"
+                fi
+              done
+
+              if [ "$AUDIT_MANIFEST_FOUND" != "true" ] && \
+                 [ -f pyproject.toml ]; then
+                run_check "pip_audit_local_environment" pip-audit --local
+              fi
+            else
+              run_check "pip_audit_execution" \
+                bash -c 'echo "pip-audit is unavailable."; exit 1'
             fi
           fi
 
-          if [ ! -s "$REPORT" ]; then
-            echo "::error::No validation checks were recorded."
-            echo "release_ready=false" >> "$GITHUB_OUTPUT"
-            echo "failure_count=1" >> "$GITHUB_OUTPUT"
-            echo "check_count=0" >> "$GITHUB_OUTPUT"
-            exit 0
+          # -------------------------------------------------------------------
+          # Git integrity
+          # -------------------------------------------------------------------
+
+          run_check "git_patch_integrity" git diff --check
+
+          # -------------------------------------------------------------------
+          # No supported project detected
+          # -------------------------------------------------------------------
+
+          if [ "$NODE_PROJECT" != "true" ] && \
+             [ "$FRONTEND_PROJECT" != "true" ] && \
+             [ "$PYTHON_PROJECT" != "true" ]; then
+            run_check "project_detection" \
+              bash -c 'echo "No supported project detected."; exit 1'
           fi
+
+          echo ""
+          echo "Validation pipeline execution finished."
+          echo "Individual failures have been recorded."
+          exit 0
+
+      # -----------------------------------------------------------------------
+      # Evaluate every recorded result
+      # -----------------------------------------------------------------------
+
+      - name: Evaluate release readiness
+        id: evaluate
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mkdir -p "$REPORT_DIRECTORY"
+          touch "$REPORT_DIRECTORY/results.tsv"
+
+          REPORT="$REPORT_DIRECTORY/results.tsv"
+
+          FAILURE_COUNT=0
+          CHECK_COUNT=0
 
           while IFS=$'\t' read -r NAME STATUS; do
             [ -n "${NAME:-}" ] || continue
@@ -1019,18 +821,14 @@ jobs:
             fi
           done < "$REPORT"
 
-          # A release requires at least one detected project and successful checks.
-          if [ "$NODE_PROJECT" != "true" ] && \
-             [ "$FRONTEND_PROJECT" != "true" ] && \
-             [ "$PYTHON_PROJECT" != "true" ]; then
-            echo "::error::No supported project was detected."
+          if [ "$CHECK_COUNT" -eq 0 ]; then
             FAILURE_COUNT=$((FAILURE_COUNT + 1))
           fi
 
-          if [ "$CHECK_COUNT" -eq 0 ] || [ "$FAILURE_COUNT" -ne 0 ]; then
-            READY=false
-          else
+          if [ "$FAILURE_COUNT" -eq 0 ] && [ "$CHECK_COUNT" -gt 0 ]; then
             READY=true
+          else
+            READY=false
           fi
 
           {
@@ -1042,23 +840,37 @@ jobs:
           {
             echo "## Release quality gate"
             echo ""
-            echo "- Checks recorded: $CHECK_COUNT"
+            echo "- Checks executed: $CHECK_COUNT"
             echo "- Failed checks: $FAILURE_COUNT"
             echo "- Release ready: $READY"
             echo ""
             echo "### Individual results"
-            echo '```text'
-            cat "$REPORT"
-            echo '```'
+            echo ""
+            echo "| Check | Exit code | Result |"
+            echo "|---|---:|---|"
+
+            while IFS=$'\t' read -r NAME STATUS; do
+              [ -n "${NAME:-}" ] || continue
+
+              if [ "${STATUS:-1}" = "0" ]; then
+                RESULT="PASS"
+              else
+                RESULT="FAIL"
+              fi
+
+              echo "| $NAME | ${STATUS:-missing} | $RESULT |"
+            done < "$REPORT"
           } >> "$GITHUB_STEP_SUMMARY"
 
+          cp "$REPORT" "$REPORT_DIRECTORY/validation-results.tsv"
+
       # -----------------------------------------------------------------------
-      # Generate release artifacts
+      # Generate release artifacts only when validation passes
       # -----------------------------------------------------------------------
 
       - name: Generate release artifacts
         id: artifacts
-        if: steps.result.outputs.release_ready == 'true'
+        if: always() && steps.evaluate.outputs.release_ready == 'true'
         continue-on-error: true
         shell: bash
         env:
@@ -1069,7 +881,6 @@ jobs:
 
           mkdir -p release-artifacts
 
-          # Release metadata.
           python <<'PY'
           import json
           import os
@@ -1083,15 +894,15 @@ jobs:
               "ref": os.environ.get("GITHUB_REF", ""),
               "workflow": os.environ.get("GITHUB_WORKFLOW", ""),
               "run_id": os.environ.get("GITHUB_RUN_ID", ""),
+              "run_number": os.environ.get("GITHUB_RUN_NUMBER", ""),
           }
 
           Path("release-artifacts/release-manifest.json").write_text(
-              json.dumps(metadata, indent=2),
+              json.dumps(metadata, indent=2) + "\n",
               encoding="utf-8"
           )
           PY
 
-          # Include only recognized public build outputs.
           BUILD_DIRS=()
 
           if [ -d dist ]; then
@@ -1113,28 +924,30 @@ jobs:
             echo "No recognized production build directory was generated."
           fi
 
-          # Create a downloadable validation report.
           cp "$REPORT_DIRECTORY/results.tsv" \
             release-artifacts/validation-results.tsv
 
-          tar -czf "medorbits-release-${GITHUB_RUN_NUMBER}.tar.gz" \
+          tar -czf \
+            "medorbits-release-${GITHUB_RUN_NUMBER}.tar.gz" \
             release-artifacts
 
           echo "Release artifacts generated."
 
       - name: Upload release artifacts
-        if: always() && steps.result.outputs.release_ready == 'true'
+        if: always() && steps.evaluate.outputs.release_ready == 'true'
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: medorbits-release-artifacts-${{ github.run_number }}
           path: |
             release-artifacts/
             medorbits-release-${{ github.run_number }}.tar.gz
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 90
 
       - name: Upload quality report
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: medorbits-release-quality-${{ github.run_number }}
@@ -1143,7 +956,7 @@ jobs:
           retention-days: 30
 
   # ===========================================================================
-  # JOB 3: AUTOMATIC PULL REQUEST MERGE ENROLLMENT
+  # JOB 3: PULL REQUEST AUTO-MERGE ENROLLMENT
   # ===========================================================================
 
   auto-merge:
@@ -1156,6 +969,8 @@ jobs:
       github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       contains(github.event.pull_request.labels.*.name, 'auto-merge') &&
+      needs.inspect.outputs.repository_checkout == 'true' &&
+      needs.quality.result == 'success' &&
       needs.quality.outputs.release_ready == 'true'
 
     runs-on: ubuntu-latest
@@ -1194,6 +1009,7 @@ jobs:
 
     if: >-
       needs.inspect.outputs.is_tag == 'true' &&
+      needs.inspect.outputs.repository_checkout == 'true' &&
       needs.quality.result == 'success' &&
       needs.quality.outputs.release_ready == 'true' &&
       (
@@ -1227,26 +1043,29 @@ jobs:
         shell: bash
         env:
           EXPECTED_VERSION: ${{ needs.inspect.outputs.version }}
-          TAG_VERSION: ${{ needs.inspect.outputs.tag_version }}
+          TAG_NAME: ${{ github.ref_name }}
         run: |
           set -euo pipefail
 
-          VERSION="$TAG_VERSION"
+          VERSION="${TAG_NAME#v}"
 
           if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
-            echo "::error::Tag does not contain a valid semantic version: $VERSION"
+            echo "::error::Invalid semantic version tag: $TAG_NAME"
             exit 1
           fi
 
           if [ -n "$EXPECTED_VERSION" ] && \
              [ "$VERSION" != "$EXPECTED_VERSION" ]; then
             echo "::error::Tag version does not match package.json."
-            echo "Tag: $VERSION"
-            echo "Package: $EXPECTED_VERSION"
+            echo "Tag version: $VERSION"
+            echo "Package version: $EXPECTED_VERSION"
             exit 1
           fi
 
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          {
+            echo "version=$VERSION"
+            echo "tag_name=$TAG_NAME"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Create release notes
         shell: bash
@@ -1266,36 +1085,35 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_VERSION: ${{ steps.version.outputs.version }}
+          RELEASE_TAG: ${{ steps.version.outputs.tag_name }}
         shell: bash
         run: |
           set -euo pipefail
 
-          TAG="v$RELEASE_VERSION"
-
-          if gh release view "$TAG" \
+          if gh release view "$RELEASE_TAG" \
             --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "::error::Release $TAG already exists."
+            echo "::error::Release $RELEASE_TAG already exists."
             exit 1
           fi
 
           FILES=()
 
-          if [ -f release-download/medorbits-release-"$GITHUB_RUN_NUMBER".tar.gz ]; then
-            FILES+=(
-              "release-download/medorbits-release-${GITHUB_RUN_NUMBER}.tar.gz"
-            )
+          ARCHIVE="release-download/medorbits-release-${GITHUB_RUN_NUMBER}.tar.gz"
+
+          if [ -f "$ARCHIVE" ]; then
+            FILES+=("$ARCHIVE")
           fi
 
-          if [ -f release-download/release-artifacts/release-manifest.json ]; then
-            FILES+=(
-              "release-download/release-artifacts/release-manifest.json"
-            )
+          MANIFEST="release-download/release-artifacts/release-manifest.json"
+
+          if [ -f "$MANIFEST" ]; then
+            FILES+=("$MANIFEST")
           fi
 
-          if [ -f release-download/release-artifacts/website-build.tar.gz ]; then
-            FILES+=(
-              "release-download/release-artifacts/website-build.tar.gz"
-            )
+          WEBSITE="release-download/release-artifacts/website-build.tar.gz"
+
+          if [ -f "$WEBSITE" ]; then
+            FILES+=("$WEBSITE")
           fi
 
           if [ "${#FILES[@]}" -eq 0 ]; then
@@ -1303,7 +1121,7 @@ jobs:
             exit 1
           fi
 
-          gh release create "$TAG" \
+          gh release create "$RELEASE_TAG" \
             "${FILES[@]}" \
             --repo "$GITHUB_REPOSITORY" \
             --title "MedOrbits v$RELEASE_VERSION" \
@@ -1348,7 +1166,8 @@ jobs:
           QUALITY_RESULT: ${{ needs.quality.result }}
           QUALITY_READY: ${{ needs.quality.outputs.release_ready }}
           QUALITY_FAILURES: ${{ needs.quality.outputs.failure_count }}
-          AUTO_MERGE_RESULT: ${{ needs.auto-merge.result }}
+          QUALITY_CHECKS: ${{ needs.quality.outputs.check_count }}
+          AUTO_MERGE_RESULT: ${{ needs['auto-merge'].result }}
           RELEASE_RESULT: ${{ needs.release.result }}
         run: |
           set -euo pipefail
@@ -1360,8 +1179,9 @@ jobs:
             echo "|---|---|"
             echo "| Repository inspection | $INSPECT_RESULT |"
             echo "| Quality and validation | $QUALITY_RESULT |"
-            echo "| Release readiness | ${QUALITY_READY:-not evaluated} |"
+            echo "| Checks executed | ${QUALITY_CHECKS:-not evaluated} |"
             echo "| Failed checks | ${QUALITY_FAILURES:-not evaluated} |"
+            echo "| Release readiness | ${QUALITY_READY:-not evaluated} |"
             echo "| PR auto-merge enrollment | $AUTO_MERGE_RESULT |"
             echo "| GitHub release | $RELEASE_RESULT |"
             echo ""
@@ -1369,8 +1189,10 @@ jobs:
             echo "- Database integration testing belongs to database.yml."
             echo "- Release publication requires successful quality validation."
             echo "- Release tags must match the root package version when available."
+            echo "- The actual pushed tag is used for GitHub release publication."
             echo "- Auto-merge requires the auto-merge label and same-repository PR."
             echo "- GitHub branch protection and required checks remain authoritative."
+            echo "- Independent validation failures are collected rather than stopping execution."
           } >> "$GITHUB_STEP_SUMMARY"
 
           echo "Automated release orchestration completed."

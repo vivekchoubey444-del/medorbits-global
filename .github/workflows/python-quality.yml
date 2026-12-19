@@ -2,47 +2,40 @@
 # MEDORBITS GLOBAL
 # Workflow: Python Quality Assurance and Automated Static Analysis
 # File: .github/workflows/python-quality.yml
-# Version: 2.0.0
+# Version: 3.0.0
 # Policy: MO-PYTHON-QUALITY-002
 #
 # PURPOSE
-#   - Validate Python source syntax without executing repository source files.
-#   - Run Ruff linting and optionally apply automatic fixes.
-#   - Validate or automatically apply Black formatting.
-#   - Validate or automatically apply isort import ordering.
-#   - Run MyPy when configured or explicitly requested.
-#   - Run Bandit security analysis.
-#   - Audit Python dependencies with pip-audit.
-#   - Execute pytest when tests are available.
-#   - Generate coverage and consolidated quality reports.
-#   - Continue with remaining checks when an individual check fails.
-#   - Support automated read/write formatting.
-#   - Commit approved formatting changes only when explicitly enabled.
+#   - Python AST, encoding and syntax validation.
+#   - Ruff linting and optional automatic fixes.
+#   - Black formatting and optional automatic formatting.
+#   - isort import ordering and optional automatic fixes.
+#   - MyPy static type analysis.
+#   - Bandit security analysis.
+#   - pip-audit dependency vulnerability analysis.
+#   - pytest execution and coverage reporting.
+#   - Python project dependency installation.
+#   - Automated formatting change inventory.
+#   - Optional manual formatting commit and push.
+#   - Consolidated JSON and Markdown reporting.
+#   - Artifact generation and upload.
 #
-# QUALITY ENGINES
-#   - Python AST and compile validation
-#   - Ruff
-#   - Black
-#   - isort
-#   - MyPy
-#   - Bandit
-#   - pip-audit
-#   - pytest
-#   - pytest-cov
+# EXECUTION POLICY
+#   - Continue after individual tool failures.
+#   - Attempt every available quality engine.
+#   - Installation failures do not stop later checks.
+#   - Missing tools are reported.
+#   - Failed checks are recorded with their actual exit codes.
+#   - Reports and artifacts are attempted regardless of check results.
+#
+# AUTO-FORMATTING
+#   - Disabled by default.
+#   - Enabled through workflow_dispatch.
+#   - Automatic commit requires explicit auto_commit approval.
 #
 # RUNTIME
 #   - Ubuntu latest
 #   - Python 3.12
-#
-# EXECUTION POLICY
-#   - Individual quality-tool failures are non-blocking.
-#   - Each quality engine runs independently.
-#   - Missing tools are reported and skipped.
-#   - Installation failures do not prevent subsequent checks.
-#   - Automatic formatting is optional.
-#   - Automatic commits require an explicit manual-run option.
-#   - Repository source files are never executed by syntax validation.
-#
 # =============================================================================
 
 name: MedOrbits Python Quality Assurance
@@ -99,7 +92,7 @@ on:
   workflow_dispatch:
     inputs:
       strict_mode:
-        description: "Report dependency audit findings as high-priority warnings"
+        description: "Highlight dependency audit findings as high-priority warnings"
         required: true
         type: boolean
         default: false
@@ -111,7 +104,7 @@ on:
         default: true
 
       run_type_check:
-        description: "Run MyPy even without project type-checking configuration"
+        description: "Run MyPy without project type-checking configuration"
         required: true
         type: boolean
         default: false
@@ -123,7 +116,7 @@ on:
         default: false
 
       auto_commit:
-        description: "Commit and push successful automatic formatting changes"
+        description: "Commit and push automatic formatting changes"
         required: true
         type: boolean
         default: false
@@ -135,29 +128,30 @@ concurrency:
   group: medorbits-python-quality-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  PYTHON_VERSION: "3.12"
+  STRICT_MODE: ${{ inputs.strict_mode || false }}
+  RUN_TESTS: ${{ github.event_name != 'workflow_dispatch' || inputs.run_tests }}
+  RUN_TYPE_CHECK: ${{ inputs.run_type_check || false }}
+  AUTO_FIX: ${{ inputs.auto_fix || false }}
+  AUTO_COMMIT: ${{ inputs.auto_commit || false }}
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  PYTHONUNBUFFERED: "1"
+  REPORT_DIRECTORY: quality-reports
+
 jobs:
 
   # ===========================================================================
-  # 01. PYTHON QUALITY ENVIRONMENT
+  # PYTHON QUALITY ENVIRONMENT
   # ===========================================================================
 
   python-quality:
     name: Python Quality, Security and Automated Formatting
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
 
     permissions:
       contents: write
-
-    env:
-      PYTHON_VERSION: "3.12"
-      STRICT_MODE: ${{ inputs.strict_mode || false }}
-      RUN_TESTS: ${{ inputs.run_tests || true }}
-      RUN_TYPE_CHECK: ${{ inputs.run_type_check || false }}
-      AUTO_FIX: ${{ inputs.auto_fix || false }}
-      AUTO_COMMIT: ${{ inputs.auto_commit || false }}
-      PIP_DISABLE_PIP_VERSION_CHECK: "1"
-      PYTHONUNBUFFERED: "1"
 
     steps:
 
@@ -166,6 +160,8 @@ jobs:
       # -----------------------------------------------------------------------
 
       - name: Checkout repository
+        id: checkout
+        continue-on-error: true
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -177,8 +173,8 @@ jobs:
 
       - name: Configure Python
         id: python
-        uses: actions/setup-python@v7
         continue-on-error: true
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -192,6 +188,8 @@ jobs:
 
       - name: Initialize quality workspace
         id: initialize
+        if: always()
+        continue-on-error: true
         shell: bash
         run: |
           set +e
@@ -201,19 +199,18 @@ jobs:
           mkdir -p quality-reports/tests
           mkdir -p quality-reports/formatting
           mkdir -p quality-reports/dependencies
+          mkdir -p quality-reports/logs
 
-          python --version > quality-reports/python-version.txt 2>&1
-          PYTHON_STATUS=$?
+          python --version \
+            > quality-reports/python-version.txt 2>&1
 
-          python -m pip --version > quality-reports/pip-version.txt 2>&1
-          PIP_STATUS=$?
+          python -m pip --version \
+            > quality-reports/pip-version.txt 2>&1
 
-          {
-            echo "python_available=$([[ $PYTHON_STATUS -eq 0 ]] && echo true || echo false)"
-            echo "pip_available=$([[ $PIP_STATUS -eq 0 ]] && echo true || echo false)"
-          } >> "$GITHUB_OUTPUT"
+          : > quality-reports/results.tsv
 
-          echo "Python initialization completed."
+          echo "Workspace initialized."
+
           exit 0
 
       # -----------------------------------------------------------------------
@@ -222,6 +219,7 @@ jobs:
 
       - name: Inspect Python repository
         id: inventory
+        if: always()
         continue-on-error: true
         shell: bash
         run: |
@@ -249,7 +247,7 @@ jobs:
           }
 
           result = subprocess.run(
-              ["git", "ls-files", "-z"],
+              ["git", "ls-files", "-co", "--exclude-standard", "-z"],
               capture_output=True,
               check=False,
           )
@@ -316,64 +314,48 @@ jobs:
               encoding="utf-8",
           )
 
-          Path("quality-reports/python-files.txt").write_text(
-              "\n".join(python_files),
-              encoding="utf-8",
-          )
-
-          Path("quality-reports/test-files.txt").write_text(
-              "\n".join(test_files),
-              encoding="utf-8",
-          )
-
-          Path("quality-reports/requirements-files.txt").write_text(
-              "\n".join(requirements_files),
-              encoding="utf-8",
-          )
-
-          with open(
-              os.environ["GITHUB_OUTPUT"],
-              "a",
-              encoding="utf-8",
-          ) as output:
-              output.write(
-                  f"has_python={str(bool(python_files)).lower()}\n"
+          for filename, items in [
+              ("python-files.txt", python_files),
+              ("test-files.txt", test_files),
+              ("requirements-files.txt", requirements_files),
+          ]:
+              Path(f"quality-reports/{filename}").write_text(
+                  "\n".join(items) + "\n",
+                  encoding="utf-8",
               )
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               output.write(f"python_count={len(python_files)}\n")
               output.write(f"test_count={len(test_files)}\n")
-              output.write(
-                  f"requirements_count={len(requirements_files)}\n"
-              )
+              output.write(f"requirements_count={len(requirements_files)}\n")
 
           print(json.dumps(inventory, indent=2))
           PY
 
-          echo "Repository inventory completed."
           exit 0
 
       # -----------------------------------------------------------------------
-      # 05. QUALITY TOOL INSTALLATION
+      # 05. INSTALL QUALITY TOOLS INDEPENDENTLY
       # -----------------------------------------------------------------------
 
-      - name: Install Python quality tools independently
-        id: install-tools
+      - name: Install Python quality tools
+        id: install_tools
+        if: always()
         continue-on-error: true
         shell: bash
         run: |
           set +e
 
           TOOLS=(
-            "ruff"
-            "black"
-            "isort"
-            "mypy"
-            "bandit"
-            "pip-audit"
-            "pytest"
-            "pytest-cov"
+            ruff
+            black
+            isort
+            mypy
+            bandit
+            pip-audit
+            pytest
+            pytest-cov
           )
-
-          mkdir -p quality-reports
 
           RESULTS="quality-reports/tool-installation.txt"
 
@@ -387,23 +369,26 @@ jobs:
 
             STATUS=$?
 
-            if [[ "$STATUS" -eq 0 ]]; then
+            printf '%s\t%s\n' "$TOOL" "$STATUS" \
+              >> quality-reports/results.tsv
+
+            if [ "$STATUS" -eq 0 ]; then
               echo "INSTALLED: ${TOOL}" | tee -a "$RESULTS"
             else
               echo "UNAVAILABLE: ${TOOL}" | tee -a "$RESULTS"
-              echo "::warning::Could not install ${TOOL}; continuing."
+              echo "::warning::Installation failed for ${TOOL}."
             fi
           done
 
-          echo "Quality tool installation attempts completed."
           exit 0
 
       # -----------------------------------------------------------------------
-      # 06. PYTHON PROJECT DEPENDENCIES
+      # 06. INSTALL PROJECT DEPENDENCIES
       # -----------------------------------------------------------------------
 
-      - name: Attempt project dependency installation
+      - name: Install project requirements
         id: dependencies
+        if: always()
         continue-on-error: true
         shell: bash
         run: |
@@ -416,27 +401,39 @@ jobs:
             requirements-dev.txt \
             requirements-test.txt
           do
-            if [[ ! -f "$REQUIREMENTS" ]]; then
+            if [ ! -f "$REQUIREMENTS" ]; then
               continue
             fi
 
-            echo "Attempting installation from ${REQUIREMENTS}..."
+            echo "Installing ${REQUIREMENTS}..."
 
             python -m pip install -r "$REQUIREMENTS" \
               >> quality-reports/dependencies/install.log 2>&1
 
             STATUS=$?
 
-            if [[ "$STATUS" -eq 0 ]]; then
-              echo "INSTALLED: ${REQUIREMENTS}" \
-                | tee -a quality-reports/dependencies/install-status.txt
-            else
-              echo "FAILED: ${REQUIREMENTS}" \
-                | tee -a quality-reports/dependencies/install-status.txt
+            printf '%s\t%s\n' \
+              "$REQUIREMENTS" "$STATUS" \
+              >> quality-reports/dependencies/install-status.tsv
 
-              echo "::warning::Dependency installation failed for ${REQUIREMENTS}; continuing."
+            if [ "$STATUS" -ne 0 ]; then
+              echo "::warning::Dependency installation failed: ${REQUIREMENTS}"
             fi
           done
+
+          if [ -f pyproject.toml ] || [ -f setup.py ]; then
+            python -m pip install -e . \
+              >> quality-reports/dependencies/install.log 2>&1
+
+            STATUS=$?
+
+            printf 'editable_project_install\t%s\n' "$STATUS" \
+              >> quality-reports/dependencies/install-status.tsv
+
+            if [ "$STATUS" -ne 0 ]; then
+              echo "::warning::Editable Python project installation failed."
+            fi
+          fi
 
           exit 0
 
@@ -446,6 +443,7 @@ jobs:
 
       - name: Validate Python AST, encoding and syntax
         id: syntax
+        if: always()
         continue-on-error: true
         shell: bash
         run: |
@@ -454,24 +452,17 @@ jobs:
           python <<'PY'
           import ast
           import json
-          import os
           import subprocess
           import tokenize
           from pathlib import Path
 
           EXCLUDED = {
-              ".git",
-              "node_modules",
-              "vendor",
-              "dist",
-              "build",
-              ".venv",
-              "venv",
-              "__pycache__",
+              ".git", "node_modules", "vendor", "dist",
+              "build", ".venv", "venv", "__pycache__",
           }
 
           result = subprocess.run(
-              ["git", "ls-files", "-z"],
+              ["git", "ls-files", "-co", "--exclude-standard", "-z"],
               capture_output=True,
               check=False,
           )
@@ -494,10 +485,7 @@ jobs:
                   if any(part in EXCLUDED for part in path.parts):
                       continue
 
-                  try:
-                      if path.is_symlink() or not path.is_file():
-                          continue
-                  except OSError:
+                  if path.is_symlink() or not path.is_file():
                       continue
 
                   files.append(path)
@@ -531,9 +519,7 @@ jobs:
                       "error": str(exc),
                   })
 
-                  print(
-                      f"::warning file={path}::Python syntax issue: {exc}"
-                  )
+                  print(f"::warning file={path}::Syntax issue: {exc}")
 
           report = {
               "files_discovered": len(files),
@@ -547,45 +533,45 @@ jobs:
               encoding="utf-8",
           )
 
-          with open(
-              os.environ["GITHUB_OUTPUT"],
-              "a",
-              encoding="utf-8",
-          ) as output:
-              output.write(f"validated={len(validated)}\n")
-              output.write(f"failures={len(failures)}\n")
-
           print(json.dumps(report, indent=2))
-          print("AST validation completed without executing source files.")
+
+          with open("quality-reports/results.tsv", "a", encoding="utf-8") as f:
+              f.write(f"python_syntax\t{len(failures)}\n")
           PY
 
           exit 0
 
       # =========================================================================
-      # 08. RUFF LINT AND OPTIONAL AUTO-FIX
+      # 08. RUFF LINT
       # =========================================================================
 
       - name: Run Ruff lint analysis
         id: ruff
+        if: always()
         continue-on-error: true
         shell: bash
         run: |
           set +e
 
+          mkdir -p quality-reports/formatting
+
           if ! command -v ruff >/dev/null 2>&1; then
-            echo "Ruff unavailable; lint skipped."
-            echo "SKIPPED: Ruff unavailable" > quality-reports/formatting/ruff.txt
+            echo "SKIPPED: Ruff unavailable" \
+              > quality-reports/formatting/ruff.txt
+            echo "ruff_skipped\t1" >> quality-reports/results.tsv
             exit 0
           fi
 
           mapfile -t FILES < quality-reports/python-files.txt
 
-          if [[ "${#FILES[@]}" -eq 0 ]]; then
-            echo "No Python files available."
+          if [ "${#FILES[@]}" -eq 0 ]; then
+            echo "No Python files found." \
+              > quality-reports/formatting/ruff.txt
             exit 0
           fi
 
-          if [[ "$AUTO_FIX" == "true" && "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+          if [ "$AUTO_FIX" = "true" ] && \
+             [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
             ruff check --fix --output-format=github "${FILES[@]}" \
               > quality-reports/formatting/ruff.txt 2>&1
           else
@@ -595,37 +581,41 @@ jobs:
 
           STATUS=$?
 
-          if [[ "$STATUS" -ne 0 ]]; then
-            echo "::warning::Ruff reported findings or could not complete."
+          printf 'ruff\t%s\n' "$STATUS" >> quality-reports/results.tsv
+
+          if [ "$STATUS" -ne 0 ]; then
+            echo "::warning::Ruff reported findings or failed."
           fi
 
-          echo "Ruff completed with status ${STATUS}."
           exit 0
 
       # =========================================================================
-      # 09. BLACK FORMATTING
+      # 09. BLACK FORMATTER
       # =========================================================================
 
-      - name: Run Black formatting validation
+      - name: Run Black formatting
         id: black
+        if: always()
         continue-on-error: true
         shell: bash
         run: |
           set +e
 
           if ! command -v black >/dev/null 2>&1; then
-            echo "Black unavailable; formatting check skipped."
-            echo "SKIPPED: Black unavailable" > quality-reports/formatting/black.txt
+            echo "SKIPPED: Black unavailable" \
+              > quality-reports/formatting/black.txt
+            echo "black_skipped\t1" >> quality-reports/results.tsv
             exit 0
           fi
 
           mapfile -t FILES < quality-reports/python-files.txt
 
-          if [[ "${#FILES[@]}" -eq 0 ]]; then
+          if [ "${#FILES[@]}" -eq 0 ]; then
             exit 0
           fi
 
-          if [[ "$AUTO_FIX" == "true" && "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+          if [ "$AUTO_FIX" = "true" ] && \
+             [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
             black "${FILES[@]}" \
               > quality-reports/formatting/black.txt 2>&1
           else
@@ -635,11 +625,12 @@ jobs:
 
           STATUS=$?
 
-          if [[ "$STATUS" -ne 0 ]]; then
-            echo "::warning::Black reported formatting differences or an execution issue."
+          printf 'black\t%s\n' "$STATUS" >> quality-reports/results.tsv
+
+          if [ "$STATUS" -ne 0 ]; then
+            echo "::warning::Black reported formatting differences or failed."
           fi
 
-          echo "Black completed with status ${STATUS}."
           exit 0
 
       # =========================================================================
@@ -648,24 +639,27 @@ jobs:
 
       - name: Run isort import validation
         id: isort
+        if: always()
         continue-on-error: true
         shell: bash
         run: |
           set +e
 
           if ! command -v isort >/dev/null 2>&1; then
-            echo "isort unavailable; import validation skipped."
-            echo "SKIPPED: isort unavailable" > quality-reports/formatting/isort.txt
+            echo "SKIPPED: isort unavailable" \
+              > quality-reports/formatting/isort.txt
+            echo "isort_skipped\t1" >> quality-reports/results.tsv
             exit 0
           fi
 
           mapfile -t FILES < quality-reports/python-files.txt
 
-          if [[ "${#FILES[@]}" -eq 0 ]]; then
+          if [ "${#FILES[@]}" -eq 0 ]; then
             exit 0
           fi
 
-          if [[ "$AUTO_FIX" == "true" && "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+          if [ "$AUTO_FIX" = "true" ] && \
+             [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
             isort "${FILES[@]}" \
               > quality-reports/formatting/isort.txt 2>&1
           else
@@ -675,56 +669,65 @@ jobs:
 
           STATUS=$?
 
-          if [[ "$STATUS" -ne 0 ]]; then
-            echo "::warning::isort reported import ordering differences or an execution issue."
+          printf 'isort\t%s\n' "$STATUS" >> quality-reports/results.tsv
+
+          if [ "$STATUS" -ne 0 ]; then
+            echo "::warning::isort reported differences or failed."
           fi
 
-          echo "isort completed with status ${STATUS}."
           exit 0
 
       # =========================================================================
-      # 11. MYPY STATIC TYPE ANALYSIS
+      # 11. MYPY TYPE ANALYSIS
       # =========================================================================
 
       - name: Run MyPy static type analysis
         id: mypy
+        if: always()
         continue-on-error: true
         shell: bash
         run: |
           set +e
 
           if ! command -v mypy >/dev/null 2>&1; then
-            echo "MyPy unavailable; type analysis skipped."
-            echo "SKIPPED: MyPy unavailable" > quality-reports/mypy.txt
+            echo "SKIPPED: MyPy unavailable" \
+              > quality-reports/mypy.txt
+            echo "mypy_skipped\t1" >> quality-reports/results.tsv
             exit 0
           fi
 
           HAS_CONFIG=false
 
-          if [[ -f mypy.ini || -f .mypy.ini ]]; then
+          if [ -f mypy.ini ] || [ -f .mypy.ini ]; then
             HAS_CONFIG=true
-          elif [[ -f pyproject.toml ]] && grep -qE '^\[tool\.mypy\]' pyproject.toml; then
+          elif [ -f pyproject.toml ] && \
+               grep -qE '^\[tool\.mypy\]' pyproject.toml; then
             HAS_CONFIG=true
-          elif [[ -f setup.cfg ]] && grep -qE '^\[mypy\]' setup.cfg; then
+          elif [ -f setup.cfg ] && \
+               grep -qE '^\[mypy\]' setup.cfg; then
             HAS_CONFIG=true
           fi
 
-          if [[ "$HAS_CONFIG" != "true" && "$RUN_TYPE_CHECK" != "true" ]]; then
-            echo "No MyPy configuration found; type analysis skipped."
-            echo "SKIPPED: No configuration" > quality-reports/mypy.txt
+          if [ "$HAS_CONFIG" != "true" ] && \
+             [ "$RUN_TYPE_CHECK" != "true" ]; then
+            echo "SKIPPED: No MyPy configuration" \
+              > quality-reports/mypy.txt
+            echo "mypy_skipped\t1" >> quality-reports/results.tsv
             exit 0
           fi
 
-          if [[ -f mypy.ini ]]; then
+          if [ -f mypy.ini ]; then
             mypy --config-file mypy.ini . \
               > quality-reports/mypy.txt 2>&1
-          elif [[ -f .mypy.ini ]]; then
+          elif [ -f .mypy.ini ]; then
             mypy --config-file .mypy.ini . \
               > quality-reports/mypy.txt 2>&1
-          elif [[ -f pyproject.toml ]] && grep -qE '^\[tool\.mypy\]' pyproject.toml; then
+          elif [ -f pyproject.toml ] && \
+               grep -qE '^\[tool\.mypy\]' pyproject.toml; then
             mypy --config-file pyproject.toml . \
               > quality-reports/mypy.txt 2>&1
-          elif [[ -f setup.cfg ]] && grep -qE '^\[mypy\]' setup.cfg; then
+          elif [ -f setup.cfg ] && \
+               grep -qE '^\[mypy\]' setup.cfg; then
             mypy --config-file setup.cfg . \
               > quality-reports/mypy.txt 2>&1
           else
@@ -734,11 +737,12 @@ jobs:
 
           STATUS=$?
 
-          if [[ "$STATUS" -ne 0 ]]; then
-            echo "::warning::MyPy reported type issues or could not complete."
+          printf 'mypy\t%s\n' "$STATUS" >> quality-reports/results.tsv
+
+          if [ "$STATUS" -ne 0 ]; then
+            echo "::warning::MyPy reported type issues or failed."
           fi
 
-          echo "MyPy completed with status ${STATUS}."
           exit 0
 
       # =========================================================================
@@ -747,21 +751,23 @@ jobs:
 
       - name: Run Bandit security analysis
         id: bandit
+        if: always()
         continue-on-error: true
         shell: bash
         run: |
           set +e
 
           if ! command -v bandit >/dev/null 2>&1; then
-            echo "Bandit unavailable; security analysis skipped."
-            echo "SKIPPED: Bandit unavailable" > quality-reports/security/bandit.txt
+            echo "SKIPPED: Bandit unavailable" \
+              > quality-reports/security/bandit.txt
+            echo "bandit_skipped\t1" >> quality-reports/results.tsv
             exit 0
           fi
 
           mapfile -t FILES < quality-reports/python-files.txt
 
-          if [[ "${#FILES[@]}" -eq 0 ]]; then
-            echo "No Python files available for Bandit."
+          if [ "${#FILES[@]}" -eq 0 ]; then
+            echo "No Python files available."
             exit 0
           fi
 
@@ -773,9 +779,7 @@ jobs:
 
           STATUS=$?
 
-          if [[ "$STATUS" -ne 0 ]]; then
-            echo "::warning::Bandit reported findings or an execution issue."
-          fi
+          printf 'bandit\t%s\n' "$STATUS" >> quality-reports/results.tsv
 
           python <<'PY'
           import json
@@ -783,68 +787,72 @@ jobs:
 
           source = Path("quality-reports/security/bandit.json")
 
-          if not source.exists():
-              print("Bandit JSON report unavailable.")
-              raise SystemExit(0)
+          if source.exists():
+              try:
+                  data = json.loads(source.read_text(encoding="utf-8"))
+                  results = data.get("results", [])
 
-          try:
-              data = json.loads(source.read_text(encoding="utf-8"))
+                  summary = {
+                      "issues_found": len(results),
+                      "high_severity": sum(
+                          item.get("issue_severity") == "HIGH"
+                          for item in results
+                      ),
+                      "medium_severity": sum(
+                          item.get("issue_severity") == "MEDIUM"
+                          for item in results
+                      ),
+                      "low_severity": sum(
+                          item.get("issue_severity") == "LOW"
+                          for item in results
+                      ),
+                  }
 
-              results = data.get("results", [])
+                  Path(
+                      "quality-reports/security/bandit-summary.json"
+                  ).write_text(
+                      json.dumps(summary, indent=2) + "\n",
+                      encoding="utf-8",
+                  )
 
-              summary = {
-                  "issues_found": len(results),
-                  "high_severity": sum(
-                      1 for item in results
-                      if item.get("issue_severity") == "HIGH"
-                  ),
-                  "medium_severity": sum(
-                      1 for item in results
-                      if item.get("issue_severity") == "MEDIUM"
-                  ),
-                  "low_severity": sum(
-                      1 for item in results
-                      if item.get("issue_severity") == "LOW"
-                  ),
-              }
+                  print(json.dumps(summary, indent=2))
 
-              Path(
-                  "quality-reports/security/bandit-summary.json"
-              ).write_text(
-                  json.dumps(summary, indent=2) + "\n",
-                  encoding="utf-8",
-              )
+              except Exception as exc:
+                  print(f"Bandit report parsing issue: {exc}")
 
-              print(json.dumps(summary, indent=2))
-
-          except Exception as exc:
-              print(f"Bandit report parsing warning: {exc}")
           PY
+
+          if [ "$STATUS" -ne 0 ]; then
+            echo "::warning::Bandit reported findings or failed."
+          fi
 
           exit 0
 
       # =========================================================================
-      # 13. PYTHON DEPENDENCY SECURITY AUDIT
+      # 13. PIP-AUDIT DEPENDENCY SECURITY ANALYSIS
       # =========================================================================
 
       - name: Run pip-audit dependency analysis
-        id: pip-audit
+        id: pip_audit
+        if: always()
         continue-on-error: true
         shell: bash
         run: |
           set +e
 
           if ! command -v pip-audit >/dev/null 2>&1; then
-            echo "pip-audit unavailable; dependency audit skipped."
-            echo "SKIPPED: pip-audit unavailable" > quality-reports/dependencies/pip-audit.txt
+            echo "SKIPPED: pip-audit unavailable" \
+              > quality-reports/dependencies/pip-audit.txt
+            echo "pip_audit_skipped\t1" >> quality-reports/results.tsv
             exit 0
           fi
 
           mapfile -t REQUIREMENTS < quality-reports/requirements-files.txt
 
-          if [[ "${#REQUIREMENTS[@]}" -eq 0 ]]; then
+          if [ "${#REQUIREMENTS[@]}" -eq 0 ]; then
             echo "No requirements files discovered."
-            echo "Dependency audit skipped."
+            echo "Dependency audit skipped." \
+              > quality-reports/dependencies/pip-audit.txt
             exit 0
           fi
 
@@ -865,14 +873,16 @@ jobs:
 
             STATUS=$?
 
-            if [[ "$STATUS" -eq 0 ]]; then
-              echo "PASSED: ${REQUIREMENT}" \
-                | tee -a quality-reports/dependencies/pip-audit.txt
-            else
-              echo "WARNING: ${REQUIREMENT} returned status ${STATUS}" \
-                | tee -a quality-reports/dependencies/pip-audit.txt
+            printf '%s\t%s\n' \
+              "$REQUIREMENT" "$STATUS" \
+              >> quality-reports/dependencies/audit-status.tsv
 
-              echo "::warning::Dependency audit issue for ${REQUIREMENT}; continuing."
+            if [ "$STATUS" -ne 0 ]; then
+              if [ "$STRICT_MODE" = "true" ]; then
+                echo "::warning::STRICT MODE: dependency audit findings for ${REQUIREMENT}."
+              else
+                echo "::warning::Dependency audit findings for ${REQUIREMENT}."
+              fi
             fi
 
             INDEX=$((INDEX + 1))
@@ -888,12 +898,26 @@ jobs:
               Path("quality-reports/dependencies").glob("audit-*.json")
           ):
               try:
+                  data = json.loads(path.read_text(encoding="utf-8"))
+
+                  dependencies = data.get("dependencies", [])
+
                   reports.append({
                       "file": path.name,
-                      "data": json.loads(
-                          path.read_text(encoding="utf-8")
-                      ),
+                      "dependency_count": len(dependencies),
+                      "vulnerabilities": [
+                          {
+                              "name": dependency.get("name"),
+                              "version": dependency.get("version"),
+                              "vulnerabilities": dependency.get(
+                                  "vulns", []
+                              ),
+                          }
+                          for dependency in dependencies
+                          if dependency.get("vulns")
+                      ],
                   })
+
               except Exception as exc:
                   reports.append({
                       "file": path.name,
@@ -929,23 +953,24 @@ jobs:
 
           mkdir -p quality-reports/tests
 
-          if [[ "$RUN_TESTS" != "true" ]]; then
-            echo "Test execution disabled."
-            echo "SKIPPED: Test execution disabled" > quality-reports/tests/status.txt
+          if [ "$RUN_TESTS" != "true" ]; then
+            echo "SKIPPED: Test execution disabled" \
+              > quality-reports/tests/status.txt
             exit 0
           fi
 
           if ! command -v pytest >/dev/null 2>&1; then
-            echo "pytest unavailable; tests skipped."
-            echo "SKIPPED: pytest unavailable" > quality-reports/tests/status.txt
+            echo "SKIPPED: pytest unavailable" \
+              > quality-reports/tests/status.txt
             exit 0
           fi
 
-          TEST_COUNT="$(wc -l < quality-reports/test-files.txt 2>/dev/null || echo 0)"
+          TEST_COUNT="$(wc -l < quality-reports/test-files.txt 2>/dev/null)"
+          TEST_COUNT="${TEST_COUNT:-0}"
 
-          if [[ "$TEST_COUNT" -eq 0 ]]; then
-            echo "No Python test files discovered."
-            echo "SKIPPED: No test files" > quality-reports/tests/status.txt
+          if [ "$TEST_COUNT" -eq 0 ]; then
+            echo "SKIPPED: No Python test files discovered" \
+              > quality-reports/tests/status.txt
             exit 0
           fi
 
@@ -957,20 +982,21 @@ jobs:
             -v \
             > quality-reports/tests/pytest.log 2>&1
 
-          TEST_STATUS=$?
+          STATUS=$?
 
-          echo "pytest_exit_code=${TEST_STATUS}" \
+          echo "pytest_exit_code=${STATUS}" \
             > quality-reports/tests/status.txt
 
-          if [[ "$TEST_STATUS" -ne 0 ]]; then
+          printf 'pytest\t%s\n' "$STATUS" >> quality-reports/results.tsv
+
+          if [ "$STATUS" -ne 0 ]; then
             echo "::warning::Pytest failed or encountered execution errors."
           fi
 
-          echo "Pytest execution completed with status ${TEST_STATUS}."
           exit 0
 
       # =========================================================================
-      # 15. FORMATTER CHANGE INVENTORY
+      # 15. FORMATTING CHANGE INVENTORY
       # =========================================================================
 
       - name: Inspect automatic formatting changes
@@ -981,7 +1007,8 @@ jobs:
         run: |
           set +e
 
-          git status --short > quality-reports/formatting/git-status.txt
+          git status --short \
+            > quality-reports/formatting/git-status.txt
 
           git diff --stat \
             > quality-reports/formatting/diff-stat.txt
@@ -992,15 +1019,16 @@ jobs:
           CHANGED="$(git diff --name-only -- '*.py' '*.pyi' | wc -l)"
 
           {
-            echo "changed_python_files=${CHANGED}"
-            echo "auto_fix=${AUTO_FIX}"
+            echo "changed_python_files=$CHANGED"
+            echo "auto_fix=$AUTO_FIX"
           } >> "$GITHUB_OUTPUT"
 
-          echo "Python files modified: ${CHANGED}"
+          echo "Python files modified: $CHANGED"
+
           exit 0
 
       # =========================================================================
-      # 16. OPTIONAL MANUAL AUTO-COMMIT
+      # 16. OPTIONAL MANUAL FORMATTING COMMIT
       # =========================================================================
 
       - name: Commit automated Python formatting
@@ -1017,19 +1045,14 @@ jobs:
         run: |
           set +e
 
-          if [[ -z "$TARGET_BRANCH" ]]; then
-            echo "::warning::Target branch unavailable."
-            exit 0
-          fi
-
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          # Stage Python source modifications only.
           git add -u -- '*.py' '*.pyi'
+          STAGE_STATUS=$?
 
-          if [[ "$?" -ne 0 ]]; then
-            echo "::warning::Unable to stage Python formatting changes."
+          if [ "$STAGE_STATUS" -ne 0 ]; then
+            echo "::warning::Python formatting staging failed."
             exit 0
           fi
 
@@ -1038,26 +1061,30 @@ jobs:
             exit 0
           fi
 
-          echo "Python files staged for automatic formatting commit:"
           git diff --cached --name-only
 
           git commit \
             -m "style(python): apply automated quality formatting"
 
-          if [[ "$?" -ne 0 ]]; then
+          COMMIT_STATUS=$?
+
+          if [ "$COMMIT_STATUS" -ne 0 ]; then
             echo "::warning::Automatic formatting commit failed."
             exit 0
           fi
 
           git push origin "HEAD:refs/heads/${TARGET_BRANCH}"
 
-          if [[ "$?" -ne 0 ]]; then
-            echo "::warning::Automatic push failed. Check branch protection and token permissions."
+          PUSH_STATUS=$?
+
+          if [ "$PUSH_STATUS" -ne 0 ]; then
+            echo "::warning::Automatic formatting push failed."
             exit 0
           fi
 
-          echo "Automatic formatting changes committed and pushed."
           echo "committed=true" >> "$GITHUB_OUTPUT"
+          echo "Automatic formatting changes committed and pushed."
+
           exit 0
 
       # =========================================================================
@@ -1073,20 +1100,21 @@ jobs:
           PYTHON_COUNT: ${{ steps.inventory.outputs.python_count }}
           TEST_COUNT: ${{ steps.inventory.outputs.test_count }}
           REQUIREMENTS_COUNT: ${{ steps.inventory.outputs.requirements_count }}
+          CHECKOUT_STATUS: ${{ steps.checkout.outcome }}
+          PYTHON_SETUP_STATUS: ${{ steps.python.outcome }}
+          INITIALIZE_STATUS: ${{ steps.initialize.outcome }}
+          INVENTORY_STATUS: ${{ steps.inventory.outcome }}
+          INSTALL_STATUS: ${{ steps.install_tools.outcome }}
+          DEPENDENCY_STATUS: ${{ steps.dependencies.outcome }}
           SYNTAX_STATUS: ${{ steps.syntax.outcome }}
           RUFF_STATUS: ${{ steps.ruff.outcome }}
           BLACK_STATUS: ${{ steps.black.outcome }}
           ISORT_STATUS: ${{ steps.isort.outcome }}
           MYPY_STATUS: ${{ steps.mypy.outcome }}
           BANDIT_STATUS: ${{ steps.bandit.outcome }}
-          AUDIT_STATUS: ${{ steps.pip-audit.outcome }}
+          AUDIT_STATUS: ${{ steps.pip_audit.outcome }}
           TEST_STATUS: ${{ steps.tests.outcome }}
-          PYTHON_SETUP_STATUS: ${{ steps.python.outcome }}
-          TOOL_INSTALL_STATUS: ${{ steps.install-tools.outcome }}
-          DEPENDENCY_INSTALL_STATUS: ${{ steps.dependencies.outcome }}
-          AUTO_FIX: ${{ env.AUTO_FIX }}
-          AUTO_COMMIT: ${{ env.AUTO_COMMIT }}
-          STRICT_MODE: ${{ env.STRICT_MODE }}
+          COMMIT_STATUS: ${{ steps.commit.outcome }}
           COMMIT_SHA: ${{ github.sha }}
           BRANCH: ${{ github.ref_name }}
           RUN_ID: ${{ github.run_id }}
@@ -1103,6 +1131,9 @@ jobs:
 
           root = Path("quality-reports")
 
+          def get(name, default="unknown"):
+              return os.environ.get(name, default)
+
           def read_json(filename):
               path = root / filename
 
@@ -1110,11 +1141,9 @@ jobs:
                   return None
 
               try:
-                  return json.loads(
-                      path.read_text(encoding="utf-8")
-                  )
-              except Exception:
-                  return None
+                  return json.loads(path.read_text(encoding="utf-8"))
+              except Exception as exc:
+                  return {"report_error": str(exc)}
 
           def read_text(filename):
               path = root / filename
@@ -1127,63 +1156,80 @@ jobs:
                       encoding="utf-8",
                       errors="replace",
                   )
-              except Exception:
-                  return None
+              except Exception as exc:
+                  return str(exc)
+
+          results = []
+
+          results_file = root / "results.tsv"
+
+          if results_file.exists():
+              for line in results_file.read_text(
+                  encoding="utf-8",
+                  errors="replace",
+              ).splitlines():
+
+                  parts = line.split("\t", 1)
+
+                  if len(parts) == 2:
+                      name, status = parts
+
+                      results.append({
+                          "name": name,
+                          "exit_code": status,
+                          "result": "passed" if status == "0" else "failed",
+                      })
 
           report = {
-              "platform": "MedOrbits",
-              "workflow": "Python Quality Assurance",
-              "version": "2.0.0",
-              "generated_at": datetime.now(
-                  timezone.utc
-              ).isoformat(),
+              "platform": "MedOrbits Global",
+              "workflow": "Python Quality Assurance and Automated Static Analysis",
+              "version": "3.0.0",
+              "generated_at": datetime.now(timezone.utc).isoformat(),
               "runtime": {
-                  "python": os.environ.get("PYTHON_VERSION", "3.12"),
+                  "python": get("PYTHON_VERSION", "3.12"),
               },
               "repository": {
-                  "commit": os.environ.get("COMMIT_SHA"),
-                  "branch": os.environ.get("BRANCH"),
-                  "run_id": os.environ.get("RUN_ID"),
-                  "event": os.environ.get("EVENT_NAME"),
+                  "commit": get("COMMIT_SHA"),
+                  "branch": get("BRANCH"),
+                  "run_id": get("RUN_ID"),
+                  "event": get("EVENT_NAME"),
               },
               "options": {
-                  "strict_mode": os.environ.get("STRICT_MODE"),
-                  "auto_fix": os.environ.get("AUTO_FIX"),
-                  "auto_commit": os.environ.get("AUTO_COMMIT"),
+                  "strict_mode": get("STRICT_MODE"),
+                  "auto_fix": get("AUTO_FIX"),
+                  "auto_commit": get("AUTO_COMMIT"),
+                  "run_tests": get("RUN_TESTS"),
+                  "run_type_check": get("RUN_TYPE_CHECK"),
               },
               "inventory": {
-                  "python_files": os.environ.get("PYTHON_COUNT"),
-                  "test_files": os.environ.get("TEST_COUNT"),
-                  "requirements_files": os.environ.get(
-                      "REQUIREMENTS_COUNT"
-                  ),
+                  "python_files": get("PYTHON_COUNT"),
+                  "test_files": get("TEST_COUNT"),
+                  "requirements_files": get("REQUIREMENTS_COUNT"),
               },
-              "execution": {
-                  "python_setup": os.environ.get("PYTHON_SETUP_STATUS"),
-                  "tool_installation": os.environ.get(
-                      "TOOL_INSTALL_STATUS"
-                  ),
-                  "dependency_installation": os.environ.get(
-                      "DEPENDENCY_INSTALL_STATUS"
-                  ),
+              "workflow_steps": {
+                  "checkout": get("CHECKOUT_STATUS"),
+                  "python_setup": get("PYTHON_SETUP_STATUS"),
+                  "initialization": get("INITIALIZE_STATUS"),
+                  "inventory": get("INVENTORY_STATUS"),
+                  "tool_installation": get("INSTALL_STATUS"),
+                  "dependency_installation": get("DEPENDENCY_STATUS"),
+                  "syntax": get("SYNTAX_STATUS"),
+                  "ruff": get("RUFF_STATUS"),
+                  "black": get("BLACK_STATUS"),
+                  "isort": get("ISORT_STATUS"),
+                  "mypy": get("MYPY_STATUS"),
+                  "bandit": get("BANDIT_STATUS"),
+                  "pip_audit": get("AUDIT_STATUS"),
+                  "pytest": get("TEST_STATUS"),
+                  "formatting_commit": get("COMMIT_STATUS"),
               },
-              "quality_checks": {
-                  "syntax": os.environ.get("SYNTAX_STATUS"),
-                  "ruff": os.environ.get("RUFF_STATUS"),
-                  "black": os.environ.get("BLACK_STATUS"),
-                  "isort": os.environ.get("ISORT_STATUS"),
-                  "mypy": os.environ.get("MYPY_STATUS"),
-                  "bandit": os.environ.get("BANDIT_STATUS"),
-                  "pip_audit": os.environ.get("AUDIT_STATUS"),
-                  "pytest": os.environ.get("TEST_STATUS"),
-              },
+              "check_results": results,
               "details": {
                   "syntax": read_json("syntax.json"),
                   "inventory": read_json("inventory.json"),
                   "bandit": read_json("security/bandit-summary.json"),
-                  "dependency_audit": read_json(
-                      "dependencies/summary.json"
-                  ),
+                  "dependency_audit": read_json("dependencies/summary.json"),
+                  "pytest_status": read_text("tests/status.txt"),
                   "pytest_log": read_text("tests/pytest.log"),
                   "mypy_log": read_text("mypy.txt"),
                   "ruff_log": read_text("formatting/ruff.txt"),
@@ -1192,63 +1238,107 @@ jobs:
               },
           }
 
-          output = Path("medorbits-python-quality-report.json")
+          passed = sum(
+              item["result"] == "passed"
+              for item in results
+          )
 
-          output.write_text(
+          failed = sum(
+              item["result"] == "failed"
+              for item in results
+          )
+
+          report["summary"] = {
+              "recorded_checks": len(results),
+              "passed": passed,
+              "failed": failed,
+              "execution_policy": "non-blocking",
+          }
+
+          json_path = Path("medorbits-python-quality-report.json")
+
+          json_path.write_text(
               json.dumps(report, indent=2) + "\n",
               encoding="utf-8",
           )
 
-          print(json.dumps(report, indent=2))
+          markdown = [
+              "# MedOrbits Python Quality Report",
+              "",
+              "## Repository",
+              "",
+              f"- Commit: `{get('COMMIT_SHA')}`",
+              f"- Branch: `{get('BRANCH')}`",
+              f"- Event: `{get('EVENT_NAME')}`",
+              f"- Run: `{get('RUN_ID')}`",
+              "",
+              "## Repository inventory",
+              "",
+              f"- Python files: {get('PYTHON_COUNT')}",
+              f"- Test files: {get('TEST_COUNT')}",
+              f"- Requirements files: {get('REQUIREMENTS_COUNT')}",
+              "",
+              "## Quality execution results",
+              "",
+              "| Check | Exit code | Result |",
+              "|---|---:|---|",
+          ]
+
+          for item in results:
+              markdown.append(
+                  f"| {item['name']} | {item['exit_code']} | {item['result']} |"
+              )
+
+          markdown.extend([
+              "",
+              "## Summary",
+              "",
+              f"- Recorded checks: {len(results)}",
+              f"- Passed: {passed}",
+              f"- Failed: {failed}",
+              "- Execution policy: non-blocking",
+              "",
+              "## Execution options",
+              "",
+              f"- Strict mode: {get('STRICT_MODE')}",
+              f"- Automatic formatting: {get('AUTO_FIX')}",
+              f"- Automatic commit: {get('AUTO_COMMIT')}",
+              f"- Run tests: {get('RUN_TESTS')}",
+              f"- Run MyPy: {get('RUN_TYPE_CHECK')}",
+              "",
+              "## Quality engines",
+              "",
+              "- Python AST and compile validation",
+              "- Ruff lint",
+              "- Black formatting",
+              "- isort import ordering",
+              "- MyPy type analysis",
+              "- Bandit security analysis",
+              "- pip-audit dependency analysis",
+              "- pytest and coverage",
+              "",
+              "## Important interpretation",
+              "",
+              "This report records workflow execution and tool results. A successful workflow does not independently establish that the source code is free of defects or security vulnerabilities.",
+              "",
+          ])
+
+          markdown_path = Path("quality-reports/summary.md")
+
+          markdown_path.write_text(
+              "\n".join(markdown),
+              encoding="utf-8",
+          )
 
           with open(
               os.environ["GITHUB_STEP_SUMMARY"],
               "a",
               encoding="utf-8",
-          ) as summary:
+          ) as summary_file:
+              summary_file.write(markdown_path.read_text(encoding="utf-8"))
 
-              summary.write("# MedOrbits Python Quality Report\n\n")
-
-              summary.write("## Repository inventory\n\n")
-              summary.write(
-                  f"- Python files: {report['inventory']['python_files']}\n"
-              )
-              summary.write(
-                  f"- Test files: {report['inventory']['test_files']}\n"
-              )
-              summary.write(
-                  f"- Requirements files: {report['inventory']['requirements_files']}\n"
-              )
-
-              summary.write("\n## Quality check results\n\n")
-              summary.write("| Check | Result |\n")
-              summary.write("|---|---|\n")
-
-              for name, result in report["quality_checks"].items():
-                  summary.write(f"| {name} | {result or 'not available'} |\n")
-
-              summary.write("\n## Execution options\n\n")
-              summary.write(
-                  f"- Strict mode: {report['options']['strict_mode']}\n"
-              )
-              summary.write(
-                  f"- Automatic formatting: {report['options']['auto_fix']}\n"
-              )
-              summary.write(
-                  f"- Automatic commit: {report['options']['auto_commit']}\n"
-              )
-
-              summary.write("\n## Quality policy\n\n")
-              summary.write(
-                  "- Each quality engine is attempted independently.\n"
-                  "- Individual tool failures do not cancel subsequent checks.\n"
-                  "- Missing tools are reported rather than silently ignored.\n"
-                  "- Syntax validation does not execute repository modules.\n"
-                  "- Automatic formatting is limited to Python source files.\n"
-                  "- Automatic commits require explicit manual approval.\n"
-              )
-
-          print("Consolidated report generated.")
+          print(json.dumps(report["summary"], indent=2))
+          print("Consolidated quality report generated.")
           PY
 
           exit 0
@@ -1258,11 +1348,12 @@ jobs:
       # =========================================================================
 
       - name: Upload Python quality reports
+        id: upload_reports
         if: always()
         continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
-          name: medorbits-python-quality-reports
+          name: medorbits-python-quality-reports-${{ github.run_number }}
           path: |
             quality-reports/
             medorbits-python-quality-report.json
@@ -1274,6 +1365,7 @@ jobs:
       # =========================================================================
 
       - name: Final workflow status
+        id: final_status
         if: always()
         continue-on-error: true
         shell: bash
@@ -1284,27 +1376,31 @@ jobs:
           ISORT: ${{ steps.isort.outcome }}
           MYPY: ${{ steps.mypy.outcome }}
           BANDIT: ${{ steps.bandit.outcome }}
-          AUDIT: ${{ steps.pip-audit.outcome }}
+          AUDIT: ${{ steps.pip_audit.outcome }}
           TESTS: ${{ steps.tests.outcome }}
+          REPORT: ${{ steps.report.outcome }}
+          UPLOAD: ${{ steps.upload_reports.outcome }}
         run: |
           set +e
 
-          echo "=============================================="
-          echo "MEDORBITS PYTHON QUALITY FINAL STATUS"
-          echo "=============================================="
-
-          echo "Syntax: ${SYNTAX:-not-run}"
-          echo "Ruff: ${RUFF:-not-run}"
-          echo "Black: ${BLACK:-not-run}"
-          echo "isort: ${ISORT:-not-run}"
-          echo "MyPy: ${MYPY:-not-run}"
-          echo "Bandit: ${BANDIT:-not-run}"
-          echo "pip-audit: ${AUDIT:-not-run}"
-          echo "pytest: ${TESTS:-not-run}"
-
-          echo "=============================================="
-          echo "All available quality checks were attempted."
-          echo "Review the uploaded report for individual findings."
-          echo "=============================================="
+          {
+            echo "=============================================="
+            echo "MEDORBITS PYTHON QUALITY FINAL STATUS"
+            echo "=============================================="
+            echo "Syntax: ${SYNTAX:-not-run}"
+            echo "Ruff: ${RUFF:-not-run}"
+            echo "Black: ${BLACK:-not-run}"
+            echo "isort: ${ISORT:-not-run}"
+            echo "MyPy: ${MYPY:-not-run}"
+            echo "Bandit: ${BANDIT:-not-run}"
+            echo "pip-audit: ${AUDIT:-not-run}"
+            echo "pytest: ${TESTS:-not-run}"
+            echo "Report: ${REPORT:-not-run}"
+            echo "Artifact upload: ${UPLOAD:-not-run}"
+            echo "=============================================="
+            echo "All available quality checks were attempted."
+            echo "Review uploaded reports for findings."
+            echo "=============================================="
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
           exit 0

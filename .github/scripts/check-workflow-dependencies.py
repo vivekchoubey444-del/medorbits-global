@@ -3,7 +3,7 @@
 # MEDORBITS GLOBAL | GITHUB ACTIONS WORKFLOW DEPENDENCY AUDITOR
 # File: .github/scripts/check-workflow-dependencies.py
 #
-# Version: 3.1.0
+# Version: 4.0.0
 # Policy: MO-GITHUB-WORKFLOW-DEPENDENCIES-001
 # Python: >=3.12
 #
@@ -17,13 +17,11 @@
 #   - Generate JSON dependency inventories and reports.
 #
 # POLICY
-#   - Third-party actions: allowed.
-#   - First-party actions: allowed.
-#   - Local actions: allowed.
-#   - Reusable workflows: allowed.
-#   - Version tags: allowed with warnings.
-#   - Full commit SHA references: preferred.
-#   - Strict mode: non-SHA references become errors.
+#   - Third-party and first-party actions are allowed.
+#   - Local actions and reusable workflows are allowed.
+#   - Version tags are allowed with warnings.
+#   - Full commit SHA references are preferred.
+#   - Strict mode treats non-SHA references as errors.
 #   - No workflow files are modified.
 #   - No dependencies are installed.
 #   - No workflows are executed.
@@ -76,20 +74,14 @@ except ImportError:
 # CONSTANTS
 # =============================================================================
 
-SCRIPT_VERSION = “3.1.0”
+SCRIPT_VERSION = “4.0.0”
 POLICY_ID = “MO-GITHUB-WORKFLOW-DEPENDENCIES-001”
 
 DEFAULT_WORKFLOW_DIR = Path(“.github/workflows”)
 
-WORKFLOW_EXTENSIONS = {
-    “.yml”,
-    “.yaml”,
-}
+WORKFLOW_EXTENSIONS = {“.yml”, “.yaml”}
 
-LOCAL_ACTION_FILE_NAMES = {
-    “action.yml”,
-    “action.yaml”,
-}
+LOCAL_ACTION_FILE_NAMES = {“action.yml”, “action.yaml”}
 
 EXCLUDED_DIRECTORIES = {
     “.git”,
@@ -117,9 +109,7 @@ REUSABLE_WORKFLOW_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
-SHA_PATTERN = re.compile(
-    r”^[a-fA-F0-9]{40}$”
-)
+SHA_PATTERN = re.compile(r”^[a-fA-F0-9]{40}$”)
 
 DOCKER_DIGEST_PATTERN = re.compile(
     r”@sha256:[a-fA-F0-9]{64}$”
@@ -129,23 +119,30 @@ SEMVER_PATTERN = re.compile(
     r”^v?\d+\.\d+(?:\.\d+)?(?:[-+][A-Za-z0-9.-]+)?$”
 )
 
-EXPRESSION_PATTERN = re.compile(
-    r”\$\{\{.*?\}\}”
-)
+EXPRESSION_PATTERN = re.compile(r”\$\{\{.*?\}\}”)
 
 SECRET_REFERENCE_PATTERN = re.compile(
     r”\bsecrets\.[A-Za-z0-9_]+”
 )
 
-PULL_REQUEST_TARGET_PATTERN = re.compile(
-    r”^\s*pull_request_target\s*:”,
-    re.MULTILINE,
-)
+VALID_PERMISSION_VALUES = {“read”, “write”, “none”}
 
-VALID_PERMISSION_VALUES = {
-    “read”,
-    “write”,
-    “none”,
+VALID_WORKFLOW_PERMISSION_SCOPES = {
+    “actions”,
+    “attestations”,
+    “checks”,
+    “contents”,
+    “deployments”,
+    “discussions”,
+    “id-token”,
+    “issues”,
+    “models”,
+    “packages”,
+    “pages”,
+    “pull-requests”,
+    “repository-projects”,
+    “security-events”,
+    “statuses”,
 }
 
 MUTABLE_REFERENCES = {
@@ -227,7 +224,7 @@ class AuditResult:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            “schema_version”: “1.0.0”,
+            “schema_version”: “2.0.0”,
             “tool”: “medorbits-workflow-dependency-auditor”,
             “policy”: POLICY_ID,
             “script_version”: self.script_version,
@@ -252,7 +249,7 @@ class AuditResult:
                 finding.to_dict()
                 for finding in self.findings
             ],
-            “skipped_files”: self.skipped_files,
+            “skipped_files”: sorted(self.skipped_files),
         }
 
 
@@ -274,10 +271,7 @@ def construct_unique_mapping(
     mapping: dict[Any, Any] = {}
 
     for key_node, value_node in node.value:
-        key = loader.construct_object(
-            key_node,
-            deep=deep,
-        )
+        key = loader.construct_object(key_node, deep=deep)
 
         try:
             duplicate = key in mapping
@@ -308,6 +302,25 @@ def construct_unique_mapping(
 UniqueKeyLoader.add_constructor(
     yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG,
     construct_unique_mapping,
+)
+
+
+# GitHub Actions uses the unquoted YAML key “on”.
+# PyYAML’s YAML 1.1 resolver can interpret it as boolean True.
+# Restore GitHub Actions-compatible string handling.
+for first_character, resolvers in list(
+    UniqueKeyLoader.yaml_implicit_resolvers.items()
+):
+    UniqueKeyLoader.yaml_implicit_resolvers[first_character] = [
+        (tag, regexp)
+        for tag, regexp in resolvers
+        if tag != “tag:yaml.org,2002:bool”
+    ]
+
+UniqueKeyLoader.add_implicit_resolver(
+    “tag:yaml.org,2002:bool”,
+    re.compile(r”^(?:true|false)$”, re.IGNORECASE),
+    list(“tTfF”),
 )
 
 
@@ -342,9 +355,7 @@ def is_mutable_reference(reference: str) -> bool:
     if normalized.startswith(“refs/tags/“):
         return False
 
-    return not bool(
-        SEMVER_PATTERN.fullmatch(reference)
-    )
+    return not bool(SEMVER_PATTERN.fullmatch(reference))
 
 
 def relative_path(path: Path, root: Path) -> str:
@@ -363,10 +374,7 @@ def get_line_number(
     if not search_value:
         return None
 
-    for number, line in enumerate(
-        source.splitlines(),
-        start=1,
-    ):
+    for number, line in enumerate(source.splitlines(), start=1):
         if search_value in line:
             return number
 
@@ -395,17 +403,23 @@ def add_finding(
     )
 
 
-def is_inside(
-    candidate: Path,
-    parent: Path,
-) -> bool:
+def is_inside(candidate: Path, parent: Path) -> bool:
     try:
-        candidate.resolve().relative_to(
-            parent.resolve()
-        )
+        candidate.resolve().relative_to(parent.resolve())
         return True
     except ValueError:
         return False
+
+
+def is_safe_relative_path(value: str) -> bool:
+    path = Path(value)
+
+    return (
+        not path.is_absolute()
+        and bool(path.parts)
+        and “..” not in path.parts
+        and “.” not in path.parts
+    )
 
 
 # =============================================================================
@@ -415,10 +429,7 @@ def is_inside(
 def discover_repository_root(start: Path) -> Path:
     current = start.resolve()
 
-    for candidate in (
-        current,
-        *current.parents,
-    ):
+    for candidate in (current, *current.parents):
         if (
             (candidate / “.git”).exists()
             or (candidate / “package.json”).is_file()
@@ -461,14 +472,14 @@ def discover_workflows(
     ):
         current = Path(current_root)
 
-        directories[:] = [
+        directories[:] = sorted(
             directory
             for directory in directories
             if directory not in EXCLUDED_DIRECTORIES
             and not (current / directory).is_symlink()
-        ]
+        )
 
-        for filename in filenames:
+        for filename in sorted(filenames):
             candidate = current / filename
 
             if candidate.suffix.lower() not in WORKFLOW_EXTENSIONS:
@@ -492,9 +503,7 @@ def load_yaml_document(
     result: AuditResult,
 ) -> tuple[dict[str, Any] | None, str]:
     try:
-        source = file_path.read_text(
-            encoding=“utf-8”
-        )
+        source = file_path.read_text(encoding=“utf-8”)
     except (OSError, UnicodeError) as exc:
         add_finding(
             result,
@@ -507,10 +516,7 @@ def load_yaml_document(
         return None, “”
 
     try:
-        document = yaml.load(
-            source,
-            Loader=UniqueKeyLoader,
-        )
+        document = yaml.load(source, Loader=UniqueKeyLoader)
     except yaml.YAMLError as exc:
         mark = getattr(exc, “problem_mark”, None)
         line = mark.line + 1 if mark else None
@@ -682,12 +688,13 @@ def validate_local_action(
 ) -> None:
     relative = Path(value)
 
-    if relative.is_absolute() or “..” in relative.parts:
+    if not is_safe_relative_path(value):
         add_finding(
             result,
             “error”,
             “INVALID_LOCAL_ACTION_PATH”,
-            f”Local action path is absolute or contains traversal: {value}”,
+            f”Local action path is absolute, empty or contains “
+            f”traversal: {value}”,
             file_path,
             root,
             line=get_line_number(source, value),
@@ -702,7 +709,7 @@ def validate_local_action(
             result,
             “error”,
             “LOCAL_ACTION_SYMLINK”,
-            f”Local action directory must not be a symbolic link: {value}”,
+            f”Local action path must not be a symbolic link: {value}”,
             file_path,
             root,
             line=get_line_number(source, value),
@@ -740,7 +747,7 @@ def validate_local_action(
 
     metadata_found = False
 
-    for filename in LOCAL_ACTION_FILE_NAMES:
+    for filename in sorted(LOCAL_ACTION_FILE_NAMES):
         candidate = resolved / filename
 
         if candidate.is_file() and not candidate.is_symlink():
@@ -786,9 +793,7 @@ def validate_reusable_workflow(
     line = get_line_number(source, value)
 
     if value.startswith(“./“):
-        relative = Path(value)
-
-        if relative.is_absolute() or “..” in relative.parts:
+        if not is_safe_relative_path(value):
             add_finding(
                 result,
                 “error”,
@@ -801,6 +806,7 @@ def validate_reusable_workflow(
             )
             return
 
+        relative = Path(value)
         workflow_path = root / relative
 
         if workflow_path.is_symlink():
@@ -844,9 +850,11 @@ def validate_reusable_workflow(
             )
             return
 
-        expected_directory = root / “.github” / “workflows”
+        expected_directory = (
+            root / “.github” / “workflows”
+        ).resolve()
 
-        if resolved.parent != expected_directory.resolve():
+        if resolved.parent != expected_directory:
             add_finding(
                 result,
                 “error”,
@@ -969,6 +977,19 @@ def validate_docker_action(
     source: str,
 ) -> None:
     image = value.removeprefix(“docker://“)
+
+    if not image or any(character.isspace() for character in image):
+        add_finding(
+            result,
+            “error”,
+            “INVALID_DOCKER_ACTION_REFERENCE”,
+            “Docker action must specify a valid image reference.”,
+            file_path,
+            root,
+            line=get_line_number(source, value),
+            dependency=value,
+        )
+        return
 
     digest_pinned = bool(
         DOCKER_DIGEST_PATTERN.search(image)
@@ -1150,6 +1171,16 @@ def validate_workflow_structure(
             root,
         )
 
+    if “on” not in document and True not in document:
+        add_finding(
+            result,
+            “warning”,
+            “WORKFLOW_TRIGGERS_UNSPECIFIED”,
+            “Workflow does not declare an ‘on’ trigger.”,
+            file_path,
+            root,
+        )
+
 
 def inspect_permissions(
     document: dict[str, Any],
@@ -1199,6 +1230,17 @@ def inspect_permissions(
         return
 
     for scope, permission in permissions.items():
+        if scope not in VALID_WORKFLOW_PERMISSION_SCOPES:
+            add_finding(
+                result,
+                “error”,
+                “UNKNOWN_PERMISSION_SCOPE”,
+                f”Unknown GitHub Actions permission scope: {scope!r}.”,
+                file_path,
+                root,
+            )
+            continue
+
         if not isinstance(permission, str):
             add_finding(
                 result,
@@ -1250,7 +1292,7 @@ def inspect_expression_usage(
             root,
         )
 
-    if PULL_REQUEST_TARGET_PATTERN.search(source):
+    if re.search(r”(?m)^\s*pull_request_target\s*:”, source):
         add_finding(
             result,
             “warning”,
@@ -1382,10 +1424,7 @@ def run_audit(
         script_version=SCRIPT_VERSION,
     )
 
-    workflows = discover_workflows(
-        workflow_dir,
-        root,
-    )
+    workflows = discover_workflows(workflow_dir, root)
 
     if not workflows:
         add_finding(
@@ -1406,11 +1445,28 @@ def run_audit(
             strict,
         )
 
-    result.dependencies_scanned = len(
-        result.dependencies
-    )
+    result.dependencies_scanned = len(result.dependencies)
 
     detect_duplicates(result)
+
+    result.findings.sort(
+        key=lambda finding: (
+            finding.file,
+            finding.line or 0,
+            finding.severity,
+            finding.code,
+        )
+    )
+
+    result.dependencies.sort(
+        key=lambda dependency: (
+            dependency.file,
+            dependency.kind,
+            dependency.name,
+            dependency.reference,
+            dependency.line or 0,
+        )
+    )
 
     return result
 
@@ -1476,42 +1532,81 @@ def print_text_report(result: AuditResult) -> None:
     print()
 
 
-def write_json_report(
-    result: AuditResult,
+def validate_report_destination(
     output_path: Path,
     root: Path,
-) -> None:
+) -> Path:
     root_resolved = root.resolve()
-    output_resolved = output_path.resolve()
-
-    if not is_inside(output_resolved, root_resolved):
-        raise ValueError(
-            “Report output must remain inside the repository.”
-        )
-
-    if output_resolved == root_resolved:
-        raise ValueError(
-            “Report output must be a file inside the repository.”
-        )
 
     if output_path.is_symlink():
         raise ValueError(
             “Report output must not be a symbolic link.”
         )
 
+    output_resolved = output_path.resolve()
+
+    if output_resolved == root_resolved:
+        raise ValueError(
+            “Report output must be a file inside the repository.”
+        )
+
+    if not is_inside(output_resolved, root_resolved):
+        raise ValueError(
+            “Report output must remain inside the repository.”
+        )
+
+    if output_resolved.exists() and not output_resolved.is_file():
+        raise ValueError(
+            “Report output must be a regular file.”
+        )
+
+    parent = output_resolved.parent
+
+    if not is_inside(parent, root_resolved):
+        raise ValueError(
+            “Report directory must remain inside the repository.”
+        )
+
+    current = parent
+
+    while current != root_resolved:
+        if current.is_symlink():
+            raise ValueError(
+                “Report directory path must not contain symbolic links.”
+            )
+        current = current.parent
+
+    if parent.is_symlink():
+        raise ValueError(
+            “Report directory must not be a symbolic link.”
+        )
+
+    return output_resolved
+
+
+def write_json_report(
+    result: AuditResult,
+    output_path: Path,
+    root: Path,
+) -> None:
+    output_resolved = validate_report_destination(
+        output_path,
+        root,
+    )
+
     output_resolved.parent.mkdir(
         parents=True,
         exist_ok=True,
     )
 
-    if output_resolved.parent.is_symlink():
-        raise ValueError(
-            “Report directory must not be a symbolic link.”
-        )
-
     temporary = output_resolved.with_name(
         output_resolved.name + “.tmp”
     )
+
+    if temporary.is_symlink():
+        raise ValueError(
+            “Temporary report path must not be a symbolic link.”
+        )
 
     try:
         temporary.write_text(
@@ -1523,12 +1618,10 @@ def write_json_report(
             encoding=“utf-8”,
         )
 
-        os.replace(
-            temporary,
-            output_resolved,
-        )
+        os.replace(temporary, output_resolved)
+
     finally:
-        if temporary.exists():
+        if temporary.exists() or temporary.is_symlink():
             temporary.unlink()
 
     print(
@@ -1603,9 +1696,7 @@ def main() -> int:
         root = (
             args.root.resolve()
             if args.root
-            else discover_repository_root(
-                Path(__file__).parent
-            )
+            else discover_repository_root(Path(__file__).parent)
         )
 
         if not root.is_dir():

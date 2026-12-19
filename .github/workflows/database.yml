@@ -1,21 +1,26 @@
 # =============================================================================
 # MEDORBITS GLOBAL
 # File: .github/workflows/database.yml
-# Version: 3.2.0
+# Version: 4.0.0
 #
 # Purpose:
-#   - Validate database configuration and runtime requirements.
-#   - Provision an isolated PostgreSQL 16 service.
-#   - Install PostgreSQL client utilities.
-#   - Verify PostgreSQL readiness and connectivity.
-#   - Install project dependencies reproducibly.
-#   - Execute database setup checks and integration tests.
-#   - Report success, failure, skipped and cancelled jobs accurately.
+#   - Validate database runtime and configuration.
+#   - Provision isolated PostgreSQL 16.
+#   - Install reproducible Node.js workspace dependencies.
+#   - Validate PostgreSQL readiness and connectivity.
+#   - Validate database migration files.
+#   - Execute database setup and integration tests.
+#   - Publish accurate pipeline results and diagnostics.
+#
+# Security policy:
+#   - CI database only.
+#   - No production database credentials.
+#   - No production restores.
+#   - No destructive migration execution.
+#   - No automatic database reset.
 #
 # Policy:
 #   - MO-DB-CI-001
-#   - CI databases only; never connect to production.
-#   - No database reset, destructive migration or production restore.
 # =============================================================================
 
 name: MedOrbits Database Pipeline
@@ -36,6 +41,7 @@ on:
       - ".github/workflows/database.yml"
       - "package.json"
       - "package-lock.json"
+      - "npm-shrinkwrap.json"
 
   pull_request:
     branches:
@@ -52,6 +58,7 @@ on:
       - ".github/workflows/database.yml"
       - "package.json"
       - "package-lock.json"
+      - "npm-shrinkwrap.json"
 
   workflow_dispatch:
 
@@ -65,6 +72,7 @@ concurrency:
 env:
   NODE_VERSION: "22"
   PYTHON_VERSION: "3.12"
+  NPM_VERSION: "10.9.0"
 
   CI: "true"
   NODE_ENV: test
@@ -111,13 +119,8 @@ jobs:
         run: |
           set -Eeuo pipefail
 
-          echo "Node.js:"
           node --version
-
-          echo "npm:"
           npm --version
-
-          echo "Python:"
           python --version
 
           node -e '
@@ -126,22 +129,13 @@ jobs:
               .map(Number);
 
             if (major < 22 || (major === 22 && minor < 13)) {
-              console.error("Node.js >=22.13.0 is required.");
-              process.exit(1);
+              throw new Error("Node.js >=22.13.0 is required.");
             }
           '
 
-          npm --version | python -c '
-          import sys
+          npm install --global "npm@${NPM_VERSION}"
 
-          version = tuple(
-              int(part)
-              for part in sys.stdin.read().strip().split(".")[:2]
-          )
-
-          if version < (10, 8):
-              raise SystemExit("npm >=10.8.0 is required.")
-          '
+          npm --version
 
           python -c '
           import sys
@@ -156,8 +150,6 @@ jobs:
         run: |
           set -Eeuo pipefail
 
-          echo "Checking database configuration..."
-
           required_variables=(
             PGHOST
             PGPORT
@@ -169,7 +161,7 @@ jobs:
 
           for variable in "${required_variables[@]}"; do
             if [[ -z "${!variable:-}" ]]; then
-              echo "::error::Required database variable is missing: $variable"
+              echo "::error::Missing required database variable: $variable"
               exit 1
             fi
           done
@@ -180,12 +172,12 @@ jobs:
           fi
 
           if (( PGPORT < 1 || PGPORT > 65535 )); then
-            echo "::error::PostgreSQL port is outside the valid range."
+            echo "::error::Invalid PostgreSQL port."
             exit 1
           fi
 
           if [[ "$PGHOST" != "127.0.0.1" ]]; then
-            echo "::error::CI database host must be the local PostgreSQL service."
+            echo "::error::External database hosts are prohibited."
             exit 1
           fi
 
@@ -199,6 +191,32 @@ jobs:
             exit 1
           fi
 
+          node --input-type=module <<'NODE'
+          const url = new URL(process.env.DATABASE_URL);
+
+          if (!["postgres:", "postgresql:"].includes(url.protocol)) {
+            throw new Error("DATABASE_URL must use PostgreSQL.");
+          }
+
+          if (url.hostname !== "127.0.0.1") {
+            throw new Error("DATABASE_URL must target localhost.");
+          }
+
+          if (url.port !== "5432") {
+            throw new Error("Unexpected PostgreSQL port.");
+          }
+
+          if (url.username !== "medorbits_test") {
+            throw new Error("Unexpected database username.");
+          }
+
+          if (url.pathname !== "/medorbits_test") {
+            throw new Error("Unexpected database name.");
+          }
+
+          console.log("Database URL validated.");
+          NODE
+
           echo "result=success" >> "$GITHUB_OUTPUT"
 
           echo "Database configuration validation passed."
@@ -210,7 +228,7 @@ jobs:
   database-integration:
     name: PostgreSQL Integration Tests
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
 
     needs:
       - database-configuration
@@ -248,6 +266,15 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
+      - name: Install pinned npm
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          npm install --global "npm@${NPM_VERSION}"
+
+          test "$(npm --version)" = "$NPM_VERSION"
+
       - name: Configure Python
         uses: actions/setup-python@v5
         with:
@@ -265,58 +292,56 @@ jobs:
 
           psql --version
           pg_isready --version
-          pg_dump --version
-          pg_restore --version
+
+      - name: Validate root npm workspace
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+
+          if (!fs.existsSync("package.json")) {
+            throw new Error("Root package.json is missing.");
+          }
+
+          const pkg = JSON.parse(
+            fs.readFileSync("package.json", "utf8")
+          );
+
+          if (pkg.packageManager && pkg.packageManager !== "npm@10.9.0") {
+            throw new Error(
+              `Unexpected package manager: ${pkg.packageManager}`
+            );
+          }
+
+          if (!Array.isArray(pkg.workspaces)) {
+            throw new Error(
+              "Expected root npm workspaces to be an array."
+            );
+          }
+
+          console.log("Root npm workspace configuration validated.");
+          NODE
 
       - name: Install root project dependencies
         shell: bash
         run: |
           set -Eeuo pipefail
 
-          if [[ ! -f package.json ]]; then
-            echo "::error::Root package.json was not found."
-            exit 1
-          fi
-
           if [[ -f package-lock.json ]]; then
             npm ci
+          elif [[ -f npm-shrinkwrap.json ]]; then
+            npm ci
           else
-            echo "::error::Root package-lock.json is missing. Reproducible CI installation requires a lockfile."
+            echo "::error::A root npm lockfile is required."
             exit 1
           fi
 
-      - name: Verify shell package metadata
+      - name: Validate PostgreSQL readiness
         shell: bash
         run: |
           set -Eeuo pipefail
-
-          if [[ -f shell/package.json ]]; then
-            node -e '
-              const fs = require("node:fs");
-              const p = JSON.parse(
-                fs.readFileSync("shell/package.json", "utf8")
-              );
-
-              if (p.name !== "@medorbits/shell") {
-                throw new Error("Unexpected shell package name.");
-              }
-
-              if (p.version !== "3.0.8") {
-                throw new Error("Shell package version does not match CI configuration.");
-              }
-
-              console.log("Shell package metadata verified.");
-            '
-          else
-            echo "::notice::Nested shell package was not found."
-          fi
-
-      - name: Wait for PostgreSQL readiness
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-
-          echo "Waiting for PostgreSQL..."
 
           for attempt in $(seq 1 30); do
             if pg_isready \
@@ -333,10 +358,10 @@ jobs:
             sleep 2
           done
 
-          echo "::error::PostgreSQL did not become ready within 60 seconds."
+          echo "::error::PostgreSQL readiness check timed out."
           exit 1
 
-      - name: Verify PostgreSQL connection
+      - name: Verify PostgreSQL connectivity
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -348,15 +373,73 @@ jobs:
             --dbname="$PGDATABASE" \
             --no-password \
             --set=ON_ERROR_STOP=1 \
-            --command="SELECT current_database(), current_user, version();"
+            --command="
+              SELECT
+                current_database(),
+                current_user,
+                current_setting('server_version');
+            "
 
-      - name: Run shell database configuration check
-        if: hashFiles('shell/package.json') != ''
+      - name: Validate migration file inventory
         shell: bash
         run: |
           set -Eeuo pipefail
 
-          npm --prefix shell run setup:database
+          python - <<'PY'
+          from pathlib import Path
+
+          directories = (
+              Path("database/migrations"),
+              Path("migrations"),
+              Path("shell/migrations"),
+          )
+
+          found = []
+
+          for directory in directories:
+              if not directory.is_dir():
+                  continue
+
+              for path in directory.rglob("*"):
+                  if path.is_file():
+                      found.append(path)
+
+          if not found:
+              print(
+                  "::notice::No migration files found in the "
+                  "recognized migration directories."
+              )
+          else:
+              print(f"Found {len(found)} migration files.")
+
+              for path in sorted(found):
+                  print(f" - {path}")
+
+          PY
+
+      - name: Run database setup validation
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          if node -e '
+            const p = require("./package.json");
+
+            process.exit(
+              p.scripts &&
+              typeof p.scripts["setup:database"] === "string"
+                ? 0
+                : 1
+            );
+          '; then
+
+            npm run setup:database
+
+          else
+
+            echo "::notice::No root setup:database script defined."
+
+          fi
 
       - name: Run database integration tests
         id: database-tests
@@ -364,67 +447,58 @@ jobs:
         run: |
           set -Eeuo pipefail
 
-          echo "Starting MedOrbits database integration tests..."
+          if node -e '
+            const p = require("./package.json");
 
-          if [[ -f package.json ]] &&
-             node -e '
-               const p = require("./package.json");
-
-               process.exit(
-                 p.scripts &&
-                 typeof p.scripts["test:database"] === "string"
-                   ? 0
-                   : 1
-               );
-             '; then
-
-            echo "Using root npm test:database script."
+            process.exit(
+              p.scripts &&
+              typeof p.scripts["test:database"] === "string"
+                ? 0
+                : 1
+            );
+          '; then
 
             npm run test:database
 
           elif [[ -f tests/database.test.sh ]]; then
 
-            echo "Using tests/database.test.sh."
-
             bash tests/database.test.sh
 
           elif [[ -f shell/tests/database.test.sh ]]; then
-
-            echo "Using shell/tests/database.test.sh."
 
             bash shell/tests/database.test.sh
 
           else
 
-            echo "::error::No recognized database integration test command was found."
+            echo "::error::No database integration test command found."
 
-            echo "Expected one of:"
-            echo "- package.json script: test:database"
-            echo "- tests/database.test.sh"
-            echo "- shell/tests/database.test.sh"
+            echo "Define package.json script test:database or provide:"
+            echo "tests/database.test.sh"
+            echo "shell/tests/database.test.sh"
 
             exit 1
+
           fi
 
           echo "result=success" >> "$GITHUB_OUTPUT"
 
           echo "Database integration tests passed."
 
-      - name: Generate database test diagnostics
+      - name: PostgreSQL diagnostics
         if: always()
         shell: bash
         run: |
           set -uo pipefail
 
-          echo "## PostgreSQL Diagnostics"
-          echo
+          echo "## PostgreSQL Diagnostics" >> "$GITHUB_STEP_SUMMARY"
 
           if command -v pg_isready >/dev/null 2>&1; then
             pg_isready \
               --host="$PGHOST" \
               --port="$PGPORT" \
               --username="$PGUSER" \
-              --dbname="$PGDATABASE" || true
+              --dbname="$PGDATABASE" \
+              >> "$GITHUB_STEP_SUMMARY" 2>&1 || true
           fi
 
           if command -v psql >/dev/null 2>&1; then
@@ -435,7 +509,7 @@ jobs:
               --dbname="$PGDATABASE" \
               --no-password \
               --command="SELECT current_database();" \
-              || true
+              >> "$GITHUB_STEP_SUMMARY" 2>&1 || true
           fi
 
   # ===========================================================================
@@ -463,89 +537,61 @@ jobs:
 
           DATABASE_RESULT: ${{ needs.database-integration.result }}
           DATABASE_OUTPUT: ${{ needs.database-integration.outputs.database-result }}
+
         run: |
           set -Eeuo pipefail
-
-          echo "========================================"
-          echo "MedOrbits Database Pipeline"
-          echo "========================================"
-
-          echo "Configuration job: $CONFIGURATION_RESULT"
-          echo "Configuration output: ${CONFIGURATION_OUTPUT:-unavailable}"
-
-          echo "Integration job: $DATABASE_RESULT"
-          echo "Integration output: ${DATABASE_OUTPUT:-unavailable}"
-
-          echo "========================================"
 
           {
             echo "## MedOrbits Database Pipeline"
             echo
-            echo "| Stage | Result |"
-            echo "|---|---|"
-            echo "| Configuration job | $CONFIGURATION_RESULT |"
-            echo "| Configuration output | ${CONFIGURATION_OUTPUT:-unavailable} |"
-            echo "| Integration job | $DATABASE_RESULT |"
-            echo "| Integration output | ${DATABASE_OUTPUT:-unavailable} |"
+            echo "| Stage | Job result | Output |"
+            echo "|---|---|---|"
+            echo "| Configuration | ${CONFIGURATION_RESULT} | ${CONFIGURATION_OUTPUT:-unavailable} |"
+            echo "| PostgreSQL integration | ${DATABASE_RESULT} | ${DATABASE_OUTPUT:-unavailable} |"
             echo
           } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "Configuration: $CONFIGURATION_RESULT"
+          echo "Integration: $DATABASE_RESULT"
 
           if [[ "$CONFIGURATION_RESULT" == "cancelled" ||
                 "$DATABASE_RESULT" == "cancelled" ]]; then
 
             echo "::error::Database pipeline was cancelled."
-
             echo "Final status: CANCELLED" >> "$GITHUB_STEP_SUMMARY"
-
-            exit 1
-          fi
-
-          if [[ "$CONFIGURATION_RESULT" == "skipped" ||
-                "$DATABASE_RESULT" == "skipped" ]]; then
-
-            echo "::error::A required database job was skipped."
-
-            echo "Final status: SKIPPED" >> "$GITHUB_STEP_SUMMARY"
-
             exit 1
           fi
 
           if [[ "$CONFIGURATION_RESULT" != "success" ]]; then
 
-            echo "::error::Database configuration validation failed."
-
+            echo "::error::Database configuration validation did not succeed."
             echo "Final status: CONFIGURATION FAILURE" >> "$GITHUB_STEP_SUMMARY"
-
             exit 1
           fi
 
           if [[ "$CONFIGURATION_OUTPUT" != "success" ]]; then
 
-            echo "::error::Database configuration did not report success."
-
+            echo "::error::Configuration success output is missing."
             exit 1
           fi
 
           if [[ "$DATABASE_RESULT" != "success" ]]; then
 
-            echo "::error::Database integration tests failed."
-
+            echo "::error::Database integration job did not succeed."
             echo "Final status: INTEGRATION FAILURE" >> "$GITHUB_STEP_SUMMARY"
-
             exit 1
           fi
 
           if [[ "$DATABASE_OUTPUT" != "success" ]]; then
 
-            echo "::error::Database integration did not report success."
-
+            echo "::error::Database integration success output is missing."
             exit 1
           fi
 
-          echo "MedOrbits database testing pipeline completed successfully."
-
-          echo "Configuration validation: PASSED"
-          echo "PostgreSQL connectivity: PASSED"
-          echo "Database integration: PASSED"
-
           echo "Final status: SUCCESS" >> "$GITHUB_STEP_SUMMARY"
+
+          echo "MedOrbits database pipeline completed successfully."
+
+# =============================================================================
+# END OF WORKFLOW
+# =============================================================================

@@ -1,22 +1,27 @@
 # =============================================================================
 # MEDORBITS GLOBAL
 # File: .github/dependabot.yml
-# Version: 1.0.0
+# Version: 2.0.0
 #
 # Automated dependency management and security updates.
 #
-# Features:
-#   - npm dependency updates
-#   - GitHub Actions updates
-#   - Python dependency updates
-#   - Docker dependency updates
-#   - Scheduled security updates
-#   - Grouped dependency updates
-#   - Controlled pull request limits
-#   - Semantic commit messages
-#   - Stable release management
-#
 # Policy: MO-DEPENDABOT-001
+#
+# Coverage:
+#   - Root Node.js project and npm workspaces
+#   - GitHub Actions
+#   - Python dependencies
+#   - Docker images
+#   - Docker Compose images
+#   - Dev Container features and images
+#
+# Controls:
+#   - Weekly/monthly update schedules
+#   - Grouped minor and patch updates
+#   - Major updates reviewed separately
+#   - Controlled pull request limits
+#   - Consistent dependency labels
+#   - Semantic commit messages
 # =============================================================================
 
 version: 2
@@ -24,103 +29,73 @@ version: 2
 updates:
 
   # ---------------------------------------------------------------------------
-  # ROOT NODE.JS DEPENDENCIES
+  # NODE.JS -- ROOT PROJECT AND WORKSPACES
+  #
+  # The root package.json declares apps/web as an npm workspace.
+  # A single root configuration avoids duplicate workspace update PRs.
   # ---------------------------------------------------------------------------
-  - package-ecosystem: "npm"
-    directory: "/"
+  - package-ecosystem: npm
+    directory: /
     schedule:
-      interval: "weekly"
-      day: "monday"
+      interval: weekly
+      day: monday
       time: "04:00"
-      timezone: "Asia/Kolkata"
+      timezone: Asia/Kolkata
 
     open-pull-requests-limit: 10
 
     versioning-strategy: increase
 
     labels:
-      - "dependencies"
-      - "npm"
-      - "automated"
+      - dependencies
+      - npm
+      - javascript
+      - automated
 
     commit-message:
-      prefix: "deps"
-      include: "scope"
+      prefix: deps
+      include: scope
 
     groups:
       production-dependencies:
-        dependency-type: "production"
+        dependency-type: production
         update-types:
-          - "minor"
-          - "patch"
+          - minor
+          - patch
 
       development-dependencies:
-        dependency-type: "development"
+        dependency-type: development
         update-types:
-          - "minor"
-          - "patch"
+          - minor
+          - patch
 
     ignore:
       - dependency-name: "*"
         update-types:
-          - "version-update:semver-major"
-
-  # ---------------------------------------------------------------------------
-  # FRONTEND APPLICATION
-  # ---------------------------------------------------------------------------
-  - package-ecosystem: "npm"
-    directory: "/apps/web"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "04:30"
-      timezone: "Asia/Kolkata"
-
-    open-pull-requests-limit: 8
-
-    labels:
-      - "dependencies"
-      - "frontend"
-      - "npm"
-
-    commit-message:
-      prefix: "deps(web)"
-      include: "scope"
-
-    groups:
-      frontend-minor-patch:
-        patterns:
-          - "*"
-        update-types:
-          - "minor"
-          - "patch"
-
-    ignore:
-      - dependency-name: "*"
-        update-types:
-          - "version-update:semver-major"
+          - version-update:semver-major
 
   # ---------------------------------------------------------------------------
   # GITHUB ACTIONS
   # ---------------------------------------------------------------------------
-  - package-ecosystem: "github-actions"
-    directory: "/"
+  - package-ecosystem: github-actions
+    directory: /
     schedule:
-      interval: "weekly"
-      day: "tuesday"
+      interval: weekly
+      day: tuesday
       time: "04:00"
-      timezone: "Asia/Kolkata"
+      timezone: Asia/Kolkata
 
     open-pull-requests-limit: 10
 
     labels:
-      - "dependencies"
-      - "github-actions"
-      - "ci-cd"
+      - dependencies
+      - github-actions
+      - ci-cd
+      - automated
 
     commit-message:
-      prefix: "ci"
-      include: "scope"
+      prefix: ci
+      include: scope
 
     groups:
       github-actions:
@@ -130,80 +105,113 @@ updates:
   # ---------------------------------------------------------------------------
   # PYTHON DEPENDENCIES
   # ---------------------------------------------------------------------------
-  - package-ecosystem: "pip"
-    directory: "/"
+  - package-ecosystem: pip
+    directory: /
     schedule:
-      interval: "weekly"
-      day: "wednesday"
+      interval: weekly
+      day: wednesday
       time: "04:00"
-      timezone: "Asia/Kolkata"
+      timezone: Asia/Kolkata
 
     open-pull-requests-limit: 8
 
     labels:
-      - "dependencies"
-      - "python"
-      - "automated"
+      - dependencies
+      - python
+      - automated
 
     commit-message:
-      prefix: "deps(python)"
-      include: "scope"
+      prefix: deps
+      include: scope
 
     groups:
       python-minor-patch:
         patterns:
           - "*"
         update-types:
-          - "minor"
-          - "patch"
+          - minor
+          - patch
 
     ignore:
       - dependency-name: "*"
         update-types:
-          - "version-update:semver-major"
+          - version-update:semver-major
 
   # ---------------------------------------------------------------------------
-  # DOCKER DEPENDENCIES
+  # DOCKER IMAGES
+  #
+  # Monitors Dockerfiles in the repository root.
   # ---------------------------------------------------------------------------
-  - package-ecosystem: "docker"
-    directory: "/"
+  - package-ecosystem: docker
+    directory: /
     schedule:
-      interval: "weekly"
-      day: "thursday"
+      interval: weekly
+      day: thursday
       time: "04:00"
-      timezone: "Asia/Kolkata"
+      timezone: Asia/Kolkata
 
     open-pull-requests-limit: 5
 
     labels:
-      - "dependencies"
-      - "docker"
-      - "infrastructure"
+      - dependencies
+      - docker
+      - infrastructure
+      - automated
 
     commit-message:
-      prefix: "deps(docker)"
-      include: "scope"
+      prefix: deps
+      include: scope
 
   # ---------------------------------------------------------------------------
-  # DEVCONTAINER DEPENDENCIES
+  # DOCKER COMPOSE
+  #
+  # Monitors image references in docker-compose.yml and supported
+  # Compose configuration files in the repository root.
   # ---------------------------------------------------------------------------
-  - package-ecosystem: "devcontainers"
-    directory: "/"
+  - package-ecosystem: docker-compose
+    directory: /
     schedule:
-      interval: "monthly"
-      day: "first-monday"
-      time: "04:00"
-      timezone: "Asia/Kolkata"
+      interval: weekly
+      day: thursday
+      time: "04:30"
+      timezone: Asia/Kolkata
 
     open-pull-requests-limit: 5
 
     labels:
-      - "dependencies"
-      - "devcontainer"
+      - dependencies
+      - docker-compose
+      - infrastructure
+      - automated
 
     commit-message:
-      prefix: "chore(devcontainer)"
-      include: "scope"
+      prefix: deps
+      include: scope
+
+  # ---------------------------------------------------------------------------
+  # DEV CONTAINERS
+  #
+  # Monthly schedule. Dependabot monthly schedules do not use
+  # weekday expressions such as "first-monday".
+  # ---------------------------------------------------------------------------
+  - package-ecosystem: devcontainers
+    directory: /
+    schedule:
+      interval: monthly
+      time: "04:00"
+      timezone: Asia/Kolkata
+
+    open-pull-requests-limit: 5
+
+    labels:
+      - dependencies
+      - devcontainer
+      - infrastructure
+      - automated
+
+    commit-message:
+      prefix: chore
+      include: scope
 
 # =============================================================================
 # END OF CONFIGURATION

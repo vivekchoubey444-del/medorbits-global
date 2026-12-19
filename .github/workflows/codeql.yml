@@ -1,15 +1,36 @@
 # =============================================================================
-# MEDORBITS GLOBAL
+# MEDORBITS GLOBAL | ADVANCED CODEQL SECURITY ANALYSIS
 # File: .github/workflows/codeql.yml
-# Version: 3.2.0
+# Version: 4.0.0
+# Policy: MO-SEC-CODEQL-001
 #
-# Purpose:
-#   - CodeQL static application security analysis.
-#   - JavaScript / TypeScript and Python scanning.
+# PURPOSE
+#   - Static application security testing using GitHub CodeQL.
+#   - JavaScript and TypeScript security analysis.
+#   - Python security analysis.
 #   - Security and quality query suite.
 #   - SARIF upload to GitHub code scanning.
-#   - Scheduled and manual security analysis.
-#   - Always generate an accurate workflow summary.
+#   - Scheduled, push, pull request and manual analysis.
+#   - Independent language analysis.
+#   - Per-language execution reports.
+#   - Always-generated consolidated security report.
+#
+# EXECUTION POLICY
+#   - One language failure does not cancel another language analysis.
+#   - Status reporting runs even after initialization or analysis failures.
+#   - Reporting and artifact upload are attempted after analysis failures.
+#   - Failed or skipped analysis is never reported as successful.
+#
+# SECURITY POLICY
+#   - Least-privilege permissions.
+#   - No source-code modification.
+#   - No automatic remediation.
+#   - No branch-protection bypass.
+#   - SARIF upload requires security-events: write.
+#
+# IMPORTANT
+#   - Successful execution does not mean zero vulnerabilities were found.
+#   - Findings must be reviewed in GitHub Security / Code scanning.
 # =============================================================================
 
 name: MedOrbits CodeQL Security Analysis
@@ -20,21 +41,21 @@ on:
       - main
       - develop
     paths-ignore:
-      - '**/*.md'
-      - 'docs/**'
-      - 'assets/images/**'
+      - "**/*.md"
+      - "docs/**"
+      - "assets/images/**"
 
   pull_request:
     branches:
       - main
       - develop
     paths-ignore:
-      - '**/*.md'
-      - 'docs/**'
-      - 'assets/images/**'
+      - "**/*.md"
+      - "docs/**"
+      - "assets/images/**"
 
   schedule:
-    - cron: '30 2 * * 1'
+    - cron: "30 2 * * 1"
 
   workflow_dispatch:
 
@@ -45,16 +66,22 @@ concurrency:
   group: medorbits-codeql-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  CODEQL_QUERY_SUITE: security-and-quality
+  CODEQL_ACTION_VERSION: v4
+  REPORT_DIRECTORY: codeql-security-report
+  CI: "true"
+
 jobs:
 
-  # ---------------------------------------------------------------------------
-  # CODEQL ANALYSIS
-  # ---------------------------------------------------------------------------
+  # ===========================================================================
+  # JOB 1: INDEPENDENT CODEQL LANGUAGE ANALYSIS
+  # ===========================================================================
 
   codeql-analysis:
-    name: CodeQL Security Analysis
+    name: CodeQL - ${{ matrix.language }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
 
     permissions:
       actions: read
@@ -63,62 +90,198 @@ jobs:
 
     strategy:
       fail-fast: false
+      max-parallel: 2
+
       matrix:
-        language:
-          - javascript-typescript
-          - python
+        include:
+          - language: javascript-typescript
+            display_name: JavaScript and TypeScript
+
+          - language: python
+            display_name: Python
 
     steps:
+
+      # -----------------------------------------------------------------------
+      # Checkout
+      # -----------------------------------------------------------------------
+
       - name: Checkout repository
+        id: checkout
+        continue-on-error: true
         uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 0
+          persist-credentials: false
+
+      # -----------------------------------------------------------------------
+      # Initialize CodeQL
+      # -----------------------------------------------------------------------
 
       - name: Initialize CodeQL
-        id: codeql-init
-        uses: github/codeql-action/init@v3
+        id: codeql_init
+        if: steps.checkout.outcome == 'success'
+        continue-on-error: true
+        uses: github/codeql-action/init@v4
         with:
           languages: ${{ matrix.language }}
-          queries: security-and-quality
+          queries: ${{ env.CODEQL_QUERY_SUITE }}
 
-      - name: Perform CodeQL Analysis
-        id: codeql-analyze
-        uses: github/codeql-action/analyze@v3
+      # -----------------------------------------------------------------------
+      # Analyze source code and upload SARIF
+      # -----------------------------------------------------------------------
+
+      - name: Perform CodeQL analysis and upload SARIF
+        id: codeql_analyze
+        if: steps.codeql_init.outcome == 'success'
+        continue-on-error: true
+        uses: github/codeql-action/analyze@v4
         with:
           category: /language:${{ matrix.language }}
           upload: true
+
+      # -----------------------------------------------------------------------
+      # Generate per-language execution status
+      # -----------------------------------------------------------------------
+
+      - name: Generate language execution report
+        id: language_report
+        if: always()
+        shell: bash
+        env:
+          LANGUAGE: ${{ matrix.language }}
+          DISPLAY_NAME: ${{ matrix.display_name }}
+          CHECKOUT_OUTCOME: ${{ steps.checkout.outcome }}
+          INIT_OUTCOME: ${{ steps.codeql_init.outcome }}
+          ANALYSIS_OUTCOME: ${{ steps.codeql_analyze.outcome }}
+          REPOSITORY: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.sha }}
+          REF_NAME: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p "$REPORT_DIRECTORY"
+
+          python - <<'PY'
+          import json
+          import os
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          def get(name):
+              return os.environ.get(name, "unknown")
+
+          checkout = get("CHECKOUT_OUTCOME")
+          initialization = get("INIT_OUTCOME")
+          analysis = get("ANALYSIS_OUTCOME")
+
+          if (
+              checkout == "success"
+              and initialization == "success"
+              and analysis == "success"
+          ):
+              status = "success"
+          elif (
+              checkout == "skipped"
+              or initialization == "skipped"
+              or analysis == "skipped"
+          ):
+              status = "incomplete"
+          else:
+              status = "failure"
+
+          report = {
+              "language": get("LANGUAGE"),
+              "display_name": get("DISPLAY_NAME"),
+              "status": status,
+              "checkout": checkout,
+              "initialization": initialization,
+              "analysis_and_sarif_upload": analysis,
+              "repository": get("REPOSITORY"),
+              "commit": get("COMMIT_SHA"),
+              "ref": get("REF_NAME"),
+              "event": get("EVENT_NAME"),
+              "run_id": get("RUN_ID"),
+              "run_attempt": get("RUN_ATTEMPT"),
+              "query_suite": "security-and-quality",
+              "generated_at": datetime.now(timezone.utc).isoformat(),
+          }
+
+          output = (
+              Path("codeql-security-report")
+              / f"status-{get('LANGUAGE')}.json"
+          )
+
+          output.write_text(
+              json.dumps(report, indent=2) + "\n",
+              encoding="utf-8"
+          )
+
+          print(json.dumps(report, indent=2))
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+              f.write(f"status={status}\n")
+          PY
+
+      # -----------------------------------------------------------------------
+      # Upload status even if CodeQL failed
+      # -----------------------------------------------------------------------
+
+      - name: Upload language execution report
+        id: upload_language_report
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-codeql-status-${{ matrix.language }}
+          path: codeql-security-report/status-${{ matrix.language }}.json
+          if-no-files-found: error
+          retention-days: 30
+
+      # -----------------------------------------------------------------------
+      # Language summary
+      # -----------------------------------------------------------------------
 
       - name: Record language analysis status
         if: always()
         shell: bash
         env:
           LANGUAGE: ${{ matrix.language }}
-          INIT_OUTCOME: ${{ steps.codeql-init.outcome }}
-          ANALYSIS_OUTCOME: ${{ steps.codeql-analyze.outcome }}
+          CHECKOUT_OUTCOME: ${{ steps.checkout.outcome }}
+          INIT_OUTCOME: ${{ steps.codeql_init.outcome }}
+          ANALYSIS_OUTCOME: ${{ steps.codeql_analyze.outcome }}
+          STATUS: ${{ steps.language_report.outputs.status }}
+          REPORT_UPLOAD: ${{ steps.upload_language_report.outcome }}
         run: |
           set -euo pipefail
 
-          echo "## CodeQL: ${LANGUAGE}" >> "$GITHUB_STEP_SUMMARY"
-          echo >> "$GITHUB_STEP_SUMMARY"
-          echo "- Initialization: ${INIT_OUTCOME:-unknown}" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Analysis and SARIF upload: ${ANALYSIS_OUTCOME:-unknown}" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "## CodeQL: $LANGUAGE"
+            echo ""
+            echo "| Stage | Result |"
+            echo "|---|---|"
+            echo "| Checkout | ${CHECKOUT_OUTCOME:-unknown} |"
+            echo "| Initialization | ${INIT_OUTCOME:-unknown} |"
+            echo "| Analysis and SARIF upload | ${ANALYSIS_OUTCOME:-unknown} |"
+            echo "| Language status | ${STATUS:-unknown} |"
+            echo "| Status artifact | ${REPORT_UPLOAD:-unknown} |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
-          if [[ "$INIT_OUTCOME" != "success" ]]; then
-            echo "::error::CodeQL initialization failed for ${LANGUAGE}."
+          if [ "$STATUS" != "success" ]; then
+            echo "::error::CodeQL analysis was not successful for $LANGUAGE."
           fi
 
-          if [[ "$ANALYSIS_OUTCOME" != "success" ]]; then
-            echo "::error::CodeQL analysis or SARIF upload did not complete successfully for ${LANGUAGE}."
-          fi
-
-  # ---------------------------------------------------------------------------
-  # SECURITY REPORT
-  # ---------------------------------------------------------------------------
+  # ===========================================================================
+  # JOB 2: CONSOLIDATED SECURITY REPORT
+  # ===========================================================================
 
   codeql-report:
-    name: CodeQL Security Report
+    name: Consolidated CodeQL Security Report
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
 
     needs:
       - codeql-analysis
@@ -128,133 +291,337 @@ jobs:
     permissions:
       contents: read
 
+    outputs:
+      report_status: ${{ steps.evaluate.outputs.report_status }}
+      language_count: ${{ steps.evaluate.outputs.language_count }}
+      failed_count: ${{ steps.evaluate.outputs.failed_count }}
+
     steps:
-      - name: Generate CodeQL security report
+
+      # -----------------------------------------------------------------------
+      # Initialize report workspace
+      # -----------------------------------------------------------------------
+
+      - name: Initialize report workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$REPORT_DIRECTORY"
+
+      # -----------------------------------------------------------------------
+      # Download language reports
+      # -----------------------------------------------------------------------
+
+      - name: Download language execution reports
+        id: download_status
+        if: always()
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: medorbits-codeql-status-*
+          path: codeql-status
+          merge-multiple: true
+
+      # -----------------------------------------------------------------------
+      # Generate consolidated report
+      # -----------------------------------------------------------------------
+
+      - name: Generate consolidated CodeQL report
         id: report
         if: always()
         shell: bash
         env:
           ANALYSIS_RESULT: ${{ needs.codeql-analysis.result }}
+          DOWNLOAD_RESULT: ${{ steps.download_status.outcome }}
           REPOSITORY: ${{ github.repository }}
           COMMIT_SHA: ${{ github.sha }}
-          LANGUAGES: javascript-typescript,python
-          QUERY_SUITE: security-and-quality
           BRANCH: ${{ github.ref_name }}
           EVENT_NAME: ${{ github.event_name }}
-          RUN_ID: ${{ github.run_id }}
-          SERVER_URL: ${{ github.server_url }}
           ACTOR: ${{ github.actor }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          SERVER_URL: ${{ github.server_url }}
         run: |
           set -euo pipefail
 
-          REPORT="codeql-security-summary.md"
+          mkdir -p "$REPORT_DIRECTORY"
 
-          case "$ANALYSIS_RESULT" in
-            success)
-              RESULT_MESSAGE="All CodeQL matrix jobs completed successfully."
-              ;;
-            cancelled)
-              RESULT_MESSAGE="CodeQL analysis was cancelled."
-              ;;
-            skipped)
-              RESULT_MESSAGE="CodeQL analysis was skipped."
-              ;;
-            *)
-              RESULT_MESSAGE="One or more CodeQL matrix jobs failed."
-              ;;
-          esac
+          python - <<'PY'
+          import json
+          import os
+          from datetime import datetime, timezone
+          from pathlib import Path
 
-          {
-            echo "# MedOrbits CodeQL Security Report"
-            echo
-            echo "## Analysis Information"
-            echo
-            echo "| Property | Value |"
-            echo "|---|---|"
-            echo "| Repository | \`$REPOSITORY\` |"
-            echo "| Commit | \`$COMMIT_SHA\` |"
-            echo "| Branch | \`$BRANCH\` |"
-            echo "| Event | \`$EVENT_NAME\` |"
-            echo "| Triggered by | \`$ACTOR\` |"
-            echo "| Languages | \`$LANGUAGES\` |"
-            echo "| Query suite | \`$QUERY_SUITE\` |"
-            echo "| Analysis result | **$ANALYSIS_RESULT** |"
-            echo "| Workflow run | [$RUN_ID]($SERVER_URL/$REPOSITORY/actions/runs/$RUN_ID) |"
-            echo
-            echo "## Analysis Status"
-            echo
-            echo "$RESULT_MESSAGE"
-            echo
-            echo "## Languages Analyzed"
-            echo
-            echo "- JavaScript"
-            echo "- TypeScript"
-            echo "- Python"
-            echo
-            echo "## Security Analysis"
-            echo
-            echo "CodeQL performs static application security analysis using the configured security-and-quality query suite."
-            echo
-            echo "The analysis result indicates workflow execution status. It does not independently establish that the repository has zero security findings."
-            echo
-            echo "## Reviewing Findings"
-            echo
-            echo "Review uploaded SARIF results and available alerts in:"
-            echo
-            echo "GitHub → Security → Code scanning"
-            echo
-            echo "## Workflow Capabilities"
-            echo
-            echo "- Static application security testing"
-            echo "- JavaScript / TypeScript analysis"
-            echo "- Python analysis"
-            echo "- Security and quality query suite"
-            echo "- SARIF result upload"
-            echo "- Scheduled security scanning"
-            echo "- Pull request security analysis"
-            echo "- Manual workflow execution"
-            echo
-            echo "## Execution Details"
-            echo
-            echo "- Workflow: \`$GITHUB_WORKFLOW\`"
-            echo "- Run ID: \`$RUN_ID\`"
-            echo "- Run attempt: \`$GITHUB_RUN_ATTEMPT\`"
-            echo "- Generated: \`$(date -u '+%Y-%m-%d %H:%M:%S UTC')\`"
-          } > "$REPORT"
+          def env(name, default="unknown"):
+              return os.environ.get(name, default)
 
-          cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
+          report_dir = Path("codeql-security-report")
+          status_dir = Path("codeql-status")
 
-      - name: Upload security report
+          expected = {
+              "javascript-typescript": "JavaScript and TypeScript",
+              "python": "Python",
+          }
+
+          statuses = {}
+
+          if status_dir.exists():
+              for file in sorted(status_dir.glob("status-*.json")):
+                  try:
+                      item = json.loads(file.read_text(encoding="utf-8"))
+                      language = item.get("language")
+
+                      if language in expected:
+                          statuses[language] = item
+                  except (OSError, ValueError) as exc:
+                      print(f"Unable to read {file}: {exc}")
+
+          analysis_result = env("ANALYSIS_RESULT")
+          download_result = env("DOWNLOAD_RESULT")
+
+          rows = []
+
+          for language, display_name in expected.items():
+              item = statuses.get(language)
+
+              if item is None:
+                  rows.append({
+                      "language": language,
+                      "display_name": display_name,
+                      "status": "missing",
+                      "checkout": "unknown",
+                      "initialization": "unknown",
+                      "analysis_and_sarif_upload": "unknown",
+                  })
+                  continue
+
+              rows.append({
+                  "language": language,
+                  "display_name": item.get("display_name", display_name),
+                  "status": item.get("status", "unknown"),
+                  "checkout": item.get("checkout", "unknown"),
+                  "initialization": item.get("initialization", "unknown"),
+                  "analysis_and_sarif_upload": item.get(
+                      "analysis_and_sarif_upload", "unknown"
+                  ),
+              })
+
+          successful = sum(
+              1 for row in rows if row["status"] == "success"
+          )
+
+          failed = sum(
+              1 for row in rows if row["status"] != "success"
+          )
+
+          if analysis_result == "success" and failed == 0:
+              overall = "success"
+          elif analysis_result == "cancelled":
+              overall = "cancelled"
+          elif analysis_result == "skipped":
+              overall = "skipped"
+          else:
+              overall = "failure"
+
+          metadata = {
+              "workflow": "MedOrbits CodeQL Security Analysis",
+              "repository": env("REPOSITORY"),
+              "commit": env("COMMIT_SHA"),
+              "branch": env("BRANCH"),
+              "event": env("EVENT_NAME"),
+              "actor": env("ACTOR"),
+              "run_id": env("RUN_ID"),
+              "run_attempt": env("RUN_ATTEMPT"),
+              "analysis_job_result": analysis_result,
+              "status_download_result": download_result,
+              "query_suite": "security-and-quality",
+              "overall_status": overall,
+              "language_count": len(rows),
+              "successful_count": successful,
+              "failed_count": failed,
+              "languages": rows,
+              "generated_at": datetime.now(timezone.utc).isoformat(),
+          }
+
+          json_path = report_dir / "codeql-security-summary.json"
+
+          json_path.write_text(
+              json.dumps(metadata, indent=2) + "\n",
+              encoding="utf-8"
+          )
+
+          run_url = (
+              f"{env('SERVER_URL')}/{env('REPOSITORY')}"
+              f"/actions/runs/{env('RUN_ID')}"
+          )
+
+          lines = [
+              "# MedOrbits CodeQL Security Report",
+              "",
+              "## Analysis information",
+              "",
+              "| Property | Value |",
+              "|---|---|",
+              f"| Repository | `{metadata['repository']}` |",
+              f"| Commit | `{metadata['commit']}` |",
+              f"| Branch or tag | `{metadata['branch']}` |",
+              f"| Event | `{metadata['event']}` |",
+              f"| Triggered by | `{metadata['actor']}` |",
+              f"| Query suite | `{metadata['query_suite']}` |",
+              f"| Workflow result | **{overall.upper()}** |",
+              f"| Workflow run | [Open run]({run_url}) |",
+              "",
+              "## Language results",
+              "",
+              "| Language | Checkout | Initialization | Analysis and SARIF | Result |",
+              "|---|---|---|---|---|",
+          ]
+
+          for row in rows:
+              lines.append(
+                  f"| {row['display_name']} "
+                  f"| {row['checkout']} "
+                  f"| {row['initialization']} "
+                  f"| {row['analysis_and_sarif_upload']} "
+                  f"| **{row['status']}** |"
+              )
+
+          lines.extend([
+              "",
+              "## Execution summary",
+              "",
+              f"- Languages configured: {len(rows)}",
+              f"- Successful languages: {successful}",
+              f"- Failed or incomplete languages: {failed}",
+              f"- Matrix job result: {analysis_result}",
+              f"- Status artifact download: {download_result}",
+              "",
+              "## Security findings",
+              "",
+              "A successful workflow indicates that the configured analysis and SARIF upload steps completed. It does not establish that the repository has zero vulnerabilities.",
+              "",
+              "CodeQL findings must be reviewed in GitHub Security → Code scanning. Findings may exist even when the analysis workflow succeeds.",
+              "",
+              "## Analysis capabilities",
+              "",
+              "- JavaScript and TypeScript static analysis",
+              "- Python static analysis",
+              "- CodeQL security-and-quality query suite",
+              "- SARIF upload to GitHub code scanning",
+              "- Independent language jobs",
+              "- Push and pull request analysis",
+              "- Scheduled weekly analysis",
+              "- Manual workflow execution",
+              "",
+              "## Execution details",
+              "",
+              f"- Run ID: `{metadata['run_id']}`",
+              f"- Attempt: `{metadata['run_attempt']}`",
+              f"- Generated: `{metadata['generated_at']}`",
+              "",
+          ])
+
+          markdown_path = report_dir / "codeql-security-summary.md"
+
+          markdown_path.write_text(
+              "\n".join(lines),
+              encoding="utf-8"
+          )
+
+          with open(
+              os.environ["GITHUB_STEP_SUMMARY"],
+              "a",
+              encoding="utf-8"
+          ) as summary:
+              summary.write(markdown_path.read_text(encoding="utf-8"))
+
+          print(f"Generated: {markdown_path}")
+          print(f"Generated: {json_path}")
+          print(f"Overall status: {overall}")
+
+      # -----------------------------------------------------------------------
+      # Upload report artifacts
+      # -----------------------------------------------------------------------
+
+      - name: Upload consolidated security report
+        id: upload_report
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: medorbits-codeql-security-report
-          path: codeql-security-summary.md
+          name: medorbits-codeql-security-report-${{ github.run_number }}
+          path: |
+            codeql-security-report/codeql-security-summary.md
+            codeql-security-report/codeql-security-summary.json
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 90
 
-      - name: Evaluate analysis result
+      # -----------------------------------------------------------------------
+      # Final result evaluation
+      # -----------------------------------------------------------------------
+
+      - name: Evaluate CodeQL analysis result
+        id: evaluate
         if: always()
         shell: bash
         env:
           ANALYSIS_RESULT: ${{ needs.codeql-analysis.result }}
+          DOWNLOAD_RESULT: ${{ steps.download_status.outcome }}
+          REPORT_RESULT: ${{ steps.report.outcome }}
+          UPLOAD_RESULT: ${{ steps.upload_report.outcome }}
         run: |
           set -euo pipefail
 
-          case "$ANALYSIS_RESULT" in
-            success)
-              echo "MedOrbits CodeQL security analysis completed successfully."
-              ;;
-            cancelled)
-              echo "::error::CodeQL analysis was cancelled."
-              exit 1
-              ;;
-            skipped)
-              echo "::error::CodeQL analysis was skipped."
-              exit 1
-              ;;
-            *)
-              echo "::error::CodeQL analysis failed. Inspect initialization, database creation, analysis and SARIF upload logs."
-              exit 1
-              ;;
-          esac
+          JSON_REPORT="codeql-security-report/codeql-security-summary.json"
+
+          LANGUAGE_COUNT=0
+          FAILED_COUNT=0
+          OVERALL="failure"
+
+          if [ -f "$JSON_REPORT" ]; then
+            LANGUAGE_COUNT="$(python -c \
+              "import json; print(json.load(open('$JSON_REPORT'))['language_count'])")"
+
+            FAILED_COUNT="$(python -c \
+              "import json; print(json.load(open('$JSON_REPORT'))['failed_count'])")"
+
+            OVERALL="$(python -c \
+              "import json; print(json.load(open('$JSON_REPORT'))['overall_status'])")"
+          fi
+
+          if [ "$ANALYSIS_RESULT" = "success" ] && \
+             [ "$DOWNLOAD_RESULT" = "success" ] && \
+             [ "$REPORT_RESULT" = "success" ] && \
+             [ "$UPLOAD_RESULT" = "success" ] && \
+             [ "$FAILED_COUNT" -eq 0 ] && \
+             [ "$LANGUAGE_COUNT" -eq 2 ] && \
+             [ "$OVERALL" = "success" ]; then
+            FINAL_STATUS="success"
+          else
+            FINAL_STATUS="failure"
+          fi
+
+          {
+            echo "report_status=$FINAL_STATUS"
+            echo "language_count=$LANGUAGE_COUNT"
+            echo "failed_count=$FAILED_COUNT"
+          } >> "$GITHUB_OUTPUT"
+
+          {
+            echo "## Final CodeQL evaluation"
+            echo ""
+            echo "- Analysis matrix: $ANALYSIS_RESULT"
+            echo "- Status artifact download: $DOWNLOAD_RESULT"
+            echo "- Report generation: $REPORT_RESULT"
+            echo "- Report upload: $UPLOAD_RESULT"
+            echo "- Languages reported: $LANGUAGE_COUNT"
+            echo "- Failed or incomplete languages: $FAILED_COUNT"
+            echo "- Final result: $FINAL_STATUS"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$FINAL_STATUS" != "success" ]; then
+            echo "::error::CodeQL security analysis did not complete successfully."
+            exit 1
+          fi
+
+          echo "MedOrbits CodeQL analysis and reporting completed successfully."

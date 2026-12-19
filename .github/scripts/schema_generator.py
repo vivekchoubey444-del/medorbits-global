@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 “””
 ===============================================================================
-MEDORBITS GLOBAL | ADVANCED JSON SCHEMA GENERATOR
+MEDORBITS GLOBAL | ADVANCED JSON CATALOG GENERATOR
 ===============================================================================
 
 File       : .github/scripts/schema_generator.py
-Version    : 2.0.0
+Version    : 3.0.0
 Policy     : MO-DATA-JSON-001
 Python     : >= 3.12
 Platform   : GitHub Actions | Local Development
@@ -18,10 +18,21 @@ PURPOSE
     - Normalize JSON formatting.
     - Validate JSON syntax and duplicate keys.
     - Reject non-standard JSON constants.
-    - Validate generated catalog files.
     - Generate detailed JSON and CSV reports.
     - Export GitHub Actions outputs.
     - Track file changes and execution metrics.
+
+POLICY
+    - Repository-relative paths only.
+    - Symbolic links are not followed.
+    - Backups are created before recovery.
+    - Writes use atomic replacement.
+    - Dry-run does not modify repository files.
+    - No external dependencies are installed.
+    - No JSON Schema validation is claimed or performed.
+
+DEPENDENCIES
+    - Python standard library only.
 
 EXECUTION
     python .github/scripts/schema_generator.py
@@ -37,7 +48,6 @@ OPTIONS
     —no-create
     —no-normalize
     —no-report
-
 ===============================================================================
 “””
 
@@ -48,6 +58,7 @@ import csv
 import hashlib
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -64,7 +75,7 @@ from typing import Any
 # =============================================================================
 
 APP_NAME = “MedOrbits Global”
-APP_VERSION = “2.0.0”
+APP_VERSION = “3.0.0”
 POLICY_ID = “MO-DATA-JSON-001”
 
 DEFAULT_DATA_DIR = “data”
@@ -120,11 +131,14 @@ EXCLUDED_DIRECTORIES = {
     “.next”,
     “.turbo”,
     “.cache”,
-    “.json-recovery-backups”,
-    “.medorbits-recovery”,
 }
 
 JSON_SUFFIX = “.json”
+
+REPORT_JSON_NAME = “schema-generator-report.json”
+REPORT_CSV_NAME = “schema-generator-files.csv”
+
+GITHUB_OUTPUT_PATTERN = re.compile(r”^[A-Za-z_][A-Za-z0-9_]*$”)
 
 
 # =============================================================================
@@ -217,6 +231,7 @@ class SchemaGenerator:
         )
 
         self.report = GeneratorReport()
+        self.started_at = time.monotonic()
 
         self._validate_directory_configuration()
 
@@ -226,13 +241,15 @@ class SchemaGenerator:
 
     @staticmethod
     def _resolve_root(path: Path) -> Path:
-        if path.is_symlink():
+        expanded = path.expanduser()
+
+        if expanded.is_symlink():
             raise ValueError(
                 “Repository root cannot be a symbolic link.”
             )
 
         try:
-            resolved = path.expanduser().resolve(strict=True)
+            resolved = expanded.resolve(strict=True)
         except OSError as exc:
             raise ValueError(
                 f”Cannot resolve repository root: {exc}”
@@ -259,9 +276,9 @@ class SchemaGenerator:
                 f”Parent-directory traversal is not permitted: {path}”
             )
 
-        if not path.parts:
+        if not path.parts or str(path) in {“”, “.”}:
             raise ValueError(
-                “Directory path cannot be empty.”
+                “Directory path cannot be empty or the repository root.”
             )
 
         return path
@@ -293,8 +310,10 @@ class SchemaGenerator:
         for relative in paths.values():
             self.safe_path(relative)
 
-    def safe_path(self, relative: Path) -> Path:
+    def safe_path(self, relative: Path | str) -> Path:
         “””Resolve a repository-relative path and reject symlink components.”””
+
+        relative = Path(relative)
 
         if relative.is_absolute() or “..” in relative.parts:
             raise ValueError(
@@ -304,6 +323,9 @@ class SchemaGenerator:
         destination = self.root
 
         for part in relative.parts:
+            if part in {“”, “.”}:
+                continue
+
             destination = destination / part
 
             if destination.is_symlink():
@@ -321,7 +343,20 @@ class SchemaGenerator:
         return resolved
 
     def relative_path(self, path: Path) -> str:
-        return path.relative_to(self.root).as_posix()
+        return path.resolve(strict=False).relative_to(
+            self.root
+        ).as_posix()
+
+    def is_excluded_report_or_backup(
+        self,
+        relative: Path,
+    ) -> bool:
+        return (
+            relative == self.backup_dir
+            or self.backup_dir in relative.parents
+            or relative == self.report_dir
+            or self.report_dir in relative.parents
+        )
 
     # =========================================================================
     # 05. LOGGING
@@ -382,11 +417,20 @@ class SchemaGenerator:
         content: str,
     ) -> bool:
 
-        self.safe_path(
-            destination.relative_to(self.root)
-        )
+        relative = destination.relative_to(self.root)
+        destination = self.safe_path(relative)
 
-        if destination.is_file():
+        if destination.exists():
+            if not destination.is_file():
+                raise ValueError(
+                    f”Destination is not a regular file: {destination}”
+                )
+
+            if destination.stat().st_size > MAX_JSON_SIZE:
+                raise ValueError(
+                    f”Existing file exceeds size limit: {destination}”
+                )
+
             existing = destination.read_text(
                 encoding=“utf-8”
             )
@@ -397,8 +441,7 @@ class SchemaGenerator:
 
         if self.dry_run:
             self.log(
-                f”DRY RUN: Would write “
-                f”{self.relative_path(destination)}”
+                f”DRY RUN: Would write {self.relative_path(destination)}”
             )
             return True
 
@@ -406,6 +449,8 @@ class SchemaGenerator:
             parents=True,
             exist_ok=True,
         )
+
+        self.safe_path(relative)
 
         descriptor, temporary_name = tempfile.mkstemp(
             prefix=f”.{destination.name}.”,
@@ -424,6 +469,8 @@ class SchemaGenerator:
                 temporary.write(content)
                 temporary.flush()
                 os.fsync(temporary.fileno())
+
+            self.safe_path(relative)
 
             os.replace(
                 temporary_name,
@@ -522,12 +569,6 @@ class SchemaGenerator:
     def discover_json_files(self) -> list[Path]:
         discovered: list[Path] = []
 
-        excluded = (
-            EXCLUDED_DIRECTORIES
-            | set(self.backup_dir.parts)
-            | set(self.report_dir.parts)
-        )
-
         def on_error(error: OSError) -> None:
             raise OSError(
                 f”Repository traversal failed: {error}”
@@ -545,36 +586,34 @@ class SchemaGenerator:
             directories[:] = sorted(
                 name
                 for name in directories
-                if name not in excluded
+                if name not in EXCLUDED_DIRECTORIES
                 and not (current / name).is_symlink()
             )
 
-            for filename in filenames:
+            for filename in sorted(filenames):
                 if not filename.lower().endswith(JSON_SUFFIX):
                     continue
 
                 candidate = current / filename
 
                 if candidate.is_symlink():
+                    self.report.skipped += 1
                     continue
 
                 if not candidate.is_file():
+                    self.report.skipped += 1
                     continue
 
                 relative = candidate.relative_to(self.root)
 
-                if (
-                    self.backup_dir in relative.parents
-                    or self.report_dir in relative.parents
-                ):
+                if self.is_excluded_report_or_backup(relative):
                     continue
 
                 discovered.append(relative)
 
                 if len(discovered) > self.max_files:
                     raise ValueError(
-                        f”JSON discovery exceeded “
-                        f”{self.max_files} files.”
+                        f”JSON discovery exceeded {self.max_files} files.”
                     )
 
         result = sorted(
@@ -617,7 +656,7 @@ class SchemaGenerator:
                 if changed:
                     self.report.initialized += 1
                     self.report.initialized_files.append(
-                        str(relative)
+                        relative.as_posix()
                     )
 
                     self.log(
@@ -656,7 +695,7 @@ class SchemaGenerator:
                     self.report.generated += 1
 
                     self.report.generated_files.append(
-                        str(relative)
+                        relative.as_posix()
                     )
 
                     self.log(
@@ -683,15 +722,11 @@ class SchemaGenerator:
             self.backup_dir
             / self.timestamp
             / relative
+        ).with_name(
+            relative.name + “.invalid”
         )
 
-        backup_relative = backup_relative.with_name(
-            backup_relative.name + “.invalid”
-        )
-
-        backup = self.safe_path(
-            backup_relative
-        )
+        backup = self.safe_path(backup_relative)
 
         if self.dry_run:
             self.log(
@@ -703,6 +738,8 @@ class SchemaGenerator:
             parents=True,
             exist_ok=True,
         )
+
+        self.safe_path(backup_relative)
 
         descriptor, temporary_name = tempfile.mkstemp(
             prefix=f”.{backup.name}.”,
@@ -725,6 +762,8 @@ class SchemaGenerator:
                 source,
                 temporary_name,
             )
+
+            self.safe_path(backup_relative)
 
             os.replace(
                 temporary_name,
@@ -773,7 +812,7 @@ class SchemaGenerator:
                 self.report.repaired += 1
 
                 self.report.repaired_files.append(
-                    str(relative)
+                    relative.as_posix()
                 )
 
             self.warning(
@@ -838,7 +877,7 @@ class SchemaGenerator:
                 self.report.normalized += 1
 
                 self.report.normalized_files.append(
-                    str(relative)
+                    relative.as_posix()
                 )
 
                 self.log(
@@ -878,12 +917,17 @@ class SchemaGenerator:
     # =========================================================================
 
     def write_github_outputs(self) -> None:
-        output_path = os.environ.get(
-            “GITHUB_OUTPUT”
-        )
+        output_value = os.environ.get(“GITHUB_OUTPUT”)
 
-        if not output_path:
+        if not output_value:
             return
+
+        output_path = Path(output_value)
+
+        if output_path.is_symlink():
+            raise ValueError(
+                “GITHUB_OUTPUT must not be a symbolic link.”
+            )
 
         values = {
             “changed”: str(self.report.changed).lower(),
@@ -898,22 +942,28 @@ class SchemaGenerator:
             “warning_count”: str(len(self.report.warnings)),
         }
 
-        with Path(output_path).open(
+        with output_path.open(
             “a”,
             encoding=“utf-8”,
         ) as output:
 
             for key, value in values.items():
+                if not GITHUB_OUTPUT_PATTERN.fullmatch(key):
+                    raise ValueError(
+                        f”Invalid GitHub Actions output name: {key}”
+                    )
+
                 output.write(
                     f”{key}={value}\n”
                 )
 
     # =========================================================================
-    # 17. JSON AND CSV REPORTS
+    # 17. JSON REPORT
     # =========================================================================
 
     def build_report(self) -> dict[str, Any]:
         return {
+            “schema_version”: “1.0.0”,
             “application”: APP_NAME,
             “version”: APP_VERSION,
             “policy”: POLICY_ID,
@@ -922,11 +972,14 @@ class SchemaGenerator:
             “configuration”: {
                 “data_dir”: self.data_dir.as_posix(),
                 “backup_dir”: self.backup_dir.as_posix(),
+                “report_dir”: self.report_dir.as_posix(),
                 “dry_run”: self.dry_run,
                 “strict”: self.strict,
                 “repair”: self.repair,
                 “create”: self.create,
                 “normalize”: self.normalize,
+                “generate_report”: self.generate_report,
+                “max_files”: self.max_files,
             },
             “summary”: asdict(self.report),
             “results”: {
@@ -949,8 +1002,7 @@ class SchemaGenerator:
         )
 
         report_path = (
-            report_directory
-            / “schema-generator-report.json”
+            report_directory / REPORT_JSON_NAME
         )
 
         report = self.build_report()
@@ -972,6 +1024,10 @@ class SchemaGenerator:
 
         return report_path
 
+    # =========================================================================
+    # 18. CSV REPORT
+    # =========================================================================
+
     def write_csv_report(self) -> Path:
         report_directory = self.safe_path(
             self.report_dir
@@ -983,8 +1039,11 @@ class SchemaGenerator:
         )
 
         report_path = (
-            report_directory
-            / “schema-generator-files.csv”
+            report_directory / REPORT_CSV_NAME
+        )
+
+        self.safe_path(
+            self.report_dir / REPORT_CSV_NAME
         )
 
         fields = [
@@ -992,6 +1051,7 @@ class SchemaGenerator:
             “status”,
             “sha256”,
             “size_bytes”,
+            “error”,
         ]
 
         rows: list[dict[str, Any]] = []
@@ -1000,19 +1060,27 @@ class SchemaGenerator:
             path = self.safe_path(relative)
 
             try:
+                self.load_json(path)
+
                 rows.append({
                     “file”: relative.as_posix(),
                     “status”: “VALID”,
                     “sha256”: self.sha256_file(path),
                     “size_bytes”: path.stat().st_size,
+                    “error”: “”,
                 })
 
-            except (OSError, ValueError) as error:
+            except Exception as error:
                 rows.append({
                     “file”: relative.as_posix(),
-                    “status”: f”ERROR: {error}”,
+                    “status”: “INVALID”,
                     “sha256”: “”,
-                    “size_bytes”: “”,
+                    “size_bytes”: (
+                        path.stat().st_size
+                        if path.is_file()
+                        else “”
+                    ),
+                    “error”: str(error),
                 })
 
         descriptor, temporary_name = tempfile.mkstemp(
@@ -1040,10 +1108,16 @@ class SchemaGenerator:
                 output.flush()
                 os.fsync(output.fileno())
 
+            self.safe_path(
+                self.report_dir / REPORT_CSV_NAME
+            )
+
             os.replace(
                 temporary_name,
                 report_path,
             )
+
+            self.record_change(report_path)
 
         except Exception:
             try:
@@ -1056,14 +1130,10 @@ class SchemaGenerator:
         return report_path
 
     # =========================================================================
-    # 18. EXECUTION SUMMARY
+    # 19. EXECUTION SUMMARY
     # =========================================================================
 
     def print_summary(self) -> None:
-        self.report.finish(
-            self.started_at
-        )
-
         print()
         print(“=“ * 76)
         print(f”{APP_NAME} | JSON GENERATOR REPORT”)
@@ -1090,9 +1160,7 @@ class SchemaGenerator:
         if self.report.changed_files:
             print(“CHANGED FILES:”)
 
-            for filename in sorted(
-                self.report.changed_files
-            ):
+            for filename in sorted(self.report.changed_files):
                 print(f”  - {filename}”)
 
         if self.report.backup_files:
@@ -1115,8 +1183,17 @@ class SchemaGenerator:
 
         print(“=“ * 76)
 
+        if self.report.errors:
+            print(“RESULT: FAILED”)
+        elif self.strict and self.report.warnings:
+            print(“RESULT: FAILED (STRICT MODE)”)
+        else:
+            print(“RESULT: PASSED”)
+
+        print(“=“ * 76)
+
     # =========================================================================
-    # 19. MAIN EXECUTION
+    # 20. EXECUTION
     # =========================================================================
 
     def run(self) -> int:
@@ -1133,9 +1210,7 @@ class SchemaGenerator:
         try:
             discovered = self.discover_json_files()
 
-            self.initialize_empty_files(
-                discovered
-            )
+            self.initialize_empty_files(discovered)
 
             self.generate_catalogs()
 
@@ -1143,9 +1218,7 @@ class SchemaGenerator:
 
             for relative in discovered:
                 try:
-                    self.process_json_file(
-                        relative
-                    )
+                    self.process_json_file(relative)
 
                 except Exception as error:
                     self.report.errors.append(
@@ -1159,22 +1232,22 @@ class SchemaGenerator:
                 f”Fatal generator error: {error}”
             )
 
-        self.report.finish(
-            self.started_at
-        )
+        self.report.finish(self.started_at)
 
         if self.generate_report and not self.dry_run:
             try:
-                json_path = self.write_report()
-
-                self.log(
-                    f”JSON report: {json_path}”
-                )
-
                 csv_path = self.write_csv_report()
 
                 self.log(
                     f”CSV report: {csv_path}”
+                )
+
+                # Generate JSON last so it includes CSV report changes
+                # and any report-generation errors recorded beforehand.
+                json_path = self.write_report()
+
+                self.log(
+                    f”JSON report: {json_path}”
                 )
 
             except Exception as error:
@@ -1182,15 +1255,18 @@ class SchemaGenerator:
                     f”Report generation failed: {error}”
                 )
 
+        self.report.finish(self.started_at)
+
         self.print_summary()
 
         try:
             self.write_github_outputs()
 
-        except OSError as error:
+        except (OSError, ValueError) as error:
             self.error(
                 f”Unable to write GitHub outputs: {error}”
             )
+
             self.report.errors.append(str(error))
 
         if self.report.errors:
@@ -1207,14 +1283,14 @@ class SchemaGenerator:
 
 
 # =============================================================================
-# 20. COMMAND-LINE INTERFACE
+# 21. COMMAND-LINE INTERFACE
 # =============================================================================
 
 def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog=“schema_generator”,
         description=(
-            “MedOrbits Global automated JSON schema generator.”
+            “MedOrbits Global automated JSON catalog generator.”
         ),
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
@@ -1246,7 +1322,7 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument(
         “—dry-run”,
         action=“store_true”,
-        help=“Preview changes without modifying source files.”,
+        help=“Preview changes without modifying repository files.”,
     )
 
     parser.add_argument(
@@ -1258,7 +1334,9 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument(
         “—no-repair”,
         action=“store_true”,
-        help=“Do not initialize empty or repair malformed JSON files.”,
+        help=(
+            “Do not initialize empty or repair malformed JSON files.”
+        ),
     )
 
     parser.add_argument(
@@ -1303,7 +1381,7 @@ def parse_arguments() -> argparse.Namespace:
 
 
 # =============================================================================
-# 21. APPLICATION ENTRY POINT
+# 22. APPLICATION ENTRY POINT
 # =============================================================================
 
 def main() -> int:
@@ -1340,7 +1418,7 @@ if __name__ == “__main__”:
 
 
 # =============================================================================
-# END OF MEDORBITS GLOBAL JSON SCHEMA GENERATOR
+# END OF MEDORBITS GLOBAL JSON CATALOG GENERATOR
 # POLICY  : MO-DATA-JSON-001
-# VERSION : 2.0.0
+# VERSION : 3.0.0
 # =============================================================================
