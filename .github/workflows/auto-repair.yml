@@ -1,43 +1,19 @@
-# =============================================================================
-# MEDORBITS GLOBAL
-# File: .github/workflows/auto-repair.yml
-# Version: 1.0.0
-#
-# PURPOSE
-#   - Automated repository repair
-#   - ESLint automatic fixes
-#   - Prettier formatting
-#   - Repository validation
-#   - Validation report generation
-#   - Automatic repair pull request
-#
-# SAFETY
-#   - Never force-push
-#   - Never modify production branch directly
-#   - Never run npm audit fix --force
-#   - Preserve failed validation diagnostics
-# =============================================================================
-
-name: MedOrbits - Automated Repository Repair
+name: MedOrbits Global - Automatic Repository Repair
 
 on:
+  push:
+    branches:
+      - main
   workflow_dispatch:
     inputs:
-      repair:
-        description: Apply safe automatic repairs
+      publish:
+        description: "Publish the validated package to the public npm registry"
         required: true
+        default: false
         type: boolean
-        default: true
-
-      validate:
-        description: Run complete repository validation
-        required: true
-        type: boolean
-        default: true
 
 permissions:
   contents: write
-  pull-requests: write
 
 concurrency:
   group: medorbits-auto-repair-${{ github.ref }}
@@ -45,248 +21,218 @@ concurrency:
 
 jobs:
   repair:
-    name: Repair and Validate Repository
+    name: Repair, Validate, Commit and Push
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
     steps:
-      # -----------------------------------------------------------------------
-      # 1. CHECKOUT
-      # -----------------------------------------------------------------------
-
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
+          persist-credentials: true
 
-      # -----------------------------------------------------------------------
-      # 2. NODE ENVIRONMENT
-      # -----------------------------------------------------------------------
+      - name: Configure Git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: Setup Node.js
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: "22"
           cache: npm
+          registry-url: "https://registry.npmjs.org"
 
-      # -----------------------------------------------------------------------
-      # 3. INSTALL DEPENDENCIES
-      # -----------------------------------------------------------------------
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python validation dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install PyYAML
+
+      - name: Inspect repository state
+        run: |
+          echo "Repository: $GITHUB_REPOSITORY"
+          echo "Branch: $GITHUB_REF_NAME"
+          echo "Commit: $GITHUB_SHA"
+          node --version
+          npm --version
+          python --version
+          git status --short
+
+      - name: Repair package and dependency lockfiles
+        run: |
+          if [ -f package.json ]; then
+            node -e "JSON.parse(require('node:fs').readFileSync('package.json', 'utf8'))"
+          else
+            echo "Root package.json is missing."
+            exit 1
+          fi
+
+          if npm run | grep -qE '^[[:space:]]+lockfiles:repair'; then
+            npm run lockfiles:repair
+          elif npm run | grep -qE '^[[:space:]]+repair:lockfile'; then
+            npm run repair:lockfile
+          else
+            npm install --package-lock-only --ignore-scripts
+          fi
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
 
-      # -----------------------------------------------------------------------
-      # 4. INITIALIZE REPORT
-      # -----------------------------------------------------------------------
-
-      - name: Initialize repair report
+      - name: Run repository auto-repair
         run: |
-          mkdir -p repair-reports
+          if npm run | grep -qE '^[[:space:]]+autobot:apply'; then
+            npm run autobot:apply
+          else
+            echo "autobot:apply is not configured; continuing with standard repairs."
+          fi
 
+      - name: Automatically repair formatting
+        run: |
+          if npm run | grep -qE '^[[:space:]]+format'; then
+            npm run format
+          elif npx --no-install prettier --version >/dev/null 2>&1; then
+            npx --no-install prettier --write .
+          else
+            echo "No Prettier formatter is installed."
+          fi
+
+      - name: Automatically repair JavaScript lint issues
+        run: |
+          if npm run | grep -qE '^[[:space:]]+lint'; then
+            npm run lint -- --fix
+          else
+            echo "No lint script is configured."
+          fi
+
+      - name: Refresh lockfile after repairs
+        run: |
+          npm install --package-lock-only --ignore-scripts
+          npm ci --ignore-scripts
+
+      - name: Validate JavaScript syntax
+        run: |
+          if npm run | grep -qE '^[[:space:]]+check:syntax'; then
+            npm run check:syntax
+          else
+            find . \
+              -path './node_modules' -prune -o \
+              -path './.git' -prune -o \
+              -name '*.js' -type f -print0 |
+              xargs -0 -r -n 1 node --check
+          fi
+
+      - name: Validate repository
+        run: |
+          if npm run | grep -qE '^[[:space:]]+validate:strict:all'; then
+            npm run validate:strict:all
+          elif npm run | grep -qE '^[[:space:]]+validate'; then
+            npm run validate
+          else
+            echo "No repository validation script is configured."
+          fi
+
+      - name: Run lint checks
+        run: npm run lint --if-present
+
+      - name: Run formatting verification
+        run: npm run format:check --if-present
+
+      - name: Run TypeScript checks
+        run: |
+          if npm run | grep -qE '^[[:space:]]+check:typescript'; then
+            npm run check:typescript
+          fi
+
+      - name: Run data and lockfile checks
+        run: |
+          npm run check:data --if-present
+          npm run check:lockfiles --if-present
+
+      - name: Run Python checks
+        run: |
+          npm run check:python --if-present
+          python -m compileall -q . \
+            -x '(^|/)(node_modules|\.git|\.venv|venv)/'
+
+      - name: Run security checks
+        run: |
+          npm run check:security --if-present
+          npm audit --audit-level=high
+
+      - name: Run automated tests
+        run: npm test --if-present
+
+      - name: Check patch integrity
+        run: |
+          git diff --check
+          git status --short
+
+      - name: Commit and push corrected files
+        run: |
+          git add -A
+
+          if git diff --cached --quiet; then
+            echo "No repository changes to commit."
+            exit 0
+          fi
+
+          git commit -m "fix: automatically repair repository errors"
+
+          git push origin HEAD:main
+
+      - name: Verify pushed commit
+        run: |
+          git fetch origin main
+          git log -1 --oneline origin/main
+
+      - name: Publish validated npm package
+        if: github.event_name == 'workflow_dispatch' && inputs.publish == true
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "NPM_TOKEN is not configured."
+            exit 1
+          fi
+
+          node <<'NODE'
+          const fs = require("node:fs");
+          const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+
+          if (pkg.private === true) {
+            throw new Error("Cannot publish: package.json declares private: true.");
+          }
+
+          if (!pkg.name || !pkg.version) {
+            throw new Error("Package name or version is missing.");
+          }
+
+          console.log(`Publishing ${pkg.name}@${pkg.version}`);
+          NODE
+
+          npm publish --access public
+
+      - name: Generate repair summary
+        if: always()
+        run: |
           {
-            echo "# MedOrbits Automated Repair Report"
-            echo
-            echo "- Date: $(date -u)"
-            echo "- Branch: $GITHUB_REF"
+            echo "## MedOrbits Automatic Repair"
+            echo ""
+            echo "- Repository: $GITHUB_REPOSITORY"
+            echo "- Branch: $GITHUB_REF_NAME"
             echo "- Commit: $GITHUB_SHA"
-            echo "- Node: $(node --version)"
-            echo "- NPM: $(npm --version)"
-            echo
-          } > repair-reports/repair-report.md
-
-      # -----------------------------------------------------------------------
-      # 5. ESLINT AUTO FIX
-      # -----------------------------------------------------------------------
-
-      - name: Apply ESLint automatic fixes
-        if: ${{ inputs.repair }}
-        continue-on-error: true
-        run: |
-          set +e
-
-          if [ -x node_modules/.bin/eslint ]; then
-            node_modules/.bin/eslint . \
-              --fix \
-              --no-error-on-unmatched-pattern \
-              > repair-reports/eslint.log 2>&1
-
-            STATUS=$?
-          else
-            echo "ESLint is not installed locally." \
-              > repair-reports/eslint.log
-            STATUS=0
-          fi
-
-          {
-            echo "## ESLint"
-            echo "- Exit code: $STATUS"
-            echo
-          } >> repair-reports/repair-report.md
-
-      # -----------------------------------------------------------------------
-      # 6. PRETTIER AUTO FORMAT
-      # -----------------------------------------------------------------------
-
-      - name: Format supported files
-        if: ${{ inputs.repair }}
-        continue-on-error: true
-        run: |
-          set +e
-
-          if [ -x node_modules/.bin/prettier ]; then
-            git ls-files -z \
-              | xargs -0 -r node_modules/.bin/prettier \
-                  --write \
-                  --ignore-unknown \
-              > repair-reports/prettier.log 2>&1
-
-            STATUS=$?
-          else
-            echo "Prettier is not installed locally." \
-              > repair-reports/prettier.log
-            STATUS=0
-          fi
-
-          {
-            echo "## Prettier"
-            echo "- Exit code: $STATUS"
-            echo
-          } >> repair-reports/repair-report.md
-
-      # -----------------------------------------------------------------------
-      # 7. JAVASCRIPT SYNTAX CHECK
-      # -----------------------------------------------------------------------
-
-      - name: Check JavaScript syntax
-        if: ${{ inputs.validate }}
-        continue-on-error: true
-        run: |
-          set +e
-
-          npm run check:syntax \
-            > repair-reports/javascript-syntax.log 2>&1
-
-          STATUS=$?
-
-          {
-            echo "## JavaScript Syntax"
-            echo "- Exit code: $STATUS"
-            echo
-          } >> repair-reports/repair-report.md
-
-      # -----------------------------------------------------------------------
-      # 8. DATA VALIDATION
-      # -----------------------------------------------------------------------
-
-      - name: Check JSON and data
-        if: ${{ inputs.validate }}
-        continue-on-error: true
-        run: |
-          set +e
-
-          npm run check:data \
-            > repair-reports/data-validation.log 2>&1
-
-          STATUS=$?
-
-          {
-            echo "## JSON and Data Validation"
-            echo "- Exit code: $STATUS"
-            echo
-          } >> repair-reports/repair-report.md
-
-      # -----------------------------------------------------------------------
-      # 9. COMPLETE REPOSITORY VALIDATION
-      # -----------------------------------------------------------------------
-
-      - name: Run repository validation
-        if: ${{ inputs.validate }}
-        continue-on-error: true
-        run: |
-          set +e
-
-          npm run validate \
-            > repair-reports/full-validation.log 2>&1
-
-          STATUS=$?
-
-          {
-            echo "## Complete Validation"
-            echo "- Exit code: $STATUS"
-            echo
-          } >> repair-reports/repair-report.md
-
-      # -----------------------------------------------------------------------
-      # 10. CAPTURE CHANGES
-      # -----------------------------------------------------------------------
-
-      - name: Generate change summary
-        if: always()
-        run: |
-          {
-            echo "## Changed Files"
-            echo '```'
-            git status --short
-            echo '```'
-            echo
-            echo "## Validation Errors"
-            echo '```'
-
-            grep -nEi \
-              'FAIL|ERROR|SyntaxError|Unexpected token|invalid|schema validation' \
-              repair-reports/*.log \
-              2>/dev/null | tail -n 150 || true
-
-            echo '```'
-          } >> repair-reports/repair-report.md
-
-          git diff --check \
-            > repair-reports/diff-check.log 2>&1 || true
-
-      # -----------------------------------------------------------------------
-      # 11. CREATE REPAIR PULL REQUEST
-      # -----------------------------------------------------------------------
-
-      - name: Create repair pull request
-        if: ${{ inputs.repair && always() }}
-        uses: peter-evans/create-pull-request@v7
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          branch: automation/medorbits-auto-repair
-          delete-branch: false
-          commit-message: "chore: apply safe automated repository repairs"
-          title: "Automated Repository Repair"
-          body: |
-            ## MedOrbits Automated Repair
-
-            This pull request contains safe automatic formatting
-            and lint fixes generated by the repository repair workflow.
-
-            ### Included
-            - ESLint automatic fixes, when available
-            - Prettier formatting, when available
-            - Validation report
-
-            ### Important
-            - Review all changes before merging.
-            - Schema and business-logic failures require manual review.
-            - No forced dependency upgrades were performed.
-
-            See the workflow artifact for validation diagnostics.
-          labels: |
-            automated
-            maintenance
-
-      # -----------------------------------------------------------------------
-      # 12. UPLOAD DIAGNOSTICS
-      # -----------------------------------------------------------------------
-
-      - name: Upload repair reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: medorbits-repair-reports
-          path: repair-reports/
-          if-no-files-found: warn
-          retention-days: 30
+            echo "- Workflow status: ${{ job.status }}"
+            echo ""
+            echo "### Latest commit"
+            git log -1 --oneline || true
+            echo ""
+            echo "### Working tree"
+            git status --short || true
+          } >> "$GITHUB_STEP_SUMMARY"
