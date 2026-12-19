@@ -236,7 +236,7 @@ jobs:
       # -----------------------------------------------------------------------
 
       - name: Checkout target branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ steps.configuration.outputs.target_branch }}
           fetch-depth: 0
@@ -270,7 +270,7 @@ jobs:
       # -----------------------------------------------------------------------
 
       - name: Download validated artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: ${{ steps.configuration.outputs.artifact_name }}
           path: ${{ runner.temp }}/medorbits-validated-artifact

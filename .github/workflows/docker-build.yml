@@ -286,7 +286,7 @@ jobs:
           persist-credentials: false
 
       - name: Validate Dockerfile with Hadolint
-        uses: hadolint/hadolint-action@v3.1.0
+        uses: hadolint/hadolint-action@v3.5.0
         with:
           dockerfile: ${{ needs.initialize.outputs.dockerfile }}
           failure-threshold: warning
@@ -396,7 +396,7 @@ jobs:
           cache-from: type=gha,scope=medorbits-docker-build
 
       - name: Scan container image
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: medorbits-local:security-scan
           format: table
