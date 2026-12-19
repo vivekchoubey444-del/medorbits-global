@@ -4,7 +4,6 @@
   "name": "@medorbits/core",
   "version": "3.2.2",
   "description": "MedOrbits Global - Core Application Source, Business Logic, Services, Repositories and Domain Modules",
-
   "application": {
     "name": "MedOrbits Global",
     "type": "backend-application",
@@ -13,7 +12,6 @@
     "minimumNodeVersion": "22.19.0",
     "minimumNpmVersion": "10.8.0"
   },
-
   "architecture": {
     "pattern": "layered-modular-architecture",
     "principles": [
@@ -79,7 +77,6 @@
       }
     ]
   },
-
   "modules": [
     "admin",
     "admissions",
@@ -100,7 +97,6 @@
     "universities",
     "verification"
   ],
-
   "runtime": {
     "environment": [
       "development",
@@ -116,7 +112,6 @@
     "startupMode": "explicit",
     "automaticStartupOnImport": false
   },
-
   "security": {
     "authenticationRequired": true,
     "authorizationRequired": true,
@@ -134,7 +129,6 @@
     "verifyWebhookSignatures": true,
     "enforceIdempotentPaymentProcessing": true
   },
-
   "development": {
     "language": "typescript",
     "strictTypeChecking": true,
@@ -151,7 +145,6 @@
     "dependencyManagement": "npm",
     "testIsolation": true
   },
-
   "conventions": {
     "fileNaming": "kebab-case",
     "directoryNaming": "lowercase",
@@ -163,7 +156,6 @@
     "enumNaming": "PascalCase",
     "environmentVariables": "UPPER_SNAKE_CASE"
   },
-
   "entryPoints": {
     "application": "app.js",
     "source": "index.js",
@@ -174,7 +166,6 @@
     "types": "types/index.js",
     "rootBootstrap": "../server.js"
   },
-
   "policies": {
     "allowDirectDatabaseAccessFromControllers": false,
     "allowBusinessLogicInControllers": false,
@@ -191,7 +182,6 @@
     "requireInputValidationAtBoundaries": true,
     "requireExplicitServerStartup": true
   },
-
   "package": {
     "name": "@medorbits/core",
     "version": "3.2.2",
@@ -202,9 +192,10 @@
     "engines": {
       "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
       "npm": ">=10.8.0"
-    }
+    },
+    "packageManager": "npm",
+    "packageManagerVersion": "10.9.0"
   },
-
   "metadata": {
     "maintainer": "MedOrbits Global",
     "scope": "core",
@@ -212,12 +203,11 @@
     "manifestFormat": "json",
     "encoding": "UTF-8"
   },
-
   "private": true,
   "license": "UNLICENSED",
-
   "engines": {
     "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
     "npm": ">=10.8.0"
-  }
+  },
+  "packageManager": "npm@10.9.0"
 }

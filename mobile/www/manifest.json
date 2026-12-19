@@ -99,7 +99,9 @@
       "npm": ">=10.9.0"
     },
     "packageManager": "npm",
-    "packageManagerVersion": "10.9.0"
+    "packageManagerVersion": "10.9.0",
+    "license": "UNLICENSED",
+    "type": "module"
   },
   "version": "3.2.2",
   "private": true,
@@ -107,5 +109,7 @@
     "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
     "npm": ">=10.9.0"
   },
-  "packageManager": "npm@10.9.0"
+  "packageManager": "npm@10.9.0",
+  "manifestVersion": "1.0.0",
+  "license": "UNLICENSED"
 }

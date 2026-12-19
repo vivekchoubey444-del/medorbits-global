@@ -2,8 +2,8 @@
   "name": "medorbits-official-documents",
   "version": "3.2.2",
   "private": true,
-  "description": "Official documents, verified educational resources, admission information, and public guidance pages for MedOrbits Global.",
   "license": "MIT",
+  "description": "Official documents, verified educational resources, admission information, and public guidance pages for MedOrbits Global.",
   "engines": {
     "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
     "npm": ">=10.9.0"

@@ -216,11 +216,13 @@
       "npm": ">=10.8.0"
     },
     "packageManager": "npm",
-    "packageManagerVersion": "10.9.0"
+    "packageManagerVersion": "10.9.0",
+    "type": "module"
   },
   "engines": {
     "node": ">=20.0.0",
     "npm": ">=10.8.0"
   },
-  "packageManager": "npm@10.9.0"
+  "packageManager": "npm@10.9.0",
+  "manifestVersion": "1.0.0"
 }

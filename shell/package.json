@@ -1,15 +1,16 @@
 {
-  "$schema": "https://json.schemastore.org/package.json",
   "name": "@medorbits/shell",
   "version": "3.0.8",
   "private": true,
   "license": "MIT",
   "description": "MedOrbits Global shell command-line utilities, administrative tools, development launchers, filesystem utilities, environment management, deployment operations, PostgreSQL backup and restore utilities, and automated shell tests.",
-  "packageManager": "npm@10.9.0",
   "engines": {
     "node": ">=22.13.0",
     "npm": ">=10.8.0"
   },
+  "packageManager": "npm@10.9.0",
+  "type": "module",
+  "$schema": "https://json.schemastore.org/package.json",
   "repository": {
     "type": "git",
     "url": "https://github.com/vivekchoubey366-dot/MedOrbits-global.git",
@@ -19,47 +20,39 @@
     "start": "bash bin/medorbits",
     "admin": "bash bin/medorbits-admin",
     "dev": "bash bin/medorbits-dev",
-
     "install:dependencies": "npm ci",
     "setup": "bash scripts/setup.sh",
     "setup:check": "bash scripts/setup.sh --skip-install",
     "setup:database": "bash scripts/setup.sh --database-check",
-
     "build": "bash scripts/build.sh",
     "build:production": "bash scripts/build.sh --production",
     "build:frontend": "bash scripts/build.sh --frontend",
     "build:site": "bash scripts/build.sh --site",
     "build:all": "bash scripts/build.sh --all",
     "build:check": "bash scripts/build.sh --check",
-
     "clean": "bash scripts/clean.sh",
     "clean:build": "bash scripts/clean.sh --build",
     "clean:cache": "bash scripts/clean.sh --cache",
     "clean:all": "bash scripts/clean.sh --all",
     "clean:preview": "bash scripts/clean.sh --all --dry-run",
-
     "dev:backend": "bash scripts/dev.sh --backend",
     "dev:frontend": "bash scripts/dev.sh --frontend",
     "dev:check": "bash scripts/dev.sh --check",
-
     "deploy": "bash scripts/deploy.sh --deploy",
     "deploy:build": "bash scripts/deploy.sh --build",
     "deploy:check": "bash scripts/deploy.sh --check",
     "deploy:preview": "bash scripts/deploy.sh --deploy --dry-run",
-
     "audit": "bash scripts/audit.sh",
     "audit:repository": "bash scripts/audit.sh --repository",
     "audit:dependencies": "bash scripts/audit.sh --dependencies",
     "audit:security": "bash scripts/audit.sh --security",
     "audit:all": "bash scripts/audit.sh --all",
     "audit:preview": "bash scripts/audit.sh --all --dry-run",
-
     "lint": "bash scripts/lint.sh",
     "lint:all": "bash scripts/lint.sh --all",
     "lint:shell": "find . -type d \\( -name .git -o -name node_modules -o -name .venv -o -name __pycache__ -o -name .pytest_cache \\) -prune -o -type f -name '*.sh' -exec bash -n {} \\;",
     "lint:fix": "bash scripts/lint.sh --fix",
     "lint:format": "bash scripts/lint.sh --format",
-
     "test": "npm run test:all",
     "test:all": "npm run test:commands && npm run test:environment && npm run test:functions && npm run test:scripts",
     "test:commands": "sh tests/commands.test.sh",
@@ -71,18 +64,14 @@
     "test:utilities": "npm run test:functions",
     "test:integrity": "npm run test:scripts",
     "test:watch": "npm run test:all",
-
     "restore": "bash scripts/restore.sh",
     "restore:check": "bash scripts/restore.sh --check",
-
     "validate": "npm run metadata:check && npm run lint:shell && npm run test:all",
     "validate:strict": "npm run metadata:check && npm run lint:shell && npm run audit:repository && npm run test:all",
     "check": "npm run validate",
     "check:all": "npm run validate:strict",
-
     "version:check": "node -e \"const p=require('./package.json'); console.log(p.name + '@' + p.version)\"",
     "metadata:check": "node -e \"const fs=require('node:fs'); const p=require('./package.json'); const required=['start','admin','dev','setup','build','clean','deploy','audit','lint','test','restore','validate','ci']; const entries=['bin/medorbits','bin/medorbits-admin','bin/medorbits-dev']; const missing=required.filter(k=>!p.scripts?.[k]); const absent=entries.filter(f=>!fs.existsSync(f)); if(!p.private||p.name!=='@medorbits/shell'||!p.engines||!p.config||missing.length||absent.length){console.error({missingScripts:missing,missingEntrypoints:absent});process.exit(1)} console.log('Shell package metadata and entrypoints valid.')\"",
-
     "ci": "npm run metadata:check && npm run lint:shell && npm run test:all",
     "ci:full": "npm run validate:strict"
   },

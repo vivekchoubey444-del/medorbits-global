@@ -36,7 +36,9 @@
       "npm": ">=10.9.0"
     },
     "packageManager": "npm",
-    "packageManagerVersion": "10.9.0"
+    "packageManagerVersion": "10.9.0",
+    "description": "MedOrbits Global - Medical Education, Admissions, Student Services, Career Guidance and Recruitment Platform",
+    "type": "module"
   },
   "name": "medorbits-education-study-in-india",
   "version": "3.2.2",
@@ -46,5 +48,7 @@
     "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
     "npm": ">=10.9.0"
   },
-  "packageManager": "npm@10.9.0"
+  "packageManager": "npm@10.9.0",
+  "manifestVersion": "1.0.0",
+  "description": "MedOrbits Global - Medical Education, Admissions, Student Services, Career Guidance and Recruitment Platform"
 }

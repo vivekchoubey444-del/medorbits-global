@@ -1,16 +1,17 @@
 {
-  "$schema": "https://json.schemastore.org/package.json",
   "name": "@medorbits/config",
   "version": "1.0.0",
   "private": true,
-  "type": "module",
-  "description": "Centralized configuration, environment validation, database management, security settings and logging for MedOrbits Global.",
-  "author": "MedOrbits Global",
   "license": "UNLICENSED",
+  "description": "Centralized configuration, environment validation, database management, security settings and logging for MedOrbits Global.",
   "engines": {
     "node": ">=20.0.0",
     "npm": ">=10.0.0"
   },
+  "packageManager": "npm@10.9.0",
+  "type": "module",
+  "$schema": "https://json.schemastore.org/package.json",
+  "author": "MedOrbits Global",
   "main": "./index.js",
   "module": "./index.js",
   "types": "./index.d.ts",

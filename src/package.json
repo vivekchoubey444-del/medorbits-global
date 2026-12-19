@@ -1,17 +1,16 @@
 {
-  "$schema": "https://json.schemastore.org/package.json",
   "name": "@medorbits/core",
   "version": "3.2.2",
   "private": true,
-  "type": "module",
-  "description": "MedOrbits Global - Core Application Source, Business Logic, Services, Repositories and Domain Modules",
   "license": "UNLICENSED",
-
+  "description": "MedOrbits Global - Core Application Source, Business Logic, Services, Repositories and Domain Modules",
   "engines": {
     "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
     "npm": ">=10.8.0"
   },
-
+  "packageManager": "npm@10.9.0",
+  "type": "module",
+  "$schema": "https://json.schemastore.org/package.json",
   "exports": {
     ".": "./index.js",
     "./exports": "./exports.js",
@@ -19,6 +18,5 @@
     "./utils": "./utils/index.js",
     "./config": "./config/index.js"
   },
-
   "sideEffects": false
 }

@@ -1,16 +1,16 @@
 {
-  "$schema": "https://json.schemastore.org/package.json",
   "name": "medorbits-mobile-android",
   "version": "3.2.2",
   "private": true,
-  "description": "Native Android application configuration and build tooling for MedOrbits Global.",
   "license": "MIT",
+  "description": "Native Android application configuration and build tooling for MedOrbits Global.",
   "engines": {
     "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
     "npm": ">=10.9.0"
   },
   "packageManager": "npm@10.9.0",
   "type": "module",
+  "$schema": "https://json.schemastore.org/package.json",
   "scripts": {
     "android:sync": "npx cap sync android",
     "android:open": "npx cap open android",

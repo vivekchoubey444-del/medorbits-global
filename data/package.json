@@ -4,12 +4,12 @@
   "private": true,
   "license": "MIT",
   "description": "MedOrbits Global centralized educational, medical admission, counselling, institutional, financial, reference and historical data registry.",
-  "type": "module",
   "engines": {
     "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
     "npm": ">=10.9.0"
   },
   "packageManager": "npm@10.9.0",
+  "type": "module",
   "main": "./index.js",
   "exports": {
     ".": "./index.js",

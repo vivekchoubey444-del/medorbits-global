@@ -74,9 +74,22 @@
     "version": "1.0.0",
     "private": true,
     "license": "UNLICENSED",
-    "description": "Static public assets for the MedOrbits Global web application."
+    "description": "Static public assets for the MedOrbits Global web application.",
+    "engines": {
+      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+      "npm": ">=10.9.0"
+    },
+    "packageManager": "npm",
+    "packageManagerVersion": "10.9.0",
+    "type": "module"
   },
   "version": "1.0.0",
   "private": true,
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "manifestVersion": "1.0.0",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "packageManager": "npm@10.9.0"
 }

@@ -2,14 +2,14 @@
   "name": "@medorbits/tools",
   "version": "3.2.1",
   "private": true,
-  "description": "MedOrbits Global engineering tools, environment management, repository automation, validation, security auditing, and developer utilities.",
   "license": "UNLICENSED",
-  "type": "module",
+  "description": "MedOrbits Global engineering tools, environment management, repository automation, validation, security auditing, and developer utilities.",
   "engines": {
     "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
     "npm": ">=10.9.0"
   },
   "packageManager": "npm@10.9.0",
+  "type": "module",
   "main": "./index.js",
   "types": "../dist/tools/index.d.ts",
   "exports": {

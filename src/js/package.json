@@ -1,14 +1,14 @@
 {
-  "$schema": "https://json.schemastore.org/package.json",
   "name": "medorbits-src-js",
   "version": "3.2.2",
   "private": true,
-  "description": "MedOrbits JavaScript modules, utilities, browser integrations and shared frontend logic.",
   "license": "MIT",
-  "type": "module",
-  "packageManager": "npm@10.9.0",
+  "description": "MedOrbits JavaScript modules, utilities, browser integrations and shared frontend logic.",
   "engines": {
     "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
     "npm": ">=10.9.0"
-  }
+  },
+  "packageManager": "npm@10.9.0",
+  "type": "module",
+  "$schema": "https://json.schemastore.org/package.json"
 }

@@ -2,14 +2,15 @@
   "name": "@medorbits/openai-integration",
   "version": "3.2.2",
   "private": true,
-  "description": "Secure, modular, server-side OpenAI integration for MedOrbits Global.",
   "license": "UNLICENSED",
-  "type": "module",
-  "main": "./clients/openai.client.js",
+  "description": "Secure, modular, server-side OpenAI integration for MedOrbits Global.",
   "engines": {
     "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
     "npm": ">=10.9.0"
   },
+  "packageManager": "npm@10.9.0",
+  "type": "module",
+  "main": "./clients/openai.client.js",
   "scripts": {
     "test": "node --test tests/*.test.js",
     "test:client": "node --test tests/openai-client.test.js",
@@ -18,16 +19,12 @@
     "test:validation": "node --test tests/ai-validation.test.js",
     "test:middleware": "node --test tests/ai-middleware.test.js",
     "test:coverage": "node --experimental-test-coverage --test tests/*.test.js",
-
     "check:syntax": "node --check clients/openai.client.js && node --check config/openai.config.js && node --check config/environment.config.js && node --check middleware/ai-auth.middleware.js && node --check middleware/ai-validation.middleware.js && node --check middleware/ai-rate-limit.middleware.js",
-
     "check:version": "node scripts/check-api-version.js",
     "download:openapi": "node scripts/download-openapi.js",
     "validate:openapi": "node scripts/validate-openapi.js",
-
     "audit": "npm audit",
     "audit:production": "npm audit --omit=dev",
-
     "check": "npm run check:version && npm run validate:openapi && npm run check:syntax && npm test",
     "verify": "npm run check && npm run audit"
   },

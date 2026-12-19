@@ -47,7 +47,8 @@
       "pg_dump",
       "pg_restore",
       "psql"
-    ]
+    ],
+    "type": "module"
   },
   "runtime": {
     "shell": {

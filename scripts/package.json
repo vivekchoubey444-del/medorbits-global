@@ -1,16 +1,16 @@
 {
-  "$schema": "https://json.schemastore.org/package.json",
   "name": "medorbits-scripts",
   "version": "1.0.0",
   "private": true,
-  "type": "module",
+  "license": "UNLICENSED",
   "description": "MedOrbits Global repository automation, maintenance, validation and utility scripts.",
   "engines": {
     "node": ">=22.0.0",
     "npm": ">=10.8.0"
   },
   "packageManager": "npm@10.9.0",
-  "license": "UNLICENSED",
+  "type": "module",
+  "$schema": "https://json.schemastore.org/package.json",
   "scripts": {
     "check:node": "node --version",
     "check:npm": "npm --version"

@@ -1,150 +1,4 @@
 {
-  "$schema": "https://json.schemastore.org/web-manifest-combined.json",
-  "id": "/",
-  "name": "medorbits",
-  "short_name": "MedOrbits",
-  "description": "MedOrbits Global - Medical Education, Admissions, Student Services, Career Guidance and Recruitment Platform",
-  "lang": "en-IN",
-  "dir": "ltr",
-  "start_url": "/?source=pwa",
-  "scope": "/",
-  "display": "standalone",
-  "display_override": [
-    "standalone",
-    "minimal-ui",
-    "browser"
-  ],
-  "orientation": "any",
-  "background_color": "#F3EEE7",
-  "theme_color": "#713B50",
-  "categories": [
-    "education",
-    "medical",
-    "productivity"
-  ],
-  "prefer_related_applications": false,
-  "icons": [
-    {
-      "src": "/assets/icons/icon-72x72.png",
-      "sizes": "72x72",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/assets/icons/icon-96x96.png",
-      "sizes": "96x96",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/assets/icons/icon-128x128.png",
-      "sizes": "128x128",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/assets/icons/icon-144x144.png",
-      "sizes": "144x144",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/assets/icons/icon-152x152.png",
-      "sizes": "152x152",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/assets/icons/icon-192x192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/assets/icons/icon-384x384.png",
-      "sizes": "384x384",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/assets/icons/icon-512x512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/assets/icons/maskable-icon-192x192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "maskable"
-    },
-    {
-      "src": "/assets/icons/maskable-icon-512x512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
-  ],
-  "shortcuts": [
-    {
-      "name": "Explore Courses",
-      "short_name": "Courses",
-      "description": "Explore medical and healthcare courses.",
-      "url": "/courses.html",
-      "icons": [
-        {
-          "src": "/assets/icons/shortcut-courses.png",
-          "sizes": "96x96",
-          "type": "image/png",
-          "purpose": "any"
-        }
-      ]
-    },
-    {
-      "name": "Find Colleges",
-      "short_name": "Colleges",
-      "description": "Discover medical colleges and universities.",
-      "url": "/colleges.html",
-      "icons": [
-        {
-          "src": "/assets/icons/shortcut-colleges.png",
-          "sizes": "96x96",
-          "type": "image/png",
-          "purpose": "any"
-        }
-      ]
-    },
-    {
-      "name": "Admission Guidance",
-      "short_name": "Guidance",
-      "description": "Request admission and career guidance.",
-      "url": "/request-guidance.html",
-      "icons": [
-        {
-          "src": "/assets/icons/shortcut-guidance.png",
-          "sizes": "96x96",
-          "type": "image/png",
-          "purpose": "any"
-        }
-      ]
-    },
-    {
-      "name": "Contact MedOrbits",
-      "short_name": "Contact",
-      "description": "Contact the MedOrbits support team.",
-      "url": "/contact.html",
-      "icons": [
-        {
-          "src": "/assets/icons/shortcut-contact.png",
-          "sizes": "96x96",
-          "type": "image/png",
-          "purpose": "any"
-        }
-      ]
-    }
-  ],
-  "screenshots": [],
-  "related_applications": [],
   "package": {
     "name": "medorbits",
     "version": "3.2.3",
@@ -160,11 +14,15 @@
       "url": "https://github.com/vivekchoubey444-del/medorbits-global.git"
     },
     "packageManager": "npm",
-    "packageManagerVersion": "10.9.0"
+    "packageManagerVersion": "10.9.0",
+    "type": "module"
   },
+  "manifestVersion": "1.0.0",
+  "name": "medorbits",
   "version": "3.2.3",
   "private": true,
   "license": "UNLICENSED",
+  "description": "MedOrbits Global - Medical Education, Admissions, Student Services, Career Guidance and Recruitment Platform",
   "engines": {
     "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
     "npm": ">=10.9.0"
@@ -174,6 +32,4 @@
     "url": "https://github.com/vivekchoubey444-del/medorbits-global.git"
   },
   "packageManager": "npm@10.9.0"
-
-  "related_applications": []
 }
