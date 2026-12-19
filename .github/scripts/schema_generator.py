@@ -2,21 +2,26 @@
 “””
 ===============================================================================
 MEDORBITS GLOBAL | ADVANCED JSON SCHEMA GENERATOR
-File: /.github/scripts/schema_generator.py
-Version: 1.0.0
-Python: >= 3.12
-Platform: GitHub Actions | Local Development
+===============================================================================
+
+File       : .github/scripts/schema_generator.py
+Version    : 2.0.0
+Policy     : MO-DATA-JSON-001
+Python     : >= 3.12
+Platform   : GitHub Actions | Local Development
 
 PURPOSE
     - Discover repository JSON files.
     - Initialize empty JSON files.
     - Create missing MedOrbits JSON catalogs.
-    - Repair malformed JSON with recoverable backups.
+    - Recover malformed JSON with timestamped backups.
     - Normalize JSON formatting.
     - Validate JSON syntax and duplicate keys.
+    - Reject non-standard JSON constants.
     - Validate generated catalog files.
+    - Generate detailed JSON and CSV reports.
     - Export GitHub Actions outputs.
-    - Generate an execution summary.
+    - Track file changes and execution metrics.
 
 EXECUTION
     python .github/scripts/schema_generator.py
@@ -25,34 +30,30 @@ OPTIONS
     —root .
     —data-dir data
     —backup-dir .json-recovery-backups
+    —report-dir repository-reports/schema-generator
     —dry-run
     —strict
     —no-repair
     —no-create
     —no-normalize
+    —no-report
 
-SECURITY
-    - Prevents repository path traversal.
-    - Does not follow symbolic links.
-    - Preserves malformed source files before repair.
-    - Does not invent application records.
-    - Does not access credentials or secrets.
-
-IMPORTANT
-    Git commit and push are handled by the GitHub Actions workflow.
 ===============================================================================
 “””
 
 from __future__ import annotations
 
 import argparse
+import csv
+import hashlib
 import json
 import os
 import shutil
 import sys
 import tempfile
+import time
 
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -63,10 +64,15 @@ from typing import Any
 # =============================================================================
 
 APP_NAME = “MedOrbits Global”
-APP_VERSION = “1.0.0”
+APP_VERSION = “2.0.0”
+POLICY_ID = “MO-DATA-JSON-001”
 
 DEFAULT_DATA_DIR = “data”
 DEFAULT_BACKUP_DIR = “.json-recovery-backups”
+DEFAULT_REPORT_DIR = “repository-reports/schema-generator”
+
+MAX_JSON_SIZE = 50 * 1024 * 1024
+MAX_DISCOVERY_FILES = 100000
 
 CATALOG_FILES = (
     “countries.json”,
@@ -115,13 +121,14 @@ EXCLUDED_DIRECTORIES = {
     “.turbo”,
     “.cache”,
     “.json-recovery-backups”,
+    “.medorbits-recovery”,
 }
 
 JSON_SUFFIX = “.json”
 
 
 # =============================================================================
-# 02. EXECUTION STATE
+# 02. EXECUTION REPORT
 # =============================================================================
 
 @dataclass
@@ -133,11 +140,15 @@ class GeneratorReport:
     normalized: int = 0
     validated: int = 0
     unchanged: int = 0
+    skipped: int = 0
 
     changed_files: list[str] = field(default_factory=list)
     generated_files: list[str] = field(default_factory=list)
+    initialized_files: list[str] = field(default_factory=list)
     repaired_files: list[str] = field(default_factory=list)
+    normalized_files: list[str] = field(default_factory=list)
     backup_files: list[str] = field(default_factory=list)
+
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
 
@@ -146,6 +157,7 @@ class GeneratorReport:
     )
 
     finished_at: str | None = None
+    duration_seconds: float = 0.0
 
     @property
     def changed(self) -> bool:
@@ -155,40 +167,50 @@ class GeneratorReport:
     def successful(self) -> bool:
         return not self.errors
 
-    def finish(self) -> None:
+    def finish(self, started: float) -> None:
         self.finished_at = datetime.now(UTC).isoformat()
+        self.duration_seconds = round(
+            time.monotonic() - started,
+            3,
+        )
 
 
 # =============================================================================
-# 03. JSON SCHEMA GENERATOR
+# 03. GENERATOR
 # =============================================================================
 
 class SchemaGenerator:
-    “””Repository-wide JSON discovery, repair, generation and validation.”””
+    “””Repository-wide JSON discovery, recovery and generation.”””
 
     def __init__(
         self,
         root: Path,
         data_dir: str = DEFAULT_DATA_DIR,
         backup_dir: str = DEFAULT_BACKUP_DIR,
+        report_dir: str = DEFAULT_REPORT_DIR,
         *,
         dry_run: bool = False,
         strict: bool = False,
         repair: bool = True,
         create: bool = True,
         normalize: bool = True,
+        generate_report: bool = True,
+        max_files: int = MAX_DISCOVERY_FILES,
     ) -> None:
 
-        self.root = root.resolve()
+        self.root = self._resolve_root(root)
 
-        self.data_dir = Path(data_dir)
-        self.backup_dir = Path(backup_dir)
+        self.data_dir = self._validate_relative(data_dir)
+        self.backup_dir = self._validate_relative(backup_dir)
+        self.report_dir = self._validate_relative(report_dir)
 
         self.dry_run = dry_run
         self.strict = strict
         self.repair = repair
         self.create = create
         self.normalize = normalize
+        self.generate_report = generate_report
+        self.max_files = max_files
 
         self.timestamp = datetime.now(UTC).strftime(
             “%Y%m%dT%H%M%SZ”
@@ -196,108 +218,172 @@ class SchemaGenerator:
 
         self.report = GeneratorReport()
 
-        if not self.root.is_dir():
-            raise ValueError(
-                f”Repository root does not exist: {self.root}”
-            )
-
-        if self.data_dir.is_absolute():
-            raise ValueError(
-                “Data directory must be repository-relative.”
-            )
-
-        if self.backup_dir.is_absolute():
-            raise ValueError(
-                “Backup directory must be repository-relative.”
-            )
-
-        if self.data_dir == self.backup_dir:
-            raise ValueError(
-                “Data and backup directories must be different.”
-            )
+        self._validate_directory_configuration()
 
     # =========================================================================
-    # 04. LOGGING
+    # 04. INITIALIZATION AND PATH MANAGEMENT
     # =========================================================================
 
     @staticmethod
-    def log(message: str) -> None:
-        print(f”[MEDORBITS] {message}”, flush=True)
+    def _resolve_root(path: Path) -> Path:
+        if path.is_symlink():
+            raise ValueError(
+                “Repository root cannot be a symbolic link.”
+            )
+
+        try:
+            resolved = path.expanduser().resolve(strict=True)
+        except OSError as exc:
+            raise ValueError(
+                f”Cannot resolve repository root: {exc}”
+            ) from exc
+
+        if not resolved.is_dir():
+            raise ValueError(
+                f”Repository root is not a directory: {resolved}”
+            )
+
+        return resolved
 
     @staticmethod
-    def warning(message: str) -> None:
-        print(f”[WARNING] {message}”, flush=True)
+    def _validate_relative(value: str | Path) -> Path:
+        path = Path(value)
 
-    @staticmethod
-    def error(message: str) -> None:
-        print(f”[ERROR] {message}”, file=sys.stderr, flush=True)
+        if path.is_absolute():
+            raise ValueError(
+                f”Repository-relative path required: {path}”
+            )
 
-    # =========================================================================
-    # 05. SAFE PATH RESOLUTION
-    # =========================================================================
+        if “..” in path.parts:
+            raise ValueError(
+                f”Parent-directory traversal is not permitted: {path}”
+            )
+
+        if not path.parts:
+            raise ValueError(
+                “Directory path cannot be empty.”
+            )
+
+        return path
+
+    def _validate_directory_configuration(self) -> None:
+        paths = {
+            “data”: self.data_dir,
+            “backup”: self.backup_dir,
+            “report”: self.report_dir,
+        }
+
+        names = list(paths)
+
+        for index, first_name in enumerate(names):
+            for second_name in names[index + 1:]:
+                first = paths[first_name]
+                second = paths[second_name]
+
+                if (
+                    first == second
+                    or first in second.parents
+                    or second in first.parents
+                ):
+                    raise ValueError(
+                        f”{first_name} and {second_name} directories “
+                        “must not overlap.”
+                    )
+
+        for relative in paths.values():
+            self.safe_path(relative)
 
     def safe_path(self, relative: Path) -> Path:
-        “””Resolve a path without permitting repository escape.”””
+        “””Resolve a repository-relative path and reject symlink components.”””
 
-        if relative.is_absolute():
+        if relative.is_absolute() or “..” in relative.parts:
             raise ValueError(
-                f”Absolute paths are not permitted: {relative}”
+                f”Invalid repository-relative path: {relative}”
             )
 
-        destination = (self.root / relative).resolve()
+        destination = self.root
 
-        if not destination.is_relative_to(self.root):
+        for part in relative.parts:
+            destination = destination / part
+
+            if destination.is_symlink():
+                raise ValueError(
+                    f”Symbolic link encountered: {destination}”
+                )
+
+        resolved = destination.resolve(strict=False)
+
+        if not resolved.is_relative_to(self.root):
             raise ValueError(
                 f”Path escapes repository root: {relative}”
             )
 
-        return destination
+        return resolved
 
-    def check_existing_path(self, path: Path) -> None:
-        “””Reject symlinks in the destination path.”””
-
-        current = self.root
-
-        for part in path.relative_to(self.root).parts:
-            current = current / part
-
-            if current.is_symlink():
-                raise ValueError(
-                    f”Symbolic links are not supported: {current}”
-                )
+    def relative_path(self, path: Path) -> str:
+        return path.relative_to(self.root).as_posix()
 
     # =========================================================================
-    # 06. CHANGE TRACKING
+    # 05. LOGGING
     # =========================================================================
+
+    @staticmethod
+    def log(message: str) -> None:
+        print(
+            f”[MEDORBITS] {message}”,
+            flush=True,
+        )
+
+    @staticmethod
+    def warning(message: str) -> None:
+        print(
+            f”[WARNING] {message}”,
+            flush=True,
+        )
+
+    @staticmethod
+    def error(message: str) -> None:
+        print(
+            f”[ERROR] {message}”,
+            file=sys.stderr,
+            flush=True,
+        )
+
+    # =========================================================================
+    # 06. HASHING AND CHANGE TRACKING
+    # =========================================================================
+
+    @staticmethod
+    def sha256_file(path: Path) -> str:
+        digest = hashlib.sha256()
+
+        with path.open(“rb”) as handle:
+            for chunk in iter(
+                lambda: handle.read(1024 * 1024),
+                b””,
+            ):
+                digest.update(chunk)
+
+        return digest.hexdigest()
 
     def record_change(self, path: Path) -> None:
-        relative = str(path.relative_to(self.root))
+        relative = self.relative_path(path)
 
         if relative not in self.report.changed_files:
             self.report.changed_files.append(relative)
 
     # =========================================================================
-    # 07. ATOMIC JSON WRITER
+    # 07. ATOMIC FILE WRITER
     # =========================================================================
 
-    def write_json(
+    def atomic_write(
         self,
-        relative: Path,
-        data: Any,
+        destination: Path,
+        content: str,
     ) -> bool:
 
-        destination = self.safe_path(relative)
-
-        self.check_existing_path(destination)
-
-        serialized = (
-            json.dumps(
-                data,
-                ensure_ascii=False,
-                indent=2,
-                allow_nan=False,
-            )
-            + “\n”
+        self.safe_path(
+            destination.relative_to(self.root)
         )
 
         if destination.is_file():
@@ -305,12 +391,15 @@ class SchemaGenerator:
                 encoding=“utf-8”
             )
 
-            if existing == serialized:
+            if existing == content:
                 self.report.unchanged += 1
                 return False
 
         if self.dry_run:
-            self.log(f”DRY RUN: Would write {relative}”)
+            self.log(
+                f”DRY RUN: Would write “
+                f”{self.relative_path(destination)}”
+            )
             return True
 
         destination.parent.mkdir(
@@ -332,7 +421,7 @@ class SchemaGenerator:
                 newline=“\n”,
             ) as temporary:
 
-                temporary.write(serialized)
+                temporary.write(content)
                 temporary.flush()
                 os.fsync(temporary.fileno())
 
@@ -351,6 +440,29 @@ class SchemaGenerator:
 
         self.record_change(destination)
         return True
+
+    def write_json(
+        self,
+        relative: Path,
+        data: Any,
+    ) -> bool:
+
+        destination = self.safe_path(relative)
+
+        serialized = (
+            json.dumps(
+                data,
+                ensure_ascii=False,
+                indent=2,
+                allow_nan=False,
+            )
+            + “\n”
+        )
+
+        return self.atomic_write(
+            destination,
+            serialized,
+        )
 
     # =========================================================================
     # 08. STRICT JSON PARSING
@@ -380,9 +492,21 @@ class SchemaGenerator:
         return result
 
     def load_json(self, path: Path) -> Any:
+        self.safe_path(
+            path.relative_to(self.root)
+        )
+
+        if not path.is_file():
+            raise FileNotFoundError(path)
+
+        if path.stat().st_size > MAX_JSON_SIZE:
+            raise ValueError(
+                f”JSON file exceeds size limit: {path}”
+            )
+
         with path.open(
             “r”,
-            encoding=“utf-8”,
+            encoding=“utf-8-sig”,
         ) as source:
 
             return json.load(
@@ -396,12 +520,24 @@ class SchemaGenerator:
     # =========================================================================
 
     def discover_json_files(self) -> list[Path]:
-
         discovered: list[Path] = []
+
+        excluded = (
+            EXCLUDED_DIRECTORIES
+            | set(self.backup_dir.parts)
+            | set(self.report_dir.parts)
+        )
+
+        def on_error(error: OSError) -> None:
+            raise OSError(
+                f”Repository traversal failed: {error}”
+            ) from error
 
         for directory, directories, filenames in os.walk(
             self.root,
+            topdown=True,
             followlinks=False,
+            onerror=on_error,
         ):
 
             current = Path(directory)
@@ -409,12 +545,11 @@ class SchemaGenerator:
             directories[:] = sorted(
                 name
                 for name in directories
-                if name not in EXCLUDED_DIRECTORIES
+                if name not in excluded
                 and not (current / name).is_symlink()
             )
 
             for filename in filenames:
-
                 if not filename.lower().endswith(JSON_SUFFIX):
                     continue
 
@@ -428,12 +563,24 @@ class SchemaGenerator:
 
                 relative = candidate.relative_to(self.root)
 
-                if self.backup_dir in relative.parents:
+                if (
+                    self.backup_dir in relative.parents
+                    or self.report_dir in relative.parents
+                ):
                     continue
 
                 discovered.append(relative)
 
-        result = sorted(set(discovered))
+                if len(discovered) > self.max_files:
+                    raise ValueError(
+                        f”JSON discovery exceeded “
+                        f”{self.max_files} files.”
+                    )
+
+        result = sorted(
+            set(discovered),
+            key=lambda item: item.as_posix(),
+        )
 
         self.report.discovered = len(result)
 
@@ -456,7 +603,6 @@ class SchemaGenerator:
             return
 
         for relative in files:
-
             path = self.safe_path(relative)
 
             try:
@@ -470,9 +616,15 @@ class SchemaGenerator:
 
                 if changed:
                     self.report.initialized += 1
-                    self.log(f”INITIALIZED: {relative}”)
+                    self.report.initialized_files.append(
+                        str(relative)
+                    )
 
-            except OSError as error:
+                    self.log(
+                        f”INITIALIZED: {relative}”
+                    )
+
+            except (OSError, ValueError) as error:
                 self.report.errors.append(
                     f”{relative}: {error}”
                 )
@@ -482,18 +634,12 @@ class SchemaGenerator:
     # =========================================================================
 
     def generate_catalogs(self) -> None:
-
         if not self.create:
             return
 
-        catalog_root = self.safe_path(
-            self.data_dir
-        )
-
-        self.check_existing_path(catalog_root)
+        self.safe_path(self.data_dir)
 
         for filename in CATALOG_FILES:
-
             relative = self.data_dir / filename
             destination = self.safe_path(relative)
 
@@ -513,7 +659,9 @@ class SchemaGenerator:
                         str(relative)
                     )
 
-                    self.log(f”CREATED: {relative}”)
+                    self.log(
+                        f”CREATED: {relative}”
+                    )
 
             except (OSError, ValueError) as error:
                 self.report.errors.append(
@@ -521,7 +669,7 @@ class SchemaGenerator:
                 )
 
     # =========================================================================
-    # 12. INVALID JSON BACKUP
+    # 12. MALFORMED JSON BACKUP
     # =========================================================================
 
     def backup_invalid(
@@ -537,12 +685,13 @@ class SchemaGenerator:
             / relative
         )
 
-        backup = self.safe_path(
-            backup_relative.parent
-            / f”{backup_relative.name}.invalid”
+        backup_relative = backup_relative.with_name(
+            backup_relative.name + “.invalid”
         )
 
-        self.check_existing_path(source)
+        backup = self.safe_path(
+            backup_relative
+        )
 
         if self.dry_run:
             self.log(
@@ -555,19 +704,49 @@ class SchemaGenerator:
             exist_ok=True,
         )
 
-        shutil.copy2(
-            source,
-            backup,
+        descriptor, temporary_name = tempfile.mkstemp(
+            prefix=f”.{backup.name}.”,
+            suffix=“.tmp”,
+            dir=backup.parent,
         )
 
+        try:
+            with os.fdopen(descriptor, “wb”) as target:
+                with source.open(“rb”) as original:
+                    shutil.copyfileobj(
+                        original,
+                        target,
+                    )
+
+                target.flush()
+                os.fsync(target.fileno())
+
+            shutil.copystat(
+                source,
+                temporary_name,
+            )
+
+            os.replace(
+                temporary_name,
+                backup,
+            )
+
+        except Exception:
+            try:
+                os.unlink(temporary_name)
+            except FileNotFoundError:
+                pass
+
+            raise
+
         self.report.backup_files.append(
-            str(backup.relative_to(self.root))
+            self.relative_path(backup)
         )
 
         return backup
 
     # =========================================================================
-    # 13. JSON REPAIR
+    # 13. MALFORMED JSON RECOVERY
     # =========================================================================
 
     def repair_invalid_json(
@@ -585,12 +764,12 @@ class SchemaGenerator:
         try:
             backup = self.backup_invalid(relative)
 
-            self.write_json(
+            changed = self.write_json(
                 relative,
                 {},
             )
 
-            if not self.dry_run:
+            if changed:
                 self.report.repaired += 1
 
                 self.report.repaired_files.append(
@@ -598,7 +777,7 @@ class SchemaGenerator:
                 )
 
             self.warning(
-                f”REPAIRED: {relative}”
+                f”RECOVERY: {relative}”
             )
 
             self.warning(
@@ -609,13 +788,18 @@ class SchemaGenerator:
                 f”REASON: {error}”
             )
 
+            if self.dry_run:
+                self.report.warnings.append(
+                    f”Would recover malformed JSON: {relative}”
+                )
+
         except (OSError, ValueError) as backup_error:
             self.report.errors.append(
-                f”Unable to repair {relative}: {backup_error}”
+                f”Unable to recover {relative}: {backup_error}”
             )
 
     # =========================================================================
-    # 14. VALIDATION AND NORMALIZATION
+    # 14. JSON VALIDATION AND NORMALIZATION
     # =========================================================================
 
     def process_json_file(
@@ -632,13 +816,13 @@ class SchemaGenerator:
             json.JSONDecodeError,
             UnicodeDecodeError,
             ValueError,
+            OSError,
         ) as error:
 
             self.repair_invalid_json(
                 relative,
                 error,
             )
-
             return
 
         if not self.normalize:
@@ -652,7 +836,14 @@ class SchemaGenerator:
 
             if changed:
                 self.report.normalized += 1
-                self.log(f”NORMALIZED: {relative}”)
+
+                self.report.normalized_files.append(
+                    str(relative)
+                )
+
+                self.log(
+                    f”NORMALIZED: {relative}”
+                )
 
         except (OSError, ValueError) as error:
             self.report.errors.append(
@@ -664,16 +855,13 @@ class SchemaGenerator:
     # =========================================================================
 
     def validate_all(self) -> None:
-
         files = self.discover_json_files()
 
         for relative in files:
-
             path = self.safe_path(relative)
 
             try:
                 self.load_json(path)
-
                 self.report.validated += 1
 
             except Exception as error:
@@ -690,7 +878,6 @@ class SchemaGenerator:
     # =========================================================================
 
     def write_github_outputs(self) -> None:
-
         output_path = os.environ.get(
             “GITHUB_OUTPUT”
         )
@@ -700,12 +887,15 @@ class SchemaGenerator:
 
         values = {
             “changed”: str(self.report.changed).lower(),
+            “successful”: str(self.report.successful).lower(),
             “generated_count”: str(self.report.generated),
             “initialized_count”: str(self.report.initialized),
             “repaired_count”: str(self.report.repaired),
             “normalized_count”: str(self.report.normalized),
             “validated_count”: str(self.report.validated),
+            “unchanged_count”: str(self.report.unchanged),
             “error_count”: str(len(self.report.errors)),
+            “warning_count”: str(len(self.report.warnings)),
         }
 
         with Path(output_path).open(
@@ -719,30 +909,183 @@ class SchemaGenerator:
                 )
 
     # =========================================================================
-    # 17. EXECUTION SUMMARY
+    # 17. JSON AND CSV REPORTS
+    # =========================================================================
+
+    def build_report(self) -> dict[str, Any]:
+        return {
+            “application”: APP_NAME,
+            “version”: APP_VERSION,
+            “policy”: POLICY_ID,
+            “timestamp”: datetime.now(UTC).isoformat(),
+            “repository”: str(self.root),
+            “configuration”: {
+                “data_dir”: self.data_dir.as_posix(),
+                “backup_dir”: self.backup_dir.as_posix(),
+                “dry_run”: self.dry_run,
+                “strict”: self.strict,
+                “repair”: self.repair,
+                “create”: self.create,
+                “normalize”: self.normalize,
+            },
+            “summary”: asdict(self.report),
+            “results”: {
+                “successful”: self.report.successful,
+                “changed”: self.report.changed,
+                “generated_files”: self.report.generated_files,
+                “initialized_files”: self.report.initialized_files,
+                “repaired_files”: self.report.repaired_files,
+                “normalized_files”: self.report.normalized_files,
+                “backup_files”: self.report.backup_files,
+                “changed_files”: self.report.changed_files,
+                “errors”: self.report.errors,
+                “warnings”: self.report.warnings,
+            },
+        }
+
+    def write_report(self) -> Path:
+        report_directory = self.safe_path(
+            self.report_dir
+        )
+
+        report_path = (
+            report_directory
+            / “schema-generator-report.json”
+        )
+
+        report = self.build_report()
+
+        serialized = (
+            json.dumps(
+                report,
+                ensure_ascii=False,
+                indent=2,
+                allow_nan=False,
+            )
+            + “\n”
+        )
+
+        self.atomic_write(
+            report_path,
+            serialized,
+        )
+
+        return report_path
+
+    def write_csv_report(self) -> Path:
+        report_directory = self.safe_path(
+            self.report_dir
+        )
+
+        report_directory.mkdir(
+            parents=True,
+            exist_ok=True,
+        )
+
+        report_path = (
+            report_directory
+            / “schema-generator-files.csv”
+        )
+
+        fields = [
+            “file”,
+            “status”,
+            “sha256”,
+            “size_bytes”,
+        ]
+
+        rows: list[dict[str, Any]] = []
+
+        for relative in self.discover_json_files():
+            path = self.safe_path(relative)
+
+            try:
+                rows.append({
+                    “file”: relative.as_posix(),
+                    “status”: “VALID”,
+                    “sha256”: self.sha256_file(path),
+                    “size_bytes”: path.stat().st_size,
+                })
+
+            except (OSError, ValueError) as error:
+                rows.append({
+                    “file”: relative.as_posix(),
+                    “status”: f”ERROR: {error}”,
+                    “sha256”: “”,
+                    “size_bytes”: “”,
+                })
+
+        descriptor, temporary_name = tempfile.mkstemp(
+            prefix=“.schema-report.”,
+            suffix=“.tmp”,
+            dir=report_directory,
+        )
+
+        try:
+            with os.fdopen(
+                descriptor,
+                “w”,
+                encoding=“utf-8”,
+                newline=“”,
+            ) as output:
+
+                writer = csv.DictWriter(
+                    output,
+                    fieldnames=fields,
+                )
+
+                writer.writeheader()
+                writer.writerows(rows)
+
+                output.flush()
+                os.fsync(output.fileno())
+
+            os.replace(
+                temporary_name,
+                report_path,
+            )
+
+        except Exception:
+            try:
+                os.unlink(temporary_name)
+            except FileNotFoundError:
+                pass
+
+            raise
+
+        return report_path
+
+    # =========================================================================
+    # 18. EXECUTION SUMMARY
     # =========================================================================
 
     def print_summary(self) -> None:
-
-        self.report.finish()
+        self.report.finish(
+            self.started_at
+        )
 
         print()
-        print(“=“ * 72)
+        print(“=“ * 76)
         print(f”{APP_NAME} | JSON GENERATOR REPORT”)
-        print(“=“ * 72)
+        print(“=“ * 76)
 
-        print(f”Version:       {APP_VERSION}”)
-        print(f”Discovered:    {self.report.discovered}”)
-        print(f”Generated:     {self.report.generated}”)
-        print(f”Initialized:   {self.report.initialized}”)
-        print(f”Repaired:      {self.report.repaired}”)
-        print(f”Normalized:    {self.report.normalized}”)
-        print(f”Validated:     {self.report.validated}”)
-        print(f”Unchanged:     {self.report.unchanged}”)
-        print(f”Changed files: {len(self.report.changed_files)}”)
-        print(f”Errors:        {len(self.report.errors)}”)
+        print(f”Version:          {APP_VERSION}”)
+        print(f”Policy:           {POLICY_ID}”)
+        print(f”Discovered:       {self.report.discovered}”)
+        print(f”Generated:        {self.report.generated}”)
+        print(f”Initialized:      {self.report.initialized}”)
+        print(f”Repaired:         {self.report.repaired}”)
+        print(f”Normalized:       {self.report.normalized}”)
+        print(f”Validated:        {self.report.validated}”)
+        print(f”Unchanged:        {self.report.unchanged}”)
+        print(f”Skipped:          {self.report.skipped}”)
+        print(f”Changed files:    {len(self.report.changed_files)}”)
+        print(f”Backups:          {len(self.report.backup_files)}”)
+        print(f”Warnings:         {len(self.report.warnings)}”)
+        print(f”Errors:           {len(self.report.errors)}”)
+        print(f”Duration:         {self.report.duration_seconds}s”)
 
-        print(“-“ * 72)
+        print(“-“ * 76)
 
         if self.report.changed_files:
             print(“CHANGED FILES:”)
@@ -758,19 +1101,26 @@ class SchemaGenerator:
             for filename in self.report.backup_files:
                 print(f”  - {filename}”)
 
+        if self.report.warnings:
+            print(“WARNINGS:”)
+
+            for warning in self.report.warnings:
+                print(f”  - {warning}”)
+
         if self.report.errors:
             print(“ERRORS:”)
 
             for error in self.report.errors:
                 print(f”  - {error}”)
 
-        print(“=“ * 72)
+        print(“=“ * 76)
 
     # =========================================================================
-    # 18. MAIN EXECUTION
+    # 19. MAIN EXECUTION
     # =========================================================================
 
     def run(self) -> int:
+        self.started_at = time.monotonic()
 
         self.log(
             f”Starting {APP_NAME} JSON Generator v{APP_VERSION}”
@@ -789,12 +1139,13 @@ class SchemaGenerator:
 
             self.generate_catalogs()
 
-            # Rediscover after creating new catalogs.
             discovered = self.discover_json_files()
 
             for relative in discovered:
                 try:
-                    self.process_json_file(relative)
+                    self.process_json_file(
+                        relative
+                    )
 
                 except Exception as error:
                     self.report.errors.append(
@@ -808,9 +1159,39 @@ class SchemaGenerator:
                 f”Fatal generator error: {error}”
             )
 
+        self.report.finish(
+            self.started_at
+        )
+
+        if self.generate_report and not self.dry_run:
+            try:
+                json_path = self.write_report()
+
+                self.log(
+                    f”JSON report: {json_path}”
+                )
+
+                csv_path = self.write_csv_report()
+
+                self.log(
+                    f”CSV report: {csv_path}”
+                )
+
+            except Exception as error:
+                self.report.errors.append(
+                    f”Report generation failed: {error}”
+                )
+
         self.print_summary()
 
-        self.write_github_outputs()
+        try:
+            self.write_github_outputs()
+
+        except OSError as error:
+            self.error(
+                f”Unable to write GitHub outputs: {error}”
+            )
+            self.report.errors.append(str(error))
 
         if self.report.errors:
             return 1
@@ -826,16 +1207,16 @@ class SchemaGenerator:
 
 
 # =============================================================================
-# 19. COMMAND-LINE INTERFACE
+# 20. COMMAND-LINE INTERFACE
 # =============================================================================
 
 def parse_arguments() -> argparse.Namespace:
-
     parser = argparse.ArgumentParser(
         prog=“schema_generator”,
         description=(
             “MedOrbits Global automated JSON schema generator.”
         ),
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
 
     parser.add_argument(
@@ -857,21 +1238,27 @@ def parse_arguments() -> argparse.Namespace:
     )
 
     parser.add_argument(
+        “—report-dir”,
+        default=DEFAULT_REPORT_DIR,
+        help=“Repository-relative report directory.”,
+    )
+
+    parser.add_argument(
         “—dry-run”,
         action=“store_true”,
-        help=“Preview changes without modifying files.”,
+        help=“Preview changes without modifying source files.”,
     )
 
     parser.add_argument(
         “—strict”,
         action=“store_true”,
-        help=“Enable strict execution behavior.”,
+        help=“Fail if errors or warnings are reported.”,
     )
 
     parser.add_argument(
         “—no-repair”,
         action=“store_true”,
-        help=“Do not repair empty or malformed JSON files.”,
+        help=“Do not initialize empty or repair malformed JSON files.”,
     )
 
     parser.add_argument(
@@ -886,15 +1273,40 @@ def parse_arguments() -> argparse.Namespace:
         help=“Do not reformat valid JSON files.”,
     )
 
-    return parser.parse_args()
+    parser.add_argument(
+        “—no-report”,
+        action=“store_true”,
+        help=“Disable JSON and CSV report generation.”,
+    )
+
+    parser.add_argument(
+        “—max-files”,
+        type=int,
+        default=MAX_DISCOVERY_FILES,
+        help=“Maximum number of JSON files to discover.”,
+    )
+
+    parser.add_argument(
+        “—version”,
+        action=“version”,
+        version=f”{APP_NAME} {APP_VERSION}”,
+    )
+
+    arguments = parser.parse_args()
+
+    if not 1 <= arguments.max_files <= 1000000:
+        parser.error(
+            “—max-files must be between 1 and 1000000.”
+        )
+
+    return arguments
 
 
 # =============================================================================
-# 20. APPLICATION ENTRY POINT
+# 21. APPLICATION ENTRY POINT
 # =============================================================================
 
 def main() -> int:
-
     arguments = parse_arguments()
 
     try:
@@ -902,11 +1314,14 @@ def main() -> int:
             root=Path(arguments.root),
             data_dir=arguments.data_dir,
             backup_dir=arguments.backup_dir,
+            report_dir=arguments.report_dir,
             dry_run=arguments.dry_run,
             strict=arguments.strict,
             repair=not arguments.no_repair,
             create=not arguments.no_create,
             normalize=not arguments.no_normalize,
+            generate_report=not arguments.no_report,
+            max_files=arguments.max_files,
         )
 
         return generator.run()
@@ -925,5 +1340,7 @@ if __name__ == “__main__”:
 
 
 # =============================================================================
-# END OF MEDORBITS JSON SCHEMA GENERATOR
+# END OF MEDORBITS GLOBAL JSON SCHEMA GENERATOR
+# POLICY  : MO-DATA-JSON-001
+# VERSION : 2.0.0
 # =============================================================================

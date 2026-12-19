@@ -1,43 +1,34 @@
 # =============================================================================
-# MEDORBITS GLOBAL | ENTERPRISE DEPENDENCY GOVERNANCE ENGINE
-# =============================================================================
+# MEDORBITS GLOBAL
+# File: .github/dependabot.yml
+# Version: 3.0.0
 #
-# File           : /.github/dependabot.yml
-# Policy         : MO-DEPENDENCY-AUTOMATION-001
-# Version        : 8.0.0
-# Status         : ACTIVE
-# Classification : Supply Chain Security / Dependency Governance
-# Schema         : Dependabot Configuration v2
+# ADVANCED DEPENDENCY GOVERNANCE ENGINE
 #
-# OBJECTIVES
-#   - Continuous dependency discovery.
-#   - Automated dependency update pull requests.
-#   - Security update readiness.
-#   - Production and development dependency separation.
-#   - Major-version update isolation.
-#   - Docker base image maintenance.
-#   - GitHub Actions dependency maintenance.
-#   - Controlled update frequency and PR volume.
+# Policy: MO-DEPENDABOT-001
 #
-# PERMISSION MODEL
-#   Dependabot operates through GitHub's Dependabot service.
-#   Repository permissions are not granted by this configuration.
+# Capabilities:
+#   - Multi-directory npm dependency management
+#   - Frontend and backend dependency updates
+#   - GitHub Actions maintenance
+#   - Automated security updates
+#   - Semantic version grouping
+#   - Major-version isolation
+#   - Dependency cooldown policies
+#   - Pull request management
+#   - Automated update scheduling
 #
-# =============================================================================
-# 01. GLOBAL CONFIGURATION
 # =============================================================================
 
 version: 2
 
 updates:
 
-  # ===========================================================================
-  # 02. NPM / NODE.JS DEPENDENCIES
-  # ===========================================================================
-
+  # ---------------------------------------------------------------------------
+  # ROOT APPLICATION
+  # ---------------------------------------------------------------------------
   - package-ecosystem: npm
-    directory: /
-    target-branch: main
+    directory: "/"
 
     schedule:
       interval: weekly
@@ -45,52 +36,47 @@ updates:
       time: "04:00"
       timezone: Asia/Kolkata
 
-    open-pull-requests-limit: 20
-
+    open-pull-requests-limit: 10
     versioning-strategy: increase
-
-    pull-request-branch-name:
-      separator: "-"
 
     labels:
       - dependencies
       - npm
+      - backend
       - automated
-      - maintenance
 
     commit-message:
-      prefix: "deps"
-      prefix-development: "deps-dev"
+      prefix: "deps(root)"
       include: scope
 
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+      semver-minor-days: 7
+      semver-patch-days: 3
+
     groups:
-
-      npm-production-routine:
+      production-patch-minor:
         dependency-type: production
-        patterns:
-          - "*"
         update-types:
-          - minor
           - patch
+          - minor
 
-      npm-development-routine:
+      development-patch-minor:
         dependency-type: development
-        patterns:
-          - "*"
         update-types:
-          - minor
           - patch
+          - minor
 
-    # Major upgrades intentionally remain outside routine groups.
-    # This keeps major dependency changes independently reviewable.
+      major-updates:
+        update-types:
+          - major
 
-  # ===========================================================================
-  # 03. PYTHON DEPENDENCIES
-  # ===========================================================================
-
-  - package-ecosystem: pip
-    directory: /
-    target-branch: main
+  # ---------------------------------------------------------------------------
+  # FRONTEND APPLICATION
+  # ---------------------------------------------------------------------------
+  - package-ecosystem: npm
+    directory: "/apps/web"
 
     schedule:
       interval: weekly
@@ -98,39 +84,39 @@ updates:
       time: "04:00"
       timezone: Asia/Kolkata
 
-    open-pull-requests-limit: 15
-
-    pull-request-branch-name:
-      separator: "-"
+    open-pull-requests-limit: 8
 
     labels:
       - dependencies
-      - python
+      - frontend
+      - npm
       - automated
-      - maintenance
 
     commit-message:
-      prefix: "deps"
+      prefix: "deps(web)"
       include: scope
 
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+      semver-minor-days: 7
+      semver-patch-days: 3
+
     groups:
-
-      python-routine-updates:
-        patterns:
-          - "*"
+      frontend-patch-minor:
         update-types:
-          - minor
           - patch
+          - minor
 
-    # Major Python dependency upgrades remain separate PRs.
+      frontend-major:
+        update-types:
+          - major
 
-  # ===========================================================================
-  # 04. DOCKER BASE IMAGE DEPENDENCIES
-  # ===========================================================================
-
-  - package-ecosystem: docker
-    directory: /
-    target-branch: main
+  # ---------------------------------------------------------------------------
+  # SOURCE APPLICATION
+  # ---------------------------------------------------------------------------
+  - package-ecosystem: npm
+    directory: "/src"
 
     schedule:
       interval: weekly
@@ -138,31 +124,39 @@ updates:
       time: "04:00"
       timezone: Asia/Kolkata
 
-    open-pull-requests-limit: 10
-
-    pull-request-branch-name:
-      separator: "-"
+    open-pull-requests-limit: 8
 
     labels:
       - dependencies
-      - docker
-      - infrastructure
+      - source
+      - npm
       - automated
-      - maintenance
 
     commit-message:
-      prefix: "build"
+      prefix: "deps(src)"
       include: scope
 
-    # Docker image updates remain individually reviewable.
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+      semver-minor-days: 7
+      semver-patch-days: 3
 
-  # ===========================================================================
-  # 05. GITHUB ACTIONS DEPENDENCIES
-  # ===========================================================================
+    groups:
+      source-patch-minor:
+        update-types:
+          - patch
+          - minor
 
+      source-major:
+        update-types:
+          - major
+
+  # ---------------------------------------------------------------------------
+  # GITHUB ACTIONS
+  # ---------------------------------------------------------------------------
   - package-ecosystem: github-actions
-    directory: /
-    target-branch: main
+    directory: "/"
 
     schedule:
       interval: weekly
@@ -170,189 +164,74 @@ updates:
       time: "04:00"
       timezone: Asia/Kolkata
 
-    open-pull-requests-limit: 20
-
-    pull-request-branch-name:
-      separator: "-"
+    open-pull-requests-limit: 10
 
     labels:
       - dependencies
       - github-actions
-      - ci
-      - automated
-      - maintenance
+      - ci-cd
+      - security
 
     commit-message:
-      prefix: "ci"
+      prefix: "ci(deps)"
       include: scope
 
     groups:
-
-      github-actions-routine:
+      github-actions-updates:
         patterns:
           - "*"
-        update-types:
-          - minor
-          - patch
 
-    # Major GitHub Actions updates remain separate PRs.
+  # ---------------------------------------------------------------------------
+  # PYTHON DEPENDENCIES
+  # Enable after confirming the actual Python manifest directory.
+  # ---------------------------------------------------------------------------
+  # - package-ecosystem: pip
+  #   directory: "/python"
+  #
+  #   schedule:
+  #     interval: weekly
+  #     day: friday
+  #     time: "04:00"
+  #     timezone: Asia/Kolkata
+  #
+  #   open-pull-requests-limit: 5
+  #
+  #   labels:
+  #     - dependencies
+  #     - python
+  #     - automated
+  #
+  #   commit-message:
+  #     prefix: "deps(python)"
+  #
+  #   groups:
+  #     python-patch-minor:
+  #       update-types:
+  #         - patch
+  #         - minor
+  #
+  #     python-major:
+  #       update-types:
+  #         - major
+
+  # ---------------------------------------------------------------------------
+  # DOCKER
+  # Enable after confirming Dockerfile locations.
+  # ---------------------------------------------------------------------------
+  # - package-ecosystem: docker
+  #   directory: "/"
+  #
+  #   schedule:
+  #     interval: weekly
+  #
+  #   labels:
+  #     - dependencies
+  #     - docker
+  #     - infrastructure
+  #
+  #   commit-message:
+  #     prefix: "deps(docker)"
 
 # =============================================================================
-# 06. SECURITY UPDATE GOVERNANCE
-# =============================================================================
-#
-# Configure separately in GitHub repository settings:
-#
-#   Settings
-#     -> Code security and analysis
-#
-# Recommended:
-#
-#   - Dependency graph: ENABLED
-#   - Dependabot alerts: ENABLED
-#   - Dependabot security updates: ENABLED
-#   - Secret scanning: ENABLED where available
-#   - Push protection: ENABLED where available
-#
-# Security update PRs must receive priority review.
-#
-# Scheduled version updates and security updates are separate mechanisms.
-#
-# =============================================================================
-# 07. PULL REQUEST GOVERNANCE
-# =============================================================================
-#
-# Require:
-#
-#   - Successful CI validation.
-#   - Successful production build.
-#   - Dependency lockfile consistency.
-#   - Security scanning.
-#   - Unit and integration test validation.
-#   - Major-version upgrade review.
-#
-# Do not automatically approve dependency updates through this file.
-#
-# =============================================================================
-# 08. PERMISSION GOVERNANCE
-# =============================================================================
-#
-# This file does not grant workflow permissions.
-#
-# Read-only workflow:
-#
-#   permissions:
-#     contents: read
-#
-# Pull request creation:
-#
-#   permissions:
-#     contents: write
-#     pull-requests: write
-#
-# Package publication:
-#
-#   permissions:
-#     contents: read
-#     packages: write
-#
-# OIDC publishing:
-#
-#   permissions:
-#     contents: read
-#     id-token: write
-#
-# Apply permissions at job level whenever possible.
-#
-# =============================================================================
-# 09. AUTOMATED MERGE GOVERNANCE
-# =============================================================================
-#
-# Automatic merging is not enabled by this configuration.
-#
-# If introduced, require:
-#
-#   1. Successful CI.
-#   2. Successful unit and integration tests.
-#   3. Successful security checks.
-#   4. Successful production build.
-#   5. No unresolved merge conflicts.
-#   6. No prohibited vulnerability findings.
-#   7. Explicit approval policy for major upgrades.
-#
-# =============================================================================
-# 10. PRIVATE REGISTRY GOVERNANCE
-# =============================================================================
-#
-# No private registries are configured.
-#
-# If private registries are introduced:
-#
-#   - Configure supported registry authentication.
-#   - Use dedicated least-privilege credentials.
-#   - Store credentials securely.
-#   - Reference registries from the appropriate update entry.
-#   - Never commit registry passwords or tokens.
-#
-# =============================================================================
-# 11. REPOSITORY EXPANSION POLICY
-# =============================================================================
-#
-# Currently configured:
-#
-#   npm             /
-#   pip             /
-#   docker          /
-#   github-actions  /
-#
-# Future directories must be added only after their manifests exist.
-#
-# Examples:
-#
-#   /apps/web
-#   /apps/api
-#   /services/admission
-#   /services/notifications
-#   /packages/shared
-#   /infrastructure/docker
-#
-# =============================================================================
-# 12. OPERATIONAL GOVERNANCE
-# =============================================================================
-#
-#   01. Keep package manifests committed.
-#   02. Keep dependency lockfiles committed.
-#   03. Review major updates independently.
-#   04. Validate dependency changes through CI.
-#   05. Prioritize vulnerability remediation.
-#   06. Monitor deprecated dependencies.
-#   07. Avoid unreviewed dependency replacement.
-#   08. Protect production deployment credentials.
-#   09. Separate dependency maintenance from deployment.
-#   10. Review this policy when repository architecture changes.
-#
-# =============================================================================
-# 13. CONFIGURATION BOUNDARIES
-# =============================================================================
-#
-# ENABLES:
-#   - Scheduled dependency discovery.
-#   - Automated dependency update PRs.
-#   - Routine dependency grouping.
-#   - Major update isolation.
-#   - Docker image monitoring.
-#   - GitHub Actions dependency monitoring.
-#
-# DOES NOT ENABLE:
-#   - Automatic PR approval.
-#   - Automatic PR merging.
-#   - Branch protection bypass.
-#   - Production deployment.
-#   - Arbitrary repository write access.
-#   - Access to production secrets.
-#
-# =============================================================================
-# END OF MEDORBITS DEPENDENCY GOVERNANCE ENGINE
-# POLICY  : MO-DEPENDENCY-AUTOMATION-001
-# VERSION : 8.0.0
+# END OF MEDORBITS DEPENDENCY GOVERNANCE
 # =============================================================================

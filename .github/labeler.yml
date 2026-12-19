@@ -4,19 +4,19 @@
 #
 # File           : /.github/labeler.yml
 # Policy         : MO-PR-LABEL-GOVERNANCE-001
-# Version        : 3.0.0
+# Version        : 5.0.0
 # Status         : ACTIVE
 # Classification : Repository Governance / Automation / Safeguards
 # Schema         : actions/labeler v6
 #
 # PURPOSE
 #   - Automatically classify pull requests by changed files.
-#   - Apply multiple relevant labels.
-#   - Identify security-sensitive changes.
-#   - Identify infrastructure and deployment changes.
-#   - Identify dependency and lockfile changes.
-#   - Identify documentation and test changes.
-#   - Protect critical repository areas through visible labels.
+#   - Apply all relevant labels to multi-area changes.
+#   - Identify security-sensitive and business-critical modifications.
+#   - Classify frontend, backend, Python and application modules.
+#   - Identify dependency, database, infrastructure and deployment changes.
+#   - Identify documentation, testing and quality changes.
+#   - Support MedOrbits' expanded repository architecture.
 #
 # SAFEGUARDS
 #   - Labels are additive.
@@ -26,9 +26,9 @@
 #   - No branch protection is changed.
 #   - No repository permissions are granted.
 #
-# IMPORTANT
-#   This file is configuration only. An Actions workflow must invoke
-#   actions/labeler to apply these rules.
+# IMPLEMENTATION
+#   This configuration requires actions/labeler in a GitHub Actions workflow.
+#   Label names must exist in the repository or be created by the workflow.
 #
 # =============================================================================
 
@@ -48,25 +48,35 @@ documentation:
           - "CHANGELOG*"
           - "CONTRIBUTING*"
           - "CODE_OF_CONDUCT*"
+          - "README*"
+          - "LICENSE*"
 
 source-code:
   - changed-files:
       - any-glob-to-any-file:
           - "src/**"
           - "app/**"
+          - "apps/**"
           - "api/**"
           - "server/**"
           - "services/**"
           - "controllers/**"
+          - "repositories/**"
+          - "validators/**"
           - "models/**"
           - "routes/**"
           - "lib/**"
           - "utils/**"
           - "modules/**"
+          - "workers/**"
+          - "jobs/**"
 
 frontend:
   - changed-files:
       - any-glob-to-any-file:
+          - "apps/web/**"
+          - "frontend/**"
+          - "client/**"
           - "public/**"
           - "assets/**"
           - "components/**"
@@ -80,31 +90,35 @@ frontend:
           - "**/*.sass"
           - "**/*.jsx"
           - "**/*.tsx"
+          - "**/*.vue"
+          - "**/*.svelte"
 
 backend:
   - changed-files:
       - any-glob-to-any-file:
+          - "src/**"
           - "server/**"
           - "api/**"
           - "services/**"
           - "controllers/**"
+          - "repositories/**"
+          - "validators/**"
           - "models/**"
           - "routes/**"
           - "middleware/**"
           - "workers/**"
           - "jobs/**"
 
-database:
+python:
   - changed-files:
       - any-glob-to-any-file:
-          - "database/**"
-          - "db/**"
-          - "migrations/**"
-          - "seeds/**"
-          - "schema/**"
-          - "**/*.sql"
-          - "**/prisma/**"
-          - "**/drizzle/**"
+          - "python/**"
+          - "scripts/python/**"
+          - "**/*.py"
+          - "pyproject.toml"
+          - "pytest.ini"
+          - "tox.ini"
+          - "ruff.toml"
 
 # -----------------------------------------------------------------------------
 # 02. DEPENDENCY GOVERNANCE
@@ -114,18 +128,27 @@ dependencies:
   - changed-files:
       - any-glob-to-any-file:
           - "package.json"
+          - "**/package.json"
           - "package-lock.json"
+          - "**/package-lock.json"
           - "npm-shrinkwrap.json"
+          - "**/npm-shrinkwrap.json"
           - "pnpm-lock.yaml"
+          - "**/pnpm-lock.yaml"
           - "yarn.lock"
+          - "**/yarn.lock"
           - "requirements*.txt"
+          - "**/requirements*.txt"
           - "pyproject.toml"
+          - "**/pyproject.toml"
           - "poetry.lock"
+          - "**/poetry.lock"
           - "Pipfile"
           - "Pipfile.lock"
           - "setup.py"
           - "setup.cfg"
           - "uv.lock"
+          - "**/uv.lock"
           - "Cargo.toml"
           - "Cargo.lock"
           - "go.mod"
@@ -135,22 +158,31 @@ npm:
   - changed-files:
       - any-glob-to-any-file:
           - "package.json"
+          - "**/package.json"
           - "package-lock.json"
+          - "**/package-lock.json"
           - "npm-shrinkwrap.json"
+          - "**/npm-shrinkwrap.json"
           - "pnpm-lock.yaml"
+          - "**/pnpm-lock.yaml"
           - "yarn.lock"
+          - "**/yarn.lock"
 
 python-dependencies:
   - changed-files:
       - any-glob-to-any-file:
           - "requirements*.txt"
+          - "**/requirements*.txt"
           - "pyproject.toml"
+          - "**/pyproject.toml"
           - "poetry.lock"
+          - "**/poetry.lock"
           - "Pipfile"
           - "Pipfile.lock"
           - "setup.py"
           - "setup.cfg"
           - "uv.lock"
+          - "**/uv.lock"
 
 # -----------------------------------------------------------------------------
 # 03. SECURITY AND PROTECTED AREAS
@@ -165,6 +197,8 @@ security:
           - ".github/workflows/security*.yaml"
           - ".github/workflows/*security*.yml"
           - ".github/workflows/*security*.yaml"
+          - ".github/workflows/*audit*.yml"
+          - ".github/workflows/*audit*.yaml"
           - "security/**"
           - "policies/security/**"
           - "config/security/**"
@@ -174,12 +208,17 @@ security:
           - "**/*security*.js"
           - "**/*security*.ts"
           - "**/*security*.py"
+          - "**/*sanitize*"
+          - "**/*crypto*"
 
 authentication:
   - changed-files:
       - any-glob-to-any-file:
           - "auth/**"
           - "authentication/**"
+          - "src/auth/**"
+          - "src/services/auth/**"
+          - "src/controllers/auth/**"
           - "middleware/auth/**"
           - "services/auth/**"
           - "controllers/auth/**"
@@ -195,10 +234,13 @@ authorization:
           - "policies/authorization/**"
           - "middleware/authorization/**"
           - "access-control/**"
+          - "src/permissions/**"
+          - "src/policies/**"
           - "**/*permission*.js"
           - "**/*permission*.ts"
           - "**/*permission*.py"
           - "**/*rbac*"
+          - "**/*access-control*"
 
 # -----------------------------------------------------------------------------
 # 04. CI/CD AND GITHUB AUTOMATION
@@ -234,6 +276,16 @@ repository-governance:
           - ".gitignore"
           - ".gitattributes"
           - ".editorconfig"
+          - ".github/repository-rules/**"
+
+workflow-automation:
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/workflows/**"
+          - ".github/actions/**"
+          - "scripts/automation/**"
+          - "automation/**"
+          - "tools/automation/**"
 
 # -----------------------------------------------------------------------------
 # 05. INFRASTRUCTURE AND DEPLOYMENT
@@ -253,6 +305,7 @@ infrastructure:
           - "helm/**"
           - "cloudformation/**"
           - "pulumi/**"
+          - "platform/**"
 
 docker:
   - changed-files:
@@ -282,6 +335,8 @@ deployment:
           - "wrangler.jsonc"
           - "fly.toml"
           - "Procfile"
+          - "railway.json"
+          - "railway.toml"
 
 # -----------------------------------------------------------------------------
 # 06. TESTING AND QUALITY ASSURANCE
@@ -293,8 +348,11 @@ tests:
           - "tests/**"
           - "test/**"
           - "__tests__/**"
+          - "python/tests/**"
           - "**/*.test.js"
           - "**/*.test.ts"
+          - "**/*.test.jsx"
+          - "**/*.test.tsx"
           - "**/*.spec.js"
           - "**/*.spec.ts"
           - "**/test_*.py"
@@ -340,6 +398,8 @@ quality-assurance:
           - "pytest.ini"
           - "tox.ini"
           - "pyproject.toml"
+          - "tsconfig.json"
+          - "**/tsconfig.json"
 
 # -----------------------------------------------------------------------------
 # 07. API AND INTEGRATION
@@ -349,6 +409,7 @@ api:
   - changed-files:
       - any-glob-to-any-file:
           - "api/**"
+          - "src/api/**"
           - "routes/api/**"
           - "controllers/api/**"
           - "openapi/**"
@@ -365,9 +426,11 @@ integrations:
           - "adapters/**"
           - "webhooks/**"
           - "services/integrations/**"
+          - "src/integrations/**"
+          - "src/connectors/**"
 
 # -----------------------------------------------------------------------------
-# 08. APPLICATION MODULES
+# 08. MEDORBITS APPLICATION MODULES
 # -----------------------------------------------------------------------------
 
 admissions:
@@ -376,6 +439,30 @@ admissions:
           - "admissions/**"
           - "modules/admissions/**"
           - "services/admissions/**"
+          - "src/services/admissions/**"
+          - "data/admissions/**"
+          - "data/education/**"
+
+medical-education:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "data/education/medical/**"
+          - "data/admissions/medical/**"
+          - "data/medical/**"
+          - "medical-education/**"
+          - "modules/medical-education/**"
+
+career-services:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "career/**"
+          - "careers/**"
+          - "jobs/**"
+          - "internships/**"
+          - "recruitment/**"
+          - "placement/**"
+          - "services/career/**"
+          - "src/services/career/**"
 
 payments:
   - changed-files:
@@ -384,6 +471,7 @@ payments:
           - "billing/**"
           - "modules/payments/**"
           - "services/payments/**"
+          - "src/services/payments/**"
           - "webhooks/payments/**"
 
 notifications:
@@ -392,6 +480,7 @@ notifications:
           - "notifications/**"
           - "modules/notifications/**"
           - "services/notifications/**"
+          - "src/services/notifications/**"
 
 search:
   - changed-files:
@@ -399,6 +488,17 @@ search:
           - "search/**"
           - "modules/search/**"
           - "services/search/**"
+          - "src/services/search/**"
+
+student-services:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "student-services/**"
+          - "student/**"
+          - "hostels/**"
+          - "scholarships/**"
+          - "modules/student-services/**"
+          - "data/students/**"
 
 # -----------------------------------------------------------------------------
 # 09. CONFIGURATION AND DATA
@@ -410,11 +510,15 @@ configuration:
           - "config/**"
           - "configs/**"
           - "configuration/**"
+          - "src/config/**"
+          - "apps/web/*.config.*"
           - "*.config.js"
           - "*.config.ts"
           - "*.config.json"
           - "*.config.yml"
           - "*.config.yaml"
+          - ".env.example"
+          - "**/.env.example"
 
 data:
   - changed-files:
@@ -426,6 +530,30 @@ data:
           - "**/*.json"
           - "**/*.csv"
           - "**/*.xml"
+
+education-data:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "data/education/**"
+          - "data/admissions/**"
+          - "data/courses/**"
+          - "data/colleges/**"
+          - "data/universities/**"
+
+assets:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "assets/**"
+          - "apps/web/public/**"
+          - "apps/web/src/assets/**"
+          - "**/*.png"
+          - "**/*.jpg"
+          - "**/*.jpeg"
+          - "**/*.webp"
+          - "**/*.svg"
+          - "**/*.ico"
+          - "**/*.woff"
+          - "**/*.woff2"
 
 # -----------------------------------------------------------------------------
 # 10. PERFORMANCE AND ACCESSIBILITY
@@ -446,6 +574,7 @@ accessibility:
       - any-glob-to-any-file:
           - "accessibility/**"
           - "a11y/**"
+          - "apps/web/accessibility/**"
           - "**/*accessibility*"
           - "**/*a11y*"
 
@@ -461,27 +590,65 @@ release:
           - ".release-please-manifest.json"
           - "release-please-config.json"
           - ".changeset/**"
+          - "release/**"
+
+version-management:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "package.json"
+          - "**/package.json"
+          - "pyproject.toml"
+          - "Cargo.toml"
+          - "VERSION"
+          - ".release-please-manifest.json"
 
 # -----------------------------------------------------------------------------
-# 12. HIGH-ATTENTION CHANGE CLASSIFICATION
+# 12. REPOSITORY TOOLING AND MAINTENANCE
+# -----------------------------------------------------------------------------
+
+repository-tools:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "tools/**"
+          - "scripts/**"
+          - "python/scripts/**"
+          - "repository/**"
+          - "maintenance/**"
+          - ".medorbits-local-agent/**"
+
+repository-reports:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "tools/repository-reports/**"
+          - "reports/**"
+          - "artifacts/reports/**"
+
+# -----------------------------------------------------------------------------
+# 13. HIGH-ATTENTION CHANGE CLASSIFICATION
 # -----------------------------------------------------------------------------
 
 critical-area:
   - changed-files:
       - any-glob-to-any-file:
           - ".github/workflows/**"
+          - ".github/actions/**"
           - ".github/dependabot.yml"
           - ".github/labeler.yml"
           - "security/**"
           - "auth/**"
           - "authentication/**"
+          - "src/security/**"
+          - "src/auth/**"
           - "database/**"
+          - "db/**"
           - "migrations/**"
           - "infrastructure/**"
           - "deployment/**"
+          - "src/config/**"
+          - "config/security/**"
 
 # =============================================================================
 # END OF MEDORBITS AUTOMATED LABEL CLASSIFICATION POLICY
 # POLICY  : MO-PR-LABEL-GOVERNANCE-001
-# VERSION : 3.0.0
+# VERSION : 5.0.0
 # =============================================================================

@@ -1,15 +1,21 @@
-
 # =============================================================================
-# MEDORBITS GLOBAL
+# MEDORBITS GLOBAL | GITHUB PAGES DEPLOYMENT
 # File: .github/workflows/create-pages.yml
-# Version: 1.0.0
+# Version: 2.0.0
+# Policy: MO-PAGES-001
 #
 # PURPOSE
 #   - Build the public MedOrbits website.
-#   - Publish approved static pages through GitHub Pages.
-#   - Deploy automatically after changes to website content.
+#   - Publish approved static website resources.
+#   - Deploy automatically after public website changes.
 #   - Support manual deployment.
 #   - Keep internal administration and application data private.
+#
+# DEPLOYMENT POLICY
+#   - GitHub Pages artifact deployment.
+#   - No npm installation required for static publishing.
+#   - No database or backend deployment.
+#   - No environment files, private keys or internal application folders.
 # =============================================================================
 
 name: MedOrbits | Create and Publish Pages
@@ -25,26 +31,26 @@ on:
       - "education/**"
       - "career/**"
       - "index.html"
+      - "404.html"
       - ".github/workflows/create-pages.yml"
 
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: medorbits-github-pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   NODE_ENV: production
+  SITE_DIRECTORY: _site
 
 jobs:
 
   # ===========================================================================
-  # BUILD WEBSITE
+  # JOB 1: BUILD AND VALIDATE WEBSITE
   # ===========================================================================
 
   build:
@@ -52,42 +58,68 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
+    permissions:
+      contents: read
+      pages: read
+
+    outputs:
+      published_files: ${{ steps.prepare.outputs.published_files }}
+
     steps:
 
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
+          persist-credentials: false
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - name: Configure Python
+        uses: actions/setup-python@v5
         with:
-          node-version: "22"
-          cache: npm
+          python-version: "3.12"
+
+      # -----------------------------------------------------------------------
+      # Validate website source
+      # -----------------------------------------------------------------------
 
       - name: Validate repository structure
         shell: bash
         run: |
           set -euo pipefail
 
-          for directory in public assets; do
-            if [ ! -d "$directory" ]; then
-              echo "::error::Required directory missing: $directory"
+          if [ ! -d public ] && [ ! -f index.html ]; then
+            echo "::error::No public directory or root index.html found."
+            exit 1
+          fi
+
+          if [ -d public ] && [ ! -f public/index.html ] && [ ! -f index.html ]; then
+            echo "::error::The public directory has no index.html and no root homepage exists."
+            exit 1
+          fi
+
+          for directory in assets pages education career; do
+            if [ -e "$directory" ] && [ ! -d "$directory" ]; then
+              echo "::error::Expected a directory but found another file type: $directory"
               exit 1
             fi
           done
 
-          test -f public/index.html
+          echo "Website source structure validated."
+
+      # -----------------------------------------------------------------------
+      # Validate JSON datasets
+      # -----------------------------------------------------------------------
 
       - name: Validate JSON datasets
+        id: json_validation
         shell: bash
         run: |
           set -euo pipefail
 
-          python3 - <<'PY'
+          python3 <<'PY'
           import json
           from pathlib import Path
 
@@ -100,98 +132,239 @@ jobs:
           ]
 
           errors = []
+          checked = 0
 
           for root in roots:
-              if not root.exists():
+              if not root.is_dir():
                   continue
 
               for file in root.rglob("*.json"):
+                  if file.is_symlink() or not file.is_file():
+                      continue
+
+                  checked += 1
+
                   try:
                       with file.open(encoding="utf-8") as stream:
                           json.load(stream)
                   except Exception as exc:
                       errors.append(f"{file}: {exc}")
 
+          print(f"JSON files checked: {checked}")
+
           if errors:
               for error in errors:
-                  print(error)
+                  print(f"::error::{error}")
+
               raise SystemExit("JSON validation failed.")
 
-          print("JSON validation completed.")
+          print("All discovered JSON datasets are valid.")
           PY
 
+      # -----------------------------------------------------------------------
+      # Prepare publication directory
+      # -----------------------------------------------------------------------
+
       - name: Prepare public website
+        id: prepare
         shell: bash
         run: |
           set -euo pipefail
 
-          rm -rf _site
-          mkdir -p _site
+          rm -rf "$SITE_DIRECTORY"
+          mkdir -p "$SITE_DIRECTORY"
 
-          # Main public website.
-          cp -a public/. _site/
+          # Copy public website source.
+          if [ -d public ]; then
+            cp -a public/. "$SITE_DIRECTORY/"
+          fi
 
-          # Approved public resources.
+          # Copy explicitly approved public resource directories.
           for directory in assets pages education career; do
             if [ -d "$directory" ]; then
-              mkdir -p "_site/$directory"
-              cp -a "$directory/." "_site/$directory/"
+              mkdir -p "$SITE_DIRECTORY/$directory"
+              cp -a "$directory/." "$SITE_DIRECTORY/$directory/"
             fi
           done
 
-          # Root homepage takes precedence when available.
+          # Root homepage takes precedence when present.
           if [ -f index.html ]; then
-            cp index.html _site/index.html
+            cp index.html "$SITE_DIRECTORY/index.html"
           fi
 
-          # Exclude internal systems and sensitive repository content.
-          rm -rf \
-            _site/admin \
-            _site/apps \
-            _site/data \
-            _site/.github \
-            _site/node_modules \
-            _site/.git
+          # Root 404 page takes precedence when present.
+          if [ -f 404.html ]; then
+            cp 404.html "$SITE_DIRECTORY/404.html"
+          fi
 
-          # Never publish environment or private key files.
-          find _site -type f \( \
+          # Remove internal and non-public directories.
+          rm -rf \
+            "$SITE_DIRECTORY/admin" \
+            "$SITE_DIRECTORY/apps" \
+            "$SITE_DIRECTORY/api" \
+            "$SITE_DIRECTORY/config" \
+            "$SITE_DIRECTORY/controllers" \
+            "$SITE_DIRECTORY/database" \
+            "$SITE_DIRECTORY/data" \
+            "$SITE_DIRECTORY/logs" \
+            "$SITE_DIRECTORY/migrations" \
+            "$SITE_DIRECTORY/models" \
+            "$SITE_DIRECTORY/node_modules" \
+            "$SITE_DIRECTORY/private" \
+            "$SITE_DIRECTORY/repositories" \
+            "$SITE_DIRECTORY/routes" \
+            "$SITE_DIRECTORY/scripts" \
+            "$SITE_DIRECTORY/server" \
+            "$SITE_DIRECTORY/services" \
+            "$SITE_DIRECTORY/tests" \
+            "$SITE_DIRECTORY/.github" \
+            "$SITE_DIRECTORY/.git"
+
+          # Remove sensitive files and local development configuration.
+          find "$SITE_DIRECTORY" -type f \( \
             -name ".env" -o \
             -name ".env.*" -o \
             -name "*.pem" -o \
             -name "*.key" -o \
             -name "*.p12" -o \
-            -name "*.pfx" \
+            -name "*.pfx" -o \
+            -name "*.crt" -o \
+            -name "*.cer" -o \
+            -name "*.sql" -o \
+            -name "*.sqlite" -o \
+            -name "*.sqlite3" \
           \) -delete
 
-          # Required website entry points.
-          test -f _site/index.html
-          test -f _site/404.html
+          # Remove common local development artifacts.
+          find "$SITE_DIRECTORY" -type d \( \
+            -name ".git" -o \
+            -name "node_modules" -o \
+            -name "__pycache__" -o \
+            -name ".venv" -o \
+            -name "venv" \
+          \) -prune -exec rm -rf {} +
 
-          # Reject empty files.
-          if find _site -type f -size 0 | grep -q .; then
-            echo "::error::Empty files detected in publication directory."
-            find _site -type f -size 0
+          # Generate a fallback 404 page when one is not provided.
+          if [ ! -f "$SITE_DIRECTORY/404.html" ]; then
+            cat > "$SITE_DIRECTORY/404.html" <<'HTML'
+          <!doctype html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <meta name="robots" content="noindex">
+            <title>Page Not Found | MedOrbits</title>
+            <style>
+              :root {
+                color-scheme: light;
+                font-family: Inter, system-ui, sans-serif;
+                background: #f2eae5;
+                color: #352a2b;
+              }
+              body {
+                min-height: 100vh;
+                margin: 0;
+                display: grid;
+                place-items: center;
+                padding: 24px;
+                box-sizing: border-box;
+              }
+              main {
+                width: min(100%, 560px);
+                padding: 36px;
+                border-radius: 20px;
+                background: #fff8f1;
+                box-shadow: 0 12px 40px #392b2b18;
+                text-align: center;
+              }
+              h1 { color: #702d42; }
+              a {
+                display: inline-block;
+                margin-top: 16px;
+                color: #702d42;
+                font-weight: 700;
+              }
+            </style>
+          </head>
+          <body>
+            <main>
+              <h1>Page not found</h1>
+              <p>The page you requested may have moved or is no longer available.</p>
+              <a href="./">Return to MedOrbits homepage</a>
+            </main>
+          </body>
+          </html>
+          HTML
+          fi
+
+          # Validate the final publication entry points.
+          if [ ! -s "$SITE_DIRECTORY/index.html" ]; then
+            echo "::error::The final website homepage is missing or empty."
             exit 1
           fi
 
+          if [ ! -s "$SITE_DIRECTORY/404.html" ]; then
+            echo "::error::The final 404 page is missing or empty."
+            exit 1
+          fi
+
+          # Reject empty files.
+          EMPTY_FILES="$(find "$SITE_DIRECTORY" -type f -size 0 -print)"
+
+          if [ -n "$EMPTY_FILES" ]; then
+            echo "::error::Empty files detected in publication directory."
+            printf '%s\n' "$EMPTY_FILES"
+            exit 1
+          fi
+
+          # Reject symbolic links to prevent publishing external paths.
+          SYMLINKS="$(find "$SITE_DIRECTORY" -type l -print)"
+
+          if [ -n "$SYMLINKS" ]; then
+            echo "::error::Symbolic links are not permitted in the Pages artifact."
+            printf '%s\n' "$SYMLINKS"
+            exit 1
+          fi
+
+          FILE_COUNT="$(find "$SITE_DIRECTORY" -type f | wc -l | tr -d ' ')"
+
+          echo "published_files=$FILE_COUNT" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "## Website Build"
+            echo ""
+            echo "- Homepage: validated"
+            echo "- 404 page: validated"
+            echo "- JSON datasets: validated"
+            echo "- Published files: $FILE_COUNT"
+            echo "- Publication directory: $SITE_DIRECTORY"
+          } >> "$GITHUB_STEP_SUMMARY"
+
           echo "Website preparation completed."
-          echo "Published files: $(find _site -type f | wc -l)"
+
+      # -----------------------------------------------------------------------
+      # Upload GitHub Pages artifact
+      # -----------------------------------------------------------------------
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+          retention-days: 7
 
   # ===========================================================================
-  # DEPLOY WEBSITE
+  # JOB 2: DEPLOY WEBSITE
   # ===========================================================================
 
   deploy:
     name: Deploy MedOrbits Website
-    needs: build
-
     runs-on: ubuntu-latest
+    needs: build
     timeout-minutes: 15
+
+    permissions:
+      pages: write
+      id-token: write
 
     environment:
       name: github-pages
@@ -207,13 +380,17 @@ jobs:
         shell: bash
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          PUBLISHED_FILES: ${{ needs.build.outputs.published_files }}
         run: |
+          set -euo pipefail
+
           {
-            echo "## MedOrbits Deployment"
+            echo "## MedOrbits Pages Deployment"
             echo ""
-            echo "Status: Deployment completed"
-            echo ""
-            echo "Website: ${PAGE_URL}"
-            echo ""
-            echo "Deployment branch: main"
+            echo "- Status: Successful"
+            echo "- Website: $PAGE_URL"
+            echo "- Published files: $PUBLISHED_FILES"
+            echo "- Branch: main"
+            echo "- Commit: $GITHUB_SHA"
+            echo "- Run ID: $GITHUB_RUN_ID"
           } >> "$GITHUB_STEP_SUMMARY"

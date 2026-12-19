@@ -1,0 +1,269 @@
+# =============================================================================
+# MEDORBITS GLOBAL
+# File: .github/workflows/commit-and-push.yml
+# Version: 1.0.0
+#
+# POLICY: MO-GIT-001
+#
+# PURPOSE
+#   - Reusable commit-and-push workflow.
+#   - Commit only files supplied by a validated workflow artifact.
+#   - Push approved changes automatically to the main branch.
+#   - Prevent empty commits and unsafe path selection.
+#   - Never commit directly from an unvalidated pull-request workflow.
+#
+# REQUIREMENT
+#   The calling workflow must upload the validated files as an artifact.
+#   Call this workflow only after all required validation and test jobs pass.
+# =============================================================================
+
+name: MedOrbits | Validated Commit and Push
+
+on:
+  workflow_call:
+    inputs:
+      artifact_name:
+        description: "Artifact containing validated repository files"
+        required: true
+        type: string
+
+      target_branch:
+        description: "Branch receiving validated changes"
+        required: false
+        type: string
+        default: main
+
+      commit_message:
+        description: "Commit message"
+        required: false
+        type: string
+        default: "chore: apply validated repository updates"
+
+      paths:
+        description: "Newline-separated repository paths to stage"
+        required: true
+        type: string
+
+      allow_empty_commit:
+        description: "Allow an empty commit"
+        required: false
+        type: boolean
+        default: false
+
+    outputs:
+      committed:
+        description: "Whether a commit was created and pushed"
+        value: ${{ jobs.commit-and-push.outputs.committed }}
+
+      commit_sha:
+        description: "Created commit SHA"
+        value: ${{ jobs.commit-and-push.outputs.commit_sha }}
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: medorbits-validated-commit-main
+  cancel-in-progress: false
+
+jobs:
+  commit-and-push:
+    name: Commit Validated Files
+    runs-on: ubuntu-latest
+
+    if: >-
+      github.event_name != 'pull_request' &&
+      inputs.target_branch == 'main'
+
+    outputs:
+      committed: ${{ steps.commit.outputs.committed }}
+      commit_sha: ${{ steps.commit.outputs.commit_sha }}
+
+    steps:
+      # -----------------------------------------------------------------------
+      # 1. Checkout target branch
+      # -----------------------------------------------------------------------
+
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: true
+
+      # -----------------------------------------------------------------------
+      # 2. Download validated files
+      # -----------------------------------------------------------------------
+
+      - name: Download validated artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact_name }}
+          path: .
+
+      # -----------------------------------------------------------------------
+      # 3. Validate commit configuration
+      # -----------------------------------------------------------------------
+
+      - name: Validate commit configuration
+        shell: bash
+        env:
+          TARGET_BRANCH: ${{ inputs.target_branch }}
+          COMMIT_MESSAGE: ${{ inputs.commit_message }}
+          FILE_PATHS: ${{ inputs.paths }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$TARGET_BRANCH" != "main" ]]; then
+            echo "::error::Only the main branch is permitted."
+            exit 1
+          fi
+
+          if [[ -z "$COMMIT_MESSAGE" ]]; then
+            echo "::error::Commit message cannot be empty."
+            exit 1
+          fi
+
+          if [[ -z "$FILE_PATHS" ]]; then
+            echo "::error::No file paths were supplied."
+            exit 1
+          fi
+
+          python - <<'PY'
+          import os
+          import sys
+
+          paths = os.environ["FILE_PATHS"].splitlines()
+
+          if not paths:
+              sys.exit("No paths supplied.")
+
+          for raw in paths:
+              path = raw.strip()
+
+              if not path:
+                  continue
+
+              normalized = path.replace("\\", "/")
+              parts = normalized.split("/")
+
+              if normalized.startswith("/"):
+                  sys.exit(f"Absolute path rejected: {path}")
+
+              if ".." in parts:
+                  sys.exit(f"Parent-directory traversal rejected: {path}")
+
+              if ".git" in parts:
+                  sys.exit(f"Git metadata path rejected: {path}")
+
+              if "\x00" in path:
+                  sys.exit("Invalid null byte in path.")
+
+          print("Commit configuration validated.")
+          PY
+
+      # -----------------------------------------------------------------------
+      # 4. Configure Git identity
+      # -----------------------------------------------------------------------
+
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      # -----------------------------------------------------------------------
+      # 5. Stage only explicitly approved paths
+      # -----------------------------------------------------------------------
+
+      - name: Stage validated files
+        shell: bash
+        env:
+          FILE_PATHS: ${{ inputs.paths }}
+        run: |
+          set -euo pipefail
+
+          while IFS= read -r path; do
+            path="${path#"${path%%[![:space:]]*}"}"
+            path="${path%"${path##*[![:space:]]}"}"
+
+            [[ -z "$path" ]] && continue
+
+            git add -A -- "$path"
+          done <<< "$FILE_PATHS"
+
+          echo "Staged changes:"
+          git status --short
+
+      # -----------------------------------------------------------------------
+      # 6. Verify staged changes
+      # -----------------------------------------------------------------------
+
+      - name: Verify staged changes
+        id: verify
+        run: |
+          set -euo pipefail
+
+          if git diff --cached --quiet; then
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+            echo "No changes to commit."
+          else
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+            git diff --cached --stat
+          fi
+
+      # -----------------------------------------------------------------------
+      # 7. Commit and push
+      # -----------------------------------------------------------------------
+
+      - name: Commit and push to main
+        id: commit
+        if: steps.verify.outputs.has_changes == 'true'
+        shell: bash
+        env:
+          COMMIT_MESSAGE: ${{ inputs.commit_message }}
+        run: |
+          set -euo pipefail
+
+          git commit -m "$COMMIT_MESSAGE"
+
+          git push origin HEAD:main
+
+          SHA="$(git rev-parse HEAD)"
+
+          echo "committed=true" >> "$GITHUB_OUTPUT"
+          echo "commit_sha=$SHA" >> "$GITHUB_OUTPUT"
+
+          echo "Successfully pushed validated changes."
+          echo "Commit: $SHA"
+
+      # -----------------------------------------------------------------------
+      # 8. No-change result
+      # -----------------------------------------------------------------------
+
+      - name: Record no-change result
+        id: no-change
+        if: steps.verify.outputs.has_changes == 'false'
+        run: |
+          echo "committed=false" >> "$GITHUB_OUTPUT"
+          echo "commit_sha=" >> "$GITHUB_OUTPUT"
+
+      # -----------------------------------------------------------------------
+      # 9. Summary
+      # -----------------------------------------------------------------------
+
+      - name: Commit summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+          COMMITTED: ${{ steps.commit.outputs.committed }}
+          COMMIT_SHA: ${{ steps.commit.outputs.commit_sha }}
+        run: |
+          {
+            echo "## MedOrbits Validated Commit"
+            echo ""
+            echo "- Target branch: \`main\`"
+            echo "- Workflow status: \`$JOB_STATUS\`"
+            echo "- Commit created: \`${COMMITTED:-false}\`"
+            echo "- Commit SHA: \`${COMMIT_SHA:-N/A}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

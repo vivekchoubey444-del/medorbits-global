@@ -1,45 +1,50 @@
 # =============================================================================
-# MEDORBITS | COMMUNITY FUNDING AND SPONSORSHIP CONFIGURATION
+# MEDORBITS GLOBAL | COMMUNITY FUNDING & SPONSORSHIP GOVERNANCE
 # =============================================================================
 #
 # File           : .github/FUNDING.yml
-# Project        : MedOrbits
-# Policy ID      : MO-GOV-FUNDING-001
-# Version        : 5.1.0
+# Policy         : MO-GOV-FUNDING-001
+# Version        : 6.0.0
 # Status         : INACTIVE
-# Classification : Community Relations and Financial Governance
+# Classification : Community Relations / Financial Governance
+# Schema         : GitHub Community Funding Configuration
 #
 # Policy Owner   : @vivekchoubey444-del
 # Website        : https://medorbits.in
 # Repository     : https://github.com/vivekchoubey444-del/MedOrbits
 #
 # PURPOSE
-#   Define verified community funding destinations displayed through
-#   GitHub's repository Sponsor button.
+#   - Define verified GitHub funding destinations.
+#   - Establish transparent sponsorship governance.
+#   - Protect sponsor privacy and financial information.
+#   - Prevent conflicts with admissions and recruitment.
+#   - Require verification before activating any provider.
 #
-# GOVERNANCE
-#   - Transparent and voluntary contributions.
-#   - Verified recipients and payment destinations.
-#   - Responsible financial management.
-#   - Sponsor privacy and data protection.
-#   - No preferential admissions or recruitment treatment.
-#   - No unsupported tax, charitable or nonprofit claims.
+# GOVERNANCE PRINCIPLES
+#   - Contributions are voluntary.
 #   - No unverified payment destinations.
+#   - No unsupported tax or charitable claims.
+#   - No preferential admissions or recruitment treatment.
+#   - No automatic activation of example identifiers.
+#   - No implied nonprofit or tax-exempt status.
 #
 # IMPORTANT
-#   Only supported GitHub funding provider keys are allowed.
-#   This file does not establish legal, charitable or tax-exempt status.
+#   GitHub FUNDING.yml is a provider configuration file.
+#   Only supported provider keys and verified identifiers belong
+#   in the active configuration section.
 #
 # =============================================================================
 # 01. ACTIVE FUNDING CONFIGURATION
 # =============================================================================
 #
-# No providers are currently activated.
+# CURRENT STATUS: ALL PROVIDERS INACTIVE
 #
-# To activate a provider, add its verified identifier below.
-# Never activate example values or unverified placeholders.
+# No verified funding provider has been activated.
 #
-# Supported GitHub FUNDING.yml keys:
+# Activate a provider only after completing the verification
+# and approval requirements documented below.
+#
+# GitHub-supported provider keys:
 #
 #   github
 #   patreon
@@ -54,56 +59,52 @@
 #   buy_me_a_coffee
 #   custom
 #
+# No example values are active.
+#
 # =============================================================================
-# 02. PROVIDER ACTIVATION EXAMPLES
+# 02. PROVIDER ACTIVATION REFERENCE
 # =============================================================================
 #
 # GitHub Sponsors:
-#
-# github: VERIFIED_GITHUB_USERNAME
+# github: VERIFIED_USERNAME
 #
 # Patreon:
-#
-# patreon: VERIFIED_PATREON_USERNAME
+# patreon: VERIFIED_USERNAME
 #
 # Open Collective:
-#
 # open_collective: VERIFIED_PROJECT_SLUG
 #
 # Ko-fi:
-#
-# ko_fi: VERIFIED_KOFI_USERNAME
+# ko_fi: VERIFIED_USERNAME
 #
 # Tidelift:
-#
 # tidelift: npm/VERIFIED_PACKAGE_NAME
 #
 # Community Bridge:
-#
 # community_bridge: VERIFIED_PROJECT_NAME
 #
 # Liberapay:
-#
-# liberapay: VERIFIED_LIBERAPAY_USERNAME
+# liberapay: VERIFIED_USERNAME
 #
 # IssueHunt:
-#
-# issuehunt: VERIFIED_ISSUEHUNT_USERNAME
+# issuehunt: VERIFIED_USERNAME
 #
 # LFX Crowdfunding:
-#
 # lfx_crowdfunding: VERIFIED_PROJECT_SLUG
 #
 # Polar:
-#
-# polar: VERIFIED_POLAR_ACCOUNT
+# polar: VERIFIED_ACCOUNT
 #
 # Buy Me a Coffee:
-#
 # buy_me_a_coffee: VERIFIED_USERNAME
 #
-# IMPORTANT:
-# These are examples only. None of these values is active.
+# CUSTOM DESTINATIONS:
+#
+# custom:
+#   - "https://medorbits.in/sponsor"
+#
+# All values above are examples only.
+# Do not activate placeholders.
 #
 # =============================================================================
 # 03. CUSTOM FUNDING DESTINATIONS
@@ -111,31 +112,27 @@
 #
 # GitHub supports up to four custom funding URLs.
 #
-# Example:
+# Requirements:
 #
-# custom:
-#   - "https://medorbits.in/sponsor"
-#   - "https://medorbits.in/community-support"
-#
-# No custom URLs are currently active.
-#
-# REQUIREMENTS:
-#   - HTTPS destinations only.
-#   - Domain ownership or documented authorization.
+#   - HTTPS only.
+#   - Verified domain ownership or authorization.
 #   - Verified payment recipient.
 #   - Accurate contribution disclosures.
 #   - Published sponsorship terms.
+#   - No shortened or impersonating URLs.
 #   - No misleading payment descriptions.
-#   - No shortened or impersonating links.
+#   - No personal banking credentials.
+#
+# Current custom destinations: NONE
 #
 # =============================================================================
 # 04. FUNDING PURPOSE
 # =============================================================================
 #
-# Voluntary sponsorship may support legitimate project activities,
+# Voluntary sponsorship may support legitimate MedOrbits activities,
 # subject to the recipient's legal status and applicable requirements.
 #
-# Potential funding purposes:
+# Potential purposes:
 #
 #   01. Platform infrastructure and hosting.
 #   02. Software development and maintenance.
@@ -148,17 +145,19 @@
 #   09. Translation and localization.
 #   10. Community engagement and support.
 #
-# FUNDING GOVERNANCE:
+# FINANCIAL GOVERNANCE:
+#
 #   - Use contributions consistently with published disclosures.
-#   - Disclose material changes to funding purposes.
 #   - Maintain appropriate accounting records.
 #   - Reconcile payments with provider statements.
+#   - Disclose material changes in funding purposes.
 #   - Do not publish unsupported allocation percentages.
 #   - Do not imply exclusive allocation without evidence.
 #
 # LEGAL STATUS:
-#   This configuration does not establish a trust, charity,
-#   nonprofit, tax-exempt entity or charitable donation arrangement.
+#
+# This configuration does not establish a trust, charity,
+# nonprofit, tax-exempt entity or charitable donation arrangement.
 #
 # =============================================================================
 # 05. FINANCIAL TRANSPARENCY
@@ -176,18 +175,18 @@
 #
 # TAX AND DONATION REPRESENTATIONS:
 #
-#   - Do not claim tax deductions without legal eligibility.
-#   - Do not issue tax receipts without authorization.
-#   - Do not describe sponsorship as charitable giving unless
-#     applicable legal requirements are satisfied.
-#   - Do not claim nonprofit or tax-exempt status without evidence.
+#   - No unsupported tax-deduction claims.
+#   - No unauthorized tax receipts.
+#   - No charitable classification without legal eligibility.
+#   - No nonprofit or tax-exempt claims without evidence.
 #   - Disclose material payment processing fees where appropriate.
 #   - Do not imply that contributions qualify for tax deductions.
 #
 # PUBLIC DISCLOSURES:
+#
 #   - Identify the contribution recipient accurately.
 #   - Describe the legal nature of the contribution.
-#   - Publish appropriate payment and sponsorship terms.
+#   - Publish applicable sponsorship terms.
 #   - Keep public statements consistent with actual arrangements.
 #
 # =============================================================================
@@ -234,7 +233,7 @@
 #   - Fair treatment of students and applicants.
 #   - Repository governance.
 #
-# Review potential conflicts involving:
+# REVIEW POTENTIAL CONFLICTS INVOLVING:
 #
 #   - Educational institutions.
 #   - Recruitment agencies.
@@ -243,7 +242,7 @@
 #   - Organizations seeking influence over educational content.
 #   - Sponsors seeking control over project decisions.
 #
-# Sponsorship does not grant:
+# SPONSORSHIP DOES NOT GRANT:
 #
 #   - Repository ownership.
 #   - Administrative privileges.
@@ -278,7 +277,7 @@
 #   - Never store card security codes.
 #   - Restrict payment administration access.
 #   - Review suspicious payment activity.
-#   - Follow applicable payment provider requirements.
+#   - Follow applicable provider requirements.
 #   - Protect administrative accounts with strong authentication.
 #   - Revoke compromised credentials promptly.
 #
@@ -303,9 +302,10 @@
 #     without an appropriate legal basis.
 #
 # PUBLIC ACKNOWLEDGMENT:
-#   Sponsor names, logos, photographs and contribution amounts
-#   must not be published without an appropriate legal basis and,
-#   where required, sponsor permission.
+#
+# Sponsor names, logos, photographs and contribution amounts
+# must not be published without an appropriate legal basis and,
+# where required, sponsor permission.
 #
 # =============================================================================
 # 10. SPONSORSHIP ACCEPTANCE AND REVIEW
@@ -429,8 +429,7 @@
 #
 # No provider is active merely because it is documented here.
 #
-# Activation requires a verified identifier in the active
-# configuration section at the beginning of this file.
+# Activation requires a verified identifier in section 01.
 #
 # =============================================================================
 # 15. CONFIGURATION VALIDATION
@@ -462,7 +461,7 @@
 #   MO-GOV-FUNDING-001
 #
 # Configuration version:
-#   5.1.0
+#   6.0.0
 #
 # Policy owner:
 #   @vivekchoubey444-del
@@ -495,7 +494,7 @@
 # =============================================================================
 # END OF MEDORBITS FUNDING CONFIGURATION
 #
-# MEDORBITS
+# MEDORBITS GLOBAL
 # MO-GOV-FUNDING-001
-# VERSION 5.1.0
+# VERSION 6.0.0
 # =============================================================================
