@@ -1,8 +1,10 @@
 # =============================================================================
 # MEDORBITS GLOBAL | ADVANCED CONTINUOUS INTEGRATION ENGINE
 # File: .github/workflows/ci.yml
-# Version: 7.0.0
+# Version: 8.0.0
 # Policy: MO-CI-001
+# Runtime: Node.js 22 / 24 | Python 3.12
+# =============================================================================
 #
 # RESPONSIBILITIES
 #   - Repository-wide configuration and source validation.
@@ -10,25 +12,34 @@
 #   - JavaScript and TypeScript quality checks.
 #   - Python 3.12 quality and tests.
 #   - JSON, YAML, TOML and shell validation.
-#   - Dependency and security audits.
-#   - Optional automated formatting repair through pull requests.
+#   - Package and GitHub Actions dependency audits.
+#   - npm and Python dependency security audits.
+#   - Optional automated formatting repairs through pull requests.
 #   - Detailed reports and downloadable artifacts.
 #
 # DATABASE POLICY
 #   - Database provisioning and integration tests belong to database.yml.
-#   - This workflow does not provision a second PostgreSQL service.
+#   - This workflow does not provision PostgreSQL.
 #
 # FAILURE POLICY
 #   - Independent checks continue after individual failures.
 #   - Non-strict mode reports failures without failing the quality gate.
 #   - Strict mode fails when an executed quality check fails.
 #   - Skipped jobs are reported separately from failed jobs.
+#   - Final gate evaluates step-level failures, not only job results.
 #
 # WRITE POLICY
 #   - Standard CI jobs use read-only repository access.
 #   - Auto-fix is restricted to manual workflow dispatch.
 #   - Repairs are proposed through pull requests.
 #   - No force push or branch protection bypass.
+#
+# SECURITY
+#   - No deployment credentials are required.
+#   - Checkout credentials are not persisted in standard jobs.
+#   - Dependency installation scripts are not run by validation-only jobs.
+#   - Auto-fix requires explicit manual activation.
+#
 # =============================================================================
 
 name: MedOrbits Continuous Integration
@@ -79,7 +90,7 @@ on:
           - "24"
 
       strict_mode:
-        description: "Fail final quality gate when checks fail"
+        description: "Fail final quality gate when executed checks fail"
         required: true
         type: boolean
         default: false
@@ -106,6 +117,8 @@ env:
   REPORT_DIRECTORY: "ci-reports"
   CI: "true"
   FORCE_COLOR: "1"
+  PYTHONUTF8: "1"
+  PYTHONIOENCODING: "utf-8"
 
 jobs:
 
@@ -135,7 +148,7 @@ jobs:
           INPUT_AUTO_FIX: ${{ inputs.auto_fix }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
           MODE="${INPUT_MODE:-full}"
           NODE="${INPUT_NODE:-22}"
@@ -174,8 +187,6 @@ jobs:
               ;;
           esac
 
-          # Manual execution uses the selected Node version.
-          # Automated runs test both supported Node versions.
           if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
             NODE_MATRIX="[\"$NODE\"]"
           else
@@ -192,6 +203,7 @@ jobs:
           {
             echo "# MedOrbits Continuous Integration"
             echo ""
+            echo "- Version: 8.0.0"
             echo "- Mode: $MODE"
             echo "- Node.js matrix: $NODE_MATRIX"
             echo "- Python: $PYTHON_VERSION"
@@ -211,6 +223,9 @@ jobs:
     runs-on: ubuntu-latest
     needs: initialize
     timeout-minutes: 25
+
+    outputs:
+      failed: ${{ steps.evaluation.outputs.failed }}
 
     if: >-
       needs.initialize.outputs.ci_mode == 'full' ||
@@ -385,6 +400,8 @@ jobs:
           PY
 
       - name: Install YAML validator
+        id: yaml_install
+        continue-on-error: true
         run: python -m pip install --disable-pip-version-check PyYAML
 
       - name: Validate YAML files
@@ -617,7 +634,9 @@ jobs:
               )
 
               if result.returncode:
-                  errors.append(f"{name}: {result.stderr or result.stdout}")
+                  errors.append(
+                      f"{name}: {result.stderr or result.stdout}"
+                  )
 
           Path("ci-reports/javascript-syntax.txt").write_text(
               f"Checked: {checked}\n"
@@ -680,7 +699,7 @@ jobs:
               if result.returncode:
                   errors.append(f"{name}: {result.stderr}")
 
-          Path("ci-reports/shell-syntax.txt").write_text(
+          Path("ci-reports/shell-validation.txt").write_text(
               f"Checked: {checked}\n"
               + ("\n".join(errors) if errors else "Shell syntax is valid."),
               encoding="utf-8"
@@ -689,6 +708,83 @@ jobs:
           if errors:
               raise SystemExit(1)
           PY
+
+      - name: Validate package metadata
+        id: package_validation
+        continue-on-error: true
+        shell: bash
+        run: |
+          if [ -f .github/scripts/package-validate.js ]; then
+            node .github/scripts/package-validate.js --strict-json
+          else
+            echo "Package validation script not found; skipped."
+          fi
+
+      - name: Audit workflow dependencies
+        id: workflow_audit
+        continue-on-error: true
+        shell: bash
+        run: |
+          if [ -f .github/scripts/check-workflow-dependencies.py ]; then
+            python -m pip install --disable-pip-version-check PyYAML
+
+            python .github/scripts/check-workflow-dependencies.py \
+              --report ci-reports/workflow-dependencies.json
+          else
+            echo "Workflow dependency auditor not found; skipped."
+          fi
+
+      - name: Evaluate repository checks
+        id: evaluation
+        if: always()
+        shell: bash
+        env:
+          INVENTORY: ${{ steps.inventory.outcome }}
+          JSON: ${{ steps.json.outcome }}
+          YAML_INSTALL: ${{ steps.yaml_install.outcome }}
+          YAML: ${{ steps.yaml.outcome }}
+          TOML: ${{ steps.toml.outcome }}
+          PYTHON: ${{ steps.python_syntax.outcome }}
+          JAVASCRIPT: ${{ steps.javascript_syntax.outcome }}
+          SHELL: ${{ steps.shell_syntax.outcome }}
+          PACKAGE: ${{ steps.package_validation.outcome }}
+          WORKFLOW_AUDIT: ${{ steps.workflow_audit.outcome }}
+          STRICT_MODE: ${{ needs.initialize.outputs.strict_mode }}
+        run: |
+          {
+            echo "## Repository validation"
+            echo ""
+            echo "| Check | Result |"
+            echo "|---|---|"
+            echo "| Inventory | $INVENTORY |"
+            echo "| JSON | $JSON |"
+            echo "| YAML dependency installation | $YAML_INSTALL |"
+            echo "| YAML | $YAML |"
+            echo "| TOML | $TOML |"
+            echo "| Python syntax | $PYTHON |"
+            echo "| JavaScript syntax | $JAVASCRIPT |"
+            echo "| Shell syntax | $SHELL |"
+            echo "| Package metadata | $PACKAGE |"
+            echo "| Workflow dependencies | $WORKFLOW_AUDIT |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          FAILED=false
+
+          for RESULT in \
+            "$INVENTORY" "$JSON" "$YAML_INSTALL" "$YAML" \
+            "$TOML" "$PYTHON" "$JAVASCRIPT" "$SHELL" \
+            "$PACKAGE" "$WORKFLOW_AUDIT"; do
+            if [ "$RESULT" = "failure" ]; then
+              FAILED=true
+            fi
+          done
+
+          echo "failed=$FAILED" >> "$GITHUB_OUTPUT"
+
+          if [ "$STRICT_MODE" = "true" ] && [ "$FAILED" = "true" ]; then
+            echo "::error::Repository validation failed."
+            exit 1
+          fi
 
       - name: Upload repository reports
         if: always()
@@ -708,6 +804,9 @@ jobs:
     runs-on: ubuntu-latest
     needs: initialize
     timeout-minutes: 50
+
+    outputs:
+      failed: ${{ steps.evaluation.outputs.failed }}
 
     if: >-
       needs.initialize.outputs.ci_mode == 'full' ||
@@ -732,31 +831,25 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
 
+      - name: Initialize reports
+        run: mkdir -p "$REPORT_DIRECTORY"
+
       - name: Configure npm
         id: npm_config
         continue-on-error: true
         shell: bash
         run: |
-          set +e
-
           npm install --global "npm@${NPM_VERSION}" --no-audit --no-fund
-          STATUS=$?
-
           node --version
           npm --version
-
-          echo "status=$STATUS" >> "$GITHUB_OUTPUT"
-          exit "$STATUS"
 
       - name: Install root dependencies
         id: npm_install
         continue-on-error: true
         shell: bash
         run: |
-          set +e
-
           if [ ! -f package.json ]; then
-            echo "No root package.json."
+            echo "No root package.json; skipped."
             exit 0
           fi
 
@@ -771,10 +864,8 @@ jobs:
         continue-on-error: true
         shell: bash
         run: |
-          set +e
-
           if [ ! -f apps/web/package.json ]; then
-            echo "No apps/web/package.json; frontend install skipped."
+            echo "No apps/web/package.json; skipped."
             exit 0
           fi
 
@@ -784,6 +875,10 @@ jobs:
               --prefix apps/web \
               --no-audit \
               --no-fund
+          elif [ -f package.json ] && \
+               node -e "process.exit(require('./package.json').workspaces ? 0 : 1)"; then
+            echo "Frontend is managed by root npm workspaces."
+            echo "Root installation already handles its dependencies."
           else
             npm install \
               --prefix apps/web \
@@ -802,11 +897,15 @@ jobs:
 
           const manifests = [
             "package.json",
-            "apps/web/package.json",
-            "shell/package.json"
+            "apps/web/package.json"
           ];
 
-          let failures = 0;
+          const major = Number(process.versions.node.split(".")[0]);
+
+          if (![22, 24].includes(major)) {
+            console.error(`Unexpected Node.js runtime: ${process.version}`);
+            process.exit(1);
+          }
 
           for (const file of manifests) {
             if (!fs.existsSync(file)) continue;
@@ -815,20 +914,9 @@ jobs:
 
             console.log(`Package: ${pkg.name || file}`);
             console.log(`Version: ${pkg.version || "not defined"}`);
-            console.log(`Node requirement: ${pkg.engines?.node || "not defined"}`);
-
-            if (pkg.engines?.node) {
-              const major = Number(process.versions.node.split(".")[0]);
-
-              // This project CI supports Node 22 and Node 24.
-              if (major !== 22 && major !== 24) {
-                console.error(`Unexpected Node runtime: ${process.version}`);
-                failures++;
-              }
-            }
+            console.log(`Declared Node engine: ${pkg.engines?.node || "not defined"}`);
+            console.log(`Actual Node runtime: ${process.version}`);
           }
-
-          if (failures) process.exit(1);
           JS
 
       - name: Validate JavaScript syntax
@@ -921,7 +1009,7 @@ jobs:
         shell: bash
         run: |
           if [ ! -f package.json ]; then
-            echo "No root package.json."
+            echo "No root package manifest."
             exit 0
           fi
 
@@ -1016,11 +1104,10 @@ jobs:
         continue-on-error: true
         shell: bash
         run: |
-          if [ -f package.json ] && \
-             node -e "process.exit(require('./package.json').scripts?.validate ? 0 : 1)"; then
-            npm run validate
+          if [ -f .github/scripts/package-validate.js ]; then
+            node .github/scripts/package-validate.js --strict-json
           else
-            echo "No root validate script configured."
+            echo "Package validation script not found; skipped."
           fi
 
       - name: Evaluate Node.js checks
@@ -1088,6 +1175,17 @@ jobs:
             exit 1
           fi
 
+      - name: Upload Node.js reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: medorbits-node-${{ matrix.node-version }}-reports
+          path: |
+            ci-reports/
+            ci-reports-js-syntax.txt
+          if-no-files-found: warn
+          retention-days: 30
+
   # ===========================================================================
   # JOB 4: PYTHON QUALITY AND TESTS
   # ===========================================================================
@@ -1097,6 +1195,9 @@ jobs:
     runs-on: ubuntu-latest
     needs: initialize
     timeout-minutes: 45
+
+    outputs:
+      failed: ${{ steps.evaluation.outputs.failed }}
 
     if: >-
       needs.initialize.outputs.ci_mode == 'full' ||
@@ -1145,6 +1246,7 @@ jobs:
         shell: bash
         run: |
           python -m pip install ruff
+
           ruff check . \
             --exclude .git,node_modules,dist,build,.venv,venv \
             --output-format json \
@@ -1156,6 +1258,7 @@ jobs:
         shell: bash
         run: |
           python -m pip install black
+
           black --check . \
             --exclude '(/\.git|/node_modules|/dist|/build|/\.venv|/venv)' \
             > "$REPORT_DIRECTORY/black.txt" 2>&1
@@ -1269,6 +1372,9 @@ jobs:
     needs: initialize
     timeout-minutes: 30
 
+    outputs:
+      failed: ${{ steps.evaluation.outputs.failed }}
+
     if: >-
       needs.initialize.outputs.ci_mode == 'full' ||
       needs.initialize.outputs.ci_mode == 'security'
@@ -1292,7 +1398,7 @@ jobs:
       - name: Initialize security reports
         run: mkdir -p "$REPORT_DIRECTORY"
 
-      - name: Install npm dependencies
+      - name: Install root npm dependencies
         id: npm_install
         continue-on-error: true
         shell: bash
@@ -1300,7 +1406,7 @@ jobs:
           if [ -f package-lock.json ] || [ -f npm-shrinkwrap.json ]; then
             npm ci --no-audit --no-fund
           else
-            echo "No root npm lockfile; root install skipped."
+            echo "No root npm lockfile; root installation skipped."
           fi
 
       - name: Run root npm audit
@@ -1348,13 +1454,12 @@ jobs:
             pip-audit -r requirements-dev.txt \
               --format json \
               > "$REPORT_DIRECTORY/pip-audit.json"
-          elif [ -f pyproject.toml ]; then
-            pip-audit \
-              --local \
+          elif [ -f requirements-test.txt ]; then
+            pip-audit -r requirements-test.txt \
               --format json \
               > "$REPORT_DIRECTORY/pip-audit.json"
           else
-            echo "No Python dependency manifest; audit skipped."
+            echo "No supported requirements file; Python audit skipped."
           fi
 
       - name: Inspect tracked environment files
@@ -1362,17 +1467,94 @@ jobs:
         continue-on-error: true
         shell: bash
         run: |
-          git ls-files \
+          git ls-files -z \
             '.env' \
             '.env.*' \
-            '!*.example' \
-            '!*.sample' \
-            > "$REPORT_DIRECTORY/tracked-environment-files.txt"
+            > "$REPORT_DIRECTORY/tracked-environment-files.raw"
 
-          if [ -s "$REPORT_DIRECTORY/tracked-environment-files.txt" ]; then
-            echo "::warning::Tracked environment files require manual review."
-          else
-            echo "No matching tracked environment files found."
+          python <<'PY'
+          from pathlib import Path
+
+          raw = Path(
+              "ci-reports/tracked-environment-files.raw"
+          ).read_bytes()
+
+          names = [
+              name.decode("utf-8", errors="replace")
+              for name in raw.split(b"\0")
+              if name
+          ]
+
+          examples = {
+              ".env.example",
+              ".env.sample",
+              ".env.template",
+          }
+
+          findings = [
+              name for name in names
+              if Path(name).name not in examples
+              and not Path(name).name.endswith(".example")
+              and not Path(name).name.endswith(".sample")
+          ]
+
+          Path(
+              "ci-reports/tracked-environment-files.txt"
+          ).write_text(
+              "\n".join(findings)
+              if findings
+              else "No matching tracked environment files found.",
+              encoding="utf-8"
+          )
+
+          if findings:
+              print("::warning::Tracked environment files require manual review.")
+              for name in findings:
+                  print(f"Tracked environment file: {name}")
+          else:
+              print("No matching tracked environment files found.")
+          PY
+
+      - name: Evaluate security checks
+        id: evaluation
+        if: always()
+        shell: bash
+        env:
+          STRICT_MODE: ${{ needs.initialize.outputs.strict_mode }}
+          NPM_INSTALL: ${{ steps.npm_install.outcome }}
+          NPM_AUDIT: ${{ steps.npm_audit.outcome }}
+          FRONTEND_AUDIT: ${{ steps.frontend_audit.outcome }}
+          PYTHON_AUDIT: ${{ steps.python_audit.outcome }}
+          ENV_AUDIT: ${{ steps.env_audit.outcome }}
+        run: |
+          {
+            echo "## Security audit results"
+            echo ""
+            echo "| Check | Result |"
+            echo "|---|---|"
+            echo "| Root dependency installation | $NPM_INSTALL |"
+            echo "| Root npm audit | $NPM_AUDIT |"
+            echo "| Frontend npm audit | $FRONTEND_AUDIT |"
+            echo "| Python dependency audit | $PYTHON_AUDIT |"
+            echo "| Environment file inspection | $ENV_AUDIT |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          FAILED=false
+
+          for RESULT in \
+            "$NPM_INSTALL" "$NPM_AUDIT" "$FRONTEND_AUDIT" \
+            "$PYTHON_AUDIT" "$ENV_AUDIT"; do
+
+            if [ "$RESULT" = "failure" ]; then
+              FAILED=true
+            fi
+          done
+
+          echo "failed=$FAILED" >> "$GITHUB_OUTPUT"
+
+          if [ "$STRICT_MODE" = "true" ] && [ "$FAILED" = "true" ]; then
+            echo "::error::Security audit failed."
+            exit 1
           fi
 
       - name: Upload security reports
@@ -1391,17 +1573,26 @@ jobs:
   auto-fix:
     name: Automatic Formatting and Repair PR
     runs-on: ubuntu-latest
+
     needs:
       - initialize
       - node-compatibility
       - python-quality
+
     timeout-minutes: 30
 
     if: >-
       always() &&
       github.event_name == 'workflow_dispatch' &&
       needs.initialize.result == 'success' &&
-      needs.initialize.outputs.auto_fix == 'true'
+      needs.initialize.outputs.auto_fix == 'true' &&
+      (
+        needs.initialize.outputs.ci_mode == 'full' ||
+        needs.initialize.outputs.ci_mode == 'test' ||
+        needs.initialize.outputs.ci_mode == 'build' ||
+        needs.initialize.outputs.ci_mode == 'quality' ||
+        needs.initialize.outputs.ci_mode == 'compatibility'
+      )
 
     permissions:
       contents: write
@@ -1517,15 +1708,15 @@ jobs:
 
             Review all changes before merging.
 
-            No credentials or deployment settings are intentionally
-            modified by this repair job.
+            No deployment credentials or application secrets are
+            intentionally modified by this repair job.
 
   # ===========================================================================
-  # JOB 7: FINAL CI REPORT
+  # JOB 7: FINAL CI REPORT AND QUALITY GATE
   # ===========================================================================
 
   final-report:
-    name: CI Final Report
+    name: CI Final Report and Quality Gate
     runs-on: ubuntu-latest
 
     needs:
@@ -1544,33 +1735,41 @@ jobs:
 
     steps:
       - name: Generate final CI report
+        shell: bash
         env:
           MODE: ${{ needs.initialize.outputs.ci_mode }}
           STRICT: ${{ needs.initialize.outputs.strict_mode }}
+
           INITIALIZE: ${{ needs.initialize.result }}
           REPOSITORY: ${{ needs.repository-validation.result }}
           NODE: ${{ needs.node-compatibility.result }}
           PYTHON: ${{ needs.python-quality.result }}
           SECURITY: ${{ needs.security.result }}
           AUTO_FIX: ${{ needs.auto-fix.result }}
+
+          REPOSITORY_FAILED: ${{ needs.repository-validation.outputs.failed }}
+          NODE_FAILED: ${{ needs.node-compatibility.outputs.failed }}
+          PYTHON_FAILED: ${{ needs.python-quality.outputs.failed }}
+          SECURITY_FAILED: ${{ needs.security.outputs.failed }}
+
           EVENT_NAME: ${{ github.event_name }}
-        shell: bash
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
 
           {
             echo "# MedOrbits CI Execution Report"
             echo ""
-            echo "| Component | Result |"
-            echo "|---|---|"
-            echo "| Initialization | $INITIALIZE |"
-            echo "| Repository validation | $REPOSITORY |"
-            echo "| Node.js compatibility | $NODE |"
-            echo "| Python quality | $PYTHON |"
-            echo "| Security audit | $SECURITY |"
-            echo "| Automatic repair | $AUTO_FIX |"
+            echo "| Component | Job result | Step failures |"
+            echo "|---|---|---|"
+            echo "| Initialization | $INITIALIZE | - |"
+            echo "| Repository validation | $REPOSITORY | ${REPOSITORY_FAILED:-unknown} |"
+            echo "| Node.js compatibility | $NODE | ${NODE_FAILED:-unknown} |"
+            echo "| Python quality | $PYTHON | ${PYTHON_FAILED:-unknown} |"
+            echo "| Security audit | $SECURITY | ${SECURITY_FAILED:-unknown} |"
+            echo "| Automatic repair | $AUTO_FIX | - |"
             echo ""
             echo "## Execution metadata"
+            echo "- CI version: 8.0.0"
             echo "- Mode: ${MODE:-unknown}"
             echo "- Strict mode: ${STRICT:-false}"
             echo "- Repository: $GITHUB_REPOSITORY"
@@ -1580,12 +1779,13 @@ jobs:
             echo "- Run ID: $GITHUB_RUN_ID"
             echo ""
             echo "## Execution policy"
-            echo "- Database integration testing is managed by database.yml."
-            echo "- Independent validation stages run separately."
+            echo "- Database integration testing belongs to database.yml."
+            echo "- Independent validation stages execute separately."
             echo "- Security findings are reported separately."
             echo "- Auto-fixes require manual workflow dispatch."
-            echo "- Auto-fixes are proposed through a pull request."
+            echo "- Auto-fixes are proposed through pull requests."
             echo "- Skipped jobs are not represented as successful tests."
+            echo "- Strict mode evaluates executed validation failures."
             echo ""
             echo "Review uploaded artifacts for detailed results."
           } >> "$GITHUB_STEP_SUMMARY"
@@ -1595,13 +1795,49 @@ jobs:
             exit 1
           fi
 
-          if [ "$STRICT" = "true" ]; then
-            for RESULT in "$REPOSITORY" "$NODE" "$PYTHON"; do
-              if [ "$RESULT" = "failure" ] || [ "$RESULT" = "cancelled" ]; then
-                echo "::error::Strict CI quality gate failed."
-                exit 1
-              fi
-            done
+          if [ "$STRICT" != "true" ]; then
+            echo "Non-strict mode: validation findings are reported."
+            exit 0
           fi
 
-          echo "MedOrbits CI report completed."
+          FAILED=false
+
+          check_job() {
+            local name="$1"
+            local job_result="$2"
+            local step_failed="$3"
+
+            if [ "$job_result" = "failure" ] || \
+               [ "$job_result" = "cancelled" ] || \
+               [ "$step_failed" = "true" ]; then
+              echo "::error::$name failed."
+              FAILED=true
+            fi
+          }
+
+          check_job \
+            "Repository validation" \
+            "$REPOSITORY" \
+            "${REPOSITORY_FAILED:-false}"
+
+          check_job \
+            "Node.js compatibility" \
+            "$NODE" \
+            "${NODE_FAILED:-false}"
+
+          check_job \
+            "Python quality" \
+            "$PYTHON" \
+            "${PYTHON_FAILED:-false}"
+
+          check_job \
+            "Security audit" \
+            "$SECURITY" \
+            "${SECURITY_FAILED:-false}"
+
+          if [ "$FAILED" = "true" ]; then
+            echo "::error::MedOrbits strict CI quality gate failed."
+            exit 1
+          fi
+
+          echo "MedOrbits strict CI quality gate passed."
