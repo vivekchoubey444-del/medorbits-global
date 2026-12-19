@@ -1,0 +1,292 @@
+# =============================================================================
+# MEDORBITS GLOBAL
+# File: .github/workflows/auto-repair.yml
+# Version: 1.0.0
+#
+# PURPOSE
+#   - Automated repository repair
+#   - ESLint automatic fixes
+#   - Prettier formatting
+#   - Repository validation
+#   - Validation report generation
+#   - Automatic repair pull request
+#
+# SAFETY
+#   - Never force-push
+#   - Never modify production branch directly
+#   - Never run npm audit fix --force
+#   - Preserve failed validation diagnostics
+# =============================================================================
+
+name: MedOrbits - Automated Repository Repair
+
+on:
+  workflow_dispatch:
+    inputs:
+      repair:
+        description: Apply safe automatic repairs
+        required: true
+        type: boolean
+        default: true
+
+      validate:
+        description: Run complete repository validation
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: medorbits-auto-repair-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  repair:
+    name: Repair and Validate Repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      # -----------------------------------------------------------------------
+      # 1. CHECKOUT
+      # -----------------------------------------------------------------------
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # -----------------------------------------------------------------------
+      # 2. NODE ENVIRONMENT
+      # -----------------------------------------------------------------------
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # -----------------------------------------------------------------------
+      # 3. INSTALL DEPENDENCIES
+      # -----------------------------------------------------------------------
+
+      - name: Install dependencies
+        run: npm ci
+
+      # -----------------------------------------------------------------------
+      # 4. INITIALIZE REPORT
+      # -----------------------------------------------------------------------
+
+      - name: Initialize repair report
+        run: |
+          mkdir -p repair-reports
+
+          {
+            echo "# MedOrbits Automated Repair Report"
+            echo
+            echo "- Date: $(date -u)"
+            echo "- Branch: $GITHUB_REF"
+            echo "- Commit: $GITHUB_SHA"
+            echo "- Node: $(node --version)"
+            echo "- NPM: $(npm --version)"
+            echo
+          } > repair-reports/repair-report.md
+
+      # -----------------------------------------------------------------------
+      # 5. ESLINT AUTO FIX
+      # -----------------------------------------------------------------------
+
+      - name: Apply ESLint automatic fixes
+        if: ${{ inputs.repair }}
+        continue-on-error: true
+        run: |
+          set +e
+
+          if [ -x node_modules/.bin/eslint ]; then
+            node_modules/.bin/eslint . \
+              --fix \
+              --no-error-on-unmatched-pattern \
+              > repair-reports/eslint.log 2>&1
+
+            STATUS=$?
+          else
+            echo "ESLint is not installed locally." \
+              > repair-reports/eslint.log
+            STATUS=0
+          fi
+
+          {
+            echo "## ESLint"
+            echo "- Exit code: $STATUS"
+            echo
+          } >> repair-reports/repair-report.md
+
+      # -----------------------------------------------------------------------
+      # 6. PRETTIER AUTO FORMAT
+      # -----------------------------------------------------------------------
+
+      - name: Format supported files
+        if: ${{ inputs.repair }}
+        continue-on-error: true
+        run: |
+          set +e
+
+          if [ -x node_modules/.bin/prettier ]; then
+            git ls-files -z \
+              | xargs -0 -r node_modules/.bin/prettier \
+                  --write \
+                  --ignore-unknown \
+              > repair-reports/prettier.log 2>&1
+
+            STATUS=$?
+          else
+            echo "Prettier is not installed locally." \
+              > repair-reports/prettier.log
+            STATUS=0
+          fi
+
+          {
+            echo "## Prettier"
+            echo "- Exit code: $STATUS"
+            echo
+          } >> repair-reports/repair-report.md
+
+      # -----------------------------------------------------------------------
+      # 7. JAVASCRIPT SYNTAX CHECK
+      # -----------------------------------------------------------------------
+
+      - name: Check JavaScript syntax
+        if: ${{ inputs.validate }}
+        continue-on-error: true
+        run: |
+          set +e
+
+          npm run check:syntax \
+            > repair-reports/javascript-syntax.log 2>&1
+
+          STATUS=$?
+
+          {
+            echo "## JavaScript Syntax"
+            echo "- Exit code: $STATUS"
+            echo
+          } >> repair-reports/repair-report.md
+
+      # -----------------------------------------------------------------------
+      # 8. DATA VALIDATION
+      # -----------------------------------------------------------------------
+
+      - name: Check JSON and data
+        if: ${{ inputs.validate }}
+        continue-on-error: true
+        run: |
+          set +e
+
+          npm run check:data \
+            > repair-reports/data-validation.log 2>&1
+
+          STATUS=$?
+
+          {
+            echo "## JSON and Data Validation"
+            echo "- Exit code: $STATUS"
+            echo
+          } >> repair-reports/repair-report.md
+
+      # -----------------------------------------------------------------------
+      # 9. COMPLETE REPOSITORY VALIDATION
+      # -----------------------------------------------------------------------
+
+      - name: Run repository validation
+        if: ${{ inputs.validate }}
+        continue-on-error: true
+        run: |
+          set +e
+
+          npm run validate \
+            > repair-reports/full-validation.log 2>&1
+
+          STATUS=$?
+
+          {
+            echo "## Complete Validation"
+            echo "- Exit code: $STATUS"
+            echo
+          } >> repair-reports/repair-report.md
+
+      # -----------------------------------------------------------------------
+      # 10. CAPTURE CHANGES
+      # -----------------------------------------------------------------------
+
+      - name: Generate change summary
+        if: always()
+        run: |
+          {
+            echo "## Changed Files"
+            echo '```'
+            git status --short
+            echo '```'
+            echo
+            echo "## Validation Errors"
+            echo '```'
+
+            grep -nEi \
+              'FAIL|ERROR|SyntaxError|Unexpected token|invalid|schema validation' \
+              repair-reports/*.log \
+              2>/dev/null | tail -n 150 || true
+
+            echo '```'
+          } >> repair-reports/repair-report.md
+
+          git diff --check \
+            > repair-reports/diff-check.log 2>&1 || true
+
+      # -----------------------------------------------------------------------
+      # 11. CREATE REPAIR PULL REQUEST
+      # -----------------------------------------------------------------------
+
+      - name: Create repair pull request
+        if: ${{ inputs.repair && always() }}
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: automation/medorbits-auto-repair
+          delete-branch: false
+          commit-message: "chore: apply safe automated repository repairs"
+          title: "Automated Repository Repair"
+          body: |
+            ## MedOrbits Automated Repair
+
+            This pull request contains safe automatic formatting
+            and lint fixes generated by the repository repair workflow.
+
+            ### Included
+            - ESLint automatic fixes, when available
+            - Prettier formatting, when available
+            - Validation report
+
+            ### Important
+            - Review all changes before merging.
+            - Schema and business-logic failures require manual review.
+            - No forced dependency upgrades were performed.
+
+            See the workflow artifact for validation diagnostics.
+          labels: |
+            automated
+            maintenance
+
+      # -----------------------------------------------------------------------
+      # 12. UPLOAD DIAGNOSTICS
+      # -----------------------------------------------------------------------
+
+      - name: Upload repair reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-repair-reports
+          path: repair-reports/
+          if-no-files-found: warn
+          retention-days: 30

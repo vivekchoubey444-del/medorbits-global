@@ -1,0 +1,5 @@
+# MEDORBITS GLOBAL
+# Purpose: Preserve the imports directory in Git.
+# Imported data files are managed separately.
+*
+!.gitkeep
