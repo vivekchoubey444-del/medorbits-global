@@ -3,6 +3,7 @@
 'use strict';
 
 /**
+ * =============================================================================
  * MEDORBITS GLOBAL -- WEB STAGING ENGINE
  *
  * File: /mobile/scripts/stage-web.mjs
@@ -13,8 +14,9 @@
  * - Prepare a clean staging directory.
  * - Copy production web assets.
  * - Validate HTML entry point.
- * - Check asset references.
- * - Generate staging manifest.
+ * - Check local asset references.
+ * - Detect unsafe files and secrets.
+ * - Generate SHA-256 staging manifest.
  * - Prevent unsafe production staging.
  *
  * Usage:
@@ -24,10 +26,12 @@
  *   node scripts/stage-web.mjs --output .staging/web
  *   node scripts/stage-web.mjs --clean
  *   node scripts/stage-web.mjs --strict
+ *   node scripts/stage-web.mjs --json
  *
- * Default:
+ * Defaults:
  *   Source: www
  *   Output: .staging/web
+ * =============================================================================
  */
 
 import fs from 'node:fs';
@@ -36,13 +40,17 @@ import crypto from 'node:crypto';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+// =============================================================================
+// PROJECT CONFIGURATION
+// =============================================================================
+
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const MOBILE_ROOT = path.resolve(SCRIPT_DIR, '..');
 
 const APP = Object.freeze({
   name: 'MedOrbits Global',
   version: '3.2.2',
-  appId: 'com.medorbits.global',
+  appId: 'com.medorbits.app',
 });
 
 const DEFAULTS = Object.freeze({
@@ -51,25 +59,18 @@ const DEFAULTS = Object.freeze({
   entryPoint: 'index.html',
 });
 
-const FLAGS = new Set(
-  process.argv.slice(2).filter((arg) => arg.startsWith('--')),
-);
+const ALLOWED_FLAGS = new Set([
+  '--production',
+  '--strict',
+  '--clean',
+  '--json',
+  '--help',
+  '-h',
+]);
 
-const POSITIONAL = process.argv.slice(2).filter(
-  (arg) => !arg.startsWith('--'),
-);
-
-const OPTIONS = parseArguments(process.argv.slice(2));
-
-const PRODUCTION = OPTIONS.production;
-const STRICT = OPTIONS.strict;
-const CLEAN = OPTIONS.clean;
-
-const results = {
-  passed: [],
-  warnings: [],
-  errors: [],
-};
+// =============================================================================
+// ARGUMENT PARSER
+// =============================================================================
 
 function parseArguments(args) {
   const options = {
@@ -105,7 +106,10 @@ function parseArguments(args) {
         throw new Error(`${argument} requires a path.`);
       }
 
-      options[argument === '--source' ? 'source' : 'output'] = value;
+      options[
+        argument === '--source' ? 'source' : 'output'
+      ] = value;
+
       index += 1;
     } else {
       throw new Error(`Unknown argument: ${argument}`);
@@ -114,6 +118,28 @@ function parseArguments(args) {
 
   return options;
 }
+
+let OPTIONS;
+
+try {
+  OPTIONS = parseArguments(process.argv.slice(2));
+} catch (error) {
+  console.error(`Argument error: ${error.message}`);
+  process.exit(2);
+}
+
+const PRODUCTION = OPTIONS.production;
+const STRICT = OPTIONS.strict;
+
+const results = {
+  passed: [],
+  warnings: [],
+  errors: [],
+};
+
+// =============================================================================
+// RESULT HELPERS
+// =============================================================================
 
 function addPassed(message) {
   results.passed.push(message);
@@ -126,6 +152,10 @@ function addWarning(message) {
 function addError(message) {
   results.errors.push(message);
 }
+
+// =============================================================================
+// PATH VALIDATION
+// =============================================================================
 
 function resolveProjectPath(relativePath) {
   const absolutePath = path.resolve(MOBILE_ROOT, relativePath);
@@ -144,12 +174,52 @@ function resolveProjectPath(relativePath) {
   return absolutePath;
 }
 
+function isInside(parent, child) {
+  const relative = path.relative(parent, child);
+
+  return (
+    relative !== '' &&
+    relative !== '..' &&
+    !relative.startsWith(`..${path.sep}`) &&
+    !path.isAbsolute(relative)
+  );
+}
+
+function ensureNoSymlinkPath(targetPath) {
+  const relative = path.relative(MOBILE_ROOT, targetPath);
+  const segments = relative.split(path.sep).filter(Boolean);
+
+  let current = MOBILE_ROOT;
+
+  for (const segment of segments) {
+    current = path.join(current, segment);
+
+    if (!fs.existsSync(current)) {
+      continue;
+    }
+
+    if (fs.lstatSync(current).isSymbolicLink()) {
+      throw new Error(
+        `Symbolic links are not permitted in staging paths: ${current}`,
+      );
+    }
+  }
+}
+
+// =============================================================================
+// HASHING
+// =============================================================================
+
 function sha256(filePath) {
   return crypto
     .createHash('sha256')
     .update(fs.readFileSync(filePath))
     .digest('hex');
 }
+
+// =============================================================================
+// FILE DISCOVERY
+// =============================================================================
 
 function getFiles(directory, baseDirectory = directory) {
   const files = [];
@@ -170,23 +240,39 @@ function getFiles(directory, baseDirectory = directory) {
     }
 
     if (entry.isDirectory()) {
-      files.push(...getFiles(absolutePath, baseDirectory));
-    } else if (entry.isFile()) {
+      files.push(
+        ...getFiles(absolutePath, baseDirectory),
+      );
+
+      continue;
+    }
+
+    if (entry.isFile()) {
+      const stat = fs.statSync(absolutePath);
+
       files.push({
         absolutePath,
-        relativePath: path
-          .relative(baseDirectory, absolutePath)
-          .split(path.sep)
-          .join('/'),
-        size: fs.statSync(absolutePath).size,
+        relativePath: path.relative(
+          baseDirectory,
+          absolutePath,
+        ).split(path.sep).join('/'),
+        size: stat.size,
       });
     }
   }
 
-  return files;
+  return files.sort((a, b) =>
+    a.relativePath.localeCompare(b.relativePath),
+  );
 }
 
+// =============================================================================
+// SOURCE VALIDATION
+// =============================================================================
+
 function validateSource(sourcePath) {
+  ensureNoSymlinkPath(sourcePath);
+
   if (!fs.existsSync(sourcePath)) {
     throw new Error(
       `Web source directory does not exist: ${path.relative(MOBILE_ROOT, sourcePath)}`,
@@ -208,7 +294,10 @@ function validateSource(sourcePath) {
     );
   }
 
-  if (!fs.statSync(entryPoint).isFile()) {
+  if (
+    !fs.statSync(entryPoint).isFile() ||
+    fs.lstatSync(entryPoint).isSymbolicLink()
+  ) {
     throw new Error('Web entry point must be a regular file.');
   }
 
@@ -216,11 +305,17 @@ function validateSource(sourcePath) {
   addPassed('Web entry point exists.');
 }
 
+// =============================================================================
+// HTML VALIDATION
+// =============================================================================
+
 function validateHtml(entryPoint) {
   const html = fs.readFileSync(entryPoint, 'utf8');
 
   if (!/<html[\s>]/i.test(html)) {
-    addError('HTML entry point does not contain an HTML root element.');
+    addError(
+      'HTML entry point does not contain an HTML root element.',
+    );
   } else {
     addPassed('HTML root element is present.');
   }
@@ -243,20 +338,30 @@ function validateHtml(entryPoint) {
 
   if (PRODUCTION) {
     if (/<script[^>]+src=["']http:\/\//i.test(html)) {
-      addError('Production HTML contains an HTTP script reference.');
+      addError(
+        'Production HTML contains an HTTP script reference.',
+      );
     }
 
     if (/<link[^>]+href=["']http:\/\//i.test(html)) {
-      addError('Production HTML contains an HTTP stylesheet reference.');
+      addError(
+        'Production HTML contains an HTTP stylesheet reference.',
+      );
     }
 
     if (/console\.(?:log|debug)\s*\(/.test(html)) {
-      addWarning('Production HTML contains console logging.');
+      addWarning(
+        'Production HTML contains console logging.',
+      );
     }
   }
 
   return html;
 }
+
+// =============================================================================
+// ASSET REFERENCE VALIDATION
+// =============================================================================
 
 function validateAssetReferences(html, sourcePath) {
   const references = [
@@ -265,21 +370,14 @@ function validateAssetReferences(html, sourcePath) {
     ),
   ];
 
-  const missing = [];
+  const missing = new Set();
 
   for (const match of references) {
     const reference = match[1].trim();
 
     if (
       !reference ||
-      reference.startsWith('http://') ||
-      reference.startsWith('https://') ||
-      reference.startsWith('//') ||
-      reference.startsWith('data:') ||
-      reference.startsWith('blob:') ||
-      reference.startsWith('mailto:') ||
-      reference.startsWith('tel:') ||
-      reference.startsWith('javascript:')
+      /^(?:https?:|\/\/|data:|blob:|mailto:|tel:|javascript:)/i.test(reference)
     ) {
       continue;
     }
@@ -295,7 +393,10 @@ function validateAssetReferences(html, sourcePath) {
     try {
       decodedReference = decodeURIComponent(cleanReference);
     } catch {
-      addWarning(`Invalid encoded asset reference: ${reference}`);
+      addWarning(
+        `Invalid encoded asset reference: ${reference}`,
+      );
+
       continue;
     }
 
@@ -311,61 +412,86 @@ function validateAssetReferences(html, sourcePath) {
       ? decodedReference.slice(1)
       : decodedReference;
 
-    const assetPath = path.resolve(sourcePath, relativePath);
+    const assetPath = path.resolve(
+      sourcePath,
+      relativePath,
+    );
 
-    if (!assetPath.startsWith(`${sourcePath}${path.sep}`)) {
-      addError(`Asset reference escapes web source: ${reference}`);
+    if (!isInside(sourcePath, assetPath)) {
+      addError(
+        `Asset reference escapes web source: ${reference}`,
+      );
+
       continue;
     }
 
     if (!fs.existsSync(assetPath)) {
-      missing.push(reference);
+      missing.add(reference);
+      continue;
+    }
+
+    try {
+      if (fs.lstatSync(assetPath).isSymbolicLink()) {
+        addError(
+          `Asset reference resolves to a symbolic link: ${reference}`,
+        );
+      }
+    } catch {
+      missing.add(reference);
     }
   }
 
-  if (missing.length > 0) {
-    for (const reference of [...new Set(missing)]) {
-      addWarning(`Referenced asset was not found: ${reference}`);
+  if (missing.size > 0) {
+    for (const reference of missing) {
+      addWarning(
+        `Referenced asset was not found: ${reference}`,
+      );
     }
   } else {
-    addPassed('No missing local HTML asset references detected.');
+    addPassed(
+      'No missing local HTML asset references detected.',
+    );
   }
 }
+
+// =============================================================================
+// PRODUCTION FILE VALIDATION
+// =============================================================================
 
 function validateProductionFiles(files) {
   const fileNames = new Set(
     files.map((file) => file.relativePath),
   );
 
-  const optionalFiles = [
+  for (const optionalFile of [
     'manifest.json',
     'robots.txt',
     'favicon.ico',
-  ];
-
-  for (const file of optionalFiles) {
-    if (fileNames.has(file)) {
-      addPassed(`Optional web asset exists: ${file}`);
+  ]) {
+    if (fileNames.has(optionalFile)) {
+      addPassed(
+        `Optional web asset exists: ${optionalFile}`,
+      );
     }
   }
 
-  if (fileNames.size === 0) {
+  if (files.length === 0) {
     addError('Web source directory is empty.');
   }
 
-  const prohibitedExtensions = [
+  const prohibitedExtensions = new Set([
     '.pem',
     '.key',
     '.p12',
     '.pfx',
-  ];
+  ]);
 
   for (const file of files) {
-    if (
-      prohibitedExtensions.includes(
-        path.extname(file.relativePath).toLowerCase(),
-      )
-    ) {
+    const extension = path.extname(
+      file.relativePath,
+    ).toLowerCase();
+
+    if (prohibitedExtensions.has(extension)) {
       addError(
         `Potential private signing or certificate file found: ${file.relativePath}`,
       );
@@ -392,12 +518,20 @@ function validateProductionFiles(files) {
   }
 }
 
+// =============================================================================
+// DIRECTORY SIZE
+// =============================================================================
+
 function calculateDirectorySize(files) {
   return files.reduce(
     (total, file) => total + file.size,
     0,
   );
 }
+
+// =============================================================================
+// COPY OPERATION
+// =============================================================================
 
 function copyFiles(files, outputPath) {
   fs.mkdirSync(outputPath, {
@@ -417,9 +551,14 @@ function copyFiles(files, outputPath) {
     fs.copyFileSync(
       file.absolutePath,
       destination,
+      fs.constants.COPYFILE_EXCL,
     );
   }
 }
+
+// =============================================================================
+// STAGING MANIFEST
+// =============================================================================
 
 function generateManifest(files, outputPath, stage) {
   const manifest = {
@@ -429,17 +568,21 @@ function generateManifest(files, outputPath, stage) {
     appId: APP.appId,
     stage,
     generatedAt: new Date().toISOString(),
+
     sourceDirectory: path.relative(
       MOBILE_ROOT,
-      OPTIONS.source,
-    ),
+      resolveProjectPath(OPTIONS.source),
+    ).split(path.sep).join('/'),
+
     outputDirectory: path.relative(
       MOBILE_ROOT,
-      OPTIONS.output,
-    ),
+      outputPath,
+    ).split(path.sep).join('/'),
+
     entryPoint: DEFAULTS.entryPoint,
     fileCount: files.length,
     totalSizeBytes: calculateDirectorySize(files),
+
     files: files.map((file) => ({
       path: file.relativePath,
       sizeBytes: file.size,
@@ -461,8 +604,12 @@ function generateManifest(files, outputPath, stage) {
     },
   );
 
-  addPassed('Staging manifest generated.');
+  addPassed('SHA-256 staging manifest generated.');
 }
+
+// =============================================================================
+// REPORT
+// =============================================================================
 
 function printReport(stage, files = []) {
   const failed =
@@ -472,11 +619,16 @@ function printReport(stage, files = []) {
   const report = {
     application: APP.name,
     version: APP.version,
+    appId: APP.appId,
     stage,
+    source: OPTIONS.source,
+    output: OPTIONS.output,
     status: failed ? 'failed' : 'passed',
+
     passed: results.passed,
     warnings: results.warnings,
     errors: results.errors,
+
     summary: {
       passed: results.passed.length,
       warnings: results.warnings.length,
@@ -491,18 +643,26 @@ function printReport(stage, files = []) {
     return failed;
   }
 
-  console.log('\nMEDORBITS GLOBAL -- WEB STAGING');
-  console.log('='.repeat(56));
+  console.log('\nMEDORBITS GLOBAL -- WEB STAGING ENGINE');
+  console.log('='.repeat(60));
+
   console.log(`Application: ${APP.name}`);
   console.log(`Version: ${APP.version}`);
+  console.log(`Application ID: ${APP.appId}`);
   console.log(`Stage: ${stage}`);
+  console.log(`Source: ${OPTIONS.source}`);
+  console.log(`Output: ${OPTIONS.output}`);
 
   console.log('\nPASSED');
+  console.log('-'.repeat(60));
+
   for (const message of results.passed) {
     console.log(`  PASS  ${message}`);
   }
 
   console.log('\nWARNINGS');
+  console.log('-'.repeat(60));
+
   if (!results.warnings.length) {
     console.log('  None');
   }
@@ -512,6 +672,8 @@ function printReport(stage, files = []) {
   }
 
   console.log('\nERRORS');
+  console.log('-'.repeat(60));
+
   if (!results.errors.length) {
     console.log('  None');
   }
@@ -521,37 +683,47 @@ function printReport(stage, files = []) {
   }
 
   console.log('\nSUMMARY');
-  console.log('-'.repeat(56));
+  console.log('-'.repeat(60));
   console.log(`Files:    ${files.length}`);
   console.log(`Size:     ${calculateDirectorySize(files)} bytes`);
+  console.log(`Passed:   ${results.passed.length}`);
   console.log(`Warnings: ${results.warnings.length}`);
   console.log(`Errors:   ${results.errors.length}`);
   console.log(`Status:   ${failed ? 'FAILED' : 'PASSED'}`);
-  console.log('='.repeat(56));
+  console.log('='.repeat(60));
 
   return failed;
 }
 
+// =============================================================================
+// HELP
+// =============================================================================
+
 function showHelp() {
   console.log(`
-MedOrbits Global -- Web Staging
+MedOrbits Global -- Web Staging Engine
 
 Options:
   --source <path>   Web source directory (default: www)
   --output <path>   Staging destination (default: .staging/web)
   --production      Enable production checks
   --strict          Treat warnings as errors
-  --clean           Remove the staging destination before copying
+  --clean           Replace an existing staging destination
   --json            Output JSON report
   --help, -h        Show help
 
 Examples:
   node scripts/stage-web.mjs
+  node scripts/stage-web.mjs --production
   node scripts/stage-web.mjs --production --strict
   node scripts/stage-web.mjs --source www --output .staging/web
   node scripts/stage-web.mjs --clean
 `);
 }
+
+// =============================================================================
+// MAIN EXECUTION
+// =============================================================================
 
 function main() {
   if (OPTIONS.help) {
@@ -565,46 +737,50 @@ function main() {
   try {
     sourcePath = resolveProjectPath(OPTIONS.source);
     outputPath = resolveProjectPath(OPTIONS.output);
+
+    ensureNoSymlinkPath(sourcePath);
+    ensureNoSymlinkPath(outputPath);
   } catch (error) {
     addError(error.message);
+
+    printReport(
+      PRODUCTION ? 'production' : 'development',
+    );
+
     process.exitCode = 1;
     return;
   }
 
-  const relativeSource = path.relative(
-    MOBILE_ROOT,
-    sourcePath,
-  );
-
-  const relativeOutput = path.relative(
-    MOBILE_ROOT,
-    outputPath,
-  );
-
+  // Prevent staging output from replacing source or project root.
   if (
-    relativeSource === relativeOutput ||
-    relativeOutput.startsWith(`${relativeSource}${path.sep}`)
+    sourcePath === outputPath ||
+    isInside(sourcePath, outputPath) ||
+    outputPath === MOBILE_ROOT
   ) {
-    addError('Staging output cannot be inside the source directory.');
+    addError(
+      'Staging output must be separate from the source and project root.',
+    );
+
+    printReport(
+      PRODUCTION ? 'production' : 'development',
+    );
+
     process.exitCode = 1;
     return;
   }
 
-  const outputParent = path.dirname(outputPath);
+  // Do not allow the source to be inside the output directory.
+  if (isInside(outputPath, sourcePath)) {
+    addError(
+      'Web source cannot be inside the staging output directory.',
+    );
 
-  if (
-    fs.existsSync(outputPath) &&
-    fs.realpathSync(outputPath) === fs.realpathSync(MOBILE_ROOT)
-  ) {
-    addError('Staging output cannot be the project root.');
+    printReport(
+      PRODUCTION ? 'production' : 'development',
+    );
+
     process.exitCode = 1;
     return;
-  }
-
-  if (!fs.existsSync(outputParent)) {
-    fs.mkdirSync(outputParent, {
-      recursive: true,
-    });
   }
 
   try {
@@ -624,28 +800,53 @@ function main() {
     validateProductionFiles(files);
 
     if (results.errors.length > 0) {
-      const failed = printReport(
+      printReport(
         PRODUCTION ? 'production' : 'development',
         files,
       );
 
-      process.exitCode = failed ? 1 : 0;
+      process.exitCode = 1;
+      return;
+    }
+
+    if (results.warnings.length > 0 && STRICT) {
+      addError(
+        'Strict mode rejected staging because warnings were detected.',
+      );
+
+      printReport(
+        PRODUCTION ? 'production' : 'development',
+        files,
+      );
+
+      process.exitCode = 1;
       return;
     }
 
     if (fs.existsSync(outputPath)) {
-      if (!CLEAN) {
+      if (!OPTIONS.clean) {
         throw new Error(
           'Staging destination already exists. Use --clean to replace it.',
         );
       }
 
+      const outputStat = fs.lstatSync(outputPath);
+
+      if (
+        outputStat.isSymbolicLink() ||
+        !outputStat.isDirectory()
+      ) {
+        throw new Error(
+          'Existing staging destination must be a real directory.',
+        );
+      }
+
       fs.rmSync(outputPath, {
         recursive: true,
-        force: true,
+        force: false,
       });
 
-      addPassed('Existing staging directory removed.');
+      addPassed('Existing staging directory safely removed.');
     }
 
     fs.mkdirSync(outputPath, {
@@ -673,12 +874,16 @@ function main() {
   } catch (error) {
     addError(error.message);
 
-    const failed = printReport(
+    printReport(
       PRODUCTION ? 'production' : 'development',
     );
 
-    process.exitCode = failed ? 1 : 0;
+    process.exitCode = 1;
   }
 }
+
+// =============================================================================
+// START
+// =============================================================================
 
 main();

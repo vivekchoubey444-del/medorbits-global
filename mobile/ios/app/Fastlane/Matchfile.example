@@ -1,0 +1,48 @@
+# MedOrbits Global
+# Fastlane Match Configuration
+# Version: 3.2.2
+
+# Apple Developer Team
+team_id(ENV.fetch("APPLE_TEAM_ID", "YOUR_APPLE_TEAM_ID"))
+
+# Application identifier
+app_identifier([
+  ENV.fetch("IOS_BUNDLE_IDENTIFIER", "com.medorbits.app")
+])
+
+# Certificate storage
+storage_mode("git")
+
+# Private Git repository containing encrypted certificates.
+git_url(
+  ENV.fetch(
+    "MATCH_GIT_URL",
+    "YOUR_PRIVATE_CERTIFICATES_REPOSITORY_URL"
+  )
+)
+
+# Encryption password must be supplied through CI secrets.
+ENV["MATCH_PASSWORD"] ||= ENV.fetch("MATCH_PASSWORD", "")
+
+# Git branch for certificate storage.
+git_branch(
+  ENV.fetch("MATCH_GIT_BRANCH", "main")
+)
+
+# Signing configuration
+type("appstore")
+
+# Security
+readonly(true)
+
+# Avoid unnecessary certificate revocation.
+# Manage certificate rotation explicitly.
+force(false)
+
+# Keychain configuration
+keychain_name(
+  ENV.fetch("MATCH_KEYCHAIN_NAME", "login.keychain-db")
+)
+
+# Never commit certificates, provisioning profiles,
+# private keys, or MATCH_PASSWORD.

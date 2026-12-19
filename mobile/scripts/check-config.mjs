@@ -3,6 +3,7 @@
 'use strict';
 
 /**
+ * =============================================================================
  * MEDORBITS GLOBAL -- CONFIGURATION VALIDATOR
  *
  * File: /mobile/scripts/check-config.mjs
@@ -10,26 +11,36 @@
  *
  * Purpose:
  * - Validate mobile package metadata.
- * - Validate application configuration.
+ * - Validate application manifest.
  * - Check Capacitor configuration.
  * - Check required project files.
  * - Validate production API URL.
  * - Detect unsafe environment settings.
+ * - Support human-readable and JSON reports.
  *
  * Usage:
  *   node scripts/check-config.mjs
  *   node scripts/check-config.mjs --production
  *   node scripts/check-config.mjs --strict
  *   node scripts/check-config.mjs --json
+ * =============================================================================
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
+
+// -----------------------------------------------------------------------------
+// PROJECT PATHS
+// -----------------------------------------------------------------------------
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const MOBILE_ROOT = path.resolve(SCRIPT_DIR, '..');
+
+// -----------------------------------------------------------------------------
+// CLI FLAGS
+// -----------------------------------------------------------------------------
 
 const FLAGS = new Set(process.argv.slice(2));
 
@@ -41,14 +52,24 @@ const IS_PRODUCTION =
 const STRICT_MODE = FLAGS.has('--strict');
 const JSON_OUTPUT = FLAGS.has('--json');
 
+// -----------------------------------------------------------------------------
+// EXPECTED PROJECT CONFIGURATION
+// -----------------------------------------------------------------------------
+
 const EXPECTED = Object.freeze({
   name: 'medorbits-mobile',
   version: '3.2.2',
-  appId: 'com.medorbits.global',
-  appName: 'MedOrbits',
+  appId: 'com.medorbits.app',
+  appName: 'MedOrbits Global',
   apiBaseUrl: 'https://medorbits.in/api',
   capacitorMajor: 7,
+  nodeMinimum: '22.19.0',
+  packageManager: 'npm@10.9.0',
 });
+
+// -----------------------------------------------------------------------------
+// REQUIRED PROJECT FILES
+// -----------------------------------------------------------------------------
 
 const REQUIRED_FILES = Object.freeze([
   'package.json',
@@ -58,6 +79,7 @@ const REQUIRED_FILES = Object.freeze([
   'eslint.config.js',
   '.gitignore',
   '.env.example',
+
   'src/README.md',
   'src/config.js',
   'src/platform.js',
@@ -66,16 +88,26 @@ const REQUIRED_FILES = Object.freeze([
   'src/api-client.js',
   'src/external-navigation.js',
   'src/app-lifecycle.js',
+
   'www/index.html',
   'www/README.md',
+
   'tests/README.md',
 ]);
+
+// -----------------------------------------------------------------------------
+// RESULTS
+// -----------------------------------------------------------------------------
 
 const results = {
   errors: [],
   warnings: [],
   passed: [],
 };
+
+// -----------------------------------------------------------------------------
+// REPORT HELPERS
+// -----------------------------------------------------------------------------
 
 function addError(message) {
   results.errors.push(message);
@@ -89,6 +121,10 @@ function addPassed(message) {
   results.passed.push(message);
 }
 
+// -----------------------------------------------------------------------------
+// FILE HELPERS
+// -----------------------------------------------------------------------------
+
 function resolveFile(relativePath) {
   return path.join(MOBILE_ROOT, relativePath);
 }
@@ -97,16 +133,33 @@ function fileExists(relativePath) {
   return fs.existsSync(resolveFile(relativePath));
 }
 
-function readJson(relativePath) {
+function readText(relativePath) {
   const filePath = resolveFile(relativePath);
 
+  try {
+    return fs.readFileSync(filePath, 'utf8');
+  } catch (error) {
+    addError(
+      `Unable to read ${relativePath}: ${error.message}`,
+    );
+
+    return null;
+  }
+}
+
+function readJson(relativePath) {
   if (!fileExists(relativePath)) {
-    addError(`Missing required file: ${relativePath}`);
+    return null;
+  }
+
+  const content = readText(relativePath);
+
+  if (content === null) {
     return null;
   }
 
   try {
-    return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    return JSON.parse(content);
   } catch (error) {
     addError(
       `Invalid JSON in ${relativePath}: ${error.message}`,
@@ -115,6 +168,10 @@ function readJson(relativePath) {
     return null;
   }
 }
+
+// -----------------------------------------------------------------------------
+// REQUIRED FILE VALIDATION
+// -----------------------------------------------------------------------------
 
 function checkRequiredFiles() {
   for (const relativePath of REQUIRED_FILES) {
@@ -125,6 +182,10 @@ function checkRequiredFiles() {
     }
   }
 }
+
+// -----------------------------------------------------------------------------
+// PACKAGE VALIDATION
+// -----------------------------------------------------------------------------
 
 function checkPackage() {
   const pkg = readJson('package.json');
@@ -157,17 +218,24 @@ function checkPackage() {
 
   if (
     typeof pkg.engines?.node !== 'string' ||
-    !pkg.engines.node.includes('22.19.0')
+    !pkg.engines.node.includes(EXPECTED.nodeMinimum)
   ) {
-    addWarning('Review the configured Node.js engine requirement.');
+    addWarning(
+      `Review the configured Node.js engine requirement. Expected reference: ${EXPECTED.nodeMinimum}.`,
+    );
+  } else {
+    addPassed('Node.js engine requirement is configured.');
   }
 
-  if (
-    pkg.packageManager !== 'npm@10.9.0'
-  ) {
-    addWarning('Expected package manager metadata: npm@10.9.0.');
+  if (pkg.packageManager !== EXPECTED.packageManager) {
+    addWarning(
+      `Expected package manager metadata: ${EXPECTED.packageManager}.`,
+    );
+  } else {
+    addPassed('Package manager metadata is valid.');
   }
 
+  // Capacitor dependency validation.
   const capacitorPackages = [
     '@capacitor/core',
     '@capacitor/android',
@@ -185,27 +253,34 @@ function checkPackage() {
       continue;
     }
 
-    if (!String(version).startsWith('^7.')) {
+    if (!String(version).startsWith(`^${EXPECTED.capacitorMajor}.`)) {
       addWarning(
-        `${dependency} is not configured with a Capacitor 7 version range.`,
+        `${dependency} is not configured with a Capacitor ${EXPECTED.capacitorMajor} version range.`,
       );
     } else {
       addPassed(`${dependency} is configured.`);
     }
   }
 
-  if (!pkg.scripts?.typecheck) {
-    addWarning('Missing npm script: typecheck.');
-  }
+  // Expected project scripts.
+  const expectedScripts = [
+    'typecheck',
+    'lint',
+    'test',
+  ];
 
-  if (!pkg.scripts?.lint) {
-    addWarning('Missing npm script: lint.');
-  }
-
-  if (!pkg.scripts?.test) {
-    addWarning('Missing npm script: test.');
+  for (const script of expectedScripts) {
+    if (typeof pkg.scripts?.[script] !== 'string') {
+      addWarning(`Missing npm script: ${script}.`);
+    } else {
+      addPassed(`npm script is configured: ${script}.`);
+    }
   }
 }
+
+// -----------------------------------------------------------------------------
+// APPLICATION MANIFEST VALIDATION
+// -----------------------------------------------------------------------------
 
 function checkManifest() {
   const manifest = readJson('manifest.json');
@@ -215,13 +290,19 @@ function checkManifest() {
   }
 
   if (manifest.name !== EXPECTED.name) {
-    addError('manifest.json package name does not match package.json.');
+    addError(
+      'manifest.json package name does not match the expected project name.',
+    );
   } else {
     addPassed('Manifest package name matches.');
   }
 
   if (manifest.version !== EXPECTED.version) {
-    addWarning('Manifest version differs from expected application version.');
+    addWarning(
+      'Manifest version differs from expected application version.',
+    );
+  } else {
+    addPassed('Manifest version is valid.');
   }
 
   const appId =
@@ -229,41 +310,44 @@ function checkManifest() {
     manifest.app?.app_id ??
     manifest.appId;
 
-  if (appId && appId !== EXPECTED.appId) {
-    addError('Manifest application ID is inconsistent.');
-  }
-
   if (!appId) {
-    addWarning('Manifest application ID was not found at expected paths.');
+    addWarning(
+      'Manifest application ID was not found at expected paths.',
+    );
+  } else if (appId !== EXPECTED.appId) {
+    addError(
+      `Manifest application ID must be ${EXPECTED.appId}.`,
+    );
   } else {
     addPassed('Manifest application ID is valid.');
   }
 }
 
-function checkCapacitorConfig() {
-  const configPath = resolveFile('capacitor.config.ts');
+// -----------------------------------------------------------------------------
+// CAPACITOR CONFIGURATION VALIDATION
+// -----------------------------------------------------------------------------
 
-  if (!fs.existsSync(configPath)) {
+function checkCapacitorConfig() {
+  const relativePath = 'capacitor.config.ts';
+
+  if (!fileExists(relativePath)) {
     return;
   }
 
-  let source;
+  const source = readText(relativePath);
 
-  try {
-    source = fs.readFileSync(configPath, 'utf8');
-  } catch (error) {
-    addError(`Cannot read Capacitor config: ${error.message}`);
+  if (source === null) {
     return;
   }
 
   const requiredPatterns = [
     {
-      pattern: /appId\s*:\s*['"]com\.medorbits\.global['"]/,
+      pattern: /appId\s*:\s*['"]com\.medorbits\.app['"]/,
       message: 'Capacitor appId is valid.',
       error: 'Capacitor appId is missing or incorrect.',
     },
     {
-      pattern: /appName\s*:\s*['"]MedOrbits['"]/,
+      pattern: /appName\s*:\s*['"]MedOrbits Global['"]/,
       message: 'Capacitor appName is valid.',
       error: 'Capacitor appName is missing or incorrect.',
     },
@@ -283,17 +367,27 @@ function checkCapacitorConfig() {
   }
 
   if (/cleartext\s*:\s*true/.test(source)) {
-    addError('Cleartext network traffic must not be enabled.');
+    addError(
+      'Cleartext network traffic must not be enabled.',
+    );
   }
 
   if (/allowMixedContent\s*:\s*true/.test(source)) {
-    addError('Mixed content must not be enabled.');
+    addError(
+      'Mixed content must not be enabled.',
+    );
   }
 
   if (/webContentsDebuggingEnabled\s*:\s*true/.test(source)) {
-    addWarning('WebView debugging is enabled in Capacitor configuration.');
+    addWarning(
+      'WebView debugging is enabled in Capacitor configuration.',
+    );
   }
 }
+
+// -----------------------------------------------------------------------------
+// ENVIRONMENT EXAMPLE VALIDATION
+// -----------------------------------------------------------------------------
 
 function checkEnvironmentExample() {
   const relativePath = '.env.example';
@@ -302,10 +396,11 @@ function checkEnvironmentExample() {
     return;
   }
 
-  const content = fs.readFileSync(
-    resolveFile(relativePath),
-    'utf8',
-  );
+  const content = readText(relativePath);
+
+  if (content === null) {
+    return;
+  }
 
   const requiredVariables = [
     'APP_NAME',
@@ -321,7 +416,9 @@ function checkEnvironmentExample() {
     );
 
     if (pattern.test(content)) {
-      addPassed(`Environment example includes ${variable}.`);
+      addPassed(
+        `Environment example includes ${variable}.`,
+      );
     } else {
       addWarning(
         `Environment example does not define ${variable}.`,
@@ -329,16 +426,23 @@ function checkEnvironmentExample() {
     }
   }
 
-  if (
-    /^\\s*(?:API_KEY|SECRET_KEY|PRIVATE_KEY|PASSWORD)\\s*=\\s*[^#\s]/im.test(
-      content,
-    )
-  ) {
+  const populatedSecretPattern =
+    /^\s*(?:API_KEY|SECRET_KEY|PRIVATE_KEY|PASSWORD)\s*=\s*[^#\s]/im;
+
+  if (populatedSecretPattern.test(content)) {
     addError(
       '.env.example appears to contain a populated secret value.',
     );
+  } else {
+    addPassed(
+      'No populated secret values detected in .env.example.',
+    );
   }
 }
+
+// -----------------------------------------------------------------------------
+// PRODUCTION ENVIRONMENT VALIDATION
+// -----------------------------------------------------------------------------
 
 function checkProductionEnvironment() {
   const apiUrl =
@@ -351,25 +455,34 @@ function checkProductionEnvironment() {
   try {
     parsed = new URL(apiUrl);
   } catch {
-    addError('Production API_BASE_URL must be a valid absolute URL.');
+    addError(
+      'Production API_BASE_URL must be a valid absolute URL.',
+    );
+
     return;
   }
 
   if (parsed.protocol !== 'https:') {
-    addError('Production API_BASE_URL must use HTTPS.');
+    addError(
+      'Production API_BASE_URL must use HTTPS.',
+    );
   } else {
     addPassed('Production API uses HTTPS.');
   }
 
   if (parsed.username || parsed.password) {
-    addError('Production API URL must not contain credentials.');
+    addError(
+      'Production API URL must not contain credentials.',
+    );
   }
 
   if (
     process.env.ENABLE_DEBUG_TOOLS === 'true' ||
     process.env.ENABLE_DEBUG_TOOLS === '1'
   ) {
-    addError('Debug tools must be disabled in production.');
+    addError(
+      'Debug tools must be disabled in production.',
+    );
   }
 
   if (
@@ -382,6 +495,10 @@ function checkProductionEnvironment() {
   }
 }
 
+// -----------------------------------------------------------------------------
+// NATIVE PROJECT DIRECTORY VALIDATION
+// -----------------------------------------------------------------------------
+
 function checkNativeProjectDirectories() {
   const nativeDirectories = [
     'android',
@@ -390,7 +507,9 @@ function checkNativeProjectDirectories() {
 
   for (const directory of nativeDirectories) {
     if (fileExists(directory)) {
-      addPassed(`Native project directory exists: ${directory}`);
+      addPassed(
+        `Native project directory exists: ${directory}`,
+      );
     } else {
       addWarning(
         `Native project directory not found: ${directory}. Run Capacitor synchronization when ready.`,
@@ -399,11 +518,19 @@ function checkNativeProjectDirectories() {
   }
 }
 
+// -----------------------------------------------------------------------------
+// WEB BUILD VALIDATION
+// -----------------------------------------------------------------------------
+
 function checkBuildOutput() {
   if (fileExists('www/index.html')) {
-    addPassed('Capacitor web entry point exists.');
+    addPassed(
+      'Capacitor web entry point exists.',
+    );
   } else {
-    addError('Missing Capacitor web entry point: www/index.html.');
+    addError(
+      'Missing Capacitor web entry point: www/index.html.',
+    );
   }
 
   if (fileExists('dist')) {
@@ -413,23 +540,52 @@ function checkBuildOutput() {
   }
 }
 
+// -----------------------------------------------------------------------------
+// REPORT GENERATION
+// -----------------------------------------------------------------------------
+
+function hasFailed() {
+  return (
+    results.errors.length > 0 ||
+    (STRICT_MODE && results.warnings.length > 0)
+  );
+}
+
+function getSummary() {
+  return {
+    passed: results.passed.length,
+    warnings: results.warnings.length,
+    errors: results.errors.length,
+  };
+}
+
+// -----------------------------------------------------------------------------
+// HUMAN-READABLE REPORT
+// -----------------------------------------------------------------------------
+
 function printHumanReport() {
-  console.log('\nMEDORBITS GLOBAL -- MOBILE CONFIGURATION CHECK');
-  console.log('='.repeat(52));
+  console.log(
+    '\nMEDORBITS GLOBAL -- MOBILE CONFIGURATION CHECK',
+  );
+
+  console.log('='.repeat(58));
   console.log(`Project: ${EXPECTED.name}`);
   console.log(`Version: ${EXPECTED.version}`);
-  console.log(`Environment: ${IS_PRODUCTION ? 'production' : 'development/default'}`);
+  console.log(
+    `Environment: ${IS_PRODUCTION ? 'production' : 'development/default'}`,
+  );
+  console.log(`Application ID: ${EXPECTED.appId}`);
   console.log(`Root: ${MOBILE_ROOT}`);
 
   console.log('\nPASSED');
-  console.log('-'.repeat(52));
+  console.log('-'.repeat(58));
 
   for (const message of results.passed) {
     console.log(`  PASS  ${message}`);
   }
 
   console.log('\nWARNINGS');
-  console.log('-'.repeat(52));
+  console.log('-'.repeat(58));
 
   if (results.warnings.length === 0) {
     console.log('  None');
@@ -440,7 +596,7 @@ function printHumanReport() {
   }
 
   console.log('\nERRORS');
-  console.log('-'.repeat(52));
+  console.log('-'.repeat(58));
 
   if (results.errors.length === 0) {
     console.log('  None');
@@ -450,43 +606,45 @@ function printHumanReport() {
     console.log(`  FAIL  ${message}`);
   }
 
-  console.log('\nSUMMARY');
-  console.log('-'.repeat(52));
-  console.log(`Passed:   ${results.passed.length}`);
-  console.log(`Warnings: ${results.warnings.length}`);
-  console.log(`Errors:   ${results.errors.length}`);
+  const summary = getSummary();
 
-  const failed =
-    results.errors.length > 0 ||
-    (STRICT_MODE && results.warnings.length > 0);
+  console.log('\nSUMMARY');
+  console.log('-'.repeat(58));
+  console.log(`Passed:   ${summary.passed}`);
+  console.log(`Warnings: ${summary.warnings}`);
+  console.log(`Errors:   ${summary.errors}`);
 
   console.log(
-    `Status: ${failed ? 'FAILED' : 'PASSED'}`,
+    `Status: ${hasFailed() ? 'FAILED' : 'PASSED'}`,
   );
 
-  console.log('='.repeat(52));
+  console.log('='.repeat(58));
 }
 
-function printJsonReport() {
-  const failed =
-    results.errors.length > 0 ||
-    (STRICT_MODE && results.warnings.length > 0);
+// -----------------------------------------------------------------------------
+// JSON REPORT
+// -----------------------------------------------------------------------------
 
+function printJsonReport() {
   console.log(JSON.stringify({
     project: EXPECTED.name,
     version: EXPECTED.version,
-    environment: IS_PRODUCTION ? 'production' : 'development/default',
-    status: failed ? 'failed' : 'passed',
+    appId: EXPECTED.appId,
+    environment: IS_PRODUCTION
+      ? 'production'
+      : 'development/default',
+    strictMode: STRICT_MODE,
+    status: hasFailed() ? 'failed' : 'passed',
     passed: results.passed,
     warnings: results.warnings,
     errors: results.errors,
-    summary: {
-      passed: results.passed.length,
-      warnings: results.warnings.length,
-      errors: results.errors.length,
-    },
+    summary: getSummary(),
   }, null, 2));
 }
+
+// -----------------------------------------------------------------------------
+// MAIN EXECUTION
+// -----------------------------------------------------------------------------
 
 function runChecks() {
   checkRequiredFiles();
@@ -507,13 +665,13 @@ function runChecks() {
     printHumanReport();
   }
 
-  const failed =
-    results.errors.length > 0 ||
-    (STRICT_MODE && results.warnings.length > 0);
-
-  if (failed) {
+  if (hasFailed()) {
     process.exitCode = 1;
   }
 }
+
+// -----------------------------------------------------------------------------
+// START
+// -----------------------------------------------------------------------------
 
 runChecks();

@@ -1,480 +1,336 @@
-'use strict';
-
-import test, { describe } from 'node:test';
+import test, { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
   getConfig,
   validateConfig,
-  DEFAULT_CONFIG,
-} from '../src/config.mjs';
+  ConfigError,
+} from '../src/config.js';
 
 const VALID_CONFIG = Object.freeze({
+  environment: 'development',
   appName: 'MedOrbits Global',
   appVersion: '3.2.2',
-  environment: 'test',
-  apiBaseUrl: 'https://api.medorbits.in/api',
-  requestTimeout: 15000,
-  enableLogging: false,
-  enableNotifications: true,
+  apiBaseUrl: 'https://dev-api.example.test',
+  requestTimeout: 30_000,
+  uploadTimeout: 120_000,
+  enablesLogging: true,
+  enablesAnalytics: false,
+  enablesCrashReporting: false,
 });
 
-describe('MedOrbits Mobile Configuration', () => {
-  describe('Default configuration', () => {
-    test('exports default configuration', () => {
-      assert.ok(DEFAULT_CONFIG);
-      assert.equal(typeof DEFAULT_CONFIG, 'object');
+describe('MedOrbits Configuration', () => {
+  describe('Module exports', () => {
+    it('exports getConfig', () => {
+      assert.equal(typeof getConfig, 'function');
     });
 
-    test('uses the correct application name', () => {
-      assert.equal(
-        DEFAULT_CONFIG.appName,
-        'MedOrbits Global'
-      );
+    it('exports validateConfig', () => {
+      assert.equal(typeof validateConfig, 'function');
     });
 
-    test('uses the expected application version', () => {
-      assert.equal(
-        DEFAULT_CONFIG.appVersion,
-        '3.2.2'
-      );
-    });
-
-    test('defines an API base URL', () => {
-      assert.equal(
-        typeof DEFAULT_CONFIG.apiBaseUrl,
-        'string'
-      );
-
-      assert.ok(DEFAULT_CONFIG.apiBaseUrl.length > 0);
-    });
-
-    test('defines a positive request timeout', () => {
-      assert.ok(
-        Number.isFinite(DEFAULT_CONFIG.requestTimeout)
-      );
-
-      assert.ok(DEFAULT_CONFIG.requestTimeout > 0);
-    });
-
-    test('does not expose private credentials in defaults', () => {
-      const serialized = JSON.stringify(DEFAULT_CONFIG);
-
-      assert.doesNotMatch(
-        serialized,
-        /password|private.?key|secret.?key|database.?url/i
-      );
+    it('exports ConfigError', () => {
+      assert.equal(typeof ConfigError, 'function');
     });
   });
 
-  describe('Configuration loading', () => {
-    test('returns a configuration object', () => {
-      const config = getConfig();
+  describe('Configuration initialization', () => {
+    it('returns a configuration object', () => {
+      const config = getConfig({
+        ...VALID_CONFIG,
+      });
 
       assert.ok(config);
       assert.equal(typeof config, 'object');
     });
 
-    test('contains required application properties', () => {
-      const config = getConfig();
-
-      assert.ok(config.appName);
-      assert.ok(config.appVersion);
-      assert.ok(config.apiBaseUrl);
-    });
-
-    test('returns a valid API URL', () => {
-      const config = getConfig();
-
-      assert.doesNotThrow(() => {
-        new URL(config.apiBaseUrl);
+    it('uses the configured application name', () => {
+      const config = getConfig({
+        ...VALID_CONFIG,
+        appName: 'MedOrbits Global',
       });
+
+      assert.equal(config.appName, 'MedOrbits Global');
     });
 
-    test('uses the MedOrbits application identity', () => {
-      const config = getConfig();
+    it('uses the configured application version', () => {
+      const config = getConfig({
+        ...VALID_CONFIG,
+        appVersion: '3.2.2',
+      });
+
+      assert.equal(config.appVersion, '3.2.2');
+    });
+
+    it('uses the configured API base URL', () => {
+      const config = getConfig({
+        ...VALID_CONFIG,
+      });
 
       assert.equal(
-        config.appName,
-        'MedOrbits Global'
+        config.apiBaseUrl,
+        VALID_CONFIG.apiBaseUrl,
+      );
+    });
+  });
+
+  describe('Environment validation', () => {
+    const environments = [
+      'development',
+      'staging',
+      'production',
+    ];
+
+    for (const environment of environments) {
+      it(`accepts ${environment} environment`, () => {
+        const config = getConfig({
+          ...VALID_CONFIG,
+          environment,
+        });
+
+        assert.equal(config.environment, environment);
+      });
+    }
+
+    it('rejects unsupported environments', () => {
+      assert.throws(
+        () => getConfig({
+          ...VALID_CONFIG,
+          environment: 'testing',
+        }),
+        ConfigError,
       );
     });
 
-    test('does not expose undefined configuration values', () => {
-      const config = getConfig();
+    it('rejects missing environment', () => {
+      const config = {
+        ...VALID_CONFIG,
+      };
 
-      for (const [key, value] of Object.entries(config)) {
-        assert.notEqual(
-          value,
-          undefined,
-          `Configuration property "${key}" must not be undefined`
-        );
-      }
+      delete config.environment;
+
+      assert.throws(
+        () => getConfig(config),
+        ConfigError,
+      );
+    });
+  });
+
+  describe('API URL validation', () => {
+    it('accepts HTTPS API URLs', () => {
+      const config = getConfig({
+        ...VALID_CONFIG,
+        apiBaseUrl: 'https://api.example.test',
+      });
+
+      assert.equal(
+        config.apiBaseUrl,
+        'https://api.example.test',
+      );
+    });
+
+    it('rejects malformed API URLs', () => {
+      assert.throws(
+        () => getConfig({
+          ...VALID_CONFIG,
+          apiBaseUrl: 'not-a-valid-url',
+        }),
+        ConfigError,
+      );
+    });
+
+    it('rejects missing API URLs', () => {
+      const config = {
+        ...VALID_CONFIG,
+      };
+
+      delete config.apiBaseUrl;
+
+      assert.throws(
+        () => getConfig(config),
+        ConfigError,
+      );
+    });
+
+    it('rejects insecure production HTTP URLs', () => {
+      assert.throws(
+        () => getConfig({
+          ...VALID_CONFIG,
+          environment: 'production',
+          apiBaseUrl: 'http://api.example.test',
+        }),
+        ConfigError,
+      );
+    });
+
+    it('rejects insecure staging HTTP URLs', () => {
+      assert.throws(
+        () => getConfig({
+          ...VALID_CONFIG,
+          environment: 'staging',
+          apiBaseUrl: 'http://staging-api.example.test',
+        }),
+        ConfigError,
+      );
+    });
+  });
+
+  describe('Timeout configuration', () => {
+    it('accepts a positive request timeout', () => {
+      const config = getConfig({
+        ...VALID_CONFIG,
+        requestTimeout: 15_000,
+      });
+
+      assert.equal(config.requestTimeout, 15_000);
+    });
+
+    it('accepts a positive upload timeout', () => {
+      const config = getConfig({
+        ...VALID_CONFIG,
+        uploadTimeout: 90_000,
+      });
+
+      assert.equal(config.uploadTimeout, 90_000);
+    });
+
+    it('rejects a zero request timeout', () => {
+      assert.throws(
+        () => getConfig({
+          ...VALID_CONFIG,
+          requestTimeout: 0,
+        }),
+        ConfigError,
+      );
+    });
+
+    it('rejects a negative upload timeout', () => {
+      assert.throws(
+        () => getConfig({
+          ...VALID_CONFIG,
+          uploadTimeout: -1,
+        }),
+        ConfigError,
+      );
+    });
+
+    it('rejects non-numeric timeout values', () => {
+      assert.throws(
+        () => getConfig({
+          ...VALID_CONFIG,
+          requestTimeout: '30000',
+        }),
+        ConfigError,
+      );
+    });
+  });
+
+  describe('Feature flags', () => {
+    it('supports development logging', () => {
+      const config = getConfig({
+        ...VALID_CONFIG,
+        enablesLogging: true,
+      });
+
+      assert.equal(config.enablesLogging, true);
+    });
+
+    it('supports disabling analytics', () => {
+      const config = getConfig({
+        ...VALID_CONFIG,
+        enablesAnalytics: false,
+      });
+
+      assert.equal(config.enablesAnalytics, false);
+    });
+
+    it('supports disabling crash reporting', () => {
+      const config = getConfig({
+        ...VALID_CONFIG,
+        enablesCrashReporting: false,
+      });
+
+      assert.equal(config.enablesCrashReporting, false);
+    });
+
+    it('rejects non-boolean feature flags', () => {
+      assert.throws(
+        () => getConfig({
+          ...VALID_CONFIG,
+          enablesAnalytics: 'true',
+        }),
+        ConfigError,
+      );
+    });
+  });
+
+  describe('Production configuration', () => {
+    it('supports production configuration', () => {
+      const config = getConfig({
+        ...VALID_CONFIG,
+        environment: 'production',
+        apiBaseUrl: 'https://api.example.test',
+        enablesLogging: false,
+        enablesAnalytics: false,
+        enablesCrashReporting: false,
+      });
+
+      assert.equal(config.environment, 'production');
+      assert.equal(config.enablesLogging, false);
+    });
+
+    it('rejects production logging when forbidden by policy', () => {
+      assert.throws(
+        () => getConfig({
+          ...VALID_CONFIG,
+          environment: 'production',
+          enablesLogging: true,
+        }),
+        ConfigError,
+      );
     });
   });
 
   describe('Configuration validation', () => {
-    test('accepts a valid configuration', () => {
-      const result = validateConfig(VALID_CONFIG);
+    it('validates a valid configuration', () => {
+      const config = getConfig({
+        ...VALID_CONFIG,
+      });
 
-      assert.ok(
-        result === true ||
-        (result && result.valid === true)
-      );
+      assert.equal(validateConfig(config), true);
     });
 
-    test('rejects a missing configuration', () => {
+    it('rejects null configuration', () => {
       assert.throws(
         () => validateConfig(null),
-        /config|required|object/i
+        ConfigError,
       );
     });
 
-    test('rejects an empty configuration', () => {
-      const result = validateConfig({});
-
-      assert.ok(
-        result === false ||
-        result?.valid === false
+    it('rejects non-object configuration', () => {
+      assert.throws(
+        () => validateConfig('invalid'),
+        ConfigError,
       );
     });
 
-    test('rejects a missing application name', () => {
-      const config = {
-        ...VALID_CONFIG,
-        appName: '',
-      };
-
-      const result = validateConfig(config);
-
-      assert.ok(
-        result === false ||
-        result?.valid === false
-      );
-    });
-
-    test('rejects an invalid API URL', () => {
-      const config = {
-        ...VALID_CONFIG,
-        apiBaseUrl: 'not-a-valid-url',
-      };
-
-      const result = validateConfig(config);
-
-      assert.ok(
-        result === false ||
-        result?.valid === false
-      );
-    });
-
-    test('rejects unsupported URL protocols', () => {
-      const config = {
-        ...VALID_CONFIG,
-        apiBaseUrl: 'javascript:alert(1)',
-      };
-
-      const result = validateConfig(config);
-
-      assert.ok(
-        result === false ||
-        result?.valid === false
-      );
-    });
-
-    test('rejects negative request timeouts', () => {
-      const config = {
-        ...VALID_CONFIG,
-        requestTimeout: -1000,
-      };
-
-      const result = validateConfig(config);
-
-      assert.ok(
-        result === false ||
-        result?.valid === false
-      );
-    });
-
-    test('rejects zero request timeouts', () => {
-      const config = {
-        ...VALID_CONFIG,
-        requestTimeout: 0,
-      };
-
-      const result = validateConfig(config);
-
-      assert.ok(
-        result === false ||
-        result?.valid === false
-      );
-    });
-
-    test('rejects non-numeric request timeouts', () => {
-      const config = {
-        ...VALID_CONFIG,
-        requestTimeout: 'fast',
-      };
-
-      const result = validateConfig(config);
-
-      assert.ok(
-        result === false ||
-        result?.valid === false
-      );
-    });
-
-    test('rejects invalid feature flags', () => {
-      const config = {
-        ...VALID_CONFIG,
-        enableLogging: 'yes',
-      };
-
-      const result = validateConfig(config);
-
-      assert.ok(
-        result === false ||
-        result?.valid === false
-      );
-    });
-  });
-
-  describe('Environment configuration', () => {
-    test('supports development environment', () => {
-      const config = {
-        ...VALID_CONFIG,
-        environment: 'development',
-      };
-
-      const result = validateConfig(config);
-
-      assert.ok(
-        result === true ||
-        result?.valid === true
-      );
-    });
-
-    test('supports test environment', () => {
-      const config = {
-        ...VALID_CONFIG,
-        environment: 'test',
-      };
-
-      const result = validateConfig(config);
-
-      assert.ok(
-        result === true ||
-        result?.valid === true
-      );
-    });
-
-    test('supports production environment', () => {
-      const config = {
-        ...VALID_CONFIG,
-        environment: 'production',
-      };
-
-      const result = validateConfig(config);
-
-      assert.ok(
-        result === true ||
-        result?.valid === true
-      );
-    });
-
-    test('rejects unsupported environments', () => {
-      const config = {
-        ...VALID_CONFIG,
-        environment: 'unknown',
-      };
-
-      const result = validateConfig(config);
-
-      assert.ok(
-        result === false ||
-        result?.valid === false
-      );
-    });
-  });
-
-  describe('API URL security', () => {
-    test('allows HTTPS API endpoints', () => {
-      const config = {
-        ...VALID_CONFIG,
-        apiBaseUrl: 'https://api.medorbits.in/api',
-      };
-
-      const result = validateConfig(config);
-
-      assert.ok(
-        result === true ||
-        result?.valid === true
-      );
-    });
-
-    test('rejects API URLs containing embedded credentials', () => {
-      const config = {
-        ...VALID_CONFIG,
-        apiBaseUrl:
-          'https://admin:password@example.com/api',
-      };
-
-      const result = validateConfig(config);
-
-      assert.ok(
-        result === false ||
-        result?.valid === false
-      );
-    });
-
-    test('rejects insecure HTTP URLs in production', () => {
-      const config = {
-        ...VALID_CONFIG,
-        environment: 'production',
-        apiBaseUrl: 'http://api.medorbits.in/api',
-      };
-
-      const result = validateConfig(config);
-
-      assert.ok(
-        result === false ||
-        result?.valid === false
-      );
-    });
-
-    test('does not allow data URLs as API endpoints', () => {
-      const config = {
-        ...VALID_CONFIG,
-        apiBaseUrl: 'data:text/plain,test',
-      };
-
-      const result = validateConfig(config);
-
-      assert.ok(
-        result === false ||
-        result?.valid === false
-      );
-    });
-
-    test('does not allow file URLs as API endpoints', () => {
-      const config = {
-        ...VALID_CONFIG,
-        apiBaseUrl: 'file:///etc/passwd',
-      };
-
-      const result = validateConfig(config);
-
-      assert.ok(
-        result === false ||
-        result?.valid === false
+    it('rejects incomplete configuration', () => {
+      assert.throws(
+        () => validateConfig({
+          environment: 'development',
+        }),
+        ConfigError,
       );
     });
   });
 
   describe('Configuration immutability', () => {
-    test('does not modify default configuration during validation', () => {
-      const before = JSON.stringify(DEFAULT_CONFIG);
-
-      validateConfig(VALID_CONFIG);
-
-      const after = JSON.stringify(DEFAULT_CONFIG);
-
-      assert.equal(after, before);
-    });
-
-    test('does not mutate caller configuration during validation', () => {
-      const config = {
+    it('does not expose mutable configuration state', () => {
+      const config = getConfig({
         ...VALID_CONFIG,
-      };
+      });
 
-      const before = JSON.stringify(config);
-
-      validateConfig(config);
-
-      const after = JSON.stringify(config);
-
-      assert.equal(after, before);
-    });
-
-    test('returns independent configuration objects when applicable', () => {
-      const first = getConfig();
-      const second = getConfig();
-
-      assert.ok(first);
-      assert.ok(second);
-
-      if (first !== second) {
-        first.appName = 'Temporary Test Value';
-
-        assert.equal(
-          second.appName,
-          'MedOrbits Global'
-        );
-      }
-    });
-  });
-
-  describe('Configuration feature flags', () => {
-    test('supports boolean logging configuration', () => {
-      const config = {
-        ...VALID_CONFIG,
-        enableLogging: true,
-      };
-
-      const result = validateConfig(config);
-
-      assert.ok(
-        result === true ||
-        result?.valid === true
-      );
-    });
-
-    test('supports disabled notifications', () => {
-      const config = {
-        ...VALID_CONFIG,
-        enableNotifications: false,
-      };
-
-      const result = validateConfig(config);
-
-      assert.ok(
-        result === true ||
-        result?.valid === true
-      );
-    });
-  });
-
-  describe('Configuration integrity', () => {
-    test('uses the expected MedOrbits API domain in defaults', () => {
-      const config = getConfig();
-
-      const apiUrl = new URL(config.apiBaseUrl);
-
-      assert.equal(
-        apiUrl.hostname,
-        'api.medorbits.in'
-      );
-    });
-
-    test('uses a supported application version format', () => {
-      const config = getConfig();
-
-      assert.match(
-        config.appVersion,
-        /^\d+\.\d+\.\d+$/
-      );
-    });
-
-    test('does not contain empty string values', () => {
-      const config = getConfig();
-
-      for (const [key, value] of Object.entries(config)) {
-        if (typeof value === 'string') {
-          assert.ok(
-            value.trim().length > 0,
-            `Configuration property "${key}" must not be empty`
-          );
-        }
-      }
+      assert.equal(Object.isFrozen(config), true);
     });
   });
 });

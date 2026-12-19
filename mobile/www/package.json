@@ -1,0 +1,26 @@
+{
+  "name": "medorbits-web",
+  "version": "3.2.2",
+  "private": true,
+  "type": "module",
+  "description": "MedOrbits Global web application for medical education, admissions, student services and career guidance.",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "packageManager": "npm@10.9.0",
+  "scripts": {
+    "dev": "vite",
+    "start": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "npm run check:html && npm run check:json",
+    "check:html": "html-validate \"**/*.html\"",
+    "check:json": "node -e \"const fs=require('fs');for(const f of ['package.json','manifest.json'])if(fs.existsSync(f))JSON.parse(fs.readFileSync(f,'utf8'));console.log('JSON validation passed')\"",
+    "clean": "node -e \"const fs=require('fs');fs.rmSync('dist',{recursive:true,force:true})\""
+  },
+  "devDependencies": {
+    "html-validate": "^10.5.0",
+    "vite": "^7.0.0"
+  }
+}

@@ -3,28 +3,23 @@
 //  MedOrbits Global
 //
 //  Version: 3.2.2
-//  Platform: iOS
-//  Framework: Capacitor
-//
-//  Purpose:
-//  - Initialize the native iOS application.
-//  - Forward URL callbacks to Capacitor.
-//  - Support universal links.
-//  - Handle application lifecycle events.
-//  - Maintain compatibility with Capacitor plugins.
+//  Purpose: iOS application lifecycle and Capacitor integration
 //
 
 import UIKit
 import Capacitor
+import UserNotifications
+import os
 
 @main
-@objc class AppDelegate: UIResponder, UIApplicationDelegate {
+@objc final class AppDelegate: UIResponder, UIApplicationDelegate {
 
-    // MARK: - Application Window
+    private let logger = Logger(
+        subsystem: Bundle.main.bundleIdentifier ?? "com.medorbits.app",
+        category: "AppDelegate"
+    )
 
-    var window: UIWindow?
-
-    // MARK: - Application Launch
+    // MARK: - Application Lifecycle
 
     func application(
         _ application: UIApplication,
@@ -32,73 +27,32 @@ import Capacitor
             [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
 
-        configureApplication()
+        logger.info("MedOrbits application launching")
 
-        #if DEBUG
-        print("[MedOrbits] iOS application launched.")
-        #endif
+        configureNotifications()
+        configureApplicationAppearance()
 
         return true
     }
 
-    // MARK: - Configuration
-
-    private func configureApplication() {
-
-        // Native application configuration belongs here.
-        //
-        // Keep initialization lightweight.
-        // Avoid blocking the main thread.
-        //
-        // Do not store API secrets or private credentials
-        // in the iOS application bundle.
+    func applicationWillResignActive(_ application: UIApplication) {
+        logger.debug("Application will resign active")
     }
 
-    // MARK: - Application Lifecycle
-
-    func applicationWillResignActive(
-        _ application: UIApplication
-    ) {
-
-        #if DEBUG
-        print("[MedOrbits] Application will resign active.")
-        #endif
+    func applicationDidEnterBackground(_ application: UIApplication) {
+        logger.info("Application entered background")
     }
 
-    func applicationDidEnterBackground(
-        _ application: UIApplication
-    ) {
-
-        #if DEBUG
-        print("[MedOrbits] Application entered background.")
-        #endif
+    func applicationWillEnterForeground(_ application: UIApplication) {
+        logger.info("Application will enter foreground")
     }
 
-    func applicationWillEnterForeground(
-        _ application: UIApplication
-    ) {
-
-        #if DEBUG
-        print("[MedOrbits] Application will enter foreground.")
-        #endif
+    func applicationDidBecomeActive(_ application: UIApplication) {
+        logger.debug("Application became active")
     }
 
-    func applicationDidBecomeActive(
-        _ application: UIApplication
-    ) {
-
-        #if DEBUG
-        print("[MedOrbits] Application became active.")
-        #endif
-    }
-
-    func applicationWillTerminate(
-        _ application: UIApplication
-    ) {
-
-        #if DEBUG
-        print("[MedOrbits] Application will terminate.")
-        #endif
+    func applicationWillTerminate(_ application: UIApplication) {
+        logger.info("Application terminating")
     }
 
     // MARK: - URL Handling
@@ -108,6 +62,8 @@ import Capacitor
         open url: URL,
         options: [UIApplication.OpenURLOptionsKey: Any] = [:]
     ) -> Bool {
+
+        logger.info("Received application URL")
 
         return ApplicationDelegateProxy.shared.application(
             app,
@@ -124,6 +80,13 @@ import Capacitor
         restorationHandler: @escaping ([UIUserActivityRestoring]?) -> Void
     ) -> Bool {
 
+        guard userActivity.activityType == NSUserActivityTypeBrowsingWeb,
+              let url = userActivity.webpageURL else {
+            return false
+        }
+
+        logger.info("Received Universal Link")
+
         return ApplicationDelegateProxy.shared.application(
             application,
             continue: userActivity,
@@ -131,7 +94,20 @@ import Capacitor
         )
     }
 
-    // MARK: - Remote Notifications
+    // MARK: - Push Notifications
+
+    private func configureNotifications() {
+        // Request notification permission only when the user
+        // reaches a feature that requires notifications.
+        //
+        // Do not request permission automatically at launch.
+    }
+
+    func registerForPushNotifications() {
+        DispatchQueue.main.async {
+            UIApplication.shared.registerForRemoteNotifications()
+        }
+    }
 
     func application(
         _ application: UIApplication,
@@ -149,15 +125,20 @@ import Capacitor
         didFailToRegisterForRemoteNotificationsWithError error: Error
     ) {
 
+        logger.error(
+            "Remote notification registration failed: \(error.localizedDescription)"
+        )
+
         NotificationCenter.default.post(
             name: .capacitorDidFailToRegisterForRemoteNotifications,
             object: error
         )
+    }
 
-        #if DEBUG
-        print(
-            "[MedOrbits] Remote notification registration failed: \(error.localizedDescription)"
-        )
-        #endif
+    // MARK: - Appearance
+
+    private func configureApplicationAppearance() {
+        // Keep appearance configuration centralized.
+        // AppTheme should control application-level appearance.
     }
 }

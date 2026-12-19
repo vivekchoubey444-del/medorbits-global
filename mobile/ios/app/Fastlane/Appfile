@@ -1,0 +1,25 @@
+# MedOrbits Global
+# iOS Fastlane Configuration
+# Version: 3.2.2
+
+# Apple Developer Team ID
+# Replace with your actual 10-character Team ID.
+team_id(ENV.fetch("APPLE_TEAM_ID", "YOUR_APPLE_TEAM_ID"))
+
+# App Store Connect App ID
+# Replace with your actual numeric App Store Connect ID.
+app_identifier(
+  ENV.fetch(
+    "IOS_BUNDLE_IDENTIFIER",
+    "com.medorbits.app"
+  )
+)
+
+# Apple Developer account
+# Supply through CI environment variables.
+apple_id(
+  ENV.fetch("APPLE_ID", "YOUR_APPLE_ID")
+)
+
+# App Store Connect API authentication is configured
+# separately through Fastlane API key configuration.

@@ -11,7 +11,6 @@
   "packageManager": "npm@10.9.0",
   "type": "module",
   "scripts": {
-    "prepare": "npm run check:environment",
     "check:environment": "node --version && npm --version",
     "sync": "cap sync ios",
     "copy": "cap copy ios",

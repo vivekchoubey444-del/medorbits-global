@@ -1,16 +1,14 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React from 'react';
 import {
-  ActivityIndicator,
-  Alert,
-  RefreshControl,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
-import { Stack, useLocalSearchParams, router } from 'expo-router';
+import { router } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 const COLORS = {
   forest: '#162D25',
@@ -18,722 +16,341 @@ const COLORS = {
   gold: '#D6B779',
   cream: '#F5EBD8',
   sand: '#E8DDC9',
-  card: '#F9F2E6',
   muted: '#857E70',
-  success: '#397653',
-  warning: '#A87528',
-  danger: '#A63D40',
-  blue: '#426A91',
+  sage: '#DDE6D9',
+  peach: '#F0DFCF',
+  lavender: '#E7E0ED',
+  card: '#F9F2E6',
+  border: '#E4D8C3',
 };
 
-const API_BASE =
-  process.env.EXPO_PUBLIC_API_BASE_URL ??
-  'https://medorbits.in/api';
-
-const APPLICATION_ENDPOINT =
-  process.env.EXPO_PUBLIC_APPLICATION_ENDPOINT ??
-  '/applications';
-
-type ApplicationStatus =
-  | 'draft'
-  | 'submitted'
-  | 'under_review'
-  | 'documents_required'
-  | 'approved'
-  | 'rejected'
-  | 'completed';
-
-type ApplicationDocument = {
+type SettingItem = {
   id: string;
-  name: string;
-  status: 'uploaded' | 'verified' | 'rejected' | 'pending';
-  uploadedAt?: string;
-};
-
-type ApplicationTimeline = {
-  id: string;
+  icon: string;
   title: string;
   description: string;
-  date?: string;
-  completed: boolean;
+  value?: string;
+  route?: string;
 };
 
-type Application = {
-  id: string;
-  referenceNumber?: string;
-  courseName: string;
-  courseLevel?: string;
-  institutionName?: string;
-  admissionSession?: string;
-  status: ApplicationStatus;
-  submittedAt?: string;
-  updatedAt?: string;
-  applicantName?: string;
-  documents: ApplicationDocument[];
-  timeline: ApplicationTimeline[];
-  remarks?: string;
-  nextAction?: string;
+type SettingSection = {
+  title: string;
+  items: SettingItem[];
 };
 
-function normalizeApplication(
-  input: Record<string, unknown>
-): Application {
-  const rawDocuments = Array.isArray(input.documents)
-    ? input.documents
-    : [];
+const SECTIONS: SettingSection[] = [
+  {
+    title: 'ACCOUNT',
+    items: [
+      {
+        id: 'profile',
+        icon: '◎',
+        title: 'My profile',
+        description: 'Manage your personal information',
+        value: 'Account',
+      },
+      {
+        id: 'security',
+        icon: '◇',
+        title: 'Security',
+        description: 'Manage your account security',
+      },
+    ],
+  },
+  {
+    title: 'APP PREFERENCES',
+    items: [
+      {
+        id: 'language',
+        icon: '文',
+        title: 'Language',
+        description: 'Choose your preferred language',
+        value: 'English',
+      },
+      {
+        id: 'appearance',
+        icon: '◐',
+        title: 'Appearance',
+        description: 'Personalize your app experience',
+        value: 'System',
+      },
+      {
+        id: 'notifications',
+        icon: '♧',
+        title: 'Notifications',
+        description: 'Manage notification preferences',
+      },
+    ],
+  },
+  {
+    title: 'SUPPORT & INFORMATION',
+    items: [
+      {
+        id: 'help',
+        icon: '?',
+        title: 'Help centre',
+        description: 'Find answers and platform guidance',
+        route: '/help',
+      },
+      {
+        id: 'support',
+        icon: '✉',
+        title: 'Contact support',
+        description: 'Get assistance from our support team',
+        route: '/support',
+      },
+      {
+        id: 'privacy',
+        icon: '◈',
+        title: 'Privacy policy',
+        description: 'Learn how your information is handled',
+        route: '/legal/privacy',
+      },
+      {
+        id: 'terms',
+        icon: '▤',
+        title: 'Terms and conditions',
+        description: 'Review the platform terms',
+        route: '/legal/terms',
+      },
+    ],
+  },
+];
 
-  const rawTimeline = Array.isArray(input.timeline)
-    ? input.timeline
-    : [];
-
-  return {
-    id: String(input.id ?? ''),
-    referenceNumber: input.referenceNumber
-      ? String(input.referenceNumber)
-      : undefined,
-    courseName: String(input.courseName ?? 'Course information unavailable'),
-    courseLevel: input.courseLevel
-      ? String(input.courseLevel)
-      : undefined,
-    institutionName: input.institutionName
-      ? String(input.institutionName)
-      : undefined,
-    admissionSession: input.admissionSession
-      ? String(input.admissionSession)
-      : undefined,
-    status: (
-      input.status ?? 'submitted'
-    ) as ApplicationStatus,
-    submittedAt: input.submittedAt
-      ? String(input.submittedAt)
-      : undefined,
-    updatedAt: input.updatedAt
-      ? String(input.updatedAt)
-      : undefined,
-    applicantName: input.applicantName
-      ? String(input.applicantName)
-      : undefined,
-    documents: rawDocuments.map((item, index) => {
-      const document = item as Record<string, unknown>;
-
-      return {
-        id: String(document.id ?? index),
-        name: String(document.name ?? 'Document'),
-        status: (
-          document.status ?? 'pending'
-        ) as ApplicationDocument['status'],
-        uploadedAt: document.uploadedAt
-          ? String(document.uploadedAt)
-          : undefined,
-      };
-    }),
-    timeline: rawTimeline.map((item, index) => {
-      const event = item as Record<string, unknown>;
-
-      return {
-        id: String(event.id ?? index),
-        title: String(event.title ?? 'Application update'),
-        description: String(event.description ?? ''),
-        date: event.date ? String(event.date) : undefined,
-        completed: Boolean(event.completed),
-      };
-    }),
-    remarks: input.remarks
-      ? String(input.remarks)
-      : undefined,
-    nextAction: input.nextAction
-      ? String(input.nextAction)
-      : undefined,
-  };
-}
-
-function getStatusInfo(status: ApplicationStatus) {
-  const statuses: Record<
-    ApplicationStatus,
-    { label: string; color: string; description: string }
-  > = {
-    draft: {
-      label: 'Draft',
-      color: COLORS.muted,
-      description: 'Your application has not been submitted.',
-    },
-    submitted: {
-      label: 'Submitted',
-      color: COLORS.blue,
-      description: 'Your application has been submitted successfully.',
-    },
-    under_review: {
-      label: 'Under review',
-      color: COLORS.warning,
-      description: 'Your application is being reviewed.',
-    },
-    documents_required: {
-      label: 'Documents required',
-      color: COLORS.danger,
-      description: 'Additional documents or corrections are required.',
-    },
-    approved: {
-      label: 'Approved',
-      color: COLORS.success,
-      description: 'Your application has been approved.',
-    },
-    rejected: {
-      label: 'Rejected',
-      color: COLORS.danger,
-      description: 'Your application was not approved.',
-    },
-    completed: {
-      label: 'Completed',
-      color: COLORS.success,
-      description: 'Your application process is complete.',
-    },
-  };
-
-  return statuses[status] ?? statuses.submitted;
-}
-
-function formatDate(value?: string) {
-  if (!value) return 'Not available';
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-
-  return date.toLocaleDateString('en-IN', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
-}
-
-function SectionHeading({ children }: { children: string }) {
-  return <Text style={styles.sectionHeading}>{children}</Text>;
-}
-
-function DocumentStatus({
-  status,
+function SettingRow({
+  item,
+  onPress,
 }: {
-  status: ApplicationDocument['status'];
+  item: SettingItem;
+  onPress: () => void;
 }) {
-  const config = {
-    uploaded: {
-      label: 'Uploaded',
-      color: COLORS.blue,
-    },
-    verified: {
-      label: 'Verified',
-      color: COLORS.success,
-    },
-    rejected: {
-      label: 'Rejected',
-      color: COLORS.danger,
-    },
-    pending: {
-      label: 'Pending',
-      color: COLORS.warning,
-    },
-  };
-
-  const item = config[status] ?? config.pending;
-
   return (
-    <View
-      style={[
-        styles.documentBadge,
-        { backgroundColor: `${item.color}18` },
-      ]}
+    <TouchableOpacity
+      style={styles.settingRow}
+      activeOpacity={0.75}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${item.title}. ${item.description}`}
+      accessibilityHint={
+        item.value
+          ? `Current setting: ${item.value}`
+          : `Open ${item.title}`
+      }
     >
-      <Text style={[styles.documentBadgeText, { color: item.color }]}>
-        {item.label}
+      <View style={styles.settingIcon}>
+        <Text style={styles.settingIconText}>
+          {item.icon}
+        </Text>
+      </View>
+
+      <View style={styles.settingContent}>
+        <Text style={styles.settingTitle}>
+          {item.title}
+        </Text>
+
+        <Text style={styles.settingDescription}>
+          {item.description}
+        </Text>
+      </View>
+
+      {item.value ? (
+        <Text style={styles.settingValue}>
+          {item.value}
+        </Text>
+      ) : null}
+
+      <Text style={styles.settingArrow}>›</Text>
+    </TouchableOpacity>
+  );
+}
+
+function SettingGroup({
+  section,
+  onItemPress,
+}: {
+  section: SettingSection;
+  onItemPress: (item: SettingItem) => void;
+}) {
+  return (
+    <View style={styles.section}>
+      <Text style={styles.sectionLabel}>
+        {section.title}
       </Text>
+
+      <View style={styles.sectionCard}>
+        {section.items.map((item, index) => (
+          <React.Fragment key={item.id}>
+            <SettingRow
+              item={item}
+              onPress={() => onItemPress(item)}
+            />
+
+            {index < section.items.length - 1 && (
+              <View style={styles.rowDivider} />
+            )}
+          </React.Fragment>
+        ))}
+      </View>
     </View>
   );
 }
 
-export default function ApplicationDetailsScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-
-  const [application, setApplication] =
-    useState<Application | null>(null);
-
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState('');
-
-  const loadApplication = useCallback(async () => {
-    if (!id || typeof id !== 'string') {
-      setError('Invalid application reference.');
-      setLoading(false);
+export default function SettingsScreen() {
+  const handleItemPress = (item: SettingItem) => {
+    if (item.route) {
+      router.push(item.route as never);
       return;
     }
 
-    try {
-      setError('');
-
-      const response = await fetch(
-        `${API_BASE}${APPLICATION_ENDPOINT}/${encodeURIComponent(id)}`,
-        {
-          method: 'GET',
-          headers: {
-            Accept: 'application/json',
-          },
-          credentials: 'omit',
-        }
-      );
-
-      const result = await response.json().catch(() => null);
-
-      if (!response.ok) {
-        throw new Error(
-          result?.message ?? 'Unable to load application details.'
-        );
-      }
-
-      const payload = result?.data ?? result?.application ?? result;
-
-      if (!payload || typeof payload !== 'object') {
-        throw new Error('Invalid application response.');
-      }
-
-      setApplication(normalizeApplication(payload));
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Something went wrong while loading your application.'
-      );
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, [id]);
-
-  useEffect(() => {
-    void loadApplication();
-  }, [loadApplication]);
-
-  const onRefresh = useCallback(() => {
-    setRefreshing(true);
-    void loadApplication();
-  }, [loadApplication]);
-
-  const openDocuments = () => {
-    router.push(`/applications/${id}/documents` as never);
+    // Profile, security, language, appearance and
+    // notification preferences require dedicated screens.
+    // Do not navigate to routes that are not implemented.
   };
-
-  const contactSupport = () => {
-    router.push('/support' as never);
-  };
-
-  const requestCancellation = () => {
-    Alert.alert(
-      'Application cancellation',
-      'Contact MedOrbits support to request cancellation. Cancellation may be subject to institutional rules and applicable fees.',
-      [
-        {
-          text: 'Close',
-          style: 'cancel',
-        },
-        {
-          text: 'Contact support',
-          onPress: contactSupport,
-        },
-      ]
-    );
-  };
-
-  if (loading) {
-    return (
-      <View style={styles.centerContainer}>
-        <StatusBar style="light" />
-        <ActivityIndicator size="large" color={COLORS.gold} />
-        <Text style={styles.loadingText}>
-          Loading application details...
-        </Text>
-      </View>
-    );
-  }
-
-  if (error || !application) {
-    return (
-      <View style={styles.centerContainer}>
-        <StatusBar style="light" />
-        <Text style={styles.errorIcon}>!</Text>
-        <Text style={styles.errorTitle}>
-          Unable to load application
-        </Text>
-        <Text style={styles.errorDescription}>
-          {error || 'Application details are unavailable.'}
-        </Text>
-
-        <TouchableOpacity
-          style={styles.primaryButton}
-          onPress={() => {
-            setLoading(true);
-            void loadApplication();
-          }}
-        >
-          <Text style={styles.primaryButtonText}>Try again</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.backLink}
-          onPress={() => router.back()}
-        >
-          <Text style={styles.backLinkText}>Go back</Text>
-        </TouchableOpacity>
-      </View>
-    );
-  }
-
-  const statusInfo = getStatusInfo(application.status);
 
   return (
-    <View style={styles.container}>
-      <StatusBar style="light" />
-
-      <Stack.Screen
-        options={{
-          title: 'Application details',
-          headerShown: false,
-        }}
+    <SafeAreaView
+      style={styles.container}
+      edges={['top', 'left', 'right']}
+    >
+      <StatusBar
+        barStyle="light-content"
+        backgroundColor={COLORS.forest}
       />
 
-      <View style={styles.header}>
-        <View style={styles.headerTop}>
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={() => router.back()}
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-          >
-            <Text style={styles.backIcon}>‹</Text>
-          </TouchableOpacity>
-
-          <Text style={styles.headerTitle}>
-            Application details
-          </Text>
-
-          <TouchableOpacity
-            style={styles.refreshButton}
-            onPress={onRefresh}
-            accessibilityRole="button"
-            accessibilityLabel="Refresh application"
-          >
-            <Text style={styles.refreshIcon}>↻</Text>
-          </TouchableOpacity>
-        </View>
-
-        <Text style={styles.headerSubtitle}>
-          Track your admission application
-        </Text>
-      </View>
-
       <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={styles.content}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={COLORS.forest}
-          />
-        }
         showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
       >
-        {/* Application overview */}
+        {/* Header */}
 
-        <View style={styles.overviewCard}>
-          <View style={styles.overviewTop}>
-            <Text style={styles.overviewLabel}>
-              APPLICATION REFERENCE
-            </Text>
-
-            <View
-              style={[
-                styles.statusBadge,
-                { backgroundColor: `${statusInfo.color}20` },
-              ]}
-            >
-              <View
-                style={[
-                  styles.statusDot,
-                  { backgroundColor: statusInfo.color },
-                ]}
-              />
-              <Text
-                style={[
-                  styles.statusText,
-                  { color: statusInfo.color },
-                ]}
-              >
-                {statusInfo.label}
+        <View style={styles.header}>
+          <View style={styles.headerTop}>
+            <View>
+              <Text style={styles.headerEyebrow}>
+                PERSONALIZE YOUR EXPERIENCE
               </Text>
+
+              <Text style={styles.headerTitle}>
+                Settings
+              </Text>
+            </View>
+
+            <View style={styles.headerIcon}>
+              <Text style={styles.headerIconText}>⚙</Text>
             </View>
           </View>
 
-          <Text style={styles.referenceNumber}>
-            {application.referenceNumber ?? application.id}
+          <Text style={styles.headerDescription}>
+            Manage your account, preferences and MedOrbits
+            application experience.
           </Text>
+        </View>
 
-          <Text style={styles.courseName}>
-            {application.courseName}
-          </Text>
+        {/* Account summary */}
 
-          {application.institutionName ? (
-            <Text style={styles.institutionName}>
-              {application.institutionName}
-            </Text>
-          ) : null}
-
-          <View style={styles.overviewDivider} />
-
-          <View style={styles.overviewMeta}>
-            <View style={styles.metaItem}>
-              <Text style={styles.metaLabel}>Submitted on</Text>
-              <Text style={styles.metaValue}>
-                {formatDate(application.submittedAt)}
-              </Text>
-            </View>
-
-            <View style={styles.metaItem}>
-              <Text style={styles.metaLabel}>Last updated</Text>
-              <Text style={styles.metaValue}>
-                {formatDate(application.updatedAt)}
-              </Text>
-            </View>
+        <View style={styles.accountCard}>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>M</Text>
           </View>
+
+          <View style={styles.accountContent}>
+            <Text style={styles.accountTitle}>
+              Welcome to MedOrbits
+            </Text>
+
+            <Text style={styles.accountDescription}>
+              Sign in to manage your account and preferences.
+            </Text>
+          </View>
+
+          <TouchableOpacity
+            style={styles.accountButton}
+            onPress={() => router.push('/(auth)/login')}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel="Sign in to your account"
+          >
+            <Text style={styles.accountButtonText}>
+              Sign in
+            </Text>
+          </TouchableOpacity>
         </View>
 
-        {/* Status information */}
+        {/* Settings groups */}
 
-        <View style={styles.statusCard}>
-          <Text style={styles.statusCardTitle}>
-            Current application status
-          </Text>
-
-          <Text style={styles.statusCardDescription}>
-            {statusInfo.description}
-          </Text>
-
-          {application.nextAction ? (
-            <View style={styles.nextActionBox}>
-              <Text style={styles.nextActionLabel}>
-                NEXT ACTION
-              </Text>
-              <Text style={styles.nextActionText}>
-                {application.nextAction}
-              </Text>
-            </View>
-          ) : null}
-        </View>
-
-        {/* Applicant details */}
-
-        <SectionHeading>APPLICATION INFORMATION</SectionHeading>
-
-        <View style={styles.sectionCard}>
-          {application.applicantName ? (
-            <InfoRow
-              label="Applicant"
-              value={application.applicantName}
+        <View style={styles.settingsContent}>
+          {SECTIONS.map((section) => (
+            <SettingGroup
+              key={section.title}
+              section={section}
+              onItemPress={handleItemPress}
             />
-          ) : null}
-
-          <InfoRow
-            label="Course"
-            value={application.courseName}
-          />
-
-          <InfoRow
-            label="Course level"
-            value={application.courseLevel ?? 'Not specified'}
-          />
-
-          <InfoRow
-            label="Admission session"
-            value={application.admissionSession ?? 'Not specified'}
-          />
-
-          <InfoRow
-            label="Institution"
-            value={application.institutionName ?? 'Not specified'}
-            last
-          />
+          ))}
         </View>
 
-        {/* Documents */}
+        {/* Sign in action */}
 
-        <View style={styles.sectionHeaderRow}>
-          <SectionHeading>DOCUMENTS</SectionHeading>
+        <View style={styles.signInCard}>
+          <Text style={styles.signInTitle}>
+            Get more from MedOrbits
+          </Text>
 
-          <TouchableOpacity onPress={openDocuments}>
-            <Text style={styles.viewAllText}>View all ›</Text>
+          <Text style={styles.signInDescription}>
+            Access applications, admission updates,
+            student services and career support from
+            your personal account.
+          </Text>
+
+          <TouchableOpacity
+            style={styles.signInButton}
+            onPress={() => router.push('/(auth)/login')}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+          >
+            <Text style={styles.signInButtonText}>
+              Sign in to continue
+            </Text>
+
+            <Text style={styles.signInButtonArrow}>
+              →
+            </Text>
           </TouchableOpacity>
         </View>
 
-        <View style={styles.sectionCard}>
-          {application.documents.length === 0 ? (
-            <Text style={styles.emptyText}>
-              No document information is currently available.
-            </Text>
-          ) : (
-            application.documents.map((document, index) => (
-              <View
-                key={document.id}
-                style={[
-                  styles.documentRow,
-                  index === application.documents.length - 1 &&
-                    styles.lastRow,
-                ]}
-              >
-                <View style={styles.documentIcon}>
-                  <Text style={styles.documentIconText}>PDF</Text>
-                </View>
+        {/* Footer */}
 
-                <View style={styles.documentInfo}>
-                  <Text style={styles.documentName}>
-                    {document.name}
-                  </Text>
+        <View style={styles.footer}>
+          <View style={styles.footerBrand}>
+            <View style={styles.footerMark}>
+              <Text style={styles.footerMarkText}>M</Text>
+            </View>
 
-                  <Text style={styles.documentDate}>
-                    {document.uploadedAt
-                      ? `Uploaded ${formatDate(document.uploadedAt)}`
-                      : 'Upload date unavailable'}
-                  </Text>
-                </View>
+            <View>
+              <Text style={styles.footerBrandName}>
+                MedOrbits
+              </Text>
 
-                <DocumentStatus status={document.status} />
-              </View>
-            ))
-          )}
-        </View>
-
-        {/* Timeline */}
-
-        <SectionHeading>APPLICATION TIMELINE</SectionHeading>
-
-        <View style={styles.timelineCard}>
-          {application.timeline.length === 0 ? (
-            <Text style={styles.emptyText}>
-              No timeline updates are available yet.
-            </Text>
-          ) : (
-            application.timeline.map((event, index) => (
-              <View
-                key={event.id}
-                style={styles.timelineRow}
-              >
-                <View style={styles.timelineTrack}>
-                  <View
-                    style={[
-                      styles.timelineDot,
-                      event.completed && styles.timelineDotCompleted,
-                    ]}
-                  />
-
-                  {index !== application.timeline.length - 1 ? (
-                    <View style={styles.timelineLine} />
-                  ) : null}
-                </View>
-
-                <View style={styles.timelineContent}>
-                  <Text style={styles.timelineTitle}>
-                    {event.title}
-                  </Text>
-
-                  {event.description ? (
-                    <Text style={styles.timelineDescription}>
-                      {event.description}
-                    </Text>
-                  ) : null}
-
-                  {event.date ? (
-                    <Text style={styles.timelineDate}>
-                      {formatDate(event.date)}
-                    </Text>
-                  ) : null}
-                </View>
-              </View>
-            ))
-          )}
-        </View>
-
-        {/* Remarks */}
-
-        {application.remarks ? (
-          <>
-            <SectionHeading>REVIEW REMARKS</SectionHeading>
-
-            <View style={styles.remarksCard}>
-              <Text style={styles.remarksText}>
-                {application.remarks}
+              <Text style={styles.footerBrandGlobal}>
+                GLOBAL
               </Text>
             </View>
-          </>
-        ) : null}
+          </View>
 
-        {/* Actions */}
-
-        <SectionHeading>NEED ASSISTANCE?</SectionHeading>
-
-        <View style={styles.supportCard}>
-          <Text style={styles.supportTitle}>
-            Need help with this application?
+          <Text style={styles.footerDescription}>
+            Medical Education · Admissions · Student Services · Careers
           </Text>
 
-          <Text style={styles.supportDescription}>
-            Contact the MedOrbits support team for application-related
-            assistance.
+          <Text style={styles.version}>
+            Version 3.2.2
           </Text>
 
-          <TouchableOpacity
-            style={styles.primaryButton}
-            onPress={contactSupport}
-          >
-            <Text style={styles.primaryButtonText}>
-              Contact support
-            </Text>
-          </TouchableOpacity>
+          <Text style={styles.copyright}>
+            © {new Date().getFullYear()} MedOrbits Global.
+            {' '}All rights reserved.
+          </Text>
         </View>
-
-        {!['approved', 'rejected', 'completed'].includes(
-          application.status
-        ) ? (
-          <TouchableOpacity
-            style={styles.cancelButton}
-            onPress={requestCancellation}
-          >
-            <Text style={styles.cancelButtonText}>
-              Request application cancellation
-            </Text>
-          </TouchableOpacity>
-        ) : null}
-
-        <Text style={styles.footerText}>
-          MedOrbits Global · Application Services
-        </Text>
       </ScrollView>
-    </View>
-  );
-}
-
-function InfoRow({
-  label,
-  value,
-  last = false,
-}: {
-  label: string;
-  value: string;
-  last?: boolean;
-}) {
-  return (
-    <View style={[styles.infoRow, last && styles.lastRow]}>
-      <Text style={styles.infoLabel}>{label}</Text>
-      <Text style={styles.infoValue}>{value}</Text>
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -743,57 +360,18 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.cream,
   },
 
-  centerContainer: {
-    flex: 1,
-    backgroundColor: COLORS.forest,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 25,
-  },
-
-  loadingText: {
-    color: COLORS.cream,
-    marginTop: 14,
-    fontSize: 13,
-  },
-
-  errorIcon: {
-    width: 55,
-    height: 55,
-    lineHeight: 55,
-    textAlign: 'center',
-    borderRadius: 18,
-    overflow: 'hidden',
-    backgroundColor: `${COLORS.danger}30`,
-    color: COLORS.gold,
-    fontSize: 30,
-    fontWeight: '900',
-    marginBottom: 18,
-  },
-
-  errorTitle: {
-    color: COLORS.cream,
-    fontSize: 19,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-
-  errorDescription: {
-    color: COLORS.sand,
-    fontSize: 12,
-    textAlign: 'center',
-    lineHeight: 19,
-    marginTop: 9,
-    marginBottom: 20,
+  scrollContent: {
+    flexGrow: 1,
+    paddingBottom: 25,
   },
 
   header: {
     backgroundColor: COLORS.forest,
-    paddingTop: 55,
-    paddingHorizontal: 20,
-    paddingBottom: 24,
-    borderBottomLeftRadius: 23,
-    borderBottomRightRadius: 23,
+    paddingHorizontal: 22,
+    paddingTop: 23,
+    paddingBottom: 32,
+    borderBottomLeftRadius: 25,
+    borderBottomRightRadius: 25,
   },
 
   headerTop: {
@@ -802,452 +380,296 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
 
-  backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: COLORS.forestLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  backIcon: {
+  headerEyebrow: {
     color: COLORS.gold,
-    fontSize: 32,
-    lineHeight: 35,
+    fontSize: 9,
+    fontWeight: '900',
+    letterSpacing: 1.4,
   },
 
   headerTitle: {
     color: COLORS.cream,
-    fontSize: 18,
+    fontSize: 29,
     fontWeight: '900',
+    marginTop: 8,
   },
 
-  refreshButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
+  headerIcon: {
+    width: 45,
+    height: 45,
+    borderRadius: 14,
     backgroundColor: COLORS.forestLight,
+    borderWidth: 1,
+    borderColor: `${COLORS.gold}65`,
     alignItems: 'center',
     justifyContent: 'center',
   },
 
-  refreshIcon: {
+  headerIconText: {
     color: COLORS.gold,
-    fontSize: 25,
+    fontSize: 23,
   },
 
-  headerSubtitle: {
-    color: COLORS.gold,
+  headerDescription: {
+    color: COLORS.sand,
     fontSize: 11,
-    marginTop: 11,
-    marginLeft: 3,
-  },
-
-  scrollView: {
-    flex: 1,
-  },
-
-  content: {
-    padding: 18,
-    paddingBottom: 35,
-  },
-
-  overviewCard: {
-    backgroundColor: COLORS.forest,
-    borderRadius: 18,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: COLORS.gold,
-    marginBottom: 15,
-  },
-
-  overviewTop: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-
-  overviewLabel: {
-    color: COLORS.gold,
-    fontSize: 9,
-    fontWeight: '900',
-    letterSpacing: 1.2,
-  },
-
-  statusBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 20,
-  },
-
-  statusDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    marginRight: 6,
-  },
-
-  statusText: {
-    fontSize: 10,
-    fontWeight: '900',
-  },
-
-  referenceNumber: {
-    color: COLORS.gold,
-    fontSize: 13,
-    fontWeight: '800',
+    lineHeight: 19,
     marginTop: 14,
+    maxWidth: 310,
   },
 
-  courseName: {
-    color: COLORS.cream,
-    fontSize: 19,
-    fontWeight: '900',
-    marginTop: 9,
-    lineHeight: 26,
-  },
-
-  institutionName: {
-    color: COLORS.sand,
-    fontSize: 12,
-    marginTop: 6,
-  },
-
-  overviewDivider: {
-    height: 1,
-    backgroundColor: '#FFFFFF20',
-    marginVertical: 17,
-  },
-
-  overviewMeta: {
+  accountCard: {
     flexDirection: 'row',
-    gap: 20,
-  },
-
-  metaItem: {
-    flex: 1,
-  },
-
-  metaLabel: {
-    color: COLORS.sand,
-    fontSize: 10,
-  },
-
-  metaValue: {
-    color: COLORS.cream,
-    fontSize: 12,
-    fontWeight: '800',
-    marginTop: 5,
-  },
-
-  statusCard: {
-    backgroundColor: '#EEE5D4',
-    borderRadius: 15,
-    padding: 16,
-    marginBottom: 24,
-    borderLeftWidth: 4,
-    borderLeftColor: COLORS.gold,
-  },
-
-  statusCardTitle: {
-    color: COLORS.forest,
-    fontSize: 13,
-    fontWeight: '900',
-  },
-
-  statusCardDescription: {
-    color: COLORS.muted,
-    fontSize: 11,
-    lineHeight: 18,
-    marginTop: 7,
-  },
-
-  nextActionBox: {
+    alignItems: 'center',
+    marginHorizontal: 18,
+    marginTop: 19,
     backgroundColor: COLORS.card,
-    borderRadius: 10,
-    padding: 11,
-    marginTop: 13,
-  },
-
-  nextActionLabel: {
-    color: COLORS.warning,
-    fontSize: 9,
-    fontWeight: '900',
-    letterSpacing: 1,
-  },
-
-  nextActionText: {
-    color: COLORS.forest,
-    fontSize: 12,
-    fontWeight: '700',
-    lineHeight: 18,
-    marginTop: 5,
-  },
-
-  sectionHeading: {
-    color: COLORS.forestLight,
-    fontSize: 11,
-    fontWeight: '900',
-    letterSpacing: 1.3,
-    marginBottom: 10,
-  },
-
-  sectionCard: {
-    backgroundColor: COLORS.card,
-    borderRadius: 15,
+    borderRadius: 16,
+    padding: 14,
     borderWidth: 1,
-    borderColor: COLORS.sand,
-    paddingHorizontal: 15,
-    marginBottom: 23,
+    borderColor: COLORS.border,
   },
 
-  infoRow: {
-    minHeight: 57,
-    justifyContent: 'center',
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.sand,
-    paddingVertical: 9,
-  },
-
-  infoLabel: {
-    color: COLORS.muted,
-    fontSize: 10,
-  },
-
-  infoValue: {
-    color: COLORS.forest,
-    fontSize: 12,
-    fontWeight: '800',
-    marginTop: 5,
-  },
-
-  lastRow: {
-    borderBottomWidth: 0,
-  },
-
-  sectionHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-
-  viewAllText: {
-    color: COLORS.success,
-    fontSize: 11,
-    fontWeight: '900',
-    marginBottom: 10,
-  },
-
-  documentRow: {
-    minHeight: 69,
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.sand,
-    paddingVertical: 9,
-  },
-
-  documentIcon: {
-    width: 37,
-    height: 37,
-    borderRadius: 10,
-    backgroundColor: COLORS.sand,
+  avatar: {
+    width: 43,
+    height: 43,
+    borderRadius: 14,
+    backgroundColor: COLORS.forest,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 11,
   },
 
-  documentIconText: {
-    color: COLORS.forest,
-    fontSize: 10,
-    fontWeight: '900',
-  },
-
-  documentInfo: {
-    flex: 1,
-    paddingRight: 8,
-  },
-
-  documentName: {
-    color: COLORS.forest,
-    fontSize: 11,
-    fontWeight: '800',
-  },
-
-  documentDate: {
-    color: COLORS.muted,
-    fontSize: 9,
-    marginTop: 5,
-  },
-
-  documentBadge: {
-    borderRadius: 20,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-  },
-
-  documentBadgeText: {
-    fontSize: 9,
-    fontWeight: '900',
-  },
-
-  emptyText: {
-    color: COLORS.muted,
-    fontSize: 11,
-    lineHeight: 18,
-    paddingVertical: 17,
-  },
-
-  timelineCard: {
-    backgroundColor: COLORS.card,
-    borderRadius: 15,
-    borderWidth: 1,
-    borderColor: COLORS.sand,
-    padding: 16,
-    marginBottom: 23,
-  },
-
-  timelineRow: {
-    flexDirection: 'row',
-    minHeight: 76,
-  },
-
-  timelineTrack: {
-    width: 22,
-    alignItems: 'center',
-  },
-
-  timelineDot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    borderWidth: 2,
-    borderColor: COLORS.muted,
-    backgroundColor: COLORS.card,
-    marginTop: 2,
-  },
-
-  timelineDotCompleted: {
-    backgroundColor: COLORS.success,
-    borderColor: COLORS.success,
-  },
-
-  timelineLine: {
-    flex: 1,
-    width: 2,
-    backgroundColor: COLORS.sand,
-    marginVertical: 4,
-  },
-
-  timelineContent: {
-    flex: 1,
-    paddingLeft: 10,
-    paddingBottom: 17,
-  },
-
-  timelineTitle: {
-    color: COLORS.forest,
-    fontSize: 12,
-    fontWeight: '900',
-  },
-
-  timelineDescription: {
-    color: COLORS.muted,
-    fontSize: 10,
-    lineHeight: 16,
-    marginTop: 5,
-  },
-
-  timelineDate: {
-    color: COLORS.warning,
-    fontSize: 9,
-    fontWeight: '800',
-    marginTop: 6,
-  },
-
-  remarksCard: {
-    backgroundColor: '#EEE5D4',
-    borderRadius: 14,
-    padding: 15,
-    marginBottom: 23,
-  },
-
-  remarksText: {
-    color: COLORS.forest,
-    fontSize: 12,
-    lineHeight: 19,
-  },
-
-  supportCard: {
-    backgroundColor: COLORS.forest,
-    borderRadius: 16,
-    padding: 17,
-    marginBottom: 16,
-  },
-
-  supportTitle: {
-    color: COLORS.cream,
-    fontSize: 14,
-    fontWeight: '900',
-  },
-
-  supportDescription: {
-    color: COLORS.sand,
-    fontSize: 11,
-    lineHeight: 18,
-    marginTop: 7,
-    marginBottom: 15,
-  },
-
-  primaryButton: {
-    backgroundColor: COLORS.gold,
-    borderRadius: 11,
-    paddingHorizontal: 20,
-    paddingVertical: 13,
-    alignItems: 'center',
-    minWidth: 140,
-  },
-
-  primaryButtonText: {
-    color: COLORS.forest,
-    fontSize: 12,
-    fontWeight: '900',
-  },
-
-  backLink: {
-    padding: 14,
-  },
-
-  backLinkText: {
+  avatarText: {
     color: COLORS.gold,
-    fontSize: 12,
-    fontWeight: '800',
+    fontSize: 21,
+    fontWeight: '900',
   },
 
-  cancelButton: {
-    borderWidth: 1,
-    borderColor: COLORS.danger,
-    borderRadius: 12,
-    padding: 14,
-    alignItems: 'center',
+  accountContent: {
+    flex: 1,
+  },
+
+  accountTitle: {
+    color: COLORS.forest,
+    fontSize: 11,
+    fontWeight: '900',
+  },
+
+  accountDescription: {
+    color: COLORS.muted,
+    fontSize: 9,
+    lineHeight: 14,
+    marginTop: 4,
+  },
+
+  accountButton: {
+    backgroundColor: COLORS.forest,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 9,
+    marginLeft: 7,
+  },
+
+  accountButtonText: {
+    color: COLORS.gold,
+    fontSize: 9,
+    fontWeight: '900',
+  },
+
+  settingsContent: {
+    paddingHorizontal: 18,
+    paddingTop: 25,
+  },
+
+  section: {
     marginBottom: 22,
   },
 
-  cancelButtonText: {
-    color: COLORS.danger,
-    fontSize: 11,
-    fontWeight: '800',
+  sectionLabel: {
+    color: COLORS.warning,
+    fontSize: 9,
+    fontWeight: '900',
+    letterSpacing: 1.4,
+    marginBottom: 10,
+    marginLeft: 3,
   },
 
-  footerText: {
-    textAlign: 'center',
+  sectionCard: {
+    backgroundColor: COLORS.card,
+    borderRadius: 15,
+    paddingHorizontal: 13,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+
+  settingRow: {
+    minHeight: 67,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 11,
+  },
+
+  settingIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 11,
+    backgroundColor: COLORS.sage,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 11,
+  },
+
+  settingIconText: {
+    color: COLORS.forest,
+    fontSize: 17,
+    fontWeight: '900',
+  },
+
+  settingContent: {
+    flex: 1,
+  },
+
+  settingTitle: {
+    color: COLORS.forest,
+    fontSize: 11,
+    fontWeight: '900',
+  },
+
+  settingDescription: {
     color: COLORS.muted,
+    fontSize: 9,
+    lineHeight: 14,
+    marginTop: 4,
+  },
+
+  settingValue: {
+    color: COLORS.forestLight,
+    fontSize: 9,
+    fontWeight: '800',
+    marginRight: 7,
+  },
+
+  settingArrow: {
+    color: COLORS.muted,
+    fontSize: 22,
+    marginLeft: 4,
+  },
+
+  rowDivider: {
+    height: 1,
+    backgroundColor: COLORS.border,
+    marginLeft: 47,
+  },
+
+  signInCard: {
+    marginHorizontal: 18,
+    backgroundColor: COLORS.forest,
+    borderRadius: 17,
+    borderWidth: 1,
+    borderColor: COLORS.gold,
+    padding: 19,
+    marginTop: 2,
+  },
+
+  signInTitle: {
+    color: COLORS.cream,
+    fontSize: 16,
+    fontWeight: '900',
+  },
+
+  signInDescription: {
+    color: COLORS.sand,
     fontSize: 10,
-    marginTop: 5,
+    lineHeight: 18,
+    marginTop: 8,
+  },
+
+  signInButton: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.gold,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginTop: 15,
+  },
+
+  signInButtonText: {
+    color: COLORS.forest,
+    fontSize: 10,
+    fontWeight: '900',
+  },
+
+  signInButtonArrow: {
+    color: COLORS.forest,
+    fontSize: 15,
+    fontWeight: '900',
+    marginLeft: 10,
+  },
+
+  footer: {
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 27,
+    paddingBottom: 10,
+  },
+
+  footerBrand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+
+  footerMark: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: COLORS.forest,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 9,
+  },
+
+  footerMarkText: {
+    color: COLORS.gold,
+    fontSize: 18,
+    fontWeight: '900',
+  },
+
+  footerBrandName: {
+    color: COLORS.forest,
+    fontSize: 13,
+    fontWeight: '900',
+  },
+
+  footerBrandGlobal: {
+    color: COLORS.warning,
+    fontSize: 7,
+    fontWeight: '900',
+    letterSpacing: 2,
+    marginTop: 2,
+  },
+
+  footerDescription: {
+    color: COLORS.muted,
+    fontSize: 9,
+    textAlign: 'center',
+    lineHeight: 16,
+    marginTop: 13,
+  },
+
+  version: {
+    color: COLORS.forestLight,
+    fontSize: 9,
+    fontWeight: '800',
+    marginTop: 11,
+  },
+
+  copyright: {
+    color: COLORS.muted,
+    fontSize: 8,
+    textAlign: 'center',
+    marginTop: 7,
   },
 });

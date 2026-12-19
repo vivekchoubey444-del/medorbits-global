@@ -1,13 +1,14 @@
 import React from 'react';
 import {
   SafeAreaView,
+  ScrollView,
   StatusBar,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
-import { Link, router } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
 
 const COLORS = {
   forest: '#162D25',
@@ -15,10 +16,20 @@ const COLORS = {
   gold: '#D6B779',
   cream: '#F5EBD8',
   sand: '#E8DDC9',
-  muted: '#857E70',
+  muted: '#B5AA96',
 };
 
 export default function NotFoundScreen() {
+  const navigation = useNavigation();
+
+  const handleGoBack = () => {
+    if (navigation.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/');
+    }
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar
@@ -26,105 +37,128 @@ export default function NotFoundScreen() {
         backgroundColor={COLORS.forest}
       />
 
-      <View style={styles.content}>
-        {/* Brand */}
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        bounces={false}
+      >
+        <View style={styles.content}>
+          {/* Brand */}
 
-        <View style={styles.brand}>
-          <View style={styles.brandMark}>
-            <Text style={styles.brandMarkText}>M</Text>
-          </View>
-
-          <Text style={styles.brandName}>MedOrbits</Text>
-          <Text style={styles.brandGlobal}>GLOBAL</Text>
-        </View>
-
-        {/* Error illustration */}
-
-        <View style={styles.illustration}>
-          <View style={styles.orbitOuter}>
-            <View style={styles.orbitInner}>
-              <Text style={styles.errorNumber}>404</Text>
+          <View style={styles.brand}>
+            <View style={styles.brandMark}>
+              <Text style={styles.brandMarkText}>M</Text>
             </View>
+
+            <Text style={styles.brandName}>
+              MedOrbits
+            </Text>
+
+            <Text style={styles.brandGlobal}>
+              GLOBAL
+            </Text>
           </View>
 
-          <View style={styles.orbitDot} />
+          {/* Error illustration */}
+
+          <View
+            style={styles.illustration}
+            accessible
+            accessibilityRole="image"
+            accessibilityLabel="404 page not found illustration"
+          >
+            <View style={styles.orbitOuter}>
+              <View style={styles.orbitInner}>
+                <Text style={styles.errorNumber}>
+                  404
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.orbitDot} />
+          </View>
+
+          {/* Message */}
+
+          <Text style={styles.heading}>
+            Page not found
+          </Text>
+
+          <Text style={styles.description}>
+            The page you are looking for may have been moved,
+            removed or is temporarily unavailable.
+          </Text>
+
+          {/* Information */}
+
+          <View style={styles.infoCard}>
+            <Text style={styles.infoTitle}>
+              Looking for something?
+            </Text>
+
+            <Text style={styles.infoDescription}>
+              Explore medical education, admissions, student
+              services and career guidance through MedOrbits Global.
+            </Text>
+          </View>
+
+          {/* Navigation actions */}
+
+          <TouchableOpacity
+            style={styles.primaryButton}
+            activeOpacity={0.85}
+            onPress={() => router.replace('/')}
+            accessibilityRole="button"
+            accessibilityLabel="Go to homepage"
+          >
+            <Text style={styles.primaryButtonText}>
+              Go to homepage
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.secondaryButton}
+            activeOpacity={0.85}
+            onPress={handleGoBack}
+            accessibilityRole="button"
+            accessibilityLabel="Go back to previous screen"
+          >
+            <Text style={styles.secondaryButtonText}>
+              Go back
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.supportButton}
+            activeOpacity={0.75}
+            onPress={() => router.push('/support' as never)}
+            accessibilityRole="button"
+            accessibilityLabel="Contact support"
+          >
+            <Text style={styles.supportText}>
+              Need assistance? Contact support
+            </Text>
+          </TouchableOpacity>
+
+          {/* Footer */}
+
+          <View style={styles.footer}>
+            <View style={styles.footerDivider} />
+
+            <Text style={styles.footerBrand}>
+              MedOrbits Global
+            </Text>
+
+            <Text style={styles.footerDescription}>
+              Education · Admissions · Careers
+            </Text>
+
+            <Text style={styles.footerCopyright}>
+              © {new Date().getFullYear()} MedOrbits Global
+            </Text>
+          </View>
         </View>
-
-        {/* Message */}
-
-        <Text style={styles.heading}>
-          Page not found
-        </Text>
-
-        <Text style={styles.description}>
-          The page you are looking for may have been moved,
-          removed or is temporarily unavailable.
-        </Text>
-
-        <View style={styles.infoCard}>
-          <Text style={styles.infoTitle}>
-            Looking for something?
-          </Text>
-
-          <Text style={styles.infoDescription}>
-            Explore medical education, admissions, student
-            services and career guidance through MedOrbits Global.
-          </Text>
-        </View>
-
-        {/* Navigation actions */}
-
-        <TouchableOpacity
-          style={styles.primaryButton}
-          activeOpacity={0.85}
-          onPress={() => router.replace('/')}
-          accessibilityRole="button"
-        >
-          <Text style={styles.primaryButtonText}>
-            Go to homepage
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.secondaryButton}
-          activeOpacity={0.85}
-          onPress={() => router.back()}
-          accessibilityRole="button"
-        >
-          <Text style={styles.secondaryButtonText}>
-            Go back
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.supportButton}
-          activeOpacity={0.75}
-          onPress={() => router.push('/support' as never)}
-          accessibilityRole="button"
-        >
-          <Text style={styles.supportText}>
-            Need assistance? Contact support
-          </Text>
-        </TouchableOpacity>
-
-        {/* Footer */}
-
-        <View style={styles.footer}>
-          <View style={styles.footerDivider} />
-
-          <Text style={styles.footerBrand}>
-            MedOrbits Global
-          </Text>
-
-          <Text style={styles.footerDescription}>
-            Education · Admissions · Careers
-          </Text>
-
-          <Text style={styles.footerCopyright}>
-            © {new Date().getFullYear()} MedOrbits Global
-          </Text>
-        </View>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -135,12 +169,16 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.forest,
   },
 
+  scrollContent: {
+    flexGrow: 1,
+  },
+
   content: {
-    flex: 1,
+    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 25,
-    paddingVertical: 25,
+    paddingVertical: 30,
   },
 
   brand: {

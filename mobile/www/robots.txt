@@ -1,0 +1,35 @@
+# MedOrbits Global - Robots Policy
+# Website: https://medorbits.in
+
+User-agent: *
+
+# Allow public website content
+Allow: /
+Allow: /courses.html
+Allow: /contact.html
+Allow: /about.html
+Allow: /help-centre.html
+Allow: /career-guidance.html
+Allow: /assets/
+
+# Block private, administrative and internal areas
+Disallow: /admin/
+Disallow: /dashboard/
+Disallow: /account/
+Disallow: /profile/
+Disallow: /login/
+Disallow: /register/
+Disallow: /api/
+Disallow: /internal/
+Disallow: /private/
+Disallow: /uploads/private/
+Disallow: /config/
+Disallow: /logs/
+Disallow: /tmp/
+
+# Prevent indexing utility and error pages
+Disallow: /404.html
+Disallow: /offline.html
+
+# Sitemap location
+Sitemap: https://medorbits.in/sitemap.xml

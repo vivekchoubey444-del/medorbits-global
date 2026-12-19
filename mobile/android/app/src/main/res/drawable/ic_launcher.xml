@@ -1,102 +1,67 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
 =============================================================================
-MEDORBITS GLOBAL -- ANDROID LAUNCHER ICON
-
-File: mobile/android/app/src/main/res/drawable/ic_launcher.xml
+MEDORBITS GLOBAL
+File: app/src/main/res/drawable/ic_launcher.xml
 Version: 3.2.2
-Format: Android Vector Drawable
-
-Brand palette:
-- Forest Green: #162D25
-- Champagne Gold: #D6B779
-- Warm Cream: #F5EBD8
+Purpose: Vector launcher icon artwork
 =============================================================================
 -->
 
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+<vector
+    xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Background -->
+    <!-- Forest green background -->
     <path
         android:fillColor="#162D25"
-        android:pathData="
-            M20,0
-            H88
-            C99.046,0 108,8.954 108,20
-            V88
-            C108,99.046 99.046,108 88,108
-            H20
-            C8.954,108 0,99.046 0,88
-            V20
-            C0,8.954 8.954,0 20,0
-            Z" />
+        android:pathData="M0,0 H108 V108 H0 Z" />
 
-    <!-- Outer orbital ring -->
+    <!-- Inner champagne border -->
     <path
         android:fillColor="#00000000"
         android:strokeColor="#D6B779"
-        android:strokeWidth="2.4"
-        android:strokeLineCap="round"
-        android:pathData="
-            M19,55
-            C19,34.5 35.1,18 55,18
-            C74.9,18 91,34.5 91,55
-            C91,75.5 74.9,90 55,90" />
+        android:strokeWidth="1.5"
+        android:pathData="M12,12 H96 V96 H12 Z" />
 
-    <!-- Inner orbital ring -->
+    <!-- MedOrbits M monogram -->
     <path
         android:fillColor="#00000000"
-        android:strokeColor="#F5EBD8"
-        android:strokeAlpha="0.65"
-        android:strokeWidth="1.4"
+        android:strokeColor="#E4CB91"
+        android:strokeWidth="8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
         android:pathData="
-            M29,55
-            C29,41 40.6,29 55,29
-            C69.4,29 81,41 81,55" />
+            M24,76
+            L24,34
+            L54,64
+            L84,34
+            L84,76" />
 
-    <!-- Stylized M monogram -->
-    <path
-        android:fillColor="#F5EBD8"
-        android:pathData="
-            M31,75
-            V42
-            C31,39.5 34,38.5 35.7,40.5
-            L54,61
-            L72.3,40.5
-            C74,38.5 77,39.5 77,42
-            V75
-            H68
-            V55
-            L56.5,68
-            C55.1,69.6 52.9,69.6 51.5,68
-            L40,55
-            V75
-            Z" />
-
-    <!-- Orbital accent -->
+    <!-- Medical cross -->
     <path
         android:fillColor="#D6B779"
         android:pathData="
-            M84,22
-            C87.314,22 90,24.686 90,28
-            C90,31.314 87.314,34 84,34
-            C80.686,34 78,31.314 78,28
-            C78,24.686 80.686,22 84,22
+            M88,15
+            H94
+            V22
+            H101
+            V28
+            H94
+            V35
+            H88
+            V28
+            H81
+            V22
+            H88
             Z" />
 
-    <!-- Bottom accent -->
+    <!-- Gold accent -->
     <path
         android:fillColor="#D6B779"
-        android:pathData="
-            M55,84
-            C57.209,84 59,85.791 59,88
-            C59,90.209 57.209,92 55,92
-            C52.791,92 51,90.209 51,88
-            C51,85.791 52.791,84 55,84
-            Z" />
+        android:pathData="M43,87 H65 V91 H43 Z" />
 
 </vector>

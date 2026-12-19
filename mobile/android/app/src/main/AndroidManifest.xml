@@ -1,77 +1,76 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
 =============================================================================
-MEDORBITS GLOBAL -- ANDROID APPLICATION MANIFEST
-
-File: mobile/android/app/src/main/AndroidManifest.xml
+MEDORBITS GLOBAL
+File: /mobile/android/app/src/main/AndroidManifest.xml
 Version: 3.2.2
-Application ID: com.medorbits.global
-Namespace: com.medorbits.global
+Platform: Android
 Framework: Capacitor 7
-
-Purpose:
-- Declare Android application metadata.
-- Configure network access.
-- Register the main Capacitor activity.
-- Configure launcher entry point.
-- Apply production security defaults.
 =============================================================================
 -->
 
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- ============================================================= -->
-    <!-- NETWORK PERMISSIONS                                           -->
-    <!-- ============================================================= -->
-
+    <!-- Network permissions -->
     <uses-permission android:name="android.permission.INTERNET" />
-
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
-    <!-- ============================================================= -->
-    <!-- APPLICATION                                                   -->
-    <!-- ============================================================= -->
-
     <application
-        android:name=".MainApplication"
         android:allowBackup="false"
-        android:fullBackupContent="false"
         android:usesCleartextTraffic="false"
         android:hardwareAccelerated="true"
-        android:largeHeap="false"
         android:supportsRtl="true"
-        android:label="MedOrbits Global"
-        android:theme="@style/AppTheme"
-        android:enableOnBackInvokedCallback="true">
+        android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:theme="@style/AppTheme">
 
-        <!-- ========================================================= -->
-        <!-- MAIN CAPACITOR ACTIVITY                                   -->
-        <!-- ========================================================= -->
-
+        <!-- Main Capacitor Activity -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
-            android:screenOrientation="unspecified"
-            android:hardwareAccelerated="true"
-            android:windowSoftInputMode="adjustResize"
-            android:configChanges="
-                orientation|
-                keyboardHidden|
-                keyboard|
-                screenSize|
-                locale|
-                smallestScreenSize|
-                screenLayout|
-                uiMode|
-                navigation">
+            android:label="@string/title_activity_main"
+            android:theme="@style/AppTheme.NoActionBarLaunch"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation">
 
-            <!-- Android launcher entry point -->
-
+            <!-- Standard launcher -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- MedOrbits custom deep links -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data android:scheme="medorbits" />
+            </intent-filter>
+
+            <!-- Verified HTTPS App Links -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:scheme="https"
+                    android:host="medorbits.in" />
+            </intent-filter>
+
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:scheme="https"
+                    android:host="www.medorbits.in" />
             </intent-filter>
 
         </activity>

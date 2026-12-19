@@ -1,0 +1,173 @@
+# MedOrbits Global
+# Fastlane Automation
+# Version: 3.2.2
+
+default_platform(:ios)
+
+platform :ios do
+
+  # MARK: - Configuration
+
+  APP_SCHEME = "MedOrbits"
+  PROJECT_PATH = "MedOrbits.xcodeproj"
+  BUILD_DIRECTORY = "build"
+  ARCHIVE_PATH = "#{BUILD_DIRECTORY}/MedOrbits.xcarchive"
+
+  # MARK: - Dependencies
+
+  private_lane :prepare do
+    ensure_env_vars(
+      env_vars: [
+        "APPLE_TEAM_ID",
+        "IOS_BUNDLE_IDENTIFIER"
+      ]
+    )
+
+    UI.message("Preparing MedOrbits iOS build...")
+  end
+
+  # MARK: - Validation
+
+  desc "Validate iOS project configuration"
+  lane :validate do
+    UI.message("Validating MedOrbits configuration")
+
+    ensure_xcode_version(
+      version: "16.0"
+    )
+
+    UI.success("Configuration validation completed.")
+  end
+
+  # MARK: - Build
+
+  desc "Build development application"
+  lane :build_debug do
+    build_app(
+      project: PROJECT_PATH,
+      scheme: APP_SCHEME,
+      configuration: "Debug",
+      clean: true,
+      output_directory: BUILD_DIRECTORY,
+      output_name: "MedOrbits-Debug.ipa",
+      export_method: "development"
+    )
+  end
+
+  desc "Build staging application"
+  lane :build_staging do
+    prepare
+
+    build_app(
+      project: PROJECT_PATH,
+      scheme: APP_SCHEME,
+      configuration: "Staging",
+      clean: true,
+      output_directory: BUILD_DIRECTORY,
+      output_name: "MedOrbits-Staging.ipa",
+      export_method: "ad-hoc"
+    )
+  end
+
+  desc "Build production application"
+  lane :build_release do
+    prepare
+
+    build_app(
+      project: PROJECT_PATH,
+      scheme: APP_SCHEME,
+      configuration: "Release",
+      clean: true,
+      archive_path: ARCHIVE_PATH,
+      output_directory: BUILD_DIRECTORY,
+      output_name: "MedOrbits.ipa",
+      export_method: "app-store"
+    )
+  end
+
+  # MARK: - Test
+
+  desc "Run iOS unit and UI tests"
+  lane :test do
+    run_tests(
+      project: PROJECT_PATH,
+      scheme: APP_SCHEME,
+      clean: true,
+      fail_build: true
+    )
+  end
+
+  # MARK: - Code Signing
+
+  desc "Synchronize development signing certificates"
+  lane :sync_development_signing do
+    match(
+      type: "development",
+      readonly: true
+    )
+  end
+
+  desc "Synchronize App Store signing certificates"
+  lane :sync_appstore_signing do
+    match(
+      type: "appstore",
+      readonly: true
+    )
+  end
+
+  # MARK: - TestFlight
+
+  desc "Upload production build to TestFlight"
+  lane :testflight do
+    prepare
+
+    build_release
+
+    upload_to_testflight(
+      skip_waiting_for_build_processing: true
+    )
+  end
+
+  # MARK: - App Store
+
+  desc "Upload build to App Store Connect"
+  lane :upload_appstore do
+    prepare
+
+    build_release
+
+    upload_to_app_store(
+      skip_metadata: true,
+      skip_screenshots: true,
+      submit_for_review: false
+    )
+  end
+
+  # MARK: - Versioning
+
+  desc "Display application version"
+  lane :version do
+    get_version_number(
+      xcodeproj: PROJECT_PATH,
+      target: APP_SCHEME
+    ).then do |version|
+      UI.message("MedOrbits version: #{version}")
+    end
+
+    get_build_number(
+      xcodeproj: PROJECT_PATH
+    ).then do |number|
+      UI.message("Build number: #{number}")
+    end
+  end
+
+  # MARK: - Cleanup
+
+  desc "Clean generated build artifacts"
+  lane :clean do
+    clear_derived_data
+    clean_build_artifacts
+    UI.success("Build artifacts cleaned.")
+  end
+
+end

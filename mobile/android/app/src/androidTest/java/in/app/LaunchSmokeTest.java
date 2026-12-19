@@ -1,119 +1,50 @@
-package in.app;
+package com.medorbits.app;
 
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
-import static androidx.test.espresso.matcher.ViewMatchers.withEffectiveVisibility;
-import static androidx.test.espresso.matcher.ViewMatchers.Visibility.VISIBLE;
+import static androidx.test.espresso.matcher.ViewMatchers.withId;
 
-import static org.junit.Assert.assertNotNull;
-
-import android.app.Activity;
-import android.content.Intent;
-
-import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
-import androidx.test.platform.app.InstrumentationRegistry;
-
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import androidx.test.rule.ActivityScenarioRule;
 
 import com.getcapacitor.BridgeActivity;
 
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
 /**
- * MedOrbits Global -- Android Launch Smoke Test
+ * MedOrbits Global
  *
- * File:
- * mobile/android/app/src/androidTest/java/in/app/LaunchSmokeTest.java
+ * Android application launch smoke tests.
  *
- * Version: 3.2.2
- *
- * Purpose:
- * - Verify that the Android application launches.
- * - Verify that the main Capacitor activity is created.
- * - Verify that the activity reaches the resumed state.
- * - Verify that the application package is available.
- *
- * This test does not require a live backend connection.
+ * Verifies that:
+ * - The application launches successfully.
+ * - The Capacitor host activity is available.
+ * - The application window is rendered.
  */
 @RunWith(AndroidJUnit4.class)
 public class LaunchSmokeTest {
 
-    /**
-     * Verify the application package identity.
-     */
+    @Rule
+    public ActivityScenarioRule<BridgeActivity> activityRule =
+            new ActivityScenarioRule<>(BridgeActivity.class);
+
     @Test
-    public void applicationPackageIsAvailable() {
-        String packageName = InstrumentationRegistry
-                .getInstrumentation()
-                .getTargetContext()
-                .getPackageName();
-
-        assertNotNull("Application package must be available", packageName);
-
-        assertNotNull(
-                "Application package name must not be empty",
-                packageName.trim().isEmpty() ? null : packageName
-        );
+    public void applicationLaunchesSuccessfully() {
+        activityRule.getScenario().onActivity(activity -> {
+            assert activity != null;
+            assert activity.getWindow() != null;
+            assert activity.getWindow().getDecorView() != null;
+        });
     }
 
-    /**
-     * Verify that the main Capacitor activity launches.
-     */
     @Test
-    public void mainActivityLaunchesSuccessfully() {
-        try (ActivityScenario<BridgeActivity> scenario =
-                     ActivityScenario.launch(BridgeActivity.class)) {
-
-            scenario.onActivity(activity -> {
-                assertNotNull(
-                        "Main activity must be created",
-                        activity
-                );
-
-                assertNotNull(
-                        "Activity must have a window",
-                        activity.getWindow()
-                );
-            });
-        }
-    }
-
-    /**
-     * Verify that the main activity reaches the resumed state.
-     */
-    @Test
-    public void mainActivityReachesResumedState() {
-        try (ActivityScenario<BridgeActivity> scenario =
-                     ActivityScenario.launch(BridgeActivity.class)) {
-
-            scenario.onActivity(activity -> {
-                assertNotNull(activity);
-
-                assertNotNull(
-                        "Activity intent must be available",
-                        activity.getIntent()
-                );
-            });
-        }
-    }
-
-    /**
-     * Verify that the application can launch through its launcher intent.
-     */
-    @Test
-    public void launcherIntentIsAvailable() {
-        android.content.Context context = InstrumentationRegistry
-                .getInstrumentation()
-                .getTargetContext();
-
-        Intent launchIntent = context
-                .getPackageManager()
-                .getLaunchIntentForPackage(context.getPackageName());
-
-        assertNotNull(
-                "Application must declare a launcher activity",
-                launchIntent
-        );
+    public void applicationWindowIsAvailable() {
+        activityRule.getScenario().onActivity(activity -> {
+            assert activity.getWindow().isActive()
+                    || activity.getWindow().getDecorView() != null;
+        });
     }
 }

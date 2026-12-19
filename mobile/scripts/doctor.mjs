@@ -3,6 +3,7 @@
 'use strict';
 
 /**
+ * =============================================================================
  * MEDORBITS GLOBAL -- MOBILE ENVIRONMENT DOCTOR
  *
  * File: /mobile/scripts/doctor.mjs
@@ -30,6 +31,7 @@
  *   0 = Diagnostics passed
  *   1 = Errors or strict-mode warnings
  *   2 = Invalid arguments
+ * =============================================================================
  */
 
 import fs from 'node:fs';
@@ -39,24 +41,34 @@ import process from 'node:process';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
+// =============================================================================
+// PROJECT PATHS
+// =============================================================================
+
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const MOBILE_ROOT = path.resolve(SCRIPT_DIR, '..');
+
+// =============================================================================
+// APPLICATION CONFIGURATION
+// =============================================================================
 
 const APP = Object.freeze({
   name: 'MedOrbits Global',
   packageName: 'medorbits-mobile',
   version: '3.2.2',
-  appId: 'com.medorbits.global',
-  nodeMinimumMajor: 22,
-  npmMinimumMajor: 10,
+  appId: 'com.medorbits.app',
+
+  nodeMinimum: [22, 19, 0],
+  npmMinimum: [10, 9, 0],
+
   capacitorMajor: 7,
 });
 
-const args = process.argv.slice(2);
+// =============================================================================
+// COMMAND-LINE ARGUMENTS
+// =============================================================================
 
-const FLAGS = new Set(
-  args.filter((argument) => argument.startsWith('--')),
-);
+const args = process.argv.slice(2);
 
 const VALID_FLAGS = new Set([
   '--strict',
@@ -67,10 +79,22 @@ const VALID_FLAGS = new Set([
   '-h',
 ]);
 
+const FLAGS = new Set(
+  args.filter((argument) => argument.startsWith('--') || argument === '-h'),
+);
+
+const positionalArgs = args.filter(
+  (argument) => !argument.startsWith('--') && argument !== '-h',
+);
+
 const STRICT = FLAGS.has('--strict');
 const PRODUCTION = FLAGS.has('--production');
 const JSON_OUTPUT = FLAGS.has('--json');
 const FIX_HINTS = FLAGS.has('--fix-hints');
+
+// =============================================================================
+// RESULTS
+// =============================================================================
 
 const results = {
   passed: [],
@@ -78,6 +102,10 @@ const results = {
   errors: [],
   suggestions: [],
 };
+
+// =============================================================================
+// RESULT HELPERS
+// =============================================================================
 
 function pass(message) {
   results.passed.push(message);
@@ -95,6 +123,10 @@ function suggest(message) {
   results.suggestions.push(message);
 }
 
+// =============================================================================
+// PATH VALIDATION
+// =============================================================================
+
 function projectPath(relativePath) {
   const absolutePath = path.resolve(MOBILE_ROOT, relativePath);
   const relative = path.relative(MOBILE_ROOT, absolutePath);
@@ -111,7 +143,23 @@ function projectPath(relativePath) {
 }
 
 function exists(relativePath) {
-  return fs.existsSync(projectPath(relativePath));
+  try {
+    return fs.existsSync(projectPath(relativePath));
+  } catch (error) {
+    fail(`Invalid project path ${relativePath}: ${error.message}`);
+    return false;
+  }
+}
+
+function readText(relativePath) {
+  const filePath = projectPath(relativePath);
+
+  try {
+    return fs.readFileSync(filePath, 'utf8');
+  } catch (error) {
+    fail(`Cannot read ${relativePath}: ${error.message}`);
+    return null;
+  }
 }
 
 function readJson(relativePath) {
@@ -130,15 +178,20 @@ function readJson(relativePath) {
   }
 }
 
+// =============================================================================
+// COMMAND EXECUTION
+// =============================================================================
+
 function commandExists(command) {
   const executable = process.platform === 'win32'
-    ? 'where'
+    ? 'where.exe'
     : 'which';
 
   try {
     execFileSync(executable, [command], {
       stdio: 'ignore',
       timeout: 5000,
+      windowsHide: true,
     });
 
     return true;
@@ -147,21 +200,26 @@ function commandExists(command) {
   }
 }
 
-function getCommandVersion(command, args = ['--version']) {
+function getCommandVersion(command, commandArgs = ['--version']) {
   if (!commandExists(command)) {
     return null;
   }
 
   try {
-    return execFileSync(command, args, {
+    return execFileSync(command, commandArgs, {
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'pipe'],
       timeout: 10000,
+      windowsHide: true,
     }).trim();
-  } catch {
-    return null;
+  } catch (error) {
+    return error.stdout?.trim() || error.stderr?.trim() || null;
   }
 }
+
+// =============================================================================
+// VERSION HELPERS
+// =============================================================================
 
 function parseVersion(value) {
   if (typeof value !== 'string') {
@@ -181,26 +239,55 @@ function parseVersion(value) {
   };
 }
 
+function versionMeetsMinimum(current, minimum) {
+  if (!current) {
+    return false;
+  }
+
+  if (current.major !== minimum[0]) {
+    return current.major > minimum[0];
+  }
+
+  if (current.minor !== minimum[1]) {
+    return current.minor > minimum[1];
+  }
+
+  return current.patch >= minimum[2];
+}
+
+// =============================================================================
+// ARGUMENT VALIDATION
+// =============================================================================
+
 function validateArguments() {
   const unknown = [...FLAGS].filter(
     (flag) => !VALID_FLAGS.has(flag),
   );
 
-  if (unknown.length) {
+  if (unknown.length > 0) {
     console.error(`Unknown arguments: ${unknown.join(', ')}`);
+    return false;
+  }
+
+  if (positionalArgs.length > 0) {
+    console.error('This diagnostic script does not accept positional arguments.');
     return false;
   }
 
   return true;
 }
 
+// =============================================================================
+// RUNTIME VALIDATION
+// =============================================================================
+
 function checkRuntime() {
   const nodeVersion = process.versions.node;
   const node = parseVersion(nodeVersion);
 
-  if (!node || node.major < APP.nodeMinimumMajor) {
+  if (!versionMeetsMinimum(node, APP.nodeMinimum)) {
     fail(
-      `Node.js ${APP.nodeMinimumMajor}+ is required. Current: ${nodeVersion}.`,
+      `Node.js ${APP.nodeMinimum.join('.')} or later is required. Current: ${nodeVersion}.`,
     );
   } else {
     pass(`Node.js ${nodeVersion}`);
@@ -209,22 +296,39 @@ function checkRuntime() {
   const npmVersion = getCommandVersion('npm');
   const npm = parseVersion(npmVersion || '');
 
-  if (!npm || npm.major < APP.npmMinimumMajor) {
+  if (!versionMeetsMinimum(npm, APP.npmMinimum)) {
     warn(
-      `npm ${APP.npmMinimumMajor}+ is recommended. Current: ${npmVersion || 'not found'}.`,
+      `npm ${APP.npmMinimum.join('.')} or later is recommended. Current: ${npmVersion || 'not found'}.`,
     );
+
+    suggest('Update npm to the required version.');
   } else {
     pass(`npm ${npmVersion}`);
   }
 
-  pass(`Operating system: ${os.platform()} ${os.arch()}`);
-  pass(`Runtime architecture: ${process.arch}`);
+  pass(`Operating system: ${os.platform()} ${os.release()}`);
+  pass(`Operating system architecture: ${os.arch()}`);
+  pass(`Node.js architecture: ${process.arch}`);
+
+  if (process.platform === 'win32') {
+    pass('Windows development environment detected.');
+  } else if (process.platform === 'darwin') {
+    pass('macOS development environment detected.');
+  } else if (process.platform === 'linux') {
+    pass('Linux development environment detected.');
+  }
 }
+
+// =============================================================================
+// PACKAGE VALIDATION
+// =============================================================================
 
 function checkPackage() {
   const pkg = readJson('package.json');
 
-  if (!pkg) return;
+  if (!pkg) {
+    return;
+  }
 
   if (pkg.name !== APP.packageName) {
     fail(`Expected package name: ${APP.packageName}`);
@@ -239,17 +343,28 @@ function checkPackage() {
   }
 
   if (pkg.type !== 'module') {
-    fail('package.json must declare type: module.');
+    fail('package.json must declare "type": "module".');
   } else {
     pass('ESM module configuration is enabled.');
   }
 
   if (pkg.packageManager !== 'npm@10.9.0') {
     warn('Expected packageManager metadata: npm@10.9.0.');
+  } else {
+    pass('Package manager metadata is correct.');
   }
 
-  if (!pkg.scripts) {
+  if (!pkg.engines?.node) {
+    warn('Node.js engine requirement is not declared.');
+  } else if (!pkg.engines.node.includes('22.19.0')) {
+    warn('Review the Node.js engine requirement.');
+  } else {
+    pass('Node.js engine requirement is declared.');
+  }
+
+  if (!pkg.scripts || typeof pkg.scripts !== 'object') {
     fail('package.json scripts section is missing.');
+    return;
   }
 
   const expectedDependencies = [
@@ -266,25 +381,27 @@ function checkPackage() {
 
     if (!version) {
       warn(`Capacitor dependency missing: ${dependency}`);
-    } else if (!String(version).startsWith('^7.')) {
-      warn(`${dependency} does not use a Capacitor 7 range.`);
+    } else if (
+      !String(version).startsWith(`^${APP.capacitorMajor}.`)
+    ) {
+      warn(`${dependency} does not use a Capacitor ${APP.capacitorMajor} version range.`);
     } else {
       pass(`${dependency} is declared.`);
     }
   }
 
-  for (const script of [
-    'typecheck',
-    'lint',
-    'test',
-  ]) {
-    if (pkg.scripts?.[script]) {
+  for (const script of ['typecheck', 'lint', 'test']) {
+    if (typeof pkg.scripts[script] === 'string') {
       pass(`npm script exists: ${script}`);
     } else {
       warn(`npm script missing: ${script}`);
     }
   }
 }
+
+// =============================================================================
+// LOCKFILE VALIDATION
+// =============================================================================
 
 function checkLockfile() {
   if (exists('package-lock.json')) {
@@ -302,10 +419,16 @@ function checkLockfile() {
   }
 }
 
+// =============================================================================
+// DEPENDENCY VALIDATION
+// =============================================================================
+
 function checkDependencies() {
   const pkg = readJson('package.json');
 
-  if (!pkg) return;
+  if (!pkg) {
+    return;
+  }
 
   const dependencies = {
     ...pkg.dependencies,
@@ -335,22 +458,33 @@ function checkDependencies() {
     'package.json',
   );
 
-  if (fs.existsSync(capacitorCorePath)) {
+  if (!fs.existsSync(capacitorCorePath)) {
+    warn('Capacitor Core is not installed.');
+    return;
+  }
+
+  try {
     const core = JSON.parse(
       fs.readFileSync(capacitorCorePath, 'utf8'),
     );
 
-    const major = Number(core.version?.split('.')[0]);
+    const version = parseVersion(core.version);
 
-    if (major !== APP.capacitorMajor) {
+    if (!version || version.major !== APP.capacitorMajor) {
       fail(
-        `Installed Capacitor core major ${major} does not match expected ${APP.capacitorMajor}.`,
+        `Installed Capacitor Core version ${core.version} does not match expected major ${APP.capacitorMajor}.`,
       );
     } else {
       pass(`Capacitor Core ${core.version}`);
     }
+  } catch (error) {
+    fail(`Cannot inspect Capacitor Core: ${error.message}`);
   }
 }
+
+// =============================================================================
+// REQUIRED PROJECT FILES
+// =============================================================================
 
 function checkRequiredFiles() {
   const requiredFiles = [
@@ -361,6 +495,7 @@ function checkRequiredFiles() {
     'eslint.config.js',
     '.gitignore',
     '.env.example',
+
     'src/README.md',
     'src/config.js',
     'src/platform.js',
@@ -369,9 +504,11 @@ function checkRequiredFiles() {
     'src/api-client.js',
     'src/external-navigation.js',
     'src/app-lifecycle.js',
+
     'scripts/check-config.mjs',
     'scripts/check-stage.mjs',
     'scripts/stage-web.mjs',
+
     'www/index.html',
   ];
 
@@ -384,6 +521,45 @@ function checkRequiredFiles() {
   }
 }
 
+// =============================================================================
+// MANIFEST VALIDATION
+// =============================================================================
+
+function checkManifest() {
+  const manifest = readJson('manifest.json');
+
+  if (!manifest) {
+    return;
+  }
+
+  if (manifest.name !== APP.packageName) {
+    fail('Manifest package name is inconsistent.');
+  } else {
+    pass('Manifest package name is valid.');
+  }
+
+  if (manifest.version !== APP.version) {
+    warn('Manifest version differs from application version.');
+  } else {
+    pass('Manifest version is valid.');
+  }
+
+  const appId =
+    manifest.application?.app_id ??
+    manifest.app?.app_id ??
+    manifest.appId;
+
+  if (appId !== APP.appId) {
+    fail(`Manifest application ID must be ${APP.appId}.`);
+  } else {
+    pass('Manifest application ID is valid.');
+  }
+}
+
+// =============================================================================
+// CAPACITOR VALIDATION
+// =============================================================================
+
 function checkCapacitor() {
   const configPath = projectPath('capacitor.config.ts');
 
@@ -391,15 +567,19 @@ function checkCapacitor() {
     return;
   }
 
-  const source = fs.readFileSync(configPath, 'utf8');
+  const source = readText('capacitor.config.ts');
+
+  if (source === null) {
+    return;
+  }
 
   const checks = [
     {
-      pattern: /appId\s*:\s*['"]com\.medorbits\.global['"]/,
+      pattern: /appId\s*:\s*['"]com\.medorbits\.app['"]/,
       label: 'Capacitor application ID',
     },
     {
-      pattern: /appName\s*:\s*['"]MedOrbits['"]/,
+      pattern: /appName\s*:\s*['"]MedOrbits Global['"]/,
       label: 'Capacitor application name',
     },
     {
@@ -428,19 +608,18 @@ function checkCapacitor() {
     warn('Android WebView debugging is enabled.');
   }
 
-  const capCommand = getCommandVersion(
-    process.platform === 'win32'
-      ? 'npx.cmd'
-      : 'npx',
-    ['cap', '--version'],
-  );
+  const cliVersion = getCommandVersion('npx', ['cap', '--version']);
 
-  if (capCommand) {
-    pass(`Capacitor CLI: ${capCommand}`);
+  if (cliVersion) {
+    pass(`Capacitor CLI: ${cliVersion}`);
   } else {
     warn('Capacitor CLI version could not be determined.');
   }
 }
+
+// =============================================================================
+// WEB ASSET VALIDATION
+// =============================================================================
 
 function checkWebAssets() {
   if (!exists('www/index.html')) {
@@ -448,30 +627,57 @@ function checkWebAssets() {
     return;
   }
 
-  const html = fs.readFileSync(
-    projectPath('www/index.html'),
-    'utf8',
-  );
+  const html = readText('www/index.html');
+
+  if (html === null) {
+    return;
+  }
 
   if (!/<html[\s>]/i.test(html)) {
     fail('Web entry point has no HTML root element.');
   } else {
-    pass('Web HTML entry point is valid at a basic level.');
+    pass('Web HTML entry point has an HTML root element.');
+  }
+
+  if (!/<head[\s>]/i.test(html)) {
+    fail('Web entry point is missing its head element.');
+  }
+
+  if (!/<body[\s>]/i.test(html)) {
+    fail('Web entry point is missing its body element.');
   }
 
   if (!/<meta[^>]+name=["']viewport["']/i.test(html)) {
     warn('Web entry point is missing viewport metadata.');
+  } else {
+    pass('Viewport metadata exists.');
   }
 
-  if (!exists('www/manifest.json')) {
-    warn('Web app manifest is missing.');
+  if (exists('www/manifest.json')) {
+    pass('Web application manifest exists.');
+  } else {
+    warn('Web application manifest is missing.');
+  }
+
+  if (exists('www/404.html')) {
+    pass('Web 404 page exists.');
+  } else {
+    warn('Web 404 page is missing.');
+  }
+
+  if (exists('www/offline.html')) {
+    pass('Offline page exists.');
+  } else {
+    warn('Offline page is missing.');
   }
 }
 
-function checkAndroid() {
-  const androidDirectory = exists('android');
+// =============================================================================
+// ANDROID TOOLCHAIN
+// =============================================================================
 
-  if (!androidDirectory) {
+function checkAndroid() {
+  if (!exists('android')) {
     warn('Android native project has not been generated.');
     suggest('Run npx cap add android when Android development is required.');
     return;
@@ -482,6 +688,9 @@ function checkAndroid() {
   const requiredFiles = [
     'android/settings.gradle',
     'android/build.gradle',
+    'android/gradle.properties',
+    'android/app/build.gradle',
+    'android/app/src/main/AndroidManifest.xml',
     'android/gradlew',
   ];
 
@@ -493,10 +702,8 @@ function checkAndroid() {
     }
   }
 
-  if (process.platform === 'win32') {
-    if (exists('android/gradlew.bat')) {
-      pass('Windows Gradle wrapper exists.');
-    }
+  if (process.platform === 'win32' && exists('android/gradlew.bat')) {
+    pass('Windows Gradle wrapper exists.');
   }
 
   const javaVersion = getCommandVersion('java', ['-version']);
@@ -505,7 +712,7 @@ function checkAndroid() {
     pass('Java runtime is available.');
   } else {
     warn('Java runtime was not detected.');
-    suggest('Install a compatible JDK and configure JAVA_HOME.');
+    suggest('Install JDK 21 and configure JAVA_HOME.');
   }
 
   const androidHome =
@@ -513,12 +720,29 @@ function checkAndroid() {
     process.env.ANDROID_SDK_ROOT;
 
   if (androidHome && fs.existsSync(androidHome)) {
-    pass('Android SDK environment variable points to an existing directory.');
+    pass('Android SDK path is configured.');
   } else {
     warn('Android SDK path is not configured or does not exist.');
     suggest('Install Android Studio and configure ANDROID_HOME.');
   }
+
+  if (process.platform === 'darwin' || process.platform === 'linux') {
+    const gradleVersion = getCommandVersion(
+      path.join('android', 'gradlew'),
+      ['--version'],
+    );
+
+    if (gradleVersion) {
+      pass('Gradle wrapper is executable.');
+    } else {
+      warn('Gradle wrapper could not be executed.');
+    }
+  }
 }
+
+// =============================================================================
+// IOS TOOLCHAIN
+// =============================================================================
 
 function checkIOS() {
   if (!exists('ios')) {
@@ -534,7 +758,10 @@ function checkIOS() {
     return;
   }
 
-  const xcodeVersion = getCommandVersion('xcodebuild', ['-version']);
+  const xcodeVersion = getCommandVersion(
+    'xcodebuild',
+    ['-version'],
+  );
 
   if (xcodeVersion) {
     pass('Xcode command-line build tools are available.');
@@ -547,26 +774,34 @@ function checkIOS() {
   if (podVersion) {
     pass(`CocoaPods ${podVersion}`);
   } else {
-    warn('CocoaPods was not detected.');
+    warn('CocoaPods was not detected. Verify whether the project uses SPM instead.');
   }
 }
 
-function checkEnvironment() {
-  const envExample = projectPath('.env.example');
+// =============================================================================
+// ENVIRONMENT VALIDATION
+// =============================================================================
 
-  if (!fs.existsSync(envExample)) {
+function checkEnvironment() {
+  if (!exists('.env.example')) {
     warn('.env.example is missing.');
     return;
   }
 
-  const content = fs.readFileSync(envExample, 'utf8');
+  const content = readText('.env.example');
 
-  for (const variable of [
+  if (content === null) {
+    return;
+  }
+
+  const requiredVariables = [
     'APP_NAME',
     'APP_VERSION',
     'APP_ENV',
     'API_BASE_URL',
-  ]) {
+  ];
+
+  for (const variable of requiredVariables) {
     const pattern = new RegExp(
       `^\\s*${variable}\\s*=`,
       'm',
@@ -579,55 +814,83 @@ function checkEnvironment() {
     }
   }
 
-  if (
-    /^\s*(?:API_KEY|SECRET_KEY|PRIVATE_KEY|PASSWORD)\s*=\s*[^#\s]/im.test(
-      content,
-    )
-  ) {
+  const secretPattern =
+    /^\s*(?:API_KEY|SECRET_KEY|PRIVATE_KEY|PASSWORD|ACCESS_TOKEN)\s*=\s*[^#\s]/im;
+
+  if (secretPattern.test(content)) {
     fail('.env.example contains a populated secret value.');
+  } else {
+    pass('No populated secret values detected in .env.example.');
   }
 
-  if (PRODUCTION) {
-    const apiUrl =
-      process.env.API_BASE_URL ??
-      process.env.VITE_API_BASE_URL ??
-      'https://medorbits.in/api';
+  if (!PRODUCTION) {
+    return;
+  }
 
-    try {
-      const parsed = new URL(apiUrl);
+  const apiUrl =
+    process.env.API_BASE_URL ??
+    process.env.VITE_API_BASE_URL ??
+    'https://medorbits.in/api';
 
-      if (parsed.protocol !== 'https:') {
-        fail('Production API must use HTTPS.');
-      } else {
-        pass('Production API uses HTTPS.');
-      }
-    } catch {
-      fail('Production API URL is invalid.');
+  try {
+    const parsed = new URL(apiUrl);
+
+    if (parsed.protocol !== 'https:') {
+      fail('Production API must use HTTPS.');
+    } else {
+      pass('Production API uses HTTPS.');
     }
 
     if (
-      process.env.ENABLE_DEBUG_TOOLS === 'true' ||
-      process.env.ENABLE_DEBUG_TOOLS === '1'
+      parsed.hostname === 'localhost' ||
+      parsed.hostname === '127.0.0.1' ||
+      parsed.hostname === '0.0.0.0'
     ) {
-      fail('Debug tools must be disabled in production.');
+      fail('Production API cannot use a local hostname.');
     }
 
-    if (process.env.NODE_TLS_REJECT_UNAUTHORIZED === '0') {
-      fail('TLS certificate verification must not be disabled.');
+    if (parsed.username || parsed.password) {
+      fail('Production API URL must not contain credentials.');
     }
+  } catch {
+    fail('Production API URL is invalid.');
+  }
+
+  if (
+    process.env.ENABLE_DEBUG_TOOLS === 'true' ||
+    process.env.ENABLE_DEBUG_TOOLS === '1'
+  ) {
+    fail('Debug tools must be disabled in production.');
+  }
+
+  if (process.env.NODE_TLS_REJECT_UNAUTHORIZED === '0') {
+    fail('TLS certificate verification must not be disabled.');
+  }
+
+  if (
+    process.env.ENABLE_LOGGING === 'true' ||
+    process.env.ENABLE_LOGGING === '1'
+  ) {
+    warn('Production logging is enabled. Verify redaction and retention.');
   }
 }
+
+// =============================================================================
+// GIT IGNORE VALIDATION
+// =============================================================================
 
 function checkGitIgnore() {
   if (!exists('.gitignore')) {
     warn('.gitignore is missing.');
+    suggest('Create a .gitignore file with dependency, build and secret exclusions.');
     return;
   }
 
-  const content = fs.readFileSync(
-    projectPath('.gitignore'),
-    'utf8',
-  );
+  const content = readText('.gitignore');
+
+  if (content === null) {
+    return;
+  }
 
   const patterns = [
     'node_modules',
@@ -637,7 +900,14 @@ function checkGitIgnore() {
   ];
 
   for (const pattern of patterns) {
-    if (content.includes(pattern)) {
+    const escaped = pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+    const matcher = new RegExp(
+      `^\\s*(?:/|\\*\\*/)?${escaped}(?:/|\\s|$)`,
+      'm',
+    );
+
+    if (matcher.test(content)) {
       pass(`Git ignore covers ${pattern}.`);
     } else {
       warn(`Git ignore may not cover ${pattern}.`);
@@ -645,13 +915,17 @@ function checkGitIgnore() {
   }
 }
 
+// =============================================================================
+// SECURITY SCAN
+// =============================================================================
+
 function checkSecurity() {
   const sourceDirectories = [
     'src',
     'www',
   ];
 
-  const secretPattern =
+  const privateKeyPattern =
     /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/;
 
   for (const directory of sourceDirectories) {
@@ -659,20 +933,35 @@ function checkSecurity() {
       continue;
     }
 
-    inspectDirectoryForSecrets(directory, secretPattern);
+    inspectDirectoryForSecrets(directory, privateKeyPattern);
   }
 }
 
 function inspectDirectoryForSecrets(relativeDirectory, pattern) {
   const directory = projectPath(relativeDirectory);
 
-  for (const entry of fs.readdirSync(directory, {
-    withFileTypes: true,
-  })) {
+  let entries;
+
+  try {
+    entries = fs.readdirSync(directory, {
+      withFileTypes: true,
+    });
+  } catch (error) {
+    warn(
+      `Cannot inspect ${relativeDirectory}: ${error.message}`,
+    );
+
+    return;
+  }
+
+  for (const entry of entries) {
     const absolutePath = path.join(directory, entry.name);
 
     if (entry.isSymbolicLink()) {
-      warn(`Symbolic link found: ${absolutePath}`);
+      warn(
+        `Symbolic link found: ${path.relative(MOBILE_ROOT, absolutePath)}`,
+      );
+
       continue;
     }
 
@@ -689,16 +978,16 @@ function inspectDirectoryForSecrets(relativeDirectory, pattern) {
       continue;
     }
 
-    if (
-      fs.statSync(absolutePath).size > 2 * 1024 * 1024
-    ) {
-      continue;
-    }
+    try {
+      const stat = fs.statSync(absolutePath);
 
-    const extension = path.extname(entry.name).toLowerCase();
+      if (stat.size > 2 * 1024 * 1024) {
+        continue;
+      }
 
-    if (
-      ![
+      const extension = path.extname(entry.name).toLowerCase();
+
+      const supportedExtensions = [
         '.js',
         '.mjs',
         '.ts',
@@ -706,29 +995,47 @@ function inspectDirectoryForSecrets(relativeDirectory, pattern) {
         '.html',
         '.txt',
         '.env',
-      ].includes(extension)
-    ) {
-      continue;
-    }
+      ];
 
-    const content = fs.readFileSync(absolutePath, 'utf8');
+      if (!supportedExtensions.includes(extension)) {
+        continue;
+      }
 
-    if (pattern.test(content)) {
-      fail(
-        `Potential private key detected in ${path.relative(MOBILE_ROOT, absolutePath)}.`,
+      const content = fs.readFileSync(
+        absolutePath,
+        'utf8',
       );
-    }
 
-    if (
-      relativeDirectory === 'www' &&
-      /(?:api[_-]?secret|private[_-]?key|client[_-]?secret)\s*[:=]\s*["'][^"']{8,}/i.test(content)
-    ) {
+      const relativeFile = path.relative(
+        MOBILE_ROOT,
+        absolutePath,
+      );
+
+      if (pattern.test(content)) {
+        fail(
+          `Potential private key detected in ${relativeFile}.`,
+        );
+      }
+
+      if (
+        relativeDirectory === 'www' &&
+        /(?:api[_-]?secret|private[_-]?key|client[_-]?secret)\s*[:=]\s*["'][^"']{8,}/i.test(content)
+      ) {
+        warn(
+          `Potential sensitive configuration in web asset: ${relativeFile}.`,
+        );
+      }
+    } catch (error) {
       warn(
-        `Potential sensitive configuration in web asset: ${path.relative(MOBILE_ROOT, absolutePath)}.`,
+        `Could not inspect ${path.relative(MOBILE_ROOT, absolutePath)}: ${error.message}`,
       );
     }
   }
 }
+
+// =============================================================================
+// GIT VALIDATION
+// =============================================================================
 
 function checkGitAvailability() {
   if (!commandExists('git')) {
@@ -743,6 +1050,10 @@ function checkGitAvailability() {
   }
 }
 
+// =============================================================================
+// REPORT GENERATION
+// =============================================================================
+
 function printReport() {
   const failed =
     results.errors.length > 0 ||
@@ -752,15 +1063,19 @@ function printReport() {
     application: APP.name,
     package: APP.packageName,
     version: APP.version,
+    appId: APP.appId,
     platform: process.platform,
     architecture: process.arch,
     node: process.versions.node,
     environment: PRODUCTION ? 'production' : 'development',
+    strictMode: STRICT,
     status: failed ? 'failed' : 'passed',
+
     passed: results.passed,
     warnings: results.warnings,
     errors: results.errors,
     suggestions: results.suggestions,
+
     summary: {
       passed: results.passed.length,
       warnings: results.warnings.length,
@@ -774,24 +1089,28 @@ function printReport() {
     return failed;
   }
 
-  console.log('\nMEDORBITS GLOBAL -- MOBILE DOCTOR');
-  console.log('='.repeat(60));
+  console.log('\nMEDORBITS GLOBAL -- MOBILE ENVIRONMENT DOCTOR');
+  console.log('='.repeat(62));
+
   console.log(`Application: ${APP.name}`);
+  console.log(`Package: ${APP.packageName}`);
   console.log(`Version: ${APP.version}`);
+  console.log(`Application ID: ${APP.appId}`);
   console.log(`Platform: ${process.platform}`);
   console.log(`Architecture: ${process.arch}`);
   console.log(`Node.js: ${process.versions.node}`);
   console.log(`Mode: ${PRODUCTION ? 'production' : 'development'}`);
+  console.log(`Strict mode: ${STRICT ? 'enabled' : 'disabled'}`);
 
   console.log('\nPASSED');
-  console.log('-'.repeat(60));
+  console.log('-'.repeat(62));
 
   for (const item of results.passed) {
     console.log(`  PASS  ${item}`);
   }
 
   console.log('\nWARNINGS');
-  console.log('-'.repeat(60));
+  console.log('-'.repeat(62));
 
   if (!results.warnings.length) {
     console.log('  None');
@@ -802,7 +1121,7 @@ function printReport() {
   }
 
   console.log('\nERRORS');
-  console.log('-'.repeat(60));
+  console.log('-'.repeat(62));
 
   if (!results.errors.length) {
     console.log('  None');
@@ -814,7 +1133,7 @@ function printReport() {
 
   if (FIX_HINTS) {
     console.log('\nRECOMMENDATIONS');
-    console.log('-'.repeat(60));
+    console.log('-'.repeat(62));
 
     if (!results.suggestions.length) {
       console.log('  No additional recommendations.');
@@ -826,44 +1145,48 @@ function printReport() {
   }
 
   console.log('\nSUMMARY');
-  console.log('-'.repeat(60));
+  console.log('-'.repeat(62));
   console.log(`Passed:       ${results.passed.length}`);
   console.log(`Warnings:     ${results.warnings.length}`);
   console.log(`Errors:       ${results.errors.length}`);
   console.log(`Suggestions:  ${results.suggestions.length}`);
   console.log(`Status:       ${failed ? 'FAILED' : 'PASSED'}`);
-  console.log('='.repeat(60));
+  console.log('='.repeat(62));
 
   return failed;
 }
 
+// =============================================================================
+// HELP
+// =============================================================================
+
 function showHelp() {
   console.log(`
-MedOrbits Global Mobile Doctor
+MedOrbits Global -- Mobile Environment Doctor
 
 Options:
-  --strict       Treat warnings as failures
-  --production   Enable production checks
-  --json         Print JSON diagnostics
-  --fix-hints    Display recommended corrective actions
-  --help, -h     Show this help
+  --strict       Treat warnings as failures.
+  --production   Enable production security checks.
+  --json         Print JSON diagnostics.
+  --fix-hints    Display corrective recommendations.
+  --help, -h     Show this help.
 
 Examples:
   node scripts/doctor.mjs
   node scripts/doctor.mjs --strict
+  node scripts/doctor.mjs --production
   node scripts/doctor.mjs --production --strict
   node scripts/doctor.mjs --json
   node scripts/doctor.mjs --fix-hints
 `);
 }
 
-function main() {
-  const unknownFlags = [...FLAGS].filter(
-    (flag) => !VALID_FLAGS.has(flag),
-  );
+// =============================================================================
+// MAIN
+// =============================================================================
 
-  if (unknownFlags.length) {
-    console.error(`Unknown options: ${unknownFlags.join(', ')}`);
+function main() {
+  if (!validateArguments()) {
     process.exitCode = 2;
     return;
   }
@@ -878,6 +1201,7 @@ function main() {
   checkLockfile();
   checkDependencies();
   checkRequiredFiles();
+  checkManifest();
   checkCapacitor();
   checkWebAssets();
   checkAndroid();
@@ -893,5 +1217,9 @@ function main() {
     process.exitCode = 1;
   }
 }
+
+// =============================================================================
+// EXECUTION
+// =============================================================================
 
 main();

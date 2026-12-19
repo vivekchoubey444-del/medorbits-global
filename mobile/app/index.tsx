@@ -7,6 +7,7 @@ import {
   Text,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { router } from 'expo-router';
 
@@ -21,6 +22,7 @@ const COLORS = {
   sage: '#DDE6D9',
   peach: '#F0DFCF',
   lavender: '#E7E0ED',
+  warning: '#A87528',
 };
 
 type Service = {
@@ -67,6 +69,10 @@ const SERVICES: Service[] = [
   },
 ];
 
+function navigateTo(path: string) {
+  router.push(path as never);
+}
+
 function BrandMark() {
   return (
     <View style={styles.brandRow}>
@@ -84,19 +90,25 @@ function BrandMark() {
 
 function ServiceCard({
   service,
+  width,
 }: {
   service: Service;
+  width: number;
 }) {
   return (
     <TouchableOpacity
       style={[
         styles.serviceCard,
-        { backgroundColor: service.background },
+        {
+          width,
+          backgroundColor: service.background,
+        },
       ]}
-      activeOpacity={0.8}
-      onPress={() => router.push(service.route as never)}
+      activeOpacity={0.82}
+      onPress={() => navigateTo(service.route)}
       accessibilityRole="button"
       accessibilityLabel={`${service.title}. ${service.description}`}
+      accessibilityHint={`Opens ${service.title}`}
     >
       <View style={styles.serviceTop}>
         <View style={styles.serviceIcon}>
@@ -120,6 +132,13 @@ function ServiceCard({
 }
 
 export default function HomeScreen() {
+  const { width: screenWidth } = useWindowDimensions();
+
+  const horizontalPadding = 18;
+  const gridGap = 12;
+  const availableWidth = screenWidth - horizontalPadding * 2;
+  const cardWidth = (availableWidth - gridGap) / 2;
+
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar
@@ -139,10 +158,14 @@ export default function HomeScreen() {
 
             <TouchableOpacity
               style={styles.loginHeaderButton}
-              onPress={() => router.push('/(auth)/login')}
+              onPress={() => navigateTo('/(auth)/login')}
+              activeOpacity={0.8}
               accessibilityRole="button"
+              accessibilityLabel="Sign in"
             >
-              <Text style={styles.loginHeaderText}>Sign in</Text>
+              <Text style={styles.loginHeaderText}>
+                Sign in
+              </Text>
             </TouchableOpacity>
           </View>
 
@@ -172,7 +195,8 @@ export default function HomeScreen() {
               <TouchableOpacity
                 style={styles.primaryButton}
                 activeOpacity={0.85}
-                onPress={() => router.push('/(auth)/register')}
+                onPress={() => navigateTo('/(auth)/register')}
+                accessibilityRole="button"
               >
                 <Text style={styles.primaryButtonText}>
                   Get started
@@ -183,7 +207,8 @@ export default function HomeScreen() {
               <TouchableOpacity
                 style={styles.secondaryButton}
                 activeOpacity={0.85}
-                onPress={() => router.push('/courses' as never)}
+                onPress={() => navigateTo('/courses')}
+                accessibilityRole="button"
               >
                 <Text style={styles.secondaryButtonText}>
                   Explore courses
@@ -192,16 +217,21 @@ export default function HomeScreen() {
             </View>
           </View>
 
-          <View style={styles.heroDecoration}>
+          <View
+            style={styles.heroDecoration}
+            pointerEvents="none"
+          >
             <View style={styles.decorationCircleLarge} />
             <View style={styles.decorationCircleSmall} />
           </View>
         </View>
 
-        {/* Trust statement */}
+        {/* Introduction */}
 
         <View style={styles.introSection}>
-          <Text style={styles.eyebrow}>ONE PLATFORM, MANY POSSIBILITIES</Text>
+          <Text style={styles.eyebrow}>
+            ONE PLATFORM, MANY POSSIBILITIES
+          </Text>
 
           <Text style={styles.sectionTitle}>
             Your journey, supported at every step.
@@ -218,17 +248,24 @@ export default function HomeScreen() {
 
         <View style={styles.servicesSection}>
           <View style={styles.sectionHeader}>
-            <View>
-              <Text style={styles.eyebrow}>WHAT WE OFFER</Text>
+            <View style={styles.sectionHeaderContent}>
+              <Text style={styles.eyebrow}>
+                WHAT WE OFFER
+              </Text>
+
               <Text style={styles.sectionTitle}>
                 Explore our services
               </Text>
             </View>
 
             <TouchableOpacity
-              onPress={() => router.push('/services' as never)}
+              onPress={() => navigateTo('/services')}
+              accessibilityRole="button"
+              accessibilityLabel="View all services"
             >
-              <Text style={styles.viewAll}>View all →</Text>
+              <Text style={styles.viewAll}>
+                View all →
+              </Text>
             </TouchableOpacity>
           </View>
 
@@ -237,12 +274,13 @@ export default function HomeScreen() {
               <ServiceCard
                 key={service.id}
                 service={service}
+                width={cardWidth}
               />
             ))}
           </View>
         </View>
 
-        {/* Admissions banner */}
+        {/* Admissions */}
 
         <View style={styles.admissionCard}>
           <Text style={styles.admissionEyebrow}>
@@ -260,16 +298,20 @@ export default function HomeScreen() {
 
           <TouchableOpacity
             style={styles.admissionButton}
-            onPress={() => router.push('/courses' as never)}
+            onPress={() => navigateTo('/courses')}
+            activeOpacity={0.85}
+            accessibilityRole="button"
           >
             <Text style={styles.admissionButtonText}>
               Explore admissions
             </Text>
-            <Text style={styles.admissionButtonArrow}>→</Text>
+            <Text style={styles.admissionButtonArrow}>
+              →
+            </Text>
           </TouchableOpacity>
         </View>
 
-        {/* Career banner */}
+        {/* Careers */}
 
         <View style={styles.careerCard}>
           <View style={styles.careerIcon}>
@@ -287,7 +329,9 @@ export default function HomeScreen() {
             </Text>
 
             <TouchableOpacity
-              onPress={() => router.push('/careers' as never)}
+              onPress={() => navigateTo('/careers')}
+              accessibilityRole="button"
+              accessibilityLabel="Discover career opportunities"
             >
               <Text style={styles.careerLink}>
                 Discover opportunities →
@@ -296,7 +340,7 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {/* Help section */}
+        {/* Help */}
 
         <View style={styles.helpSection}>
           <Text style={styles.helpTitle}>
@@ -310,7 +354,9 @@ export default function HomeScreen() {
 
           <TouchableOpacity
             style={styles.helpButton}
-            onPress={() => router.push('/support' as never)}
+            onPress={() => navigateTo('/support')}
+            activeOpacity={0.85}
+            accessibilityRole="button"
           >
             <Text style={styles.helpButtonText}>
               Contact support
@@ -329,7 +375,8 @@ export default function HomeScreen() {
 
           <View style={styles.footerLinks}>
             <TouchableOpacity
-              onPress={() => router.push('/legal/privacy' as never)}
+              onPress={() => navigateTo('/legal/privacy')}
+              accessibilityRole="link"
             >
               <Text style={styles.footerLink}>Privacy</Text>
             </TouchableOpacity>
@@ -337,7 +384,8 @@ export default function HomeScreen() {
             <Text style={styles.footerSeparator}>·</Text>
 
             <TouchableOpacity
-              onPress={() => router.push('/legal/terms' as never)}
+              onPress={() => navigateTo('/legal/terms')}
+              accessibilityRole="link"
             >
               <Text style={styles.footerLink}>Terms</Text>
             </TouchableOpacity>
@@ -345,14 +393,16 @@ export default function HomeScreen() {
             <Text style={styles.footerSeparator}>·</Text>
 
             <TouchableOpacity
-              onPress={() => router.push('/help' as never)}
+              onPress={() => navigateTo('/help')}
+              accessibilityRole="link"
             >
               <Text style={styles.footerLink}>Help</Text>
             </TouchableOpacity>
           </View>
 
           <Text style={styles.copyright}>
-            © {new Date().getFullYear()} MedOrbits Global. All rights reserved.
+            © {new Date().getFullYear()} MedOrbits Global.
+            {' '}All rights reserved.
           </Text>
         </View>
       </ScrollView>
@@ -367,6 +417,7 @@ const styles = StyleSheet.create({
   },
 
   scrollContent: {
+    flexGrow: 1,
     paddingBottom: 25,
   },
 
@@ -564,7 +615,7 @@ const styles = StyleSheet.create({
   },
 
   eyebrow: {
-    color: COLORS.warning ?? '#A87528',
+    color: COLORS.warning,
     fontSize: 9,
     fontWeight: '900',
     letterSpacing: 1.3,
@@ -597,11 +648,16 @@ const styles = StyleSheet.create({
     marginBottom: 15,
   },
 
+  sectionHeaderContent: {
+    flex: 1,
+  },
+
   viewAll: {
     color: COLORS.forestLight,
     fontSize: 10,
     fontWeight: '900',
     marginBottom: 4,
+    marginLeft: 8,
   },
 
   serviceGrid: {
@@ -612,7 +668,6 @@ const styles = StyleSheet.create({
   },
 
   serviceCard: {
-    width: '48%',
     minHeight: 160,
     borderRadius: 16,
     padding: 14,

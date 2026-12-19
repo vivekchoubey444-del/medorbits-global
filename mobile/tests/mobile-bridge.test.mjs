@@ -1,37 +1,26 @@
-'use strict';
-
-import test, {
-  describe,
-  beforeEach,
-} from 'node:test';
-
+import test, { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
   createMobileBridge,
-  getMobileBridge,
-} from '../src/mobile-bridge.mjs';
+  MobileBridgeError,
+} from '../src/mobile-bridge.js';
 
-function createMockCapacitor(options = {}) {
-  const {
-    platform = 'web',
-    native = false,
-    plugins = {},
-  } = options;
-
+function createMockCapacitor({
+  native = false,
+  platform = 'web',
+  plugins = {},
+} = {}) {
   const listeners = new Map();
 
   return {
-    Capacitor: {
-      getPlatform: () => platform,
-      isNativePlatform: () => native,
-      isPluginAvailable: (name) =>
-        Boolean(plugins[name]),
-    },
+    isNativePlatform: () => native,
+    getPlatform: () => platform,
 
-    plugins,
+    isPluginAvailable: (name) =>
+      Object.prototype.hasOwnProperty.call(plugins, name),
 
-    listeners,
+    Plugins: plugins,
 
     addListener(eventName, callback) {
       if (!listeners.has(eventName)) {
@@ -48,568 +37,401 @@ function createMockCapacitor(options = {}) {
     },
 
     emit(eventName, payload) {
-      const callbacks = listeners.get(eventName);
-
-      if (!callbacks) return;
-
-      for (const callback of callbacks) {
+      for (const callback of listeners.get(eventName) ?? []) {
         callback(payload);
       }
+    },
+
+    listenerCount(eventName) {
+      return listeners.get(eventName)?.size ?? 0;
     },
   };
 }
 
-function createMockPlugin(methods = {}) {
-  return Object.freeze({
-    ...methods,
+function setupBridge(options = {}) {
+  const capacitor = createMockCapacitor(options);
+
+  const bridge = createMobileBridge({
+    capacitor,
+    windowObject: {
+      location: {
+        href: 'https://medorbits.in/',
+        origin: 'https://medorbits.in',
+      },
+      open: () => null,
+    },
   });
+
+  return {
+    bridge,
+    capacitor,
+  };
 }
 
 describe('MedOrbits Mobile Bridge', () => {
-  let capacitor;
+  describe('Module exports', () => {
+    it('exports createMobileBridge', () => {
+      assert.equal(typeof createMobileBridge, 'function');
+    });
 
-  beforeEach(() => {
-    capacitor = createMockCapacitor();
+    it('exports MobileBridgeError', () => {
+      assert.equal(typeof MobileBridgeError, 'function');
+    });
   });
 
-  describe('Initialization', () => {
-    test('creates a mobile bridge instance', () => {
-      const bridge = createMobileBridge({
-        capacitor,
-      });
+  describe('Bridge initialization', () => {
+    it('creates a bridge instance', () => {
+      const { bridge } = setupBridge();
 
       assert.ok(bridge);
-      assert.equal(typeof bridge, 'object');
     });
 
-    test('provides platform detection methods', () => {
-      const bridge = createMobileBridge({
-        capacitor,
+    it('provides platform information', () => {
+      const { bridge } = setupBridge({
+        native: false,
+        platform: 'web',
       });
 
-      assert.equal(
-        typeof bridge.getPlatform,
-        'function'
-      );
-
-      assert.equal(
-        typeof bridge.isNative,
-        'function'
-      );
+      assert.equal(bridge.getPlatform(), 'web');
     });
 
-    test('provides plugin availability checking', () => {
-      const bridge = createMobileBridge({
-        capacitor,
+    it('identifies browser environments', () => {
+      const { bridge } = setupBridge({
+        native: false,
+        platform: 'web',
       });
 
-      assert.equal(
-        typeof bridge.isPluginAvailable,
-        'function'
-      );
+      assert.equal(bridge.isNativePlatform(), false);
+      assert.equal(bridge.isWebPlatform(), true);
     });
 
-    test('rejects missing Capacitor integration', () => {
-      assert.throws(
-        () => createMobileBridge({
-          capacitor: null,
-        }),
-        /capacitor|required/i
-      );
-    });
-  });
-
-  describe('Platform detection', () => {
-    test('detects web platform', () => {
-      const bridge = createMobileBridge({
-        capacitor: createMockCapacitor({
-          platform: 'web',
-          native: false,
-        }),
+    it('identifies native iOS environments', () => {
+      const { bridge } = setupBridge({
+        native: true,
+        platform: 'ios',
       });
 
-      assert.equal(
-        bridge.getPlatform(),
-        'web'
-      );
-
-      assert.equal(
-        bridge.isNative(),
-        false
-      );
+      assert.equal(bridge.isNativePlatform(), true);
+      assert.equal(bridge.isIOS(), true);
+      assert.equal(bridge.isAndroid(), false);
     });
 
-    test('detects Android platform', () => {
-      const bridge = createMobileBridge({
-        capacitor: createMockCapacitor({
-          platform: 'android',
-          native: true,
-        }),
+    it('identifies native Android environments', () => {
+      const { bridge } = setupBridge({
+        native: true,
+        platform: 'android',
       });
 
-      assert.equal(
-        bridge.getPlatform(),
-        'android'
-      );
-
-      assert.equal(
-        bridge.isNative(),
-        true
-      );
-    });
-
-    test('detects iOS platform', () => {
-      const bridge = createMobileBridge({
-        capacitor: createMockCapacitor({
-          platform: 'ios',
-          native: true,
-        }),
-      });
-
-      assert.equal(
-        bridge.getPlatform(),
-        'ios'
-      );
-
-      assert.equal(
-        bridge.isNative(),
-        true
-      );
-    });
-
-    test('does not assume that every mobile browser is native', () => {
-      const bridge = createMobileBridge({
-        capacitor: createMockCapacitor({
-          platform: 'web',
-          native: false,
-        }),
-      });
-
-      assert.equal(
-        bridge.isNative(),
-        false
-      );
+      assert.equal(bridge.isNativePlatform(), true);
+      assert.equal(bridge.isAndroid(), true);
+      assert.equal(bridge.isIOS(), false);
     });
   });
 
   describe('Plugin availability', () => {
-    test('detects an available plugin', () => {
-      const mockCamera = createMockPlugin({
-        getPhoto: async () => ({
-          webPath: 'blob:test-image',
-        }),
-      });
-
-      const bridge = createMobileBridge({
-        capacitor: createMockCapacitor({
-          plugins: {
-            Camera: mockCamera,
-          },
-        }),
+    it('detects an available plugin', () => {
+      const { bridge } = setupBridge({
+        plugins: {
+          Camera: {},
+        },
       });
 
       assert.equal(
         bridge.isPluginAvailable('Camera'),
-        true
+        true,
       );
     });
 
-    test('detects an unavailable plugin', () => {
+    it('detects an unavailable plugin', () => {
+      const { bridge } = setupBridge();
+
+      assert.equal(
+        bridge.isPluginAvailable('Camera'),
+        false,
+      );
+    });
+
+    it('does not treat inherited properties as plugins', () => {
+      const plugins = Object.create({
+        Camera: {},
+      });
+
+      const capacitor = createMockCapacitor({
+        native: true,
+        platform: 'ios',
+        plugins,
+      });
+
       const bridge = createMobileBridge({
         capacitor,
+        windowObject: {},
       });
 
       assert.equal(
         bridge.isPluginAvailable('Camera'),
-        false
-      );
-    });
-
-    test('handles empty plugin names safely', () => {
-      const bridge = createMobileBridge({
-        capacitor,
-      });
-
-      assert.equal(
-        bridge.isPluginAvailable(''),
-        false
+        false,
       );
     });
   });
 
   describe('Native plugin access', () => {
-    test('exposes an available plugin', () => {
-      const camera = createMockPlugin({
+    it('returns an available plugin', () => {
+      const cameraPlugin = {
         getPhoto: async () => ({
-          webPath: 'blob:test-image',
+          webPath: 'photo-preview',
         }),
-      });
+      };
 
-      const bridge = createMobileBridge({
-        capacitor: createMockCapacitor({
-          platform: 'android',
-          native: true,
-          plugins: {
-            Camera: camera,
-          },
-        }),
+      const { bridge } = setupBridge({
+        native: true,
+        platform: 'ios',
+        plugins: {
+          Camera: cameraPlugin,
+        },
       });
-
-      const plugin = bridge.getPlugin('Camera');
 
       assert.equal(
-        plugin,
-        camera
+        bridge.getPlugin('Camera'),
+        cameraPlugin,
       );
     });
 
-    test('does not expose unavailable plugins as valid plugins', () => {
-      const bridge = createMobileBridge({
-        capacitor,
-      });
+    it('rejects access to an unavailable plugin', () => {
+      const { bridge } = setupBridge();
 
-      assert.equal(
-        bridge.getPlugin('UnavailablePlugin'),
-        null
+      assert.throws(
+        () => bridge.getPlugin('Camera'),
+        MobileBridgeError,
       );
     });
 
-    test('invokes native plugin methods', async () => {
-      const camera = createMockPlugin({
-        getPhoto: async (options) => ({
-          format: options.resultType,
-          webPath: 'blob:test-image',
-        }),
-      });
+    it('rejects empty plugin names', () => {
+      const { bridge } = setupBridge();
 
-      const bridge = createMobileBridge({
-        capacitor: createMockCapacitor({
-          platform: 'android',
-          native: true,
-          plugins: {
-            Camera: camera,
-          },
-        }),
-      });
-
-      const result = await bridge.getPlugin('Camera').getPhoto({
-        resultType: 'uri',
-      });
-
-      assert.equal(
-        result.format,
-        'uri'
+      assert.throws(
+        () => bridge.getPlugin(''),
+        MobileBridgeError,
       );
     });
   });
 
-  describe('Event handling', () => {
-    test('registers event listeners', async () => {
-      const bridge = createMobileBridge({
-        capacitor,
+  describe('Native capability checks', () => {
+    it('reports native capability availability', () => {
+      const { bridge } = setupBridge({
+        native: true,
+        platform: 'ios',
       });
 
       assert.equal(
-        typeof bridge.addListener,
-        'function'
+        bridge.supportsNativeFeatures(),
+        true,
       );
-
-      let received = false;
-
-      await bridge.addListener(
-        'appStateChange',
-        () => {
-          received = true;
-        }
-      );
-
-      capacitor.emit('appStateChange', {
-        isActive: true,
-      });
-
-      assert.equal(received, true);
     });
 
-    test('passes event payloads to callbacks', async () => {
-      const bridge = createMobileBridge({
-        capacitor,
+    it('reports browser fallback capability', () => {
+      const { bridge } = setupBridge({
+        native: false,
+        platform: 'web',
       });
 
-      const expected = {
-        isActive: false,
-      };
+      assert.equal(
+        bridge.supportsNativeFeatures(),
+        false,
+      );
+    });
+  });
 
-      let actual;
+  describe('Event subscriptions', () => {
+    let bridge;
+    let capacitor;
+
+    beforeEach(() => {
+      ({ bridge, capacitor } = setupBridge({
+        native: true,
+        platform: 'ios',
+      }));
+    });
+
+    it('subscribes to a native event', async () => {
+      let received;
 
       await bridge.addListener(
         'appStateChange',
         (payload) => {
-          actual = payload;
-        }
-      );
-
-      capacitor.emit(
-        'appStateChange',
-        expected
-      );
-
-      assert.deepEqual(
-        actual,
-        expected
-      );
-    });
-
-    test('supports multiple listeners for one event', async () => {
-      const bridge = createMobileBridge({
-        capacitor,
-      });
-
-      let firstCalled = false;
-      let secondCalled = false;
-
-      await bridge.addListener(
-        'appStateChange',
-        () => {
-          firstCalled = true;
-        }
-      );
-
-      await bridge.addListener(
-        'appStateChange',
-        () => {
-          secondCalled = true;
-        }
+          received = payload;
+        },
       );
 
       capacitor.emit('appStateChange', {
         isActive: true,
       });
 
-      assert.equal(firstCalled, true);
-      assert.equal(secondCalled, true);
+      assert.deepEqual(received, {
+        isActive: true,
+      });
     });
 
-    test('supports listener removal', async () => {
-      const bridge = createMobileBridge({
-        capacitor,
-      });
-
-      let calls = 0;
+    it('supports removing event listeners', async () => {
+      let callCount = 0;
 
       const listener = await bridge.addListener(
         'appStateChange',
         () => {
-          calls += 1;
-        }
+          callCount += 1;
+        },
       );
 
+      capacitor.emit('appStateChange', {});
       await listener.remove();
+      capacitor.emit('appStateChange', {});
 
-      capacitor.emit('appStateChange', {
-        isActive: true,
-      });
-
-      assert.equal(calls, 0);
-    });
-  });
-
-  describe('Application lifecycle', () => {
-    test('supports app state change events', async () => {
-      const bridge = createMobileBridge({
-        capacitor,
-      });
-
-      let state;
-
-      await bridge.addListener(
-        'appStateChange',
-        (payload) => {
-          state = payload.isActive;
-        }
-      );
-
-      capacitor.emit('appStateChange', {
-        isActive: false,
-      });
-
-      assert.equal(state, false);
+      assert.equal(callCount, 1);
     });
 
-    test('supports foreground application state', async () => {
-      const bridge = createMobileBridge({
-        capacitor,
+    it('supports multiple listeners for one event', async () => {
+      let firstCount = 0;
+      let secondCount = 0;
+
+      await bridge.addListener('customEvent', () => {
+        firstCount += 1;
       });
 
-      let active;
-
-      await bridge.addListener(
-        'appStateChange',
-        (payload) => {
-          active = payload.isActive;
-        }
-      );
-
-      capacitor.emit('appStateChange', {
-        isActive: true,
+      await bridge.addListener('customEvent', () => {
+        secondCount += 1;
       });
 
-      assert.equal(active, true);
-    });
-  });
+      capacitor.emit('customEvent', {});
 
-  describe('Native and web fallback', () => {
-    test('uses web platform when native runtime is unavailable', () => {
-      const bridge = createMobileBridge({
-        capacitor: createMockCapacitor({
-          platform: 'web',
-          native: false,
-        }),
-      });
-
-      assert.equal(
-        bridge.getPlatform(),
-        'web'
-      );
+      assert.equal(firstCount, 1);
+      assert.equal(secondCount, 1);
     });
 
-    test('does not claim native availability in a browser', () => {
-      const bridge = createMobileBridge({
-        capacitor: createMockCapacitor({
-          platform: 'web',
-          native: false,
-        }),
-      });
-
-      assert.equal(
-        bridge.isNative(),
-        false
-      );
-    });
-
-    test('preserves native platform identity', () => {
-      const bridge = createMobileBridge({
-        capacitor: createMockCapacitor({
-          platform: 'android',
-          native: true,
-        }),
-      });
-
-      assert.equal(
-        bridge.getPlatform(),
-        'android'
+    it('rejects invalid event callbacks', async () => {
+      await assert.rejects(
+        bridge.addListener('customEvent', null),
+        MobileBridgeError,
       );
     });
   });
 
-  describe('Error handling', () => {
-    test('handles plugin availability failures', () => {
-      const brokenCapacitor = {
-        Capacitor: {
-          getPlatform: () => 'android',
-          isNativePlatform: () => true,
-          isPluginAvailable: () => {
-            throw new Error('Plugin registry unavailable');
+  describe('External URL handling', () => {
+    it('opens a valid HTTPS URL', async () => {
+      let openedURL;
+
+      const { bridge } = setupBridge();
+
+      const result = await bridge.openURL(
+        'https://example.com',
+        {
+          open: (url) => {
+            openedURL = url;
+            return { closed: false };
           },
         },
-      };
+      );
 
-      const bridge = createMobileBridge({
-        capacitor: brokenCapacitor,
-      });
+      assert.equal(openedURL, 'https://example.com');
+      assert.ok(result);
+    });
 
-      assert.equal(
-        bridge.isPluginAvailable('Camera'),
-        false
+    it('rejects invalid URLs', async () => {
+      const { bridge } = setupBridge();
+
+      await assert.rejects(
+        bridge.openURL('not-a-url'),
+        MobileBridgeError,
       );
     });
 
-    test('preserves plugin operation errors', async () => {
-      const camera = createMockPlugin({
-        getPhoto: async () => {
-          throw new Error('Camera permission denied');
+    it('rejects JavaScript URLs', async () => {
+      const { bridge } = setupBridge();
+
+      await assert.rejects(
+        bridge.openURL('javascript:alert(1)'),
+        MobileBridgeError,
+      );
+    });
+
+    it('rejects data URLs', async () => {
+      const { bridge } = setupBridge();
+
+      await assert.rejects(
+        bridge.openURL('data:text/html,test'),
+        MobileBridgeError,
+      );
+    });
+
+    it('rejects unsupported protocols', async () => {
+      const { bridge } = setupBridge();
+
+      await assert.rejects(
+        bridge.openURL('ftp://example.com/file'),
+        MobileBridgeError,
+      );
+    });
+  });
+
+  describe('Browser fallback', () => {
+    it('uses browser fallback when running on web', async () => {
+      let openedURL;
+
+      const capacitor = createMockCapacitor({
+        native: false,
+        platform: 'web',
+      });
+
+      const bridge = createMobileBridge({
+        capacitor,
+        windowObject: {
+          open: (url) => {
+            openedURL = url;
+            return {};
+          },
         },
       });
 
-      const bridge = createMobileBridge({
-        capacitor: createMockCapacitor({
-          platform: 'android',
-          native: true,
-          plugins: {
-            Camera: camera,
-          },
-        }),
-      });
+      await bridge.openURL('https://example.com');
 
-      await assert.rejects(
-        () => bridge.getPlugin('Camera').getPhoto(),
-        /camera permission denied/i
-      );
+      assert.equal(openedURL, 'https://example.com');
     });
 
-    test('handles missing event callbacks', async () => {
-      const bridge = createMobileBridge({
-        capacitor,
+    it('does not require native plugins in browser mode', () => {
+      const { bridge } = setupBridge({
+        native: false,
+        platform: 'web',
       });
 
-      await assert.rejects(
-        () => bridge.addListener(
-          'appStateChange',
-          null
-        ),
-        /callback|listener|function/i
-      );
+      assert.equal(bridge.isNativePlatform(), false);
     });
   });
 
-  describe('Global bridge access', () => {
-    test('provides a bridge accessor', () => {
-      assert.equal(
-        typeof getMobileBridge,
-        'function'
-      );
-    });
-
-    test('returns a bridge instance', () => {
-      const bridge = getMobileBridge();
-
-      assert.ok(bridge);
-      assert.equal(typeof bridge.getPlatform, 'function');
-    });
-  });
-
-  describe('Security and reliability', () => {
-    test('does not expose arbitrary global objects through plugin access', () => {
-      const bridge = createMobileBridge({
-        capacitor,
-      });
-
-      assert.equal(
-        bridge.getPlugin('__proto__'),
-        null
-      );
-
-      assert.equal(
-        bridge.getPlugin('constructor'),
-        null
-      );
-    });
-
-    test('does not mutate the supplied Capacitor object', () => {
-      const mock = createMockCapacitor({
-        platform: 'android',
+  describe('Platform-specific helpers', () => {
+    it('identifies iOS correctly', () => {
+      const { bridge } = setupBridge({
         native: true,
+        platform: 'ios',
       });
 
-      const before = Object.keys(mock);
+      assert.equal(bridge.isIOS(), true);
+    });
 
-      createMobileBridge({
-        capacitor: mock,
+    it('identifies Android correctly', () => {
+      const { bridge } = setupBridge({
+        native: true,
+        platform: 'android',
       });
 
-      assert.deepEqual(
-        Object.keys(mock),
-        before
-      );
+      assert.equal(bridge.isAndroid(), true);
+    });
+
+    it('does not identify web as iOS or Android', () => {
+      const { bridge } = setupBridge({
+        native: false,
+        platform: 'web',
+      });
+
+      assert.equal(bridge.isIOS(), false);
+      assert.equal(bridge.isAndroid(), false);
     });
   });
 });

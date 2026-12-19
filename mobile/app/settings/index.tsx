@@ -1,15 +1,14 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
-  Alert,
   ScrollView,
+  StatusBar,
   StyleSheet,
-  Switch,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 const COLORS = {
   forest: '#162D25',
@@ -18,71 +17,105 @@ const COLORS = {
   cream: '#F5EBD8',
   sand: '#E8DDC9',
   muted: '#857E70',
+  sage: '#DDE6D9',
+  peach: '#F0DFCF',
+  lavender: '#E7E0ED',
   card: '#F9F2E6',
-  danger: '#A63D40',
-  success: '#397653',
-};
-
-type Preference = {
-  notifications: boolean;
-  admissionUpdates: boolean;
-  careerUpdates: boolean;
-  emailUpdates: boolean;
-  biometricLogin: boolean;
+  border: '#E4D8C3',
 };
 
 type SettingItem = {
-  title: string;
-  subtitle: string;
-  route?: string;
+  id: string;
   icon: string;
+  title: string;
+  description: string;
+  value?: string;
+  route?: string;
 };
 
-const ACCOUNT_ITEMS: SettingItem[] = [
+type SettingSection = {
+  title: string;
+  items: SettingItem[];
+};
+
+const SECTIONS: SettingSection[] = [
   {
-    title: 'Personal information',
-    subtitle: 'Manage your profile details',
-    route: '/profile',
-    icon: '◉',
+    title: 'ACCOUNT',
+    items: [
+      {
+        id: 'profile',
+        icon: '◎',
+        title: 'My profile',
+        description: 'Manage your personal information',
+        value: 'Account',
+      },
+      {
+        id: 'security',
+        icon: '◇',
+        title: 'Security',
+        description: 'Manage your account security',
+      },
+    ],
   },
   {
-    title: 'Account security',
-    subtitle: 'Password and account protection',
-    route: '/settings/security',
-    icon: '◆',
+    title: 'APP PREFERENCES',
+    items: [
+      {
+        id: 'language',
+        icon: '文',
+        title: 'Language',
+        description: 'Choose your preferred language',
+        value: 'English',
+      },
+      {
+        id: 'appearance',
+        icon: '◐',
+        title: 'Appearance',
+        description: 'Personalize your app experience',
+        value: 'System',
+      },
+      {
+        id: 'notifications',
+        icon: '♧',
+        title: 'Notifications',
+        description: 'Manage notification preferences',
+      },
+    ],
+  },
+  {
+    title: 'SUPPORT & INFORMATION',
+    items: [
+      {
+        id: 'help',
+        icon: '?',
+        title: 'Help centre',
+        description: 'Find answers and platform guidance',
+        route: '/help',
+      },
+      {
+        id: 'support',
+        icon: '✉',
+        title: 'Contact support',
+        description: 'Get assistance from our support team',
+        route: '/support',
+      },
+      {
+        id: 'privacy',
+        icon: '◈',
+        title: 'Privacy policy',
+        description: 'Learn how your information is handled',
+        route: '/legal/privacy',
+      },
+      {
+        id: 'terms',
+        icon: '▤',
+        title: 'Terms and conditions',
+        description: 'Review the platform terms',
+        route: '/legal/terms',
+      },
+    ],
   },
 ];
-
-const SUPPORT_ITEMS: SettingItem[] = [
-  {
-    title: 'Help centre',
-    subtitle: 'Find answers to common questions',
-    route: '/help',
-    icon: '?',
-  },
-  {
-    title: 'Contact support',
-    subtitle: 'Get assistance from MedOrbits',
-    route: '/support',
-    icon: '✉',
-  },
-  {
-    title: 'Privacy policy',
-    subtitle: 'How we handle your information',
-    route: '/legal/privacy',
-    icon: '◈',
-  },
-  {
-    title: 'Terms of service',
-    subtitle: 'Review the platform terms',
-    route: '/legal/terms',
-    icon: '§',
-  },
-];
-
-function SectionTitle({ children }: { children: string }) {
-  return <Text style={styles.sectionTitle}>{children}</Text>;
-}
 
 function SettingRow({
   item,
@@ -94,397 +127,230 @@ function SettingRow({
   return (
     <TouchableOpacity
       style={styles.settingRow}
-      onPress={onPress}
       activeOpacity={0.75}
+      onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${item.title}. ${item.subtitle}`}
+      accessibilityLabel={`${item.title}. ${item.description}`}
+      accessibilityHint={
+        item.value
+          ? `Current setting: ${item.value}`
+          : `Open ${item.title}`
+      }
     >
-      <View style={styles.itemIcon}>
-        <Text style={styles.itemIconText}>{item.icon}</Text>
+      <View style={styles.settingIcon}>
+        <Text style={styles.settingIconText}>
+          {item.icon}
+        </Text>
       </View>
 
-      <View style={styles.settingTextContainer}>
-        <Text style={styles.settingTitle}>{item.title}</Text>
-        <Text style={styles.settingSubtitle}>{item.subtitle}</Text>
+      <View style={styles.settingContent}>
+        <Text style={styles.settingTitle}>
+          {item.title}
+        </Text>
+
+        <Text style={styles.settingDescription}>
+          {item.description}
+        </Text>
       </View>
 
-      <Text style={styles.chevron}>›</Text>
+      {item.value ? (
+        <Text style={styles.settingValue}>
+          {item.value}
+        </Text>
+      ) : null}
+
+      <Text style={styles.settingArrow}>›</Text>
     </TouchableOpacity>
   );
 }
 
-function PreferenceRow({
-  title,
-  subtitle,
-  value,
-  onChange,
+function SettingGroup({
+  section,
+  onItemPress,
 }: {
-  title: string;
-  subtitle: string;
-  value: boolean;
-  onChange: (value: boolean) => void;
+  section: SettingSection;
+  onItemPress: (item: SettingItem) => void;
 }) {
   return (
-    <View style={styles.preferenceRow}>
-      <View style={styles.preferenceTextContainer}>
-        <Text style={styles.settingTitle}>{title}</Text>
-        <Text style={styles.settingSubtitle}>{subtitle}</Text>
-      </View>
+    <View style={styles.section}>
+      <Text style={styles.sectionLabel}>
+        {section.title}
+      </Text>
 
-      <Switch
-        value={value}
-        onValueChange={onChange}
-        trackColor={{
-          false: COLORS.sand,
-          true: COLORS.forestLight,
-        }}
-        thumbColor={value ? COLORS.gold : COLORS.cream}
-        accessibilityLabel={title}
-      />
+      <View style={styles.sectionCard}>
+        {section.items.map((item, index) => (
+          <React.Fragment key={item.id}>
+            <SettingRow
+              item={item}
+              onPress={() => onItemPress(item)}
+            />
+
+            {index < section.items.length - 1 && (
+              <View style={styles.rowDivider} />
+            )}
+          </React.Fragment>
+        ))}
+      </View>
     </View>
   );
 }
 
 export default function SettingsScreen() {
-  const [preferences, setPreferences] = useState<Preference>({
-    notifications: true,
-    admissionUpdates: true,
-    careerUpdates: false,
-    emailUpdates: true,
-    biometricLogin: false,
-  });
+  const handleItemPress = (item: SettingItem) => {
+    if (item.route) {
+      router.push(item.route as never);
+      return;
+    }
 
-  const [language, setLanguage] = useState('English');
-  const [appearance, setAppearance] = useState('System default');
-
-  const updatePreference = (
-    key: keyof Preference,
-    value: boolean
-  ) => {
-    setPreferences((previous) => ({
-      ...previous,
-      [key]: value,
-    }));
-  };
-
-  const navigateTo = (route?: string) => {
-    if (!route) return;
-
-    router.push(route as never);
-  };
-
-  const selectLanguage = () => {
-    Alert.alert(
-      'Select language',
-      'Choose your preferred application language.',
-      [
-        {
-          text: 'English',
-          onPress: () => setLanguage('English'),
-        },
-        {
-          text: 'हिन्दी',
-          onPress: () => setLanguage('हिन्दी'),
-        },
-        {
-          text: 'বাংলা',
-          onPress: () => setLanguage('বাংলা'),
-        },
-        {
-          text: 'অসমীয়া',
-          onPress: () => setLanguage('অসমীয়া'),
-        },
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-      ]
-    );
-  };
-
-  const selectAppearance = () => {
-    Alert.alert(
-      'Appearance',
-      'Choose your preferred appearance.',
-      [
-        {
-          text: 'System default',
-          onPress: () => setAppearance('System default'),
-        },
-        {
-          text: 'Light',
-          onPress: () => setAppearance('Light'),
-        },
-        {
-          text: 'Dark',
-          onPress: () => setAppearance('Dark'),
-        },
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-      ]
-    );
-  };
-
-  const confirmLogout = () => {
-    Alert.alert(
-      'Sign out',
-      'Are you sure you want to sign out of your MedOrbits account?',
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-        {
-          text: 'Sign out',
-          style: 'destructive',
-          onPress: () => {
-            /*
-             * Integrate the authentication service here.
-             *
-             * Required:
-             * 1. Revoke or invalidate the session on the backend.
-             * 2. Remove credentials from native secure storage.
-             * 3. Clear account-specific application state.
-             * 4. Reset authenticated navigation.
-             */
-            router.replace('/(auth)/login');
-          },
-        },
-      ]
-    );
+    // Profile, security, language, appearance and
+    // notification preferences require dedicated screens.
+    // Do not navigate to routes that are not implemented.
   };
 
   return (
-    <View style={styles.container}>
-      <StatusBar style="light" />
-
-      <View style={styles.header}>
-        <View style={styles.headerTop}>
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={() => router.back()}
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-          >
-            <Text style={styles.backIcon}>‹</Text>
-          </TouchableOpacity>
-
-          <Text style={styles.headerTitle}>Settings</Text>
-
-          <View style={styles.headerSpacer} />
-        </View>
-
-        <Text style={styles.headerSubtitle}>
-          Manage your account and preferences
-        </Text>
-      </View>
+    <SafeAreaView
+      style={styles.container}
+      edges={['top', 'left', 'right']}
+    >
+      <StatusBar
+        barStyle="light-content"
+        backgroundColor={COLORS.forest}
+      />
 
       <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
       >
+        {/* Header */}
+
+        <View style={styles.header}>
+          <View style={styles.headerTop}>
+            <View>
+              <Text style={styles.headerEyebrow}>
+                PERSONALIZE YOUR EXPERIENCE
+              </Text>
+
+              <Text style={styles.headerTitle}>
+                Settings
+              </Text>
+            </View>
+
+            <View style={styles.headerIcon}>
+              <Text style={styles.headerIconText}>⚙</Text>
+            </View>
+          </View>
+
+          <Text style={styles.headerDescription}>
+            Manage your account, preferences and MedOrbits
+            application experience.
+          </Text>
+        </View>
+
         {/* Account summary */}
 
-        <View style={styles.profileCard}>
+        <View style={styles.accountCard}>
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>M</Text>
           </View>
 
-          <View style={styles.profileInfo}>
-            <Text style={styles.profileName}>MedOrbits Member</Text>
-            <Text style={styles.profileDescription}>
-              Manage your MedOrbits account
+          <View style={styles.accountContent}>
+            <Text style={styles.accountTitle}>
+              Welcome to MedOrbits
             </Text>
-            <Text style={styles.accountBadge}>MEMBER ACCOUNT</Text>
+
+            <Text style={styles.accountDescription}>
+              Sign in to manage your account and preferences.
+            </Text>
           </View>
 
           <TouchableOpacity
-            onPress={() => navigateTo('/profile')}
+            style={styles.accountButton}
+            onPress={() => router.push('/(auth)/login')}
+            activeOpacity={0.85}
             accessibilityRole="button"
-            accessibilityLabel="Edit profile"
+            accessibilityLabel="Sign in to your account"
           >
-            <Text style={styles.editText}>Edit ›</Text>
+            <Text style={styles.accountButtonText}>
+              Sign in
+            </Text>
           </TouchableOpacity>
         </View>
 
-        {/* Account */}
+        {/* Settings groups */}
 
-        <SectionTitle>ACCOUNT</SectionTitle>
-
-        <View style={styles.sectionCard}>
-          {ACCOUNT_ITEMS.map((item) => (
-            <SettingRow
-              key={item.title}
-              item={item}
-              onPress={() => navigateTo(item.route)}
+        <View style={styles.settingsContent}>
+          {SECTIONS.map((section) => (
+            <SettingGroup
+              key={section.title}
+              section={section}
+              onItemPress={handleItemPress}
             />
           ))}
         </View>
 
-        {/* Notifications */}
+        {/* Sign in action */}
 
-        <SectionTitle>NOTIFICATIONS</SectionTitle>
+        <View style={styles.signInCard}>
+          <Text style={styles.signInTitle}>
+            Get more from MedOrbits
+          </Text>
 
-        <View style={styles.sectionCard}>
-          <PreferenceRow
-            title="Push notifications"
-            subtitle="Receive notifications on your device"
-            value={preferences.notifications}
-            onChange={(value) =>
-              updatePreference('notifications', value)
-            }
-          />
-
-          <View style={styles.innerDivider} />
-
-          <PreferenceRow
-            title="Admission updates"
-            subtitle="Admission and application announcements"
-            value={preferences.admissionUpdates}
-            onChange={(value) =>
-              updatePreference('admissionUpdates', value)
-            }
-          />
-
-          <View style={styles.innerDivider} />
-
-          <PreferenceRow
-            title="Career updates"
-            subtitle="Internships and recruitment opportunities"
-            value={preferences.careerUpdates}
-            onChange={(value) =>
-              updatePreference('careerUpdates', value)
-            }
-          />
-
-          <View style={styles.innerDivider} />
-
-          <PreferenceRow
-            title="Email updates"
-            subtitle="Receive approved updates by email"
-            value={preferences.emailUpdates}
-            onChange={(value) =>
-              updatePreference('emailUpdates', value)
-            }
-          />
-        </View>
-
-        {/* Preferences */}
-
-        <SectionTitle>PREFERENCES</SectionTitle>
-
-        <View style={styles.sectionCard}>
-          <TouchableOpacity
-            style={styles.settingRow}
-            onPress={selectLanguage}
-            accessibilityRole="button"
-          >
-            <View style={styles.itemIcon}>
-              <Text style={styles.itemIconText}>文</Text>
-            </View>
-
-            <View style={styles.settingTextContainer}>
-              <Text style={styles.settingTitle}>Language</Text>
-              <Text style={styles.settingSubtitle}>
-                {language}
-              </Text>
-            </View>
-
-            <Text style={styles.chevron}>›</Text>
-          </TouchableOpacity>
-
-          <View style={styles.innerDivider} />
+          <Text style={styles.signInDescription}>
+            Access applications, admission updates,
+            student services and career support from
+            your personal account.
+          </Text>
 
           <TouchableOpacity
-            style={styles.settingRow}
-            onPress={selectAppearance}
+            style={styles.signInButton}
+            onPress={() => router.push('/(auth)/login')}
+            activeOpacity={0.85}
             accessibilityRole="button"
           >
-            <View style={styles.itemIcon}>
-              <Text style={styles.itemIconText}>◐</Text>
-            </View>
+            <Text style={styles.signInButtonText}>
+              Sign in to continue
+            </Text>
 
-            <View style={styles.settingTextContainer}>
-              <Text style={styles.settingTitle}>Appearance</Text>
-              <Text style={styles.settingSubtitle}>
-                {appearance}
-              </Text>
-            </View>
-
-            <Text style={styles.chevron}>›</Text>
+            <Text style={styles.signInButtonArrow}>
+              →
+            </Text>
           </TouchableOpacity>
         </View>
 
-        {/* Security */}
-
-        <SectionTitle>SECURITY</SectionTitle>
-
-        <View style={styles.sectionCard}>
-          <PreferenceRow
-            title="Biometric login"
-            subtitle="Use device biometrics when supported"
-            value={preferences.biometricLogin}
-            onChange={(value) => {
-              updatePreference('biometricLogin', value);
-
-              if (value) {
-                Alert.alert(
-                  'Biometric setup required',
-                  'Biometric authentication must be configured with the device secure-storage and authentication services.'
-                );
-              }
-            }}
-          />
-
-          <View style={styles.innerDivider} />
-
-          <SettingRow
-            item={{
-              title: 'Password and security',
-              subtitle: 'Manage password and security options',
-              route: '/settings/security',
-              icon: '◆',
-            }}
-            onPress={() => navigateTo('/settings/security')}
-          />
-        </View>
-
-        {/* Support */}
-
-        <SectionTitle>SUPPORT & INFORMATION</SectionTitle>
-
-        <View style={styles.sectionCard}>
-          {SUPPORT_ITEMS.map((item) => (
-            <SettingRow
-              key={item.title}
-              item={item}
-              onPress={() => navigateTo(item.route)}
-            />
-          ))}
-        </View>
-
-        {/* Logout */}
-
-        <TouchableOpacity
-          style={styles.logoutButton}
-          onPress={confirmLogout}
-          accessibilityRole="button"
-        >
-          <Text style={styles.logoutText}>Sign out</Text>
-        </TouchableOpacity>
+        {/* Footer */}
 
         <View style={styles.footer}>
-          <Text style={styles.footerBrand}>MedOrbits Global</Text>
-          <Text style={styles.footerVersion}>Version 3.2.2</Text>
-          <Text style={styles.footerCopyright}>
-            Education · Admissions · Careers
+          <View style={styles.footerBrand}>
+            <View style={styles.footerMark}>
+              <Text style={styles.footerMarkText}>M</Text>
+            </View>
+
+            <View>
+              <Text style={styles.footerBrandName}>
+                MedOrbits
+              </Text>
+
+              <Text style={styles.footerBrandGlobal}>
+                GLOBAL
+              </Text>
+            </View>
+          </View>
+
+          <Text style={styles.footerDescription}>
+            Medical Education · Admissions · Student Services · Careers
+          </Text>
+
+          <Text style={styles.version}>
+            Version 3.2.2
+          </Text>
+
+          <Text style={styles.copyright}>
+            © {new Date().getFullYear()} MedOrbits Global.
+            {' '}All rights reserved.
           </Text>
         </View>
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -494,13 +360,18 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.cream,
   },
 
+  scrollContent: {
+    flexGrow: 1,
+    paddingBottom: 25,
+  },
+
   header: {
     backgroundColor: COLORS.forest,
-    paddingTop: 55,
-    paddingHorizontal: 21,
-    paddingBottom: 25,
-    borderBottomLeftRadius: 23,
-    borderBottomRightRadius: 23,
+    paddingHorizontal: 22,
+    paddingTop: 23,
+    paddingBottom: 32,
+    borderBottomLeftRadius: 25,
+    borderBottomRightRadius: 25,
   },
 
   headerTop: {
@@ -509,222 +380,296 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
 
-  backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: COLORS.forestLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  backIcon: {
+  headerEyebrow: {
     color: COLORS.gold,
-    fontSize: 32,
-    lineHeight: 35,
+    fontSize: 9,
+    fontWeight: '900',
+    letterSpacing: 1.4,
   },
 
   headerTitle: {
     color: COLORS.cream,
-    fontSize: 23,
-    fontWeight: '800',
+    fontSize: 29,
+    fontWeight: '900',
+    marginTop: 8,
   },
 
-  headerSpacer: {
-    width: 38,
+  headerIcon: {
+    width: 45,
+    height: 45,
+    borderRadius: 14,
+    backgroundColor: COLORS.forestLight,
+    borderWidth: 1,
+    borderColor: `${COLORS.gold}65`,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 
-  headerSubtitle: {
+  headerIconText: {
     color: COLORS.gold,
-    fontSize: 12,
-    marginTop: 12,
-    marginLeft: 3,
+    fontSize: 23,
   },
 
-  scrollView: {
-    flex: 1,
+  headerDescription: {
+    color: COLORS.sand,
+    fontSize: 11,
+    lineHeight: 19,
+    marginTop: 14,
+    maxWidth: 310,
   },
 
-  content: {
-    paddingHorizontal: 18,
-    paddingTop: 20,
-    paddingBottom: 35,
-  },
-
-  profileCard: {
+  accountCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.forest,
-    borderRadius: 17,
-    padding: 17,
-    marginBottom: 27,
+    marginHorizontal: 18,
+    marginTop: 19,
+    backgroundColor: COLORS.card,
+    borderRadius: 16,
+    padding: 14,
     borderWidth: 1,
-    borderColor: COLORS.gold,
+    borderColor: COLORS.border,
   },
 
   avatar: {
-    width: 49,
-    height: 49,
-    borderRadius: 16,
-    backgroundColor: COLORS.gold,
+    width: 43,
+    height: 43,
+    borderRadius: 14,
+    backgroundColor: COLORS.forest,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 13,
+    marginRight: 11,
   },
 
   avatarText: {
-    color: COLORS.forest,
-    fontSize: 24,
+    color: COLORS.gold,
+    fontSize: 21,
     fontWeight: '900',
   },
 
-  profileInfo: {
+  accountContent: {
     flex: 1,
   },
 
-  profileName: {
-    color: COLORS.cream,
-    fontSize: 15,
-    fontWeight: '800',
+  accountTitle: {
+    color: COLORS.forest,
+    fontSize: 11,
+    fontWeight: '900',
   },
 
-  profileDescription: {
-    color: COLORS.sand,
-    fontSize: 11,
+  accountDescription: {
+    color: COLORS.muted,
+    fontSize: 9,
+    lineHeight: 14,
     marginTop: 4,
   },
 
-  accountBadge: {
-    color: COLORS.gold,
-    fontSize: 8,
-    fontWeight: '800',
-    letterSpacing: 1,
-    marginTop: 7,
+  accountButton: {
+    backgroundColor: COLORS.forest,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 9,
+    marginLeft: 7,
   },
 
-  editText: {
+  accountButtonText: {
     color: COLORS.gold,
-    fontSize: 12,
-    fontWeight: '800',
+    fontSize: 9,
+    fontWeight: '900',
   },
 
-  sectionTitle: {
-    color: COLORS.forestLight,
-    fontSize: 11,
+  settingsContent: {
+    paddingHorizontal: 18,
+    paddingTop: 25,
+  },
+
+  section: {
+    marginBottom: 22,
+  },
+
+  sectionLabel: {
+    color: COLORS.warning,
+    fontSize: 9,
     fontWeight: '900',
     letterSpacing: 1.4,
     marginBottom: 10,
-    marginLeft: 4,
-    marginTop: 3,
+    marginLeft: 3,
   },
 
   sectionCard: {
     backgroundColor: COLORS.card,
-    borderRadius: 16,
+    borderRadius: 15,
+    paddingHorizontal: 13,
     borderWidth: 1,
-    borderColor: COLORS.sand,
-    paddingHorizontal: 14,
-    marginBottom: 23,
+    borderColor: COLORS.border,
   },
 
   settingRow: {
-    minHeight: 73,
+    minHeight: 67,
     flexDirection: 'row',
     alignItems: 'center',
+    paddingVertical: 11,
   },
 
-  itemIcon: {
-    width: 37,
-    height: 37,
+  settingIcon: {
+    width: 36,
+    height: 36,
     borderRadius: 11,
-    backgroundColor: COLORS.sand,
+    backgroundColor: COLORS.sage,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 12,
+    marginRight: 11,
   },
 
-  itemIconText: {
+  settingIconText: {
     color: COLORS.forest,
     fontSize: 17,
-    fontWeight: '800',
+    fontWeight: '900',
   },
 
-  settingTextContainer: {
+  settingContent: {
     flex: 1,
-    paddingVertical: 8,
   },
 
   settingTitle: {
     color: COLORS.forest,
-    fontSize: 13,
-    fontWeight: '800',
-  },
-
-  settingSubtitle: {
-    color: COLORS.muted,
     fontSize: 11,
-    marginTop: 5,
-    lineHeight: 16,
+    fontWeight: '900',
   },
 
-  chevron: {
+  settingDescription: {
+    color: COLORS.muted,
+    fontSize: 9,
+    lineHeight: 14,
+    marginTop: 4,
+  },
+
+  settingValue: {
     color: COLORS.forestLight,
-    fontSize: 25,
-    paddingLeft: 10,
+    fontSize: 9,
+    fontWeight: '800',
+    marginRight: 7,
   },
 
-  preferenceRow: {
-    minHeight: 70,
+  settingArrow: {
+    color: COLORS.muted,
+    fontSize: 22,
+    marginLeft: 4,
+  },
+
+  rowDivider: {
+    height: 1,
+    backgroundColor: COLORS.border,
+    marginLeft: 47,
+  },
+
+  signInCard: {
+    marginHorizontal: 18,
+    backgroundColor: COLORS.forest,
+    borderRadius: 17,
+    borderWidth: 1,
+    borderColor: COLORS.gold,
+    padding: 19,
+    marginTop: 2,
+  },
+
+  signInTitle: {
+    color: COLORS.cream,
+    fontSize: 16,
+    fontWeight: '900',
+  },
+
+  signInDescription: {
+    color: COLORS.sand,
+    fontSize: 10,
+    lineHeight: 18,
+    marginTop: 8,
+  },
+
+  signInButton: {
+    alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: COLORS.gold,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginTop: 15,
   },
 
-  preferenceTextContainer: {
-    flex: 1,
-    paddingRight: 10,
+  signInButtonText: {
+    color: COLORS.forest,
+    fontSize: 10,
+    fontWeight: '900',
   },
 
-  innerDivider: {
-    height: 1,
-    backgroundColor: COLORS.sand,
-  },
-
-  logoutButton: {
-    minHeight: 52,
-    borderWidth: 1,
-    borderColor: COLORS.danger,
-    borderRadius: 13,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 3,
-  },
-
-  logoutText: {
-    color: COLORS.danger,
-    fontSize: 14,
-    fontWeight: '800',
+  signInButtonArrow: {
+    color: COLORS.forest,
+    fontSize: 15,
+    fontWeight: '900',
+    marginLeft: 10,
   },
 
   footer: {
     alignItems: 'center',
-    marginTop: 27,
+    paddingHorizontal: 20,
+    paddingTop: 27,
+    paddingBottom: 10,
   },
 
   footerBrand: {
-    color: COLORS.forest,
-    fontSize: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+
+  footerMark: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: COLORS.forest,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 9,
+  },
+
+  footerMarkText: {
+    color: COLORS.gold,
+    fontSize: 18,
     fontWeight: '900',
   },
 
-  footerVersion: {
-    color: COLORS.muted,
-    fontSize: 11,
-    marginTop: 5,
+  footerBrandName: {
+    color: COLORS.forest,
+    fontSize: 13,
+    fontWeight: '900',
   },
 
-  footerCopyright: {
+  footerBrandGlobal: {
+    color: COLORS.warning,
+    fontSize: 7,
+    fontWeight: '900',
+    letterSpacing: 2,
+    marginTop: 2,
+  },
+
+  footerDescription: {
     color: COLORS.muted,
-    fontSize: 10,
-    marginTop: 5,
+    fontSize: 9,
+    textAlign: 'center',
+    lineHeight: 16,
+    marginTop: 13,
+  },
+
+  version: {
+    color: COLORS.forestLight,
+    fontSize: 9,
+    fontWeight: '800',
+    marginTop: 11,
+  },
+
+  copyright: {
+    color: COLORS.muted,
+    fontSize: 8,
+    textAlign: 'center',
+    marginTop: 7,
   },
 });

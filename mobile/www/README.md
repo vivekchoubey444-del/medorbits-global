@@ -1,155 +1,68 @@
-# MedOrbits Global — Mobile Web Application
+MedOrbits Global — Web Application
 
-**Project:** MedOrbits Global  
-**Version:** 3.2.2  
-**Directory:** `/mobile/www/`  
-**Platform:** Android / Capacitor  
-**Application:** Medical Education, Admissions, Student Services and Career Guidance
+Version: 3.2.2
+Directory: /mobile/www
+Platform: Web · Progressive Web App (PWA) · Capacitor
+Status: Development
 
-—
+⸻
 
-## 1. Overview
+1. Overview
 
-The `www` directory contains the frontend assets delivered to the Capacitor Android application.
+MedOrbits Global is a medical education, admissions, student services and career guidance platform.
 
-It serves as the web application layer inside the native Android shell.
+The web application provides a responsive interface for students, parents, educational institutions and other platform users.
 
-The mobile frontend provides access to:
+Core areas
 
-- Medical education programmes.
-- Admission information and counselling.
-- College and university discovery.
-- Student applications.
-- Document management.
-- Scholarships and financial assistance.
-- Student support services.
-- Career guidance.
-- Internships and job opportunities.
-- Recruitment services.
-- Notifications and account management.
+* Medical and allied-health course information
+* College and university discovery
+* Admission guidance and application support
+* Scholarships and student services
+* Career guidance and job assistance
+* Recruitment services
+* Help centre and contact support
 
-The frontend communicates with the MedOrbits backend through configured HTTPS API endpoints.
+2. Technology Stack
 
-## 2. Architecture
+Component	Technology
+Frontend	HTML5, CSS3, JavaScript
+Module system	ES Modules
+Build tool	Vite
+Package manager	npm
+PWA	Web App Manifest
+Native integration	Capacitor 7
+Mobile support	Responsive design
+Version	3.2.2
 
-```text
-MedOrbits Global
-│
-├── Backend
-│   ├── REST API
-│   ├── Authentication
-│   ├── Admissions
-│   ├── Applications
-│   ├── Documents
-│   ├── Student Services
-│   └── Career Services
-│
-├── Mobile Application
-│   │
-│   ├── Capacitor
-│   │
-│   └── Android Native Layer
-│
-└── Mobile Web Frontend
-    │
-    └── www/
-        ├── index.html
-        ├── assets/
-        ├── css/
-        ├── js/
-        ├── images/
-        ├── icons/
-        ├── fonts/
-        └── data/
-```
+3. Directory Structure
 
-## 3. Directory Structure
-
-Recommended structure:
-
-```text
 www/
-│
 ├── index.html
 ├── 404.html
 ├── offline.html
 ├── manifest.json
 ├── robots.txt
-├── README.md
+├── sitemap.xml
+├── package.json
+├── package-lock.json
 │
 ├── assets/
 │   ├── css/
-│   │   ├── base.css
-│   │   ├── variables.css
-│   │   ├── layout.css
-│   │   ├── components.css
-│   │   ├── responsive.css
-│   │   └── themes.css
-│   │
 │   ├── js/
-│   │   ├── app.js
-│   │   ├── config.js
-│   │   ├── api.js
-│   │   ├── auth.js
-│   │   ├── navigation.js
-│   │   ├── search.js
-│   │   ├── notifications.js
-│   │   ├── storage.js
-│   │   └── utils.js
-│   │
 │   ├── images/
-│   │   ├── branding/
-│   │   ├── courses/
-│   │   ├── illustrations/
-│   │   └── banners/
-│   │
-│   ├── icons/
-│   │   ├── app/
-│   │   ├── navigation/
-│   │   └── services/
-│   │
-│   └── fonts/
+│   │   ├── icons/
+│   │   └── illustrations/
+│   ├── fonts/
+│   └── media/
 │
 ├── pages/
-│   ├── login.html
-│   ├── register.html
-│   ├── profile.html
-│   ├── dashboard.html
-│   │
-│   ├── admissions/
-│   │   ├── index.html
-│   │   ├── mbbs.html
-│   │   ├── bds.html
-│   │   └── counselling.html
-│   │
-│   ├── courses/
-│   │   ├── index.html
-│   │   ├── mbbs.html
-│   │   ├── bds.html
-│   │   ├── bams.html
-│   │   └── paramedical.html
-│   │
-│   ├── colleges/
-│   │   └── index.html
-│   │
-│   ├── applications/
-│   │   └── index.html
-│   │
-│   ├── documents/
-│   │   └── index.html
-│   │
-│   ├── scholarships/
-│   │   └── index.html
-│   │
-│   ├── careers/
-│   │   ├── index.html
-│   │   ├── jobs.html
-│   │   └── internships.html
-│   │
-│   └── support/
-│       ├── index.html
-│       ├── help-centre.html
-│       └── request-guidance.html
+│   ├── about.html
+│   ├── courses.html
+│   ├── contact.html
+│   ├── help-centre.html
+│   ├── career-guidance.html
+│   └── request-guidance.html
 │
 ├── data/
 │   ├── courses.json
@@ -158,439 +71,240 @@ www/
 │   ├── scholarships.json
 │   └── faqs.json
 │
-└── locales/
-    ├── en.json
-    ├── hi.json
-    ├── bn.json
-    ├── as.json
-    └── README.md
-```
+└── dist/
+    └── Generated production build
 
-This is the recommended target structure. Only create directories and files when their features are implemented.
+This is the recommended structure. Create only the directories and files required by the implementation.
 
-## 4. Entry Point
-
-Primary file:
-
-`index.html`
-
-Responsibilities:
-
-- Render the mobile application homepage.
-- Display MedOrbits branding.
-- Provide primary navigation.
-- Present course categories.
-- Display student services.
-- Provide search functionality.
-- Link to admissions and career services.
-- Initialize the frontend application.
-
-The entry point must remain lightweight and responsive.
-
-## 5. Design System
-
-The mobile frontend follows the MedOrbits premium visual identity.
-
-### Brand colors
-
-| Name | Hex |
-|—|—|
-| Forest Green | `#162D25` |
-| Deep Green | `#203B30` |
-| Champagne Gold | `#D6B779` |
-| Warm Cream | `#F5EBD8` |
-| Warm Sand | `#E8DDC9` |
-
-### Design requirements
-
-- Do not use pure white section backgrounds.
-- Use warm, tinted backgrounds.
-- Maintain strong text contrast.
-- Use consistent spacing and border radii.
-- Keep navigation touch-friendly.
-- Avoid horizontal overflow.
-- Support small-screen Android devices.
-- Respect device safe areas.
-- Support keyboard navigation and screen readers.
-- Respect reduced-motion preferences.
-
-## 6. Frontend Modules
-
-| Module | Responsibility |
-|—|—|
-| `config.js` | Application configuration |
-| `api.js` | Backend API communication |
-| `auth.js` | Authentication and sessions |
-| `navigation.js` | Mobile navigation |
-| `search.js` | Course and institution search |
-| `notifications.js` | Notification presentation |
-| `storage.js` | Local application storage |
-| `utils.js` | Shared utilities |
-| `app.js` | Application initialization |
-
-Keep application logic separate from presentation.
-
-Avoid placing large application modules inside `index.html`.
-
-## 7. API Integration
-
-The mobile application communicates with the MedOrbits backend.
-
-Recommended API base URL configuration:
-
-```javascript
-export const API_CONFIG = Object.freeze({
-  baseUrl: “/api”,
-  timeout: 15000,
-  credentials: “include”,
-  headers: {
-    Accept: “application/json”
-  }
-});
-```
-
-The relative API URL is appropriate only when the frontend and backend are served through the same origin or a configured reverse proxy.
-
-For a separately hosted API, configure the HTTPS API origin through the application environment.
-
-### API integration requirements
-
-- Use HTTPS in production.
-- Handle network errors.
-- Validate server responses.
-- Implement request timeouts.
-- Handle expired authentication sessions.
-- Avoid exposing private credentials.
-- Avoid logging sensitive student information.
-- Validate uploaded documents on the server.
-- Enforce authorization on every protected endpoint.
-
-## 8. Authentication
-
-Authentication should be managed by the backend.
-
-Recommended capabilities:
-
-- Student registration.
-- Login and logout.
-- Session management.
-- Password reset.
-- Email or phone verification.
-- Role-based authorization.
-- Profile management.
-
-Never rely exclusively on frontend authorization checks.
-
-Sensitive authentication tokens should not be stored in ordinary local storage.
-
-Use a secure native storage implementation where token-based authentication is required.
-
-## 9. Capacitor Integration
-
-The `www` directory is the web asset source for Capacitor.
-
-The Capacitor configuration should point to:
-
-```javascript
-const config = {
-  appId: “com.medorbits.global”,
-  appName: “MedOrbits Global”,
-  webDir: “www”
-};
-
-export default config;
-```
-
-The actual project configuration may contain additional plugin and server settings.
-
-Do not replace existing production settings with this minimal example.
-
-### Synchronize Android
-
-Run from the directory containing the Capacitor project configuration:
-
-```bash
-npx cap sync android
-```
-
-### Open Android Studio
-
-```bash
-npx cap open android
-```
-
-Whenever frontend assets or native plugins change, synchronize the Android project before building.
-
-## 10. Offline Support
-
-The mobile application should provide graceful handling of network interruptions.
-
-Recommended functionality:
-
-- Display network status.
-- Preserve non-sensitive temporary form data.
-- Display previously cached public information.
-- Provide retry controls.
-- Show an offline page where appropriate.
-- Avoid submitting incomplete or duplicate applications.
-
-Do not cache sensitive student documents or authentication data without an appropriate security design.
-
-An offline page does not automatically make the application offline-capable. Service worker registration, caching policies, and synchronization logic must be implemented separately.
-
-## 11. Search
-
-The search interface should support:
-
-- Courses.
-- Colleges.
-- Universities.
-- Admissions.
-- Scholarships.
-- Entrance examinations.
-- Jobs.
-- Internships.
-- Student services.
-
-Search results must be validated and safely rendered.
-
-Avoid inserting untrusted search results using unrestricted `innerHTML`.
-
-## 12. Internationalization
-
-The mobile application should support the MedOrbits language architecture.
-
-Initial language targets include:
-
-- English.
-- Hindi.
-- Bengali.
-- Assamese.
-- Nepali.
-- Marathi.
-- Gujarati.
-- Punjabi.
-- Urdu.
-- Odia.
-- Pashto.
-- Persian.
-- French.
-- German.
-- Spanish.
-- Chinese.
-- Arabic.
-- Russian.
-- Kannada.
-- Kazakh.
-- Uzbek.
-- Kyrgyz.
-
-Use translation files instead of hardcoding interface text throughout application modules.
-
-Ensure correct right-to-left layout for supported languages.
-
-## 13. Performance
-
-Frontend performance requirements:
-
-- Minimize JavaScript bundle size.
-- Optimize image formats.
-- Use responsive images.
-- Lazy-load noncritical images.
-- Avoid unnecessary API requests.
-- Avoid blocking application startup.
-- Use efficient event listeners.
-- Remove unused dependencies.
-- Minimize layout shifts.
-- Keep mobile navigation responsive.
-
-Test performance on lower-memory Android devices and slower network connections.
-
-## 14. Accessibility
-
-The mobile frontend should follow WCAG accessibility principles.
+4. Installation
 
 Requirements:
 
-- Semantic HTML.
-- Accessible form labels.
-- Keyboard navigation.
-- Visible focus indicators.
-- Appropriate contrast.
-- Screen-reader descriptions.
-- Accessible error messages.
-- Touch-friendly interactive controls.
-- Reduced-motion support.
+* Node.js 22.19.0 or compatible supported version
+* npm 10.9.0 or later
 
-## 15. Security
+From this directory:
 
-### Frontend security requirements
-
-- Never embed database credentials.
-- Never expose backend administrative tokens.
-- Never store private API secrets.
-- Avoid unsafe dynamic HTML rendering.
-- Validate form data.
-- Use secure HTTPS endpoints.
-- Configure a restrictive Content Security Policy appropriate to the deployed application.
-- Protect authentication workflows.
-- Avoid collecting unnecessary personal information.
-
-### Document handling
-
-Student documents may contain sensitive personal information.
-
-Therefore:
-
-- Enforce server-side file validation.
-- Restrict file types and sizes.
-- Use authenticated upload endpoints.
-- Enforce per-user access control.
-- Avoid public document URLs.
-- Use secure document delivery.
-- Maintain appropriate audit logs.
-
-## 16. Development Workflow
-
-### Step 1: Install dependencies
-
-From the mobile project root:
-
-```bash
+cd mobile/www
 npm install
-```
 
-### Step 2: Update frontend files
+5. Development Commands
 
-Modify files inside:
+Command	Purpose
+npm run dev	Start development server
+npm run build	Generate production build
+npm run preview	Preview production build
+npm run check	Run validation checks
+npm run check:html	Validate HTML files
+npm run check:json	Validate JSON configuration
+npm run clean	Remove generated build
 
-```text
-mobile/www/
-```
+Start development:
 
-### Step 3: Synchronize Capacitor
+npm run dev
 
-```bash
-npx cap sync android
-```
+Build for production:
 
-### Step 4: Open Android Studio
+npm run build
 
-```bash
-npx cap open android
-```
+Preview the production build:
 
-### Step 5: Build Android debug APK
+npm run preview
 
-```bash
-cd android
+6. Design System
 
-./gradlew :app:assembleDebug
-```
+The website uses a forest-green and champagne-gold visual identity.
 
-### Step 6: Test on device
+Primary palette
 
-Verify:
+Token	Colour
+Forest Green	#162D25
+Deep Green	#203B30
+Secondary Green	#315344
+Champagne Gold	#D6B779
+Light Gold	#E4CB91
+Cream	#FBF5E9
+Warm Cream	#F5EBD8
+Sand	#E8DDC9
 
-- Application startup.
-- Navigation.
-- Authentication.
-- API connectivity.
-- Search.
-- Document workflows.
-- Notifications.
-- Offline handling.
-- Screen responsiveness.
+Design requirements
 
-## 17. Quality Assurance Checklist
+* Responsive desktop, tablet and mobile layouts.
+* Consistent typography, spacing and component styling.
+* Strong contrast and accessible focus states.
+* No pure-white or transparent content sections.
+* Premium, subtle backgrounds.
+* Reduced-motion support.
+* Consistent navigation and footer components.
 
-### Frontend
+7. Progressive Web App
 
-- [ ] Homepage renders correctly.
-- [ ] No horizontal overflow.
-- [ ] No broken navigation links.
-- [ ] Search works correctly.
-- [ ] All images load.
-- [ ] Forms have accessible labels.
-- [ ] Error states are handled.
-- [ ] No unnecessary console errors.
+The PWA manifest is located at:
 
-### Android
+/manifest.json
 
-- [ ] Capacitor synchronization succeeds.
-- [ ] Android application launches.
-- [ ] Status and navigation bars render correctly.
-- [ ] Safe-area spacing is correct.
-- [ ] Back navigation works.
-- [ ] Keyboard behavior is correct.
-- [ ] Network handling works.
-- [ ] Release build is verified.
+It defines:
 
-### Security
+* Application name and short name
+* Application icons
+* Theme and background colours
+* Display mode
+* Start URL and application scope
+* Application shortcuts
 
-- [ ] HTTPS enforced.
-- [ ] No embedded secrets.
-- [ ] Authentication protected.
-- [ ] Document endpoints authorized.
-- [ ] API errors do not expose sensitive details.
-- [ ] Production Content Security Policy reviewed.
+The homepage should reference the manifest:
 
-## 18. Important Architecture Rules
+<link rel=“manifest” href=“/manifest.json”>
 
-1. Keep the mobile frontend separate from the native Android source.
-2. Keep backend business logic outside the `www` directory.
-3. Do not duplicate database operations in the frontend.
-4. Keep API communication inside reusable modules.
-5. Use shared configuration rather than hardcoded environment values.
-6. Keep public content separate from authenticated student data.
-7. Validate all sensitive operations on the backend.
-8. Preserve the MedOrbits design system.
-9. Maintain accessibility and responsive behavior.
-10. Synchronize Capacitor after relevant changes.
+Ensure all referenced icon files exist before deployment.
 
-## 19. Current Implementation Status
+A service worker must be implemented and registered separately before offline caching is available. The offline.html page alone does not provide offline functionality.
 
-The initial `index.html` provides:
+8. SEO Configuration
 
-- MedOrbits branding.
-- Responsive homepage.
-- Mobile bottom navigation.
-- Quick-access service cards.
-- Course discovery cards.
-- Search filtering.
-- Guidance links.
-- Career and recruitment shortcuts.
-- Loading screen.
-- Toast notifications.
-- Basic API health-check integration.
+SEO-related files:
 
-The following capabilities require separate implementation:
+/robots.txt
+/sitemap.xml
+/404.html
 
-- Authentication.
-- Student dashboard.
-- Application submission.
-- Document uploads.
-- Live college and course data.
-- Notifications.
-- Payment integration.
-- Offline data synchronization.
-- Full multilingual support.
-- Native secure storage.
+Requirements:
 
-A visible navigation link does not imply that its backend workflow is operational.
+* Page-specific titles and descriptions.
+* Canonical URLs for indexable pages.
+* Appropriate Open Graph metadata.
+* Structured data where applicable.
+* Accurate sitemap URLs.
+* Correct HTTP 404 response for the error page.
+* No indexing of private or administrative pages.
 
-## 20. Version History
+robots.txt is a crawler instruction file, not an access-control mechanism.
 
-| Version | Description |
-|—|—|
-| 3.2.2 | Initial mobile frontend documentation |
+9. Application Data
 
-—
+Public frontend data may be stored in JSON files.
 
-**MedOrbits Global**
+Examples:
 
-Medical Education · Admissions · Student Services · Career Guidance · Recruitment Services
+/data/courses.json
+/data/colleges.json
+/data/universities.json
+/data/scholarships.json
+/data/faqs.json
 
-Website: https://medorbits.in
+Data management requirements:
 
-**Document status:** Development documentation.
+* Validate JSON before deployment.
+* Keep data structures consistent.
+* Avoid duplicating records.
+* Include source and last-updated metadata where appropriate.
+* Do not store passwords, tokens, private student records or confidential documents in public frontend files.
+
+10. Backend Integration
+
+The frontend may communicate with the MedOrbits backend through configured API services.
+
+Implementation requirements:
+
+* Use a central API configuration.
+* Keep environment-specific URLs outside source code where practical.
+* Handle network failures and invalid responses.
+* Validate user input on both frontend and backend.
+* Enforce authentication and authorization server-side.
+* Never embed private API keys or server credentials in browser code.
+
+No production API endpoint is assumed by this README. Confirm the actual backend routes before integration.
+
+11. Capacitor Integration
+
+The web application can be packaged for native mobile deployment using Capacitor.
+
+If the Capacitor configuration is located in /mobile/ios/ and Vite builds to /mobile/www/dist, configure:
+
+const config = {
+  appId: ‘com.medorbits.app’,
+  appName: ‘MedOrbits Global’,
+  webDir: ‘../www/dist’
+};
+export default config;
+
+Synchronize the native project after building:
+
+npm run build
+cd ../ios
+npx cap sync ios
+
+The configured webDir must point to the actual generated production directory.
+
+12. Accessibility
+
+Follow these standards:
+
+* Semantic HTML elements.
+* Descriptive labels for form controls.
+* Keyboard-accessible navigation.
+* Visible focus indicators.
+* Alternative text for meaningful images.
+* Appropriate ARIA attributes.
+* Sufficient text and interface contrast.
+* Reduced-motion support.
+
+13. Security Requirements
+
+* Use HTTPS in production.
+* Never expose private credentials in frontend files.
+* Validate all submitted data on the server.
+* Apply appropriate Content Security Policy headers.
+* Prevent unsafe HTML injection.
+* Restrict file uploads by type, size and content.
+* Protect private routes with backend authorization.
+* Avoid storing authentication tokens in local storage.
+* Do not cache authenticated responses or private documents in public service-worker caches.
+
+14. Production Deployment
+
+Before deployment:
+
+1. Install dependencies using the lockfile.
+2. Run HTML and JSON validation.
+3. Review environment configuration.
+4. Build the production frontend.
+5. Verify all internal links and assets.
+6. Verify PWA manifest and icon paths.
+7. Confirm sitemap and robots configuration.
+8. Test the 404 and offline fallback behavior.
+9. Verify HTTPS and security headers.
+10. Test mobile and desktop layouts.
+
+Production build:
+
+npm ci
+npm run check
+npm run build
+
+Deploy the generated dist/ directory using the configured hosting provider.
+
+15. Maintenance
+
+For every release:
+
+* Update the package version.
+* Review dependency vulnerabilities.
+* Validate HTML, CSS, JavaScript and JSON.
+* Check broken links and missing assets.
+* Review SEO metadata.
+* Verify accessibility.
+* Test native Capacitor synchronization.
+* Update release documentation.
+
+16. Project Information
+
+Project: MedOrbits Global
+Version: 3.2.2
+Frontend directory: /mobile/www
+Native iOS directory: /mobile/ios
+Production domain: https://medorbits.in
+
+⸻
+
+MedOrbits Global — Medical Education, Admissions, Student Services and Career Guidance.

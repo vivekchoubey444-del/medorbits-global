@@ -1,0 +1,59 @@
+//
+//  Release.xcconfig
+//  MedOrbits Global
+//  Version: 3.2.2
+//  Environment: Production
+//
+
+#include "Shared.xcconfig"
+
+// MARK: - Environment
+
+APP_ENVIRONMENT = production
+APP_DISPLAY_NAME = MedOrbits
+
+// MARK: - Build Identity
+
+PRODUCT_BUNDLE_IDENTIFIER = com.medorbits.app
+PRODUCT_NAME = MedOrbits
+SWIFT_VERSION = 5.10
+IPHONEOS_DEPLOYMENT_TARGET = 16.0
+
+// MARK: - Optimization
+
+SWIFT_OPTIMIZATION_LEVEL = -O
+SWIFT_COMPILATION_MODE = wholemodule
+DEBUG_INFORMATION_FORMAT = dwarf-with-dsym
+
+// MARK: - Security
+
+ENABLE_TESTABILITY = NO
+SWIFT_TREAT_WARNINGS_AS_ERRORS = YES
+GCC_PREPROCESSOR_DEFINITIONS = $(inherited)
+
+// MARK: - Signing
+
+CODE_SIGN_STYLE = Automatic
+CODE_SIGN_IDENTITY = Apple Distribution
+CODE_SIGN_INJECT_BASE_ENTITLEMENTS = YES
+
+// MARK: - Build Validation
+
+VALIDATE_PRODUCT = YES
+ENABLE_NS_ASSERTIONS = NO
+DEAD_CODE_STRIPPING = YES
+STRIP_INSTALLED_PRODUCT = YES
+COPY_PHASE_STRIP = YES
+
+// MARK: - Resources
+
+ASSETCATALOG_COMPILER_OPTIMIZATION = space
+ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES
+
+// MARK: - App Distribution
+
+SKIP_INSTALL = NO
+ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES
+```
+
+**Note:** Assign this file to the Xcode Release configuration. Set your actual production API URL in `Shared.xcconfig` or a protected build configuration. Configure Apple Distribution signing and provisioning in Xcode.

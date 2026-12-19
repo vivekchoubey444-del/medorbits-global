@@ -9,29 +9,31 @@
   "framework": "capacitor",
   "framework_version": "7",
   "package_name": "medorbits-mobile-ios",
-  "bundle_identifier": "com.medorbits.global",
+  "bundle_identifier": "com.medorbits.app",
   "display_name": "MedOrbits",
   "organization": "MedOrbits Global",
   "license": "MIT",
-  "deployment_target": "15.0",
+  "deployment_target": "16.0",
   "build": {
     "configuration": "Release",
-    "scheme": "App",
-    "workspace": "App.xcworkspace",
-    "project": "App.xcodeproj",
+    "scheme": "MedOrbits",
+    "project": "app/MedOrbits.xcodeproj",
     "minimum_node_version": "22.19.0",
     "minimum_npm_version": "10.9.0"
   },
   "assets": {
     "web_directory": "../www",
-    "app_icon_directory": "App/App/Assets.xcassets/AppIcon.appiconset",
-    "launch_screen": "App/App/Base.lproj/LaunchScreen.storyboard"
+    "app_icon_directory": "app/MedOrbits/Assets.xcassets/AppIcon.appiconset",
+    "launch_screen": "app/MedOrbits/Base.lproj/LaunchScreen.storyboard"
   },
   "capabilities": {
-    "push_notifications": false,
-    "associated_domains": false,
-    "background_modes": [],
+    "push_notifications": true,
+    "associated_domains": true,
+    "background_modes": [
+      "remote-notification"
+    ],
     "keychain": true,
+    "app_groups": true,
     "camera": false,
     "photo_library": false,
     "location": false,
@@ -43,7 +45,8 @@
     "allow_arbitrary_loads": false,
     "store_auth_tokens_in_keychain": true,
     "avoid_sensitive_local_storage": true,
-    "disable_debug_logging_in_release": true
+    "disable_debug_logging_in_release": true,
+    "certificate_pinning": false
   },
   "privacy": {
     "privacy_manifest_required": true,
@@ -53,17 +56,19 @@
     "privacy_policy_required": true
   },
   "branding": {
-    "primary_color": "#162D25",
-    "secondary_color": "#203B30",
-    "accent_color": "#D6B779",
-    "background_color": "#F5EBD8",
-    "surface_color": "#E8DDC9"
+    "primary_color": "#762B3D",
+    "secondary_color": "#4A1728",
+    "accent_color": "#B99A62",
+    "background_color": "#F5EFE8",
+    "surface_color": "#E8DDD2"
   },
   "release": {
     "initial_build_number": 1,
     "app_store_distribution": true,
     "testflight_distribution": true,
-    "code_signing_required": true
+    "code_signing_required": true,
+    "entitlements": "config/Entitlements/Production.entitlements",
+    "export_options": "config/Export/ExportOptions.plist"
   },
   "package": {
     "name": "medorbits-mobile-ios",
@@ -75,13 +80,11 @@
       "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
       "npm": ">=10.9.0"
     },
-    "packageManager": "npm",
-    "packageManagerVersion": "10.9.0"
+    "packageManager": "npm@10.9.0"
   },
   "private": true,
   "engines": {
-    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
-    "npm": ">=10.9.0"
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0"
   },
   "packageManager": "npm@10.9.0"
 }

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+ "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+
+<plist version="1.0">
+<dict>
+
+    <!-- Application Group -->
+    <key>com.apple.security.application-groups</key>
+    <array>
+        <string>group.com.medorbits.app</string>
+    </array>
+
+    <!-- Push Notifications: Production APNs -->
+    <key>aps-environment</key>
+    <string>production</string>
+
+    <!-- Keychain Access -->
+    <key>keychain-access-groups</key>
+    <array>
+        <string>$(AppIdentifierPrefix)com.medorbits.app</string>
+    </array>
+
+    <!-- Universal Links -->
+    <key>com.apple.developer.associated-domains</key>
+    <array>
+        <string>applinks:medorbits.in</string>
+        <string>applinks:www.medorbits.in</string>
+    </array>
+
+</dict>
+</plist>

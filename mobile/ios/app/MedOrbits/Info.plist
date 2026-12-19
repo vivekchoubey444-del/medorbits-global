@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+ "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+
+<plist version="1.0">
+<dict>
+
+    <!-- Application Identity -->
+    <key>CFBundleDisplayName</key>
+    <string>$(PRODUCT_NAME)</string>
+
+    <key>CFBundleIdentifier</key>
+    <string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+
+    <key>CFBundleName</key>
+    <string>MedOrbits</string>
+
+    <key>CFBundleShortVersionString</key>
+    <string>$(MARKETING_VERSION)</string>
+
+    <key>CFBundleVersion</key>
+    <string>$(CURRENT_PROJECT_VERSION)</string>
+
+    <!-- Platform -->
+    <key>LSRequiresIPhoneOS</key>
+    <true/>
+
+    <key>MinimumOSVersion</key>
+    <string>$(IPHONEOS_DEPLOYMENT_TARGET)</string>
+
+    <key>UIDeviceFamily</key>
+    <array>
+        <integer>1</integer>
+        <integer>2</integer>
+    </array>
+
+    <key>UIRequiredDeviceCapabilities</key>
+    <array>
+        <string>arm64</string>
+    </array>
+
+    <!-- Launch and Scene Configuration -->
+    <key>UILaunchScreen</key>
+    <dict/>
+
+    <key>UIApplicationSceneManifest</key>
+    <dict>
+        <key>UIApplicationSupportsMultipleScenes</key>
+        <false/>
+    </dict>
+
+    <key>UIUserInterfaceStyle</key>
+    <string>Automatic</string>
+
+    <!-- Supported Orientations -->
+    <key>UISupportedInterfaceOrientations</key>
+    <array>
+        <string>UIInterfaceOrientationPortrait</string>
+        <string>UIInterfaceOrientationLandscapeLeft</string>
+        <string>UIInterfaceOrientationLandscapeRight</string>
+    </array>
+
+    <key>UISupportedInterfaceOrientations~ipad</key>
+    <array>
+        <string>UIInterfaceOrientationPortrait</string>
+        <string>UIInterfaceOrientationPortraitUpsideDown</string>
+        <string>UIInterfaceOrientationLandscapeLeft</string>
+        <string>UIInterfaceOrientationLandscapeRight</string>
+    </array>
+
+    <!-- Privacy Usage Descriptions -->
+    <key>NSCameraUsageDescription</key>
+    <string>MedOrbits uses the camera when you choose to capture documents or profile images.</string>
+
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>MedOrbits accesses selected photos when you choose to upload profile images or documents.</string>
+
+    <key>NSPhotoLibraryAddUsageDescription</key>
+    <string>MedOrbits can save images to your photo library when you request it.</string>
+
+    <key>NSMicrophoneUsageDescription</key>
+    <string>MedOrbits uses the microphone for voice-based features when you enable them.</string>
+
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>MedOrbits uses your location for location-based services that you request.</string>
+
+    <key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+    <string>MedOrbits uses background location only when you explicitly enable a feature that requires it.</string>
+
+    <key>NSFaceIDUsageDescription</key>
+    <string>MedOrbits uses Face ID to help you securely access your account.</string>
+
+    <key>NSContactsUsageDescription</key>
+    <string>MedOrbits accesses contacts only when you choose to use a contact-related feature.</string>
+
+    <key>NSCalendarsFullAccessUsageDescription</key>
+    <string>MedOrbits accesses your calendar when you request calendar-related features.</string>
+
+    <key>NSRemindersFullAccessUsageDescription</key>
+    <string>MedOrbits accesses reminders when you request reminder-related features.</string>
+
+    <!-- Custom URL Scheme -->
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleURLName</key>
+            <string>com.medorbits.app</string>
+
+            <key>CFBundleURLSchemes</key>
+            <array>
+                <string>medorbits</string>
+            </array>
+        </dict>
+    </array>
+
+    <!-- Network Security -->
+    <key>NSAppTransportSecurity</key>
+    <dict>
+        <key>NSAllowsArbitraryLoads</key>
+        <false/>
+    </dict>
+
+    <!-- Background Execution -->
+    <key>UIBackgroundModes</key>
+    <array>
+        <string>remote-notification</string>
+    </array>
+
+    <!-- App Configuration -->
+    <key>APP_ENVIRONMENT</key>
+    <string>$(APP_ENVIRONMENT)</string>
+
+    <key>API_BASE_URL</key>
+    <string>$(API_BASE_URL)</string>
+
+    <!-- File Handling -->
+    <key>UIFileSharingEnabled</key>
+    <false/>
+
+    <key>LSSupportsOpeningDocumentsInPlace</key>
+    <false/>
+
+    <!-- Encryption Declaration -->
+    <key>ITSAppUsesNonExemptEncryption</key>
+    <false/>
+
+</dict>
+</plist>

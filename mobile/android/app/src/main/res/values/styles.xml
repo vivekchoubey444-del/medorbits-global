@@ -1,96 +1,52 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
 =============================================================================
-MEDORBITS GLOBAL -- ANDROID STYLES
-
-File: mobile/android/app/src/main/res/values/styles.xml
+MEDORBITS GLOBAL
+File: app/src/main/res/values/styles.xml
 Version: 3.2.2
-
-Design system:
-- Forest Green: #162D25
-- Deep Green: #203B30
-- Champagne Gold: #D6B779
-- Warm Cream: #F5EBD8
-- Warm Sand: #E8DDC9
-
-Framework: Android / Capacitor 7
+Purpose: Android application themes and styling
+Framework: Capacitor 7
 =============================================================================
 -->
 
 <resources>
 
-    <!-- ============================================================= -->
-    <!-- BRAND COLORS                                                    -->
-    <!-- ============================================================= -->
-
-    <color name="medorbits_forest_green">#162D25</color>
-    <color name="medorbits_deep_green">#203B30</color>
-    <color name="medorbits_green_light">#385647</color>
-
-    <color name="medorbits_champagne_gold">#D6B779</color>
-    <color name="medorbits_gold_light">#E8D5A5</color>
-
-    <color name="medorbits_warm_cream">#F5EBD8</color>
-    <color name="medorbits_warm_sand">#E8DDC9</color>
-
-    <color name="medorbits_text_primary">#203027</color>
-    <color name="medorbits_text_secondary">#68766D</color>
-
-    <color name="medorbits_transparent">#00000000</color>
-
-    <!-- ============================================================= -->
-    <!-- APPLICATION THEME                                               -->
-    <!-- ============================================================= -->
-
+    <!-- Main application theme -->
     <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
 
-        <!-- Brand colors -->
-        <item name="colorPrimary">@color/medorbits_forest_green</item>
-        <item name="colorPrimaryDark">@color/medorbits_deep_green</item>
-        <item name="colorAccent">@color/medorbits_champagne_gold</item>
+        <!-- Brand colours -->
+        <item name="colorPrimary">#162D25</item>
+        <item name="colorPrimaryDark">#10231C</item>
+        <item name="colorAccent">#D6B779</item>
 
         <!-- Window appearance -->
-        <item name="android:windowBackground">@color/medorbits_warm_cream</item>
+        <item name="android:windowBackground">#FBF5E9</item>
+        <item name="android:colorBackground">#FBF5E9</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:statusBarColor">@color/medorbits_deep_green</item>
-        <item name="android:navigationBarColor">@color/medorbits_forest_green</item>
+        <item name="android:statusBarColor">#10231C</item>
+        <item name="android:navigationBarColor">#162D25</item>
 
         <!-- System UI -->
         <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowLightNavigationBar">false</item>
         <item name="android:windowNoTitle">true</item>
+
+        <!-- Input and selection -->
+        <item name="android:colorControlActivated">#D6B779</item>
+        <item name="android:colorControlHighlight">#33D6B779</item>
+        <item name="android:colorControlNormal">#315344</item>
+
+        <!-- Typography -->
         <item name="android:fontFamily">sans</item>
 
-        <!-- Keyboard -->
-        <item name="android:windowSoftInputMode">adjustResize</item>
-
-        <!-- Navigation bar appearance -->
-        <item name="android:windowLightNavigationBar">false</item>
-
-        <!-- Android compatibility -->
-        <item name="android:colorAccent">@color/medorbits_champagne_gold</item>
-        <item name="android:windowContentTransitions">true</item>
-
     </style>
 
-    <!-- ============================================================= -->
-    <!-- SPLASH SCREEN THEME                                             -->
-    <!-- ============================================================= -->
+    <!-- Capacitor launch theme -->
+    <style name="AppTheme.NoActionBarLaunch"
+        parent="Theme.SplashScreen">
 
-    <style name="AppTheme.NoActionBar" parent="AppTheme">
-        <item name="windowActionModeOverlay">true</item>
-        <item name="windowNoTitle">true</item>
-    </style>
-
-    <!-- ============================================================= -->
-    <!-- CAPACITOR SPLASH SCREEN                                         -->
-    <!-- ============================================================= -->
-
-    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
-
-        <item name="windowSplashScreenBackground">@color/medorbits_forest_green</item>
-
+        <item name="windowSplashScreenBackground">#162D25</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher</item>
-
         <item name="postSplashScreenTheme">@style/AppTheme</item>
 
     </style>

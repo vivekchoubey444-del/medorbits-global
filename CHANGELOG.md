@@ -1,6 +1,6 @@
 # MedOrbits — Changelog
 
-**Project:** MedOrbits  
+**Project:** MedOrbits  Global
 **Website:** https://medorbits.in  
 **Repository File:** `CHANGELOG.md`  
 **Document Version:** 2.0.0  

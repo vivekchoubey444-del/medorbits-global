@@ -1,5 +1,4 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "manifestVersion": "1.0.0",
   "project": {
     "name": "MedOrbits Global",
@@ -12,10 +11,10 @@
   "platform": {
     "name": "Android",
     "identifier": "android",
-    "applicationId": "com.medorbits.global",
-    "namespace": "com.medorbits.global",
+    "applicationId": "com.medorbits.app",
+    "namespace": "com.medorbits.app",
     "applicationName": "MedOrbits Global",
-    "launcherActivity": "in.medorbits.app.MainActivity",
+    "launcherActivity": "com.medorbits.app.MainActivity",
     "applicationClass": null,
     "versionCode": 1,
     "versionName": "3.2.2"
@@ -53,7 +52,7 @@
   "android": {
     "androidX": true,
     "jetifier": false,
-    "multiDexEnabled": true,
+    "multiDexEnabled": false,
     "cleartextTraffic": false,
     "hardwareAcceleration": true,
     "backupEnabled": false,
@@ -62,7 +61,7 @@
   "resources": {
     "applicationLabel": "app/src/main/res/values/strings.xml",
     "applicationTheme": "app/src/main/res/values/styles.xml",
-    "launcherIcon": "app/src/main/res/drawable/ic_launcher.xml",
+    "launcherIcon": "app/src/main/res/mipmap/ic_launcher.xml",
     "proguardRules": "app/proguard-rules.pro"
   },
   "configuration": {
@@ -93,7 +92,9 @@
     "cleartextTrafficAllowed": false,
     "backupEnabled": false,
     "releaseObfuscation": true,
-    "secretsInSourceCode": false
+    "secretsInSourceCode": false,
+    "privateSigningCredentialsInRepository": false,
+    "networkSecurityConfig": true
   },
   "scripts": {
     "sync": "npx cap sync android",
@@ -106,7 +107,7 @@
   "maintenance": {
     "owner": "MedOrbits Global",
     "documentation": "README.md",
-    "versionPolicy": "Keep Android and root project versions aligned.",
+    "versionPolicy": "Keep Android, iOS and root project versions aligned.",
     "generatedFiles": [
       "capacitor.settings.gradle",
       "capacitor.build.gradle"
@@ -122,17 +123,6 @@
       "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
       "npm": ">=10.9.0"
     },
-    "packageManager": "npm",
-    "packageManagerVersion": "10.9.0"
-  },
-  "name": "medorbits-mobile-android",
-  "version": "3.2.2",
-  "private": true,
-  "license": "MIT",
-  "description": "Native Android application configuration and build tooling for MedOrbits Global.",
-  "engines": {
-    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
-    "npm": ">=10.9.0"
-  },
-  "packageManager": "npm@10.9.0"
+    "packageManager": "npm@10.9.0"
+  }
 }

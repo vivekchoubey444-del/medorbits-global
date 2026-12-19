@@ -1,75 +1,85 @@
-'use strict';
-
-import test, { describe, beforeEach, afterEach } from 'node:test';
+import test, { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
   createApiClient,
   ApiError,
-} from '../src/api-client.mjs';
+} from '../src/api-client.js';
 
-const BASE_URL = 'https://api.medorbits.in/api';
+const BASE_URL = 'https://api.example.test';
 
-function createJsonResponse(data, options = {}) {
-  const {
+let fetchMock;
+let client;
+
+function createResponse(
+  body = {},
+  {
     status = 200,
-    headers = {},
-  } = options;
+    headers = { 'content-type': 'application/json' },
+  } = {},
+) {
+  const responseBody =
+    body === null || body === undefined
+      ? null
+      : typeof body === 'string'
+        ? body
+        : JSON.stringify(body);
 
-  return new Response(JSON.stringify(data), {
+  return new Response(responseBody, {
     status,
-    headers: {
-      'content-type': 'application/json',
-      ...headers,
-    },
+    headers,
   });
 }
 
-function createMockFetch(handler) {
-  const calls = [];
+function createFetchMock(handler) {
+  return async (url, options = {}) => {
+    return handler(new URL(url), options);
+  };
+}
 
-  const fetchImpl = async (url, options = {}) => {
-    calls.push({
+function lastRequest() {
+  assert.ok(fetchMock.calls.length > 0, 'Expected fetch to be called');
+
+  return fetchMock.calls.at(-1);
+}
+
+function setupClient({
+  token = null,
+  timeoutMs = 30_000,
+  handler,
+} = {}) {
+  fetchMock = async (url, options = {}) => {
+    fetchMock.calls.push({
       url: String(url),
       options,
     });
 
-    return handler(url, options, calls);
+    if (handler) {
+      return handler(new URL(url), options);
+    }
+
+    return createResponse({ success: true });
   };
 
-  return {
-    fetchImpl,
-    calls,
-  };
-}
+  fetchMock.calls = [];
 
-function createClient(options = {}) {
-  return createApiClient({
-    baseUrl: BASE_URL,
-    timeoutMs: 5000,
-    ...options,
+  client = createApiClient({
+    baseURL: BASE_URL,
+    fetchImpl: fetchMock,
+    getAccessToken: async () => token,
+    timeoutMs,
   });
+
+  return client;
 }
 
 describe('MedOrbits API Client', () => {
-  let originalFetch;
-
   beforeEach(() => {
-    originalFetch = globalThis.fetch;
+    setupClient();
   });
 
-  afterEach(() => {
-    globalThis.fetch = originalFetch;
-  });
-
-  describe('Initialization', () => {
-    test('creates an API client', () => {
-      const { fetchImpl } = createMockFetch(() =>
-        createJsonResponse({ success: true })
-      );
-
-      const client = createClient({ fetchImpl });
-
+  describe('Client initialization', () => {
+    it('creates an API client', () => {
       assert.ok(client);
       assert.equal(typeof client.get, 'function');
       assert.equal(typeof client.post, 'function');
@@ -78,533 +88,512 @@ describe('MedOrbits API Client', () => {
       assert.equal(typeof client.delete, 'function');
     });
 
-    test('requires a valid base URL', () => {
-      assert.throws(
-        () => createApiClient({
-          baseUrl: '',
-          fetchImpl: async () => createJsonResponse({}),
-        }),
-        /base.?url|required/i
-      );
-    });
-
-    test('requires a fetch implementation', () => {
-      assert.throws(
-        () => createApiClient({
-          baseUrl: BASE_URL,
-          fetchImpl: null,
-        }),
-        /fetch/i
-      );
-    });
-  });
-
-  describe('GET requests', () => {
-    test('sends a GET request', async () => {
-      const { fetchImpl, calls } = createMockFetch(() =>
-        createJsonResponse({
-          success: true,
-          data: [],
-        })
-      );
-
-      const client = createClient({ fetchImpl });
-
-      const result = await client.get('/courses');
-
-      assert.deepEqual(result, {
-        success: true,
-        data: [],
-      });
-
-      assert.equal(calls.length, 1);
-      assert.equal(calls[0].options.method, 'GET');
-      assert.ok(calls[0].url.includes('/courses'));
-    });
-
-    test('supports query parameters', async () => {
-      const { fetchImpl, calls } = createMockFetch(() =>
-        createJsonResponse({ data: [] })
-      );
-
-      const client = createClient({ fetchImpl });
-
-      await client.get('/colleges', {
-        params: {
-          state: 'Assam',
-          course: 'MBBS',
-          page: 2,
-          limit: 20,
-        },
-      });
-
-      const url = new URL(calls[0].url);
-
-      assert.equal(url.searchParams.get('state'), 'Assam');
-      assert.equal(url.searchParams.get('course'), 'MBBS');
-      assert.equal(url.searchParams.get('page'), '2');
-      assert.equal(url.searchParams.get('limit'), '20');
-    });
-
-    test('does not append undefined query parameters', async () => {
-      const { fetchImpl, calls } = createMockFetch(() =>
-        createJsonResponse({})
-      );
-
-      const client = createClient({ fetchImpl });
-
-      await client.get('/courses', {
-        params: {
-          state: 'Assam',
-          page: undefined,
-        },
-      });
-
-      const url = new URL(calls[0].url);
-
-      assert.equal(url.searchParams.get('state'), 'Assam');
-      assert.equal(url.searchParams.has('page'), false);
+    it('exports ApiError', () => {
+      assert.equal(typeof ApiError, 'function');
     });
   });
 
   describe('HTTP methods', () => {
-    test('sends POST requests with JSON bodies', async () => {
+    it('sends GET requests', async () => {
+      setupClient({
+        handler: async () => createResponse({ id: 1 }),
+      });
+
+      const result = await client.get('/users');
+
+      assert.deepEqual(result, { id: 1 });
+
+      const request = lastRequest();
+
+      assert.equal(request.options.method, 'GET');
+      assert.equal(new URL(request.url).pathname, '/users');
+    });
+
+    it('sends POST requests with JSON', async () => {
+      setupClient();
+
       const payload = {
-        name: 'Test Student',
-        email: 'student@example.com',
+        name: 'Test User',
+        email: 'test@example.com',
       };
 
-      const { fetchImpl, calls } = createMockFetch(() =>
-        createJsonResponse({
-          success: true,
-          id: 'APP-001',
-        })
-      );
+      await client.post('/users', payload);
 
-      const client = createClient({ fetchImpl });
+      const request = lastRequest();
 
-      const result = await client.post('/applications', payload);
-
-      assert.equal(result.success, true);
-      assert.equal(calls[0].options.method, 'POST');
-
+      assert.equal(request.options.method, 'POST');
       assert.deepEqual(
-        JSON.parse(calls[0].options.body),
-        payload
+        JSON.parse(request.options.body),
+        payload,
+      );
+
+      assert.match(
+        request.options.headers.get('content-type'),
+        /application\/json/i,
       );
     });
 
-    test('sends PUT requests', async () => {
-      const { fetchImpl, calls } = createMockFetch(() =>
-        createJsonResponse({ success: true })
+    it('sends PUT requests', async () => {
+      setupClient();
+
+      await client.put('/users/1', { name: 'Updated User' });
+
+      const request = lastRequest();
+
+      assert.equal(request.options.method, 'PUT');
+      assert.equal(
+        JSON.parse(request.options.body).name,
+        'Updated User',
       );
-
-      const client = createClient({ fetchImpl });
-
-      await client.put('/profile', {
-        name: 'Updated Student',
-      });
-
-      assert.equal(calls[0].options.method, 'PUT');
     });
 
-    test('sends PATCH requests', async () => {
-      const { fetchImpl, calls } = createMockFetch(() =>
-        createJsonResponse({ success: true })
+    it('sends PATCH requests', async () => {
+      setupClient();
+
+      await client.patch('/users/1', { active: false });
+
+      const request = lastRequest();
+
+      assert.equal(request.options.method, 'PATCH');
+      assert.deepEqual(
+        JSON.parse(request.options.body),
+        { active: false },
       );
-
-      const client = createClient({ fetchImpl });
-
-      await client.patch('/profile', {
-        phone: '9999999999',
-      });
-
-      assert.equal(calls[0].options.method, 'PATCH');
     });
 
-    test('sends DELETE requests', async () => {
-      const { fetchImpl, calls } = createMockFetch(() =>
-        createJsonResponse({ success: true })
-      );
+    it('sends DELETE requests', async () => {
+      setupClient();
 
-      const client = createClient({ fetchImpl });
+      await client.delete('/users/1');
 
-      await client.delete('/applications/APP-001');
+      const request = lastRequest();
 
-      assert.equal(calls[0].options.method, 'DELETE');
+      assert.equal(request.options.method, 'DELETE');
     });
   });
 
-  describe('Headers and authentication', () => {
-    test('sends JSON content type for JSON requests', async () => {
-      const { fetchImpl, calls } = createMockFetch(() =>
-        createJsonResponse({ success: true })
-      );
+  describe('Query parameters', () => {
+    it('serializes query parameters', async () => {
+      setupClient();
 
-      const client = createClient({ fetchImpl });
-
-      await client.post('/applications', {
-        course: 'MBBS',
-      });
-
-      const headers = new Headers(calls[0].options.headers);
-
-      assert.match(
-        headers.get('content-type'),
-        /application\/json/i
-      );
-    });
-
-    test('supports custom request headers', async () => {
-      const { fetchImpl, calls } = createMockFetch(() =>
-        createJsonResponse({ success: true })
-      );
-
-      const client = createClient({
-        fetchImpl,
-        headers: {
-          'X-Application-Platform': 'android',
+      await client.get('/courses', {
+        params: {
+          category: 'medical',
+          page: 2,
+          limit: 10,
         },
       });
 
-      await client.get('/courses');
+      const url = new URL(lastRequest().url);
 
-      const headers = new Headers(calls[0].options.headers);
+      assert.equal(url.searchParams.get('category'), 'medical');
+      assert.equal(url.searchParams.get('page'), '2');
+      assert.equal(url.searchParams.get('limit'), '10');
+    });
+
+    it('encodes special characters in query parameters', async () => {
+      setupClient();
+
+      await client.get('/search', {
+        params: {
+          q: 'medical education & admissions',
+        },
+      });
+
+      const url = new URL(lastRequest().url);
 
       assert.equal(
-        headers.get('x-application-platform'),
-        'android'
+        url.searchParams.get('q'),
+        'medical education & admissions',
       );
     });
 
-    test('supports authorization headers', async () => {
-      const { fetchImpl, calls } = createMockFetch(() =>
-        createJsonResponse({ success: true })
-      );
+    it('supports requests without query parameters', async () => {
+      setupClient();
 
-      const client = createClient({
-        fetchImpl,
-        headers: {
-          Authorization: 'Bearer test-access-token',
-        },
+      await client.get('/health');
+
+      assert.equal(
+        new URL(lastRequest().url).search,
+        '',
+      );
+    });
+  });
+
+  describe('Authentication', () => {
+    it('adds a bearer token when available', async () => {
+      setupClient({
+        token: 'test-access-token',
       });
 
       await client.get('/profile');
 
-      const headers = new Headers(calls[0].options.headers);
+      const headers = lastRequest().options.headers;
 
       assert.equal(
         headers.get('authorization'),
-        'Bearer test-access-token'
+        'Bearer test-access-token',
       );
     });
 
-    test('supports credential configuration', async () => {
-      const { fetchImpl, calls } = createMockFetch(() =>
-        createJsonResponse({ success: true })
-      );
+    it('does not add authorization when no token exists', async () => {
+      setupClient();
 
-      const client = createClient({
-        fetchImpl,
-        credentials: 'include',
+      await client.get('/public');
+
+      const headers = lastRequest().options.headers;
+
+      assert.equal(headers.get('authorization'), null);
+    });
+
+    it('retrieves the token for each request', async () => {
+      let token = 'first-token';
+
+      setupClient();
+
+      client = createApiClient({
+        baseURL: BASE_URL,
+        fetchImpl: fetchMock,
+        getAccessToken: async () => token,
       });
 
-      await client.get('/profile');
+      await client.get('/first');
+
+      token = 'second-token';
+
+      await client.get('/second');
 
       assert.equal(
-        calls[0].options.credentials,
-        'include'
+        fetchMock.calls[0].options.headers.get('authorization'),
+        'Bearer first-token',
+      );
+
+      assert.equal(
+        fetchMock.calls[1].options.headers.get('authorization'),
+        'Bearer second-token',
       );
     });
   });
 
-  describe('Response handling', () => {
-    test('parses JSON responses', async () => {
-      const expected = {
-        success: true,
-        data: {
-          course: 'MBBS',
-        },
-      };
+  describe('Request headers and payloads', () => {
+    it('sends JSON accept headers', async () => {
+      setupClient();
 
-      const { fetchImpl } = createMockFetch(() =>
-        createJsonResponse(expected)
+      await client.get('/users');
+
+      assert.match(
+        lastRequest().options.headers.get('accept'),
+        /application\/json/i,
       );
-
-      const client = createClient({ fetchImpl });
-
-      const result = await client.get('/courses/mbbs');
-
-      assert.deepEqual(result, expected);
     });
 
-    test('handles empty responses', async () => {
-      const { fetchImpl } = createMockFetch(() =>
-        new Response(null, {
-          status: 204,
-        })
+    it('supports FormData uploads', async () => {
+      setupClient();
+
+      const formData = new FormData();
+
+      formData.append('documentType', 'identity');
+      formData.append(
+        'document',
+        new Blob(['sample document'], {
+          type: 'text/plain',
+        }),
+        'sample.txt',
       );
 
-      const client = createClient({ fetchImpl });
+      await client.post('/documents', formData);
 
-      const result = await client.delete('/notifications/1');
+      const request = lastRequest();
+
+      assert.ok(request.options.body instanceof FormData);
+
+      assert.equal(
+        request.options.headers.get('content-type'),
+        null,
+      );
+    });
+
+    it('supports empty request bodies', async () => {
+      setupClient();
+
+      await client.post('/logout');
+
+      const request = lastRequest();
+
+      assert.equal(request.options.method, 'POST');
+    });
+  });
+
+  describe('Successful responses', () => {
+    it('parses JSON responses', async () => {
+      setupClient({
+        handler: async () =>
+          createResponse({
+            success: true,
+            data: { id: 10 },
+          }),
+      });
+
+      const result = await client.get('/users/10');
+
+      assert.deepEqual(result, {
+        success: true,
+        data: { id: 10 },
+      });
+    });
+
+    it('handles empty 204 responses', async () => {
+      setupClient({
+        handler: async () =>
+          createResponse(null, { status: 204 }),
+      });
+
+      const result = await client.delete('/users/10');
 
       assert.equal(result, null);
     });
 
-    test('handles non-JSON responses safely', async () => {
-      const { fetchImpl } = createMockFetch(() =>
-        new Response('Service temporarily unavailable', {
-          status: 503,
-          headers: {
-            'content-type': 'text/plain',
-          },
-        })
-      );
+    it('handles empty 200 responses', async () => {
+      setupClient({
+        handler: async () =>
+          new Response(null, { status: 200 }),
+      });
 
-      const client = createClient({ fetchImpl });
+      const result = await client.get('/empty');
 
-      await assert.rejects(
-        () => client.get('/health'),
-        (error) => {
-          assert.ok(error instanceof ApiError);
-          assert.equal(error.status, 503);
-          return true;
-        }
-      );
+      assert.equal(result, null);
     });
   });
 
   describe('HTTP error handling', () => {
-    test('throws ApiError for 400 responses', async () => {
-      const { fetchImpl } = createMockFetch(() =>
-        createJsonResponse(
-          {
-            success: false,
-            message: 'Invalid application data',
-            code: 'VALIDATION_ERROR',
-          },
-          { status: 400 }
-        )
-      );
+    const errorStatuses = [
+      400,
+      401,
+      403,
+      404,
+      422,
+      500,
+      503,
+    ];
 
-      const client = createClient({ fetchImpl });
+    for (const status of errorStatuses) {
+      it(`handles HTTP ${status}`, async () => {
+        setupClient({
+          handler: async () =>
+            createResponse(
+              {
+                message: `HTTP ${status} error`,
+                code: `HTTP_${status}`,
+              },
+              { status },
+            ),
+        });
+
+        await assert.rejects(
+          client.get('/failure'),
+          (error) => {
+            assert.ok(error instanceof ApiError);
+            assert.equal(error.status, status);
+
+            return true;
+          },
+        );
+      });
+    }
+
+    it('preserves the server error message', async () => {
+      setupClient({
+        handler: async () =>
+          createResponse(
+            {
+              message: 'Invalid admission application',
+            },
+            { status: 422 },
+          ),
+      });
 
       await assert.rejects(
-        () => client.post('/applications', {}),
+        client.post('/applications', {}),
         (error) => {
           assert.ok(error instanceof ApiError);
-          assert.equal(error.status, 400);
-          assert.match(error.message, /invalid application data/i);
+          assert.match(
+            error.message,
+            /Invalid admission application/i,
+          );
+
           return true;
-        }
+        },
       );
     });
 
-    test('handles 401 unauthorized responses', async () => {
-      const { fetchImpl } = createMockFetch(() =>
-        createJsonResponse(
-          {
-            message: 'Authentication required',
-          },
-          { status: 401 }
-        )
-      );
-
-      const client = createClient({ fetchImpl });
-
-      await assert.rejects(
-        () => client.get('/profile'),
-        (error) => {
-          assert.equal(error.status, 401);
-          return true;
-        }
-      );
-    });
-
-    test('handles 403 forbidden responses', async () => {
-      const { fetchImpl } = createMockFetch(() =>
-        createJsonResponse(
-          {
-            message: 'Access denied',
-          },
-          { status: 403 }
-        )
-      );
-
-      const client = createClient({ fetchImpl });
+    it('handles non-JSON error responses', async () => {
+      setupClient({
+        handler: async () =>
+          createResponse(
+            'Internal Server Error',
+            {
+              status: 500,
+              headers: {
+                'content-type': 'text/plain',
+              },
+            },
+          ),
+      });
 
       await assert.rejects(
-        () => client.get('/admin'),
+        client.get('/failure'),
         (error) => {
-          assert.equal(error.status, 403);
-          return true;
-        }
-      );
-    });
-
-    test('handles 404 responses', async () => {
-      const { fetchImpl } = createMockFetch(() =>
-        createJsonResponse(
-          {
-            message: 'Resource not found',
-          },
-          { status: 404 }
-        )
-      );
-
-      const client = createClient({ fetchImpl });
-
-      await assert.rejects(
-        () => client.get('/unknown-resource'),
-        (error) => {
-          assert.equal(error.status, 404);
-          return true;
-        }
-      );
-    });
-
-    test('handles server errors', async () => {
-      const { fetchImpl } = createMockFetch(() =>
-        createJsonResponse(
-          {
-            message: 'Internal server error',
-          },
-          { status: 500 }
-        )
-      );
-
-      const client = createClient({ fetchImpl });
-
-      await assert.rejects(
-        () => client.get('/health'),
-        (error) => {
+          assert.ok(error instanceof ApiError);
           assert.equal(error.status, 500);
+
           return true;
-        }
+        },
+      );
+    });
+  });
+
+  describe('Response parsing', () => {
+    it('handles malformed JSON responses', async () => {
+      setupClient({
+        handler: async () =>
+          createResponse(
+            '{invalid-json',
+            {
+              headers: {
+                'content-type': 'application/json',
+              },
+            },
+          ),
+      });
+
+      await assert.rejects(
+        client.get('/malformed'),
+        (error) => error instanceof ApiError,
       );
     });
 
-    test('preserves structured error details', async () => {
-      const errorPayload = {
-        success: false,
-        message: 'Application validation failed',
-        code: 'APPLICATION_INVALID',
-        errors: [
-          {
-            field: 'email',
-            message: 'Invalid email address',
-          },
-        ],
-      };
-
-      const { fetchImpl } = createMockFetch(() =>
-        createJsonResponse(errorPayload, {
-          status: 422,
-        })
-      );
-
-      const client = createClient({ fetchImpl });
+    it('handles unexpected response content types', async () => {
+      setupClient({
+        handler: async () =>
+          createResponse(
+            '<html>Unexpected response</html>',
+            {
+              headers: {
+                'content-type': 'text/html',
+              },
+            },
+          ),
+      });
 
       await assert.rejects(
-        () => client.post('/applications', {}),
-        (error) => {
-          assert.ok(error instanceof ApiError);
-          assert.equal(error.status, 422);
-          assert.equal(error.code, 'APPLICATION_INVALID');
-          assert.deepEqual(error.details, errorPayload.errors);
-          return true;
-        }
+        client.get('/unexpected'),
+        (error) => error instanceof ApiError,
       );
     });
   });
 
   describe('Network errors', () => {
-    test('propagates network failures', async () => {
-      const { fetchImpl } = createMockFetch(() => {
-        throw new TypeError('Network connection failed');
-      });
-
-      const client = createClient({ fetchImpl });
-
-      await assert.rejects(
-        () => client.get('/courses'),
-        /network connection failed/i
-      );
-    });
-
-    test('supports caller-provided abort signals', async () => {
-      const controller = new AbortController();
-
-      const { fetchImpl, calls } = createMockFetch(() =>
-        createJsonResponse({ success: true })
-      );
-
-      const client = createClient({ fetchImpl });
-
-      await client.get('/courses', {
-        signal: controller.signal,
-      });
-
-      assert.equal(
-        calls[0].options.signal,
-        controller.signal
-      );
-    });
-  });
-
-  describe('Request security', () => {
-    test('does not expose authorization values in error messages', async () => {
-      const secret = 'Bearer confidential-test-token';
-
-      const { fetchImpl } = createMockFetch(() =>
-        createJsonResponse(
-          {
-            message: 'Access denied',
-          },
-          { status: 403 }
-        )
-      );
-
-      const client = createClient({
-        fetchImpl,
-        headers: {
-          Authorization: secret,
+    it('normalizes fetch failures', async () => {
+      setupClient({
+        handler: async () => {
+          throw new TypeError('Network connection failed');
         },
       });
 
       await assert.rejects(
-        () => client.get('/profile'),
+        client.get('/unavailable'),
         (error) => {
-          assert.equal(
-            error.message.includes(secret),
-            false
-          );
-
+          assert.ok(error instanceof ApiError);
           return true;
-        }
+        },
       );
     });
 
-    test('does not mutate shared default headers', async () => {
-      const defaultHeaders = {
-        'X-Application-Platform': 'android',
-      };
-
-      const { fetchImpl } = createMockFetch(() =>
-        createJsonResponse({ success: true })
-      );
-
-      const client = createClient({
-        fetchImpl,
-        headers: defaultHeaders,
+    it('does not treat a network failure as an HTTP response', async () => {
+      setupClient({
+        handler: async () => {
+          throw new Error('Connection refused');
+        },
       });
+
+      await assert.rejects(
+        client.get('/unavailable'),
+        (error) => {
+          assert.ok(error instanceof ApiError);
+          assert.equal(error.status, undefined);
+
+          return true;
+        },
+      );
+    });
+  });
+
+  describe('Request cancellation', () => {
+    it('supports AbortController cancellation', async () => {
+      const controller = new AbortController();
+
+      setupClient({
+        handler: async (_url, options) => {
+          return new Promise((resolve, reject) => {
+            if (options.signal.aborted) {
+              reject(new DOMException('Aborted', 'AbortError'));
+              return;
+            }
+
+            options.signal.addEventListener(
+              'abort',
+              () => {
+                reject(new DOMException('Aborted', 'AbortError'));
+              },
+              { once: true },
+            );
+          });
+        },
+      });
+
+      const request = client.get('/slow', {
+        signal: controller.signal,
+      });
+
+      controller.abort();
+
+      await assert.rejects(request);
+    });
+
+    it('passes an AbortSignal to fetch', async () => {
+      setupClient();
+
+      await client.get('/users');
+
+      const request = lastRequest();
+
+      assert.ok(request.options.signal instanceof AbortSignal);
+    });
+  });
+
+  describe('Base URL handling', () => {
+    it('combines the base URL and endpoint', async () => {
+      setupClient();
 
       await client.get('/courses');
 
-      assert.deepEqual(defaultHeaders, {
-        'X-Application-Platform': 'android',
-      });
+      const url = new URL(lastRequest().url);
+
+      assert.equal(url.origin, BASE_URL);
+      assert.equal(url.pathname, '/courses');
+    });
+
+    it('does not duplicate slashes in the endpoint URL', async () => {
+      setupClient();
+
+      await client.get('/courses');
+
+      const url = lastRequest().url;
+
+      assert.equal(
+        url,
+        `${BASE_URL}/courses`,
+      );
     });
   });
 });

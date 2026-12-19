@@ -1,0 +1,71 @@
+//
+//  Shared.xcconfig
+//  MedOrbits Global
+//  Version: 3.2.2
+//  Platform: iOS
+//  Framework: Capacitor
+//
+
+// MARK: - Configuration
+
+#include? "Secrets.xcconfig"
+
+APP_NAME = MedOrbits Global
+SWIFT_VERSION = 5.10
+IPHONEOS_DEPLOYMENT_TARGET = 16.0
+
+// MARK: - Application Identity
+
+PRODUCT_NAME = MedOrbits
+PRODUCT_BUNDLE_IDENTIFIER = com.medorbits.app
+
+// MARK: - API
+
+API_TIMEOUT_INTERVAL = 30
+UPLOAD_TIMEOUT_INTERVAL = 120
+
+// MARK: - Build Metadata
+
+MARKETING_VERSION = 3.2.2
+CURRENT_PROJECT_VERSION = 1
+
+// MARK: - iOS Interface
+
+TARGETED_DEVICE_FAMILY = 1,2
+SUPPORTS_MACCATALYST = NO
+GENERATE_INFOPLIST_FILE = YES
+
+// MARK: - Privacy
+
+INFOPLIST_KEY_NSPhotoLibraryUsageDescription = Select documents and images for your MedOrbits applications.
+INFOPLIST_KEY_NSCameraUsageDescription = Capture documents for your MedOrbits applications.
+INFOPLIST_KEY_NSFaceIDUsageDescription = Securely access your MedOrbits account using Face ID.
+
+// MARK: - URL Scheme
+
+INFOPLIST_KEY_CFBundleURLTypes = (
+    {
+        CFBundleURLName = com.medorbits.app;
+        CFBundleURLSchemes = (
+            medorbits
+        );
+    }
+)
+
+// MARK: - Networking Security
+
+INFOPLIST_KEY_NSAppTransportSecurity_NSAllowsArbitraryLoads = NO
+
+// MARK: - App Capabilities
+
+CODE_SIGN_ENTITLEMENTS = MedOrbits/MedOrbits.entitlements
+
+// MARK: - Swift Compiler
+
+SWIFT_EMIT_LOC_STRINGS = YES
+SWIFT_STRICT_CONCURRENCY = targeted
+
+// MARK: - Asset Catalog
+
+ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon
+ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor

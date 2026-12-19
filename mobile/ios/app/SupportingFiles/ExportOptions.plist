@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+ "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+
+<plist version="1.0">
+<dict>
+
+    <!-- Distribution Method -->
+    <key>method</key>
+    <string>app-store-connect</string>
+
+    <!-- Signing -->
+    <key>signingStyle</key>
+    <string>automatic</string>
+
+    <key>teamID</key>
+    <string>$(APPLE_TEAM_ID)</string>
+
+    <!-- Application -->
+    <key>destination</key>
+    <string>export</string>
+
+    <!-- Export Options -->
+    <key>manageAppVersionAndBuildNumber</key>
+    <true/>
+
+    <key>uploadSymbols</key>
+    <true/>
+
+    <key>stripSwiftSymbols</key>
+    <true/>
+
+    <key>compileBitcode</key>
+    <false/>
+
+    <!-- App Thinning -->
+    <key>thinning</key>
+    <string>&lt;none&gt;</string>
+
+</dict>
+</plist>

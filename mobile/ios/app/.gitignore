@@ -1,0 +1,252 @@
+# =============================================================================
+# MEDORBITS GLOBAL
+# File: /mobile/ios/app/.gitignore
+# iOS Application - Git Ignore
+# Version: 3.2.2
+# =============================================================================
+
+
+# -----------------------------------------------------------------------------
+# Xcode User Settings
+# -----------------------------------------------------------------------------
+
+*.xcuserstate
+*.xcuserdata/
+*.xccheckout
+*.xcscmblueprint
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM
+*.dSYM.zip
+*.xcarchive
+
+xcuserdata/
+project.xcworkspace/xcuserdata/
+*.xcuserdatad/
+
+
+# -----------------------------------------------------------------------------
+# Xcode Build Products
+# -----------------------------------------------------------------------------
+
+build/
+Build/
+DerivedData/
+
+*.app
+*.framework
+*.appex
+*.dylib
+
+*.o
+*.a
+*.swiftmodule
+*.swiftdoc
+*.swiftsourceinfo
+
+
+# -----------------------------------------------------------------------------
+# Xcode Generated Files
+# -----------------------------------------------------------------------------
+
+*.ipa
+*.app.dSYM
+*.app.dSYM.zip
+
+*.xccheckout
+*.xcscmblueprint
+
+# Preserve shared schemes and project configuration.
+!xcshareddata/
+!xcschemes/
+
+
+# -----------------------------------------------------------------------------
+# Swift Package Manager
+# -----------------------------------------------------------------------------
+
+.build/
+Packages/
+.swiftpm/
+SourcePackages/
+
+Package.resolved.tmp
+
+# Keep Package.resolved for reproducible builds.
+!Package.resolved
+
+
+# -----------------------------------------------------------------------------
+# CocoaPods (Not Currently Used)
+# -----------------------------------------------------------------------------
+
+Pods/
+
+# Do not ignore Podfile.lock if CocoaPods is introduced later.
+
+
+# -----------------------------------------------------------------------------
+# Fastlane
+# -----------------------------------------------------------------------------
+
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/
+fastlane/test_output/
+fastlane/readme.md
+
+
+# -----------------------------------------------------------------------------
+# Test and Coverage Results
+# -----------------------------------------------------------------------------
+
+*.xcresult
+*.profdata
+coverage/
+coverage.xml
+*.gcda
+*.gcno
+
+
+# -----------------------------------------------------------------------------
+# Signing Certificates and Provisioning Profiles
+# -----------------------------------------------------------------------------
+
+*.mobileprovision
+*.provisionprofile
+*.p12
+*.p8
+*.cer
+*.certSigningRequest
+*.key
+*.pem
+
+
+# -----------------------------------------------------------------------------
+# Secrets and Environment Configuration
+# -----------------------------------------------------------------------------
+
+Secrets.xcconfig
+**/Secrets.xcconfig
+
+.env
+.env.*
+!.env.example
+
+*.secrets
+*.secret
+*.private
+
+# Keep safe configuration templates.
+!Secrets.example.xcconfig
+!**/Secrets.example.xcconfig
+
+
+# -----------------------------------------------------------------------------
+# Firebase Configuration
+# -----------------------------------------------------------------------------
+
+GoogleService-Info.plist
+**/GoogleService-Info.plist
+
+# Keep example templates.
+!GoogleService-Info.example.plist
+!**/GoogleService-Info.example.plist
+
+
+# -----------------------------------------------------------------------------
+# API Credentials and Service Account Files
+# -----------------------------------------------------------------------------
+
+service-account*.json
+firebase-adminsdk*.json
+GoogleCredentials*.json
+
+credentials.json
+secrets.json
+private-config.json
+
+
+# -----------------------------------------------------------------------------
+# Capacitor Generated and Local Files
+# -----------------------------------------------------------------------------
+
+.capacitor/
+capacitor-cordova-ios-plugins/
+
+# Do not ignore source configuration or native plugin code.
+
+
+# -----------------------------------------------------------------------------
+# Logs and Temporary Files
+# -----------------------------------------------------------------------------
+
+*.log
+*.log.*
+logs/
+tmp/
+temp/
+
+*.tmp
+*.swp
+*.swo
+*~
+
+
+# -----------------------------------------------------------------------------
+# macOS Metadata
+# -----------------------------------------------------------------------------
+
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Trashes
+
+
+# -----------------------------------------------------------------------------
+# IDE Metadata
+# -----------------------------------------------------------------------------
+
+.idea/
+.vscode/
+*.code-workspace
+
+
+# -----------------------------------------------------------------------------
+# Generated Documentation and Source
+# -----------------------------------------------------------------------------
+
+docs/generated/
+*.generated.swift
+
+
+# -----------------------------------------------------------------------------
+# Local Automation Artifacts
+# -----------------------------------------------------------------------------
+
+.artifacts/
+.local/
+.cache/
+
+# Local build outputs.
+output/
+reports/
+
+
+# -----------------------------------------------------------------------------
+# Keep Required Templates and Source Configuration
+# -----------------------------------------------------------------------------
+
+!*.example
+!*.example.*
+!*.xcconfig.example
+
+!Secrets.example.xcconfig
+!GoogleService-Info.example.plist
+
+
+# =============================================================================
+# END
+# =============================================================================

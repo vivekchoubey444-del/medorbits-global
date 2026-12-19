@@ -1,0 +1,95 @@
+// =============================================================================
+// MEDORBITS GLOBAL
+// File: Shared.xcconfig
+// Version: 3.2.2
+// Purpose: Shared iOS build configuration
+// =============================================================================
+
+// -----------------------------------------------------------------------------
+// Application Identity
+// -----------------------------------------------------------------------------
+
+PRODUCT_NAME = MedOrbits
+PRODUCT_MODULE_NAME = MedOrbits
+APP_DISPLAY_NAME = MedOrbits
+
+PRODUCT_BUNDLE_NAME = MedOrbits
+EXECUTABLE_NAME = $(PRODUCT_NAME)
+
+MARKETING_VERSION = 3.2.2
+CURRENT_PROJECT_VERSION = 1
+
+// -----------------------------------------------------------------------------
+// Platform
+// -----------------------------------------------------------------------------
+
+IPHONEOS_DEPLOYMENT_TARGET = 16.0
+TARGETED_DEVICE_FAMILY = 1
+SUPPORTED_PLATFORMS = iphoneos iphonesimulator
+
+SWIFT_VERSION = 5.10
+SWIFT_STRICT_CONCURRENCY = targeted
+
+// -----------------------------------------------------------------------------
+// Build Settings
+// -----------------------------------------------------------------------------
+
+GENERATE_INFOPLIST_FILE = NO
+INFOPLIST_FILE = config/Info.plist
+
+SWIFT_EMIT_LOC_STRINGS = YES
+ENABLE_PREVIEWS = YES
+
+// -----------------------------------------------------------------------------
+// Architecture
+// -----------------------------------------------------------------------------
+
+ARCHS = $(ARCHS_STANDARD)
+ONLY_ACTIVE_ARCH = NO
+VALID_ARCHS = arm64
+
+// -----------------------------------------------------------------------------
+// Application Capabilities
+// -----------------------------------------------------------------------------
+
+CODE_SIGN_STYLE = Automatic
+ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon
+ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor
+
+// -----------------------------------------------------------------------------
+// Network Configuration
+// -----------------------------------------------------------------------------
+
+API_REQUEST_TIMEOUT = 30
+API_UPLOAD_TIMEOUT = 120
+
+// -----------------------------------------------------------------------------
+// Privacy
+// -----------------------------------------------------------------------------
+
+INFOPLIST_KEY_UIUserInterfaceStyle = Automatic
+INFOPLIST_KEY_LSRequiresIPhoneOS = YES
+
+// -----------------------------------------------------------------------------
+// Compiler
+// -----------------------------------------------------------------------------
+
+CLANG_ENABLE_MODULES = YES
+CLANG_ENABLE_OBJC_ARC = YES
+SWIFT_OPTIMIZATION_LEVEL = -Onone
+
+// -----------------------------------------------------------------------------
+// Build Output
+// -----------------------------------------------------------------------------
+
+CONFIGURATION_BUILD_DIR = $(BUILD_DIR)/$(CONFIGURATION)$(EFFECTIVE_PLATFORM_NAME)
+
+// -----------------------------------------------------------------------------
+// Local Secrets
+// -----------------------------------------------------------------------------
+
+#include? "Secrets.xcconfig"
+
+// =============================================================================
+// END
+// =============================================================================

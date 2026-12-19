@@ -1,0 +1,81 @@
+// =============================================================================
+// MEDORBITS GLOBAL
+// File: Release.xcconfig
+// Version: 3.2.2
+// Environment: PRODUCTION
+// =============================================================================
+
+#include "Shared.xcconfig"
+
+// -----------------------------------------------------------------------------
+// Application Identity
+// -----------------------------------------------------------------------------
+
+APP_ENVIRONMENT = production
+APP_DISPLAY_NAME = MedOrbits
+
+PRODUCT_BUNDLE_IDENTIFIER = com.medorbits.app
+PRODUCT_NAME = MedOrbits
+
+// -----------------------------------------------------------------------------
+// Versioning
+// -----------------------------------------------------------------------------
+
+MARKETING_VERSION = 3.2.2
+CURRENT_PROJECT_VERSION = 1
+
+// -----------------------------------------------------------------------------
+// Platform
+// -----------------------------------------------------------------------------
+
+IPHONEOS_DEPLOYMENT_TARGET = 16.0
+TARGETED_DEVICE_FAMILY = 1
+
+// -----------------------------------------------------------------------------
+// Compiler and Optimization
+// -----------------------------------------------------------------------------
+
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) PRODUCTION
+SWIFT_OPTIMIZATION_LEVEL = -O
+
+DEBUG_INFORMATION_FORMAT = dwarf-with-dsym
+ENABLE_TESTABILITY = NO
+
+GCC_PREPROCESSOR_DEFINITIONS = $(inherited) PRODUCTION=1
+
+// -----------------------------------------------------------------------------
+// Security and Signing
+// -----------------------------------------------------------------------------
+
+CODE_SIGN_STYLE = Automatic
+CODE_SIGN_ENTITLEMENTS = config/Entitlements/Production.entitlements
+
+GENERATE_INFOPLIST_FILE = NO
+ENABLE_NS_ASSERTIONS = NO
+
+// -----------------------------------------------------------------------------
+// Production API
+// -----------------------------------------------------------------------------
+
+API_BASE_URL = $(PRODUCTION_API_BASE_URL)
+
+// -----------------------------------------------------------------------------
+// Logging and Monitoring
+// -----------------------------------------------------------------------------
+
+MO_ENABLE_LOGGING = NO
+MO_ENABLE_ANALYTICS = YES
+MO_ENABLE_CRASH_REPORTING = YES
+
+// -----------------------------------------------------------------------------
+// Release Build Settings
+// -----------------------------------------------------------------------------
+
+SWIFT_COMPILATION_MODE = wholemodule
+VALIDATE_PRODUCT = YES
+STRIP_INSTALLED_PRODUCT = YES
+COPY_PHASE_STRIP = YES
+
+// =============================================================================
+// END
+// =============================================================================
