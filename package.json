@@ -37,6 +37,12 @@
     "build:frontend": "npm --workspace apps/web run build",
     "preview:frontend": "npm --workspace apps/web run preview",
 
+    "install:clean": "npm ci --no-audit --no-fund",
+    "install:lockfile": "npm install --package-lock-only --ignore-scripts --no-audit --no-fund",
+    "install:verify": "npm run install:lockfile && npm ci --no-audit --no-fund",
+    "check:workspace": "npm ls --workspaces --depth=0",
+    "check:lockfile:sync": "node scripts/verify-npm-lockfile.mjs",
+
     "build": "npm run validate:repository && npm run check:syntax && npm run check:typescript && npm run check:data && npm run build:documents",
     "build:production": "npm run validate:repository:strict && npm run check:syntax:strict && npm run check:typescript && npm run check:data:strict && npm run check:lockfiles:strict && npm run check:migrations:strict && npm run check:security && npm run build:documents",
     "build:all": "npm run build && npm run build:frontend && npm run build:site",
@@ -160,9 +166,9 @@
     "validate:repository:json": "node tools/validate-repository.js --json",
     "validate:strict": "npm run validate:repository:strict",
 
-    "validate": "npm run validate:repository && npm run check:syntax && npm run check:typescript && npm run check:data && npm run check:yaml && npm run check:html && npm run check:lockfiles && npm run check:migrations && npm run check:python && npm run check:security && npm run lint && npm run format:check && npm test",
+    "validate": "npm run check:runtime && npm run check:workspace && npm run validate:repository && npm run check:syntax && npm run check:typescript && npm run check:data && npm run check:yaml && npm run check:html && npm run check:lockfiles && npm run check:migrations && npm run check:python && npm run check:security && npm run lint && npm run format:check && npm test",
 
-    "validate:strict:all": "npm run validate:repository:strict && npm run check:syntax:strict && npm run check:typescript && npm run check:data:strict && npm run check:yaml && npm run check:html && npm run check:lockfiles:strict && npm run check:migrations:strict && npm run check:python:strict && npm run check:security && npm run lint && npm run format:check && npm test",
+    "validate:strict:all": "npm run check:runtime && npm run check:workspace && npm run validate:repository:strict && npm run check:syntax:strict && npm run check:typescript && npm run check:data:strict && npm run check:yaml && npm run check:html && npm run check:lockfiles:strict && npm run check:migrations:strict && npm run check:python:strict && npm run check:security && npm run lint && npm run format:check && npm test",
 
     "validate:all": "npm run validate",
 
