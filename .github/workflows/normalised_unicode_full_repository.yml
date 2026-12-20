@@ -75,7 +75,7 @@ jobs:
       scanned-files: ${{ steps.inventory.outputs.scanned-files }}
     steps:
       - name: Checkout full repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -149,7 +149,7 @@ jobs:
 
       - name: Upload inventory report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: unicode-repository-inventory
           path: unicode-audit-reports/
@@ -172,7 +172,7 @@ jobs:
           - filenames-and-controls
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -423,7 +423,7 @@ jobs:
 
       - name: Upload audit report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: unicode-audit-${{ matrix.audit }}
           path: unicode-audit-reports/
