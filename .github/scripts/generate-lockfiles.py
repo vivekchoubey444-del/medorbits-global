@@ -1,3 +1,4 @@
+
 #!/usr/bin/env python3
 #
 # MedOrbits Global | Automated npm Lockfile Generator
@@ -39,9 +40,9 @@ from pathlib import Path
 from typing import Any
 
 
-VERSION = “3.0.0”
-TOOL_NAME = “MedOrbits Lockfile Generator”
-POLICY = “MO-DEPENDENCY-LOCK-001”
+VERSION = "3.0.0"
+TOOL_NAME = "MedOrbits Lockfile Generator"
+POLICY = "MO-DEPENDENCY-LOCK-001"
 
 MAX_MANIFEST_SIZE = 5 * 1024 * 1024
 MAX_LOCKFILE_SIZE = 100 * 1024 * 1024
@@ -51,46 +52,46 @@ DEFAULT_TIMEOUT = 600
 DEFAULT_WORKERS = 2
 
 IGNORED_DIRS = {
-    “.git”,
-    “.venv”,
-    “venv”,
-    “__pycache__”,
-    “node_modules”,
-    “dist”,
-    “build”,
-    “coverage”,
-    “.next”,
-    “.nuxt”,
-    “.turbo”,
-    “.cache”,
-    “.repair-backups”,
-    “.npm”,
-    “.pytest_cache”,
-    “.mypy_cache”,
-    “.ruff_cache”,
-    “.tox”,
-    “.output”,
-    “.vercel”,
-    “.netlify”,
-    “playwright-report”,
-    “test-results”,
+    ".git",
+    ".venv",
+    "venv",
+    "__pycache__",
+    "node_modules",
+    "dist",
+    "build",
+    "coverage",
+    ".next",
+    ".nuxt",
+    ".turbo",
+    ".cache",
+    ".repair-backups",
+    ".npm",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    ".tox",
+    ".output",
+    ".vercel",
+    ".netlify",
+    "playwright-report",
+    "test-results",
 }
 
 NPM_ARGUMENTS = [
-    “install”,
-    “—package-lock-only”,
-    “—ignore-scripts”,
-    “—no-audit”,
-    “—no-fund”,
-    “—no-progress”,
-    “—no-update-notifier”,
+    "install",
+    "--package-lock-only",
+    "--ignore-scripts",
+    "--no-audit",
+    "--no-fund",
+    "--no-progress",
+    "--no-update-notifier",
 ]
 
 LOCKFILE_VERSIONS = {1, 2, 3}
 
 
 class LockfileError(Exception):
-    “””Raised when lockfile processing cannot continue.”””
+    """Raised when lockfile processing cannot continue."""
 
 
 def utc_now() -> str:
@@ -103,22 +104,22 @@ def elapsed_seconds(start: float) -> float:
 
 def print_heading(value: str) -> None:
     print()
-    print(“=“ * 76)
+    print("=" * 76)
     print(value)
-    print(“=“ * 76)
+    print("=" * 76)
 
 
 def print_status(label: str, value: Any) -> None:
-    print(f”{label:<28}: {value}”)
+    print(f"{label:<28}: {value}")
 
 
 def sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
 
-    with path.open(“rb”) as handle:
+    with path.open("rb") as handle:
         for chunk in iter(
             lambda: handle.read(1024 * 1024),
-            b””,
+            b"",
         ):
             digest.update(chunk)
 
@@ -130,30 +131,30 @@ def validate_root(path: Path) -> Path:
 
     if root.is_symlink():
         raise LockfileError(
-            “Repository root cannot be a symbolic link.”
+            "Repository root cannot be a symbolic link."
         )
 
     try:
         root = root.resolve(strict=True)
     except OSError as exc:
         raise LockfileError(
-            f”Cannot resolve repository root: {exc}”
+            f"Cannot resolve repository root: {exc}"
         ) from exc
 
     if not root.is_dir():
         raise LockfileError(
-            f”Repository root is not a directory: {root}”
+            f"Repository root is not a directory: {root}"
         )
 
     return root
 
 
 def find_npm() -> str:
-    npm = shutil.which(“npm”)
+    npm = shutil.which("npm")
 
     if not npm:
         raise LockfileError(
-            “npm was not found. Install Node.js and npm.”
+            "npm was not found. Install Node.js and npm."
         )
 
     return str(Path(npm).resolve())
@@ -174,61 +175,61 @@ def run_command(
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
-            encoding=“utf-8”,
-            errors=“replace”,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout,
             check=False,
             shell=False,
         )
 
-        return result.returncode, result.stdout or “”
+        return result.returncode, result.stdout or ""
 
     except subprocess.TimeoutExpired as exc:
-        output = exc.stdout or “”
+        output = exc.stdout or ""
 
         if isinstance(output, bytes):
             output = output.decode(
-                “utf-8”,
-                errors=“replace”,
+                "utf-8",
+                errors="replace",
             )
 
         return 124, (
-            f”Command timed out after {timeout} seconds.\n”
-            f”{output}”
+            f"Command timed out after {timeout} seconds.\n"
+            f"{output}"
         )
 
     except OSError as exc:
-        return 1, f”Command execution failed: {exc}”
+        return 1, f"Command execution failed: {exc}"
 
 
 def get_runtime_information(
     npm: str,
 ) -> dict[str, Any]:
-    node = shutil.which(“node”)
+    node = shutil.which("node")
 
     npm_code, npm_output = run_command(
-        [npm, “—version”],
+        [npm, "--version"],
     )
 
     node_version = None
 
     if node:
         node_code, node_output = run_command(
-            [node, “—version”],
+            [node, "--version"],
         )
 
         if node_code == 0:
             node_version = node_output.strip()
 
     return {
-        “npm_executable”: npm,
-        “npm_version”: (
+        "npm_executable": npm,
+        "npm_version": (
             npm_output.strip()
             if npm_code == 0
             else None
         ),
-        “node_executable”: node,
-        “node_version”: node_version,
+        "node_executable": node,
+        "node_version": node_version,
     }
 
 
@@ -237,55 +238,55 @@ def validate_manifest(
 ) -> dict[str, Any]:
     if path.is_symlink():
         raise LockfileError(
-            f”package.json cannot be a symlink: {path}”
+            f"package.json cannot be a symlink: {path}"
         )
 
     try:
         if path.stat().st_size > MAX_MANIFEST_SIZE:
             raise LockfileError(
-                f”package.json exceeds size limit: {path}”
+                f"package.json exceeds size limit: {path}"
             )
 
         with path.open(
-            “r”,
-            encoding=“utf-8-sig”,
+            "r",
+            encoding="utf-8-sig",
         ) as handle:
             data = json.load(handle)
 
     except json.JSONDecodeError as exc:
         raise LockfileError(
-            f”Invalid JSON in {path}: {exc}”
+            f"Invalid JSON in {path}: {exc}"
         ) from exc
 
     except OSError as exc:
         raise LockfileError(
-            f”Cannot read {path}: {exc}”
+            f"Cannot read {path}: {exc}"
         ) from exc
 
     if not isinstance(data, dict):
         raise LockfileError(
-            f”package.json must contain a JSON object: {path}”
+            f"package.json must contain a JSON object: {path}"
         )
 
-    for field in (“name”, “version”, “packageManager”):
+    for field in ("name", "version", "packageManager"):
         value = data.get(field)
 
         if value is not None and not isinstance(value, str):
             raise LockfileError(
-                f”Invalid {field} field in {path}”
+                f"Invalid {field} field in {path}"
             )
 
     for field in (
-        “dependencies”,
-        “devDependencies”,
-        “peerDependencies”,
-        “optionalDependencies”,
+        "dependencies",
+        "devDependencies",
+        "peerDependencies",
+        "optionalDependencies",
     ):
         value = data.get(field, {})
 
         if not isinstance(value, dict):
             raise LockfileError(
-                f”{field} must be a JSON object in {path}”
+                f"{field} must be a JSON object in {path}"
             )
 
     return data
@@ -295,13 +296,13 @@ def get_workspace_patterns(
     package_data: dict[str, Any],
 ) -> list[str]:
     workspaces = package_data.get(
-        “workspaces”,
+        "workspaces",
         [],
     )
 
     if isinstance(workspaces, dict):
         patterns = workspaces.get(
-            “packages”,
+            "packages",
             [],
         )
     else:
@@ -311,7 +312,7 @@ def get_workspace_patterns(
         return []
 
     return [
-        item.strip().replace(“\\”, “/“)
+        item.strip().replace("\\", "/")
         for item in patterns
         if isinstance(item, str) and item.strip()
     ]
@@ -326,7 +327,7 @@ def discover_manifests(
 
     def on_error(error: OSError) -> None:
         raise LockfileError(
-            f”Repository traversal failed: {error}”
+            f"Repository traversal failed: {error}"
         ) from error
 
     for current, directories, filenames in os.walk(
@@ -344,10 +345,10 @@ def discover_manifests(
             and not (current_path / name).is_symlink()
         )
 
-        if “package.json” not in filenames:
+        if "package.json" not in filenames:
             continue
 
-        manifest = current_path / “package.json”
+        manifest = current_path / "package.json"
 
         if manifest.is_symlink() or not manifest.is_file():
             continue
@@ -373,8 +374,8 @@ def matches_workspace_pattern(
     relative_path: str,
     pattern: str,
 ) -> bool:
-    relative_path = relative_path.strip(“/“)
-    pattern = pattern.strip(“/“)
+    relative_path = relative_path.strip("/")
+    pattern = pattern.strip("/")
 
     if not relative_path or not pattern:
         return False
@@ -382,12 +383,12 @@ def matches_workspace_pattern(
     if fnmatch.fnmatchcase(relative_path, pattern):
         return True
 
-    if pattern.endswith(“/**”):
-        prefix = pattern[:-3].rstrip(“/“)
+    if pattern.endswith("/**"):
+        prefix = pattern[:-3].rstrip("/")
 
         return (
             relative_path == prefix
-            or relative_path.startswith(prefix + “/“)
+            or relative_path.startswith(prefix + "/")
         )
 
     return False
@@ -410,7 +411,7 @@ def identify_workspace_roots(
         if patterns:
             workspace_roots[
                 manifest.parent.relative_to(root).as_posix()
-                or “.”
+                or "."
             ] = patterns
 
     workspace_members: set[Path] = set()
@@ -418,7 +419,7 @@ def identify_workspace_roots(
     for workspace_root_relative, patterns in workspace_roots.items():
         workspace_root = (
             root
-            if workspace_root_relative == “.”
+            if workspace_root_relative == "."
             else root / workspace_root_relative
         )
 
@@ -426,7 +427,7 @@ def identify_workspace_roots(
         excluded: set[Path] = set()
 
         for raw_pattern in patterns:
-            is_exclusion = raw_pattern.startswith(“!”)
+            is_exclusion = raw_pattern.startswith("!")
 
             pattern = (
                 raw_pattern[1:]
@@ -446,7 +447,7 @@ def identify_workspace_roots(
                 if not match.is_dir() or match.is_symlink():
                     continue
 
-                package_manifest = match / “package.json”
+                package_manifest = match / "package.json"
 
                 if (
                     not package_manifest.is_file()
@@ -487,14 +488,14 @@ def build_npm_environment() -> dict[str, str]:
     environment = os.environ.copy()
 
     environment.update({
-        “CI”: “true”,
-        “NPM_CONFIG_IGNORE_SCRIPTS”: “true”,
-        “NPM_CONFIG_AUDIT”: “false”,
-        “NPM_CONFIG_FUND”: “false”,
-        “NPM_CONFIG_PROGRESS”: “false”,
-        “NPM_CONFIG_UPDATE_NOTIFIER”: “false”,
-        “NPM_CONFIG_PACKAGE_LOCK”: “true”,
-        “NPM_CONFIG_LOGLEVEL”: “warn”,
+        "CI": "true",
+        "NPM_CONFIG_IGNORE_SCRIPTS": "true",
+        "NPM_CONFIG_AUDIT": "false",
+        "NPM_CONFIG_FUND": "false",
+        "NPM_CONFIG_PROGRESS": "false",
+        "NPM_CONFIG_UPDATE_NOTIFIER": "false",
+        "NPM_CONFIG_PACKAGE_LOCK": "true",
+        "NPM_CONFIG_LOGLEVEL": "warn",
     })
 
     return environment
@@ -522,12 +523,12 @@ def validate_lockfile(
 ) -> dict[str, Any]:
     if lockfile.is_symlink():
         raise LockfileError(
-            f”package-lock.json cannot be a symlink: {lockfile}”
+            f"package-lock.json cannot be a symlink: {lockfile}"
         )
 
     if not lockfile.is_file():
         raise LockfileError(
-            f”npm did not generate package-lock.json: {lockfile}”
+            f"npm did not generate package-lock.json: {lockfile}"
         )
 
     try:
@@ -535,32 +536,32 @@ def validate_lockfile(
 
         if size > MAX_LOCKFILE_SIZE:
             raise LockfileError(
-                f”Lockfile exceeds size limit: {lockfile}”
+                f"Lockfile exceeds size limit: {lockfile}"
             )
 
         with lockfile.open(
-            “r”,
-            encoding=“utf-8-sig”,
+            "r",
+            encoding="utf-8-sig",
         ) as handle:
             data = json.load(handle)
 
     except json.JSONDecodeError as exc:
         raise LockfileError(
-            f”Invalid generated lockfile JSON: {exc}”
+            f"Invalid generated lockfile JSON: {exc}"
         ) from exc
 
     except OSError as exc:
         raise LockfileError(
-            f”Cannot read generated lockfile: {exc}”
+            f"Cannot read generated lockfile: {exc}"
         ) from exc
 
     if not isinstance(data, dict):
         raise LockfileError(
-            “Lockfile root must be a JSON object.”
+            "Lockfile root must be a JSON object."
         )
 
     lockfile_version = data.get(
-        “lockfileVersion”
+        "lockfileVersion"
     )
 
     if (
@@ -569,35 +570,35 @@ def validate_lockfile(
         or lockfile_version not in LOCKFILE_VERSIONS
     ):
         raise LockfileError(
-            f”Unsupported lockfile version: {lockfile_version}”
+            f"Unsupported lockfile version: {lockfile_version}"
         )
 
     packages = data.get(
-        “packages”,
+        "packages",
         {},
     )
 
     if not isinstance(packages, dict):
         raise LockfileError(
-            “Lockfile packages field must be an object.”
+            "Lockfile packages field must be an object."
         )
 
     dependencies = data.get(
-        “dependencies”,
+        "dependencies",
         {},
     )
 
     if not isinstance(dependencies, dict):
         raise LockfileError(
-            “Lockfile dependencies field must be an object.”
+            "Lockfile dependencies field must be an object."
         )
 
     manifest_data = validate_manifest(manifest)
 
-    root_package = packages.get(“”)
+    root_package = packages.get("")
 
     if isinstance(root_package, dict):
-        for field in (“name”, “version”):
+        for field in ("name", "version"):
             manifest_value = manifest_data.get(field)
             lock_value = root_package.get(field)
 
@@ -607,16 +608,16 @@ def validate_lockfile(
                 and manifest_value != lock_value
             ):
                 raise LockfileError(
-                    f”Lockfile {field} does not match package.json.”
+                    f"Lockfile {field} does not match package.json."
                 )
 
     direct_dependencies = sum(
         len(manifest_data.get(field, {}))
         for field in (
-            “dependencies”,
-            “devDependencies”,
-            “optionalDependencies”,
-            “peerDependencies”,
+            "dependencies",
+            "devDependencies",
+            "optionalDependencies",
+            "peerDependencies",
         )
     )
 
@@ -628,13 +629,13 @@ def validate_lockfile(
     dependency_count = len(dependencies)
 
     return {
-        “lockfile_version”: lockfile_version,
-        “package_count”: package_count,
-        “dependency_count”: dependency_count,
-        “direct_dependency_count”: direct_dependencies,
-        “size”: size,
-        “size_kb”: round(size / 1024, 2),
-        “sha256”: sha256_file(lockfile),
+        "lockfile_version": lockfile_version,
+        "package_count": package_count,
+        "dependency_count": dependency_count,
+        "direct_dependency_count": direct_dependencies,
+        "size": size,
+        "size_kb": round(size / 1024, 2),
+        "sha256": sha256_file(lockfile),
     }
 
 
@@ -649,32 +650,32 @@ def process_manifest(
 
     lockfile = (
         manifest.parent
-        / “package-lock.json”
+        / "package-lock.json"
     )
 
     result: dict[str, Any] = {
-        “manifest”: manifest.relative_to(root).as_posix(),
-        “lockfile”: lockfile.relative_to(root).as_posix(),
-        “status”: “FAILED”,
-        “return_code”: None,
-        “lockfile_version”: None,
-        “package_count”: 0,
-        “dependency_count”: 0,
-        “direct_dependency_count”: 0,
-        “size”: 0,
-        “size_kb”: 0,
-        “sha256”: None,
-        “duration_seconds”: 0,
-        “message”: “”,
+        "manifest": manifest.relative_to(root).as_posix(),
+        "lockfile": lockfile.relative_to(root).as_posix(),
+        "status": "FAILED",
+        "return_code": None,
+        "lockfile_version": None,
+        "package_count": 0,
+        "dependency_count": 0,
+        "direct_dependency_count": 0,
+        "size": 0,
+        "size_kb": 0,
+        "sha256": None,
+        "duration_seconds": 0,
+        "message": "",
     }
 
     try:
         validate_manifest(manifest)
 
         if dry_run:
-            result[“status”] = “SKIPPED”
-            result[“message”] = (
-                “Dry-run: lockfile generation was not executed.”
+            result["status"] = "SKIPPED"
+            result["message"] = (
+                "Dry-run: lockfile generation was not executed."
             )
             return result
 
@@ -688,13 +689,13 @@ def process_manifest(
             timeout,
         )
 
-        result[“return_code”] = return_code
+        result["return_code"] = return_code
 
         if return_code != 0:
-            result[“message”] = (
+            result["message"] = (
                 output[-12000:]
                 if output
-                else “npm returned a non-zero exit code.”
+                else "npm returned a non-zero exit code."
             )
             return result
 
@@ -703,12 +704,12 @@ def process_manifest(
             or manifest.is_symlink()
         ):
             raise LockfileError(
-                “package.json disappeared or became a symlink.”
+                "package.json disappeared or became a symlink."
             )
 
         if sha256_file(manifest) != original_manifest_hash:
             raise LockfileError(
-                “package.json changed during lockfile generation.”
+                "package.json changed during lockfile generation."
             )
 
         details = validate_lockfile(
@@ -717,19 +718,19 @@ def process_manifest(
         )
 
         result.update(details)
-        result[“status”] = “SUCCESS”
-        result[“message”] = (
-            “Lockfile generated and validated successfully.”
+        result["status"] = "SUCCESS"
+        result["message"] = (
+            "Lockfile generated and validated successfully."
         )
 
     except (
         LockfileError,
         OSError,
     ) as exc:
-        result[“message”] = str(exc)
+        result["message"] = str(exc)
 
     finally:
-        result[“duration_seconds”] = elapsed_seconds(
+        result["duration_seconds"] = elapsed_seconds(
             started
         )
 
@@ -743,34 +744,34 @@ def build_summary(
     duration: float,
 ) -> dict[str, Any]:
     successful = sum(
-        item[“status”] == “SUCCESS”
+        item["status"] == "SUCCESS"
         for item in results
     )
 
     failed = sum(
-        item[“status”] == “FAILED”
+        item["status"] == "FAILED"
         for item in results
     )
 
     skipped = sum(
-        item[“status”] == “SKIPPED”
+        item["status"] == "SKIPPED"
         for item in results
     )
 
     return {
-        “total_manifests”: len(results),
-        “successful”: successful,
-        “failed”: failed,
-        “skipped”: skipped,
-        “incomplete_discovery”: incomplete,
-        “dry_run”: dry_run,
-        “duration_seconds”: round(duration, 3),
-        “status”: (
-            “FAILED”
+        "total_manifests": len(results),
+        "successful": successful,
+        "failed": failed,
+        "skipped": skipped,
+        "incomplete_discovery": incomplete,
+        "dry_run": dry_run,
+        "duration_seconds": round(duration, 3),
+        "status": (
+            "FAILED"
             if failed or incomplete
-            else “DRY_RUN”
+            else "DRY_RUN"
             if dry_run
-            else “SUCCESS”
+            else "SUCCESS"
         ),
     }
 
@@ -781,7 +782,7 @@ def write_report(
 ) -> Path:
     if output_directory.is_symlink():
         raise LockfileError(
-            “Report directory cannot be a symlink.”
+            "Report directory cannot be a symlink."
         )
 
     output_directory.mkdir(
@@ -791,24 +792,24 @@ def write_report(
 
     report_path = (
         output_directory
-        / “generate-lockfiles-report.json”
+        / "generate-lockfiles-report.json"
     )
 
     if report_path.is_symlink():
         raise LockfileError(
-            “Report file cannot be a symlink.”
+            "Report file cannot be a symlink."
         )
 
     temporary: Path | None = None
 
     try:
         with tempfile.NamedTemporaryFile(
-            mode=“w”,
-            encoding=“utf-8”,
-            newline=“\n”,
+            mode="w",
+            encoding="utf-8",
+            newline="\n",
             dir=output_directory,
-            prefix=“.lockfiles-“,
-            suffix=“.tmp”,
+            prefix=".lockfiles-",
+            suffix=".tmp",
             delete=False,
         ) as handle:
             temporary = Path(handle.name)
@@ -820,7 +821,7 @@ def write_report(
                 ensure_ascii=True,
             )
 
-            handle.write(“\n”)
+            handle.write("\n")
             handle.flush()
             os.fsync(handle.fileno())
 
@@ -851,37 +852,37 @@ def write_csv_report(
 
     report_path = (
         output_directory
-        / “generate-lockfiles-report.csv”
+        / "generate-lockfiles-report.csv"
     )
 
     import csv
 
     fields = [
-        “manifest”,
-        “lockfile”,
-        “status”,
-        “return_code”,
-        “lockfile_version”,
-        “package_count”,
-        “dependency_count”,
-        “direct_dependency_count”,
-        “size”,
-        “size_kb”,
-        “sha256”,
-        “duration_seconds”,
-        “message”,
+        "manifest",
+        "lockfile",
+        "status",
+        "return_code",
+        "lockfile_version",
+        "package_count",
+        "dependency_count",
+        "direct_dependency_count",
+        "size",
+        "size_kb",
+        "sha256",
+        "duration_seconds",
+        "message",
     ]
 
     temporary: Path | None = None
 
     try:
         with tempfile.NamedTemporaryFile(
-            mode=“w”,
-            encoding=“utf-8”,
-            newline=“”,
+            mode="w",
+            encoding="utf-8",
+            newline="",
             dir=output_directory,
-            prefix=“.lockfiles-“,
-            suffix=“.tmp”,
+            prefix=".lockfiles-",
+            suffix=".tmp",
             delete=False,
         ) as handle:
             temporary = Path(handle.name)
@@ -889,7 +890,7 @@ def write_csv_report(
             writer = csv.DictWriter(
                 handle,
                 fieldnames=fields,
-                extrasaction=“ignore”,
+                extrasaction="ignore",
             )
 
             writer.writeheader()
@@ -918,179 +919,179 @@ def print_summary(
     results: list[dict[str, Any]],
     summary: dict[str, Any],
 ) -> None:
-    print_heading(“MEDORBITS LOCKFILE GENERATION SUMMARY”)
+    print_heading("MEDORBITS LOCKFILE GENERATION SUMMARY")
 
     print_status(
-        “Manifests processed”,
-        summary[“total_manifests”],
+        "Manifests processed",
+        summary["total_manifests"],
     )
 
     print_status(
-        “Successful”,
-        summary[“successful”],
+        "Successful",
+        summary["successful"],
     )
 
     print_status(
-        “Failed”,
-        summary[“failed”],
+        "Failed",
+        summary["failed"],
     )
 
     print_status(
-        “Skipped”,
-        summary[“skipped”],
+        "Skipped",
+        summary["skipped"],
     )
 
     print_status(
-        “Execution duration”,
-        f”{summary[‘duration_seconds’]} seconds”,
+        "Execution duration",
+        f"{summary['duration_seconds']} seconds",
     )
 
     print_status(
-        “Final status”,
-        summary[“status”],
+        "Final status",
+        summary["status"],
     )
 
-    if summary[“incomplete_discovery”]:
+    if summary["incomplete_discovery"]:
         print(
-            “WARNING: Manifest discovery reached its configured limit.”
+            "WARNING: Manifest discovery reached its configured limit."
         )
 
     for item in results:
         print()
         print(
-            f”[{item[‘status’]}] “
-            f”{item[‘manifest’]}”
+            f"[{item['status']}] "
+            f"{item['manifest']}"
         )
 
-        if item[“status”] == “SUCCESS”:
+        if item["status"] == "SUCCESS":
             print(
-                f”  Lockfile version : “
-                f”{item[‘lockfile_version’]}”
+                f"  Lockfile version : "
+                f"{item['lockfile_version']}"
             )
 
             print(
-                f”  Package count    : “
-                f”{item[‘package_count’]}”
+                f"  Package count    : "
+                f"{item['package_count']}"
             )
 
             print(
-                f”  Dependencies     : “
-                f”{item[‘dependency_count’]}”
+                f"  Dependencies     : "
+                f"{item['dependency_count']}"
             )
 
             print(
-                f”  Direct deps      : “
-                f”{item[‘direct_dependency_count’]}”
+                f"  Direct deps      : "
+                f"{item['direct_dependency_count']}"
             )
 
             print(
-                f”  File size        : “
-                f”{item[‘size_kb’]} KB”
+                f"  File size        : "
+                f"{item['size_kb']} KB"
             )
 
             print(
-                f”  SHA-256          : “
-                f”{item[‘sha256’]}”
+                f"  SHA-256          : "
+                f"{item['sha256']}"
             )
 
         else:
             print(
-                f”  Message: {item[‘message’]}”
+                f"  Message: {item['message']}"
             )
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        prog=“generate-lockfiles”,
+        prog="generate-lockfiles",
         description=TOOL_NAME,
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
 
     parser.add_argument(
-        “—root”,
+        "--root",
         type=Path,
         default=Path.cwd(),
-        help=“Repository root directory.”,
+        help="Repository root directory.",
     )
 
     parser.add_argument(
-        “—strict”,
-        action=“store_true”,
-        help=“Return a failure exit code when any operation fails.”,
+        "--strict",
+        action="store_true",
+        help="Return a failure exit code when any operation fails.",
     )
 
     parser.add_argument(
-        “—no-report”,
-        action=“store_true”,
-        help=“Disable JSON and CSV report generation.”,
+        "--no-report",
+        action="store_true",
+        help="Disable JSON and CSV report generation.",
     )
 
     parser.add_argument(
-        “—json-only”,
-        action=“store_true”,
-        help=“Generate only the JSON report.”,
+        "--json-only",
+        action="store_true",
+        help="Generate only the JSON report.",
     )
 
     parser.add_argument(
-        “—max-manifests”,
+        "--max-manifests",
         type=int,
         default=DEFAULT_MAX_MANIFESTS,
-        help=“Maximum package manifests to discover.”,
+        help="Maximum package manifests to discover.",
     )
 
     parser.add_argument(
-        “—timeout”,
+        "--timeout",
         type=int,
         default=DEFAULT_TIMEOUT,
-        help=“npm execution timeout in seconds.”,
+        help="npm execution timeout in seconds.",
     )
 
     parser.add_argument(
-        “—workers”,
+        "--workers",
         type=int,
         default=DEFAULT_WORKERS,
-        help=“Maximum concurrent npm operations.”,
+        help="Maximum concurrent npm operations.",
     )
 
     parser.add_argument(
-        “—output-dir”,
+        "--output-dir",
         type=Path,
         default=None,
-        help=“Report output directory. Defaults to repository-reports.”,
+        help="Report output directory. Defaults to repository-reports.",
     )
 
     parser.add_argument(
-        “—dry-run”,
-        action=“store_true”,
-        help=“Discover and validate manifests without generating lockfiles.”,
+        "--dry-run",
+        action="store_true",
+        help="Discover and validate manifests without generating lockfiles.",
     )
 
     parser.add_argument(
-        “—version”,
-        action=“version”,
-        version=f”{TOOL_NAME} {VERSION}”,
+        "--version",
+        action="version",
+        version=f"{TOOL_NAME} {VERSION}",
     )
 
     args = parser.parse_args()
 
     if not 1 <= args.max_manifests <= 100000:
         parser.error(
-            “—max-manifests must be between 1 and 100000.”
+            "--max-manifests must be between 1 and 100000."
         )
 
     if not 1 <= args.timeout <= 3600:
         parser.error(
-            “—timeout must be between 1 and 3600.”
+            "--timeout must be between 1 and 3600."
         )
 
     if not 1 <= args.workers <= 32:
         parser.error(
-            “—workers must be between 1 and 32.”
+            "--workers must be between 1 and 32."
         )
 
     if args.no_report and args.json_only:
         parser.error(
-            “—no-report and —json-only cannot be used together.”
+            "--no-report and --json-only cannot be used together."
         )
 
     return args
@@ -1113,42 +1114,42 @@ def main() -> int:
         )
 
         print_heading(
-            f”{TOOL_NAME} v{VERSION}”
+            f"{TOOL_NAME} v{VERSION}"
         )
 
         print_status(
-            “Policy”,
+            "Policy",
             POLICY,
         )
 
         print_status(
-            “Repository”,
+            "Repository",
             root,
         )
 
         print_status(
-            “npm executable”,
+            "npm executable",
             npm,
         )
 
         print_status(
-            “npm version”,
-            runtime[“npm_version”] or “Unknown”,
+            "npm version",
+            runtime["npm_version"] or "Unknown",
         )
 
         print_status(
-            “Node.js version”,
-            runtime[“node_version”] or “Unknown”,
+            "Node.js version",
+            runtime["node_version"] or "Unknown",
         )
 
         print_status(
-            “Workers”,
+            "Workers",
             args.workers,
         )
 
         print_status(
-            “Execution mode”,
-            “DRY RUN” if args.dry_run else “GENERATE”,
+            "Execution mode",
+            "DRY RUN" if args.dry_run else "GENERATE",
         )
 
         manifests, incomplete = discover_manifests(
@@ -1158,12 +1159,12 @@ def main() -> int:
 
         if incomplete:
             print(
-                “WARNING: Manifest discovery reached its configured limit.”
+                "WARNING: Manifest discovery reached its configured limit."
             )
 
         if not manifests:
             print(
-                “No package.json files found.”
+                "No package.json files found."
             )
 
             return 1 if args.strict else 0
@@ -1174,23 +1175,23 @@ def main() -> int:
         )
 
         print_status(
-            “Manifests discovered”,
+            "Manifests discovered",
             len(manifests),
         )
 
         print_status(
-            “Workspace roots”,
+            "Workspace roots",
             len(workspace_roots),
         )
 
         print_status(
-            “Lockfile operations”,
+            "Lockfile operations",
             len(selected),
         )
 
         if not selected:
             print(
-                “No independent package roots require lockfile generation.”
+                "No independent package roots require lockfile generation."
             )
 
             return 1 if args.strict else 0
@@ -1204,8 +1205,8 @@ def main() -> int:
             ):
                 print()
                 print(
-                    f”[{index}/{len(selected)}] “
-                    f”Processing {manifest.relative_to(root)}”
+                    f"[{index}/{len(selected)}] "
+                    f"Processing {manifest.relative_to(root)}"
                 )
 
                 result = process_manifest(
@@ -1219,7 +1220,7 @@ def main() -> int:
                 results.append(result)
 
                 print(
-                    f”Result: {result[‘status’]}”
+                    f"Result: {result['status']}"
                 )
 
         else:
@@ -1227,7 +1228,7 @@ def main() -> int:
 
             with ThreadPoolExecutor(
                 max_workers=args.workers,
-                thread_name_prefix=“medorbits-lockfile”,
+                thread_name_prefix="medorbits-lockfile",
             ) as executor:
                 futures = {
                     executor.submit(
@@ -1253,30 +1254,30 @@ def main() -> int:
                         manifest = selected[index]
 
                         result = {
-                            “manifest”: manifest.relative_to(root).as_posix(),
-                            “lockfile”: (
+                            "manifest": manifest.relative_to(root).as_posix(),
+                            "lockfile": (
                                 manifest.parent
-                                / “package-lock.json”
+                                / "package-lock.json"
                             ).relative_to(root).as_posix(),
-                            “status”: “FAILED”,
-                            “return_code”: None,
-                            “lockfile_version”: None,
-                            “package_count”: 0,
-                            “dependency_count”: 0,
-                            “direct_dependency_count”: 0,
-                            “size”: 0,
-                            “size_kb”: 0,
-                            “sha256”: None,
-                            “duration_seconds”: 0,
-                            “message”: str(exc),
+                            "status": "FAILED",
+                            "return_code": None,
+                            "lockfile_version": None,
+                            "package_count": 0,
+                            "dependency_count": 0,
+                            "direct_dependency_count": 0,
+                            "size": 0,
+                            "size_kb": 0,
+                            "sha256": None,
+                            "duration_seconds": 0,
+                            "message": str(exc),
                         }
 
                     indexed_results[index] = result
 
                     print(
-                        f”[{index + 1}/{len(selected)}] “
-                        f”{result[‘status’]} “
-                        f”{result[‘manifest’]}”
+                        f"[{index + 1}/{len(selected)}] "
+                        f"{result['status']} "
+                        f"{result['manifest']}"
                     )
 
             results = [
@@ -1296,30 +1297,30 @@ def main() -> int:
         )
 
         report = {
-            “tool”: TOOL_NAME,
-            “version”: VERSION,
-            “policy”: POLICY,
-            “timestamp”: utc_now(),
-            “repository”: str(root),
-            “runtime”: runtime,
-            “configuration”: {
-                “timeout”: args.timeout,
-                “workers”: args.workers,
-                “max_manifests”: args.max_manifests,
-                “strict”: args.strict,
-                “dry_run”: args.dry_run,
+            "tool": TOOL_NAME,
+            "version": VERSION,
+            "policy": POLICY,
+            "timestamp": utc_now(),
+            "repository": str(root),
+            "runtime": runtime,
+            "configuration": {
+                "timeout": args.timeout,
+                "workers": args.workers,
+                "max_manifests": args.max_manifests,
+                "strict": args.strict,
+                "dry_run": args.dry_run,
             },
-            “workspace_roots”: [
+            "workspace_roots": [
                 {
-                    “directory”: directory,
-                    “patterns”: patterns,
+                    "directory": directory,
+                    "patterns": patterns,
                 }
                 for directory, patterns in sorted(
                     workspace_roots.items()
                 )
             ],
-            “summary”: summary,
-            “results”: results,
+            "summary": summary,
+            "results": results,
         }
 
         print_summary(
@@ -1331,7 +1332,7 @@ def main() -> int:
             output_directory = (
                 args.output_dir
                 if args.output_dir is not None
-                else root / “repository-reports”
+                else root / "repository-reports"
             )
 
             if not output_directory.is_absolute():
@@ -1345,7 +1346,7 @@ def main() -> int:
             )
 
             print(
-                f”\nJSON report: {report_path}”
+                f"\nJSON report: {report_path}"
             )
 
             if not args.json_only:
@@ -1355,12 +1356,12 @@ def main() -> int:
                 )
 
                 print(
-                    f”CSV report : {csv_path}”
+                    f"CSV report : {csv_path}"
                 )
 
         if args.strict and (
-            summary[“failed”] > 0
-            or summary[“incomplete_discovery”]
+            summary["failed"] > 0
+            or summary["incomplete_discovery"]
         ):
             return 1
 
@@ -1368,32 +1369,32 @@ def main() -> int:
 
     except LockfileError as exc:
         print(
-            f”ERROR: {exc}”,
+            f"ERROR: {exc}",
             file=sys.stderr,
         )
         return 2
 
     except KeyboardInterrupt:
         print(
-            “\nOperation interrupted.”,
+            "\nOperation interrupted.",
             file=sys.stderr,
         )
         return 130
 
     except OSError as exc:
         print(
-            f”SYSTEM ERROR: {exc}”,
+            f"SYSTEM ERROR: {exc}",
             file=sys.stderr,
         )
         return 2
 
     except Exception as exc:
         print(
-            f”UNEXPECTED ERROR: {type(exc).__name__}: {exc}”,
+            f"UNEXPECTED ERROR: {type(exc).__name__}: {exc}",
             file=sys.stderr,
         )
         return 2
 
 
-if __name__ == “__main__”:
+if __name__ == "__main__":
     raise SystemExit(main())
