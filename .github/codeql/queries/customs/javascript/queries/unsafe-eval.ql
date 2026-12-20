@@ -2,7 +2,7 @@
  * ============================================================================
  * MEDORBITS GLOBAL | CODEQL JAVASCRIPT UNSAFE EVAL DETECTION
  * File: /.github/codeql/queries/customs/javascript/queries/unsafe-eval.ql
- * Version: 1.0.0
+ * Version: 2.0.0
  *
  * Query: medorbits/javascript-unsafe-eval
  * Language: JavaScript / TypeScript
@@ -14,11 +14,15 @@
  *   Detect dynamic code execution through JavaScript evaluation APIs.
  *
  * DETECTION TARGETS
- *   - eval()
- *   - Function() constructor
- *   - new Function()
- *   - setTimeout() with string-based code
- *   - setInterval() with string-based code
+ *   - Direct eval() calls.
+ *   - Function() and new Function() constructors.
+ *   - Member-based eval calls.
+ *   - String-based setTimeout() and setInterval() callbacks.
+ *
+ * LIMITATIONS
+ *   - Aliased or dynamically resolved evaluation functions may be missed.
+ *   - String-based timer detection is limited to statically identifiable strings.
+ *   - Detection does not establish whether evaluated code is attacker-controlled.
  *
  * SECURITY
  *   - Never execute code constructed from untrusted input.
@@ -28,18 +32,23 @@
  * ============================================================================
  */
 
+/**
+ * @id medorbits/javascript-unsafe-eval
+ * @kind problem
+ * @problem.severity error
+ * @precision high
+ * @tags security
+ */
+
 import javascript
 
 /**
- * Identify direct calls to eval() and Function().
+ * Identifies direct eval() calls and member-based eval calls.
  */
-predicate isDynamicCodeCall(CallExpr call) {
+predicate isDynamicEvalCall(CallExpr call) {
   exists(VarAccess variable |
     call.getCallee() = variable and
-    (
-      variable.getName() = "eval" or
-      variable.getName() = "Function"
-    )
+    variable.getName() = "eval"
   )
   or
   exists(PropAccess property |
@@ -49,9 +58,19 @@ predicate isDynamicCodeCall(CallExpr call) {
 }
 
 /**
- * Identify construction of a Function object.
+ * Identifies direct Function() constructor calls.
  */
-predicate isDynamicFunctionConstruction(NewExpr expression) {
+predicate isFunctionConstructorCall(CallExpr call) {
+  exists(VarAccess variable |
+    call.getCallee() = variable and
+    variable.getName() = "Function"
+  )
+}
+
+/**
+ * Identifies new Function() expressions.
+ */
+predicate isFunctionConstructorExpression(NewExpr expression) {
   exists(VarAccess variable |
     expression.getCallee() = variable and
     variable.getName() = "Function"
@@ -59,36 +78,52 @@ predicate isDynamicFunctionConstruction(NewExpr expression) {
 }
 
 /**
- * Identify timers receiving string-based code.
+ * Identifies string-based timer callbacks.
  */
 predicate isStringBasedTimer(CallExpr call) {
   exists(VarAccess variable |
     call.getCallee() = variable and
     (
-      variable.getName() = "setTimeout" or
-      variable.getName() = "setInterval"
+      variable.getName() = "setTimeout"
+      or variable.getName() = "setInterval"
     ) and
     call.getArgument(0) instanceof StringLiteral
   )
 }
 
 /**
- * Report potentially unsafe dynamic code execution.
+ * Identifies timer callbacks passed as template literals.
  */
-from Expr expression
+predicate isTemplateBasedTimer(CallExpr call) {
+  exists(VarAccess variable, TemplateLiteral template |
+    call.getCallee() = variable and
+    (
+      variable.getName() = "setTimeout"
+      or variable.getName() = "setInterval"
+    ) and
+    call.getArgument(0) = template
+  )
+}
+
+/**
+ * Reports direct dynamic evaluation calls.
+ */
+from CallExpr call
 where
-  exists(CallExpr call |
-    expression = call and isDynamicCodeCall(call)
-  )
-  or
-  exists(NewExpr construction |
-    expression = construction and
-    isDynamicFunctionConstruction(construction)
-  )
-  or
-  exists(CallExpr timer |
-    expression = timer and isStringBasedTimer(timer)
-  )
-select expression,
-  "Dynamic code execution detected. Avoid eval, Function constructors, "
-  + "and string-based timers; use static functions and explicit dispatch."
+  isDynamicEvalCall(call)
+  or isFunctionConstructorCall(call)
+  or isStringBasedTimer(call)
+  or isTemplateBasedTimer(call)
+select call,
+  "Dynamic code execution detected. Avoid eval(), Function() "
+  + "constructors, and string-based timers. Use static functions "
+  + "and explicit dispatch instead."
+
+/**
+ * Reports Function constructor expressions.
+ */
+from NewExpr construction
+where isFunctionConstructorExpression(construction)
+select construction,
+  "Dynamic code execution through new Function() detected. Replace "
+  + "runtime code construction with predefined functions."

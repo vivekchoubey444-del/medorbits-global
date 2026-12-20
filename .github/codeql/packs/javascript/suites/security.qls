@@ -1,18 +1,23 @@
 # =============================================================================
-# MEDORBITS -- JAVASCRIPT SECURITY QUERY SUITE
-# File: .github/codeql/packs/javascript/suites/security.qls
-# Version: 1.0.0
+# MEDORBITS GLOBAL | JAVASCRIPT SECURITY QUERY SUITE
+# File: /.github/codeql/packs/javascript/suites/security.qls
+# Version: 2.0.0
 #
 # Purpose:
 #   Run comprehensive JavaScript and TypeScript security analysis.
 #
 # Coverage:
-#   - Security vulnerabilities
+#   - GitHub-maintained security-extended queries
 #   - Injection and unsafe data flows
 #   - Authentication and authorization weaknesses
 #   - Sensitive information exposure
 #   - Server-side application security
-#   - Custom MedOrbits security queries
+#   - Browser and DOM security
+#   - MedOrbits custom security queries
+#
+# Languages:
+#   - JavaScript
+#   - TypeScript (through the JavaScript extractor)
 #
 # Usage:
 #   codeql database analyze <database-path> \
@@ -21,16 +26,31 @@
 #     --output=codeql-javascript-security.sarif
 # =============================================================================
 
-# Standard CodeQL JavaScript security queries.
-- import: codeql/javascript-queries
-  queries: Security/CWE-*.ql
+# Suite description.
+- description: "MedOrbits Global JavaScript and TypeScript Security Analysis"
 
-# Extended security queries.
-- import: codeql/javascript-queries
-  queries: Security/Experimental/CWE-*.ql
+# -----------------------------------------------------------------------------
+# 1. GITHUB-MAINTAINED SECURITY-EXTENDED QUERIES
+#
+# Includes the standard CodeQL security suite and additional security
+# queries maintained by GitHub.
+# -----------------------------------------------------------------------------
 
-# MedOrbits custom security queries.
-- queries: ../queries/
+- import: codeql-suites/javascript-security-extended.qls
+  from: codeql/javascript-queries
+
+# -----------------------------------------------------------------------------
+# 2. MEDORBITS CUSTOM JAVASCRIPT SECURITY QUERIES
+#
+# Resolve the custom query pack by its qlpack.yml name:
+# medorbits/javascript-security
+#
+# The queries directory is relative to that pack's root.
+# -----------------------------------------------------------------------------
+
+- queries: queries
+  from: medorbits/javascript-security
+  version: ^2.0.0
 
 # =============================================================================
 # END OF QUERY SUITE

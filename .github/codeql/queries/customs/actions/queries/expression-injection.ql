@@ -1,8 +1,9 @@
 /**
  * ============================================================================
  * MEDORBITS GLOBAL | CODEQL EXPRESSION INJECTION DETECTION
+ * ============================================================================
  * File: /.github/codeql/queries/customs/actions/queries/expression-injection.ql
- * Version: 1.0.0
+ * Version: 2.0.0
  *
  * Query: medorbits/actions-expression-injection
  * Language: GitHub Actions
@@ -14,33 +15,74 @@
  *   Detect potentially unsafe interpolation of untrusted GitHub Actions
  *   expressions directly into workflow shell scripts.
  *
- * SECURITY
- *   Untrusted event data must not be interpolated directly into run commands.
- *   Prefer environment variables and safely quoted shell expansions.
+ * SECURITY COVERAGE
+ *   - github.event
+ *   - github.event.*
+ *   - github.head_ref
+ *   - github.event_path
+ *   - github.ref
+ *   - github.workflow
+ *   - github.actor
+ *   - github.triggering_actor
+ *   - github.repository
+ *   - github.event_name
+ *   - inputs.*
+ *   - needs.*.outputs.*
+ *
+ * SECURITY POLICY
+ *   Untrusted GitHub Actions expressions must not be interpolated directly
+ *   into shell commands.
+ *
+ *   Prefer passing values through environment variables and quoting their
+ *   expansions inside shell scripts.
+ *
+ * IMPORTANT
+ *   This query is intended for the GitHub Actions CodeQL library.
+ *   Validate API compatibility against the CodeQL version and library
+ *   configured in the repository before deployment.
  * ============================================================================
  */
 
 import codeql.actions
 
 /**
- * Identify workflow expressions that reference untrusted event data.
+ * Determine whether an expression references potentially untrusted
+ * GitHub Actions context data.
  */
 predicate isUntrustedExpression(string expression) {
   expression.regexpMatch(
-    "(?is).*\\$\\{\\{\\s*(github\\.event|github\\.head_ref|github\\.event_path|"
-    + "inputs\\.[A-Za-z0-9_]+|needs\\.[A-Za-z0-9_]+\\.outputs\\.[A-Za-z0-9_]+)"
-    + ".*\\}\\}.*"
+    "(?is).*\\$\\{\\{\\s*("
+    + "github\\.event(?:\\.[A-Za-z0-9_]+)*"
+    + "|github\\.head_ref"
+    + "|github\\.event_path"
+    + "|github\\.ref"
+    + "|github\\.actor"
+    + "|github\\.triggering_actor"
+    + "|github\\.repository"
+    + "|github\\.event_name"
+    + "|inputs\\.[A-Za-z0-9_]+"
+    + "|needs\\.[A-Za-z0-9_]+\\.outputs\\.[A-Za-z0-9_]+"
+    + ")\\s*(?:\\||\\}|\\.|\\s).*\\}\\}.*"
   )
 }
 
 /**
- * Report workflow run scripts containing untrusted expression interpolation.
+ * Determine whether a workflow run command contains GitHub Actions
+ * expression interpolation.
  */
-from WorkflowStep step, string expression
+predicate containsExpressionInterpolation(string script) {
+  script.regexpMatch("(?is).*\\$\\{\\{.*\\}\\}.*")
+}
+
+/**
+ * Identify workflow run commands containing potentially unsafe
+ * expression interpolation.
+ */
+from WorkflowStep step
 where
-  step.getRun().regexpMatch("(?is).*\\$\\{\\{.*\\}\\}.*") and
-  isUntrustedExpression(step.getRun()) and
-  expression = step.getRun()
+  containsExpressionInterpolation(step.getRun()) and
+  isUntrustedExpression(step.getRun())
 select step,
-  "Potentially unsafe GitHub Actions expression interpolation in a shell command. "
-  + "Pass untrusted values through environment variables and quote their use."
+  "Potentially unsafe GitHub Actions expression interpolation in a shell "
+  + "command. Move untrusted values into step-level environment variables "
+  + "and use quoted shell expansions."

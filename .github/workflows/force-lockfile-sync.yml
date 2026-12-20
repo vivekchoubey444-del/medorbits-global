@@ -1,0 +1,174 @@
+# =============================================================================
+# MEDORBITS GLOBAL | FORCE LOCKFILE GENERATION AND REPOSITORY SYNC
+# File: .github/workflows/force-lockfile-sync.yml
+# Version: 1.0.0
+#
+# PURPOSE
+#   Force dependency lockfile generation across the repository.
+#   Commit and push generated lockfile changes.
+#
+# PERMISSIONS
+#   Full repository write permissions.
+# =============================================================================
+
+name: MedOrbits Force Lockfile Sync
+
+on:
+  workflow_dispatch:
+
+permissions: write-all
+
+concurrency:
+  group: medorbits-force-lockfile-sync
+  cancel-in-progress: false
+
+jobs:
+  force-lockfiles:
+    name: Generate, Commit and Push Lockfiles
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Configure Git Identity
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Set Up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install CodeQL CLI
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript, python
+          build-mode: none
+
+      - name: Generate All npm Lockfiles
+        shell: bash
+        run: |
+          set +e
+
+          echo "Scanning repository for package.json files..."
+
+          while IFS= read -r -d '' manifest; do
+            directory="$(dirname "$manifest")"
+
+            echo "Generating npm lockfile in: $directory"
+
+            (
+              cd "$directory"
+              npm install --package-lock-only
+            )
+
+            echo "Finished: $directory"
+          done < <(
+            find . \
+              -type d \( \
+                -name node_modules \
+                -o -name .git \
+                -o -name vendor \
+                -o -name dist \
+                -o -name build \
+              \) -prune \
+              -o -type f -name package.json -print0
+          )
+
+      - name: Generate CodeQL Pack Lockfiles
+        shell: bash
+        run: |
+          set +e
+
+          echo "Scanning for CodeQL pack manifests..."
+
+          while IFS= read -r -d '' manifest; do
+            directory="$(dirname "$manifest")"
+
+            echo "Installing CodeQL dependencies: $directory"
+
+            codeql pack install "$directory"
+
+            echo "Finished: $directory"
+          done < <(
+            find . \
+              -type d \( \
+                -name .git \
+                -o -name node_modules \
+                -o -name vendor \
+              \) -prune \
+              -o -type f -name qlpack.yml -print0
+          )
+
+      - name: Generate Python Dependency Lockfiles
+        shell: bash
+        run: |
+          set +e
+
+          echo "Scanning for Python dependency manifests..."
+
+          while IFS= read -r -d '' manifest; do
+            directory="$(dirname "$manifest")"
+
+            if [ -f "$directory/requirements.txt" ]; then
+              echo "Found requirements.txt in $directory"
+              echo "Python requirements.txt is a dependency manifest, not a lockfile."
+            fi
+
+            if [ -f "$directory/pyproject.toml" ]; then
+              echo "Found pyproject.toml in $directory"
+            fi
+          done < <(
+            find . \
+              -type d \( \
+                -name .git \
+                -o -name .venv \
+                -o -name venv \
+                -o -name node_modules \
+              \) -prune \
+              -o -type f -name pyproject.toml -print0
+          )
+
+      - name: Collect Lockfile Changes
+        shell: bash
+        run: |
+          set +e
+
+          git add -A
+
+          echo "Repository changes:"
+          git status --short
+
+      - name: Commit Lockfile Changes
+        shell: bash
+        run: |
+          set +e
+
+          if git diff --cached --quiet; then
+            echo "No generated changes to commit."
+            exit 0
+          fi
+
+          git commit -m "chore(deps): force regenerate dependency lockfiles"
+
+      - name: Push Changes
+        shell: bash
+        run: |
+          set +e
+
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      - name: Completion Summary
+        if: always()
+        shell: bash
+        run: |
+          echo "=========================================="
+          echo "MEDORBITS LOCKFILE SYNC FINISHED"
+          echo "=========================================="
+          git status --short

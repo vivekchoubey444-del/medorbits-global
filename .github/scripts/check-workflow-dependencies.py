@@ -3,7 +3,7 @@
 # MEDORBITS GLOBAL | GITHUB ACTIONS WORKFLOW DEPENDENCY AUDITOR
 # File: .github/scripts/check-workflow-dependencies.py
 #
-# Version: 4.0.0
+# Version: 5.0.0
 # Policy: MO-GITHUB-WORKFLOW-DEPENDENCIES-001
 # Python: >=3.12
 #
@@ -13,7 +13,8 @@
 #   - Detect mutable and non-SHA-pinned references.
 #   - Validate local dependency paths.
 #   - Detect duplicate YAML mapping keys.
-#   - Inspect workflow permissions and risky triggers.
+#   - Inspect workflow and job permissions.
+#   - Inspect risky workflow triggers.
 #   - Generate JSON dependency inventories and reports.
 #
 # POLICY
@@ -48,6 +49,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import os
 import re
@@ -74,7 +76,7 @@ except ImportError:
 # CONSTANTS
 # =============================================================================
 
-SCRIPT_VERSION = “4.0.0”
+SCRIPT_VERSION = “5.0.0”
 POLICY_ID = “MO-GITHUB-WORKFLOW-DEPENDENCIES-001”
 
 DEFAULT_WORKFLOW_DIR = Path(“.github/workflows”)
@@ -112,7 +114,8 @@ REUSABLE_WORKFLOW_PATTERN = re.compile(
 SHA_PATTERN = re.compile(r”^[a-fA-F0-9]{40}$”)
 
 DOCKER_DIGEST_PATTERN = re.compile(
-    r”@sha256:[a-fA-F0-9]{64}$”
+    r”@sha256:[a-fA-F0-9]{64}$”,
+    re.IGNORECASE,
 )
 
 SEMVER_PATTERN = re.compile(
@@ -261,6 +264,12 @@ class UniqueKeyLoader(yaml.SafeLoader):
     “””Safe YAML loader that rejects duplicate mapping keys.”””
 
 
+# Copy resolver data so changes do not mutate SafeLoader’s shared state.
+UniqueKeyLoader.yaml_implicit_resolvers = copy.deepcopy(
+    yaml.SafeLoader.yaml_implicit_resolvers
+)
+
+
 def construct_unique_mapping(
     loader: UniqueKeyLoader,
     node: yaml.nodes.MappingNode,
@@ -304,10 +313,9 @@ UniqueKeyLoader.add_constructor(
     construct_unique_mapping,
 )
 
-
 # GitHub Actions uses the unquoted YAML key “on”.
-# PyYAML’s YAML 1.1 resolver can interpret it as boolean True.
-# Restore GitHub Actions-compatible string handling.
+# Restrict boolean resolution to true/false rather than YAML 1.1
+# values such as on/off/yes/no.
 for first_character, resolvers in list(
     UniqueKeyLoader.yaml_implicit_resolvers.items()
 ):
@@ -412,13 +420,15 @@ def is_inside(candidate: Path, parent: Path) -> bool:
 
 
 def is_safe_relative_path(value: str) -> bool:
+    if not value or “\x00” in value:
+        return False
+
     path = Path(value)
 
     return (
         not path.is_absolute()
         and bool(path.parts)
         and “..” not in path.parts
-        and “.” not in path.parts
     )
 
 
@@ -686,8 +696,6 @@ def validate_local_action(
     result: AuditResult,
     source: str,
 ) -> None:
-    relative = Path(value)
-
     if not is_safe_relative_path(value):
         add_finding(
             result,
@@ -702,7 +710,7 @@ def validate_local_action(
         )
         return
 
-    action_path = root / relative
+    action_path = root / value
 
     if action_path.is_symlink():
         add_finding(
@@ -806,8 +814,7 @@ def validate_reusable_workflow(
             )
             return
 
-        relative = Path(value)
-        workflow_path = root / relative
+        workflow_path = root / value
 
         if workflow_path.is_symlink():
             add_finding(
@@ -837,19 +844,6 @@ def validate_reusable_workflow(
             )
             return
 
-        if not resolved.is_file():
-            add_finding(
-                result,
-                “error”,
-                “LOCAL_WORKFLOW_MISSING”,
-                f”Reusable local workflow does not exist: {value}”,
-                file_path,
-                root,
-                line=line,
-                dependency=value,
-            )
-            return
-
         expected_directory = (
             root / “.github” / “workflows”
         ).resolve()
@@ -861,6 +855,19 @@ def validate_reusable_workflow(
                 “LOCAL_WORKFLOW_LOCATION”,
                 “Reusable local workflows must be stored directly “
                 “inside .github/workflows.”,
+                file_path,
+                root,
+                line=line,
+                dependency=value,
+            )
+            return
+
+        if not resolved.is_file():
+            add_finding(
+                result,
+                “error”,
+                “LOCAL_WORKFLOW_MISSING”,
+                f”Reusable local workflow does not exist: {value}”,
                 file_path,
                 root,
                 line=line,
@@ -1043,9 +1050,20 @@ def inspect_step(
         )
         return
 
+    if “uses” not in step:
+        return
+
     uses = step.get(“uses”)
 
     if not isinstance(uses, str):
+        add_finding(
+            result,
+            “error”,
+            “INVALID_ACTION_REFERENCE_TYPE”,
+            “Step uses value must be a string.”,
+            file_path,
+            root,
+        )
         return
 
     uses = uses.strip()
@@ -1092,6 +1110,122 @@ def inspect_step(
     )
 
 
+# =============================================================================
+# PERMISSION VALIDATION
+# =============================================================================
+
+def inspect_permission_mapping(
+    permissions: Any,
+    scope: str,
+    file_path: Path,
+    root: Path,
+    result: AuditResult,
+) -> None:
+    if permissions == “write-all”:
+        add_finding(
+            result,
+            “error”,
+            “WRITE_ALL_PERMISSIONS”,
+            f”{scope} grants write-all permissions.”,
+            file_path,
+            root,
+        )
+        return
+
+    if permissions == “read-all”:
+        return
+
+    if not isinstance(permissions, dict):
+        add_finding(
+            result,
+            “error”,
+            “INVALID_PERMISSIONS_STRUCTURE”,
+            f”{scope} permissions must be a mapping, read-all, “
+            “or write-all.”,
+            file_path,
+            root,
+        )
+        return
+
+    for permission_scope, permission in permissions.items():
+        if permission_scope not in VALID_WORKFLOW_PERMISSION_SCOPES:
+            add_finding(
+                result,
+                “error”,
+                “UNKNOWN_PERMISSION_SCOPE”,
+                f”Unknown GitHub Actions permission scope: “
+                f”{permission_scope!r}.”,
+                file_path,
+                root,
+            )
+            continue
+
+        if not isinstance(permission, str):
+            add_finding(
+                result,
+                “error”,
+                “INVALID_PERMISSION_VALUE”,
+                f”Invalid permission value for “
+                f”’{permission_scope}’: {permission!r}”,
+                file_path,
+                root,
+            )
+            continue
+
+        if permission not in VALID_PERMISSION_VALUES:
+            add_finding(
+                result,
+                “error”,
+                “INVALID_PERMISSION_VALUE”,
+                f”Invalid permission value for “
+                f”’{permission_scope}’: {permission!r}”,
+                file_path,
+                root,
+            )
+            continue
+
+        if permission == “write”:
+            add_finding(
+                result,
+                “info”,
+                “WRITE_PERMISSION_REVIEW”,
+                f”{scope} requests write permission for “
+                f”’{permission_scope}’. Verify that it is required.”,
+                file_path,
+                root,
+            )
+
+
+def inspect_permissions(
+    document: dict[str, Any],
+    file_path: Path,
+    root: Path,
+    result: AuditResult,
+) -> None:
+    if “permissions” not in document:
+        add_finding(
+            result,
+            “warning”,
+            “WORKFLOW_PERMISSIONS_UNSPECIFIED”,
+            “Workflow does not explicitly declare GITHUB_TOKEN “
+            “permissions. Consider least-privilege permissions.”,
+            file_path,
+            root,
+        )
+    else:
+        inspect_permission_mapping(
+            document.get(“permissions”),
+            “Workflow”,
+            file_path,
+            root,
+            result,
+        )
+
+
+# =============================================================================
+# JOB INSPECTION
+# =============================================================================
+
 def inspect_job(
     job_name: str,
     job: Any,
@@ -1112,17 +1246,37 @@ def inspect_job(
         )
         return
 
-    reusable = job.get(“uses”)
-
-    if isinstance(reusable, str):
-        validate_reusable_workflow(
-            reusable.strip(),
+    if “permissions” in job:
+        inspect_permission_mapping(
+            job.get(“permissions”),
+            f”Job ‘{job_name}’”,
             file_path,
             root,
             result,
-            strict,
-            source,
         )
+
+    reusable = job.get(“uses”)
+
+    if reusable is not None:
+        if not isinstance(reusable, str):
+            add_finding(
+                result,
+                “error”,
+                “INVALID_REUSABLE_WORKFLOW_TYPE”,
+                f”Reusable workflow reference in job ‘{job_name}’ “
+                “must be a string.”,
+                file_path,
+                root,
+            )
+        else:
+            validate_reusable_workflow(
+                reusable.strip(),
+                file_path,
+                root,
+                result,
+                strict,
+                source,
+            )
         return
 
     steps = job.get(“steps”, [])
@@ -1171,7 +1325,7 @@ def validate_workflow_structure(
             root,
         )
 
-    if “on” not in document and True not in document:
+    if “on” not in document:
         add_finding(
             result,
             “warning”,
@@ -1182,100 +1336,8 @@ def validate_workflow_structure(
         )
 
 
-def inspect_permissions(
-    document: dict[str, Any],
-    file_path: Path,
-    root: Path,
-    result: AuditResult,
-) -> None:
-    permissions = document.get(“permissions”)
-
-    if permissions is None:
-        add_finding(
-            result,
-            “warning”,
-            “WORKFLOW_PERMISSIONS_UNSPECIFIED”,
-            “Workflow does not explicitly declare GITHUB_TOKEN “
-            “permissions. Consider least-privilege permissions.”,
-            file_path,
-            root,
-        )
-        return
-
-    if permissions == “write-all”:
-        add_finding(
-            result,
-            “error”,
-            “WORKFLOW_WRITE_ALL_PERMISSIONS”,
-            “Workflow grants write-all permissions. Use explicit “
-            “least-privilege permissions instead.”,
-            file_path,
-            root,
-        )
-        return
-
-    if permissions == “read-all”:
-        return
-
-    if not isinstance(permissions, dict):
-        add_finding(
-            result,
-            “error”,
-            “INVALID_WORKFLOW_PERMISSIONS”,
-            “Workflow permissions must be a mapping, read-all, “
-            “or write-all.”,
-            file_path,
-            root,
-        )
-        return
-
-    for scope, permission in permissions.items():
-        if scope not in VALID_WORKFLOW_PERMISSION_SCOPES:
-            add_finding(
-                result,
-                “error”,
-                “UNKNOWN_PERMISSION_SCOPE”,
-                f”Unknown GitHub Actions permission scope: {scope!r}.”,
-                file_path,
-                root,
-            )
-            continue
-
-        if not isinstance(permission, str):
-            add_finding(
-                result,
-                “error”,
-                “INVALID_PERMISSION_VALUE”,
-                f”Invalid permission value for ‘{scope}’: {permission!r}”,
-                file_path,
-                root,
-            )
-            continue
-
-        if permission not in VALID_PERMISSION_VALUES:
-            add_finding(
-                result,
-                “error”,
-                “INVALID_PERMISSION_VALUE”,
-                f”Invalid permission value for ‘{scope}’: {permission!r}”,
-                file_path,
-                root,
-            )
-            continue
-
-        if permission == “write”:
-            add_finding(
-                result,
-                “info”,
-                “WRITE_PERMISSION_REVIEW”,
-                f”Workflow requests write permission for ‘{scope}’. “
-                “Verify that this permission is required.”,
-                file_path,
-                root,
-            )
-
-
 def inspect_expression_usage(
+    document: dict[str, Any],
     source: str,
     file_path: Path,
     root: Path,
@@ -1292,7 +1354,18 @@ def inspect_expression_usage(
             root,
         )
 
-    if re.search(r”(?m)^\s*pull_request_target\s*:”, source):
+    triggers = document.get(“on”)
+
+    if isinstance(triggers, str):
+        trigger_names = {triggers}
+    elif isinstance(triggers, dict):
+        trigger_names = set(triggers)
+    elif isinstance(triggers, list):
+        trigger_names = set(triggers)
+    else:
+        trigger_names = set()
+
+    if “pull_request_target” in trigger_names:
         add_finding(
             result,
             “warning”,
@@ -1340,6 +1413,7 @@ def inspect_workflow(
     )
 
     inspect_expression_usage(
+        document,
         source,
         file_path,
         root,
@@ -1626,7 +1700,8 @@ def write_json_report(
 
     print(
         “JSON report written: “
-        f”{relative_path(output_resolved, root)}”
+        f”{relative_path(output_resolved, root)}”,
+        file=sys.stderr,
     )
 
 

@@ -2,27 +2,42 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "metadata": {
     "name": "MedOrbits Global CodeQL Security Baseline",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "classification": "internal",
     "status": "active",
     "created_at": null,
     "updated_at": null,
     "maintainer": "MedOrbits Global",
-    "description": "Repository security finding baseline and exception governance."
+    "description": "Repository security finding baseline, remediation tracking, risk acceptance and exception governance."
   },
   "policy": {
     "baseline_mode": "monitor",
     "fail_on_new_findings": true,
+    "fail_on_critical_findings": true,
+    "fail_on_high_findings": true,
     "allow_automatic_suppression": false,
     "require_justification": true,
     "require_owner": true,
     "require_review_date": true,
-    "allow_expired_exceptions": false
+    "allow_expired_exceptions": false,
+    "allow_untracked_findings": false,
+    "require_baseline_comparison": true,
+    "require_audit_history": true,
+    "comparison_branch": "main",
+    "finding_identity_strategy": "stable_fingerprint"
   },
   "analysis": {
     "tool": "CodeQL",
-    "languages": [],
+    "tool_version": null,
+    "languages": [
+      "javascript",
+      "python"
+    ],
     "queries": [],
+    "query_packs": [
+      "medorbits/javascript-security",
+      "medorbits/python-security"
+    ],
     "severity_levels": [
       "critical",
       "high",
@@ -31,26 +46,133 @@
       "note"
     ],
     "last_analysis": null,
-    "last_commit": null
+    "last_commit": null,
+    "last_branch": null,
+    "sarif_artifact": null,
+    "analysis_status": "not_run"
   },
   "summary": {
     "total_findings": 0,
+    "new_findings": 0,
+    "existing_findings": 0,
     "critical": 0,
     "high": 0,
     "medium": 0,
     "low": 0,
     "note": 0,
+    "open": 0,
+    "in_progress": 0,
+    "accepted_risk": 0,
+    "false_positive": 0,
     "accepted_exceptions": 0,
-    "remediated": 0
+    "expired_exceptions": 0,
+    "remediated": 0,
+    "reopened": 0
   },
   "findings": [],
   "exceptions": [],
   "history": [],
   "validation": {
     "require_unique_finding_ids": true,
+    "require_unique_fingerprints": true,
     "require_valid_severity": true,
     "require_explicit_status": true,
     "require_exception_expiry": true,
-    "reject_unknown_fields": false
+    "require_finding_owner": true,
+    "require_query_id": true,
+    "require_file_location": true,
+    "require_stable_fingerprint": true,
+    "require_valid_commit_reference": true,
+    "require_summary_consistency": true,
+    "require_history_entries": true,
+    "reject_unknown_fields": false,
+    "reject_duplicate_exceptions": true,
+    "reject_expired_exceptions": true
+  },
+  "finding_schema": {
+    "required_fields": [
+      "id",
+      "fingerprint",
+      "query_id",
+      "rule_id",
+      "severity",
+      "status",
+      "message",
+      "location",
+      "first_detected_at",
+      "last_detected_at",
+      "owner"
+    ],
+    "allowed_severities": [
+      "critical",
+      "high",
+      "medium",
+      "low",
+      "note"
+    ],
+    "allowed_statuses": [
+      "open",
+      "in_progress",
+      "accepted_risk",
+      "false_positive",
+      "remediated",
+      "reopened"
+    ],
+    "location_required_fields": [
+      "path",
+      "start_line"
+    ]
+  },
+  "exception_schema": {
+    "required_fields": [
+      "id",
+      "finding_id",
+      "reason",
+      "justification",
+      "owner",
+      "approved_by",
+      "created_at",
+      "expires_at",
+      "review_date",
+      "status"
+    ],
+    "allowed_reasons": [
+      "false_positive",
+      "accepted_business_risk",
+      "compensating_control",
+      "temporary_remediation_exception"
+    ],
+    "allowed_statuses": [
+      "pending",
+      "approved",
+      "rejected",
+      "expired",
+      "revoked"
+    ],
+    "maximum_validity_days": 30,
+    "require_security_owner_approval": true
+  },
+  "history_schema": {
+    "required_fields": [
+      "event_id",
+      "event_type",
+      "timestamp",
+      "actor",
+      "description"
+    ],
+    "allowed_event_types": [
+      "baseline_created",
+      "analysis_completed",
+      "finding_added",
+      "finding_updated",
+      "finding_remediated",
+      "finding_reopened",
+      "exception_requested",
+      "exception_approved",
+      "exception_rejected",
+      "exception_expired",
+      "exception_revoked",
+      "baseline_updated"
+    ]
   }
 }

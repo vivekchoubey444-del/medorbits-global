@@ -1,25 +1,34 @@
 # =============================================================================
 # MEDORBITS GLOBAL | CODEQL CUSTOM ACTIONS QUERY PACK
 # File: /.github/codeql/queries/customs/actions/qlpack.yml
-# Version: 1.0.0
+# Version: 2.0.0
 # Platform: GitHub Actions
 # Language: GitHub Actions (CodeQL)
+# Classification: Internal Security
 # =============================================================================
 
 name: medorbits/custom-actions-security
-version: 1.0.0
+version: 2.0.0
+
 description: >
-  MedOrbits custom CodeQL security queries for GitHub Actions workflows,
-  including workflow permissions, untrusted inputs, expression injection,
-  credential exposure, and insecure automation patterns.
+  MedOrbits custom CodeQL security query pack for GitHub Actions workflows.
+  Detects untrusted expression interpolation, unsafe shell execution,
+  hardcoded credentials, unpinned dependencies, insecure pull-request
+  workflows and excessive workflow permissions.
 
 # -----------------------------------------------------------------------------
-# 01. PACK METADATA
+# 01. PACK CONFIGURATION
 # -----------------------------------------------------------------------------
 
+# This is an executable query pack, not a library pack.
 library: false
-extensionTargets: {}
-defaultSuiteFile: security-extended.qls
+
+# Logical pack classifications.
+groups:
+  - security
+  - medorbits
+  - github-actions
+  - custom-queries
 
 # -----------------------------------------------------------------------------
 # 02. DEPENDENCIES
@@ -29,16 +38,28 @@ dependencies:
   codeql/actions-all: "*"
 
 # -----------------------------------------------------------------------------
-# 03. QUERY RESOURCES
+# 03. DEFAULT QUERY SUITE
 # -----------------------------------------------------------------------------
 
-extractor: actions
+# Include all custom queries in this pack by default.
+defaultSuite:
+  queries: .
 
 # -----------------------------------------------------------------------------
-# 04. PACK CONFIGURATION
+# 04. PACK MAINTENANCE
 # -----------------------------------------------------------------------------
 
-groups:
-  - security
-  - medorbits
-  - github-actions
+# Query pack dependencies are resolved and recorded in
+# codeql-pack.lock.yml by `codeql pack install`.
+#
+# Keep the lock file committed to version control.
+#
+# Do not add extractor configuration unless this pack
+# also contains CodeQL query tests requiring an extractor.
+#
+# Do not define extensionTargets here: those are intended
+# for CodeQL model packs.
+#
+# =============================================================================
+# END OF CONFIGURATION
+# =============================================================================

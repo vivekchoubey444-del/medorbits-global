@@ -1,12 +1,12 @@
 # =============================================================================
 # MEDORBITS GLOBAL | JAVASCRIPT CODEQL PACK
 # File: /.github/codeql/packs/javascript/qlpack.yml
-# Version: 1.0.0
+# Version: 2.0.0
 #
 # Policy: MO-CODEQL-JAVASCRIPT-001
 #
 # PURPOSE
-#   Centralized JavaScript and TypeScript CodeQL query pack.
+#   Centralized JavaScript and TypeScript CodeQL query suite pack.
 #
 # SECURITY COVERAGE
 #   - Command injection
@@ -24,13 +24,15 @@
 # =============================================================================
 
 name: medorbits/javascript-security
-version: 1.0.0
+version: 2.0.0
+
 description: >
-  MedOrbits Global JavaScript and TypeScript security analysis pack
-  containing custom application security queries and vulnerability
-  detection rules.
+  MedOrbits Global JavaScript and TypeScript security analysis pack.
+  Provides centralized security query suites and integrates custom
+  application security queries with GitHub-maintained CodeQL queries.
 
 library: false
 
 dependencies:
   codeql/javascript-all: "^2.6.0"
+  codeql/javascript-queries: "^2.6.0"

@@ -1,7 +1,8 @@
 # =============================================================================
 # MEDORBITS GLOBAL | JAVASCRIPT CODEQL SECURITY QUERY PACK
 # File: /.github/codeql/queries/customs/javascript/qlpack.yml
-# Version: 1.0.0
+# Version: 2.0.0
+# Pack: medorbits/javascript-security
 #
 # PURPOSE
 #   Central manifest for MedOrbits custom JavaScript and TypeScript
@@ -11,15 +12,28 @@
 #   - JavaScript
 #   - TypeScript
 #   - Custom security query compilation
+#
+# SECURITY COVERAGE
+#   - Command injection
+#   - Hardcoded secrets
+#   - Insecure deserialization
+#   - Path traversal
+#   - Prototype pollution
+#   - Unsafe dynamic evaluation
+#   - Unsafe redirects
+#   - Regular-expression denial of service
+#   - Cross-site scripting
 # =============================================================================
 
 name: medorbits/javascript-security
-version: 1.0.0
+version: 2.0.0
+
 description: >
   MedOrbits Global custom CodeQL security queries for JavaScript and
-  TypeScript applications, covering injection, secrets exposure,
-  insecure deserialization, path traversal, prototype pollution,
-  unsafe evaluation, redirects, regular expressions, and XSS.
+  TypeScript applications. Detects potential command injection,
+  hardcoded secrets, insecure deserialization, path traversal,
+  prototype pollution, unsafe dynamic evaluation, unsafe redirects,
+  regular-expression denial of service, and cross-site scripting.
 
 library: false
 

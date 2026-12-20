@@ -1,7 +1,7 @@
 # =============================================================================
 # MEDORBITS GLOBAL | CODEQL ANALYSIS CONFIGURATION
 # File: /.github/codeql/codeql-config.yml
-# Version: 1.0.0
+# Version: 2.0.0
 #
 # Policy: MO-CODEQL-CONFIG-001
 #
@@ -9,46 +9,86 @@
 #   Centralized CodeQL analysis configuration for MedOrbits Global.
 #
 # LANGUAGES
-#   - JavaScript / TypeScript
+#   - JavaScript
+#   - TypeScript (analyzed through the JavaScript CodeQL extractor)
 #   - Python
+#
+# QUERY SOURCES
+#   - GitHub-maintained security-extended queries
+#   - MedOrbits custom JavaScript security query pack
+#   - MedOrbits custom Python security query pack
 # =============================================================================
 
-name: "MedOrbits Global Security Analysis"
+name: MedOrbits CodeQL Configuration
 
-# Use GitHub-maintained security queries plus custom query packs.
+# -----------------------------------------------------------------------------
+# QUERY PACKS
+# -----------------------------------------------------------------------------
+
 queries:
+  # GitHub-maintained extended security queries.
   - uses: security-extended
-  - uses: ./.github/codeql/packs/javascript
+
+  # MedOrbits custom JavaScript and TypeScript security queries.
+  - uses: ./.github/codeql/queries/customs/javascript
+
+  # MedOrbits custom Python security queries.
   - uses: ./.github/codeql/queries/customs/python
 
-# Exclude generated and third-party files from analysis.
+# -----------------------------------------------------------------------------
+# EXCLUDED PATHS
+#
+# Generated, vendored, cached and minified files are excluded.
+# Security-sensitive application source code must remain analyzable.
+# -----------------------------------------------------------------------------
+
 paths-ignore:
+  # Dependencies and third-party packages.
   - "**/node_modules/**"
   - "**/vendor/**"
   - "**/.venv/**"
   - "**/venv/**"
   - "**/site-packages/**"
+
+  # Generated build output.
   - "**/dist/**"
   - "**/build/**"
   - "**/coverage/**"
   - "**/.next/**"
   - "**/.nuxt/**"
   - "**/.output/**"
+  - "**/out/**"
+
+  # Cache and temporary files.
   - "**/__pycache__/**"
   - "**/.pytest_cache/**"
   - "**/.mypy_cache/**"
   - "**/.ruff_cache/**"
+  - "**/.cache/**"
+  - "**/tmp/**"
+  - "**/temp/**"
+
+  # Test reports and generated output.
   - "**/htmlcov/**"
   - "**/playwright-report/**"
   - "**/test-results/**"
+
+  # Minified and generated assets.
   - "**/*.min.js"
   - "**/*.min.css"
   - "**/*.map"
   - "**/*.pyc"
   - "**/*.pyo"
 
-# Keep security-sensitive source code included.
+# -----------------------------------------------------------------------------
+# INCLUDED SOURCE PATHS
+#
+# Analyze application source directories and supported source extensions.
+# paths-ignore takes precedence over paths.
+# -----------------------------------------------------------------------------
+
 paths:
+  # Main application directories.
   - "src/**"
   - "app/**"
   - "api/**"
@@ -61,11 +101,23 @@ paths:
   - "database/**"
   - "migrations/**"
   - "scripts/**"
+
+  # JavaScript source files.
   - "**/*.js"
   - "**/*.jsx"
   - "**/*.mjs"
   - "**/*.cjs"
+
+  # TypeScript source files.
   - "**/*.ts"
   - "**/*.tsx"
+  - "**/*.mts"
+  - "**/*.cts"
+
+  # Python source files.
   - "**/*.py"
   - "**/*.pyi"
+
+# =============================================================================
+# END OF CODEQL ANALYSIS CONFIGURATION
+# =============================================================================

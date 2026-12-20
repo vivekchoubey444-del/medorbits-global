@@ -1,40 +1,44 @@
 # =============================================================================
-# MEDORBITS -- PYTHON CODEQL SECURITY QUERY PACK
+# MEDORBITS GLOBAL | PYTHON CODEQL SECURITY QUERY PACK
 # File: .github/codeql/packs/python/qlpack.yml
-# Version: 1.0.0
+# Version: 2.0.0
 #
-# Purpose:
-#   Define custom CodeQL security queries for Python services,
-#   APIs, backend modules, integrations, and data-processing components.
+# Policy: MO-CODEQL-PYTHON-001
 #
-# Analysis:
+# PURPOSE
+#   Define the centralized Python CodeQL security query pack for
+#   MedOrbits backend services, APIs, integrations and data-processing
+#   components.
+#
+# ANALYSIS COVERAGE
 #   - Python security vulnerabilities
-#   - Injection and unsafe input handling
+#   - Command and SQL injection
 #   - Authentication and authorization weaknesses
 #   - Insecure deserialization
 #   - Sensitive information exposure
-#   - Filesystem and command execution risks
+#   - Filesystem and path traversal risks
+#   - Unsafe command execution
+#   - Application security weaknesses
+#
+# RUNTIME
+#   CodeQL Python extractor
 # =============================================================================
 
 name: medorbits/python-security-queries
 
-version: 1.0.0
+version: 2.0.0
 
 description: >
-  Custom CodeQL security query pack for MedOrbits Python components,
-  covering backend security, API protection, authentication,
-  authorization, input validation, data handling, and application security.
-
-extractor: python
+  MedOrbits Global centralized Python security query pack.
+  Provides standard and custom CodeQL security analysis for backend
+  services, APIs, authentication, authorization, input validation,
+  integrations, data processing and application security.
 
 library: false
 
 dependencies:
   codeql/python-all: "*"
-
-# =============================================================================
-# QUERY PACK METADATA
-# =============================================================================
+  codeql/python-queries: "*"
 
 defaultSuiteFile: suites/security.qls
 

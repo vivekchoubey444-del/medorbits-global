@@ -2,7 +2,7 @@
  * ============================================================================
  * MEDORBITS GLOBAL | CODEQL JAVASCRIPT PROTOTYPE POLLUTION DETECTION
  * File: /.github/codeql/queries/customs/javascript/queries/prototype-pollution.ql
- * Version: 1.0.0
+ * Version: 2.0.0
  *
  * Query: medorbits/javascript-prototype-pollution
  * Language: JavaScript / TypeScript
@@ -15,10 +15,15 @@
  *   may enable prototype pollution.
  *
  * DETECTION TARGETS
- *   - __proto__ property assignments.
- *   - prototype property assignments.
- *   - constructor.prototype property access patterns.
- *   - Dynamic property writes using externally influenced keys.
+ *   - __proto__ property writes.
+ *   - constructor and prototype property writes.
+ *   - Computed property writes using prototype-sensitive keys.
+ *   - Dynamic property writes that may require manual security review.
+ *
+ * LIMITATIONS
+ *   - A dangerous property name does not alone prove exploitable pollution.
+ *   - This query does not establish whether a dynamic key is attacker-controlled.
+ *   - Full source-to-sink analysis requires data-flow modeling.
  *
  * SECURITY
  *   - Reject dangerous property names in untrusted input.
@@ -28,25 +33,54 @@
  * ============================================================================
  */
 
+/**
+ * @id medorbits/javascript-prototype-pollution
+ * @kind problem
+ * @problem.severity error
+ * @precision medium
+ * @tags security
+ */
+
 import javascript
 
 /**
- * Identify assignments to known prototype-sensitive property names.
+ * Identifies statically known prototype-sensitive property names.
  */
-predicate isDangerousPropertyWrite(PropWrite write) {
-  write.getPropertyName() = "__proto__"
-  or
-  write.getPropertyName() = "prototype"
-  or
-  write.getPropertyName() = "constructor"
+predicate isDangerousPropertyName(string name) {
+  name = "__proto__"
+  or name = "prototype"
+  or name = "constructor"
 }
 
 /**
- * Identify potentially unsafe property writes.
+ * Identifies direct writes to prototype-sensitive properties.
  */
-from PropWrite write
-where
+predicate isDangerousPropertyWrite(PropWrite write) {
+  isDangerousPropertyName(write.getPropertyName())
+}
+
+/**
+ * Identifies writes through computed property expressions whose
+ * property name is statically represented as a dangerous string.
+ */
+predicate isComputedDangerousPropertyWrite(PropWrite write) {
+  exists(StringLiteral key |
+    write.getPropertyNameExpr() = key and
+    isDangerousPropertyName(key.getValue())
+  )
+}
+
+/**
+ * Identifies direct writes to prototype-sensitive properties.
+ */
+predicate isPrototypeManipulationWrite(PropWrite write) {
   isDangerousPropertyWrite(write)
+  or isComputedDangerousPropertyWrite(write)
+}
+
+from PropWrite write
+where isPrototypeManipulationWrite(write)
 select write,
-  "This write targets a prototype-sensitive property. Validate the property "
-  + "name and reject prototype-manipulation keys from untrusted input."
+  "This property write targets a prototype-sensitive key. Validate the "
+  + "property name and reject prototype-manipulation keys from untrusted "
+  + "input. Confirm whether the operation can modify an object's prototype."

@@ -1,8 +1,9 @@
 /**
  * ============================================================================
  * MEDORBITS GLOBAL | CODEQL JAVASCRIPT COMMAND INJECTION DETECTION
+ * ============================================================================
  * File: /.github/codeql/queries/customs/javascript/queries/command-injection.ql
- * Version: 1.0.0
+ * Version: 2.0.0
  *
  * Query: medorbits/javascript-command-injection
  * Language: JavaScript / TypeScript
@@ -11,23 +12,30 @@
  * Precision: high
  *
  * PURPOSE
- *   Detect untrusted data flowing into operating-system command execution APIs.
+ *   Detect untrusted data flowing into operating-system command execution
+ *   APIs in JavaScript and TypeScript applications.
  *
  * SOURCES
- *   - HTTP request parameters
- *   - URL query parameters
- *   - Request bodies
- *   - Environment-controlled input
+ *   - HTTP request parameters.
+ *   - URL query parameters.
+ *   - Request bodies.
+ *   - HTTP headers.
+ *   - Environment-controlled input.
+ *   - External API responses.
  *
  * SINKS
- *   - child_process.exec()
- *   - child_process.execSync()
- *   - child_process.execFile() with shell execution
- *   - child_process.spawn() with shell execution
+ *   - child_process.exec().
+ *   - child_process.execSync().
+ *   - child_process.execFile() with shell execution.
+ *   - child_process.spawn() with shell execution.
+ *   - Other sinks modeled by the standard CodeQL library.
  *
  * SECURITY
- *   Prefer execFile() or spawn() with argument arrays and shell disabled.
- *   Validate arguments against strict allowlists.
+ *   - Prefer execFile() or spawn() with argument arrays.
+ *   - Keep shell execution disabled.
+ *   - Validate arguments against strict allowlists.
+ *   - Never concatenate untrusted input into shell commands.
+ *
  * ============================================================================
  */
 
@@ -35,11 +43,18 @@ import javascript
 import semmle.javascript.security.dataflow.CommandInjectionQuery
 
 /**
- * The standard CodeQL CommandInjectionQuery library performs source-to-sink
- * analysis and models sanitization and command execution behavior.
+ * Standard CodeQL command-injection source-to-sink configuration.
  */
 import CommandInjection::Flow
 
+/**
+ * Path graph for source-to-sink visualization.
+ */
+import CommandInjection::Flow::PathGraph
+
+/**
+ * Report untrusted data reaching a command execution sink.
+ */
 from CommandInjection::Flow::PathNode source,
      CommandInjection::Flow::PathNode sink
 where
@@ -47,5 +62,6 @@ where
 select sink.getNode(),
   source,
   sink,
-  "This command execution operation may receive untrusted input. "
-  + "Avoid shell command construction and use argument-based process APIs."
+  "Potential operating-system command injection: untrusted data may reach "
+  + "a command execution operation. Avoid shell command construction and "
+  + "use argument-based process APIs with shell execution disabled."

@@ -1,2 +1,33 @@
-MEDORBITS GLOBAL - Custom CodeQL Security Queries Directory
-Reserved for project-specific security query definitions.
+MEDORBITS GLOBAL | CUSTOM CODEQL SECURITY QUERIES DIRECTORY
+
+PURPOSE
+Reserved for project-specific CodeQL security query packs, custom
+security rules, vulnerability detection logic and reusable query resources.
+
+DIRECTORY STRUCTURE
+
+customs/
+├── .gitkeep
+└── actions/
+    ├── qlpack.yml
+    ├── README.md
+    └── queries/
+        ├── README.md
+        ├── workflow-permissions.ql
+        ├── expression-injection.ql
+        ├── unsafe-shell-interpolation.ql
+        ├── hardcoded-credentials.ql
+        ├── unpinned-actions.ql
+        └── insecure-pull-request-workflow.ql
+
+SECURITY POLICY
+- Maintain project-specific queries separately from standard CodeQL packs.
+- Use unique query identifiers.
+- Validate query syntax and library compatibility.
+- Maintain positive and negative regression tests.
+- Document detection limitations and remediation guidance.
+- Never include real credentials in query fixtures.
+
+OWNER: MedOrbits Global
+CLASSIFICATION: Internal Security
+STATUS: Maintained

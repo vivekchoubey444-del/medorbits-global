@@ -1,8 +1,9 @@
 /**
  * ============================================================================
  * MEDORBITS GLOBAL | CODEQL UNSAFE SHELL INTERPOLATION DETECTION
+ * ============================================================================
  * File: /.github/codeql/queries/customs/actions/queries/unsafe-shell-interpolation.ql
- * Version: 1.0.0
+ * Version: 2.0.0
  *
  * Query: medorbits/actions-unsafe-shell-interpolation
  * Language: GitHub Actions
@@ -12,72 +13,96 @@
  *
  * PURPOSE
  *   Detect potentially unsafe GitHub Actions expression interpolation
- *   inside shell execution blocks.
+ *   inside workflow shell execution blocks.
  *
- * DETECTION
- *   - Direct interpolation of pull-request metadata.
- *   - Untrusted issue titles and descriptions.
- *   - Untrusted branch names and commit messages.
- *   - User-controlled workflow dispatch inputs.
+ * DETECTION COVERAGE
+ *   - Pull-request titles and descriptions.
+ *   - Issue titles and descriptions.
+ *   - Issue and pull-request comment bodies.
+ *   - Pull-request review content.
+ *   - Branch names and labels.
+ *   - Commit messages.
+ *   - Workflow dispatch inputs.
+ *   - Reusable workflow inputs.
+ *   - Dependency outputs.
+ *   - Potentially dangerous shell execution patterns.
  *
- * SECURITY
- *   Never insert untrusted GitHub expressions directly into shell scripts.
- *   Pass values through environment variables and quote shell expansions.
+ * SECURITY POLICY
+ *   Never interpolate untrusted GitHub expressions directly into shell
+ *   commands.
+ *
+ *   Pass untrusted values through environment variables and use properly
+ *   quoted shell expansions.
+ *
  * ============================================================================
  */
 
 import codeql.actions
 
 /**
- * Identify untrusted GitHub expression references.
+ * Identify untrusted GitHub Actions expression references.
  */
 predicate isUntrustedInput(string expression) {
   expression.regexpMatch(
     "(?is).*\\$\\{\\{\\s*("
     + "github\\.event\\.issue\\.(title|body)|"
     + "github\\.event\\.pull_request\\.(title|body)|"
+    + "github\\.event\\.pull_request\\.head\\.(ref|label|sha)|"
     + "github\\.event\\.comment\\.body|"
-    + "github\\.event\\.review\\.body|"
-    + "github\\.event\\.head_commit\\.message|"
+    + "github\\.event\\.review\\.(body|state)|"
+    + "github\\.event\\.head_commit\\.(message|id)|"
+    + "github\\.event\\.commits\\.[A-Za-z0-9_]+\\.(message|id)|"
     + "github\\.head_ref|"
-    + "github\\.event\\.pull_request\\.head\\.(ref|label)|"
-    + "inputs\\.[A-Za-z0-9_]+"
-    + ")\\s*\\}\\}.*"
+    + "github\\.event\\.ref|"
+    + "github\\.event\\.workflow_run\\.head_branch|"
+    + "github\\.event\\.workflow_run\\.head_sha|"
+    + "inputs\\.[A-Za-z0-9_]+|"
+    + "needs\\.[A-Za-z0-9_]+\\.outputs\\.[A-Za-z0-9_]+"
+    + ")\\s*(?:\\||\\}|\\s).*\\}\\}.*"
   )
 }
 
 /**
- * Identify shell execution content containing expressions.
+ * Identify shell scripts containing GitHub Actions expression interpolation.
  */
 predicate hasShellInterpolation(string script) {
   script.regexpMatch(
-    "(?is).*\\$\\{\\{[\\s\\S]*\\}\\}.*"
+    "(?is).*\\$\\{\\{.*\\}\\}.*"
   )
 }
 
 /**
- * Identify potentially dangerous shell execution contexts.
+ * Identify potentially dangerous shell execution patterns.
  */
 predicate hasDangerousShellOperation(string script) {
   script.regexpMatch(
-    "(?is).*(bash|sh|pwsh|powershell|cmd).*"
-  )
-  or
-  script.regexpMatch(
-    "(?is).*(eval|bash\\s+-c|sh\\s+-c|"
-    + "python\\s+-c|node\\s+-e|Invoke-Expression).*"
+    "(?is).*(eval\\s+|bash\\s+-c\\s+|sh\\s+-c\\s+|"
+    + "python\\s+-c\\s+|node\\s+-e\\s+|"
+    + "Invoke-Expression\\s+|"
+    + "Start-Process\\s+|cmd\\s+/c\\s+).*"
   )
 }
 
 /**
- * Report unsafe shell interpolation in workflow steps.
+ * Identify potentially dangerous command execution combined with
+ * untrusted expression interpolation.
+ */
+predicate hasUntrustedShellExecution(string script) {
+  hasShellInterpolation(script)
+  and
+  isUntrustedInput(script)
+  and
+  hasDangerousShellOperation(script)
+}
+
+/**
+ * Report untrusted GitHub expression interpolation in workflow shell scripts.
  */
 from WorkflowStep step
 where
-  hasShellInterpolation(step.getRun()) and
-  isUntrustedInput(step.getRun()) and
-  hasDangerousShellOperation(step.getRun())
+  hasUntrustedShellExecution(step.getRun())
 select step,
   "Potential command injection: untrusted GitHub Actions expression "
-  + "is interpolated directly into a shell script. Pass the value through "
-  + "an environment variable and use properly quoted shell expansion."
+  + "is interpolated directly into a shell script containing a potentially "
+  + "dangerous execution operation. Pass untrusted values through step-level "
+  + "environment variables and use properly quoted shell expansions."

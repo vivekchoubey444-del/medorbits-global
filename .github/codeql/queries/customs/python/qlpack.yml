@@ -1,30 +1,81 @@
 # =============================================================================
 # MEDORBITS GLOBAL | PYTHON CODEQL SECURITY QUERY PACK
+# =============================================================================
 # File: /.github/codeql/queries/customs/python/qlpack.yml
-# Version: 1.0.0
+# Version: 2.0.0
 #
 # Policy: MO-CODEQL-PYTHON-001
+# Language: Python
+# Engine: CodeQL
+# Classification: Application Security
 #
 # PURPOSE
 #   Centralized CodeQL query pack for Python security analysis.
 #
 # QUERY COVERAGE
-#   - Command injection
+#   - Operating-system command injection
 #   - SQL injection
-#   - Dynamic code execution
+#   - Dynamic code injection
 #   - Unsafe deserialization
 #   - TLS security misconfiguration
 #   - Weak cryptographic algorithms
+#
 # =============================================================================
 
 name: medorbits/python-security
-version: 1.0.0
+
+version: 2.0.0
+
 description: >
   MedOrbits Global custom Python security query pack for identifying
-  injection vulnerabilities, insecure deserialization, weak cryptography,
-  and application security misconfigurations.
+  command injection, SQL injection, dynamic code execution, unsafe
+  deserialization, TLS security misconfiguration and weak cryptographic
+  configurations through static security analysis.
+
+# -----------------------------------------------------------------------------
+# 01. PACK CONFIGURATION
+# -----------------------------------------------------------------------------
 
 library: false
 
+# -----------------------------------------------------------------------------
+# 02. CODEQL DEPENDENCIES
+# -----------------------------------------------------------------------------
+
 dependencies:
   codeql/python-all: "^7.0.0"
+
+# -----------------------------------------------------------------------------
+# 03. QUERY SUITE CONFIGURATION
+# -----------------------------------------------------------------------------
+
+defaultSuite:
+  queries: .
+
+# -----------------------------------------------------------------------------
+# 04. SECURITY GOVERNANCE
+# -----------------------------------------------------------------------------
+
+# Query identifiers and security metadata are maintained
+# individually in the corresponding .ql files.
+#
+# Query testing is maintained separately using CodeQL test fixtures.
+#
+# Dependency versions must be resolved through CodeQL CLI.
+# Keep codeql-pack.lock.yml committed to version control.
+#
+# -----------------------------------------------------------------------------
+# 05. MAINTENANCE POLICY
+# -----------------------------------------------------------------------------
+
+# - Preserve unique query identifiers.
+# - Validate all queries before release.
+# - Maintain positive and negative regression tests.
+# - Review CodeQL dependency upgrades.
+# - Avoid duplicate standard CodeQL detections.
+# - Document false-positive conditions.
+# - Never suppress confirmed security vulnerabilities.
+#
+# =============================================================================
+# END OF CONFIGURATION
+# =============================================================================

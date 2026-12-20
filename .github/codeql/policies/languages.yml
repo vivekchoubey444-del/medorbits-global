@@ -1,74 +1,170 @@
 # =============================================================================
 # MEDORBITS GLOBAL | CODEQL LANGUAGE SECURITY POLICY
 # File: /.github/codeql/policies/languages.yml
-# Version: 1.0.0
+# Version: 2.0.0
 #
 # Policy: MO-CODEQL-LANG-001
 #
 # PURPOSE
 #   Centralized language configuration for repository-wide CodeQL analysis.
+#
+# SUPPORTED LANGUAGES
+#   - JavaScript
+#   - TypeScript (analyzed through the JavaScript CodeQL extractor)
+#   - Python
+#
+# POLICY SCOPE
+#   - Language discovery and source extensions
+#   - Custom query pack selection
+#   - Query compilation and validation
+#   - SARIF reporting and security enforcement
 # =============================================================================
 
 policy:
   id: MO-CODEQL-LANG-001
-  name: MedOrbits CodeQL Language Policy
-  version: 1.0.0
+  name: MedOrbits CodeQL Language Security Policy
+  version: 2.0.0
   enabled: true
+  description: >
+    Central policy governing supported CodeQL languages, custom query
+    packs, validation requirements, analysis execution, and security
+    reporting across MedOrbits Global repositories.
 
 languages:
+
   javascript:
     enabled: true
     display_name: JavaScript
+    codeql_language: javascript
     extractor: javascript-typescript
-    query_pack: .github/codeql/packs/javascript
+
+    query_pack: .github/codeql/queries/customs/javascript
     custom_queries: .github/codeql/queries/customs/javascript/queries
+
+    supported_languages:
+      - javascript
+      - typescript
+
     extensions:
       - .js
       - .jsx
       - .mjs
       - .cjs
-
-  typescript:
-    enabled: true
-    display_name: TypeScript
-    extractor: javascript-typescript
-    query_pack: .github/codeql/packs/javascript
-    custom_queries: .github/codeql/queries/customs/javascript/queries
-    extensions:
       - .ts
       - .tsx
       - .mts
       - .cts
 
+    analysis:
+      enabled: true
+      compile_custom_queries: true
+      include_standard_security_queries: true
+
   python:
     enabled: true
     display_name: Python
+    codeql_language: python
     extractor: python
+
     query_pack: .github/codeql/queries/customs/python
+    custom_queries: .github/codeql/queries/customs/python/queries
+
     extensions:
       - .py
       - .pyi
 
+    analysis:
+      enabled: true
+      compile_custom_queries: true
+      include_standard_security_queries: true
+
 execution:
+  enabled: true
+
   build_mode: none
+
+  database:
+    create: true
+    cleanup_after_analysis: false
+
   compile_custom_queries: true
-  upload_sarif: true
+  compile_all_query_packs: true
+
   fail_on_query_compilation_error: true
+  fail_on_query_test_error: true
+
+  upload_sarif: true
+  continue_independent_language_checks: true
 
 validation:
+  enabled: true
+
   require_query_metadata: true
   require_unique_query_ids: true
+
   require_positive_tests: true
   require_negative_tests: true
+
   require_dependency_lockfiles: true
+  require_valid_query_pack_manifests: true
+
+  validate_query_directories: true
+  validate_language_extensions: true
+  validate_custom_query_paths: true
+
+  reject_missing_query_files: true
+  reject_duplicate_query_ids: true
 
 security:
+  enabled: true
+
   minimum_severity: warning
+
   block_on:
     - error
+
   allow_suppressions: false
+  require_suppression_justification: true
+
+  secret_handling:
+    allow_real_credentials_in_tests: false
+    require_synthetic_test_credentials: true
+
+  dependency_security:
+    require_locked_dependencies: true
+    reject_unresolved_dependencies: true
 
 reporting:
+  enabled: true
+
   format: sarif-latest
   retain_artifacts: true
   include_source_locations: true
+
+  include_query_metadata: true
+  include_severity: true
+  include_language: true
+
+  artifact_names:
+    javascript: codeql-javascript-security.sarif
+    python: codeql-python-security.sarif
+
+  upload:
+    enabled: true
+    fail_if_upload_fails: true
+
+governance:
+  owner: MedOrbits Global
+  policy_classification: Internal Security
+
+  review_required_for:
+    - language_changes
+    - query_pack_changes
+    - dependency_changes
+    - severity_changes
+    - suppression_changes
+
+  change_control:
+    require_version_update: true
+    require_documentation_update: true
+    require_validation_before_release: true

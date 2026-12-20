@@ -2,7 +2,7 @@
  * ============================================================================
  * MEDORBITS GLOBAL | CODEQL JAVASCRIPT UNSAFE REDIRECT DETECTION
  * File: /.github/codeql/queries/customs/javascript/queries/unsafe-redirect.ql
- * Version: 1.0.0
+ * Version: 2.0.0
  *
  * Query: medorbits/javascript-unsafe-redirect
  * Language: JavaScript / TypeScript
@@ -18,6 +18,12 @@
  *   - HTTP response Location header assignments
  *   - Browser location assignments
  *   - window.location and location.href assignments
+ *   - Location.assign() and Location.replace()
+ *
+ * LIMITATIONS
+ *   - Dynamic destination detection is not equivalent to taint analysis.
+ *   - A non-literal destination may still be safely validated.
+ *   - Aliased redirect APIs and dynamically resolved properties may be missed.
  *
  * SECURITY
  *   - Allowlist trusted redirect destinations.
@@ -27,10 +33,18 @@
  * ============================================================================
  */
 
+/**
+ * @id medorbits/javascript-unsafe-redirect
+ * @kind problem
+ * @problem.severity warning
+ * @precision medium
+ * @tags security
+ */
+
 import javascript
 
 /**
- * Identify redirect-related calls.
+ * Identifies calls to redirect().
  */
 predicate isRedirectCall(CallExpr call) {
   exists(PropAccess property |
@@ -40,51 +54,78 @@ predicate isRedirectCall(CallExpr call) {
 }
 
 /**
- * Identify assignments to browser redirect properties.
+ * Identifies browser navigation methods.
  */
-predicate isLocationAssignment(AssignExpr assignment) {
+predicate isLocationNavigationCall(CallExpr call) {
   exists(PropAccess property |
-    assignment.getLhs() = property and
+    call.getCallee() = property and
     (
-      property.getPropertyName() = "href" or
-      property.getPropertyName() = "location"
+      property.getPropertyName() = "assign"
+      or property.getPropertyName() = "replace"
+    ) and
+    property.getBase().toString().regexpMatch(
+      "(?i).*(location|window\\.location|document\\.location).*"
     )
   )
 }
 
 /**
- * Identify assignments to HTTP Location headers.
+ * Identifies assignments to browser navigation properties.
  */
-predicate isLocationHeaderAssignment(AssignExpr assignment) {
+predicate isLocationAssignment(AssignExpr assignment) {
   exists(PropAccess property |
     assignment.getLhs() = property and
-    property.getPropertyName() = "Location"
+    (
+      property.getPropertyName() = "href"
+      or property.getPropertyName() = "location"
+    )
   )
 }
 
 /**
- * Report redirect operations with non-literal destinations.
+ * Identifies assignments to HTTP Location headers.
  */
-predicate hasDynamicDestination(Expr expression) {
+predicate isLocationHeaderAssignment(AssignExpr assignment) {
+  exists(PropAccess property |
+    assignment.getLhs() = property and
+    property.getPropertyName().toLowerCase() = "location"
+  )
+}
+
+/**
+ * Identifies redirect operations with non-literal destinations.
+ */
+predicate hasDynamicRedirectDestination(Expr expression) {
   exists(CallExpr call |
     expression = call and
     isRedirectCall(call) and
+    call.getNumberOfArguments() > 0 and
+    not call.getArgument(0) instanceof StringLiteral
+  )
+  or
+  exists(CallExpr call |
+    expression = call and
+    isLocationNavigationCall(call) and
+    call.getNumberOfArguments() > 0 and
     not call.getArgument(0) instanceof StringLiteral
   )
   or
   exists(AssignExpr assignment |
     expression = assignment and
     (
-      isLocationAssignment(assignment) or
-      isLocationHeaderAssignment(assignment)
+      isLocationAssignment(assignment)
+      or isLocationHeaderAssignment(assignment)
     ) and
     not assignment.getRhs() instanceof StringLiteral
   )
 }
 
+/**
+ * Report potentially unsafe dynamic redirect destinations.
+ */
 from Expr expression
-where
-  hasDynamicDestination(expression)
+where hasDynamicRedirectDestination(expression)
 select expression,
   "Potential unsafe redirect: the destination is dynamically constructed. "
-  + "Validate it against an explicit allowlist of trusted destinations."
+  + "Determine whether the value is externally controlled and validate "
+  + "the destination against an explicit allowlist of trusted URLs."

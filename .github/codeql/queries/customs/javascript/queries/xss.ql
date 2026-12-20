@@ -2,7 +2,7 @@
  * ============================================================================
  * MEDORBITS GLOBAL | CODEQL JAVASCRIPT CROSS-SITE SCRIPTING DETECTION
  * File: /.github/codeql/queries/customs/javascript/queries/xss.ql
- * Version: 1.0.0
+ * Version: 2.0.0
  *
  * Query: medorbits/javascript-xss
  * Language: JavaScript / TypeScript
@@ -15,7 +15,17 @@
  *   and DOM manipulation sinks.
  *
  * SOURCES AND SINKS
- *   Uses CodeQL's standard JavaScript XSS data-flow model.
+ *   Uses CodeQL's standard JavaScript DOM-based XSS data-flow model.
+ *
+ * DETECTION
+ *   - Untrusted data reaching modeled DOM-based XSS sinks.
+ *   - Source-to-sink paths for security investigation.
+ *   - Framework and browser APIs supported by the installed CodeQL library.
+ *
+ * LIMITATIONS
+ *   - Coverage depends on the installed CodeQL library's source and sink models.
+ *   - Custom sanitizers and application-specific trust boundaries may require
+ *     additional modeling.
  *
  * SECURITY
  *   - Prefer textContent over innerHTML for plain text.
@@ -25,20 +35,22 @@
  * ============================================================================
  */
 
+/**
+ * @id medorbits/javascript-xss
+ * @kind path-problem
+ * @problem.severity error
+ * @precision high
+ * @tags security
+ */
+
 import javascript
 import semmle.javascript.security.dataflow.DomBasedXssQuery
+import DomBasedXss::PathGraph
 
-/**
- * Standard CodeQL DOM-based XSS flow analysis.
- */
-import DomBasedXss::Flow
-
-from DomBasedXss::Flow::PathNode source,
-     DomBasedXss::Flow::PathNode sink
+from DomBasedXss::PathNode source,
+     DomBasedXss::PathNode sink
 where
-  DomBasedXss::Flow::flowPath(source, sink)
-select sink.getNode(),
-  source,
-  sink,
+  DomBasedXss::flowPath(source, sink)
+select sink.getNode(), source, sink,
   "Untrusted data may reach a DOM-based XSS sink. Use safe DOM APIs, "
-  + "context-aware encoding, or a maintained HTML sanitizer."
+  + "context-aware output encoding, or a maintained HTML sanitizer."

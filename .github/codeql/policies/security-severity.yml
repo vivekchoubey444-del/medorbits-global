@@ -1,44 +1,82 @@
 # =============================================================================
 # MEDORBITS GLOBAL | CODEQL SECURITY SEVERITY POLICY
 # File: /.github/codeql/policies/security-severity.yml
-# Version: 1.0.0
+# Version: 2.0.0
 #
 # Policy: MO-CODEQL-SEVERITY-001
 #
 # PURPOSE
 #   Centralized vulnerability severity classification, risk thresholds,
 #   CI enforcement, and security exception requirements.
+#
+# ENFORCEMENT MODEL
+#   - Critical and high findings block releases.
+#   - Medium findings require review and remediation tracking.
+#   - Low and informational findings remain visible for monitoring.
+#   - Pull-request enforcement evaluates newly introduced findings.
+#   - Exceptions require approval, justification and expiration.
 # =============================================================================
 
 policy:
   id: MO-CODEQL-SEVERITY-001
   name: MedOrbits CodeQL Security Severity Policy
-  version: 1.0.0
+  version: 2.0.0
   enabled: true
 
+  classification: Internal Security
+  owner: MedOrbits Global Security Engineering
+
 severity_levels:
+
   critical:
     minimum_security_score: 9.0
+    maximum_security_score: 10.0
+    cvss_range:
+      minimum: 9.0
+      maximum: 10.0
     action: block
     require_immediate_remediation: true
+    remediation_sla_hours: 24
+    require_security_owner_notification: true
 
   high:
     minimum_security_score: 7.0
+    maximum_security_score: 8.9
+    cvss_range:
+      minimum: 7.0
+      maximum: 8.9
     action: block
     require_immediate_remediation: true
+    remediation_sla_days: 7
+    require_security_owner_notification: true
 
   medium:
     minimum_security_score: 4.0
+    maximum_security_score: 6.9
+    cvss_range:
+      minimum: 4.0
+      maximum: 6.9
     action: review
     require_remediation_tracking: true
+    remediation_sla_days: 30
+    require_security_owner_review: true
 
   low:
     minimum_security_score: 0.1
+    maximum_security_score: 3.9
+    cvss_range:
+      minimum: 0.1
+      maximum: 3.9
     action: monitor
     require_remediation_tracking: false
+    remediation_sla_days: 90
 
   informational:
     minimum_security_score: 0.0
+    maximum_security_score: 0.0
+    cvss_range:
+      minimum: 0.0
+      maximum: 0.0
     action: report
     require_remediation_tracking: false
 
@@ -47,50 +85,185 @@ thresholds:
   maximum_high_findings: 0
   maximum_unreviewed_medium_findings: 0
 
+  count_scope:
+    pull_requests: newly_introduced
+    main_branch: all_unresolved
+    exclude_approved_exceptions: true
+
+  comparison:
+    enabled: true
+    baseline_branch: main
+    identify_new_findings: true
+    identify_regressions: true
+
 enforcement:
   enabled: true
+
   fail_on_critical: true
   fail_on_high: true
   fail_on_query_compilation_error: true
   fail_on_missing_sarif: true
   fail_on_unreviewed_medium: true
 
+  fail_on_invalid_policy: true
+  fail_on_missing_query_metadata: true
+  fail_on_duplicate_query_ids: true
+  fail_on_failed_query_tests: true
+
   pull_requests:
     enabled: true
+
     block_on_new_critical: true
     block_on_new_high: true
     block_on_new_medium: false
 
+    require_baseline_comparison: true
+    require_successful_security_scan: true
+    require_sarif_generation: true
+
+    allow_existing_findings: true
+    require_tracking_for_existing_findings: true
+
   main_branch:
     enabled: true
+
     require_security_scan: true
+    require_sarif_upload: true
+
     block_on_critical: true
     block_on_high: true
+
+    require_medium_review: true
+    require_security_report: true
+
+  release:
+    enabled: true
+
+    require_successful_security_scan: true
+    block_on_critical: true
+    block_on_high: true
+
+    require_exception_validation: true
+    require_artifact_retention: true
 
 query_requirements:
   require_unique_query_ids: true
   require_severity_metadata: true
   require_security_severity_metadata: true
+
   require_query_compilation: true
   require_positive_tests: true
   require_negative_tests: true
 
+  require_query_precision_metadata: true
+  require_valid_query_kind: true
+  require_dependency_lockfiles: true
+
+  allowed_query_kinds:
+    - problem
+    - path-problem
+
+  allowed_severities:
+    - error
+    - warning
+    - recommendation
+  security_score_source: query_metadata
+
+  metadata_validation:
+    reject_missing_id: true
+    reject_duplicate_id: true
+    reject_invalid_severity: true
+    reject_invalid_precision: true
+
 exceptions:
   enabled: true
+
   require_approval: true
   require_justification: true
   require_expiration_date: true
+
   maximum_validity_days: 30
+
   require_security_owner_approval: true
+  require_risk_assessment: true
+
+  permitted_reasons:
+    - false_positive
+    - accepted_business_risk
+    - documented_compensating_control
+    - temporary_remediation_exception
+
+  mandatory_fields:
+    - finding_id
+    - query_id
+    - justification
+    - risk_assessment
+    - compensating_controls
+    - approved_by
+    - created_at
+    - expires_at
+
+  expiration:
+    enabled: true
+    reject_expired_exceptions: true
+    require_reapproval: true
+    notify_before_expiration_days: 7
+
+  prohibited:
+    - permanent_unreviewed_suppression
+    - undocumented_suppression
+    - self_approved_critical_exception
 
 reporting:
   format: sarif-latest
+
   include_severity: true
   include_security_score: true
+  include_query_metadata: true
+  include_source_locations: true
+  include_finding_identifiers: true
+
   retain_artifacts: true
   publish_to_github_code_scanning: true
+
+  artifact:
+    name: medorbits-codeql-security-results
+    include_policy_version: true
+    include_analysis_timestamp: true
+    include_commit_reference: true
+
+  retention:
+    enabled: true
+    days: 90
+
+  failure_handling:
+    fail_on_missing_report: true
+    fail_on_invalid_sarif: true
+    fail_on_upload_failure: true
 
 ownership:
   team: MedOrbits Global Security Engineering
   policy_owner: Security Engineering
+
   review_frequency: quarterly
+
+  review_triggers:
+    - severity_model_change
+    - codeql_dependency_change
+    - security_policy_change
+    - critical_security_incident
+    - enforcement_pipeline_change
+
+  approval_required_for:
+    - severity_threshold_changes
+    - enforcement_changes
+    - exception_policy_changes
+    - suppression_policy_changes
+
+audit:
+  enabled: true
+  record_policy_changes: true
+  record_exception_approvals: true
+  record_exception_expirations: true
+  record_enforcement_failures: true
+  retain_audit_history: true
