@@ -1,29 +1,39 @@
 #!/usr/bin/env python3
-“””
-MedOrbits Local Agent - Repository Manager
 
-Safely inspect repository structure, generate file catalogs,
-and optionally write JSON reports inside a configured repository root.
-
-Python 3.10+
-Standard-library only.
-
-This module does not read file contents during catalog generation.
-
-Features:
-- Safe repository-root resolution.
-- Repository-relative path validation.
-- Symbolic-link rejection.
-- Metadata-only file cataloguing.
-- Sensitive filename identification.
-- Configurable file limits.
-- Atomic JSON report generation.
-- Automatic timestamped reports.
-- File-extension statistics.
-- Large-file summaries.
-- Machine-readable JSON output.
-- No automatic deletion or overwrite by default.
-“””
+# =============================================================================
+# MEDORBITS GLOBAL
+# File: /local-agent/scripts/repository-manager.py
+# Version: 1.0.0
+#
+# Purpose:
+#     Safely inspect repository structure, generate file catalogs,
+#     and optionally write JSON reports inside a configured repository root.
+#
+# Runtime:
+#     Python 3.10+
+#     Standard library only
+#
+# Features:
+#     - Safe repository-root resolution.
+#     - Repository-relative path validation.
+#     - Symbolic-link rejection.
+#     - Metadata-only file cataloguing.
+#     - Sensitive filename identification.
+#     - Configurable file limits.
+#     - Atomic JSON report generation.
+#     - Automatic timestamped reports.
+#     - File-extension statistics.
+#     - Large-file summaries.
+#     - Machine-readable JSON output.
+#     - No automatic deletion or overwrite by default.
+#
+# Security:
+#     - Does not read file contents during catalog generation.
+#     - Rejects symbolic links during discovery.
+#     - Validates report destinations against the configured root.
+#     - Creates reports only when explicitly requested.
+#     - Does not automatically delete or overwrite existing files.
+# =============================================================================
 
 from __future__ import annotations
 

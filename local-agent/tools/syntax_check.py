@@ -1,28 +1,38 @@
 #!/usr/bin/env python3
-“””
-MedOrbits Local Agent - Syntax and JSON Validator
 
-Check Python syntax and JSON files without executing project code.
-
-Python 3.10+
-Standard-library only.
-
-Features:
-- Python AST syntax validation.
-- Strict JSON parsing.
-- Duplicate JSON key detection.
-- UTF-8 validation.
-- Bounded individual file reads.
-- Bounded cumulative read size.
-- Repository-root-aware scanning.
-- Structured JSON reporting.
-- File-extension and error analytics.
-- Explicit incomplete-scan reporting.
-- Optional timestamped JSON reports.
-
-This utility does not execute Python, JavaScript, shell commands,
-or any other project source code.
-“””
+# =============================================================================
+# MEDORBITS GLOBAL
+# File: /local-agent/scripts/validate-syntax-json.py
+# Version: 1.0.0
+#
+# Purpose:
+#     Check Python syntax and JSON files without executing project code.
+#
+# Runtime:
+#     Python 3.10+
+#     Standard library only
+#
+# FEATURES
+#     - Python AST syntax validation.
+#     - Strict JSON parsing.
+#     - Duplicate JSON key detection.
+#     - UTF-8 validation.
+#     - Bounded individual file reads.
+#     - Bounded cumulative read size.
+#     - Repository-root-aware scanning.
+#     - Structured JSON reporting.
+#     - File-extension and error analytics.
+#     - Explicit incomplete-scan reporting.
+#     - Optional timestamped JSON reports.
+#
+# SAFETY
+#     - Does not execute Python source code.
+#     - Does not execute JavaScript or shell commands.
+#     - Does not execute any other project source code.
+#     - Enforces individual and cumulative read limits.
+#     - Does not modify project source files.
+#     - Generates reports only when explicitly requested.
+# =============================================================================
 
 from __future__ import annotations
 

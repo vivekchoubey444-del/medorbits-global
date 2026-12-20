@@ -1,11 +1,11 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medorbits.in/schemas/shell/manifest.schema.json",
-  "manifestVersion": "1.1.0",
+  "manifestVersion": "1.2.0",
   "name": "@medorbits/shell",
   "displayName": "MedOrbits Shell",
   "version": "3.0.8",
-  "description": "MedOrbits Global shell command-line utilities, administrative tools, development launchers, filesystem utilities, environment management, deployment operations, PostgreSQL backup and restore utilities, and automated shell tests.",
+  "description": "MedOrbits Global shell command-line utilities, administrative tools, development launchers, filesystem utilities, environment management, deployment operations, PostgreSQL backup and restore utilities, database configuration, and automated shell tests.",
   "project": {
     "name": "MedOrbits",
     "version": "3.0.8",
@@ -26,7 +26,7 @@
     "version": "3.0.8",
     "private": true,
     "license": "MIT",
-    "description": "MedOrbits Global shell command-line utilities, administrative tools, development launchers, filesystem utilities, environment management, deployment operations, PostgreSQL backup and restore utilities, and automated shell tests.",
+    "description": "MedOrbits Global shell command-line utilities, administrative tools, development launchers, filesystem utilities, environment management, deployment operations, PostgreSQL backup and restore utilities, database configuration, and automated shell tests.",
     "engines": {
       "node": ">=22.13.0",
       "npm": ">=10.8.0"
@@ -146,12 +146,27 @@
     },
     "config": {
       "path": "config",
-      "purpose": "Centralized shell configuration",
+      "purpose": "Centralized shell configuration and source path initialization",
       "files": [
         "commands.config.sh",
         "paths.config.sh",
-        "shell.config.sh"
-      ]
+        "shell.config.sh",
+        "src.config.sh"
+      ],
+      "sourceConfiguration": {
+        "file": "src.config.sh",
+        "purpose": "Repository root discovery, source directory paths, database paths, runtime defaults and configuration helpers",
+        "exports": [
+          "MEDORBITS_ROOT",
+          "MEDORBITS_SRC_DIR",
+          "MEDORBITS_SHELL_DIR",
+          "MEDORBITS_CONFIG_DIR",
+          "MEDORBITS_DATA_DIR",
+          "MEDORBITS_TEST_DIR",
+          "MEDORBITS_DATABASE_CONFIG_DIR",
+          "MEDORBITS_DATABASE_DIR"
+        ]
+      }
     },
     "environment": {
       "path": "environment",
@@ -207,19 +222,33 @@
     },
     "tests": {
       "path": "tests",
-      "purpose": "Automated shell tests",
+      "purpose": "Automated shell tests for commands, environment, functions, scripts and database configuration",
       "files": [
         "commands.test.sh",
         "environment.test.sh",
         "functions.test.sh",
-        "scripts.test.sh"
+        "scripts.test.sh",
+        "database.test.sh"
       ],
-      "interpreter": "sh"
+      "databaseTest": {
+        "path": "tests/database.test.sh",
+        "purpose": "Database configuration, runtime, driver, schema and optional connectivity validation",
+        "interpreter": "bash",
+        "strictModeSupported": true,
+        "environmentVariables": [
+          "DATABASE_URL",
+          "DATABASE_CLIENT",
+          "DATABASE_TEST_CMD",
+          "DATABASE_REQUIRED"
+        ]
+      },
+      "interpreter": "bash"
     }
   },
   "configuration": {
     "loadingOrder": [
       "environment/load-env.sh",
+      "config/src.config.sh",
       "config/paths.config.sh",
       "config/commands.config.sh",
       "config/shell.config.sh",
@@ -266,6 +295,10 @@
     ],
     "database": [
       "DATABASE_URL",
+      "DATABASE_CLIENT",
+      "DATABASE_HOST",
+      "DATABASE_USER",
+      "DATABASE_PASSWORD",
       "MEDORBITS_DATABASE_ENGINE",
       "MEDORBITS_DATABASE_DRIVER",
       "MEDORBITS_DATABASE_REQUIRE_URL",
@@ -293,6 +326,36 @@
     "engine": "postgresql",
     "driver": "pg",
     "connectionVariable": "DATABASE_URL",
+    "supportedTestClients": [
+      "postgres",
+      "mysql",
+      "sqlite"
+    ],
+    "test": {
+      "file": "tests/database.test.sh",
+      "command": "npm run test:database",
+      "strictCommand": "npm run test:database:strict",
+      "helpCommand": "npm run test:database:help",
+      "checks": [
+        "Database configuration JSON validation",
+        "Database URL format validation",
+        "Database client validation",
+        "Node.js database driver discovery",
+        "Database schema and migration discovery",
+        "Optional database connectivity",
+        "Optional repository database test command",
+        "Database package script discovery"
+      ],
+      "environmentVariables": [
+        "DATABASE_URL",
+        "DATABASE_CLIENT",
+        "DATABASE_TEST_CMD",
+        "DATABASE_REQUIRED",
+        "DATABASE_HOST",
+        "DATABASE_USER",
+        "DATABASE_PASSWORD"
+      ]
+    },
     "operations": {
       "check": "db:check",
       "migrate": "database:migrate",
@@ -459,17 +522,21 @@
   "testing": {
     "framework": "Shell test scripts",
     "directory": "tests",
-    "interpreter": "sh",
+    "interpreter": "bash",
     "scripts": {
       "all": "npm run test:all",
       "commands": "npm run test:commands",
       "environment": "npm run test:environment",
       "functions": "npm run test:functions",
       "scripts": "npm run test:scripts",
+      "database": "npm run test:database",
+      "databaseStrict": "npm run test:database:strict",
+      "databaseHelp": "npm run test:database:help",
       "cli": "npm run test:cli",
       "runtime": "npm run test:runtime",
       "utilities": "npm run test:utilities",
-      "integrity": "npm run test:integrity"
+      "integrity": "npm run test:integrity",
+      "watch": "npm run test:watch"
     },
     "validation": {
       "lint": "npm run lint:shell",
@@ -482,7 +549,10 @@
       "commandValidation": true,
       "environmentValidation": true,
       "utilityValidation": true,
-      "scriptIntegrityValidation": true
+      "scriptIntegrityValidation": true,
+      "databaseConfigurationValidation": true,
+      "databaseConnectivityValidation": "optional",
+      "strictDatabaseConfigurationValidation": true
     }
   },
   "packageScripts": {
@@ -523,11 +593,14 @@
     "lint:fix": "bash scripts/lint.sh --fix",
     "lint:format": "bash scripts/lint.sh --format",
     "test": "npm run test:all",
-    "test:all": "npm run test:commands && npm run test:environment && npm run test:functions && npm run test:scripts",
-    "test:commands": "sh tests/commands.test.sh",
-    "test:environment": "sh tests/environment.test.sh",
-    "test:functions": "sh tests/functions.test.sh",
-    "test:scripts": "sh tests/scripts.test.sh",
+    "test:all": "npm run test:commands && npm run test:environment && npm run test:functions && npm run test:scripts && npm run test:database",
+    "test:commands": "bash tests/commands.test.sh",
+    "test:environment": "bash tests/environment.test.sh",
+    "test:functions": "bash tests/functions.test.sh",
+    "test:scripts": "bash tests/scripts.test.sh",
+    "test:database": "bash tests/database.test.sh",
+    "test:database:strict": "bash tests/database.test.sh --strict",
+    "test:database:help": "bash tests/database.test.sh --help",
     "test:cli": "npm run test:commands",
     "test:runtime": "npm run test:environment",
     "test:utilities": "npm run test:functions",
@@ -540,7 +613,7 @@
     "check": "npm run validate",
     "check:all": "npm run validate:strict",
     "version:check": "node -e \"const p=require('./package.json'); console.log(p.name + '@' + p.version)\"",
-    "metadata:check": "node -e \"const p=require('./package.json'); if (!p.private || p.name !== '@medorbits/shell' || !p.engines || !p.scripts || !p.config) process.exit(1); console.log('Shell package metadata valid.')\"",
+    "metadata:check": "node -e \"const fs=require('node:fs'); const p=require('./package.json'); const required=['start','admin','dev','setup','build','clean','deploy','audit','lint','test','test:all','test:commands','test:environment','test:functions','test:scripts','test:database','restore','validate','ci']; const entries=['bin/medorbits','bin/medorbits-admin','bin/medorbits-dev']; const missing=required.filter(k=>typeof p.scripts?.[k]!=='string'||!p.scripts[k].trim()); const absent=entries.filter(f=>!fs.existsSync(f)); if(!p.private||p.name!=='@medorbits/shell'||!p.engines||!p.config||missing.length||absent.length){console.error({missingScripts:missing,missingEntrypoints:absent});process.exit(1)} console.log('Shell package metadata and entrypoints valid.')\"",
     "ci": "npm run metadata:check && npm run lint:shell && npm run test:all",
     "ci:full": "npm run validate:strict"
   },

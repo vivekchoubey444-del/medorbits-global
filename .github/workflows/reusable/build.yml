@@ -2,29 +2,37 @@
 # MEDORBITS GLOBAL | REUSABLE PROJECT BUILD PIPELINE
 # File: .github/workflows/reusable/build.yml
 # Policy: MO-BUILD-001
-# Version: 2.0.0
+# Version: 3.0.0
 #
 # PURPOSE
-#   - Provide a reusable build workflow for MedOrbits applications and packages.
-#   - Validate project configuration and runtime requirements.
-#   - Run dependency installation, validation, lint, tests and build independently.
-#   - Continue subsequent steps after individual command failures.
+#   - Reusable build pipeline for MedOrbits applications and packages.
+#   - Validate configuration, dependencies and runtime requirements.
+#   - Repair formatting through an optional trusted repair command.
+#   - Parse JavaScript, TypeScript, Python, JSON, YAML and HTML files.
+#   - Run installation, validation, lint, tests and build independently.
+#   - Continue subsequent checks after individual failures.
 #   - Capture every stage outcome.
 #   - Upload available build output, including after build failures.
-#   - Publish a consolidated result and fail the final gate on required errors.
+#   - Commit and push eligible project changes to the current branch.
+#   - Generate a consolidated execution report.
+#   - Enforce a final gate after all required checks finish.
 #
 # EXECUTION POLICY
-#   - Independent validation jobs.
-#   - Continue-on-error for individual operational steps.
+#   - Independent jobs.
+#   - Continue-on-error for operational checks.
 #   - No fail-fast between independent validation jobs.
-#   - Final gate evaluates all required job and step results.
+#   - Final gate evaluates required job and step results.
 #
 # SECURITY
-#   - Workflow-level write-all permissions retained as requested.
-#   - Checkout credentials are not persisted.
-#   - Commands are passed through environment variables.
-#   - Executable commands must only be supplied by trusted callers.
-#   - Reusable workflows cannot elevate permissions beyond their caller.
+#   - Workflow-level write-all permission retained.
+#   - Checkout credentials are persisted only for the publishing job.
+#   - Caller-provided commands must come from trusted workflow callers.
+#   - No branch protection or required-review bypass.
+#   - Reusable workflows cannot elevate caller permissions.
+#
+# RUNTIME
+#   - Node.js 22
+#   - Python 3.12
 # =============================================================================
 
 name: "Reusable | Build Project"
@@ -57,37 +65,43 @@ on:
         default: ""
 
       install-command:
-        description: "Dependency installation command. Empty skips installation."
+        description: "Trusted dependency installation command."
         required: false
         type: string
         default: "npm ci"
 
       validation-command:
-        description: "General validation command. Empty skips validation."
+        description: "Trusted general validation command."
         required: false
         type: string
         default: "npm run validate --if-present"
 
+      repair-command:
+        description: "Optional trusted formatting or syntax-repair command."
+        required: false
+        type: string
+        default: "npm run format --if-present"
+
       lint-command:
-        description: "Lint command. Empty skips lint."
+        description: "Trusted lint command."
         required: false
         type: string
         default: "npm run lint --if-present"
 
       test-command:
-        description: "Test command. Empty skips tests."
+        description: "Trusted test command."
         required: false
         type: string
         default: "npm test --if-present"
 
       build-command:
-        description: "Build command. Empty skips build."
+        description: "Trusted build command."
         required: false
         type: string
         default: "npm run build --if-present"
 
       build-output:
-        description: "Build output path relative to working-directory. Empty disables artifact upload."
+        description: "Build output path relative to working-directory."
         required: false
         type: string
         default: "dist"
@@ -105,10 +119,16 @@ on:
         default: 7
 
       fail-on-missing-build-output:
-        description: "Fail the build stage if configured output is missing."
+        description: "Fail when configured build output is missing."
         required: false
         type: boolean
         default: false
+
+      publish-changes:
+        description: "Commit and push project changes to the current branch."
+        required: false
+        type: boolean
+        default: true
 
     outputs:
       build-result:
@@ -122,6 +142,10 @@ on:
       project-name:
         description: "Resolved project name."
         value: ${{ jobs.configuration.outputs.project-name }}
+
+      publish-result:
+        description: "Result of the publishing stage."
+        value: ${{ jobs.build.outputs.publish-result }}
 
   workflow_dispatch:
     inputs:
@@ -150,37 +174,43 @@ on:
         default: ""
 
       install-command:
-        description: "Dependency installation command. Empty skips installation."
+        description: "Trusted dependency installation command."
         required: false
         type: string
         default: "npm ci"
 
       validation-command:
-        description: "General validation command. Empty skips validation."
+        description: "Trusted general validation command."
         required: false
         type: string
         default: "npm run validate --if-present"
 
+      repair-command:
+        description: "Optional trusted formatting or syntax-repair command."
+        required: false
+        type: string
+        default: "npm run format --if-present"
+
       lint-command:
-        description: "Lint command. Empty skips lint."
+        description: "Trusted lint command."
         required: false
         type: string
         default: "npm run lint --if-present"
 
       test-command:
-        description: "Test command. Empty skips tests."
+        description: "Trusted test command."
         required: false
         type: string
         default: "npm test --if-present"
 
       build-command:
-        description: "Build command. Empty skips build."
+        description: "Trusted build command."
         required: false
         type: string
         default: "npm run build --if-present"
 
       build-output:
-        description: "Build output path relative to working-directory. Empty disables artifact upload."
+        description: "Build output path relative to working-directory."
         required: false
         type: string
         default: "dist"
@@ -198,10 +228,16 @@ on:
         default: 7
 
       fail-on-missing-build-output:
-        description: "Fail the build stage if configured output is missing."
+        description: "Fail when configured build output is missing."
         required: false
         type: boolean
         default: false
+
+      publish-changes:
+        description: "Commit and push project changes to the current branch."
+        required: false
+        type: boolean
+        default: true
 
 permissions: write-all
 
@@ -233,6 +269,7 @@ jobs:
       has-python: ${{ steps.resolve.outputs.has-python }}
       install-command: ${{ steps.resolve.outputs.install-command }}
       validation-command: ${{ steps.resolve.outputs.validation-command }}
+      repair-command: ${{ steps.resolve.outputs.repair-command }}
       lint-command: ${{ steps.resolve.outputs.lint-command }}
       test-command: ${{ steps.resolve.outputs.test-command }}
       build-command: ${{ steps.resolve.outputs.build-command }}
@@ -240,6 +277,7 @@ jobs:
       artifact-name: ${{ steps.resolve.outputs.artifact-name }}
       artifact-retention-days: ${{ steps.resolve.outputs.artifact-retention-days }}
       fail-on-missing-output: ${{ steps.resolve.outputs.fail-on-missing-output }}
+      publish-changes: ${{ steps.resolve.outputs.publish-changes }}
 
     steps:
       - name: Checkout repository
@@ -256,6 +294,7 @@ jobs:
           PYTHON_VERSION: ${{ inputs.python-version }}
           INSTALL_COMMAND: ${{ inputs.install-command }}
           VALIDATION_COMMAND: ${{ inputs.validation-command }}
+          REPAIR_COMMAND: ${{ inputs.repair-command }}
           LINT_COMMAND: ${{ inputs.lint-command }}
           TEST_COMMAND: ${{ inputs.test-command }}
           BUILD_COMMAND: ${{ inputs.build-command }}
@@ -263,13 +302,14 @@ jobs:
           ARTIFACT_NAME: ${{ inputs.artifact-name }}
           ARTIFACT_RETENTION_DAYS: ${{ inputs.artifact-retention-days }}
           FAIL_ON_MISSING_OUTPUT: ${{ inputs.fail-on-missing-build-output }}
+          PUBLISH_CHANGES: ${{ inputs.publish-changes }}
         run: |
           set -Eeuo pipefail
 
           python - <<'PY'
+          import base64
           import os
           import re
-          import sys
           from pathlib import Path
 
           root = Path.cwd().resolve()
@@ -295,19 +335,14 @@ jobs:
               fail("project-name cannot be empty.")
 
           if not re.fullmatch(r"[A-Za-z0-9._-]+", artifact_name):
-              fail(
-                  "artifact-name may contain only letters, numbers, "
-                  "dots, underscores and hyphens."
-              )
-
-          retention = env("ARTIFACT_RETENTION_DAYS", "7")
+              fail("Invalid artifact-name.")
 
           try:
-              retention_days = int(retention)
+              retention = int(env("ARTIFACT_RETENTION_DAYS", "7"))
           except ValueError:
               fail("artifact-retention-days must be an integer.")
 
-          if not 1 <= retention_days <= 90:
+          if not 1 <= retention <= 90:
               fail("artifact-retention-days must be between 1 and 90.")
 
           def validate_relative_path(value, name, allow_empty=False):
@@ -319,14 +354,8 @@ jobs:
 
               path = Path(value)
 
-              if path.is_absolute():
-                  fail(f"{name} must be relative.")
-
-              if ".." in path.parts:
-                  fail(f"{name} cannot contain '..' path components.")
-
-              if any(part in {".", ""} for part in path.parts if part != "."):
-                  fail(f"{name} contains an invalid path component.")
+              if path.is_absolute() or ".." in path.parts:
+                  fail(f"{name} must be a safe relative path.")
 
           validate_relative_path(project_dir, "working-directory")
 
@@ -341,10 +370,7 @@ jobs:
               fail(f"Project directory does not exist: {project_dir}")
 
           if build_output:
-              validate_relative_path(
-                  build_output,
-                  "build-output",
-              )
+              validate_relative_path(build_output, "build-output")
 
               output_path = (project_path / build_output).resolve(
                   strict=False
@@ -355,12 +381,29 @@ jobs:
               except ValueError:
                   fail("build-output resolves outside working-directory.")
 
+          fail_missing = env(
+              "FAIL_ON_MISSING_OUTPUT",
+              "false",
+          ).lower()
+
+          publish = env(
+              "PUBLISH_CHANGES",
+              "true",
+          ).lower()
+
+          if fail_missing not in {"true", "false"}:
+              fail("fail-on-missing-build-output must be boolean.")
+
+          if publish not in {"true", "false"}:
+              fail("publish-changes must be boolean.")
+
           commands = {
-              "INSTALL_COMMAND": env("INSTALL_COMMAND"),
-              "VALIDATION_COMMAND": env("VALIDATION_COMMAND"),
-              "LINT_COMMAND": env("LINT_COMMAND"),
-              "TEST_COMMAND": env("TEST_COMMAND"),
-              "BUILD_COMMAND": env("BUILD_COMMAND"),
+              "install-command": env("INSTALL_COMMAND"),
+              "validation-command": env("VALIDATION_COMMAND"),
+              "repair-command": env("REPAIR_COMMAND"),
+              "lint-command": env("LINT_COMMAND"),
+              "test-command": env("TEST_COMMAND"),
+              "build-command": env("BUILD_COMMAND"),
           }
 
           values = {
@@ -372,36 +415,31 @@ jobs:
               "has-python": str(bool(python_version)).lower(),
               "build-output": build_output,
               "artifact-name": artifact_name,
-              "artifact-retention-days": str(retention_days),
-              "fail-on-missing-output": env(
-                  "FAIL_ON_MISSING_OUTPUT",
-                  "false",
-              ).lower(),
+              "artifact-retention-days": str(retention),
+              "fail-on-missing-output": fail_missing,
+              "publish-changes": publish,
           }
 
-          if values["fail-on-missing-output"] not in {"true", "false"}:
-              fail("fail-on-missing-build-output must be a boolean.")
-
-          output = Path(os.environ["GITHUB_OUTPUT"])
-
-          with output.open("a", encoding="utf-8") as stream:
+          with open(
+              os.environ["GITHUB_OUTPUT"],
+              "a",
+              encoding="utf-8",
+          ) as stream:
               for key, value in values.items():
                   stream.write(f"{key}={value}\n")
 
               for key, value in commands.items():
-                  import base64
                   encoded = base64.b64encode(
                       value.encode("utf-8")
                   ).decode("ascii")
 
-                  output_name = key.lower().replace("_", "-")
-                  stream.write(f"{output_name}={encoded}\n")
+                  stream.write(f"{key}={encoded}\n")
 
           print(f"Project: {project_name}")
           print(f"Directory: {project_dir}")
           print(f"Node.js enabled: {bool(node_version)}")
           print(f"Python enabled: {bool(python_version)}")
-          print(f"Artifact: {artifact_name}")
+          print(f"Publishing enabled: {publish}")
           print("Configuration validation completed.")
           PY
 
@@ -414,9 +452,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
-    needs:
-      - configuration
-
+    needs: [configuration]
     if: always() && needs.configuration.result == 'success'
 
     outputs:
@@ -429,67 +465,57 @@ jobs:
 
     steps:
       - name: Checkout repository
+        id: checkout
         continue-on-error: true
         uses: actions/checkout@v4
         with:
           persist-credentials: false
 
       - name: Set up Node.js
-        continue-on-error: true
+        id: node
         if: needs.configuration.outputs.has-node == 'true'
+        continue-on-error: true
         uses: actions/setup-node@v4
         with:
           node-version: ${{ needs.configuration.outputs.node-version }}
 
       - name: Set up Python
-        continue-on-error: true
+        id: python
         if: needs.configuration.outputs.has-python == 'true'
+        continue-on-error: true
         uses: actions/setup-python@v5
         with:
           python-version: ${{ needs.configuration.outputs.python-version }}
 
       - name: Install project dependencies
         id: install
-        continue-on-error: true
         if: needs.configuration.outputs.install-command != ''
+        continue-on-error: true
         env:
-          INSTALL_COMMAND_B64: ${{ needs.configuration.outputs.install-command }}
+          COMMAND_B64: ${{ needs.configuration.outputs.install-command }}
         run: |
           set -Eeuo pipefail
 
-          printf '%s' "$INSTALL_COMMAND_B64" \
+          printf '%s' "$COMMAND_B64" \
             | base64 --decode > "$RUNNER_TEMP/medorbits-install.sh"
 
           bash -euo pipefail "$RUNNER_TEMP/medorbits-install.sh"
-
-      - name: Record toolchain
-        id: toolchain
-        continue-on-error: true
-        if: always()
-        run: |
-          set -Eeuo pipefail
-
-          node --version || true
-          npm --version || true
-          python --version || true
 
       - name: Record dependency installation result
         id: report
         if: always()
         env:
-          INSTALL_OUTCOME: ${{ steps.install.outcome }}
-          TOOLCHAIN_OUTCOME: ${{ steps.toolchain.outcome }}
+          CHECKOUT: ${{ steps.checkout.outcome }}
+          NODE: ${{ steps.node.outcome }}
+          PYTHON: ${{ steps.python.outcome }}
+          INSTALL: ${{ steps.install.outcome }}
         run: |
-          set -Eeuo pipefail
-
           result=success
 
-          for status in "$INSTALL_OUTCOME" "$TOOLCHAIN_OUTCOME"; do
-            case "$status" in
-              failure|cancelled|timed_out)
-                result=failure
-                ;;
-            esac
+          for status in "$CHECKOUT" "$NODE" "$PYTHON" "$INSTALL"; do
+            if [[ "$status" == "failure" || "$status" == "cancelled" ]]; then
+              result=failure
+            fi
           done
 
           echo "install-result=$result" >> "$GITHUB_OUTPUT"
@@ -503,9 +529,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
-    needs:
-      - configuration
-
+    needs: [configuration]
     if: always() && needs.configuration.result == 'success'
 
     outputs:
@@ -518,46 +542,49 @@ jobs:
 
     steps:
       - name: Checkout repository
+        id: checkout
         continue-on-error: true
         uses: actions/checkout@v4
         with:
           persist-credentials: false
 
       - name: Set up Node.js
-        continue-on-error: true
+        id: node
         if: needs.configuration.outputs.has-node == 'true'
+        continue-on-error: true
         uses: actions/setup-node@v4
         with:
           node-version: ${{ needs.configuration.outputs.node-version }}
 
       - name: Set up Python
-        continue-on-error: true
+        id: python
         if: needs.configuration.outputs.has-python == 'true'
+        continue-on-error: true
         uses: actions/setup-python@v5
         with:
           python-version: ${{ needs.configuration.outputs.python-version }}
 
       - name: Install dependencies for validation
         id: install
-        continue-on-error: true
         if: needs.configuration.outputs.install-command != ''
+        continue-on-error: true
         env:
-          INSTALL_COMMAND_B64: ${{ needs.configuration.outputs.install-command }}
+          COMMAND_B64: ${{ needs.configuration.outputs.install-command }}
         run: |
           set -Eeuo pipefail
-          printf '%s' "$INSTALL_COMMAND_B64" \
+          printf '%s' "$COMMAND_B64" \
             | base64 --decode > "$RUNNER_TEMP/medorbits-validation-install.sh"
           bash -euo pipefail "$RUNNER_TEMP/medorbits-validation-install.sh"
 
       - name: Run general validation
         id: validate
-        continue-on-error: true
         if: needs.configuration.outputs.validation-command != ''
+        continue-on-error: true
         env:
-          VALIDATION_COMMAND_B64: ${{ needs.configuration.outputs.validation-command }}
+          COMMAND_B64: ${{ needs.configuration.outputs.validation-command }}
         run: |
           set -Eeuo pipefail
-          printf '%s' "$VALIDATION_COMMAND_B64" \
+          printf '%s' "$COMMAND_B64" \
             | base64 --decode > "$RUNNER_TEMP/medorbits-validation.sh"
           bash -euo pipefail "$RUNNER_TEMP/medorbits-validation.sh"
 
@@ -565,19 +592,18 @@ jobs:
         id: report
         if: always()
         env:
-          INSTALL_OUTCOME: ${{ steps.install.outcome }}
-          VALIDATION_OUTCOME: ${{ steps.validate.outcome }}
+          CHECKOUT: ${{ steps.checkout.outcome }}
+          NODE: ${{ steps.node.outcome }}
+          PYTHON: ${{ steps.python.outcome }}
+          INSTALL: ${{ steps.install.outcome }}
+          VALIDATE: ${{ steps.validate.outcome }}
         run: |
-          set -Eeuo pipefail
-
           result=success
 
-          for status in "$INSTALL_OUTCOME" "$VALIDATION_OUTCOME"; do
-            case "$status" in
-              failure|cancelled|timed_out)
-                result=failure
-                ;;
-            esac
+          for status in "$CHECKOUT" "$NODE" "$PYTHON" "$INSTALL" "$VALIDATE"; do
+            if [[ "$status" == "failure" || "$status" == "cancelled" ]]; then
+              result=failure
+            fi
           done
 
           echo "validation-result=$result" >> "$GITHUB_OUTPUT"
@@ -591,9 +617,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
-    needs:
-      - configuration
-
+    needs: [configuration]
     if: always() && needs.configuration.result == 'success'
 
     outputs:
@@ -606,46 +630,49 @@ jobs:
 
     steps:
       - name: Checkout repository
+        id: checkout
         continue-on-error: true
         uses: actions/checkout@v4
         with:
           persist-credentials: false
 
       - name: Set up Node.js
-        continue-on-error: true
+        id: node
         if: needs.configuration.outputs.has-node == 'true'
+        continue-on-error: true
         uses: actions/setup-node@v4
         with:
           node-version: ${{ needs.configuration.outputs.node-version }}
 
       - name: Set up Python
-        continue-on-error: true
+        id: python
         if: needs.configuration.outputs.has-python == 'true'
+        continue-on-error: true
         uses: actions/setup-python@v5
         with:
           python-version: ${{ needs.configuration.outputs.python-version }}
 
       - name: Install dependencies for lint
         id: install
-        continue-on-error: true
         if: needs.configuration.outputs.install-command != ''
+        continue-on-error: true
         env:
-          INSTALL_COMMAND_B64: ${{ needs.configuration.outputs.install-command }}
+          COMMAND_B64: ${{ needs.configuration.outputs.install-command }}
         run: |
           set -Eeuo pipefail
-          printf '%s' "$INSTALL_COMMAND_B64" \
+          printf '%s' "$COMMAND_B64" \
             | base64 --decode > "$RUNNER_TEMP/medorbits-lint-install.sh"
           bash -euo pipefail "$RUNNER_TEMP/medorbits-lint-install.sh"
 
       - name: Run lint
         id: lint-command
-        continue-on-error: true
         if: needs.configuration.outputs.lint-command != ''
+        continue-on-error: true
         env:
-          LINT_COMMAND_B64: ${{ needs.configuration.outputs.lint-command }}
+          COMMAND_B64: ${{ needs.configuration.outputs.lint-command }}
         run: |
           set -Eeuo pipefail
-          printf '%s' "$LINT_COMMAND_B64" \
+          printf '%s' "$COMMAND_B64" \
             | base64 --decode > "$RUNNER_TEMP/medorbits-lint.sh"
           bash -euo pipefail "$RUNNER_TEMP/medorbits-lint.sh"
 
@@ -653,19 +680,18 @@ jobs:
         id: report
         if: always()
         env:
-          INSTALL_OUTCOME: ${{ steps.install.outcome }}
-          LINT_OUTCOME: ${{ steps.lint-command.outcome }}
+          CHECKOUT: ${{ steps.checkout.outcome }}
+          NODE: ${{ steps.node.outcome }}
+          PYTHON: ${{ steps.python.outcome }}
+          INSTALL: ${{ steps.install.outcome }}
+          LINT: ${{ steps.lint-command.outcome }}
         run: |
-          set -Eeuo pipefail
-
           result=success
 
-          for status in "$INSTALL_OUTCOME" "$LINT_OUTCOME"; do
-            case "$status" in
-              failure|cancelled|timed_out)
-                result=failure
-                ;;
-            esac
+          for status in "$CHECKOUT" "$NODE" "$PYTHON" "$INSTALL" "$LINT"; do
+            if [[ "$status" == "failure" || "$status" == "cancelled" ]]; then
+              result=failure
+            fi
           done
 
           echo "lint-result=$result" >> "$GITHUB_OUTPUT"
@@ -679,9 +705,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
 
-    needs:
-      - configuration
-
+    needs: [configuration]
     if: always() && needs.configuration.result == 'success'
 
     outputs:
@@ -694,46 +718,49 @@ jobs:
 
     steps:
       - name: Checkout repository
+        id: checkout
         continue-on-error: true
         uses: actions/checkout@v4
         with:
           persist-credentials: false
 
       - name: Set up Node.js
-        continue-on-error: true
+        id: node
         if: needs.configuration.outputs.has-node == 'true'
+        continue-on-error: true
         uses: actions/setup-node@v4
         with:
           node-version: ${{ needs.configuration.outputs.node-version }}
 
       - name: Set up Python
-        continue-on-error: true
+        id: python
         if: needs.configuration.outputs.has-python == 'true'
+        continue-on-error: true
         uses: actions/setup-python@v5
         with:
           python-version: ${{ needs.configuration.outputs.python-version }}
 
       - name: Install dependencies for tests
         id: install
-        continue-on-error: true
         if: needs.configuration.outputs.install-command != ''
+        continue-on-error: true
         env:
-          INSTALL_COMMAND_B64: ${{ needs.configuration.outputs.install-command }}
+          COMMAND_B64: ${{ needs.configuration.outputs.install-command }}
         run: |
           set -Eeuo pipefail
-          printf '%s' "$INSTALL_COMMAND_B64" \
+          printf '%s' "$COMMAND_B64" \
             | base64 --decode > "$RUNNER_TEMP/medorbits-test-install.sh"
           bash -euo pipefail "$RUNNER_TEMP/medorbits-test-install.sh"
 
       - name: Run tests
         id: test-command
-        continue-on-error: true
         if: needs.configuration.outputs.test-command != ''
+        continue-on-error: true
         env:
-          TEST_COMMAND_B64: ${{ needs.configuration.outputs.test-command }}
+          COMMAND_B64: ${{ needs.configuration.outputs.test-command }}
         run: |
           set -Eeuo pipefail
-          printf '%s' "$TEST_COMMAND_B64" \
+          printf '%s' "$COMMAND_B64" \
             | base64 --decode > "$RUNNER_TEMP/medorbits-tests.sh"
           bash -euo pipefail "$RUNNER_TEMP/medorbits-tests.sh"
 
@@ -741,39 +768,40 @@ jobs:
         id: report
         if: always()
         env:
-          INSTALL_OUTCOME: ${{ steps.install.outcome }}
-          TEST_OUTCOME: ${{ steps.test-command.outcome }}
+          CHECKOUT: ${{ steps.checkout.outcome }}
+          NODE: ${{ steps.node.outcome }}
+          PYTHON: ${{ steps.python.outcome }}
+          INSTALL: ${{ steps.install.outcome }}
+          TEST: ${{ steps.test-command.outcome }}
         run: |
-          set -Eeuo pipefail
-
           result=success
 
-          for status in "$INSTALL_OUTCOME" "$TEST_OUTCOME"; do
-            case "$status" in
-              failure|cancelled|timed_out)
-                result=failure
-                ;;
-            esac
+          for status in "$CHECKOUT" "$NODE" "$PYTHON" "$INSTALL" "$TEST"; do
+            if [[ "$status" == "failure" || "$status" == "cancelled" ]]; then
+              result=failure
+            fi
           done
 
           echo "test-result=$result" >> "$GITHUB_OUTPUT"
 
   # ===========================================================================
-  # 6. BUILD AND ARTIFACT
+  # 6. BUILD, PARSE, REPAIR AND PUBLISH
   # ===========================================================================
 
   build:
-    name: "Build and upload artifact"
+    name: "Repair, parse, build and publish"
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
 
-    needs:
-      - configuration
-
+    needs: [configuration]
     if: always() && needs.configuration.result == 'success'
+
+    permissions:
+      contents: write
 
     outputs:
       build-result: ${{ steps.outcome.outputs.build-result }}
+      publish-result: ${{ steps.outcome.outputs.publish-result }}
 
     defaults:
       run:
@@ -782,53 +810,277 @@ jobs:
 
     steps:
       - name: Checkout repository
+        id: checkout
         continue-on-error: true
         uses: actions/checkout@v4
         with:
-          persist-credentials: false
+          persist-credentials: true
+          fetch-depth: 0
 
       - name: Set up Node.js
-        continue-on-error: true
+        id: node
         if: needs.configuration.outputs.has-node == 'true'
+        continue-on-error: true
         uses: actions/setup-node@v4
         with:
           node-version: ${{ needs.configuration.outputs.node-version }}
 
       - name: Set up Python
-        continue-on-error: true
+        id: python
         if: needs.configuration.outputs.has-python == 'true'
+        continue-on-error: true
         uses: actions/setup-python@v5
         with:
           python-version: ${{ needs.configuration.outputs.python-version }}
 
       - name: Install dependencies for build
         id: install
-        continue-on-error: true
         if: needs.configuration.outputs.install-command != ''
+        continue-on-error: true
         env:
-          INSTALL_COMMAND_B64: ${{ needs.configuration.outputs.install-command }}
+          COMMAND_B64: ${{ needs.configuration.outputs.install-command }}
         run: |
           set -Eeuo pipefail
-          printf '%s' "$INSTALL_COMMAND_B64" \
+          printf '%s' "$COMMAND_B64" \
             | base64 --decode > "$RUNNER_TEMP/medorbits-build-install.sh"
           bash -euo pipefail "$RUNNER_TEMP/medorbits-build-install.sh"
 
-      - name: Execute build
-        id: execute-build
+      # -----------------------------------------------------------------------
+      # 6A. OPTIONAL AUTOMATIC REPAIR / FORMAT
+      # -----------------------------------------------------------------------
+
+      - name: Run configured formatting and repair command
+        id: repair
+        if: needs.configuration.outputs.repair-command != ''
         continue-on-error: true
-        if: needs.configuration.outputs.build-command != ''
         env:
-          BUILD_COMMAND_B64: ${{ needs.configuration.outputs.build-command }}
+          COMMAND_B64: ${{ needs.configuration.outputs.repair-command }}
         run: |
           set -Eeuo pipefail
-          printf '%s' "$BUILD_COMMAND_B64" \
+
+          printf '%s' "$COMMAND_B64" \
+            | base64 --decode > "$RUNNER_TEMP/medorbits-repair.sh"
+
+          bash -euo pipefail "$RUNNER_TEMP/medorbits-repair.sh"
+
+      # -----------------------------------------------------------------------
+      # 6B. AUTOMATED SOURCE PARSING
+      # -----------------------------------------------------------------------
+
+      - name: Parse project source files
+        id: parse
+        if: always()
+        continue-on-error: true
+        env:
+          PROJECT_DIRECTORY: ${{ needs.configuration.outputs.project-directory }}
+        run: |
+          set -uo pipefail
+
+          python - <<'PY'
+          import ast
+          import json
+          import os
+          import subprocess
+          import sys
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          root = Path.cwd().resolve()
+
+          excluded = {
+              ".git", "node_modules", "vendor", "dist", "build",
+              "coverage", ".next", ".cache", "__pycache__",
+              ".venv", "venv", "target"
+          }
+
+          extensions = {
+              ".js", ".mjs", ".cjs",
+              ".py", ".pyi",
+              ".json",
+              ".html", ".htm"
+          }
+
+          files = []
+
+          for path in root.rglob("*"):
+              if not path.is_file() or path.is_symlink():
+                  continue
+
+              try:
+                  relative = path.relative_to(root)
+              except ValueError:
+                  continue
+
+              if any(part in excluded for part in relative.parts):
+                  continue
+
+              if path.suffix.lower() in extensions:
+                  files.append(path)
+
+          failures = []
+          checked = 0
+
+          class HTMLValidator(HTMLParser):
+              pass
+
+          for path in sorted(files):
+              checked += 1
+
+              try:
+                  content = path.read_text(encoding="utf-8")
+
+                  if path.suffix in {".js", ".mjs", ".cjs"}:
+                      result = subprocess.run(
+                          ["node", "--check", str(path)],
+                          capture_output=True,
+                          text=True,
+                      )
+
+                      if result.returncode != 0:
+                          raise ValueError(
+                              result.stderr.strip() or "JavaScript parse error"
+                          )
+
+                  elif path.suffix in {".py", ".pyi"}:
+                      ast.parse(content, filename=str(path))
+
+                  elif path.suffix == ".json":
+                      json.loads(content)
+
+                  elif path.suffix in {".html", ".htm"}:
+                      parser = HTMLValidator()
+                      parser.feed(content)
+                      parser.close()
+
+                  print(f"PASS: {path.relative_to(root)}")
+
+              except Exception as exc:
+                  failures.append({
+                      "file": str(path.relative_to(root)),
+                      "error": str(exc),
+                  })
+
+                  print(
+                      f"FAIL: {path.relative_to(root)}: {exc}",
+                      file=sys.stderr,
+                  )
+
+          print(f"Files parsed: {checked}")
+          print(f"Parsing failures: {len(failures)}")
+
+          summary = Path(os.environ["GITHUB_STEP_SUMMARY"])
+
+          with summary.open("a", encoding="utf-8") as handle:
+              handle.write("## Source parsing report\n\n")
+              handle.write(f"- Files checked: {checked}\n")
+              handle.write(f"- Parsing failures: {len(failures)}\n\n")
+
+              for failure in failures:
+                  handle.write(
+                      f"- `{failure['file']}`: "
+                      f"{failure['error']}\n"
+                  )
+
+          if failures:
+              raise SystemExit(1)
+          PY
+
+      # -----------------------------------------------------------------------
+      # 6C. YAML PARSING
+      # -----------------------------------------------------------------------
+
+      - name: Parse YAML configuration files
+        id: yaml-parse
+        if: always()
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+
+          ruby <<'RUBY'
+          require "yaml"
+          require "find"
+
+          excluded = %w[
+            .git node_modules vendor dist build coverage
+            .next .cache __pycache__ .venv venv target
+          ]
+
+          files = []
+
+          Find.find(".") do |path|
+            if File.directory?(path)
+              if excluded.include?(File.basename(path))
+                Find.prune
+              end
+              next
+            end
+
+            next unless File.file?(path)
+            next unless path.end_with?(".yml", ".yaml")
+
+            files << path
+          end
+
+          failures = []
+
+          files.sort.each do |file|
+            begin
+              YAML.parse_file(file)
+              puts "PASS: #{file}"
+            rescue StandardError => error
+              failures << [file, error.message]
+              warn "FAIL: #{file}: #{error.message}"
+            end
+          end
+
+          puts "YAML files checked: #{files.length}"
+          puts "YAML parsing failures: #{failures.length}"
+
+          if failures.any?
+            exit 1
+          end
+          RUBY
+
+      # -----------------------------------------------------------------------
+      # 6D. VALIDATION COMMAND
+      # -----------------------------------------------------------------------
+
+      - name: Run general validation
+        id: validate
+        if: needs.configuration.outputs.validation-command != ''
+        continue-on-error: true
+        env:
+          COMMAND_B64: ${{ needs.configuration.outputs.validation-command }}
+        run: |
+          set -Eeuo pipefail
+          printf '%s' "$COMMAND_B64" \
+            | base64 --decode > "$RUNNER_TEMP/medorbits-build-validation.sh"
+          bash -euo pipefail "$RUNNER_TEMP/medorbits-build-validation.sh"
+
+      # -----------------------------------------------------------------------
+      # 6E. BUILD COMMAND
+      # -----------------------------------------------------------------------
+
+      - name: Execute build
+        id: execute-build
+        if: needs.configuration.outputs.build-command != ''
+        continue-on-error: true
+        env:
+          COMMAND_B64: ${{ needs.configuration.outputs.build-command }}
+        run: |
+          set -Eeuo pipefail
+          printf '%s' "$COMMAND_B64" \
             | base64 --decode > "$RUNNER_TEMP/medorbits-build.sh"
           bash -euo pipefail "$RUNNER_TEMP/medorbits-build.sh"
 
+      # -----------------------------------------------------------------------
+      # 6F. BUILD OUTPUT
+      # -----------------------------------------------------------------------
+
       - name: Check build output
         id: output-check
-        continue-on-error: true
         if: always() && needs.configuration.outputs.build-output != ''
+        continue-on-error: true
         env:
           BUILD_OUTPUT: ${{ needs.configuration.outputs.build-output }}
           FAIL_ON_MISSING_OUTPUT: ${{ needs.configuration.outputs.fail-on-missing-output }}
@@ -840,20 +1092,20 @@ jobs:
 
             count="$(find "$BUILD_OUTPUT" -type f | wc -l | tr -d ' ')"
 
-            echo "Build output found: $BUILD_OUTPUT"
+            echo "Build output: $BUILD_OUTPUT"
             echo "Files: $count"
 
           elif [[ "$FAIL_ON_MISSING_OUTPUT" == "true" ]]; then
-            echo "::error::Configured build output is missing or empty: $BUILD_OUTPUT"
+            echo "::error::Build output is missing or empty."
             exit 1
           else
-            echo "::warning::Build output is missing or empty: $BUILD_OUTPUT"
+            echo "::warning::Build output is missing or empty."
           fi
 
       - name: Upload build artifact
         id: upload-artifact
-        continue-on-error: true
         if: always() && needs.configuration.outputs.build-output != ''
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: ${{ needs.configuration.outputs.artifact-name }}
@@ -862,39 +1114,130 @@ jobs:
           retention-days: ${{ needs.configuration.outputs.artifact-retention-days }}
           compression-level: 6
 
-      - name: Record build outcome
-        id: outcome
-        if: always()
+      # -----------------------------------------------------------------------
+      # 6G. COMMIT AND PUSH
+      # -----------------------------------------------------------------------
+
+      - name: Commit and push project changes
+        id: publish
+        if: >-
+          always() &&
+          needs.configuration.outputs.publish-changes == 'true' &&
+          steps.checkout.outcome == 'success' &&
+          github.event_name != 'pull_request' &&
+          github.event_name != 'merge_group' &&
+          github.ref_type == 'branch'
+        continue-on-error: true
         env:
-          INSTALL_OUTCOME: ${{ steps.install.outcome }}
+          PROJECT_DIRECTORY: ${{ needs.configuration.outputs.project-directory }}
           BUILD_OUTCOME: ${{ steps.execute-build.outcome }}
-          OUTPUT_OUTCOME: ${{ steps.output-check.outcome }}
-          ARTIFACT_OUTCOME: ${{ steps.upload-artifact.outcome }}
+          PARSE_OUTCOME: ${{ steps.parse.outcome }}
+          YAML_OUTCOME: ${{ steps.yaml-parse.outcome }}
         run: |
           set -Eeuo pipefail
 
-          result=success
+          git config user.name "github-actions[bot]"
+          git config user.email \
+            "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -A -- "$PROJECT_DIRECTORY"
+
+          if git diff --cached --quiet; then
+            echo "No project changes to publish."
+            echo "result=unchanged" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git commit \
+            -m "chore(build): publish automated project updates" \
+            -m "Generated by MedOrbits reusable build pipeline."
+
+          git fetch origin "$GITHUB_REF_NAME"
+
+          git rebase "origin/$GITHUB_REF_NAME"
+
+          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
+
+          echo "result=success" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "## Project publication"
+            echo ""
+            echo "- Branch: \`$GITHUB_REF_NAME\`"
+            echo "- Commit: \`$(git rev-parse --short HEAD)\`"
+            echo "- Result: pushed successfully"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Record build and publication outcomes
+        id: outcome
+        if: always()
+        env:
+          CHECKOUT: ${{ steps.checkout.outcome }}
+          NODE: ${{ steps.node.outcome }}
+          PYTHON: ${{ steps.python.outcome }}
+          INSTALL: ${{ steps.install.outcome }}
+          REPAIR: ${{ steps.repair.outcome }}
+          PARSE: ${{ steps.parse.outcome }}
+          YAML_PARSE: ${{ steps.yaml-parse.outcome }}
+          VALIDATE: ${{ steps.validate.outcome }}
+          BUILD: ${{ steps.execute-build.outcome }}
+          OUTPUT: ${{ steps.output-check.outcome }}
+          ARTIFACT: ${{ steps.upload-artifact.outcome }}
+          PUBLISH: ${{ steps.publish.outcome }}
+          PUBLISH_RESULT: ${{ steps.publish.outputs.result }}
+          PUBLISH_ENABLED: ${{ needs.configuration.outputs.publish-changes }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -Eeuo pipefail
+
+          BUILD_RESULT=success
 
           for status in \
-            "$INSTALL_OUTCOME" \
-            "$BUILD_OUTCOME" \
-            "$OUTPUT_OUTCOME" \
-            "$ARTIFACT_OUTCOME"
+            "$CHECKOUT" "$NODE" "$PYTHON" "$INSTALL" "$REPAIR" \
+            "$PARSE" "$YAML_PARSE" "$VALIDATE" "$BUILD" "$OUTPUT" "$ARTIFACT"
           do
-            case "$status" in
-              failure|cancelled|timed_out)
-                result=failure
-                ;;
-            esac
+            if [[ "$status" == "failure" || "$status" == "cancelled" ]]; then
+              BUILD_RESULT=failure
+            fi
           done
 
-          echo "build-result=$result" >> "$GITHUB_OUTPUT"
+          PUBLISH_STATUS="${PUBLISH_RESULT:-skipped}"
 
-          echo "Install: $INSTALL_OUTCOME"
-          echo "Build: $BUILD_OUTCOME"
-          echo "Output check: $OUTPUT_OUTCOME"
-          echo "Artifact upload: $ARTIFACT_OUTCOME"
-          echo "Final build result: $result"
+          if [[ "$PUBLISH_ENABLED" == "true" ]] &&
+             [[ "$EVENT_NAME" != "pull_request" ]] &&
+             [[ "$EVENT_NAME" != "merge_group" ]]; then
+
+            if [[ "$PUBLISH" == "failure" || "$PUBLISH" == "cancelled" ]]; then
+              PUBLISH_STATUS=failure
+            elif [[ "$PUBLISH" == "success" ]]; then
+              PUBLISH_STATUS="${PUBLISH_RESULT:-success}"
+            fi
+          fi
+
+          echo "build-result=$BUILD_RESULT" >> "$GITHUB_OUTPUT"
+          echo "publish-result=$PUBLISH_STATUS" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "## Build execution summary"
+            echo ""
+            echo "| Stage | Outcome |"
+            echo "|---|---|"
+            echo "| Checkout | $CHECKOUT |"
+            echo "| Node setup | ${NODE:-skipped} |"
+            echo "| Python setup | ${PYTHON:-skipped} |"
+            echo "| Installation | ${INSTALL:-skipped} |"
+            echo "| Repair / formatting | ${REPAIR:-skipped} |"
+            echo "| Source parsing | ${PARSE:-skipped} |"
+            echo "| YAML parsing | ${YAML_PARSE:-skipped} |"
+            echo "| Validation | ${VALIDATE:-skipped} |"
+            echo "| Build | ${BUILD:-skipped} |"
+            echo "| Output check | ${OUTPUT:-skipped} |"
+            echo "| Artifact | ${ARTIFACT:-skipped} |"
+            echo "| Publication | $PUBLISH_STATUS |"
+            echo ""
+            echo "- Build result: **$BUILD_RESULT**"
+            echo "- Publish result: **$PUBLISH_STATUS**"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   # ===========================================================================
   # 7. FINAL GATE
@@ -915,35 +1258,48 @@ jobs:
 
     if: always()
 
+    permissions:
+      contents: read
+
     steps:
-      - name: Publish consolidated report
+      - name: Evaluate and publish consolidated result
         env:
           CONFIGURATION_RESULT: ${{ needs.configuration.result }}
+
           INSTALL_JOB_RESULT: ${{ needs.dependency-install.result }}
           INSTALL_STAGE_RESULT: ${{ needs.dependency-install.outputs.install-result }}
+
           VALIDATION_JOB_RESULT: ${{ needs.validation.result }}
           VALIDATION_STAGE_RESULT: ${{ needs.validation.outputs.validation-result }}
+
           LINT_JOB_RESULT: ${{ needs.lint.result }}
           LINT_STAGE_RESULT: ${{ needs.lint.outputs.lint-result }}
+
           TEST_JOB_RESULT: ${{ needs.tests.result }}
           TEST_STAGE_RESULT: ${{ needs.tests.outputs.test-result }}
+
           BUILD_JOB_RESULT: ${{ needs.build.result }}
           BUILD_STAGE_RESULT: ${{ needs.build.outputs.build-result }}
+          PUBLISH_STAGE_RESULT: ${{ needs.build.outputs.publish-result }}
+
+          PUBLISH_ENABLED: ${{ inputs.publish-changes }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           set -Eeuo pipefail
 
           {
             echo "# MedOrbits Reusable Build Report"
-            echo
+            echo ""
             echo "| Stage | Job result | Execution result |"
             echo "|---|---|---|"
             echo "| Configuration | $CONFIGURATION_RESULT | $CONFIGURATION_RESULT |"
-            echo "| Dependency installation | $INSTALL_JOB_RESULT | ${INSTALL_STAGE_RESULT:-unavailable} |"
+            echo "| Installation | $INSTALL_JOB_RESULT | ${INSTALL_STAGE_RESULT:-unavailable} |"
             echo "| Validation | $VALIDATION_JOB_RESULT | ${VALIDATION_STAGE_RESULT:-unavailable} |"
-            echo "| Lint / static analysis | $LINT_JOB_RESULT | ${LINT_STAGE_RESULT:-unavailable} |"
-            echo "| Automated tests | $TEST_JOB_RESULT | ${TEST_STAGE_RESULT:-unavailable} |"
-            echo "| Build / artifact | $BUILD_JOB_RESULT | ${BUILD_STAGE_RESULT:-unavailable} |"
-            echo
+            echo "| Lint | $LINT_JOB_RESULT | ${LINT_STAGE_RESULT:-unavailable} |"
+            echo "| Tests | $TEST_JOB_RESULT | ${TEST_STAGE_RESULT:-unavailable} |"
+            echo "| Build | $BUILD_JOB_RESULT | ${BUILD_STAGE_RESULT:-unavailable} |"
+            echo "| Publication | $BUILD_JOB_RESULT | ${PUBLISH_STAGE_RESULT:-not requested} |"
+            echo ""
           } >> "$GITHUB_STEP_SUMMARY"
 
           failed=0
@@ -961,18 +1317,29 @@ jobs:
             "${TEST_STAGE_RESULT:-failure}" \
             "${BUILD_STAGE_RESULT:-failure}"
           do
-            case "$result" in
-              success)
-                ;;
-              *)
-                failed=1
-                ;;
-            esac
+            if [[ "$result" != "success" ]]; then
+              failed=1
+            fi
           done
 
+          if [[ "$PUBLISH_ENABLED" == "true" ]] &&
+             [[ "$EVENT_NAME" != "pull_request" ]] &&
+             [[ "$EVENT_NAME" != "merge_group" ]]; then
+            if [[ "$PUBLISH_STAGE_RESULT" == "failure" ]]; then
+              echo "::error::Project publication failed."
+              failed=1
+            fi
+          fi
+
           if (( failed == 1 )); then
-            echo "::error::One or more required build stages failed. All available stage results have been collected."
+            echo "## Final result: FAILED" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::One or more required build stages failed."
             exit 1
           fi
 
+          echo "## Final result: PASSED" >> "$GITHUB_STEP_SUMMARY"
           echo "All required build stages completed successfully."
+
+# =============================================================================
+# END OF WORKFLOW
+# =============================================================================

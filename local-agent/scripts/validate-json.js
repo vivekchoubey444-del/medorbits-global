@@ -1,59 +1,54 @@
-/**
- * MedOrbits Local Agent
- * File: /local-agent/scripts/validate-json.js
- * Version: 1.3.0
- *
- * Purpose:
- *   Recursively discover and validate strict JSON files without
- *   modifying repository contents.
- *
- * Runtime:
- *   Node.js 22+
- *   ES Modules
- *
- * Usage:
- *   node local-agent/scripts/validate-json.js
- *
- * Options:
- *   --root PATH
- *   --max-files N
- *   --max-depth N
- *   --max-file-bytes N
- *   --max-total-bytes N
- *   --include-hidden
- *   --exclude-hidden
- *   --json
- *   --help
- *
- * Security:
- *   - Does not execute discovered files.
- *   - Does not modify repository contents.
- *   - Rejects symbolic links during discovery and file opening.
- *   - Validates resolved paths against the configured root.
- *   - Enforces individual and cumulative read limits.
- *   - Rejects invalid UTF-8 input.
- *   - Uses strict JSON.parse validation.
- *   - Reports discovery failures and incomplete scans.
- *
- * Scope:
- *   Validates .json files only.
- *   JSONC files require a separate JSONC-aware validator.
- */
-
-// -----------------------------------------------------------------------------
-// Imports
-// -----------------------------------------------------------------------------
+// =============================================================================
+// MEDORBITS GLOBAL
+// File: /local-agent/scripts/validate-json.js
+// Version: 1.4.0
+//
+// Purpose:
+//   Recursively discover and validate strict JSON files without
+//   modifying repository contents.
+//
+// Runtime:
+//   Node.js 22+
+//   ES Modules
+//
+// Usage:
+//   node local-agent/scripts/validate-json.js
+//
+// Options:
+//   --root PATH
+//   --max-files N
+//   --max-depth N
+//   --max-file-bytes N
+//   --max-total-bytes N
+//   --include-hidden
+//   --exclude-hidden
+//   --json
+//   --help
+//
+// Security:
+//   - Does not execute discovered files.
+//   - Does not modify repository contents.
+//   - Rejects symbolic links.
+//   - Validates resolved paths against repository root.
+//   - Enforces individual and cumulative read limits.
+//   - Rejects invalid UTF-8 input.
+//   - Detects files changed during reading.
+//   - Uses strict JSON.parse validation.
+//   - Reports discovery failures and incomplete scans.
+//
+// Scope:
+//   Validates .json files only.
+//   JSONC files require a separate JSONC-aware validator.
+// =============================================================================
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { TextDecoder } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
-// -----------------------------------------------------------------------------
-// Module metadata
-// -----------------------------------------------------------------------------
+// MODULE CONFIGURATION
 
-const VERSION = '1.3.0';
+export const VERSION = '1.4.0';
 
 const SCRIPT_PATH = fileURLToPath(import.meta.url);
 const SCRIPT_DIR = path.dirname(SCRIPT_PATH);
@@ -61,81 +56,66 @@ const SCRIPT_DIR = path.dirname(SCRIPT_PATH);
 const MIB = 1024 * 1024;
 const GIB = 1024 * MIB;
 
-const DEFAULTS = Object.freeze({
-  root: path.resolve(SCRIPT_DIR, '..'),
-  maxFiles: 10000,
+export const DEFAULTS = Object.freeze({
+  root: path.resolve(SCRIPT_DIR, '../..'),
+  maxFiles: 10_000,
   maxDepth: 30,
   maxFileBytes: 5 * MIB,
   maxTotalBytes: 100 * MIB,
-  includeHidden: true
+  includeHidden: true,
 });
 
-// -----------------------------------------------------------------------------
-// Excluded directories
-// -----------------------------------------------------------------------------
+// EXCLUDED DIRECTORIES
 
-const EXCLUDED_DIRECTORIES = new Set([
+export const EXCLUDED_DIRECTORIES = new Set([
   '.git',
   '.svn',
   '.hg',
-
   'node_modules',
   '.pnpm-store',
   '.yarn',
-
   'coverage',
   '.nyc_output',
-
   'dist',
   'build',
   'out',
-
   '.next',
   '.nuxt',
   '.output',
   '.svelte-kit',
   '.angular',
-
   '.cache',
   '.turbo',
   '.parcel-cache',
   '.vite',
-
   '.venv',
   'venv',
   'ENV',
   '__pycache__',
-
   '.pytest_cache',
   '.mypy_cache',
   '.ruff_cache',
   '.tox',
   '.nox',
-
   '.terraform',
-  '.serverless'
+  '.serverless',
 ]);
 
-// -----------------------------------------------------------------------------
-// Error handling
-// -----------------------------------------------------------------------------
+// ERRORS
 
-class JsonValidationError extends Error {
+export class JsonValidationError extends Error {
   constructor(message, code = 'JSON_VALIDATION_ERROR', options = {}) {
     super(message, options);
 
     this.name = 'JsonValidationError';
     this.code = code;
-
     this.bytesRead = options.bytesRead ?? 0;
   }
 }
 
-// -----------------------------------------------------------------------------
-// Path validation
-// -----------------------------------------------------------------------------
+// PATH VALIDATION
 
-function isInsideRoot(root, candidate) {
+export function isInsideRoot(root, candidate) {
   const relative = path.relative(root, candidate);
 
   return (
@@ -148,11 +128,9 @@ function isInsideRoot(root, candidate) {
   );
 }
 
-// -----------------------------------------------------------------------------
-// Numeric validation
-// -----------------------------------------------------------------------------
+// NUMERIC VALIDATION
 
-function validatePositiveInteger(value, name, maximum) {
+export function validatePositiveInteger(value, name, maximum) {
   if (
     !Number.isSafeInteger(value) ||
     value <= 0 ||
@@ -160,44 +138,39 @@ function validatePositiveInteger(value, name, maximum) {
   ) {
     throw new JsonValidationError(
       `${name} must be a positive integer not exceeding ${maximum}.`,
-      'INVALID_ARGUMENT'
+      'INVALID_ARGUMENT',
     );
   }
 
   return value;
 }
 
-// -----------------------------------------------------------------------------
-// Argument parsing
-// -----------------------------------------------------------------------------
+// ARGUMENT PARSING
 
-function parseArguments(argv = []) {
+export function parseArguments(argv = []) {
   const options = {
     ...DEFAULTS,
     json: false,
-    help: false
+    help: false,
   };
 
   const numericOptions = {
     '--max-files': {
       key: 'maxFiles',
-      maximum: 100000
+      maximum: 100_000,
     },
-
     '--max-depth': {
       key: 'maxDepth',
-      maximum: 100
+      maximum: 100,
     },
-
     '--max-file-bytes': {
       key: 'maxFileBytes',
-      maximum: 100 * MIB
+      maximum: 100 * MIB,
     },
-
     '--max-total-bytes': {
       key: 'maxTotalBytes',
-      maximum: GIB
-    }
+      maximum: GIB,
+    },
   };
 
   for (let index = 0; index < argv.length; index += 1) {
@@ -226,14 +199,10 @@ function parseArguments(argv = []) {
     if (argument === '--root') {
       const value = argv[index + 1];
 
-      if (
-        value === undefined ||
-        value.length === 0 ||
-        value.startsWith('--')
-      ) {
+      if (!value || value.startsWith('--')) {
         throw new JsonValidationError(
           '--root requires a directory path.',
-          'INVALID_ARGUMENT'
+          'INVALID_ARGUMENT',
         );
       }
 
@@ -247,29 +216,23 @@ function parseArguments(argv = []) {
     if (!definition) {
       throw new JsonValidationError(
         `Unknown argument: ${argument}`,
-        'INVALID_ARGUMENT'
+        'INVALID_ARGUMENT',
       );
     }
 
     const value = argv[index + 1];
 
-    if (
-      value === undefined ||
-      value.length === 0 ||
-      value.startsWith('--')
-    ) {
+    if (!value || value.startsWith('--')) {
       throw new JsonValidationError(
         `Missing value for ${argument}.`,
-        'INVALID_ARGUMENT'
+        'INVALID_ARGUMENT',
       );
     }
 
-    const number = Number(value);
-
     options[definition.key] = validatePositiveInteger(
-      number,
+      Number(value),
       argument,
-      definition.maximum
+      definition.maximum,
     );
 
     index += 1;
@@ -278,25 +241,23 @@ function parseArguments(argv = []) {
   if (options.maxFileBytes > options.maxTotalBytes) {
     throw new JsonValidationError(
       'Maximum individual file size cannot exceed total read size.',
-      'INVALID_ARGUMENT'
+      'INVALID_ARGUMENT',
     );
   }
 
   return options;
 }
 
-// -----------------------------------------------------------------------------
-// Root validation
-// -----------------------------------------------------------------------------
+// ROOT VALIDATION
 
-function validateRoot(requestedRoot) {
+export function validateRoot(requestedRoot) {
   if (
     typeof requestedRoot !== 'string' ||
     requestedRoot.trim().length === 0
   ) {
     throw new JsonValidationError(
       'Repository root must be a non-empty path.',
-      'INVALID_ROOT'
+      'INVALID_ROOT',
     );
   }
 
@@ -308,82 +269,77 @@ function validateRoot(requestedRoot) {
     throw new JsonValidationError(
       'Repository root does not exist or cannot be accessed.',
       'INVALID_ROOT',
-      { cause: error }
+      { cause: error },
     );
   }
 
-  let stat;
-
   try {
-    stat = fs.statSync(root);
+    if (!fs.statSync(root).isDirectory()) {
+      throw new JsonValidationError(
+        'Repository root must be a directory.',
+        'INVALID_ROOT',
+      );
+    }
   } catch (error) {
+    if (error instanceof JsonValidationError) {
+      throw error;
+    }
+
     throw new JsonValidationError(
       'Unable to inspect repository root.',
       'INVALID_ROOT',
-      { cause: error }
-    );
-  }
-
-  if (!stat.isDirectory()) {
-    throw new JsonValidationError(
-      'Repository root must be a directory.',
-      'INVALID_ROOT'
+      { cause: error },
     );
   }
 
   return root;
 }
 
-// -----------------------------------------------------------------------------
-// Directory exclusion
-// -----------------------------------------------------------------------------
+// DIRECTORY EXCLUSION
 
-function isExcludedDirectory(name, includeHidden = true) {
-  if (EXCLUDED_DIRECTORIES.has(name)) {
-    return true;
-  }
-
-  if (!includeHidden && name.startsWith('.')) {
-    return true;
-  }
-
-  return false;
+export function isExcludedDirectory(name, includeHidden = true) {
+  return (
+    EXCLUDED_DIRECTORIES.has(name) ||
+    (!includeHidden && name.startsWith('.'))
+  );
 }
 
-// -----------------------------------------------------------------------------
-// Discovery error helper
-// -----------------------------------------------------------------------------
+// DISCOVERY ERROR
 
 function createDiscoveryError(root, target, code, message) {
   return {
     path: path.relative(root, target) || '.',
     code,
-    message
+    message,
   };
 }
 
-// -----------------------------------------------------------------------------
-// JSON file discovery
-// -----------------------------------------------------------------------------
+// JSON DISCOVERY
 
-function discoverJsonFiles(options = {}) {
+export function discoverJsonFiles(options = {}) {
   const root = validateRoot(options.root ?? DEFAULTS.root);
 
-  const maxFiles = options.maxFiles ?? DEFAULTS.maxFiles;
-  const maxDepth = options.maxDepth ?? DEFAULTS.maxDepth;
+  const maxFiles = validatePositiveInteger(
+    options.maxFiles ?? DEFAULTS.maxFiles,
+    'maxFiles',
+    100_000,
+  );
+
+  const maxDepth = validatePositiveInteger(
+    options.maxDepth ?? DEFAULTS.maxDepth,
+    'maxDepth',
+    100,
+  );
 
   const includeHidden =
     options.includeHidden ?? DEFAULTS.includeHidden;
-
-  validatePositiveInteger(maxFiles, 'maxFiles', 100000);
-  validatePositiveInteger(maxDepth, 'maxDepth', 100);
 
   const files = [];
   const errors = [];
 
   const pending = [{
     directory: root,
-    depth: 0
+    depth: 0,
   }];
 
   let truncated = false;
@@ -395,7 +351,7 @@ function discoverJsonFiles(options = {}) {
 
     try {
       entries = fs.readdirSync(current.directory, {
-        withFileTypes: true
+        withFileTypes: true,
       });
     } catch (error) {
       errors.push(
@@ -403,8 +359,8 @@ function discoverJsonFiles(options = {}) {
           root,
           current.directory,
           error.code || 'DIRECTORY_READ_ERROR',
-          'Unable to read directory.'
-        )
+          'Unable to read directory.',
+        ),
       );
 
       continue;
@@ -415,21 +371,15 @@ function discoverJsonFiles(options = {}) {
     for (const entry of entries) {
       const absolutePath = path.join(
         current.directory,
-        entry.name
+        entry.name,
       );
 
-      // Never follow symbolic links.
       if (entry.isSymbolicLink()) {
         continue;
       }
 
       if (entry.isDirectory()) {
-        if (
-          isExcludedDirectory(
-            entry.name,
-            includeHidden
-          )
-        ) {
+        if (isExcludedDirectory(entry.name, includeHidden)) {
           continue;
         }
 
@@ -439,8 +389,8 @@ function discoverJsonFiles(options = {}) {
               root,
               absolutePath,
               'MAX_DEPTH_REACHED',
-              `Maximum directory depth of ${maxDepth} reached.`
-            )
+              `Maximum directory depth of ${maxDepth} reached.`,
+            ),
           );
 
           continue;
@@ -448,7 +398,7 @@ function discoverJsonFiles(options = {}) {
 
         pending.push({
           directory: absolutePath,
-          depth: current.depth + 1
+          depth: current.depth + 1,
         });
 
         continue;
@@ -467,8 +417,8 @@ function discoverJsonFiles(options = {}) {
             root,
             absolutePath,
             'PATH_OUTSIDE_ROOT',
-            'Discovered file is outside the repository root.'
-          )
+            'Discovered file is outside the repository root.',
+          ),
         );
 
         continue;
@@ -482,69 +432,65 @@ function discoverJsonFiles(options = {}) {
             root,
             absolutePath,
             'MAX_FILES_REACHED',
-            `Maximum JSON file count of ${maxFiles} reached.`
-          )
+            `Maximum JSON file count of ${maxFiles} reached.`,
+          ),
         );
 
         break;
       }
 
-      let realPath;
-
       try {
-        realPath = fs.realpathSync(absolutePath);
+        const realPath = fs.realpathSync(absolutePath);
+
+        if (!isInsideRoot(root, realPath)) {
+          errors.push(
+            createDiscoveryError(
+              root,
+              absolutePath,
+              'PATH_OUTSIDE_ROOT',
+              'Resolved JSON file is outside the repository root.',
+            ),
+          );
+
+          continue;
+        }
+
+        // Preserve the original path so the reader can reject
+        // a symbolic link introduced after discovery.
+        files.push(absolutePath);
       } catch (error) {
         errors.push(
           createDiscoveryError(
             root,
             absolutePath,
             error.code || 'FILE_RESOLUTION_ERROR',
-            'Unable to resolve JSON file path.'
-          )
+            'Unable to resolve JSON file path.',
+          ),
         );
-
-        continue;
       }
-
-      if (!isInsideRoot(root, realPath)) {
-        errors.push(
-          createDiscoveryError(
-            root,
-            absolutePath,
-            'PATH_OUTSIDE_ROOT',
-            'Resolved JSON file is outside the repository root.'
-          )
-        );
-
-        continue;
-      }
-
-      files.push(realPath);
     }
   }
 
-  files.sort((a, b) => {
-    return path.relative(root, a).localeCompare(
-      path.relative(root, b)
-    );
-  });
+  files.sort((a, b) =>
+    path.relative(root, a).localeCompare(
+      path.relative(root, b),
+    ),
+  );
 
   return {
     root,
     files,
     errors,
-    truncated
+    truncated,
   };
 }
 
-// -----------------------------------------------------------------------------
-// Strict UTF-8 decoding
-// -----------------------------------------------------------------------------
+// STRICT UTF-8 DECODING
 
-function decodeUtf8(buffer) {
+export function decodeUtf8(buffer) {
   try {
     const decoder = new TextDecoder('utf-8', {
-      fatal: true
+      fatal: true,
     });
 
     return decoder.decode(buffer);
@@ -552,39 +498,35 @@ function decodeUtf8(buffer) {
     throw new JsonValidationError(
       'File contains invalid UTF-8 encoding.',
       'INVALID_UTF8',
-      { cause: error }
+      { cause: error },
     );
   }
 }
 
-// -----------------------------------------------------------------------------
-// JSON file reading
-// -----------------------------------------------------------------------------
+// JSON FILE READING
 
-function readJsonFile(filePath, options = {}) {
-  const maxFileBytes =
-    options.maxFileBytes ?? DEFAULTS.maxFileBytes;
-
-  const maxReadBytes =
-    options.maxReadBytes ?? maxFileBytes;
-
-  validatePositiveInteger(
-    maxFileBytes,
+export function readJsonFile(filePath, options = {}) {
+  const maxFileBytes = validatePositiveInteger(
+    options.maxFileBytes ?? DEFAULTS.maxFileBytes,
     'maxFileBytes',
-    100 * MIB
+    100 * MIB,
   );
 
-  validatePositiveInteger(
-    maxReadBytes,
+  const maxReadBytes = validatePositiveInteger(
+    options.maxReadBytes ?? maxFileBytes,
     'maxReadBytes',
-    GIB
+    GIB,
   );
+
+  if (maxFileBytes > maxReadBytes) {
+    // A remaining read allowance may be smaller than the individual
+    // file limit, so this is valid. The actual file size is checked below.
+  }
 
   let descriptor;
   let totalBytes = 0;
 
   try {
-    // Re-resolve the path immediately before opening.
     const realPath = fs.realpathSync(filePath);
 
     if (
@@ -593,7 +535,19 @@ function readJsonFile(filePath, options = {}) {
     ) {
       throw new JsonValidationError(
         'Resolved file is outside the repository root.',
-        'PATH_OUTSIDE_ROOT'
+        'PATH_OUTSIDE_ROOT',
+      );
+    }
+
+    const linkStat = fs.lstatSync(filePath);
+
+    if (
+      linkStat.isSymbolicLink() ||
+      !linkStat.isFile()
+    ) {
+      throw new JsonValidationError(
+        'Symbolic links and non-regular files are not permitted.',
+        'UNSAFE_FILE',
       );
     }
 
@@ -601,96 +555,100 @@ function readJsonFile(filePath, options = {}) {
       fs.constants.O_RDONLY |
       (fs.constants.O_NOFOLLOW || 0);
 
-    descriptor = fs.openSync(realPath, flags);
+    descriptor = fs.openSync(filePath, flags);
 
     const stat = fs.fstatSync(descriptor);
 
-    if (!stat.isFile()) {
+    if (
+      !stat.isFile() ||
+      stat.dev !== linkStat.dev ||
+      stat.ino !== linkStat.ino
+    ) {
       throw new JsonValidationError(
-        'Target is not a regular file.',
-        'UNSAFE_FILE'
+        'File identity changed during opening.',
+        'UNSAFE_FILE',
       );
     }
 
     if (stat.size > maxFileBytes) {
       throw new JsonValidationError(
         `File exceeds the ${maxFileBytes}-byte individual file limit.`,
-        'FILE_TOO_LARGE'
+        'FILE_TOO_LARGE',
       );
     }
 
     if (stat.size > maxReadBytes) {
       throw new JsonValidationError(
-        `File exceeds the remaining ${maxReadBytes}-byte total read allowance.`,
-        'MAX_TOTAL_BYTES_REACHED'
+        'File exceeds the remaining cumulative read allowance.',
+        'MAX_TOTAL_BYTES_REACHED',
       );
     }
 
     const chunks = [];
     const buffer = Buffer.alloc(64 * 1024);
 
-    while (true) {
+    while (totalBytes < stat.size) {
+      const bytesToRead = Math.min(
+        buffer.length,
+        stat.size - totalBytes,
+      );
+
       const bytesRead = fs.readSync(
         descriptor,
         buffer,
         0,
-        buffer.length,
-        null
+        bytesToRead,
+        null,
       );
 
       if (bytesRead === 0) {
-        break;
+        throw new JsonValidationError(
+          'File changed or was truncated during reading.',
+          'FILE_CHANGED',
+          { bytesRead: totalBytes },
+        );
       }
 
       totalBytes += bytesRead;
 
-      if (totalBytes > maxFileBytes) {
-        throw new JsonValidationError(
-          'File exceeded the permitted individual read size.',
-          'FILE_TOO_LARGE',
-          { bytesRead: totalBytes }
-        );
-      }
-
-      if (totalBytes > maxReadBytes) {
-        throw new JsonValidationError(
-          'File exceeded the remaining total read allowance.',
-          'MAX_TOTAL_BYTES_REACHED',
-          { bytesRead: totalBytes }
-        );
-      }
-
       chunks.push(
-        Buffer.from(buffer.subarray(0, bytesRead))
+        Buffer.from(buffer.subarray(0, bytesRead)),
       );
     }
 
-    const contentBuffer = Buffer.concat(chunks);
+    const finalStat = fs.fstatSync(descriptor);
 
-    const content = decodeUtf8(contentBuffer);
+    if (
+      finalStat.size !== stat.size ||
+      finalStat.mtimeMs !== stat.mtimeMs
+    ) {
+      throw new JsonValidationError(
+        'File changed during reading.',
+        'FILE_CHANGED',
+        { bytesRead: totalBytes },
+      );
+    }
+
+    const content = decodeUtf8(Buffer.concat(chunks));
 
     let value;
 
     try {
       value = JSON.parse(content);
     } catch (error) {
-      if (error instanceof SyntaxError) {
-        throw new JsonValidationError(
-          error.message,
-          'INVALID_JSON',
-          {
-            cause: error,
-            bytesRead: totalBytes
-          }
-        );
-      }
-
-      throw error;
+      throw new JsonValidationError(
+        error.message,
+        'INVALID_JSON',
+        {
+          cause: error,
+          bytesRead: totalBytes,
+        },
+      );
     }
 
     return {
       bytes: totalBytes,
-      value
+      value,
     };
   } catch (error) {
     if (error instanceof JsonValidationError) {
@@ -707,8 +665,8 @@ function readJsonFile(filePath, options = {}) {
         'UNSAFE_FILE',
         {
           cause: error,
-          bytesRead: totalBytes
-        }
+          bytesRead: totalBytes,
+        },
       );
     }
 
@@ -718,8 +676,8 @@ function readJsonFile(filePath, options = {}) {
         'FILE_NOT_FOUND',
         {
           cause: error,
-          bytesRead: totalBytes
-        }
+          bytesRead: totalBytes,
+        },
       );
     }
 
@@ -728,67 +686,56 @@ function readJsonFile(filePath, options = {}) {
       'FILE_READ_ERROR',
       {
         cause: error,
-        bytesRead: totalBytes
-      }
+        bytesRead: totalBytes,
+      },
     );
   } finally {
     if (descriptor !== undefined) {
       try {
         fs.closeSync(descriptor);
       } catch {
-        // Do not replace the original validation result with a
-        // secondary file-descriptor cleanup error.
+        // Preserve the original validation result.
       }
     }
   }
 }
 
-// -----------------------------------------------------------------------------
-// JSON validation
-// -----------------------------------------------------------------------------
+// JSON VALIDATION
 
-function validateJsonFiles(options = {}) {
-  const discovery = discoverJsonFiles(options);
-
-  const failures = [];
-  const results = [];
-
-  const maxFileBytes =
-    options.maxFileBytes ?? DEFAULTS.maxFileBytes;
-
-  const maxTotalBytes =
-    options.maxTotalBytes ?? DEFAULTS.maxTotalBytes;
-
-  validatePositiveInteger(
-    maxFileBytes,
+export function validateJsonFiles(options = {}) {
+  const maxFileBytes = validatePositiveInteger(
+    options.maxFileBytes ?? DEFAULTS.maxFileBytes,
     'maxFileBytes',
-    100 * MIB
+    100 * MIB,
   );
 
-  validatePositiveInteger(
-    maxTotalBytes,
+  const maxTotalBytes = validatePositiveInteger(
+    options.maxTotalBytes ?? DEFAULTS.maxTotalBytes,
     'maxTotalBytes',
-    GIB
+    GIB,
   );
 
   if (maxFileBytes > maxTotalBytes) {
     throw new JsonValidationError(
       'Maximum individual file size cannot exceed total read size.',
-      'INVALID_ARGUMENT'
+      'INVALID_ARGUMENT',
     );
   }
+
+  const discovery = discoverJsonFiles(options);
+
+  const failures = [];
+  const results = [];
 
   let checked = 0;
   let passed = 0;
   let totalBytes = 0;
   let budgetExceeded = false;
 
-  for (let index = 0; index < discovery.files.length; index += 1) {
-    const file = discovery.files[index];
-
+  for (const file of discovery.files) {
     const relativePath = path.relative(
       discovery.root,
-      file
+      file,
     );
 
     if (budgetExceeded) {
@@ -803,7 +750,7 @@ function validateJsonFiles(options = {}) {
       discovery.errors.push({
         path: relativePath,
         code: 'MAX_TOTAL_BYTES_REACHED',
-        message: 'Maximum cumulative JSON read size reached.'
+        message: 'Maximum cumulative JSON read size reached.',
       });
 
       break;
@@ -813,7 +760,7 @@ function validateJsonFiles(options = {}) {
       const result = readJsonFile(file, {
         root: discovery.root,
         maxFileBytes,
-        maxReadBytes: remainingBytes
+        maxReadBytes: remainingBytes,
       });
 
       totalBytes += result.bytes;
@@ -823,7 +770,7 @@ function validateJsonFiles(options = {}) {
       results.push({
         file: relativePath,
         valid: true,
-        bytes: result.bytes
+        bytes: result.bytes,
       });
     } catch (error) {
       totalBytes += error.bytesRead || 0;
@@ -835,7 +782,7 @@ function validateJsonFiles(options = {}) {
         discovery.errors.push({
           path: relativePath,
           code: error.code,
-          message: error.message
+          message: error.message,
         });
 
         break;
@@ -846,7 +793,7 @@ function validateJsonFiles(options = {}) {
         valid: false,
         code: error.code || 'JSON_VALIDATION_ERROR',
         message: error.message,
-        bytes: error.bytesRead || 0
+        bytes: error.bytesRead || 0,
       };
 
       failures.push(failure);
@@ -854,11 +801,8 @@ function validateJsonFiles(options = {}) {
     }
   }
 
-  const skipped =
-    discovery.files.length - checked;
-
-  const failed =
-    failures.length;
+  const skipped = discovery.files.length - checked;
+  const failed = failures.length;
 
   const status =
     failed === 0 &&
@@ -873,7 +817,6 @@ function validateJsonFiles(options = {}) {
     version: VERSION,
     status,
     root: discovery.root,
-
     summary: {
       discovered: discovery.files.length,
       checked,
@@ -884,20 +827,17 @@ function validateJsonFiles(options = {}) {
       totalBytes,
       maxFileBytes,
       maxTotalBytes,
-      truncated: discovery.truncated || budgetExceeded
+      truncated: discovery.truncated || budgetExceeded,
     },
-
     discoveryErrors: discovery.errors,
     failures,
-    results
+    results,
   };
 }
 
-// -----------------------------------------------------------------------------
-// Help
-// -----------------------------------------------------------------------------
+// HELP
 
-function printHelp() {
+export function printHelp() {
   process.stdout.write([
     'MedOrbits JSON Validator',
     `Version: ${VERSION}`,
@@ -923,21 +863,19 @@ function printHelp() {
     '  Does not follow symbolic links.',
     '',
     'JSON format:',
-    '  Strict JSON only. JSONC files are not validated by this utility.',
+    '  Strict JSON only. JSONC files are not validated.',
     '',
     'Exit codes:',
     '  0  All discovered JSON files passed validation',
     '  1  Validation, discovery, or resource-limit failure',
-    '  2  Invalid arguments or validator execution error',
-    ''
+    '  2  Invalid arguments or execution error',
+    '',
   ].join('\n'));
 }
 
-// -----------------------------------------------------------------------------
-// Main
-// -----------------------------------------------------------------------------
+// MAIN
 
-function main(argv = process.argv.slice(2)) {
+export function main(argv = process.argv.slice(2)) {
   let options;
 
   try {
@@ -952,24 +890,26 @@ function main(argv = process.argv.slice(2)) {
 
     if (options.json) {
       process.stdout.write(
-        `${JSON.stringify(report, null, 2)}\n`
+        `${JSON.stringify(report, null, 2)}\n`,
       );
     } else {
       for (const failure of report.failures) {
         console.error(
-          `Invalid JSON: ${failure.file}\n${failure.code}: ${failure.message}\n`
+          `Invalid JSON: ${failure.file}\n` +
+          `${failure.code}: ${failure.message}\n`,
         );
       }
 
       for (const issue of report.discoveryErrors) {
         console.error(
-          `Discovery issue: ${issue.path}\n${issue.code}: ${issue.message}\n`
+          `Discovery issue: ${issue.path}\n` +
+          `${issue.code}: ${issue.message}\n`,
         );
       }
 
       if (report.status === 'passed') {
         console.log(
-          `JSON validation passed: ${report.summary.checked} files checked.`
+          `JSON validation passed: ${report.summary.checked} files checked.`,
         );
       } else {
         console.error(
@@ -977,17 +917,17 @@ function main(argv = process.argv.slice(2)) {
             'JSON validation failed:',
             `${report.summary.failed} invalid files,`,
             `${report.summary.discoveryErrors} discovery issues,`,
-            `${report.summary.skipped} skipped files.`
-          ].join(' ')
+            `${report.summary.skipped} skipped files.`,
+          ].join(' '),
         );
       }
 
       console.log(
-        `Total bytes read: ${report.summary.totalBytes}`
+        `Total bytes read: ${report.summary.totalBytes}`,
       );
 
       console.log(
-        `Files discovered: ${report.summary.discovered}`
+        `Files discovered: ${report.summary.discovered}`,
       );
     }
 
@@ -998,17 +938,17 @@ function main(argv = process.argv.slice(2)) {
       status: 'failed',
       error: {
         code: error.code || 'VALIDATOR_ERROR',
-        message: error.message
-      }
+        message: error.message,
+      },
     };
 
     if (options?.json) {
       process.stderr.write(
-        `${JSON.stringify(output, null, 2)}\n`
+        `${JSON.stringify(output, null, 2)}\n`,
       );
     } else {
       console.error(
-        `JSON validator failed: ${error.message}`
+        `JSON validator failed: ${error.message}`,
       );
     }
 
@@ -1016,18 +956,16 @@ function main(argv = process.argv.slice(2)) {
   }
 }
 
-// -----------------------------------------------------------------------------
-// ESM entry-point detection
-// -----------------------------------------------------------------------------
+// ESM ENTRY-POINT DETECTION
 
-function isMainModule() {
+export function isMainModule() {
   if (!process.argv[1]) {
     return false;
   }
 
   try {
     const invokedPath = fs.realpathSync(
-      path.resolve(process.argv[1])
+      path.resolve(process.argv[1]),
     );
 
     const currentPath = fs.realpathSync(SCRIPT_PATH);
@@ -1038,29 +976,8 @@ function isMainModule() {
   }
 }
 
+// EXECUTION
+
 if (isMainModule()) {
   process.exitCode = main();
 }
-
-// -----------------------------------------------------------------------------
-// Public API
-// -----------------------------------------------------------------------------
-
-export {
-  VERSION,
-  DEFAULTS,
-  EXCLUDED_DIRECTORIES,
-  JsonValidationError,
-  isInsideRoot,
-  validatePositiveInteger,
-  parseArguments,
-  validateRoot,
-  isExcludedDirectory,
-  discoverJsonFiles,
-  decodeUtf8,
-  readJsonFile,
-  validateJsonFiles,
-  printHelp,
-  main,
-  isMainModule
-};

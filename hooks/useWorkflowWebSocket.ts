@@ -1,27 +1,25 @@
-/**
- * =============================================================================
- * MEDORBITS GLOBAL
- * File: /hooks/useWorkflowWebSocket.ts
- * Version: 1.0.0
- *
- * Purpose:
- *   Manage real-time workflow communication through WebSocket.
- *
- * Features:
- *   - Automatic connection and cleanup.
- *   - Exponential reconnect strategy.
- *   - Maximum reconnect attempts.
- *   - Typed incoming and outgoing messages.
- *   - Manual connect and disconnect.
- *   - Safe JSON message parsing.
- *   - Callback references without unnecessary reconnections.
- *
- * Requirements:
- *   - React
- *   - Native browser WebSocket API
- *
- * =============================================================================
- */
+// =============================================================================
+// MEDORBITS GLOBAL
+// File: /apps/web/src/hooks/useWorkflowWebSocket.ts
+// Version: 1.1.0
+//
+// Purpose:
+//   Manage real-time workflow communication through WebSocket.
+//
+// Features:
+//   - Automatic connection and cleanup.
+//   - Exponential reconnection with configurable limits.
+//   - Typed incoming and outgoing messages.
+//   - Manual connection and disconnection.
+//   - Safe JSON parsing and serialization.
+//   - Stable callback references.
+//   - Stale connection protection.
+//   - SSR-safe environment checks.
+//
+// Requirements:
+//   - React
+//   - Native browser WebSocket API
+// =============================================================================
 
 import {
   useCallback,
@@ -30,9 +28,7 @@ import {
   useState,
 } from 'react';
 
-import {
-  REALTIME_CONSTANTS,
-} from './constants';
+import { REALTIME_CONSTANTS } from './constants';
 
 import type {
   ConnectionStatus,
@@ -40,9 +36,7 @@ import type {
   RealtimeMessage,
 } from './types';
 
-/* -------------------------------------------------------------------------- */
-/* TYPES                                                                      */
-/* -------------------------------------------------------------------------- */
+// TYPES
 
 export interface WorkflowWebSocketOptions<T = unknown> {
   enabled?: boolean;
@@ -66,22 +60,14 @@ export interface WorkflowWebSocketState<T = unknown> {
   error: HookError | null;
 }
 
-export interface WorkflowWebSocketResult<T = unknown> {
-  status: ConnectionStatus;
-  isConnected: boolean;
-  isConnecting: boolean;
-  reconnectAttempts: number;
-  lastMessage: T | null;
-  error: HookError | null;
-
+export interface WorkflowWebSocketResult<T = unknown>
+  extends WorkflowWebSocketState<T> {
   send: (message: unknown) => boolean;
   connect: () => void;
   disconnect: () => void;
 }
 
-/* -------------------------------------------------------------------------- */
-/* INTERNAL HELPERS                                                           */
-/* -------------------------------------------------------------------------- */
+// INTERNAL HELPERS
 
 function createHookError(
   message: string,
@@ -111,70 +97,49 @@ function getReconnectDelay(
   initialDelay: number,
   maximumDelay: number,
 ): number {
-  const delay = initialDelay * Math.pow(2, attempts);
-
-  return Math.min(delay, maximumDelay);
+  return Math.min(
+    initialDelay * 2 ** attempts,
+    maximumDelay,
+  );
 }
 
-/* -------------------------------------------------------------------------- */
-/* HOOK                                                                       */
-/* -------------------------------------------------------------------------- */
+// HOOK
 
 export function useWorkflowWebSocket<T = RealtimeMessage>(
   url: string | null,
   options: WorkflowWebSocketOptions<T> = {},
 ): WorkflowWebSocketResult<T> {
-
   const {
     enabled = true,
     protocols,
     reconnect = true,
-
-    maxReconnectAttempts =
-      REALTIME_CONSTANTS.MAX_RECONNECT_ATTEMPTS,
-
-    reconnectInitialDelayMs =
-      REALTIME_CONSTANTS.RECONNECT_INITIAL_DELAY_MS,
-
-    reconnectMaxDelayMs =
-      REALTIME_CONSTANTS.RECONNECT_MAX_DELAY_MS,
-
+    maxReconnectAttempts = REALTIME_CONSTANTS.MAX_RECONNECT_ATTEMPTS,
+    reconnectInitialDelayMs = REALTIME_CONSTANTS.RECONNECT_INITIAL_DELAY_MS,
+    reconnectMaxDelayMs = REALTIME_CONSTANTS.RECONNECT_MAX_DELAY_MS,
     onOpen,
     onMessage,
     onClose,
     onError,
   } = options;
 
-  /* ------------------------------------------------------------------------ */
-  /* STATE                                                                    */
-  /* ------------------------------------------------------------------------ */
+  // STATE
 
-  const [state, setState] =
-    useState<WorkflowWebSocketState<T>>({
-      status: 'disconnected',
-      isConnected: false,
-      isConnecting: false,
-      reconnectAttempts: 0,
-      lastMessage: null,
-      error: null,
-    });
+  const [state, setState] = useState<WorkflowWebSocketState<T>>({
+    status: 'disconnected',
+    isConnected: false,
+    isConnecting: false,
+    reconnectAttempts: 0,
+    lastMessage: null,
+    error: null,
+  });
 
-  /* ------------------------------------------------------------------------ */
-  /* REFERENCES                                                               */
-  /* ------------------------------------------------------------------------ */
+  // REFERENCES
 
   const socketRef = useRef<WebSocket | null>(null);
-
-  const reconnectTimerRef =
-    useRef<ReturnType<typeof setTimeout> | null>(null);
-
+  const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reconnectAttemptsRef = useRef(0);
-
   const manuallyDisconnectedRef = useRef(false);
-
   const mountedRef = useRef(false);
-
-  const connectRef = useRef<() => void>(() => undefined);
 
   const callbacksRef = useRef({
     onOpen,
@@ -183,27 +148,40 @@ export function useWorkflowWebSocket<T = RealtimeMessage>(
     onError,
   });
 
-  /* ------------------------------------------------------------------------ */
-  /* CALLBACK SYNCHRONIZATION                                                 */
-  /* ------------------------------------------------------------------------ */
+  const configRef = useRef({
+    url,
+    enabled,
+    protocols,
+    reconnect,
+    maxReconnectAttempts,
+    reconnectInitialDelayMs,
+    reconnectMaxDelayMs,
+  });
 
-  useEffect(() => {
-    callbacksRef.current = {
-      onOpen,
-      onMessage,
-      onClose,
-      onError,
-    };
-  }, [
+  const connectInternalRef = useRef<(resetAttempts: boolean) => void>(
+    () => undefined,
+  );
+
+  // SYNCHRONIZE REFERENCES
+
+  callbacksRef.current = {
     onOpen,
     onMessage,
     onClose,
     onError,
-  ]);
+  };
 
-  /* ------------------------------------------------------------------------ */
-  /* TIMER CLEANUP                                                            */
-  /* ------------------------------------------------------------------------ */
+  configRef.current = {
+    url,
+    enabled,
+    protocols,
+    reconnect,
+    maxReconnectAttempts,
+    reconnectInitialDelayMs,
+    reconnectMaxDelayMs,
+  };
+
+  // TIMER MANAGEMENT
 
   const clearReconnectTimer = useCallback(() => {
     if (reconnectTimerRef.current !== null) {
@@ -212,289 +190,271 @@ export function useWorkflowWebSocket<T = RealtimeMessage>(
     }
   }, []);
 
-  /* ------------------------------------------------------------------------ */
-  /* CONNECTION                                                               */
-  /* ------------------------------------------------------------------------ */
+  // CONNECTION MANAGEMENT
 
-  const connect = useCallback(() => {
+  const connectInternal = useCallback(
+    (resetAttempts: boolean) => {
+      const config = configRef.current;
 
-    if (!mountedRef.current) {
-      return;
-    }
-
-    if (!enabled || !url) {
-      setState((previous) => ({
-        ...previous,
-        status: 'disconnected',
-        isConnected: false,
-        isConnecting: false,
-      }));
-
-      return;
-    }
-
-    if (typeof WebSocket === 'undefined') {
-      const error = createHookError(
-        'WebSocket is not supported in this environment.',
-      );
-
-      setState((previous) => ({
-        ...previous,
-        status: 'error',
-        isConnected: false,
-        isConnecting: false,
-        error,
-      }));
-
-      callbacksRef.current.onError?.(error);
-
-      return;
-    }
-
-    const existingSocket = socketRef.current;
-
-    if (
-      existingSocket &&
-      (
-        existingSocket.readyState === WebSocket.OPEN ||
-        existingSocket.readyState === WebSocket.CONNECTING
-      )
-    ) {
-      return;
-    }
-
-    clearReconnectTimer();
-
-    manuallyDisconnectedRef.current = false;
-
-    setState((previous) => ({
-      ...previous,
-      status: 'connecting',
-      isConnected: false,
-      isConnecting: true,
-      error: null,
-    }));
-
-    let socket: WebSocket;
-
-    try {
-      socket = new WebSocket(url, protocols);
-    } catch (cause) {
-      const error = createHookError(
-        cause instanceof Error
-          ? cause.message
-          : 'Unable to initialize WebSocket connection.',
-      );
-
-      setState((previous) => ({
-        ...previous,
-        status: 'error',
-        isConnected: false,
-        isConnecting: false,
-        error,
-      }));
-
-      callbacksRef.current.onError?.(error);
-
-      return;
-    }
-
-    socketRef.current = socket;
-
-    /* ---------------------------------------------------------------------- */
-    /* OPEN                                                                    */
-    /* ---------------------------------------------------------------------- */
-
-    socket.onopen = () => {
-
-      if (
-        !mountedRef.current ||
-        socketRef.current !== socket
-      ) {
+      if (!mountedRef.current) {
         return;
       }
 
-      reconnectAttemptsRef.current = 0;
-
-      setState((previous) => ({
-        ...previous,
-        status: 'connected',
-        isConnected: true,
-        isConnecting: false,
-        reconnectAttempts: 0,
-        error: null,
-      }));
-
-      callbacksRef.current.onOpen?.();
-    };
-
-    /* ---------------------------------------------------------------------- */
-    /* MESSAGE                                                                 */
-    /* ---------------------------------------------------------------------- */
-
-    socket.onmessage = (event: MessageEvent) => {
-
-      if (
-        !mountedRef.current ||
-        socketRef.current !== socket
-      ) {
-        return;
-      }
-
-      const message = parseMessage<T>(event.data);
-
-      setState((previous) => ({
-        ...previous,
-        lastMessage: message,
-      }));
-
-      callbacksRef.current.onMessage?.(message);
-    };
-
-    /* ---------------------------------------------------------------------- */
-    /* ERROR                                                                   */
-    /* ---------------------------------------------------------------------- */
-
-    socket.onerror = () => {
-
-      if (
-        !mountedRef.current ||
-        socketRef.current !== socket
-      ) {
-        return;
-      }
-
-      const error = createHookError(
-        'WebSocket connection encountered an error.',
-      );
-
-      setState((previous) => ({
-        ...previous,
-        status: 'error',
-        isConnected: false,
-        isConnecting: false,
-        error,
-      }));
-
-      callbacksRef.current.onError?.(error);
-    };
-
-    /* ---------------------------------------------------------------------- */
-    /* CLOSE                                                                   */
-    /* ---------------------------------------------------------------------- */
-
-    socket.onclose = (event: CloseEvent) => {
-
-      if (
-        !mountedRef.current ||
-        socketRef.current !== socket
-      ) {
-        return;
-      }
-
-      socketRef.current = null;
-
-      const error = event.wasClean
-        ? null
-        : createHookError(
-            `WebSocket closed unexpectedly (${event.code}).`,
-            event.code,
-          );
-
-      setState((previous) => ({
-        ...previous,
-        status: 'disconnected',
-        isConnected: false,
-        isConnecting: false,
-        error,
-      }));
-
-      callbacksRef.current.onClose?.(event);
-
-      /* -------------------------------------------------------------------- */
-      /* AUTOMATIC RECONNECTION                                               */
-      /* -------------------------------------------------------------------- */
-
-      if (
-        !reconnect ||
-        manuallyDisconnectedRef.current ||
-        !mountedRef.current
-      ) {
-        return;
-      }
-
-      if (
-        reconnectAttemptsRef.current >=
-        maxReconnectAttempts
-      ) {
+      if (!config.enabled || !config.url) {
         setState((previous) => ({
           ...previous,
-          status: 'error',
+          status: 'disconnected',
           isConnected: false,
           isConnecting: false,
-          error: createHookError(
-            'Maximum WebSocket reconnect attempts reached.',
-          ),
         }));
 
         return;
       }
 
-      const attempts = reconnectAttemptsRef.current;
+      if (typeof WebSocket === 'undefined') {
+        const error = createHookError(
+          'WebSocket is not supported in this environment.',
+        );
 
-      const delay = getReconnectDelay(
-        attempts,
-        reconnectInitialDelayMs,
-        reconnectMaxDelayMs,
-      );
+        setState((previous) => ({
+          ...previous,
+          status: 'error',
+          isConnected: false,
+          isConnecting: false,
+          error,
+        }));
 
-      reconnectAttemptsRef.current += 1;
+        callbacksRef.current.onError?.(error);
+        return;
+      }
+
+      const existingSocket = socketRef.current;
+
+      if (
+        existingSocket &&
+        (
+          existingSocket.readyState === WebSocket.OPEN ||
+          existingSocket.readyState === WebSocket.CONNECTING
+        )
+      ) {
+        return;
+      }
+
+      clearReconnectTimer();
+
+      if (resetAttempts) {
+        reconnectAttemptsRef.current = 0;
+      }
+
+      manuallyDisconnectedRef.current = false;
 
       setState((previous) => ({
         ...previous,
-        status: 'reconnecting',
+        status: 'connecting',
+        isConnected: false,
+        isConnecting: true,
         reconnectAttempts: reconnectAttemptsRef.current,
+        error: null,
       }));
 
-      reconnectTimerRef.current = setTimeout(() => {
+      let socket: WebSocket;
 
-        reconnectTimerRef.current = null;
+      try {
+        socket = new WebSocket(config.url, config.protocols);
+      } catch (cause) {
+        const error = createHookError(
+          cause instanceof Error
+            ? cause.message
+            : 'Unable to initialize WebSocket connection.',
+        );
 
+        setState((previous) => ({
+          ...previous,
+          status: 'error',
+          isConnected: false,
+          isConnecting: false,
+          error,
+        }));
+
+        callbacksRef.current.onError?.(error);
+        return;
+      }
+
+      socketRef.current = socket;
+
+      // OPEN
+
+      socket.onopen = () => {
         if (
-          mountedRef.current &&
-          !manuallyDisconnectedRef.current
+          !mountedRef.current ||
+          socketRef.current !== socket
         ) {
-          connectRef.current();
+          return;
         }
 
-      }, delay);
-    };
+        reconnectAttemptsRef.current = 0;
 
-  }, [
-    clearReconnectTimer,
-    enabled,
-    maxReconnectAttempts,
-    protocols,
-    reconnect,
-    reconnectInitialDelayMs,
-    reconnectMaxDelayMs,
-    url,
-  ]);
+        setState((previous) => ({
+          ...previous,
+          status: 'connected',
+          isConnected: true,
+          isConnecting: false,
+          reconnectAttempts: 0,
+          error: null,
+        }));
 
-  /* -------------------------------------------------------------------------- */
-  /* KEEP CONNECT REFERENCE CURRENT                                             */
-  /* -------------------------------------------------------------------------- */
+        callbacksRef.current.onOpen?.();
+      };
 
-  useEffect(() => {
-    connectRef.current = connect;
-  }, [connect]);
+      // MESSAGE
 
-  /* -------------------------------------------------------------------------- */
-  /* SEND MESSAGE                                                               */
-  /* -------------------------------------------------------------------------- */
+      socket.onmessage = (event: MessageEvent) => {
+        if (
+          !mountedRef.current ||
+          socketRef.current !== socket
+        ) {
+          return;
+        }
+
+        const message = parseMessage<T>(event.data);
+
+        setState((previous) => ({
+          ...previous,
+          lastMessage: message,
+        }));
+
+        callbacksRef.current.onMessage?.(message);
+      };
+
+      // ERROR
+
+      socket.onerror = () => {
+        if (
+          !mountedRef.current ||
+          socketRef.current !== socket
+        ) {
+          return;
+        }
+
+        const error = createHookError(
+          'WebSocket connection encountered an error.',
+        );
+
+        setState((previous) => ({
+          ...previous,
+          status: 'error',
+          isConnected: false,
+          isConnecting: false,
+          error,
+        }));
+
+        callbacksRef.current.onError?.(error);
+      };
+
+      // CLOSE
+
+      socket.onclose = (event: CloseEvent) => {
+        if (
+          !mountedRef.current ||
+          socketRef.current !== socket
+        ) {
+          return;
+        }
+
+        socketRef.current = null;
+
+        const error = event.wasClean
+          ? null
+          : createHookError(
+              `WebSocket closed unexpectedly (${event.code}).`,
+              event.code,
+            );
+
+        setState((previous) => ({
+          ...previous,
+          status: 'disconnected',
+          isConnected: false,
+          isConnecting: false,
+          error,
+        }));
+
+        callbacksRef.current.onClose?.(event);
+
+        // AUTOMATIC RECONNECTION
+
+        const currentConfig = configRef.current;
+
+        if (
+          !currentConfig.enabled ||
+          !currentConfig.reconnect ||
+          manuallyDisconnectedRef.current ||
+          !mountedRef.current
+        ) {
+          return;
+        }
+
+        if (
+          reconnectAttemptsRef.current >=
+          currentConfig.maxReconnectAttempts
+        ) {
+          const reconnectError = createHookError(
+            'Maximum WebSocket reconnect attempts reached.',
+          );
+
+          setState((previous) => ({
+            ...previous,
+            status: 'error',
+            isConnected: false,
+            isConnecting: false,
+            error: reconnectError,
+          }));
+
+          callbacksRef.current.onError?.(reconnectError);
+          return;
+        }
+
+        const attempts = reconnectAttemptsRef.current;
+
+        const delay = getReconnectDelay(
+          attempts,
+          currentConfig.reconnectInitialDelayMs,
+          currentConfig.reconnectMaxDelayMs,
+        );
+
+        reconnectAttemptsRef.current += 1;
+
+        setState((previous) => ({
+          ...previous,
+          status: 'reconnecting',
+          reconnectAttempts: reconnectAttemptsRef.current,
+        }));
+
+        reconnectTimerRef.current = setTimeout(() => {
+          reconnectTimerRef.current = null;
+
+          if (
+            mountedRef.current &&
+            !manuallyDisconnectedRef.current
+          ) {
+            connectInternalRef.current(false);
+          }
+        }, delay);
+      };
+    },
+    [clearReconnectTimer],
+  );
+
+  connectInternalRef.current = connectInternal;
+
+  // MANUAL CONNECTION
+
+  const connect = useCallback(() => {
+    connectInternalRef.current(true);
+  }, []);
+
+  // SEND MESSAGE
 
   const send = useCallback((message: unknown): boolean => {
-
     const socket = socketRef.current;
 
     if (
@@ -510,12 +470,13 @@ export function useWorkflowWebSocket<T = RealtimeMessage>(
           ? message
           : JSON.stringify(message);
 
+      if (typeof payload !== 'string') {
+        throw new Error('Message cannot be serialized.');
+      }
+
       socket.send(payload);
-
       return true;
-
     } catch (cause) {
-
       const error = createHookError(
         cause instanceof Error
           ? cause.message
@@ -528,28 +489,21 @@ export function useWorkflowWebSocket<T = RealtimeMessage>(
       }));
 
       callbacksRef.current.onError?.(error);
-
       return false;
     }
-
   }, []);
 
-  /* -------------------------------------------------------------------------- */
-  /* MANUAL DISCONNECT                                                          */
-  /* -------------------------------------------------------------------------- */
+  // MANUAL DISCONNECTION
 
   const disconnect = useCallback(() => {
-
     manuallyDisconnectedRef.current = true;
 
     clearReconnectTimer();
 
     const socket = socketRef.current;
-
     socketRef.current = null;
 
     if (socket) {
-
       socket.onopen = null;
       socket.onmessage = null;
       socket.onerror = null;
@@ -569,35 +523,27 @@ export function useWorkflowWebSocket<T = RealtimeMessage>(
       isConnected: false,
       isConnecting: false,
     }));
-
   }, [clearReconnectTimer]);
 
-  /* -------------------------------------------------------------------------- */
-  /* LIFECYCLE                                                                  */
-  /* -------------------------------------------------------------------------- */
+  // LIFECYCLE
 
   useEffect(() => {
-
     mountedRef.current = true;
 
     if (enabled && url) {
-      connect();
+      connectInternalRef.current(true);
     }
 
     return () => {
-
       mountedRef.current = false;
-
       manuallyDisconnectedRef.current = true;
 
       clearReconnectTimer();
 
       const socket = socketRef.current;
-
       socketRef.current = null;
 
       if (socket) {
-
         socket.onopen = null;
         socket.onmessage = null;
         socket.onerror = null;
@@ -611,33 +557,14 @@ export function useWorkflowWebSocket<T = RealtimeMessage>(
         }
       }
     };
+  }, [clearReconnectTimer, enabled, url]);
 
-  }, [
-    clearReconnectTimer,
-    connect,
-    enabled,
-    url,
-  ]);
-
-  /* -------------------------------------------------------------------------- */
-  /* RETURN                                                                     */
-  /* -------------------------------------------------------------------------- */
+  // RETURN
 
   return {
-    status: state.status,
-    isConnected: state.isConnected,
-    isConnecting: state.isConnecting,
-    reconnectAttempts: state.reconnectAttempts,
-    lastMessage: state.lastMessage,
-    error: state.error,
-
+    ...state,
     send,
     connect,
     disconnect,
   };
 }
-
-/* =============================================================================
- * END OF FILE
- * =============================================================================
- */

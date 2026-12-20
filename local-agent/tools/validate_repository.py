@@ -1,24 +1,36 @@
 #!/usr/bin/env python3
-“””
-MedOrbits Local Agent - Repository Validator
 
-Validate repository structure and report common configuration problems.
-
-Python 3.10+
-Standard-library only.
-
-Checks:
-- Required repository files and directories.
-- Symbolic-link paths.
-- package.json syntax and structure.
-- Node.js engine compatibility declarations.
-- Basic project configuration consistency.
-- Optional safe creation of missing repository structure.
-- Optional JSON and TXT validation reports.
-
-This utility is read-only by default.
-Creation and report generation require explicit CLI flags.
-“””
+# =============================================================================
+# MEDORBITS GLOBAL
+# File: /local-agent/scripts/validate-repository.py
+# Version: 1.0.0
+#
+# Purpose:
+#     Validate repository structure and report common configuration problems.
+#
+# Runtime:
+#     Python 3.10+
+#     Standard library only
+#
+# Checks:
+#     - Required repository files and directories.
+#     - Symbolic-link paths.
+#     - package.json syntax and structure.
+#     - Node.js engine compatibility declarations.
+#     - Basic project configuration consistency.
+#     - Optional safe creation of missing repository structure.
+#     - Optional JSON and TXT validation reports.
+#
+# Execution:
+#     Read-only by default.
+#     Creation and report generation require explicit CLI flags.
+#
+# Security:
+#     - Does not modify existing source files.
+#     - Does not install dependencies.
+#     - Does not execute repository scripts.
+#     - Validates paths before optional filesystem operations.
+# =============================================================================
 
 from __future__ import annotations
 

@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 #
+# =============================================================================
 # MedOrbits Local Agent
 # File: local-agent/scripts/check-shell.sh
-# Version: 1.3.0
+# Version: 1.4.0
 #
 # Purpose:
-#   Discover shell scripts and validate their syntax without executing them.
+#   Discover shell scripts and validate syntax without executing them.
 #
 # Requirements:
 #   Bash 4+
 #   GNU find or compatible find
-#   bash
+#   timeout
 #   mktemp
-#   timeout (recommended for enforced per-file time limits)
 #
 # Usage:
 #   bash local-agent/scripts/check-shell.sh
@@ -33,23 +33,16 @@
 #   - Limits discovered files and per-file execution time.
 #   - Stores temporary diagnostics outside the repository.
 #   - Does not modify repository files.
-#
+# =============================================================================
 
 set -Eeuo pipefail
 IFS=$'\n\t'
 
-# -----------------------------------------------------------------------------
-# Metadata and defaults
-# -----------------------------------------------------------------------------
+# CONFIGURATION
 
-VERSION="1.3.0"
-
-SCRIPT_DIR="$(
-  cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &&
-  pwd -P
-)"
-
-ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd -P)"
+VERSION="1.4.0"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+ROOT="$(cd -- "$SCRIPT_DIR/../.." && pwd -P)"
 
 MAX_FILES=10000
 TIMEOUT_SECONDS=15
@@ -57,6 +50,7 @@ MAX_DIAGNOSTIC_BYTES=65536
 
 JSON_OUTPUT=false
 TRUNCATED=false
+HELP_REQUESTED=false
 
 CHECKED=0
 PASSED=0
@@ -67,18 +61,15 @@ TEMP_DIR=""
 
 declare -a FAILURE_FILES=()
 declare -a FAILURE_MESSAGES=()
-
 declare -a ISSUE_PATHS=()
 declare -a ISSUE_MESSAGES=()
 
-# -----------------------------------------------------------------------------
-# Cleanup
-# -----------------------------------------------------------------------------
+# CLEANUP
 
 cleanup() {
   local status=$?
 
-  if [[ -n "${TEMP_DIR:-}" && -d "$TEMP_DIR" ]]; then
+  if [[ -n "$TEMP_DIR" && -d "$TEMP_DIR" ]]; then
     rm -rf -- "$TEMP_DIR" || true
   fi
 
@@ -87,9 +78,7 @@ cleanup() {
 
 trap cleanup EXIT
 
-# -----------------------------------------------------------------------------
-# Output helpers
-# -----------------------------------------------------------------------------
+# OUTPUT
 
 error() {
   printf 'ERROR: %s\n' "$*" >&2
@@ -104,9 +93,9 @@ Usage:
 
 Options:
   --root PATH       Repository root
-  --max-files N     Maximum shell files to inspect (1-100000)
-  --timeout N       Per-file timeout in seconds (1-300)
-  --json            Print machine-readable JSON report
+  --max-files N     Maximum shell files (1-100000)
+  --timeout N       Per-file timeout (1-300 seconds)
+  --json            Print JSON report
   --help, -h        Display help
 
 Excluded directories:
@@ -115,16 +104,15 @@ Excluded directories:
   .nuxt, .cache, .turbo, __pycache__
 
 Validation:
-  Discovers regular files ending in .sh.
-  Checks syntax with bash -n.
-  Does not execute discovered scripts.
-  Does not follow symbolic links.
+  - Discovers regular .sh files.
+  - Checks syntax using bash -n.
+  - Does not execute discovered scripts.
+  - Does not follow symbolic links.
 
 Exit codes:
   0  All discovered shell scripts passed
   1  Syntax failures or incomplete discovery
   2  Invalid arguments or startup failure
-
 EOF
 }
 
@@ -132,9 +120,7 @@ is_integer() {
   [[ "${1:-}" =~ ^[0-9]+$ ]]
 }
 
-# -----------------------------------------------------------------------------
-# Argument parsing
-# -----------------------------------------------------------------------------
+# ARGUMENT PARSING
 
 parse_arguments() {
   while (($# > 0)); do
@@ -175,8 +161,8 @@ parse_arguments() {
         ;;
 
       --help|-h)
-        usage
-        return 0
+        HELP_REQUESTED=true
+        shift
         ;;
 
       *)
@@ -202,48 +188,33 @@ parse_arguments() {
     return 2
   fi
 
-  ROOT="$(
-    cd -- "$ROOT" &&
-    pwd -P
-  )" || {
+  ROOT="$(cd -- "$ROOT" && pwd -P)" || {
     error "Unable to resolve repository root."
     return 2
   }
 }
 
-# -----------------------------------------------------------------------------
-# Dependency checks
-# -----------------------------------------------------------------------------
+# DEPENDENCY CHECKS
 
 check_dependencies() {
   local dependency
 
-  for dependency in bash find mktemp; do
+  for dependency in bash find mktemp timeout head; do
     if ! command -v "$dependency" >/dev/null 2>&1; then
       error "Required command is unavailable: $dependency"
       return 2
     fi
   done
 
-  if ! bash --version >/dev/null 2>&1; then
-    error "Unable to execute Bash."
-    return 2
-  fi
-
   if ! bash -n /dev/null >/dev/null 2>&1; then
     error "Bash syntax-check mode is unavailable."
     return 2
   fi
 
-  if ! command -v timeout >/dev/null 2>&1; then
-    error "The timeout command is required to enforce per-file time limits."
-    return 2
-  fi
+  return 0
 }
 
-# -----------------------------------------------------------------------------
-# JSON escaping
-# -----------------------------------------------------------------------------
+# JSON ESCAPING
 
 json_escape() {
   local value="${1-}"
@@ -256,27 +227,13 @@ json_escape() {
     character="${value:index:1}"
 
     case "$character" in
-      '"')
-        output+='\"'
-        ;;
-      '\')
-        output+='\\'
-        ;;
-      $'\b')
-        output+='\b'
-        ;;
-      $'\f')
-        output+='\f'
-        ;;
-      $'\n')
-        output+='\n'
-        ;;
-      $'\r')
-        output+='\r'
-        ;;
-      $'\t')
-        output+='\t'
-        ;;
+      '"') output+='\"' ;;
+      '\') output+='\\' ;;
+      $'\b') output+='\b' ;;
+      $'\f') output+='\f' ;;
+      $'\n') output+='\n' ;;
+      $'\r') output+='\r' ;;
+      $'\t') output+='\t' ;;
       *)
         printf -v code '%d' "'$character"
 
@@ -293,9 +250,7 @@ json_escape() {
   printf '%s' "$output"
 }
 
-# -----------------------------------------------------------------------------
-# Directory exclusions
-# -----------------------------------------------------------------------------
+# DIRECTORY EXCLUSIONS
 
 is_excluded_directory() {
   case "${1##*/}" in
@@ -317,33 +272,21 @@ is_excluded_directory() {
   esac
 }
 
-# -----------------------------------------------------------------------------
-# Result recording
-# -----------------------------------------------------------------------------
+# RESULT RECORDING
 
 record_failure() {
-  local file="$1"
-  local message="$2"
-
   FAILED=$((FAILED + 1))
-
-  FAILURE_FILES+=("$file")
-  FAILURE_MESSAGES+=("$message")
+  FAILURE_FILES+=("$1")
+  FAILURE_MESSAGES+=("$2")
 }
 
 record_issue() {
-  local file="$1"
-  local message="$2"
-
   DISCOVERY_ERRORS=$((DISCOVERY_ERRORS + 1))
-
-  ISSUE_PATHS+=("$file")
-  ISSUE_MESSAGES+=("$message")
+  ISSUE_PATHS+=("$1")
+  ISSUE_MESSAGES+=("$2")
 }
 
-# -----------------------------------------------------------------------------
-# Diagnostic handling
-# -----------------------------------------------------------------------------
+# DIAGNOSTICS
 
 read_diagnostic() {
   local file="$1"
@@ -362,21 +305,16 @@ read_diagnostic() {
   printf '%s' "$diagnostic"
 }
 
-# -----------------------------------------------------------------------------
-# Individual shell syntax check
-# -----------------------------------------------------------------------------
+# INDIVIDUAL FILE VALIDATION
 
 check_file() {
   local file="$1"
-  local relative
+  local relative="${file#"$ROOT"/}"
   local output_file
   local status=0
   local diagnostic
 
-  relative="${file#"$ROOT"/}"
-
   CHECKED=$((CHECKED + 1))
-
   output_file="$TEMP_DIR/check-${CHECKED}.err"
 
   if timeout \
@@ -394,40 +332,31 @@ check_file() {
 
   if ((status == 124 || status == 137)); then
     record_failure "$relative" \
-      "Syntax check exceeded the ${TIMEOUT_SECONDS}-second time limit."
-    return 0
-  fi
-
-  if ((status == 125 || status == 126 || status == 127)); then
-    diagnostic="$(read_diagnostic "$output_file")"
-
-    record_failure "$relative" \
-      "Unable to run syntax checker (exit $status): $diagnostic"
-
+      "Syntax check exceeded ${TIMEOUT_SECONDS} seconds."
     return 0
   fi
 
   diagnostic="$(read_diagnostic "$output_file")"
 
-  record_failure "$relative" "$diagnostic"
+  if ((status == 125 || status == 126 || status == 127)); then
+    record_failure "$relative" \
+      "Unable to run syntax checker (exit $status): $diagnostic"
+    return 0
+  fi
 
-  return 0
+  record_failure "$relative" "$diagnostic"
 }
 
-# -----------------------------------------------------------------------------
-# Discovery and validation
-# -----------------------------------------------------------------------------
+# DISCOVERY
 
 discover_and_check() {
   local file
-  local discovered=0
   local find_status=0
+  local discovered=0
   local find_error_file="$TEMP_DIR/find.err"
   local find_output_file="$TEMP_DIR/find.stdout"
 
-  local -a find_args
-
-  find_args=(
+  local -a find_args=(
     "$ROOT"
     -type d
     \( 
@@ -463,7 +392,6 @@ discover_and_check() {
     -print0
   )
 
-  # Capture find's exit code directly. Process substitution can hide it.
   if find "${find_args[@]}" \
     >"$find_output_file" \
     2>"$find_error_file"; then
@@ -478,8 +406,7 @@ discover_and_check() {
   fi
 
   if [[ -s "$find_error_file" ]]; then
-    record_issue "." \
-      "find reported filesystem discovery errors."
+    record_issue "." "Filesystem discovery reported errors."
   fi
 
   while IFS= read -r -d '' file; do
@@ -493,18 +420,11 @@ discover_and_check() {
     fi
 
     discovered=$((discovered + 1))
-
     check_file "$file"
   done <"$find_output_file"
-
-  if [[ "$TRUNCATED" == true ]]; then
-    return 0
-  fi
 }
 
-# -----------------------------------------------------------------------------
-# Text report
-# -----------------------------------------------------------------------------
+# TEXT REPORT
 
 print_text_report() {
   local index
@@ -539,16 +459,14 @@ print_text_report() {
     printf 'WARNING: File discovery was truncated.\n'
   fi
 
-  if ((FAILED == 0 && DISCOVERY_ERRORS == 0)); then
+  if ((FAILED == 0 && DISCOVERY_ERRORS == 0)) && [[ "$TRUNCATED" == false ]]; then
     printf '\nShell syntax validation passed.\n'
   else
     printf '\nShell syntax validation failed or was incomplete.\n'
   fi
 }
 
-# -----------------------------------------------------------------------------
-# JSON report
-# -----------------------------------------------------------------------------
+# JSON REPORT
 
 print_json_report() {
   local index
@@ -591,20 +509,13 @@ print_json_report() {
   printf '\n  ]\n}\n'
 }
 
-# -----------------------------------------------------------------------------
-# Main
-# -----------------------------------------------------------------------------
+# MAIN
 
 main() {
-  local parse_status=0
+  parse_arguments "$@" || return $?
 
-  parse_arguments "$@" || {
-    parse_status=$?
-    return "$parse_status"
-  }
-
-  # --help exits before dependency and filesystem checks.
-  if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
+  if [[ "$HELP_REQUESTED" == true ]]; then
+    usage
     return 0
   fi
 

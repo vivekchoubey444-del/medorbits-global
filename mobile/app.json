@@ -9,14 +9,12 @@
   "license": "MIT",
   "orientation": "portrait",
   "description": "Medical education, admissions, student services, career guidance and recruitment platform.",
-
   "identity": {
     "applicationId": "com.medorbits.global",
     "androidPackage": "com.medorbits.global",
     "iosBundleIdentifier": "com.medorbits.global",
     "organization": "MedOrbits Global"
   },
-
   "runtime": {
     "framework": "Capacitor",
     "frameworkVersion": 7,
@@ -25,7 +23,6 @@
     "packageManager": "npm@10.9.0",
     "moduleSystem": "ESM"
   },
-
   "web": {
     "entryPoint": "www/index.html",
     "webDirectory": "www",
@@ -35,7 +32,6 @@
     "mobileFirst": true,
     "localization": true
   },
-
   "branding": {
     "logo": "assets/images/logo.png",
     "icon": "assets/icons/app-icon.png",
@@ -50,7 +46,6 @@
       "textSecondary": "#58665D"
     }
   },
-
   "android": {
     "enabled": true,
     "applicationId": "com.medorbits.global",
@@ -65,7 +60,6 @@
     "cleartextTraffic": false,
     "permissions": []
   },
-
   "ios": {
     "enabled": true,
     "bundleIdentifier": "com.medorbits.global",
@@ -80,7 +74,6 @@
     "privacyManifest": "ios/config/PrivacyInfo.xcprivacy",
     "infoPlistTemplate": "ios/config/Info.plist.example"
   },
-
   "api": {
     "baseUrl": "https://medorbits.in/api",
     "websiteUrl": "https://medorbits.in",
@@ -89,7 +82,6 @@
     "retryEnabled": false,
     "authenticationRequired": true
   },
-
   "features": {
     "authentication": true,
     "studentDashboard": true,
@@ -110,7 +102,6 @@
     "offlineMode": false,
     "deepLinks": false
   },
-
   "security": {
     "httpsOnly": true,
     "secureTokenStorage": true,
@@ -120,7 +111,6 @@
     "documentAccessControl": true,
     "productionDebugLogging": false
   },
-
   "privacy": {
     "trackingEnabled": false,
     "analyticsEnabled": false,
@@ -129,7 +119,6 @@
     "termsUrl": "https://medorbits.in/terms",
     "accountDeletionRequired": true
   },
-
   "testing": {
     "unitTests": true,
     "apiTests": true,
@@ -137,7 +126,6 @@
     "accessibilityTests": true,
     "securityTests": true
   },
-
   "distribution": {
     "android": {
       "googlePlay": true,

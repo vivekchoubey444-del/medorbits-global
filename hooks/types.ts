@@ -1,23 +1,19 @@
-/**
- * =============================================================================
- * MEDORBITS GLOBAL
- * File: /hooks/types.ts
- * Version: 1.0.0
- *
- * Purpose:
- *   Shared type definitions for frontend hooks.
- *
- * Guidelines:
- *   - Keep hook contracts reusable.
- *   - Avoid framework-specific dependencies.
- *   - Keep API response types explicit.
- *   - Avoid using `any`.
- * =============================================================================
- */
+// =============================================================================
+// MEDORBITS GLOBAL
+// File: /apps/web/src/hooks/types.ts
+// Version: 1.1.0
+//
+// Purpose:
+//   Shared type definitions for frontend hooks.
+//
+// Guidelines:
+//   - Keep hook contracts reusable.
+//   - Avoid framework-specific dependencies.
+//   - Keep API response types explicit.
+//   - Avoid using any.
+// =============================================================================
 
-/* -------------------------------------------------------------------------- */
-/* COMMON PRIMITIVES                                                          */
-/* -------------------------------------------------------------------------- */
+// COMMON PRIMITIVES
 
 export type Identifier = string;
 
@@ -25,21 +21,23 @@ export type Nullable<T> = T | null;
 
 export type Optional<T> = T | undefined;
 
-export type Primitive =
-  | string
-  | number
-  | boolean
-  | null;
+export type Primitive = string | number | boolean | null;
 
-/* -------------------------------------------------------------------------- */
-/* REQUEST AND ASYNC STATE                                                    */
-/* -------------------------------------------------------------------------- */
+// REQUEST AND ASYNC STATE
 
 export type AsyncStatus =
   | 'idle'
   | 'loading'
   | 'success'
   | 'error';
+
+export interface HookError {
+  name?: string;
+  message: string;
+  code?: string | number;
+  status?: number;
+  details?: unknown;
+}
 
 export interface AsyncState<T> {
   data: Nullable<T>;
@@ -50,17 +48,7 @@ export interface AsyncState<T> {
   isError: boolean;
 }
 
-export interface HookError {
-  name?: string;
-  message: string;
-  code?: string | number;
-  status?: number;
-  details?: unknown;
-}
-
-/* -------------------------------------------------------------------------- */
-/* API REQUEST TYPES                                                          */
-/* -------------------------------------------------------------------------- */
+// API REQUEST TYPES
 
 export interface RequestOptions {
   signal?: AbortSignal;
@@ -86,9 +74,7 @@ export type ApiResponse<T> =
   | ApiSuccessResponse<T>
   | ApiErrorResponse;
 
-/* -------------------------------------------------------------------------- */
-/* PAGINATION                                                                 */
-/* -------------------------------------------------------------------------- */
+// PAGINATION
 
 export interface PaginationParams {
   page?: number;
@@ -96,6 +82,11 @@ export interface PaginationParams {
   search?: string;
   sortBy?: string;
   sortOrder?: SortOrder;
+}
+
+export interface PaginationConfig {
+  page: number;
+  limit: number;
 }
 
 export interface PaginationMeta {
@@ -112,9 +103,7 @@ export interface PaginatedResponse<T> {
   pagination: PaginationMeta;
 }
 
-/* -------------------------------------------------------------------------- */
-/* SORTING                                                                    */
-/* -------------------------------------------------------------------------- */
+// SORTING
 
 export type SortOrder = 'asc' | 'desc';
 
@@ -123,9 +112,7 @@ export interface SortConfig {
   order: SortOrder;
 }
 
-/* -------------------------------------------------------------------------- */
-/* FILTERING                                                                   */
-/* -------------------------------------------------------------------------- */
+// FILTERING
 
 export type FilterValue =
   | Primitive
@@ -141,9 +128,7 @@ export interface FilterState {
   hasActiveFilters: boolean;
 }
 
-/* -------------------------------------------------------------------------- */
-/* SEARCH                                                                     */
-/* -------------------------------------------------------------------------- */
+// SEARCH
 
 export interface SearchOptions {
   query: string;
@@ -158,9 +143,7 @@ export interface SearchResult<T> {
   total: number;
 }
 
-/* -------------------------------------------------------------------------- */
-/* FORM STATE                                                                 */
-/* -------------------------------------------------------------------------- */
+// FORM STATE
 
 export type FormValues = Record<string, unknown>;
 
@@ -182,9 +165,7 @@ export interface FieldState<T = unknown> {
   dirty: boolean;
 }
 
-/* -------------------------------------------------------------------------- */
-/* WORKFLOW                                                                   */
-/* -------------------------------------------------------------------------- */
+// WORKFLOW
 
 export type WorkflowStatus =
   | 'draft'
@@ -212,9 +193,7 @@ export interface WorkflowTransition {
   reason?: string;
 }
 
-/* -------------------------------------------------------------------------- */
-/* AUTHENTICATION                                                             */
-/* -------------------------------------------------------------------------- */
+// AUTHENTICATION
 
 export interface AuthUser {
   id: Identifier;
@@ -229,9 +208,7 @@ export interface AuthState {
   isLoading: boolean;
 }
 
-/* -------------------------------------------------------------------------- */
-/* REAL-TIME / WEBSOCKET                                                      */
-/* -------------------------------------------------------------------------- */
+// REAL-TIME / WEBSOCKET
 
 export type ConnectionStatus =
   | 'disconnected'
@@ -243,6 +220,7 @@ export type ConnectionStatus =
 export interface RealtimeState {
   status: ConnectionStatus;
   isConnected: boolean;
+  isConnecting: boolean;
   reconnectAttempts: number;
   error: Nullable<HookError>;
 }
@@ -253,9 +231,7 @@ export interface RealtimeMessage<T = unknown> {
   timestamp?: string;
 }
 
-/* -------------------------------------------------------------------------- */
-/* FILE UPLOAD                                                                */
-/* -------------------------------------------------------------------------- */
+// FILE UPLOAD
 
 export type UploadStatus =
   | 'idle'
@@ -284,9 +260,7 @@ export interface UploadedFile {
   url?: string;
 }
 
-/* -------------------------------------------------------------------------- */
-/* NOTIFICATIONS                                                              */
-/* -------------------------------------------------------------------------- */
+// NOTIFICATIONS
 
 export type NotificationType =
   | 'info'
@@ -303,9 +277,7 @@ export interface HookNotification {
   read?: boolean;
 }
 
-/* -------------------------------------------------------------------------- */
-/* DEBOUNCE AND THROTTLE                                                      */
-/* -------------------------------------------------------------------------- */
+// DEBOUNCE AND THROTTLE
 
 export interface DebounceOptions {
   delayMs?: number;
@@ -319,9 +291,7 @@ export interface ThrottleOptions {
   trailing?: boolean;
 }
 
-/* -------------------------------------------------------------------------- */
-/* QUERY AND CACHE                                                            */
-/* -------------------------------------------------------------------------- */
+// QUERY AND CACHE
 
 export interface QueryOptions {
   enabled?: boolean;
@@ -335,9 +305,7 @@ export interface QueryState<T> extends AsyncState<T> {
   isStale: boolean;
 }
 
-/* -------------------------------------------------------------------------- */
-/* EVENT HANDLERS                                                              */
-/* -------------------------------------------------------------------------- */
+// EVENT HANDLERS
 
 export type Unsubscribe = () => void;
 
@@ -347,7 +315,3 @@ export type StateUpdater<T> =
 
 export type AsyncCallback<T = void> =
   () => Promise<T>;
-
-/* -------------------------------------------------------------------------- */
-/* END OF FILE                                                                */
-/* -------------------------------------------------------------------------- */

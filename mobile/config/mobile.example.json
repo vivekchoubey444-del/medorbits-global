@@ -5,9 +5,7 @@
   "version": "3.2.2",
   "platform": "capacitor",
   "capacitorMajor": 7,
-
   "environment": "development",
-
   "api": {
     "baseUrl": "https://medorbits.in/api",
     "timeout": 30000,
@@ -27,14 +25,12 @@
       ]
     }
   },
-
   "network": {
     "onlineCheck": true,
     "connectivityCheckInterval": 30000,
     "requestTimeout": 30000,
     "allowCleartextTraffic": false
   },
-
   "features": {
     "pushNotifications": true,
     "deepLinks": true,
@@ -46,7 +42,6 @@
     "analytics": false,
     "crashReporting": false
   },
-
   "navigation": {
     "appScheme": "medorbits",
     "universalLinkDomains": [
@@ -55,7 +50,6 @@
     ],
     "externalLinkPolicy": "system-browser"
   },
-
   "security": {
     "requireHttps": true,
     "allowInvalidCertificates": false,
@@ -63,14 +57,12 @@
     "redactSensitiveLogs": true,
     "enableDebugLogging": false
   },
-
   "storage": {
     "namespace": "medorbits",
     "cacheEnabled": true,
     "cacheMaxAge": 86400,
     "clearCacheOnLogout": true
   },
-
   "ui": {
     "theme": "system",
     "defaultLanguage": "en",
@@ -104,7 +96,6 @@
     "backgroundColor": "#FBF5E9",
     "surfaceColor": "#F5EBD8"
   },
-
   "logging": {
     "level": "warn",
     "console": false,

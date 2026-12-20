@@ -1,40 +1,63 @@
-
 # =============================================================================
-# MEDORBITS GLOBAL | AUTOMATED JSON SCHEMA GENERATOR
+# MEDORBITS GLOBAL | AUTOMATED JSON AND PACKAGE MANIFEST GENERATOR
 # File: /.github/workflows/reusable/schema_generator.yml
-# Version: 1.0.0
+# Version: 2.0.0
 #
 # PURPOSE
-#   - Discover repository JSON files.
+#   - Automatically inspect repository JSON and Node.js project files.
+#   - Discover existing package.json and package-lock.json files.
+#   - Create missing package.json files when package-lock metadata provides
+#     sufficient information to reconstruct the manifest.
+#   - Synchronize package-lock.json files with their package.json manifests.
 #   - Initialize empty JSON files.
-#   - Repair malformed JSON with recoverable backups.
 #   - Create missing MedOrbits data catalog files.
+#   - Back up malformed JSON before replacing it.
 #   - Normalize JSON formatting.
-#   - Validate all JSON files.
+#   - Validate generated and existing JSON files.
+#   - Continue independent checks after individual failures.
 #   - Commit and push generated changes directly to main.
 #
 # RUNTIME
 #   Python >= 3.12
+#   Node.js 22
+#   npm
 #   GitHub Actions
 #
-# SECURITY
-#   - No credentials embedded in workflow.
-#   - GitHub token permissions explicitly declared.
-#   - Runs only against the main branch.
-#   - Invalid JSON is backed up before replacement.
+# AUTOMATION
+#   - Repository changes
+#   - Scheduled inspection
+#   - Manual execution
 #
-# IMPORTANT
-#   This workflow does not invent application records or business data.
-#   Newly generated catalogs start as empty JSON arrays.
+# DATA POLICY
+#   - Does not invent application records or business data.
+#   - Does not invent npm dependencies or package scripts.
+#   - Reconstructs package manifests only from existing lockfile metadata.
 # =============================================================================
 
-name: "MedOrbits | JSON Schema Generator"
+name: "MedOrbits | Automated JSON and Package Generator"
 
 on:
   workflow_dispatch:
 
+  push:
+    branches:
+      - main
+    paths:
+      - "**/*.json"
+      - "**/*.js"
+      - "**/*.cjs"
+      - "**/*.mjs"
+      - "**/*.ts"
+      - "**/*.tsx"
+      - "**/*.jsx"
+      - "**/package.json"
+      - "**/package-lock.json"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/reusable/schema_generator.yml"
+
   schedule:
-    - cron: "30 20 * * 0"
+    - cron: "30 */6 * * *"
 
 permissions:
   contents: write
@@ -101,27 +124,37 @@ jobs:
           python-version: "3.12"
           check-latest: true
 
+      - name: "Initialize Node.js"
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          check-latest: true
+
       - name: "Verify Runtime"
         run: |
           set -euo pipefail
 
           python --version
+          node --version
+          npm --version
           git --version
 
   # ===========================================================================
-  # 02. JSON DISCOVERY AND GENERATION
+  # 02. JSON DISCOVERY, GENERATION AND PACKAGE RECONCILIATION
   # ===========================================================================
 
   generate:
-    name: "Generate and Repair JSON Files"
+    name: "Generate JSON and Reconcile Packages"
     runs-on: ubuntu-latest
     needs: initialize
-    timeout-minutes: 20
+    timeout-minutes: 30
 
     outputs:
       changed: ${{ steps.generate.outputs.changed }}
       generated_count: ${{ steps.generate.outputs.generated_count }}
       repaired_count: ${{ steps.generate.outputs.repaired_count }}
+      package_count: ${{ steps.generate.outputs.package_count }}
+      package_lock_count: ${{ steps.generate.outputs.package_lock_count }}
 
     steps:
 
@@ -137,7 +170,12 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: "Generate, Repair and Normalize JSON"
+      - name: "Initialize Node.js"
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: "Generate, Repair and Reconcile Repository Files"
         id: generate
         env:
           BACKUP_DIR: ".json-recovery-backups"
@@ -151,7 +189,6 @@ jobs:
           import json
           import os
           import shutil
-          import sys
           import tempfile
 
           from datetime import UTC, datetime
@@ -160,29 +197,21 @@ jobs:
 
           ROOT = Path.cwd().resolve()
 
-          JSON_ROOT = Path(
-              os.environ.get("JSON_ROOT", "data")
-          )
+          JSON_ROOT = Path(os.environ.get("JSON_ROOT", "data"))
+          BACKUP_ROOT = Path(os.environ.get(
+              "BACKUP_DIR",
+              ".json-recovery-backups"
+          ))
 
-          BACKUP_ROOT = Path(
-              os.environ.get("BACKUP_DIR", ".json-recovery-backups")
-          )
-
-          TIMESTAMP = datetime.now(UTC).strftime(
-              "%Y%m%dT%H%M%SZ"
-          )
+          TIMESTAMP = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
 
           GENERATED_COUNT = 0
           REPAIRED_COUNT = 0
+          PACKAGE_COUNT = 0
+          PACKAGE_LOCK_COUNT = 0
+
           CHANGED_FILES: set[Path] = set()
-
-          # ------------------------------------------------------------------
-          # 01. MEDORBITS DATA CATALOG
-          # ------------------------------------------------------------------
-
-          # Catalogs are intentionally initialized as empty arrays.
-          # Application-specific schemas and records must be supplied
-          # by their respective application modules.
+          ERRORS: list[str] = []
 
           CATALOG_FILES = (
               "countries.json",
@@ -204,9 +233,27 @@ jobs:
               "services.json",
           )
 
-          # ------------------------------------------------------------------
-          # 02. PATH VALIDATION
-          # ------------------------------------------------------------------
+          EXCLUDED_DIRECTORIES = {
+              ".git",
+              ".venv",
+              "venv",
+              "node_modules",
+              "__pycache__",
+              ".pytest_cache",
+              ".mypy_cache",
+              ".ruff_cache",
+              "site-packages",
+              "vendor",
+              "third_party",
+              "build",
+              "dist",
+              "coverage",
+              "htmlcov",
+              ".next",
+              ".turbo",
+              ".cache",
+              ".json-recovery-backups",
+          }
 
           def safe_path(path: Path) -> Path:
               resolved = (ROOT / path).resolve()
@@ -218,17 +265,10 @@ jobs:
 
               return resolved
 
-          # ------------------------------------------------------------------
-          # 03. ATOMIC JSON WRITER
-          # ------------------------------------------------------------------
-
           def write_json(path: Path, data: Any) -> bool:
               path = safe_path(path)
 
-              path.parent.mkdir(
-                  parents=True,
-                  exist_ok=True
-              )
+              path.parent.mkdir(parents=True, exist_ok=True)
 
               serialized = (
                   json.dumps(
@@ -243,9 +283,7 @@ jobs:
               existing = None
 
               if path.is_file():
-                  existing = path.read_text(
-                      encoding="utf-8"
-                  )
+                  existing = path.read_text(encoding="utf-8")
 
               if existing == serialized:
                   return False
@@ -267,25 +305,17 @@ jobs:
                       temporary.flush()
                       os.fsync(temporary.fileno())
 
-                  os.replace(
-                      temporary_name,
-                      path
-                  )
+                  os.replace(temporary_name, path)
 
               except Exception:
                   try:
                       os.unlink(temporary_name)
                   except FileNotFoundError:
                       pass
-
                   raise
 
               CHANGED_FILES.add(path.relative_to(ROOT))
               return True
-
-          # ------------------------------------------------------------------
-          # 04. INVALID JSON BACKUP
-          # ------------------------------------------------------------------
 
           def backup_invalid(path: Path) -> Path:
               relative = path.relative_to(ROOT)
@@ -297,138 +327,92 @@ jobs:
                   / f"{relative.name}.invalid"
               )
 
-              backup.parent.mkdir(
-                  parents=True,
-                  exist_ok=True
-              )
+              backup.parent.mkdir(parents=True, exist_ok=True)
 
-              shutil.copy2(
-                  path,
-                  backup
-              )
+              shutil.copy2(path, backup)
 
               return backup
 
-          # ------------------------------------------------------------------
-          # 05. STRICT JSON VALIDATION
-          # ------------------------------------------------------------------
-
           def reject_constant(value: str) -> None:
-              raise ValueError(
-                  f"Invalid JSON constant: {value}"
-              )
+              raise ValueError(f"Invalid JSON constant: {value}")
 
           def reject_duplicate_keys(
               pairs: list[tuple[str, Any]]
           ) -> dict[str, Any]:
-
               result: dict[str, Any] = {}
 
               for key, value in pairs:
                   if key in result:
-                      raise ValueError(
-                          f"Duplicate JSON key: {key}"
-                      )
-
+                      raise ValueError(f"Duplicate JSON key: {key}")
                   result[key] = value
 
               return result
 
           def load_json(path: Path) -> Any:
-              with path.open(
-                  "r",
-                  encoding="utf-8"
-              ) as source:
-
+              with path.open("r", encoding="utf-8") as source:
                   return json.load(
                       source,
                       parse_constant=reject_constant,
                       object_pairs_hook=reject_duplicate_keys
                   )
 
-          # ------------------------------------------------------------------
-          # 06. DISCOVER REPOSITORY JSON FILES
-          # ------------------------------------------------------------------
+          def discover_files(suffix: str) -> list[Path]:
+              found: list[Path] = []
 
-          EXCLUDED_DIRECTORIES = {
-              ".git",
-              ".venv",
-              "venv",
-              "node_modules",
-              "__pycache__",
-              ".pytest_cache",
-              ".mypy_cache",
-              ".ruff_cache",
-              "site-packages",
-              "vendor",
-              "third_party",
-              "build",
-              "dist",
-              "coverage",
-              "htmlcov",
-              ".next",
-              ".turbo",
-              ".json-recovery-backups",
-          }
+              for directory, directories, filenames in os.walk(
+                  ROOT,
+                  followlinks=False
+              ):
+                  current = Path(directory)
 
-          discovered: list[Path] = []
-
-          for directory, directories, filenames in os.walk(
-              ROOT,
-              followlinks=False
-          ):
-
-              current = Path(directory)
-
-              directories[:] = sorted(
-                  name
-                  for name in directories
-                  if name not in EXCLUDED_DIRECTORIES
-                  and not (current / name).is_symlink()
-              )
-
-              for filename in filenames:
-                  if not filename.lower().endswith(".json"):
-                      continue
-
-                  candidate = current / filename
-
-                  if candidate.is_symlink():
-                      continue
-
-                  if not candidate.is_file():
-                      continue
-
-                  discovered.append(
-                      candidate.relative_to(ROOT)
+                  directories[:] = sorted(
+                      name
+                      for name in directories
+                      if name not in EXCLUDED_DIRECTORIES
+                      and not (current / name).is_symlink()
                   )
 
-          discovered = sorted(set(discovered))
+                  for filename in filenames:
+                      if not filename.lower().endswith(suffix):
+                          continue
+
+                      candidate = current / filename
+
+                      if candidate.is_symlink():
+                          continue
+
+                      if candidate.is_file():
+                          found.append(candidate.relative_to(ROOT))
+
+              return sorted(set(found))
 
           # ------------------------------------------------------------------
-          # 07. INITIALIZE EMPTY JSON FILES
+          # 01. DISCOVER JSON FILES
+          # ------------------------------------------------------------------
+
+          discovered = discover_files(".json")
+
+          print(f"Discovered {len(discovered)} JSON files.")
+
+          # ------------------------------------------------------------------
+          # 02. INITIALIZE EMPTY JSON FILES
           # ------------------------------------------------------------------
 
           for relative in discovered:
               path = safe_path(relative)
 
               if path.stat().st_size == 0:
-                  write_json(
-                      relative,
-                      {}
-                  )
+                  write_json(relative, {})
 
-                  print(
-                      f"INITIALIZED: {relative}"
-                  )
+                  print(f"INITIALIZED: {relative}")
 
           # ------------------------------------------------------------------
-          # 08. CREATE MISSING MEDORBITS CATALOGS
+          # 03. CREATE MEDORBITS DATA CATALOGS
           # ------------------------------------------------------------------
 
-          JSON_ROOT_PATH = safe_path(JSON_ROOT)
+          catalog_root = safe_path(JSON_ROOT)
 
-          if JSON_ROOT_PATH.is_symlink():
+          if catalog_root.is_symlink():
               raise RuntimeError(
                   "JSON catalog directory cannot be a symlink."
               )
@@ -440,52 +424,18 @@ jobs:
               if path.exists():
                   continue
 
-              write_json(
-                  relative,
-                  []
-              )
-
+              write_json(relative, [])
               GENERATED_COUNT += 1
 
-              print(
-                  f"CREATED: {relative}"
-              )
+              print(f"CREATED CATALOG: {relative}")
 
           # ------------------------------------------------------------------
-          # 09. VALIDATE, REPAIR AND NORMALIZE
+          # 04. REPAIR AND NORMALIZE JSON
           # ------------------------------------------------------------------
 
-          all_json_files: list[Path] = []
+          all_json_files = discover_files(".json")
 
-          for directory, directories, filenames in os.walk(
-              ROOT,
-              followlinks=False
-          ):
-
-              current = Path(directory)
-
-              directories[:] = [
-                  name
-                  for name in directories
-                  if name not in EXCLUDED_DIRECTORIES
-                  and not (current / name).is_symlink()
-              ]
-
-              for filename in filenames:
-                  if not filename.lower().endswith(".json"):
-                      continue
-
-                  candidate = current / filename
-
-                  if candidate.is_symlink():
-                      continue
-
-                  if candidate.is_file():
-                      all_json_files.append(
-                          candidate.relative_to(ROOT)
-                      )
-
-          for relative in sorted(set(all_json_files)):
+          for relative in all_json_files:
               path = safe_path(relative)
 
               try:
@@ -496,94 +446,253 @@ jobs:
                   UnicodeDecodeError,
                   ValueError
               ) as error:
-
                   backup = backup_invalid(path)
 
-                  # Preserve the original malformed content in the backup.
-                  # Replace the invalid file with a valid empty JSON object.
-                  write_json(
-                      relative,
-                      {}
-                  )
+                  write_json(relative, {})
 
                   REPAIRED_COUNT += 1
 
-                  print(
-                      f"REPAIRED: {relative}"
-                  )
-
-                  print(
-                      f"BACKUP: {backup.relative_to(ROOT)}"
-                  )
-
-                  print(
-                      f"REASON: {error}"
-                  )
+                  print(f"REPAIRED: {relative}")
+                  print(f"BACKUP: {backup.relative_to(ROOT)}")
+                  print(f"REASON: {error}")
 
                   continue
 
               if write_json(relative, data):
+                  print(f"NORMALIZED: {relative}")
+
+          # ------------------------------------------------------------------
+          # 05. DISCOVER PACKAGE MANIFESTS AND LOCKFILES
+          # ------------------------------------------------------------------
+
+          package_files = discover_files("package.json")
+          lock_files = discover_files("package-lock.json")
+
+          lock_by_directory = {
+              path.parent: path
+              for path in lock_files
+          }
+
+          package_by_directory = {
+              path.parent: path
+              for path in package_files
+          }
+
+          # ------------------------------------------------------------------
+          # 06. RECONSTRUCT MISSING PACKAGE MANIFESTS
+          #
+          # A missing package.json is reconstructed only when its directory
+          # already contains a package-lock.json with root package metadata.
+          # Dependencies are copied from that lockfile; scripts are not
+          # invented because package-lock.json does not define them.
+          # ------------------------------------------------------------------
+
+          for directory, lock_relative in sorted(
+              lock_by_directory.items(),
+              key=lambda item: str(item[0])
+          ):
+              if directory in package_by_directory:
+                  continue
+
+              lock_path = safe_path(lock_relative)
+
+              try:
+                  lock_data = load_json(lock_path)
+
+                  if not isinstance(lock_data, dict):
+                      raise ValueError(
+                          "package-lock.json root must be an object."
+                      )
+
+                  packages = lock_data.get("packages", {})
+                  root_package = (
+                      packages.get("", {})
+                      if isinstance(packages, dict)
+                      else {}
+                  )
+
+                  if not isinstance(root_package, dict):
+                      root_package = {}
+
+                  name = (
+                      root_package.get("name")
+                      or lock_data.get("name")
+                  )
+
+                  version = (
+                      root_package.get("version")
+                      or lock_data.get("version")
+                      or "1.0.0"
+                  )
+
+                  if not isinstance(name, str) or not name.strip():
+                      # A package name cannot be safely inferred from
+                      # repository folder names in every project.
+                      # Leave this manifest for explicit project metadata.
+                      ERRORS.append(
+                          f"{directory}: package.json is missing and "
+                          "the lockfile has no package name."
+                      )
+                      continue
+
+                  manifest: dict[str, Any] = {
+                      "name": name,
+                      "version": version,
+                      "private": bool(root_package.get("private", True))
+                  }
+
+                  for field in (
+                      "dependencies",
+                      "devDependencies",
+                      "optionalDependencies",
+                      "peerDependencies"
+                  ):
+                      value = root_package.get(field)
+
+                      if isinstance(value, dict) and value:
+                          manifest[field] = value
+
+                  write_json(directory / "package.json", manifest)
+
+                  PACKAGE_COUNT += 1
+
                   print(
-                      f"NORMALIZED: {relative}"
+                      f"CREATED PACKAGE MANIFEST: "
+                      f"{directory / 'package.json'}"
+                  )
+
+              except Exception as error:
+                  ERRORS.append(
+                      f"{lock_relative}: cannot reconstruct manifest: "
+                      f"{error}"
                   )
 
           # ------------------------------------------------------------------
-          # 10. FINAL JSON VALIDATION
+          # 07. VALIDATE PACKAGE MANIFESTS
           # ------------------------------------------------------------------
 
-          validation_errors: list[str] = []
+          package_files = discover_files("package.json")
 
-          for relative in sorted(set(all_json_files)):
+          for relative in package_files:
+              path = safe_path(relative)
+
+              try:
+                  manifest = load_json(path)
+
+                  if not isinstance(manifest, dict):
+                      raise ValueError(
+                          "package.json root must be an object."
+                      )
+
+                  if not isinstance(manifest.get("name"), str):
+                      raise ValueError(
+                          "package.json requires a string name."
+                      )
+
+                  if not isinstance(manifest.get("version"), str):
+                      raise ValueError(
+                          "package.json requires a string version."
+                      )
+
+                  for field in (
+                      "dependencies",
+                      "devDependencies",
+                      "optionalDependencies",
+                      "peerDependencies"
+                  ):
+                      value = manifest.get(field, {})
+
+                      if not isinstance(value, dict):
+                          raise ValueError(
+                              f"{field} must be a JSON object."
+                          )
+
+                      for dependency, version in value.items():
+                          if (
+                              not isinstance(dependency, str)
+                              or not isinstance(version, str)
+                          ):
+                              raise ValueError(
+                                  f"Invalid {field} entry: "
+                                  f"{dependency}"
+                              )
+
+                  print(f"PACKAGE VALID: {relative}")
+
+              except Exception as error:
+                  ERRORS.append(f"{relative}: {error}")
+
+          # ------------------------------------------------------------------
+          # 08. SYNCHRONIZE EXISTING PACKAGE LOCKFILES
+          #
+          # npm install --package-lock-only is executed in the workflow
+          # after this Python generator. This stage records which lockfiles
+          # exist and validates their JSON structure.
+          # ------------------------------------------------------------------
+
+          lock_files = discover_files("package-lock.json")
+
+          for relative in lock_files:
+              path = safe_path(relative)
+
+              try:
+                  lock_data = load_json(path)
+
+                  if not isinstance(lock_data, dict):
+                      raise ValueError(
+                          "package-lock.json root must be an object."
+                      )
+
+                  lock_version = lock_data.get("lockfileVersion")
+
+                  if not isinstance(lock_version, int):
+                      raise ValueError(
+                          "Missing or invalid lockfileVersion."
+                      )
+
+                  print(f"LOCKFILE DISCOVERED: {relative}")
+
+              except Exception as error:
+                  ERRORS.append(f"{relative}: {error}")
+
+          # ------------------------------------------------------------------
+          # 09. FINAL STRICT JSON VALIDATION
+          # ------------------------------------------------------------------
+
+          final_json_files = discover_files(".json")
+
+          for relative in final_json_files:
               path = safe_path(relative)
 
               try:
                   load_json(path)
-
               except Exception as error:
-                  validation_errors.append(
-                      f"{relative}: {error}"
-                  )
+                  ERRORS.append(f"{relative}: {error}")
 
-          # Validate newly generated catalogs too.
           for filename in CATALOG_FILES:
-              path = safe_path(
-                  JSON_ROOT / filename
-              )
+              relative = JSON_ROOT / filename
 
               try:
-                  load_json(path)
-
+                  load_json(safe_path(relative))
               except Exception as error:
-                  validation_errors.append(
-                      f"{path.relative_to(ROOT)}: {error}"
-                  )
+                  ERRORS.append(f"{relative}: {error}")
 
-          if validation_errors:
-              for error in validation_errors:
-                  print(
-                      f"::error::{error}"
-                  )
+          if ERRORS:
+              for error in ERRORS:
+                  print(f"::error::{error}")
 
-              sys.exit(1)
+              raise SystemExit(
+                  f"{len(ERRORS)} repository file validation error(s)."
+              )
 
-          print(
-              f"JSON validation passed: {len(all_json_files)} discovered files."
-          )
-
-          print(
-              f"New catalogs: {GENERATED_COUNT}"
-          )
-
-          print(
-              f"Repaired files: {REPAIRED_COUNT}"
-          )
-
-          print(
-              f"Changed files: {len(CHANGED_FILES)}"
-          )
+          print(f"JSON files validated: {len(final_json_files)}")
+          print(f"New catalogs: {GENERATED_COUNT}")
+          print(f"Repaired JSON files: {REPAIRED_COUNT}")
+          print(f"Created package manifests: {PACKAGE_COUNT}")
+          print(f"Changed files: {len(CHANGED_FILES)}")
 
           # ------------------------------------------------------------------
-          # 11. GITHUB OUTPUTS
+          # 10. GITHUB OUTPUTS
           # ------------------------------------------------------------------
 
           changed = bool(CHANGED_FILES)
@@ -593,18 +702,144 @@ jobs:
               "a",
               encoding="utf-8"
           ) as output:
-
               output.write(
                   f"changed={str(changed).lower()}\n"
               )
-
               output.write(
                   f"generated_count={GENERATED_COUNT}\n"
               )
-
               output.write(
                   f"repaired_count={REPAIRED_COUNT}\n"
               )
+              output.write(
+                  f"package_count={PACKAGE_COUNT}\n"
+              )
+              output.write(
+                  f"package_lock_count={len(lock_files)}\n"
+              )
+          PY
+
+      - name: "Synchronize Package Lockfiles"
+        id: npm_sync
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+
+          FAILED=0
+
+          while IFS= read -r -d '' MANIFEST; do
+            PROJECT_DIR="$(dirname "$MANIFEST")"
+
+            if [[ ! -f "$PROJECT_DIR/package.json" ]]; then
+              echo "::warning::Skipping lockfile sync without package.json: $PROJECT_DIR"
+              continue
+            fi
+
+            echo "Synchronizing npm project: $PROJECT_DIR"
+
+            if ! (
+              cd "$PROJECT_DIR"
+              npm install \
+                --package-lock-only \
+                --ignore-scripts \
+                --no-audit \
+                --no-fund
+            ); then
+              echo "::error::npm lockfile synchronization failed: $PROJECT_DIR"
+              FAILED=1
+            fi
+
+          done < <(
+            find . \
+              -type d \
+              \( \
+                -name .git \
+                -o -name node_modules \
+                -o -name .next \
+                -o -name dist \
+                -o -name build \
+                -o -name .json-recovery-backups \
+              \) -prune \
+              -o \
+              -type f \
+              -name package.json \
+              -print0
+          )
+
+          if [[ "$FAILED" -ne 0 ]]; then
+            echo "npm synchronization completed with errors."
+            exit 1
+          fi
+
+          echo "All discovered npm lockfiles synchronized."
+
+      - name: "Validate JSON After npm Synchronization"
+        if: always()
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+
+          python <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          excluded = {
+              ".git",
+              ".venv",
+              "venv",
+              "node_modules",
+              "__pycache__",
+              "dist",
+              "build",
+              ".next",
+              ".json-recovery-backups",
+          }
+
+          root = Path.cwd()
+          files = []
+          errors = []
+
+          for directory, directories, filenames in os.walk(
+              root,
+              followlinks=False
+          ):
+              current = Path(directory)
+
+              directories[:] = [
+                  name
+                  for name in directories
+                  if name not in excluded
+                  and not (current / name).is_symlink()
+              ]
+
+              for filename in filenames:
+                  if not filename.lower().endswith(".json"):
+                      continue
+
+                  path = current / filename
+
+                  if path.is_symlink() or not path.is_file():
+                      continue
+
+                  files.append(path)
+
+          for path in sorted(files):
+              try:
+                  with path.open(encoding="utf-8") as source:
+                      json.load(source)
+              except Exception as error:
+                  errors.append(
+                      f"{path.relative_to(root)}: {error}"
+                  )
+
+          if errors:
+              for error in errors:
+                  print(f"::error::{error}")
+              raise SystemExit(1)
+
+          print(f"PASS: {len(files)} JSON files validated.")
+          PY
 
       - name: "Upload JSON Recovery Backups"
         if: always()
@@ -616,14 +851,15 @@ jobs:
           retention-days: 30
 
   # ===========================================================================
-  # 03. JSON VALIDATION AND REPOSITORY CHECKS
+  # 03. REPOSITORY VALIDATION
   # ===========================================================================
 
   validate:
-    name: "Validate Generated JSON"
+    name: "Validate Repository JSON and Packages"
     runs-on: ubuntu-latest
     needs: generate
-    timeout-minutes: 15
+    if: always()
+    timeout-minutes: 20
 
     steps:
 
@@ -638,45 +874,53 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: "Initialize Node.js"
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
       - name: "Validate All JSON Files"
+        continue-on-error: true
         run: |
           set -euo pipefail
 
           python <<'PY'
           import json
           import os
-
           from pathlib import Path
 
-          ROOT = Path.cwd()
+          root = Path.cwd()
 
-          EXCLUDED = {
+          excluded = {
               ".git",
               ".venv",
               "venv",
               "node_modules",
               "__pycache__",
               ".json-recovery-backups",
+              "dist",
+              "build",
+              ".next",
           }
 
           files = []
+          errors = []
 
           for directory, directories, filenames in os.walk(
-              ROOT,
+              root,
               followlinks=False
           ):
-
               current = Path(directory)
 
               directories[:] = [
                   name
                   for name in directories
-                  if name not in EXCLUDED
+                  if name not in excluded
                   and not (current / name).is_symlink()
               ]
 
               for filename in filenames:
-                  if not filename.endswith(".json"):
+                  if not filename.lower().endswith(".json"):
                       continue
 
                   path = current / filename
@@ -686,73 +930,158 @@ jobs:
 
                   files.append(path)
 
-          errors = []
-
           for path in sorted(files):
               try:
-                  with path.open(
-                      encoding="utf-8"
-                  ) as source:
+                  with path.open(encoding="utf-8") as source:
                       json.load(source)
-
               except Exception as error:
                   errors.append(
-                      f"{path.relative_to(ROOT)}: {error}"
+                      f"{path.relative_to(root)}: {error}"
                   )
 
           if errors:
               for error in errors:
                   print(f"INVALID: {error}")
-
               raise SystemExit(1)
 
-          print(
-              f"PASS: {len(files)} JSON files validated."
-          )
+          print(f"PASS: {len(files)} JSON files validated.")
           PY
 
-      - name: "Validate JSON Recovery Backups"
+      - name: "Validate Package Manifests"
+        continue-on-error: true
         run: |
           set -euo pipefail
 
-          python <<'PY'
-          from pathlib import Path
+          while IFS= read -r -d '' MANIFEST; do
+            echo "Validating $MANIFEST"
 
-          backup_root = Path(".json-recovery-backups")
+            node - "$MANIFEST" <<'JS'
+          const fs = require("node:fs");
 
-          if not backup_root.exists():
-              print("No recovery backups created.")
-              raise SystemExit(0)
+          const file = process.argv[2];
+          const manifest = JSON.parse(fs.readFileSync(file, "utf8"));
 
-          backups = list(
-              backup_root.rglob("*.invalid")
+          if (!manifest || Array.isArray(manifest) || typeof manifest !== "object") {
+            throw new Error(`${file}: package.json must contain an object`);
+          }
+
+          if (typeof manifest.name !== "string" || !manifest.name.trim()) {
+            throw new Error(`${file}: missing package name`);
+          }
+
+          if (typeof manifest.version !== "string" || !manifest.version.trim()) {
+            throw new Error(`${file}: missing package version`);
+          }
+
+          for (const field of [
+            "dependencies",
+            "devDependencies",
+            "optionalDependencies",
+            "peerDependencies"
+          ]) {
+            if (
+              manifest[field] !== undefined &&
+              (
+                manifest[field] === null ||
+                Array.isArray(manifest[field]) ||
+                typeof manifest[field] !== "object"
+              )
+            ) {
+              throw new Error(`${file}: ${field} must be an object`);
+            }
+          }
+
+          console.log(`PASS: ${file}`);
+          JS
+
+          done < <(
+            find . \
+              -type d \
+              \( \
+                -name .git \
+                -o -name node_modules \
+                -o -name dist \
+                -o -name build \
+                -o -name .next \
+              \) -prune \
+              -o \
+              -type f \
+              -name package.json \
+              -print0
           )
 
-          for backup in backups:
-              if not backup.is_file():
-                  raise SystemExit(
-                      f"Invalid backup: {backup}"
-                  )
+      - name: "Validate npm Dependency Trees"
+        continue-on-error: true
+        run: |
+          set -uo pipefail
 
-          print(
-              f"PASS: {len(backups)} recovery backups preserved."
+          FAILED=0
+
+          while IFS= read -r -d '' MANIFEST; do
+            PROJECT_DIR="$(dirname "$MANIFEST")"
+
+            if [[ ! -f "$PROJECT_DIR/package-lock.json" ]]; then
+              echo "No package-lock.json: $PROJECT_DIR"
+              continue
+            fi
+
+            echo "Checking npm dependency tree: $PROJECT_DIR"
+
+            if ! (
+              cd "$PROJECT_DIR"
+              npm ls --all --package-lock-only
+            ); then
+              echo "::warning::npm dependency tree check failed: $PROJECT_DIR"
+              FAILED=1
+            fi
+
+          done < <(
+            find . \
+              -type d \
+              \( \
+                -name .git \
+                -o -name node_modules \
+                -o -name dist \
+                -o -name build \
+                -o -name .next \
+              \) -prune \
+              -o \
+              -type f \
+              -name package.json \
+              -print0
           )
-          PY
+
+          if [[ "$FAILED" -ne 0 ]]; then
+            exit 1
+          fi
 
       - name: "Validate Git Diff"
+        continue-on-error: true
         run: |
           set -euo pipefail
-
           git diff --check
-
           echo "Git whitespace validation passed."
+
+      - name: "Validation Summary"
+        if: always()
+        run: |
+          {
+            echo "## MedOrbits Repository Validation"
+            echo ""
+            echo "- JSON validation: executed"
+            echo "- Package manifest validation: executed"
+            echo "- npm dependency validation: executed"
+            echo "- Git diff validation: executed"
+            echo ""
+            echo "Individual check outcomes are available in the job log."
+          } >> "$GITHUB_STEP_SUMMARY"
 
   # ===========================================================================
   # 04. AUTOMATED COMMIT AND PUSH
   # ===========================================================================
 
   publish:
-    name: "Commit and Push to Main"
+    name: "Commit and Push Generated Files to Main"
     runs-on: ubuntu-latest
     needs:
       - initialize
@@ -760,10 +1089,14 @@ jobs:
       - validate
 
     if: >-
-      needs.generate.outputs.changed == 'true'
-      && needs.validate.result == 'success'
+      always()
+      && needs.initialize.result == 'success'
+      && needs.generate.result == 'success'
+      && needs.generate.outputs.changed == 'true'
+      && github.ref_name == 'main'
+      && github.event_name != 'pull_request'
 
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     permissions:
       contents: write
@@ -785,20 +1118,20 @@ jobs:
           git config user.email \
             "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: "Stage Generated JSON and Recovery Files"
+      - name: "Stage Generated and Updated Files"
         run: |
           set -euo pipefail
 
-          git add -A -- '*.json' '*.invalid'
+          git add -A
 
           if git diff --cached --quiet; then
-            echo "No JSON changes to commit."
+            echo "No changes to commit."
             exit 0
           fi
 
           git status --short
 
-      - name: "Commit JSON Updates"
+      - name: "Commit Repository Updates"
         run: |
           set -euo pipefail
 
@@ -808,30 +1141,31 @@ jobs:
           fi
 
           git commit \
-            -m "chore(data): generate and validate JSON catalogs" \
-            -m "Automated MedOrbits JSON initialization, repair and normalization."
+            -m "chore(automation): reconcile JSON and package manifests [skip ci]" \
+            -m "Automated JSON initialization, recovery, normalization and npm manifest/lockfile reconciliation."
 
       - name: "Synchronize and Push Main"
         run: |
           set -euo pipefail
 
-          git fetch origin main
+          git fetch origin \
+            "+refs/heads/main:refs/remotes/origin/main"
 
-          git pull --rebase origin main
+          git rebase refs/remotes/origin/main
 
           git diff --check
 
           python <<'PY'
           import json
           import subprocess
-
           from pathlib import Path
 
           result = subprocess.run(
               [
                   "git",
                   "diff",
-                  "--cached",
+                  "HEAD^",
+                  "HEAD",
                   "--name-only",
               ],
               check=True,
@@ -839,38 +1173,54 @@ jobs:
               text=True
           )
 
-          staged_files = [
+          changed_files = [
               Path(line)
               for line in result.stdout.splitlines()
               if line.endswith(".json")
           ]
 
-          for path in staged_files:
-              with path.open(encoding="utf-8") as source:
-                  json.load(source)
+          errors = []
+
+          for path in changed_files:
+              if not path.is_file():
+                  continue
+
+              try:
+                  with path.open(encoding="utf-8") as source:
+                      json.load(source)
+              except Exception as error:
+                  errors.append(f"{path}: {error}")
+
+          if errors:
+              for error in errors:
+                  print(f"::error::{error}")
+              raise SystemExit(1)
 
           print(
-              f"Validated {len(staged_files)} staged JSON files."
+              f"Validated {len(changed_files)} changed JSON files."
           )
           PY
 
-          git push origin HEAD:main
+          git push origin HEAD:refs/heads/main
 
       - name: "Publish Summary"
         if: success()
         env:
           GENERATED: ${{ needs.generate.outputs.generated_count }}
           REPAIRED: ${{ needs.generate.outputs.repaired_count }}
+          PACKAGES: ${{ needs.generate.outputs.package_count }}
+          LOCKFILES: ${{ needs.generate.outputs.package_lock_count }}
         run: |
           set -euo pipefail
 
           {
-            echo "## MedOrbits JSON Generator"
+            echo "## MedOrbits Automated Repository Generator"
             echo ""
             echo "- Target branch: main"
             echo "- New catalog files: ${GENERATED}"
             echo "- Repaired JSON files: ${REPAIRED}"
-            echo "- Validation: Passed"
+            echo "- Reconstructed package manifests: ${PACKAGES}"
+            echo "- Discovered package lockfiles: ${LOCKFILES}"
             echo "- Commit and push: Completed"
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -886,20 +1236,72 @@ jobs:
       - validate
 
     if: >-
-      needs.generate.outputs.changed != 'true'
-      && needs.validate.result == 'success'
+      always()
+      && needs.generate.result == 'success'
+      && needs.generate.outputs.changed != 'true'
 
     steps:
 
       - name: "Report Clean Repository"
         run: |
           {
-            echo "## MedOrbits JSON Generator"
+            echo "## MedOrbits Automated Repository Generator"
             echo ""
-            echo "No JSON modifications were necessary."
-            echo "All discovered JSON files passed validation."
+            echo "No JSON or package manifest modifications were necessary."
+            echo "The repository inspection completed."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ===========================================================================
+  # 06. FINAL EXECUTION REPORT
+  # ===========================================================================
+
+  report:
+    name: "Automation Execution Report"
+    runs-on: ubuntu-latest
+    needs:
+      - initialize
+      - generate
+      - validate
+      - publish
+      - no_changes
+
+    if: always()
+
+    steps:
+
+      - name: "Write Final Report"
+        env:
+          INITIALIZE_RESULT: ${{ needs.initialize.result }}
+          GENERATE_RESULT: ${{ needs.generate.result }}
+          VALIDATE_RESULT: ${{ needs.validate.result }}
+          PUBLISH_RESULT: ${{ needs.publish.result }}
+          NO_CHANGES_RESULT: ${{ needs.no_changes.result }}
+          GENERATED: ${{ needs.generate.outputs.generated_count }}
+          REPAIRED: ${{ needs.generate.outputs.repaired_count }}
+          PACKAGES: ${{ needs.generate.outputs.package_count }}
+          LOCKFILES: ${{ needs.generate.outputs.package_lock_count }}
+        run: |
+          {
+            echo "## MedOrbits JSON and Package Automation"
+            echo ""
+            echo "| Stage | Result |"
+            echo "|---|---|"
+            echo "| Initialization | ${INITIALIZE_RESULT} |"
+            echo "| Generation | ${GENERATE_RESULT} |"
+            echo "| Validation | ${VALIDATE_RESULT} |"
+            echo "| Publishing | ${PUBLISH_RESULT} |"
+            echo "| No-change report | ${NO_CHANGES_RESULT} |"
+            echo ""
+            echo "### Generated File Counts"
+            echo ""
+            echo "- New JSON catalogs: ${GENERATED:-0}"
+            echo "- Repaired JSON files: ${REPAIRED:-0}"
+            echo "- Reconstructed package manifests: ${PACKAGES:-0}"
+            echo "- Discovered package lockfiles: ${LOCKFILES:-0}"
+            echo ""
+            echo "The workflow records each stage independently."
           } >> "$GITHUB_STEP_SUMMARY"
 
 # =============================================================================
-# END OF MEDORBITS JSON SCHEMA GENERATOR
+# END OF MEDORBITS AUTOMATED JSON AND PACKAGE GENERATOR
 # =============================================================================

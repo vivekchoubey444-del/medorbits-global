@@ -1,39 +1,19 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
-
   "compilerOptions": {
-    // ========================================================================
-    // 01. LANGUAGE AND RUNTIME
-    // ========================================================================
-
     "target": "ES2022",
     "lib": [
       "ES2022",
       "WebWorker"
     ],
-
-    // ========================================================================
-    // 02. MODULE SYSTEM
-    // ========================================================================
-
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "moduleDetection": "force",
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
     "allowImportingTsExtensions": true,
-
-    // ========================================================================
-    // 03. JAVASCRIPT AND TYPESCRIPT SUPPORT
-    // ========================================================================
-
     "allowJs": true,
     "checkJs": false,
-
-    // ========================================================================
-    // 04. STRICT TYPE CHECKING
-    // ========================================================================
-
     "strict": true,
     "noImplicitAny": true,
     "strictNullChecks": true,
@@ -43,11 +23,6 @@
     "noImplicitThis": true,
     "useUnknownInCatchVariables": true,
     "noImplicitOverride": true,
-
-    // ========================================================================
-    // 05. CODE QUALITY
-    // ========================================================================
-
     "noFallthroughCasesInSwitch": true,
     "noImplicitReturns": true,
     "noUnusedLocals": true,
@@ -56,28 +31,13 @@
     "noUncheckedIndexedAccess": true,
     "exactOptionalPropertyTypes": true,
     "forceConsistentCasingInFileNames": true,
-
-    // ========================================================================
-    // 06. CLOUDFLARE WORKERS TYPE DEFINITIONS
-    // ========================================================================
-
     "types": [
       "@cloudflare/workers-types"
     ],
-
-    // ========================================================================
-    // 07. MODULE RESOLUTION AND INTEROPERABILITY
-    // ========================================================================
-
     "resolveJsonModule": true,
     "allowSyntheticDefaultImports": true,
     "esModuleInterop": true,
     "preserveSymlinks": false,
-
-    // ========================================================================
-    // 08. BUILD AND TYPE VALIDATION
-    // ========================================================================
-
     "skipLibCheck": true,
     "noEmit": true,
     "noEmitOnError": true,
@@ -85,28 +45,13 @@
     "declarationMap": false,
     "sourceMap": true,
     "inlineSources": true,
-
-    // ========================================================================
-    // 09. PROJECT REFERENCES AND INCREMENTAL BUILD
-    // ========================================================================
-
     "composite": true,
     "incremental": true,
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.worker.tsbuildinfo",
-
-    // ========================================================================
-    // 10. CLASS AND DECORATOR CONFIGURATION
-    // ========================================================================
-
     "experimentalDecorators": false,
     "emitDecoratorMetadata": false,
     "useDefineForClassFields": true
   },
-
-  // ==========================================================================
-  // 11. WORKER SOURCE FILES
-  // ==========================================================================
-
   "include": [
     "worker-configuration.d.ts",
     "cloudflare/**/*.ts",
@@ -117,54 +62,35 @@
     "cloudflare/**/*.mjs",
     "cloudflare/**/*.d.ts"
   ],
-
-  // ==========================================================================
-  // 12. EXCLUDED FILES AND DIRECTORIES
-  // ==========================================================================
-
   "exclude": [
     "node_modules",
     "**/node_modules/**",
-
     ".git",
     "**/.git/**",
-
     ".github",
     "**/.github/**",
-
     ".next",
     "**/.next/**",
-
     ".vercel",
     "**/.vercel/**",
-
     ".wrangler",
     "**/.wrangler/**",
-
     "dist",
     "**/dist/**",
-
     "build",
     "**/build/**",
-
     "coverage",
     "**/coverage/**",
-
     "reports",
     "**/reports/**",
-
     "logs",
     "**/logs/**",
-
     "tests",
     "**/tests/**",
-
     "test",
     "**/test/**",
-
     "playwright-report",
     "**/playwright-report/**",
-
     "test-results",
     "**/test-results/**"
   ]

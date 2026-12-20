@@ -1,35 +1,40 @@
 #!/usr/bin/env python3
-“””
-MedOrbits Local Agent - Allowlisted Task Runner
 
-Run a fixed set of repository utilities without executing arbitrary
-commands or user-supplied shell text.
-
-Python 3.10+
-Standard-library only.
-
-Supported tasks:
-- validate: repository structure and configuration validation.
-- catalog: repository file catalog generation.
-- security: heuristic secret-pattern audit.
-- syntax: repository syntax checks.
-
-Automation:
-- Sequential task orchestration.
-- Optional stop-on-failure execution.
-- Timestamped JSON execution reports.
-- Per-task execution summaries.
-- Configurable execution and output limits.
-
-Security:
-- Fixed script allowlist.
-- No shell execution.
-- Repository-root confinement.
-- Bounded execution time.
-- Bounded captured output returned to the caller.
-- Restricted subprocess environment.
-- No source-file deletion or modification by this runner.
-“””
+# =============================================================================
+# MEDORBITS GLOBAL
+# File: /local-agent/scripts/task-runner.py
+# Version: 1.0.0
+#
+# Purpose:
+#     Run a fixed set of repository utilities without executing arbitrary
+#     commands or user-supplied shell text.
+#
+# Runtime:
+#     Python 3.10+
+#     Standard library only
+#
+# SUPPORTED TASKS
+#     - validate: Repository structure and configuration validation.
+#     - catalog: Repository file catalog generation.
+#     - security: Heuristic secret-pattern audit.
+#     - syntax: Repository syntax checks.
+#
+# AUTOMATION
+#     - Sequential task orchestration.
+#     - Optional stop-on-failure execution.
+#     - Timestamped JSON execution reports.
+#     - Per-task execution summaries.
+#     - Configurable execution and output limits.
+#
+# SECURITY
+#     - Fixed script allowlist.
+#     - No shell execution.
+#     - Repository-root confinement.
+#     - Bounded execution time.
+#     - Bounded captured output returned to the caller.
+#     - Restricted subprocess environment.
+#     - No source-file deletion or modification by this runner.
+# =============================================================================
 
 from __future__ import annotations
 

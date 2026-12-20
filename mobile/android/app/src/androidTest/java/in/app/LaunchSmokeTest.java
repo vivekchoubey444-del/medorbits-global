@@ -1,9 +1,10 @@
 package com.medorbits.app;
 
-import static androidx.test.espresso.Espresso.onView;
-import static androidx.test.espresso.assertion.ViewAssertions.matches;
-import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
-import static androidx.test.espresso.matcher.ViewMatchers.withId;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import android.view.View;
+import android.view.Window;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.rule.ActivityScenarioRule;
@@ -22,7 +23,9 @@ import org.junit.runner.RunWith;
  * Verifies that:
  * - The application launches successfully.
  * - The Capacitor host activity is available.
- * - The application window is rendered.
+ * - The application window is initialized.
+ * - The activity content view is attached.
+ * - The activity remains in a valid lifecycle state.
  */
 @RunWith(AndroidJUnit4.class)
 public class LaunchSmokeTest {
@@ -34,17 +37,40 @@ public class LaunchSmokeTest {
     @Test
     public void applicationLaunchesSuccessfully() {
         activityRule.getScenario().onActivity(activity -> {
-            assert activity != null;
-            assert activity.getWindow() != null;
-            assert activity.getWindow().getDecorView() != null;
+            assertNotNull("Activity must be available", activity);
+            assertNotNull("Activity window must be available", activity.getWindow());
+            assertNotNull("Activity decor view must be available",
+                    activity.getWindow().getDecorView());
         });
     }
 
     @Test
     public void applicationWindowIsAvailable() {
         activityRule.getScenario().onActivity(activity -> {
-            assert activity.getWindow().isActive()
-                    || activity.getWindow().getDecorView() != null;
+            Window window = activity.getWindow();
+
+            assertNotNull("Application window must exist", window);
+
+            View decorView = window.getDecorView();
+
+            assertNotNull("Application decor view must exist", decorView);
+            assertTrue(
+                    "Application decor view must be attached",
+                    decorView.isAttachedToWindow()
+            );
+        });
+    }
+
+    @Test
+    public void applicationActivityIsResumed() {
+        activityRule.getScenario().onActivity(activity -> {
+            assertTrue(
+                    "Application activity must be resumed",
+                    activity.getLifecycle().getCurrentState()
+                            .isAtLeast(
+                                    androidx.lifecycle.Lifecycle.State.RESUMED
+                            )
+            );
         });
     }
 }

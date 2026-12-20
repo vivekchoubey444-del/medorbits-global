@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "schemaVersion": "1.0.0",
   "name": "medorbits-ci-test-suite",
-  "description": "Explicit allowlist of test files approved for execution by the CI test command using Node.js built-in test runner. Only files listed in verified.files are included in the standard test suite. Other test files remain pending until their required endpoints, databases, services, or modules are implemented and verified.",
+  "description": "Explicit allowlist of test files approved for execution by the Node.js CI test runner. Other test files remain pending until their dependencies and implementation are verified.",
   "project": {
     "name": "MedOrbits",
     "minimumNodeVersion": "22.19.0",
@@ -20,7 +20,7 @@
     "failOnUnexpectedFiles": false
   },
   "verified": {
-    "description": "Explicitly approved test files for the standard CI test command. Inclusion indicates intended suite membership; it does not independently prove that a file currently passes.",
+    "description": "Approved files for standard CI execution. Inclusion indicates intended suite membership, not confirmed test success.",
     "files": [
       "openai/tests/api-security.test.js",
       "src/tests/accessibility/color-contrast.test.js",
@@ -51,7 +51,7 @@
     ]
   },
   "pending": {
-    "description": "Test files not approved for standard CI execution. These may be incomplete scaffolds or require unavailable infrastructure. They must be tracked separately and must not silently enter the verified suite.",
+    "description": "Unapproved test files that may require incomplete modules or unavailable infrastructure. They must not automatically enter the verified suite.",
     "discovery": {
       "patterns": [
         "**/*.test.js",

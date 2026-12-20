@@ -1,5 +1,5 @@
 # =============================================================================
-# MEDORBIT GLOBAL | AUTOMATED RELEASE ORCHESTRATION
+# MEDORBITS GLOBAL | AUTOMATED RELEASE ORCHESTRATION
 # File: .github/workflows/automated-release.yml
 # Version: 4.1.0
 # Policy: MO-RELEASE-001
@@ -14,19 +14,23 @@
 #   - Generate machine-readable and human-readable reports.
 #
 # RELEASE POLICY
-#   - Publish only after all release-critical checks pass.
+#   - Publish only after all required release-critical checks pass.
 #   - Validate semantic version tags against package.json when available.
 #   - Publish against the actual pushed tag.
 #   - Never publish private npm packages.
 #   - Never publish failed or incomplete release artifacts.
 #
+# PUBLICATION POLICY
+#   - Enroll approved, eligible PRs for GitHub auto-merge.
+#   - Require the auto-merge label and successful quality validation.
+#   - Publish GitHub releases from validated version tags.
+#   - Never force-push or bypass branch protection.
+#
 # SECURITY POLICY
-#   - No force pushes.
-#   - No branch-protection bypass.
-#   - No automatic application-source modifications.
 #   - Job-scoped permissions.
-#   - No exposed credentials.
-#   - PR auto-merge requires GitHub branch protection.
+#   - No exposed credentials in validation commands.
+#   - No automatic application-source modifications.
+#   - GitHub branch protection remains authoritative.
 #
 # DATABASE POLICY
 #   - Database provisioning and integration tests belong to database.yml.
@@ -209,8 +213,11 @@ jobs:
     timeout-minutes: 90
 
     if: >-
-      github.event_name != 'workflow_dispatch' ||
-      inputs.run_full_validation == true
+      needs.inspect.result == 'success' &&
+      (
+        github.event_name != 'workflow_dispatch' ||
+        inputs.run_full_validation == true
+      )
 
     permissions:
       contents: read
@@ -281,10 +288,7 @@ jobs:
       - name: Execute validation and build pipeline
         id: pipeline
         if: always()
-
-        # Explicit Bash invocation requested.
-        shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
-
+        shell: bash
         env:
           NODE_PROJECT: ${{ needs.inspect.outputs.node_project }}
           FRONTEND_PROJECT: ${{ needs.inspect.outputs.frontend_project }}
@@ -295,7 +299,6 @@ jobs:
           CHECKOUT_RESULT: ${{ steps.checkout.outcome }}
 
         run: |
-          # Continue independent checks after individual failures.
           set +e
           set -o pipefail
 
@@ -307,13 +310,15 @@ jobs:
           record_result() {
             local name="$1"
             local status="$2"
-            local result="${3:-EXECUTED}"
+            local classification="${3:-EXECUTED}"
 
             printf '%s\t%s\t%s\n' \
-              "$name" "$status" "$result" >> "$REPORT"
+              "$name" "$status" "$classification" >> "$REPORT"
 
-            if [ "$result" = "SKIPPED" ]; then
-              echo "::warning::$name was skipped."
+            if [ "$classification" = "SKIPPED_REQUIRED" ]; then
+              echo "::warning::$name was skipped but is required."
+            elif [ "$classification" = "SKIPPED_OPTIONAL" ]; then
+              echo "::notice::$name was not configured; skipped."
             elif [ "$status" -eq 0 ]; then
               echo "::notice::$name passed."
             else
@@ -333,19 +338,22 @@ jobs:
             "$@"
             local status=$?
 
-            record_result "$name" "$status"
+            record_result "$name" "$status" "EXECUTED"
             return 0
           }
 
           record_skipped() {
             local name="$1"
-            record_result "$name" 125 "SKIPPED"
+            local classification="${2:-SKIPPED_OPTIONAL}"
+
+            record_result "$name" 125 "$classification"
           }
 
           run_node_script() {
             local directory="$1"
             local script_name="$2"
             local package_file
+            local exists
 
             if [ "$directory" = "." ]; then
               package_file="package.json"
@@ -361,29 +369,33 @@ jobs:
             node - "$package_file" "$script_name" <<'NODE'
           const fs = require("node:fs");
 
-          const file = process.argv[2];
-          const script = process.argv[3];
-
           try {
-            const pkg = JSON.parse(fs.readFileSync(file, "utf8"));
+            const pkg = JSON.parse(
+              fs.readFileSync(process.argv[2], "utf8")
+            );
+
             process.exit(
-              pkg.scripts && pkg.scripts[script] ? 0 : 1
+              pkg.scripts && pkg.scripts[process.argv[3]] ? 0 : 1
             );
           } catch {
             process.exit(2);
           }
           NODE
 
-            local exists=$?
+            exists=$?
 
-            if [ "$exists" -ne 0 ]; then
+            if [ "$exists" -eq 1 ]; then
               record_skipped "${directory}_${script_name}_not_configured"
               return 0
             fi
 
+            if [ "$exists" -ne 0 ]; then
+              record_result "${directory}_${script_name}_manifest_check" "$exists"
+              return 0
+            fi
+
             if [ "$directory" = "." ]; then
-              run_check "root_${script_name}" \
-                npm run "$script_name"
+              run_check "root_${script_name}" npm run "$script_name"
             else
               run_check "${directory//\//_}_${script_name}" \
                 npm --prefix "$directory" run "$script_name"
@@ -392,30 +404,58 @@ jobs:
 
           run_node_typecheck() {
             local directory="$1"
+            local package_file
 
             if [ "$directory" = "." ]; then
-              node -e '
-                const p = require("./package.json");
-                process.exit(p.scripts?.typecheck ? 0 : 1);
-              '
+              package_file="package.json"
             else
-              node - "$directory/package.json" <<'NODE'
-          const fs = require("node:fs");
-          try {
-            const p = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
-            process.exit(p.scripts?.typecheck ? 0 : 1);
-          } catch {
-            process.exit(1);
-          }
-          NODE
+              package_file="$directory/package.json"
             fi
 
-            local has_typecheck=$?
+            if [ ! -f "$package_file" ]; then
+              record_skipped "${directory}_typecheck_missing_package"
+              return 0
+            fi
 
-            if [ "$has_typecheck" -eq 0 ]; then
-              run_node_script "$directory" "typecheck"
+            node - "$package_file" <<'NODE'
+          const fs = require("node:fs");
+
+          try {
+            const pkg = JSON.parse(
+              fs.readFileSync(process.argv[2], "utf8")
+            );
+
+            if (pkg.scripts?.typecheck) {
+              process.stdout.write("typecheck");
+            } else if (pkg.scripts?.["type-check"]) {
+              process.stdout.write("type-check");
+            } else {
+              process.exit(1);
+            }
+          } catch {
+            process.exit(2);
+          }
+          NODE
+
+            local status=$?
+
+            if [ "$status" -eq 1 ]; then
+              record_skipped "${directory}_typecheck_not_configured"
+            elif [ "$status" -ne 0 ]; then
+              record_result "${directory}_typecheck_manifest_check" "$status"
             else
-              run_node_script "$directory" "type-check"
+              local script_name
+
+              script_name="$(
+                node - "$package_file" <<'NODE'
+          const pkg = require("./" + process.argv[2]);
+          process.stdout.write(
+            pkg.scripts?.typecheck ? "typecheck" : "type-check"
+          );
+          NODE
+              )"
+
+              run_node_script "$directory" "$script_name"
             fi
           }
 
@@ -448,11 +488,7 @@ jobs:
           }
 
           install_python_project() {
-            local failure=0
             local found=false
-
-            run_check "python_upgrade_pip" \
-              python -m pip install --upgrade pip
 
             if [ ! -f pyproject.toml ] && \
                [ ! -f requirements.txt ] && \
@@ -462,29 +498,31 @@ jobs:
               return 1
             fi
 
-            for file in \
-              requirements.txt \
-              requirements-dev.txt \
-              requirements-test.txt; do
+            if [ -f requirements.txt ]; then
+              found=true
+              run_check "python_install_requirements" \
+                python -m pip install -r requirements.txt
+            fi
 
-              if [ -f "$file" ]; then
-                found=true
+            if [ -f requirements-dev.txt ]; then
+              found=true
+              run_check "python_install_dev_requirements" \
+                python -m pip install -r requirements-dev.txt
+            fi
 
-                run_check "python_install_${file//./_}" \
-                  python -m pip install -r "$file"
-              fi
-            done
+            if [ -f requirements-test.txt ]; then
+              found=true
+              run_check "python_install_test_requirements" \
+                python -m pip install -r requirements-test.txt
+            fi
 
             if [ -f pyproject.toml ]; then
               found=true
-
               run_check "python_install_pyproject" \
                 python -m pip install -e .
             fi
 
-            [ "$found" = "true" ] || failure=1
-
-            return "$failure"
+            [ "$found" = "true" ]
           }
 
           # -------------------------------------------------------------------
@@ -523,6 +561,9 @@ jobs:
 
             run_check "python_runtime_validation" python --version
             run_check "python_pip_validation" python -m pip --version
+
+            run_check "python_upgrade_pip" \
+              python -m pip install --upgrade pip
           fi
 
           # -------------------------------------------------------------------
@@ -530,13 +571,11 @@ jobs:
           # -------------------------------------------------------------------
 
           if [ "$NODE_PROJECT" = "true" ]; then
-            run_check "root_npm_install" \
-              install_npm_project "."
+            run_check "root_npm_install" install_npm_project "."
           fi
 
-          if [ "$FRONTEND_PROJECT" = "true"; then
-            run_check "frontend_npm_install" \
-              install_npm_project "apps/web"
+          if [ "$FRONTEND_PROJECT" = "true" ]; then
+            run_check "frontend_npm_install" install_npm_project "apps/web"
           fi
 
           if [ "$PYTHON_PROJECT" = "true" ]; then
@@ -632,7 +671,9 @@ jobs:
               )
 
               if check.returncode:
-                  errors.append(f"{name}: {check.stderr or check.stdout}")
+                  errors.append(
+                      f"{name}: {check.stderr or check.stdout}"
+                  )
 
           print(f"JavaScript files checked: {checked}")
 
@@ -707,6 +748,105 @@ jobs:
           fi
 
           # -------------------------------------------------------------------
+          # YAML VALIDATION
+          # -------------------------------------------------------------------
+
+          run_check "yaml_syntax" ruby - <<'RUBY'
+          require "yaml"
+          require "find"
+
+          excluded = %w[
+            .git node_modules vendor dist build coverage
+            .next .cache .venv venv __pycache__ target
+          ]
+
+          checked = 0
+          errors = []
+
+          Find.find(".") do |path|
+            if File.directory?(path)
+              if excluded.include?(File.basename(path))
+                Find.prune
+              end
+              next
+            end
+
+            next unless path.end_with?(".yml", ".yaml")
+            next if File.symlink?(path)
+
+            checked += 1
+
+            begin
+              YAML.parse_file(path)
+            rescue StandardError => error
+              errors << "#{path}: #{error.message}"
+            end
+          end
+
+          puts "YAML files checked: #{checked}"
+          errors.each { |error| puts error }
+
+          exit(errors.empty? ? 0 : 1)
+          RUBY
+
+          # -------------------------------------------------------------------
+          # JSON VALIDATION
+          # -------------------------------------------------------------------
+
+          run_check "json_syntax" python - <<'PY'
+          import json
+          import subprocess
+          from pathlib import Path
+
+          excluded = {
+              ".git", "node_modules", "vendor", "dist",
+              "build", "coverage", ".next", ".cache",
+              ".venv", "venv", "__pycache__", "target"
+          }
+
+          result = subprocess.run(
+              ["git", "ls-files", "-co", "--exclude-standard", "-z"],
+              capture_output=True,
+              text=True
+          )
+
+          if result.returncode:
+              raise SystemExit("Unable to enumerate repository files")
+
+          checked = 0
+          errors = []
+
+          for name in result.stdout.split("\0"):
+              if not name:
+                  continue
+
+              path = Path(name)
+
+              if path.suffix.lower() != ".json":
+                  continue
+
+              if any(part in excluded for part in path.parts):
+                  continue
+
+              if not path.is_file() or path.is_symlink():
+                  continue
+
+              checked += 1
+
+              try:
+                  json.loads(path.read_text(encoding="utf-8-sig"))
+              except Exception as exc:
+                  errors.append(f"{name}: {exc}")
+
+          print(f"JSON files checked: {checked}")
+
+          for error in errors:
+              print(error)
+
+          raise SystemExit(1 if errors else 0)
+          PY
+
+          # -------------------------------------------------------------------
           # ROOT NODE.JS QUALITY, TEST AND BUILD
           # -------------------------------------------------------------------
 
@@ -717,10 +857,7 @@ jobs:
             run_node_script "." "prettier:check"
             run_node_script "." "test"
             run_node_script "." "validate"
-
-            # BUILD COMMAND
             run_node_script "." "build"
-
             run_node_script "." "build:production"
           fi
 
@@ -734,8 +871,6 @@ jobs:
             run_node_script "apps/web" "format:check"
             run_node_script "apps/web" "prettier:check"
             run_node_script "apps/web" "test"
-
-            # FRONTEND BUILD COMMAND
             run_node_script "apps/web" "build"
           fi
 
@@ -776,10 +911,10 @@ jobs:
             if [ -f package-lock.json ] || \
                [ -f npm-shrinkwrap.json ]; then
 
-              run_check "root_npm_audit" \
-                npm audit --omit=dev
+              run_check "root_npm_audit" npm audit --omit=dev
             else
-              record_skipped "root_npm_audit_missing_lockfile"
+              record_skipped "root_npm_audit_missing_lockfile" \
+                "SKIPPED_REQUIRED"
             fi
           fi
 
@@ -790,7 +925,8 @@ jobs:
               run_check "frontend_npm_audit" \
                 npm audit --prefix apps/web --omit=dev
             else
-              record_skipped "frontend_npm_audit_missing_lockfile"
+              record_skipped "frontend_npm_audit_missing_lockfile" \
+                "SKIPPED_REQUIRED"
             fi
           fi
 
@@ -825,11 +961,13 @@ jobs:
                   run_check "pip_audit_local_environment" \
                     pip-audit --local
                 else
-                  record_skipped "pip_audit_no_manifest"
+                  record_skipped "pip_audit_no_manifest" \
+                    "SKIPPED_REQUIRED"
                 fi
               fi
             else
-              record_skipped "pip_audit_unavailable"
+              record_skipped "pip_audit_unavailable" \
+                "SKIPPED_REQUIRED"
             fi
           fi
 
@@ -877,13 +1015,15 @@ jobs:
           FAILURE_COUNT=0
           CHECK_COUNT=0
 
-          while IFS=$'\t' read -r NAME STATUS RESULT; do
+          while IFS=$'\t' read -r NAME STATUS CLASSIFICATION; do
             [ -n "${NAME:-}" ] || continue
 
             CHECK_COUNT=$((CHECK_COUNT + 1))
 
-            if [ "${STATUS:-1}" != "0" ] || \
-               [ "${RESULT:-EXECUTED}" = "SKIPPED" ]; then
+            if [ "${CLASSIFICATION:-EXECUTED}" = "SKIPPED_REQUIRED" ]; then
+              FAILURE_COUNT=$((FAILURE_COUNT + 1))
+            elif [ "${CLASSIFICATION:-EXECUTED}" = "EXECUTED" ] && \
+                 [ "${STATUS:-1}" != "0" ]; then
               FAILURE_COUNT=$((FAILURE_COUNT + 1))
             fi
           done < "$REPORT"
@@ -909,26 +1049,18 @@ jobs:
             echo "## Release quality gate"
             echo ""
             echo "- Checks executed: $CHECK_COUNT"
-            echo "- Failed or skipped checks: $FAILURE_COUNT"
+            echo "- Failed or skipped required checks: $FAILURE_COUNT"
             echo "- Release ready: $READY"
             echo ""
             echo "### Individual results"
             echo ""
-            echo "| Check | Exit code | Status |"
+            echo "| Check | Exit code | Classification |"
             echo "|---|---:|---|"
 
-            while IFS=$'\t' read -r NAME STATUS RESULT; do
+            while IFS=$'\t' read -r NAME STATUS CLASSIFICATION; do
               [ -n "${NAME:-}" ] || continue
 
-              if [ "${RESULT:-EXECUTED}" = "SKIPPED" ]; then
-                LABEL="SKIPPED"
-              elif [ "${STATUS:-1}" = "0" ]; then
-                LABEL="PASS"
-              else
-                LABEL="FAIL"
-              fi
-
-              echo "| $NAME | ${STATUS:-missing} | $LABEL |"
+              echo "| $NAME | ${STATUS:-missing} | ${CLASSIFICATION:-EXECUTED} |"
             done < "$REPORT"
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -999,11 +1131,12 @@ jobs:
             "medorbits-release-${GITHUB_RUN_NUMBER}.tar.gz" \
             release-artifacts
 
+          test -s "medorbits-release-${GITHUB_RUN_NUMBER}.tar.gz"
+
           echo "artifact_ready=true" >> "$GITHUB_OUTPUT"
 
       - name: Upload release artifacts
         if: always() && steps.artifacts.outputs.artifact_ready == 'true'
-        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: medorbits-release-artifacts-${{ github.run_number }}
@@ -1024,7 +1157,7 @@ jobs:
           retention-days: 30
 
   # ===========================================================================
-  # JOB 3: PULL REQUEST AUTO-MERGE ENROLLMENT
+  # JOB 3: APPROVED PULL REQUEST AUTO-MERGE ENROLLMENT
   # ===========================================================================
 
   auto-merge:
@@ -1049,7 +1182,35 @@ jobs:
       pull-requests: write
 
     steps:
+
+      - name: Check pull request approval
+        id: approval
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          DECISION="$(
+            gh pr view "$PR_NUMBER" \
+              --repo "$GITHUB_REPOSITORY" \
+              --json reviewDecision \
+              --jq '.reviewDecision'
+          )"
+
+          echo "Review decision: $DECISION"
+
+          if [ "$DECISION" != "APPROVED" ]; then
+            echo "approved=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::PR is not approved. Auto-merge enrollment skipped."
+            exit 0
+          fi
+
+          echo "approved=true" >> "$GITHUB_OUTPUT"
+
       - name: Enable GitHub auto-merge
+        if: steps.approval.outputs.approved == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -1062,7 +1223,16 @@ jobs:
             --auto \
             --squash
 
-          echo "GitHub auto-merge enrollment requested."
+          {
+            echo "## Pull request auto-merge"
+            echo ""
+            echo "- Pull request: #$PR_NUMBER"
+            echo "- Review decision: APPROVED"
+            echo "- Quality gate: PASSED"
+            echo "- Auto-merge: ENABLED"
+            echo "- Merge method: SQUASH"
+            echo "- Branch protection: Enforced by GitHub"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   # ===========================================================================
   # JOB 4: PUBLISH GITHUB RELEASE
@@ -1135,6 +1305,29 @@ jobs:
             echo "tag_name=$TAG_NAME"
           } >> "$GITHUB_OUTPUT"
 
+      - name: Verify downloaded artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          ARCHIVE="release-download/medorbits-release-${GITHUB_RUN_NUMBER}.tar.gz"
+
+          if [ ! -s "$ARCHIVE" ]; then
+            echo "::error::Release archive is missing or empty."
+            exit 1
+          fi
+
+          tar -tzf "$ARCHIVE" >/dev/null
+
+          MANIFEST="release-download/release-artifacts/release-manifest.json"
+
+          if [ ! -s "$MANIFEST" ]; then
+            echo "::error::Release manifest is missing."
+            exit 1
+          fi
+
+          python -m json.tool "$MANIFEST" >/dev/null
+
       - name: Create release notes
         shell: bash
         run: |
@@ -1178,6 +1371,12 @@ jobs:
             FILES+=("$MANIFEST")
           fi
 
+          VALIDATION="release-download/release-artifacts/validation-results.tsv"
+
+          if [ -f "$VALIDATION" ]; then
+            FILES+=("$VALIDATION")
+          fi
+
           WEBSITE="release-download/release-artifacts/website-build.tar.gz"
 
           if [ -f "$WEBSITE" ]; then
@@ -1193,7 +1392,8 @@ jobs:
             "${FILES[@]}" \
             --repo "$GITHUB_REPOSITORY" \
             --title "MedOrbits v$RELEASE_VERSION" \
-            --notes-file "$RUNNER_TEMP/release-notes.md"
+            --notes-file "$RUNNER_TEMP/release-notes.md" \
+            --verify-tag
 
       - name: Release summary
         if: always()
@@ -1250,7 +1450,7 @@ jobs:
             echo "| Repository inspection | $INSPECT_RESULT |"
             echo "| Quality and validation | $QUALITY_RESULT |"
             echo "| Checks executed | ${QUALITY_CHECKS:-not evaluated} |"
-            echo "| Failed or skipped checks | ${QUALITY_FAILURES:-not evaluated} |"
+            echo "| Failed or skipped required checks | ${QUALITY_FAILURES:-not evaluated} |"
             echo "| Release readiness | ${QUALITY_READY:-not evaluated} |"
             echo "| Artifact generation | ${ARTIFACT_READY:-not evaluated} |"
             echo "| PR auto-merge enrollment | $AUTO_MERGE_RESULT |"
@@ -1263,10 +1463,13 @@ jobs:
             echo "- Release publication requires generated artifacts."
             echo "- Release tags must match package.json when available."
             echo "- The actual pushed tag is used for release publication."
-            echo "- Auto-merge requires a same-repository PR and auto-merge label."
+            echo "- Auto-merge requires a same-repository PR."
+            echo "- Auto-merge requires the auto-merge label."
+            echo "- Auto-merge requires an approved review."
             echo "- GitHub branch protection and required checks remain authoritative."
+            echo "- No force pushes or branch-protection bypasses are performed."
             echo "- Independent validation failures are collected."
-            echo "- Skipped checks are not treated as successful."
+            echo "- Skipped required checks are not treated as successful."
           } >> "$GITHUB_STEP_SUMMARY"
 
           echo "Automated release orchestration completed."

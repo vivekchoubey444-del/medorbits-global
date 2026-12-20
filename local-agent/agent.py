@@ -1,43 +1,44 @@
 #!/usr/bin/env python3
-“””
-MedOrbits Local Agent
-File: local-agent/agent.py
-Version: 3.0.0
 
-Purpose:
-    Automated, workflow-driven repository validation, inventory,
-    controlled file generation, backup, reporting and task execution.
-
-Runtime:
-    Python >= 3.12
-
-Dependency:
-    PyYAML >= 6.0
-
-Commands:
-    python local-agent/agent.py status
-    python local-agent/agent.py validate
-    python local-agent/agent.py inventory
-    python local-agent/agent.py plan
-    python local-agent/agent.py start
-    python local-agent/agent.py start —apply
-    python local-agent/agent.py start —apply —yes
-    python local-agent/agent.py start —apply —force —yes
-    python local-agent/agent.py start —apply —allow-delete —yes
-
-Safety:
-    - Repository-relative paths only.
-    - No arbitrary shell execution.
-    - No network access.
-    - No package installation.
-    - No Git commit, push or deployment.
-    - Only registered workflow handlers can execute.
-    - File generation is controlled by autobot-plan.json.
-    - Existing files are preserved unless —force is specified.
-    - Deletion requires —allow-delete.
-    - Existing files are backed up before replacement or deletion.
-    - Dry-run is the default.
-“””
+# =============================================================================
+# MEDORBITS LOCAL AGENT
+# File: local-agent/agent.py
+# Version: 3.0.0
+#
+# Purpose:
+#     Automated, workflow-driven repository validation, inventory,
+#     controlled file generation, backup, reporting, and task execution.
+#
+# Runtime:
+#     Python >= 3.12
+#
+# Dependency:
+#     PyYAML >= 6.0
+#
+# COMMANDS
+#     python local-agent/agent.py status
+#     python local-agent/agent.py validate
+#     python local-agent/agent.py inventory
+#     python local-agent/agent.py plan
+#     python local-agent/agent.py start
+#     python local-agent/agent.py start —apply
+#     python local-agent/agent.py start —apply —yes
+#     python local-agent/agent.py start —apply —force —yes
+#     python local-agent/agent.py start —apply —allow-delete —yes
+#
+# SAFETY
+#     - Repository-relative paths only.
+#     - No arbitrary shell execution.
+#     - No network access.
+#     - No package installation.
+#     - No Git commit, push, or deployment.
+#     - Only registered workflow handlers can execute.
+#     - File generation is controlled by autobot-plan.json.
+#     - Existing files are preserved unless —force is specified.
+#     - Deletion requires —allow-delete.
+#     - Existing files are backed up before replacement or deletion.
+#     - Dry-run is the default.
+# =============================================================================
 
 from __future__ import annotations
 

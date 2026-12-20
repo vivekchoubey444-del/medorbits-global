@@ -1,35 +1,36 @@
 #!/usr/bin/env python3
-“””
-===============================================================================
-MEDORBITS LOCAL AGENT
-File: local-agent/tools/file_catalog.py
-Version: 1.3.0
 
-Repository File Catalog
-
-Generate a JSON catalog of repository files without reading file contents.
-
-Python 3.10+
-Uses repository_manager.py for repository scanning and report writing.
-
-FEATURES
-    - Repository-relative file cataloguing.
-    - Configurable maximum file count.
-    - JSON report generation.
-    - Repository-root path validation.
-    - Command-line interface.
-    - Module and standalone execution support.
-
-SAFETY
-    - Does not execute discovered repository files.
-    - Does not install packages.
-    - Does not inspect file contents directly.
-    - Rejects absolute output paths.
-    - Rejects parent-directory traversal.
-    - Rejects symbolic-link output paths.
-    - Delegates filesystem safety to repository_manager.py.
-===============================================================================
-“””
+# =============================================================================
+# MEDORBITS LOCAL AGENT
+# File: local-agent/tools/file_catalog.py
+# Version: 1.3.0
+#
+# Repository File Catalog
+#
+# Purpose:
+#     Generate a JSON catalog of repository files without reading file contents.
+#
+# Runtime:
+#     Python 3.10+
+#     Uses repository_manager.py for repository scanning and report writing.
+#
+# FEATURES
+#     - Repository-relative file cataloguing.
+#     - Configurable maximum file count.
+#     - JSON report generation.
+#     - Repository-root path validation.
+#     - Command-line interface.
+#     - Module and standalone execution support.
+#
+# SAFETY
+#     - Does not execute discovered repository files.
+#     - Does not install packages.
+#     - Does not inspect file contents directly.
+#     - Rejects absolute output paths.
+#     - Rejects parent-directory traversal.
+#     - Rejects symbolic-link output paths.
+#     - Delegates filesystem safety to repository_manager.py.
+# =============================================================================
 
 from __future__ import annotations
 

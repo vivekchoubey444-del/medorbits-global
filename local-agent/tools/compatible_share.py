@@ -1,38 +1,38 @@
 #!/usr/bin/env python3
-“””
-===============================================================================
-MEDORBITS LOCAL AGENT
-File: local-agent/tools/compatible_share.py
-Version: 1.3.0
 
-Python: 3.10+
-Dependencies: Python standard library only.
-
-PURPOSE
-    Reusable, security-conscious shared utilities.
-
-FEATURES
-    - Repository-root-confined path validation.
-    - Symbolic-link rejection.
-    - Bounded UTF-8 file reads.
-    - Strict JSON parsing.
-    - Duplicate JSON key detection.
-    - Atomic UTF-8 and JSON writes.
-    - Structured operation results.
-
-SECURITY
-    - Rejects paths outside an optional permitted root.
-    - Rejects symbolic links in protected path components.
-    - Rejects non-regular files.
-    - Does not overwrite existing files unless explicitly requested.
-    - Uses bounded reads and strict JSON serialization.
-    - Does not execute commands or install packages.
-
-LIMITATIONS
-    Path checks reduce common filesystem risks but cannot completely
-    eliminate time-of-check/time-of-use races on all platforms.
-===============================================================================
-“””
+# =============================================================================
+# MEDORBITS LOCAL AGENT
+# File: local-agent/tools/compatible_share.py
+# Version: 1.3.0
+#
+# Runtime:
+#     Python 3.10+
+#     Dependencies: Python standard library only.
+#
+# PURPOSE
+#     Reusable, security-conscious shared utilities.
+#
+# FEATURES
+#     - Repository-root-confined path validation.
+#     - Symbolic-link rejection.
+#     - Bounded UTF-8 file reads.
+#     - Strict JSON parsing.
+#     - Duplicate JSON key detection.
+#     - Atomic UTF-8 and JSON writes.
+#     - Structured operation results.
+#
+# SECURITY
+#     - Rejects paths outside an optional permitted root.
+#     - Rejects symbolic links in protected path components.
+#     - Rejects non-regular files.
+#     - Does not overwrite existing files unless explicitly requested.
+#     - Uses bounded reads and strict JSON serialization.
+#     - Does not execute commands or install packages.
+#
+# LIMITATIONS
+#     Path checks reduce common filesystem risks but cannot completely
+#     eliminate time-of-check/time-of-use races on all platforms.
+# =============================================================================
 
 from __future__ import annotations
 

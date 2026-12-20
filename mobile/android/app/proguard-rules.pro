@@ -1,49 +1,44 @@
-# =============================================================================
-# MEDORBITS GLOBAL
-# File: /mobile/android/app/proguard-rules.pro
-# Version: 3.2.2
-# Purpose: Android R8 / ProGuard release optimization
-# Framework: Capacitor 7
-# =============================================================================
+// =============================================================================
+// MEDORBITS GLOBAL
+// File: /mobile/android/app/proguard-rules.pro
+// Version: 3.2.2
+// Purpose: Android R8 / ProGuard release optimization
+// Framework: Capacitor 7
+// =============================================================================
 
-# -----------------------------------------------------------------------------
-# Preserve annotation and generic metadata
-# -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
+// Preserve annotation and generic metadata
+// -----------------------------------------------------------------------------
 
 -keepattributes *Annotation*
 -keepattributes Signature
 -keepattributes InnerClasses
 -keepattributes EnclosingMethod
 -keepattributes Exceptions
+-keepattributes SourceFile,LineNumberTable
 
-# -----------------------------------------------------------------------------
-# Capacitor framework
-# -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
+// Capacitor framework
+// -----------------------------------------------------------------------------
 
--keep class com.getcapacitor.** {
+// Preserve Capacitor plugin registration and reflection metadata.
+-keep @com.getcapacitor.annotation.CapacitorPlugin class * {
     *;
 }
 
--keep interface com.getcapacitor.** {
-    *;
-}
-
--keepclassmembers class * {
-    @com.getcapacitor.annotation.CapacitorPlugin <methods>;
-}
-
+// Preserve plugin methods exposed through the Capacitor bridge.
 -keepclassmembers class * {
     @com.getcapacitor.annotation.PluginMethod <methods>;
 }
 
-# Preserve JavaScript-accessible plugin methods.
+// Preserve JavaScript-accessible plugin methods.
 -keepclassmembers class * extends com.getcapacitor.Plugin {
     public <methods>;
 }
 
-# -----------------------------------------------------------------------------
-# Android activity and application components
-# -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
+// Android activity and application components
+// -----------------------------------------------------------------------------
 
 -keep public class com.medorbits.app.MainActivity {
     public <init>();
@@ -57,21 +52,22 @@
     public <init>();
 }
 
-# -----------------------------------------------------------------------------
-# JavaScript bridge and reflection
-# -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
+// JavaScript bridge and reflection
+// -----------------------------------------------------------------------------
 
 -keepclassmembers class * {
     @android.webkit.JavascriptInterface <methods>;
 }
 
+// Preserve native methods.
 -keepclassmembers class * {
     native <methods>;
 }
 
-# -----------------------------------------------------------------------------
-# Serialization and model compatibility
-# -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
+// Serialization compatibility
+// -----------------------------------------------------------------------------
 
 -keepclassmembers class * implements java.io.Serializable {
     private static final long serialVersionUID;
@@ -79,61 +75,54 @@
     private java.lang.Object readResolve();
 }
 
-# -----------------------------------------------------------------------------
-# Parcelable compatibility
-# -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
+// Parcelable compatibility
+// -----------------------------------------------------------------------------
 
 -keepclassmembers class * implements android.os.Parcelable {
     public static final android.os.Parcelable$Creator CREATOR;
 }
 
-# -----------------------------------------------------------------------------
-# Preserve enum serialization methods
-# -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
+// Enum compatibility
+// -----------------------------------------------------------------------------
 
 -keepclassmembers enum * {
     public static **[] values();
     public static ** valueOf(java.lang.String);
 }
 
-# -----------------------------------------------------------------------------
-# Preserve runtime-visible annotations
-# -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
+// Runtime annotations
+// -----------------------------------------------------------------------------
 
--keepclassmembers class * {
-    @java.lang.Deprecated <methods>;
-}
+-keepattributes RuntimeVisibleAnnotations
+-keepattributes RuntimeVisibleParameterAnnotations
+-keepattributes AnnotationDefault
 
-# -----------------------------------------------------------------------------
-# AndroidX compatibility
-# -----------------------------------------------------------------------------
-
--keep class androidx.** { *; }
--dontwarn androidx.**
-
-# -----------------------------------------------------------------------------
-# Optional JavaScript / WebView integrations
-# -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
+// Optional JavaScript / WebView integrations
+// -----------------------------------------------------------------------------
 
 -keepclassmembers class * {
     @android.webkit.JavascriptInterface <fields>;
 }
 
-# -----------------------------------------------------------------------------
-# Diagnostics
-# -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
+// Diagnostics
+// -----------------------------------------------------------------------------
 
-# Keep source line information for production crash diagnostics.
+// Preserve source line information for production crash diagnostics.
 -keepattributes SourceFile,LineNumberTable
 
-# -----------------------------------------------------------------------------
-# Optimization
-# -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
+// R8 optimization
+// -----------------------------------------------------------------------------
 
-# Allow standard R8 optimization and shrinking.
-# Avoid broad global keep rules for application classes.
-# Add library-specific rules only when required by actual dependencies.
+// Allow standard R8 shrinking, optimization and obfuscation.
+// Avoid broad framework-wide keep rules.
+// Add targeted rules only when required by actual dependencies.
 
-# =============================================================================
-# END OF MEDORBITS PROGUARD CONFIGURATION
-# =============================================================================
+// =============================================================================
+// END OF MEDORBITS PROGUARD CONFIGURATION
+// =============================================================================

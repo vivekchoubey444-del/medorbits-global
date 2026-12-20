@@ -2,22 +2,13 @@
   "$schema": "https://json.schemastore.org/tsconfig",
   "display": "MedOrbits Global Mobile TypeScript Configuration",
   "compilerOptions": {
-    /* Language and Runtime */
     "target": "ES2022",
-    "lib": [
-      "ES2022",
-      "DOM",
-      "DOM.Iterable"
-    ],
-
-    /* Module System */
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",
     "isolatedModules": true,
-
-    /* Type Checking */
     "strict": true,
     "noImplicitAny": true,
     "strictNullChecks": true,
@@ -29,58 +20,31 @@
     "exactOptionalPropertyTypes": true,
     "noFallthroughCasesInSwitch": true,
     "noImplicitOverride": true,
-
-    /* JavaScript Compatibility */
     "allowJs": true,
     "checkJs": false,
-
-    /* Module Interoperability */
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true,
-
-    /* Build Behavior */
     "noEmit": true,
     "incremental": true,
     "tsBuildInfoFile": "./.cache/tsbuildinfo/mobile.tsbuildinfo",
-
-    /* Diagnostics */
     "skipLibCheck": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noImplicitReturns": true,
     "noPropertyAccessFromIndexSignature": true,
-
-    /* Type Definitions */
-    "types": [
-      "node"
-    ],
-
-    /* Path Aliases */
+    "types": ["node"],
     "baseUrl": ".",
     "paths": {
-      "@/*": [
-        "src/*"
-      ],
-      "@config/*": [
-        "src/config/*"
-      ],
-      "@services/*": [
-        "src/services/*"
-      ],
-      "@utils/*": [
-        "src/utils/*"
-      ],
-      "@types/*": [
-        "src/types/*"
-      ],
-      "@api/*": [
-        "src/api/*"
-      ]
+      "@/*": ["src/*"],
+      "@config/*": ["src/config/*"],
+      "@services/*": ["src/services/*"],
+      "@utils/*": ["src/utils/*"],
+      "@types/*": ["src/types/*"],
+      "@api/*": ["src/api/*"]
     }
   },
-
   "include": [
     "src/**/*.ts",
     "src/**/*.tsx",
@@ -89,7 +53,6 @@
     "capacitor.config.ts",
     "vite.config.ts"
   ],
-
   "exclude": [
     "node_modules",
     "dist",

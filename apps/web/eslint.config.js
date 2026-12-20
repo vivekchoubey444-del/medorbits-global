@@ -18,56 +18,47 @@ export default [
       '.cache/**',
       '.vite/**',
       '*.min.js',
-      '*.min.css',
-    ],
+      '*.min.css'
+    ]
   },
-
   js.configs.recommended,
-
   {
     files: ['**/*.{js,mjs,jsx}'],
-
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',
       globals: {
-        ...globals.browser,
-      },
+        ...globals.browser
+      }
     },
-
     plugins: {
       react: reactPlugin,
       'react-hooks': reactHooksPlugin,
-      'react-refresh': reactRefreshPlugin,
+      'react-refresh': reactRefreshPlugin
     },
-
     settings: {
       react: {
-        version: 'detect',
-      },
+        version: 'detect'
+      }
     },
-
     rules: {
       ...reactPlugin.configs.recommended.rules,
       ...reactHooksPlugin.configs.recommended.rules,
-
       'no-unused-vars': [
         'error',
         {
           args: 'none',
           varsIgnorePattern: '^_',
           argsIgnorePattern: '^_',
-          caughtErrorsIgnorePattern: '^_',
-        },
+          caughtErrorsIgnorePattern: '^_'
+        }
       ],
-
       'no-console': [
         'warn',
         {
-          allow: ['warn', 'error'],
-        },
+          allow: ['warn', 'error']
+        }
       ],
-
       'no-debugger': 'error',
       'no-alert': 'warn',
       'no-eval': 'error',
@@ -75,7 +66,6 @@ export default [
       'no-new-func': 'error',
       'no-script-url': 'error',
       'no-prototype-builtins': 'error',
-
       eqeqeq: ['error', 'always'],
       curly: ['error', 'all'],
       'prefer-const': 'error',
@@ -85,113 +75,96 @@ export default [
       'no-unreachable': 'error',
       'no-unsafe-finally': 'error',
       'valid-typeof': 'error',
-
       'react/react-in-jsx-scope': 'off',
       'react/prop-types': 'off',
       'react/jsx-uses-react': 'off',
       'react/jsx-uses-vars': 'error',
-
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
-
       'react-refresh/only-export-components': [
         'warn',
         {
-          allowConstantExport: true,
-        },
+          allowConstantExport: true
+        }
       ],
-
-      'no-warning-comments': 'warn',
-    },
+      'no-warning-comments': 'warn'
+    }
   },
-
   {
     files: ['**/*.{ts,tsx}'],
-
     languageOptions: {
       parser: tsParser,
       parserOptions: {
         ecmaVersion: 'latest',
         sourceType: 'module',
         ecmaFeatures: {
-          jsx: true,
-        },
+          jsx: true
+        }
       },
       globals: {
-        ...globals.browser,
-      },
+        ...globals.browser
+      }
     },
-
     plugins: {
       '@typescript-eslint': tsPlugin,
       react: reactPlugin,
       'react-hooks': reactHooksPlugin,
-      'react-refresh': reactRefreshPlugin,
+      'react-refresh': reactRefreshPlugin
     },
-
     settings: {
       react: {
-        version: 'detect',
-      },
+        version: 'detect'
+      }
     },
-
     rules: {
       ...reactPlugin.configs.recommended.rules,
       ...reactHooksPlugin.configs.recommended.rules,
       ...tsPlugin.configs.recommended.rules,
-
       'no-undef': 'off',
       'no-unused-vars': 'off',
-
       '@typescript-eslint/no-unused-vars': [
         'error',
         {
           args: 'none',
           varsIgnorePattern: '^_',
           argsIgnorePattern: '^_',
-          caughtErrorsIgnorePattern: '^_',
-        },
+          caughtErrorsIgnorePattern: '^_'
+        }
       ],
-
       '@typescript-eslint/no-explicit-any': 'warn',
       '@typescript-eslint/no-non-null-assertion': 'warn',
       '@typescript-eslint/consistent-type-imports': [
         'error',
         {
           prefer: 'type-imports',
-          fixStyle: 'inline-type-imports',
-        },
+          fixStyle: 'inline-type-imports'
+        }
       ],
-
       'react/react-in-jsx-scope': 'off',
       'react/prop-types': 'off',
       'react/jsx-uses-react': 'off',
       'react/jsx-uses-vars': 'error',
-
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
-
       'react-refresh/only-export-components': [
         'warn',
         {
-          allowConstantExport: true,
-        },
+          allowConstantExport: true
+        }
       ],
-
       'no-console': [
         'warn',
         {
-          allow: ['warn', 'error'],
-        },
+          allow: ['warn', 'error']
+        }
       ],
-
       'no-debugger': 'error',
       'no-eval': 'error',
-      'eqeqeq': ['error', 'always'],
-      'curly': ['error', 'all'],
+      eqeqeq: ['error', 'always'],
+      curly: ['error', 'all'],
       'prefer-const': 'error',
       'no-var': 'error',
-      'no-duplicate-imports': 'error',
-    },
-  },
+      'no-duplicate-imports': 'error'
+    }
+  }
 ];

@@ -11,7 +11,7 @@ const navigationItems: NavigationItem[] = [
   { label: 'Colleges', href: '/colleges/' },
   { label: 'Admissions', href: '/admissions/' },
   { label: 'Careers', href: '/careers/' },
-  { label: 'About', href: '/about/' },
+  { label: 'About', href: '/about/' }
 ];
 
 function AppHeader() {
@@ -20,11 +20,7 @@ function AppHeader() {
   return (
     <header className="app-header">
       <div className="app-header__inner">
-        <a
-          className="app-brand"
-          href="/"
-          aria-label="MedOrbits Global home"
-        >
+        <a className="app-brand" href="/" aria-label="MedOrbits Global home">
           <span className="app-brand__name">MedOrbits</span>
           <span className="app-brand__tagline">Global</span>
         </a>
@@ -37,9 +33,7 @@ function AppHeader() {
           aria-controls="primary-navigation"
           onClick={() => setMenuOpen((previous) => !previous)}
         >
-          <span aria-hidden="true">
-            {menuOpen ? '✕' : '☰'}
-          </span>
+          <span aria-hidden="true">{menuOpen ? '✕' : '☰'}</span>
         </button>
 
         <nav
@@ -77,8 +71,7 @@ function AppFooter() {
         </p>
 
         <p>
-          © {new Date().getFullYear()} MedOrbits Global.
-          All rights reserved.
+          © {new Date().getFullYear()} MedOrbits Global. All rights reserved.
         </p>
       </div>
     </footer>
@@ -97,13 +90,9 @@ export default function App() {
 
         <main id="main-content" className="app-main" tabIndex={-1}>
           <section className="app-placeholder" aria-labelledby="app-title">
-            <p className="app-placeholder__eyebrow">
-              MEDORBITS GLOBAL
-            </p>
+            <p className="app-placeholder__eyebrow">MEDORBITS GLOBAL</p>
 
-            <h1 id="app-title">
-              Education. Admissions. Careers.
-            </h1>
+            <h1 id="app-title">Education. Admissions. Careers.</h1>
 
             <p className="app-placeholder__description">
               Explore educational opportunities, admission guidance,

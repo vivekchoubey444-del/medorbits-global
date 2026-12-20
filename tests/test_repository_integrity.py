@@ -1,25 +1,22 @@
-“””
-MedOrbits — Repository Data Integrity Tests
-File: tests/test_repository_integrity.py
-
-Purpose:
-    Validate repository data files, document references, source URLs,
-    verification-status declarations, and public-directory privacy.
-
-Execution:
-    python -m pytest tests/test_repository_integrity.py -v
-
-Policy:
-    - Public document references must resolve to files inside the repository.
-    - Document verification status must use an approved value.
-    - Global directory records must reference HTTPS sources.
-    - Private enquiry-related data files must not exist in publicly
-      served repository directories.
-
-Dependencies:
-    Python 3.12+
-    pytest
-“””
+# MedOrbits — Repository Data Integrity Tests
+# File: tests/test_repository_integrity.py
+#
+# Purpose:
+#   Validate repository data files, document references, source URLs,
+#   verification statuses, and public-directory privacy.
+#
+# Execution:
+#   python -m pytest tests/test_repository_integrity.py -v
+#
+# Policy:
+#   - Public document references must resolve within the repository.
+#   - Verification statuses must use approved values.
+#   - Global directory records must reference HTTPS sources.
+#   - Private enquiry data must not exist in publicly served directories.
+#
+# Dependencies:
+#   Python 3.12+
+#   pytest
 
 from __future__ import annotations
 

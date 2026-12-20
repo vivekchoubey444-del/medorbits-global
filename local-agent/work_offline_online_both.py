@@ -1,66 +1,66 @@
 #!/usr/bin/env python3
-“””
-===============================================================================
-MEDORBITS - OFFLINE / ONLINE / HYBRID ENGINE
-File: local-agent/work_offline_online_both.py
-Version: 3.0.0
-Python: >= 3.10
 
-PURPOSE
-    Provide resilient online, offline and hybrid operation for MedOrbits.
-
-FEATURES
-    - Online, offline and hybrid operating modes.
-    - Automatic connectivity detection.
-    - Persistent SQLite cache.
-    - Offline request queue.
-    - Automatic background synchronization.
-    - Bounded retries and request timeouts.
-    - Local cache fallback.
-    - Async HTTP execution.
-    - Thread-safe SQLite access.
-    - Structured logging.
-    - Request idempotency identifiers.
-    - Queue recovery after application restart.
-    - Atomic queue claiming with unique claim tokens.
-    - Retry scheduling and maximum-attempt handling.
-    - Safe API endpoint validation.
-    - SQLite schema migration.
-    - Graceful asynchronous shutdown.
-
-SECURITY
-    - SQL statements use bound parameters.
-    - No dynamically constructed SQL statements.
-    - API redirects are disabled.
-    - HTTPS required for non-local API endpoints.
-    - API endpoint traversal is rejected.
-    - HTTP client does not inherit proxy settings implicitly.
-    - JSON serialization rejects NaN and Infinity.
-    - API errors are not logged with request credentials.
-    - Queue idempotency keys are reused during synchronization.
-
-DEPENDENCY
-    httpx>=0.27,<1.0
-
-ENVIRONMENT
-    MEDORBITS_LOCAL_DATA
-    MEDORBITS_DATABASE_PATH
-    MEDORBITS_API_URL
-    MEDORBITS_API_KEY
-    MEDORBITS_CONNECTIVITY_TIMEOUT
-    MEDORBITS_REQUEST_TIMEOUT
-    MEDORBITS_CACHE_TTL
-    MEDORBITS_MAX_RETRIES
-    MEDORBITS_SYNC_INTERVAL
-    MEDORBITS_QUEUE_BATCH_SIZE
-    MEDORBITS_QUEUE_MAX_ATTEMPTS
-    MEDORBITS_QUEUE_CLAIM_TIMEOUT
-    MEDORBITS_QUEUE_RETRY_BASE
-    AGENT_MODE
-    LOG_LEVEL
-
-===============================================================================
-“””
+# =============================================================================
+# MEDORBITS - OFFLINE / ONLINE / HYBRID ENGINE
+# File: local-agent/work_offline_online_both.py
+# Version: 3.0.0
+#
+# Runtime:
+#     Python >= 3.10
+#
+# PURPOSE
+#     Provide resilient online, offline, and hybrid operation for MedOrbits.
+#
+# FEATURES
+#     - Online, offline, and hybrid operating modes.
+#     - Automatic connectivity detection.
+#     - Persistent SQLite cache.
+#     - Offline request queue.
+#     - Automatic background synchronization.
+#     - Bounded retries and request timeouts.
+#     - Local cache fallback.
+#     - Async HTTP execution.
+#     - Thread-safe SQLite access.
+#     - Structured logging.
+#     - Request idempotency identifiers.
+#     - Queue recovery after application restart.
+#     - Atomic queue claiming with unique claim tokens.
+#     - Retry scheduling and maximum-attempt handling.
+#     - Safe API endpoint validation.
+#     - SQLite schema migration.
+#     - Graceful asynchronous shutdown.
+#
+# SECURITY
+#     - SQL statements use bound parameters.
+#     - No dynamically constructed SQL statements.
+#     - API redirects are disabled.
+#     - HTTPS required for non-local API endpoints.
+#     - API endpoint traversal is rejected.
+#     - HTTP client does not inherit proxy settings implicitly.
+#     - JSON serialization rejects NaN and Infinity.
+#     - API errors are not logged with request credentials.
+#     - Queue idempotency keys are reused during synchronization.
+#
+# DEPENDENCY
+#     httpx>=0.27,<1.0
+#
+# ENVIRONMENT
+#     MEDORBITS_LOCAL_DATA
+#     MEDORBITS_DATABASE_PATH
+#     MEDORBITS_API_URL
+#     MEDORBITS_API_KEY
+#     MEDORBITS_CONNECTIVITY_TIMEOUT
+#     MEDORBITS_REQUEST_TIMEOUT
+#     MEDORBITS_CACHE_TTL
+#     MEDORBITS_MAX_RETRIES
+#     MEDORBITS_SYNC_INTERVAL
+#     MEDORBITS_QUEUE_BATCH_SIZE
+#     MEDORBITS_QUEUE_MAX_ATTEMPTS
+#     MEDORBITS_QUEUE_CLAIM_TIMEOUT
+#     MEDORBITS_QUEUE_RETRY_BASE
+#     AGENT_MODE
+#     LOG_LEVEL
+# =============================================================================
 
 from __future__ import annotations
 

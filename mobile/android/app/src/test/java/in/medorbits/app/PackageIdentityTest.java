@@ -15,7 +15,9 @@ import org.junit.Test;
  * - Android application namespace.
  * - Application ID.
  * - Application version.
- * - Application metadata conventions.
+ * - Application version code.
+ * - Application environment.
+ * - BuildConfig metadata integrity.
  */
 public class PackageIdentityTest {
 
@@ -30,9 +32,16 @@ public class PackageIdentityTest {
 
     private static final int EXPECTED_VERSION_CODE = 1;
 
+    private static final String ENVIRONMENT_DEVELOPMENT =
+            "development";
+
+    private static final String ENVIRONMENT_PRODUCTION =
+            "production";
+
     @Test
     public void applicationIdUsesMedOrbitsPackage() {
         assertEquals(
+                "Application ID must match the MedOrbits package.",
                 EXPECTED_APPLICATION_ID,
                 BuildConfig.APPLICATION_ID
         );
@@ -40,7 +49,13 @@ public class PackageIdentityTest {
 
     @Test
     public void namespaceUsesMedOrbitsPackage() {
+        assertNotNull(
+                "BuildConfig package must be available.",
+                BuildConfig.class.getPackage()
+        );
+
         assertEquals(
+                "Android namespace must match the expected package.",
                 EXPECTED_NAMESPACE,
                 BuildConfig.class.getPackage().getName()
         );
@@ -49,6 +64,7 @@ public class PackageIdentityTest {
     @Test
     public void versionNameIsConfigured() {
         assertEquals(
+                "Application version must match the expected release.",
                 EXPECTED_VERSION_NAME,
                 BuildConfig.VERSION_NAME
         );
@@ -57,6 +73,7 @@ public class PackageIdentityTest {
     @Test
     public void versionCodeIsPositive() {
         assertTrue(
+                "Application version code must be positive.",
                 BuildConfig.VERSION_CODE > 0
         );
     }
@@ -64,6 +81,7 @@ public class PackageIdentityTest {
     @Test
     public void versionCodeMatchesExpectedInitialRelease() {
         assertEquals(
+                "Application version code must match the configured release.",
                 EXPECTED_VERSION_CODE,
                 BuildConfig.VERSION_CODE
         );
@@ -71,17 +89,46 @@ public class PackageIdentityTest {
 
     @Test
     public void buildConfigContainsApplicationIdentity() {
-        assertNotNull(BuildConfig.APPLICATION_ID);
-        assertNotNull(BuildConfig.VERSION_NAME);
-        assertTrue(BuildConfig.VERSION_CODE > 0);
+        assertNotNull(
+                "Application ID must not be null.",
+                BuildConfig.APPLICATION_ID
+        );
+
+        assertTrue(
+                "Application ID must not be empty.",
+                !BuildConfig.APPLICATION_ID.trim().isEmpty()
+        );
+
+        assertNotNull(
+                "Version name must not be null.",
+                BuildConfig.VERSION_NAME
+        );
+
+        assertTrue(
+                "Version name must not be empty.",
+                !BuildConfig.VERSION_NAME.trim().isEmpty()
+        );
+
+        assertTrue(
+                "Version code must be positive.",
+                BuildConfig.VERSION_CODE > 0
+        );
     }
 
     @Test
     public void applicationEnvironmentIsDefined() {
-        assertNotNull(BuildConfig.APP_ENVIRONMENT);
+        assertNotNull(
+                "Application environment must be configured.",
+                BuildConfig.APP_ENVIRONMENT
+        );
+
         assertTrue(
-                BuildConfig.APP_ENVIRONMENT.equals("development")
-                || BuildConfig.APP_ENVIRONMENT.equals("production")
+                "Application environment must be development or production.",
+                ENVIRONMENT_DEVELOPMENT.equals(
+                        BuildConfig.APP_ENVIRONMENT
+                ) || ENVIRONMENT_PRODUCTION.equals(
+                        BuildConfig.APP_ENVIRONMENT
+                )
         );
     }
 }

@@ -8,9 +8,17 @@
 
 buildscript {
     ext {
+        // ---------------------------------------------------------------------
+        // Android SDK versions
+        // ---------------------------------------------------------------------
+
         minSdkVersion = 23
         compileSdkVersion = 35
         targetSdkVersion = 35
+
+        // ---------------------------------------------------------------------
+        // AndroidX dependencies
+        // ---------------------------------------------------------------------
 
         androidxActivityVersion = '1.10.1'
         androidxAppCompatVersion = '1.7.0'
@@ -18,28 +26,41 @@ buildscript {
         androidxCoreVersion = '1.15.0'
         androidxFragmentVersion = '1.8.6'
 
+        // ---------------------------------------------------------------------
+        // Testing dependencies
+        // ---------------------------------------------------------------------
+
         junitVersion = '4.13.2'
         androidxJunitVersion = '1.2.1'
         androidxEspressoVersion = '3.6.1'
     }
 
+    // -------------------------------------------------------------------------
+    // Buildscript repositories
+    // -------------------------------------------------------------------------
+
     repositories {
         google()
         mavenCentral()
     }
+
+    // -------------------------------------------------------------------------
+    // Buildscript dependencies
+    // -------------------------------------------------------------------------
 
     dependencies {
         classpath 'com.android.tools.build:gradle:8.7.2'
     }
 }
 
-allprojects {
-    repositories {
-        google()
-        mavenCentral()
-    }
-}
+// -----------------------------------------------------------------------------
+// Clean task
+// -----------------------------------------------------------------------------
 
 tasks.register('clean', Delete) {
     delete rootProject.layout.buildDirectory
 }
+
+// =============================================================================
+// END OF MEDORBITS ROOT GRADLE CONFIGURATION
+// =============================================================================

@@ -1,37 +1,39 @@
 #!/usr/bin/env python3
-“””
-MedOrbits Local Agent - API Integration
-File: local-agent/API_agent.py
-Version: 1.0.0
 
-Purpose:
-    Provide a secure, bounded HTTP API client for the local agent.
-
-Runtime:
-    Python >= 3.12
-
-Dependency:
-    No third-party dependencies required.
-
-Capabilities:
-    - API health checks
-    - Task submission
-    - Task listing and status
-    - Task cancellation
-    - Authentication token support
-    - Request timeouts and response limits
-    - Structured API errors
-    - Retry handling for safe GET requests
-
-Security:
-    - HTTPS required for non-loopback hosts.
-    - Localhost access supported.
-    - No automatic redirects.
-    - No arbitrary URL execution.
-    - No shell execution.
-    - No credential logging.
-    - Explicit API host allowlist.
-“””
+# =============================================================================
+# MEDORBITS LOCAL AGENT - API INTEGRATION
+# File: local-agent/API_agent.py
+# Version: 1.0.0
+#
+# Purpose:
+#     Provide a secure, bounded HTTP API client for the local agent.
+#
+# Runtime:
+#     Python >= 3.12
+#
+# Dependencies:
+#     Python standard library only.
+#     No third-party dependencies required.
+#
+# CAPABILITIES
+#     - API health checks.
+#     - Task submission.
+#     - Task listing and status.
+#     - Task cancellation.
+#     - Authentication token support.
+#     - Request timeouts and response limits.
+#     - Structured API errors.
+#     - Retry handling for safe GET requests.
+#
+# SECURITY
+#     - HTTPS required for non-loopback hosts.
+#     - Localhost access supported.
+#     - No automatic redirects.
+#     - No arbitrary URL execution.
+#     - No shell execution.
+#     - No credential logging.
+#     - Explicit API host allowlist.
+# =============================================================================
 
 from __future__ import annotations
 

@@ -1,22 +1,30 @@
 #!/usr/bin/env python3
-“””
-MedOrbits Local Agent - Security Audit
 
-Run lightweight, read-only security checks against repository filenames
-and selected text files.
-
-Python 3.10+
-Standard-library only.
-
-Detects potential:
-- Private key material.
-- Hardcoded API keys and secrets.
-- Password and access-token assignments.
-- Sensitive filenames and credential files.
-
-The scanner never prints detected secret values and never modifies
-source files. Optional audit reports are created as new files.
-“””
+# =============================================================================
+# MEDORBITS GLOBAL
+# File: /local-agent/scripts/security-audit.py
+# Version: 1.0.0
+#
+# Purpose:
+#   Run lightweight, read-only security checks against repository filenames
+#   and selected text files.
+#
+# Runtime:
+#   Python 3.10+
+#   Standard library only
+#
+# Detects potential:
+#   - Private key material.
+#   - Hardcoded API keys and secrets.
+#   - Password and access-token assignments.
+#   - Sensitive filenames and credential files.
+#
+# Security:
+#   - Never prints detected secret values.
+#   - Does not modify source files.
+#   - Uses read-only scanning.
+#   - Optional audit reports are created as new files.
+# =============================================================================
 
 from __future__ import annotations
 

@@ -1,27 +1,26 @@
 #!/usr/bin/env python3
-“””
-===============================================================================
-MEDORBITS LOCAL AGENT
-File: local-agent/tools/__init__.py
-Version: 1.0.0
 
-Purpose:
-    Initialize the Local Agent tools package.
-
-Principles:
-    - Explicit tool registration.
-    - No automatic tool execution.
-    - No arbitrary command execution.
-    - No automatic package installation.
-    - Read-only operations by default.
-    - Fail-closed tool registration.
-    - Optional dependencies loaded only when required.
-
-Security:
-    Tool implementations must validate all inputs independently.
-    Registration does not grant filesystem or network permissions.
-===============================================================================
-“””
+# =============================================================================
+# MEDORBITS LOCAL AGENT
+# File: local-agent/tools/__init__.py
+# Version: 1.0.0
+#
+# Purpose:
+#     Initialize the Local Agent tools package.
+#
+# Principles:
+#     - Explicit tool registration.
+#     - No automatic tool execution.
+#     - No arbitrary command execution.
+#     - No automatic package installation.
+#     - Read-only operations by default.
+#     - Fail-closed tool registration.
+#     - Optional dependencies loaded only when required.
+#
+# Security:
+#     Tool implementations must validate all inputs independently.
+#     Registration does not grant filesystem or network permissions.
+# =============================================================================
 
 from __future__ import annotations
 

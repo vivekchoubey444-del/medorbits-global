@@ -3,7 +3,7 @@
   "version": "3.0.8",
   "private": true,
   "license": "MIT",
-  "description": "MedOrbits Global shell command-line utilities, administrative tools, development launchers, filesystem utilities, environment management, deployment operations, PostgreSQL backup and restore utilities, and automated shell tests.",
+  "description": "MedOrbits Global shell command-line utilities, administrative tools, development launchers, filesystem utilities, environment management, deployment operations, PostgreSQL backup and restore utilities, database configuration, and automated shell tests.",
   "engines": {
     "node": ">=22.13.0",
     "npm": ">=10.8.0"
@@ -20,58 +20,75 @@
     "start": "bash bin/medorbits",
     "admin": "bash bin/medorbits-admin",
     "dev": "bash bin/medorbits-dev",
+
     "install:dependencies": "npm ci",
+
     "setup": "bash scripts/setup.sh",
     "setup:check": "bash scripts/setup.sh --skip-install",
     "setup:database": "bash scripts/setup.sh --database-check",
+
     "build": "bash scripts/build.sh",
     "build:production": "bash scripts/build.sh --production",
     "build:frontend": "bash scripts/build.sh --frontend",
     "build:site": "bash scripts/build.sh --site",
     "build:all": "bash scripts/build.sh --all",
     "build:check": "bash scripts/build.sh --check",
+
     "clean": "bash scripts/clean.sh",
     "clean:build": "bash scripts/clean.sh --build",
     "clean:cache": "bash scripts/clean.sh --cache",
     "clean:all": "bash scripts/clean.sh --all",
     "clean:preview": "bash scripts/clean.sh --all --dry-run",
+
     "dev:backend": "bash scripts/dev.sh --backend",
     "dev:frontend": "bash scripts/dev.sh --frontend",
     "dev:check": "bash scripts/dev.sh --check",
+
     "deploy": "bash scripts/deploy.sh --deploy",
     "deploy:build": "bash scripts/deploy.sh --build",
     "deploy:check": "bash scripts/deploy.sh --check",
     "deploy:preview": "bash scripts/deploy.sh --deploy --dry-run",
+
     "audit": "bash scripts/audit.sh",
     "audit:repository": "bash scripts/audit.sh --repository",
     "audit:dependencies": "bash scripts/audit.sh --dependencies",
     "audit:security": "bash scripts/audit.sh --security",
     "audit:all": "bash scripts/audit.sh --all",
     "audit:preview": "bash scripts/audit.sh --all --dry-run",
+
     "lint": "bash scripts/lint.sh",
     "lint:all": "bash scripts/lint.sh --all",
     "lint:shell": "find . -type d \\( -name .git -o -name node_modules -o -name .venv -o -name __pycache__ -o -name .pytest_cache \\) -prune -o -type f -name '*.sh' -exec bash -n {} \\;",
     "lint:fix": "bash scripts/lint.sh --fix",
     "lint:format": "bash scripts/lint.sh --format",
+
     "test": "npm run test:all",
-    "test:all": "npm run test:commands && npm run test:environment && npm run test:functions && npm run test:scripts",
-    "test:commands": "sh tests/commands.test.sh",
-    "test:environment": "sh tests/environment.test.sh",
-    "test:functions": "sh tests/functions.test.sh",
-    "test:scripts": "sh tests/scripts.test.sh",
+    "test:all": "npm run test:commands && npm run test:environment && npm run test:functions && npm run test:scripts && npm run test:database",
+    "test:commands": "bash tests/commands.test.sh",
+    "test:environment": "bash tests/environment.test.sh",
+    "test:functions": "bash tests/functions.test.sh",
+    "test:scripts": "bash tests/scripts.test.sh",
+    "test:database": "bash tests/database.test.sh",
+    "test:database:strict": "bash tests/database.test.sh --strict",
+    "test:database:help": "bash tests/database.test.sh --help",
     "test:cli": "npm run test:commands",
     "test:runtime": "npm run test:environment",
     "test:utilities": "npm run test:functions",
     "test:integrity": "npm run test:scripts",
     "test:watch": "npm run test:all",
+
     "restore": "bash scripts/restore.sh",
     "restore:check": "bash scripts/restore.sh --check",
+
     "validate": "npm run metadata:check && npm run lint:shell && npm run test:all",
     "validate:strict": "npm run metadata:check && npm run lint:shell && npm run audit:repository && npm run test:all",
     "check": "npm run validate",
     "check:all": "npm run validate:strict",
+
     "version:check": "node -e \"const p=require('./package.json'); console.log(p.name + '@' + p.version)\"",
-    "metadata:check": "node -e \"const fs=require('node:fs'); const p=require('./package.json'); const required=['start','admin','dev','setup','build','clean','deploy','audit','lint','test','restore','validate','ci']; const entries=['bin/medorbits','bin/medorbits-admin','bin/medorbits-dev']; const missing=required.filter(k=>!p.scripts?.[k]); const absent=entries.filter(f=>!fs.existsSync(f)); if(!p.private||p.name!=='@medorbits/shell'||!p.engines||!p.config||missing.length||absent.length){console.error({missingScripts:missing,missingEntrypoints:absent});process.exit(1)} console.log('Shell package metadata and entrypoints valid.')\"",
+
+    "metadata:check": "node -e \"const fs=require('node:fs'); const path=require('node:path'); const p=require('./package.json'); const required=['start','admin','dev','setup','build','clean','deploy','audit','lint','test','test:all','test:commands','test:environment','test:functions','test:scripts','test:database','restore','validate','ci']; const entries=['bin/medorbits','bin/medorbits-admin','bin/medorbits-dev']; const dirs=['bin','commands','config','environment','functions','scripts','tests']; const missing=required.filter(k=>typeof p.scripts?.[k]!=='string'||!p.scripts[k].trim()); const absent=entries.filter(f=>!fs.existsSync(f)); const missingDirs=dirs.filter(d=>!fs.existsSync(d)||!fs.statSync(d).isDirectory()); const errors=[]; if(p.name!=='@medorbits/shell') errors.push('Invalid package name'); if(!p.private) errors.push('Package must remain private'); if(!p.engines?.node||!p.engines?.npm) errors.push('Missing runtime requirements'); if(!p.config||p.config.project!=='MedOrbits') errors.push('Missing MedOrbits package configuration'); if(!p.config?.directories) errors.push('Missing directory metadata'); if(!p.config?.entrypoints) errors.push('Missing entrypoint metadata'); if(missing.length) errors.push('Missing scripts: '+missing.join(', ')); if(absent.length) errors.push('Missing entrypoints: '+absent.join(', ')); if(missingDirs.length) errors.push('Missing directories: '+missingDirs.join(', ')); if(errors.length){console.error(errors.join('\\n'));process.exit(1)} console.log('Shell package metadata, scripts, directories and entrypoints valid.')\"",
+
     "ci": "npm run metadata:check && npm run lint:shell && npm run test:all",
     "ci:full": "npm run validate:strict"
   },
@@ -92,9 +109,29 @@
       "environment": "environment",
       "functions": "functions",
       "scripts": "scripts",
-      "tests": "tests"
+      "tests": "tests",
+      "database": "database",
+      "migrations": "database/migrations",
+      "seeds": "database/seeds",
+      "schema": "database/schema",
+      "shellConfig": "config",
+      "shellTests": "tests"
     },
     "testDirectory": "tests",
+    "database": {
+      "testFile": "tests/database.test.sh",
+      "testCommand": "npm run test:database",
+      "strictTestCommand": "npm run test:database:strict",
+      "supportedClients": [
+        "postgres",
+        "mysql",
+        "sqlite"
+      ],
+      "connectionEnvironment": [
+        "DATABASE_URL",
+        "DATABASE_CLIENT"
+      ]
+    },
     "supportedShell": "Bash 4+",
     "dependencyPolicy": {
       "runtimeDependencies": false,
@@ -125,9 +162,12 @@
     "diagnostics",
     "security",
     "testing",
-    "deployment",
+    "database",
     "postgresql",
+    "mysql",
+    "sqlite",
     "backup",
-    "restore"
+    "restore",
+    "deployment"
   ]
 }
