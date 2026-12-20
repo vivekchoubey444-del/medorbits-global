@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "version": "1.0.0",
+  "name": "MedOrbits Database Connection Pool Configuration",
+  "enabled": true,
+  "provider": "postgres",
+  "pool": {
+    "min": 2,
+    "max": 10,
+    "acquireTimeoutMs": 30000,
+    "idleTimeoutMs": 30000,
+    "connectionTimeoutMs": 10000,
+    "maxLifetimeMs": 1800000,
+    "reapIntervalMs": 1000,
+    "createRetryIntervalMs": 200,
+    "createTimeoutMs": 30000
+  },
+  "connection": {
+    "ssl": {
+      "enabled": true,
+      "rejectUnauthorized": true
+    },
+    "applicationName": "medorbits-global",
+    "keepAlive": true,
+    "keepAliveInitialDelayMs": 10000,
+    "statementTimeoutMs": 60000,
+    "queryTimeoutMs": 60000
+  },
+  "validation": {
+    "enabled": true,
+    "testOnAcquire": true,
+    "testOnRelease": false,
+    "validationQuery": "SELECT 1",
+    "validationTimeoutMs": 5000
+  },
+  "retry": {
+    "enabled": true,
+    "maxAttempts": 3,
+    "initialDelayMs": 500,
+    "maxDelayMs": 5000,
+    "backoffMultiplier": 2
+  },
+  "leakDetection": {
+    "enabled": true,
+    "thresholdMs": 60000,
+    "logStackTrace": false
+  },
+  "capacity": {
+    "reserveConnections": 1,
+    "maxWaitingClients": 100,
+    "queueTimeoutMs": 30000
+  },
+  "monitoring": {
+    "enabled": true,
+    "collectMetrics": true,
+    "logPoolEvents": true,
+    "logSlowAcquisitions": true,
+    "slowAcquisitionThresholdMs": 1000,
+    "metricsIntervalMs": 30000
+  },
+  "shutdown": {
+    "enabled": true,
+    "graceful": true,
+    "timeoutMs": 10000,
+    "destroyIdleConnections": true,
+    "waitForActiveConnections": true
+  },
+  "logging": {
+    "enabled": true,
+    "level": "warn",
+    "includeConnectionDetails": false,
+    "includeCredentials": false
+  },
+  "environment": {
+    "development": {
+      "min": 1,
+      "max": 5
+    },
+    "test": {
+      "min": 1,
+      "max": 5
+    },
+    "staging": {
+      "min": 2,
+      "max": 10
+    },
+    "production": {
+      "min": 5,
+      "max": 20
+    }
+  }
+}

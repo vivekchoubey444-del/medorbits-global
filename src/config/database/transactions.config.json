@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "version": "1.0.0",
+  "name": "MedOrbits Database Transaction Configuration",
+  "enabled": true,
+  "provider": "postgres",
+  "transactions": {
+    "enabled": true,
+    "defaultIsolationLevel": "read committed",
+    "defaultAccessMode": "read write",
+    "defaultReadOnly": false,
+    "autoCommit": false,
+    "useExplicitTransactions": true,
+    "requireTransactionContext": true
+  },
+  "isolation": {
+    "supportedLevels": [
+      "read uncommitted",
+      "read committed",
+      "repeatable read",
+      "serializable"
+    ],
+    "default": "read committed",
+    "allowPerTransactionOverride": true,
+    "retryOnSerializationFailure": true
+  },
+  "timeouts": {
+    "transactionTimeoutMs": 60000,
+    "statementTimeoutMs": 30000,
+    "lockTimeoutMs": 10000,
+    "idleInTransactionTimeoutMs": 60000,
+    "acquireTimeoutMs": 30000
+  },
+  "retry": {
+    "enabled": true,
+    "maxAttempts": 3,
+    "initialDelayMs": 100,
+    "maxDelayMs": 2000,
+    "backoffMultiplier": 2,
+    "retryableErrors": [
+      "40001",
+      "40P01"
+    ],
+    "retryOnConnectionFailure": false,
+    "retryOnTimeout": false
+  },
+  "deadlock": {
+    "enabled": true,
+    "detectDeadlocks": true,
+    "retryOnDeadlock": true,
+    "maxRetries": 3,
+    "logDeadlocks": true
+  },
+  "savepoints": {
+    "enabled": true,
+    "allowNestedTransactions": true,
+    "namePrefix": "medorbits_sp_",
+    "maximumDepth": 5
+  },
+  "consistency": {
+    "requireCommit": true,
+    "rollbackOnError": true,
+    "rollbackOnTimeout": true,
+    "rollbackOnConnectionLoss": true,
+    "preventPartialWrites": true
+  },
+  "concurrency": {
+    "preventConcurrentWrites": false,
+    "useOptimisticLocking": true,
+    "detectStaleUpdates": true,
+    "lockRowsWhenRequired": true
+  },
+  "monitoring": {
+    "enabled": true,
+    "collectMetrics": true,
+    "logSlowTransactions": true,
+    "slowTransactionThresholdMs": 3000,
+    "logLongRunningTransactions": true,
+    "longRunningThresholdMs": 15000,
+    "trackTransactionDuration": true
+  },
+  "logging": {
+    "enabled": true,
+    "level": "warn",
+    "logTransactionStart": false,
+    "logTransactionCommit": false,
+    "logTransactionRollback": true,
+    "logTransactionErrors": true,
+    "includeSqlStatements": false,
+    "includeParameters": false,
+    "includePersonalData": false,
+    "includeCredentials": false
+  },
+  "safety": {
+    "requireExplicitCommit": true,
+    "rollbackOnUnhandledError": true,
+    "preventImplicitCommit": true,
+    "allowDestructiveOperations": false,
+    "requireApprovalForBulkWrites": true,
+    "maximumRowsAffected": 10000
+  },
+  "environment": {
+    "development": {
+      "enabled": true,
+      "defaultIsolationLevel": "read committed",
+      "transactionTimeoutMs": 60000
+    },
+    "test": {
+      "enabled": true,
+      "defaultIsolationLevel": "read committed",
+      "transactionTimeoutMs": 60000
+    },
+    "staging": {
+      "enabled": true,
+      "defaultIsolationLevel": "read committed",
+      "transactionTimeoutMs": 60000
+    },
+    "production": {
+      "enabled": true,
+      "defaultIsolationLevel": "read committed",
+      "transactionTimeoutMs": 60000
+    }
+  }
+}

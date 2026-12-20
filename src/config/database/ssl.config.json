@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "version": "1.0.0",
+  "name": "MedOrbits PostgreSQL SSL Configuration",
+  "enabled": true,
+  "provider": "postgres",
+  "ssl": {
+    "enabled": true,
+    "mode": "verify-full",
+    "rejectUnauthorized": true,
+    "minVersion": "TLSv1.2",
+    "maxVersion": "TLSv1.3",
+    "allowSelfSignedCertificates": false,
+    "allowInvalidHostnames": false
+  },
+  "certificates": {
+    "ca": {
+      "enabled": true,
+      "path": null,
+      "environmentVariable": "DB_SSL_CA"
+    },
+    "client": {
+      "enabled": false,
+      "certPath": null,
+      "keyPath": null,
+      "certEnvironmentVariable": "DB_SSL_CERT",
+      "keyEnvironmentVariable": "DB_SSL_KEY"
+    }
+  },
+  "verification": {
+    "verifyCertificate": true,
+    "verifyHostname": true,
+    "verifyCertificateChain": true,
+    "checkExpiration": true,
+    "allowExpiredCertificates": false
+  },
+  "connection": {
+    "requireSslInProduction": true,
+    "requireSslInStaging": true,
+    "allowSslInDevelopment": true,
+    "allowSslInTest": true,
+    "fallbackToNonSsl": false
+  },
+  "timeouts": {
+    "handshakeTimeoutMs": 10000,
+    "connectionTimeoutMs": 15000
+  },
+  "security": {
+    "minimumTlsVersion": "TLSv1.2",
+    "disableLegacyProtocols": true,
+    "disableWeakCiphers": true,
+    "allowRenegotiation": false,
+    "exposeCertificateDetails": false,
+    "logCertificateErrors": true
+  },
+  "environment": {
+    "development": {
+      "enabled": true,
+      "rejectUnauthorized": true
+    },
+    "test": {
+      "enabled": true,
+      "rejectUnauthorized": true
+    },
+    "staging": {
+      "enabled": true,
+      "rejectUnauthorized": true
+    },
+    "production": {
+      "enabled": true,
+      "rejectUnauthorized": true
+    }
+  },
+  "logging": {
+    "enabled": true,
+    "level": "warn",
+    "logSuccessfulHandshakes": false,
+    "logFailedHandshakes": true,
+    "includeCertificateContents": false,
+    "includePrivateKeys": false,
+    "includeCredentials": false
+  }
+}

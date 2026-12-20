@@ -73,9 +73,9 @@ on:
     inputs:
       base_url:
         description: "Website URL to benchmark (optional)"
-        required: false
+        required: true
         type: string
-        default: ""
+        default: "https://medorbits.in"
 
       strict_mode:
         description: "Fail when configured performance thresholds are exceeded"

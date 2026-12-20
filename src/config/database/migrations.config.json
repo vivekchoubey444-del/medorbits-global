@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "version": "1.0.0",
+  "name": "MedOrbits Database Migration Configuration",
+  "enabled": true,
+  "provider": "postgres",
+  "migrations": {
+    "directory": "migrations",
+    "tableName": "schema_migrations",
+    "extension": ".sql",
+    "encoding": "utf8",
+    "trackingEnabled": true,
+    "validateBeforeExecution": true,
+    "transactional": true,
+    "allowOutOfOrder": false,
+    "allowMissingMigrations": false,
+    "baselineOnMigrate": false
+  },
+  "execution": {
+    "autoRun": false,
+    "runOnStartup": false,
+    "runOnDeployment": false,
+    "lockTimeoutMs": 30000,
+    "statementTimeoutMs": 60000,
+    "continueOnError": false,
+    "stopOnError": true
+  },
+  "discovery": {
+    "recursive": true,
+    "include": [
+      "*.sql"
+    ],
+    "exclude": [
+      "*.down.sql",
+      "*.rollback.sql",
+      "rollback/**",
+      "archive/**",
+      "backup/**"
+    ],
+    "sort": "ascending",
+    "caseSensitive": false
+  },
+  "rollback": {
+    "enabled": true,
+    "automatic": false,
+    "requireExplicitApproval": true,
+    "directory": "migrations/rollback",
+    "validateBeforeExecution": true,
+    "transactional": true
+  },
+  "integrity": {
+    "enabled": true,
+    "checksumAlgorithm": "sha256",
+    "verifyAppliedMigrations": true,
+    "detectModifiedMigrations": true,
+    "detectDuplicateVersions": true,
+    "failOnChecksumMismatch": true
+  },
+  "safety": {
+    "requireDatabaseConnection": true,
+    "requireMigrationLock": true,
+    "preventConcurrentExecution": true,
+    "requireProductionApproval": true,
+    "allowDestructiveOperations": false,
+    "allowDataLoss": false
+  },
+  "logging": {
+    "enabled": true,
+    "level": "info",
+    "logSuccessfulMigrations": true,
+    "logFailedMigrations": true,
+    "includeSqlStatements": false,
+    "includeCredentials": false
+  },
+  "environment": {
+    "development": {
+      "enabled": true,
+      "requireApproval": false
+    },
+    "test": {
+      "enabled": true,
+      "requireApproval": false
+    },
+    "staging": {
+      "enabled": true,
+      "requireApproval": true
+    },
+    "production": {
+      "enabled": true,
+      "requireApproval": true
+    }
+  }
+}

@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "version": "1.0.0",
+  "name": "MedOrbits Database Seed Configuration",
+  "enabled": true,
+  "provider": "postgres",
+  "seeding": {
+    "directory": "database/seeds",
+    "encoding": "utf8",
+    "fileExtension": ".sql",
+    "recursive": true,
+    "orderedExecution": true,
+    "stopOnError": true,
+    "transactional": true,
+    "allowPartialExecution": false
+  },
+  "discovery": {
+    "include": [
+      "seed-roles.sql",
+      "seed-development.sql",
+      "seed-demo-data.sql",
+      "seed-courses.sql",
+      "seed-colleges.sql"
+    ],
+    "exclude": [
+      "*.down.sql",
+      "*.rollback.sql",
+      "*.example.sql",
+      "archive/**",
+      "backup/**"
+    ],
+    "caseSensitive": false,
+    "sort": "explicit"
+  },
+  "execution": {
+    "automatic": false,
+    "runOnStartup": false,
+    "runOnDeployment": false,
+    "requireExplicitCommand": true,
+    "lockTimeoutMs": 30000,
+    "statementTimeoutMs": 60000,
+    "continueOnError": false,
+    "stopOnError": true
+  },
+  "environments": {
+    "development": {
+      "enabled": true,
+      "allowDemoData": true,
+      "allowSampleUsers": true,
+      "allowTestAccounts": true
+    },
+    "test": {
+      "enabled": true,
+      "allowDemoData": true,
+      "allowSampleUsers": true,
+      "allowTestAccounts": true
+    },
+    "staging": {
+      "enabled": true,
+      "allowDemoData": false,
+      "allowSampleUsers": false,
+      "allowTestAccounts": false
+    },
+    "production": {
+      "enabled": true,
+      "allowDemoData": false,
+      "allowSampleUsers": false,
+      "allowTestAccounts": false
+    }
+  },
+  "seedGroups": {
+    "roles": {
+      "enabled": true,
+      "file": "seed-roles.sql",
+      "order": 10,
+      "required": true,
+      "idempotent": true
+    },
+    "development": {
+      "enabled": true,
+      "file": "seed-development.sql",
+      "order": 20,
+      "required": false,
+      "idempotent": true,
+      "environments": [
+        "development",
+        "test"
+      ]
+    },
+    "demoData": {
+      "enabled": true,
+      "file": "seed-demo-data.sql",
+      "order": 30,
+      "required": false,
+      "idempotent": true,
+      "environments": [
+        "development",
+        "test"
+      ]
+    },
+    "courses": {
+      "enabled": true,
+      "file": "seed-courses.sql",
+      "order": 40,
+      "required": false,
+      "idempotent": true
+    },
+    "colleges": {
+      "enabled": true,
+      "file": "seed-colleges.sql",
+      "order": 50,
+      "required": false,
+      "idempotent": true
+    }
+  },
+  "tracking": {
+    "enabled": true,
+    "tableName": "database_seed_history",
+    "recordExecution": true,
+    "recordChecksum": true,
+    "checksumAlgorithm": "sha256",
+    "skipPreviouslyApplied": true,
+    "detectModifiedSeeds": true,
+    "failOnChecksumMismatch": true
+  },
+  "safety": {
+    "requireDatabaseConnection": true,
+    "requireMigrationCompletion": true,
+    "requireExplicitProductionApproval": true,
+    "preventProductionDemoData": true,
+    "preventProductionTestAccounts": true,
+    "preventDuplicateRecords": true,
+    "allowDestructiveSeeds": false,
+    "allowTruncate": false,
+    "allowDropStatements": false,
+    "requireBackupBeforeProductionSeeding": true
+  },
+  "validation": {
+    "enabled": true,
+    "verifyFilesExist": true,
+    "verifySqlSyntax": true,
+    "verifyDependencies": true,
+    "verifyExecutionOrder": true,
+    "verifyEnvironmentRestrictions": true
+  },
+  "logging": {
+    "enabled": true,
+    "level": "info",
+    "logExecutionStart": true,
+    "logExecutionEnd": true,
+    "logSuccessfulSeeds": true,
+    "logFailedSeeds": true,
+    "includeSqlStatements": false,
+    "includePersonalData": false,
+    "includeCredentials": false
+  },
+  "environment": {
+    "development": {
+      "dryRun": false,
+      "requireApproval": false
+    },
+    "test": {
+      "dryRun": false,
+      "requireApproval": false
+    },
+    "staging": {
+      "dryRun": true,
+      "requireApproval": true
+    },
+    "production": {
+      "dryRun": true,
+      "requireApproval": true
+    }
+  }
+}

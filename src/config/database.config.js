@@ -2,7 +2,7 @@
  * =============================================================================
  * MEDORBITS GLOBAL
  * File: src/config/database.config.js
- * Version: 3.2.2
+ * Version: 3.3.0
  *
  * Purpose:
  *   Frontend-safe database integration configuration.
@@ -15,6 +15,18 @@
  *   - No database credentials or connection strings.
  *   - No frontend connection pools or SQL execution.
  *   - Backend controls all database operations.
+ *   - Internal database errors are never exposed to the browser.
+ *
+ * Backend dependency:
+ *   GET /api/health/ready
+ *
+ * Expected response:
+ *   {
+ *     "status": "ok",
+ *     "database": {
+ *       "status": "ready"
+ *     }
+ *   }
  * =============================================================================
  */
 
@@ -29,20 +41,31 @@ const ENV = import.meta.env ?? {};
 const IS_PRODUCTION = ENV.PROD === true;
 
 const getBoolean = (value, fallback = false) => {
-  if (value === undefined || value === null || value === '') {
+  if (
+    value === undefined ||
+    value === null ||
+    value === ''
+  ) {
     return fallback;
   }
 
   return String(value).trim().toLowerCase() === 'true';
 };
 
-const getNumber = (value, fallback, minimum = 0) => {
+const getNumber = (
+  value,
+  fallback,
+  minimum = 0
+) => {
   const parsed = Number(value);
 
   return Number.isFinite(parsed) && parsed >= minimum
     ? parsed
     : fallback;
 };
+
+const freezeArray = (values) =>
+  Object.freeze([...values]);
 
 // =============================================================================
 // DATABASE IDENTITY
@@ -54,7 +77,7 @@ export const DATABASE_IDENTITY = Object.freeze({
   architecture: 'client-server',
   accessMode: 'backend-api-only',
   application: 'MedOrbits Global',
-  applicationVersion: '3.2.2'
+  applicationVersion: '3.3.0'
 });
 
 // =============================================================================
@@ -88,10 +111,14 @@ export const DATABASE_ACCESS_CONFIG = Object.freeze({
 // DATABASE API CONFIGURATION
 // =============================================================================
 
-export const DATABASE_API_CONFIG = Object.freeze({
-  healthEndpoint: getApiUrl('/health'),
+const HEALTH_ENDPOINT = getApiUrl(
+  ENV.VITE_DATABASE_HEALTH_ENDPOINT || '/health/ready'
+);
 
-  statusEndpoint: getApiUrl('/health'),
+export const DATABASE_API_CONFIG = Object.freeze({
+  healthEndpoint: HEALTH_ENDPOINT,
+
+  statusEndpoint: HEALTH_ENDPOINT,
 
   credentials: 'include',
 
@@ -154,7 +181,7 @@ export const DATABASE_STATUS = Object.freeze({
 export const DATABASE_STATUS_CONFIG = Object.freeze({
   initialState: DATABASE_STATUS.UNKNOWN,
 
-  supportedStates: Object.freeze(
+  supportedStates: freezeArray(
     Object.values(DATABASE_STATUS)
   ),
 
@@ -192,6 +219,11 @@ export const DATABASE_HEALTH_CONFIG = Object.freeze({
   }),
 
   requireDatabaseReadiness: true,
+
+  acceptedDatabaseStates: freezeArray([
+    'ready',
+    'connected'
+  ]),
 
   exposeInternalDetails: false
 });
@@ -276,111 +308,257 @@ export const DATABASE_MESSAGES = Object.freeze({
 });
 
 // =============================================================================
+// INTERNAL RESULT HELPERS
+// =============================================================================
+
+const createHealthResult = ({
+  available = false,
+  status = DATABASE_STATUS.UNKNOWN,
+  reason,
+  httpStatus,
+  responseTime
+} = {}) => {
+  const result = {
+    available,
+    status
+  };
+
+  if (reason) {
+    result.reason = reason;
+  }
+
+  if (
+    Number.isInteger(httpStatus) &&
+    httpStatus >= 100 &&
+    httpStatus <= 599
+  ) {
+    result.httpStatus = httpStatus;
+  }
+
+  if (
+    Number.isFinite(responseTime) &&
+    responseTime >= 0
+  ) {
+    result.responseTime = responseTime;
+  }
+
+  return Object.freeze(result);
+};
+
+const isAcceptedDatabaseState = (value) =>
+  DATABASE_HEALTH_CONFIG.acceptedDatabaseStates.includes(
+    value
+  );
+
+const isValidHealthResponse = (result) => {
+  if (
+    !result ||
+    typeof result !== 'object' ||
+    Array.isArray(result)
+  ) {
+    return false;
+  }
+
+  if (
+    !result.database ||
+    typeof result.database !== 'object' ||
+    Array.isArray(result.database)
+  ) {
+    return false;
+  }
+
+  return isAcceptedDatabaseState(
+    result.database.status
+  );
+};
+
+// =============================================================================
 // DATABASE HEALTH CHECK
-//
-// Requires the backend GET /api/health endpoint to return a documented
-// database readiness field, for example:
-//
-// {
-//   "status": "ok",
-//   "database": {
-//     "status": "ready"
-//   }
-// }
-//
-// The backend must never expose credentials, SQL errors, or internal
-// connection details in this response.
 // =============================================================================
 
 export const checkDatabaseHealth = async ({
   signal
 } = {}) => {
   if (!DATABASE_ACCESS_CONFIG.enabled) {
-    return Object.freeze({
-      available: false,
+    return createHealthResult({
       status: DATABASE_STATUS.UNAVAILABLE,
       reason: 'database_integration_disabled'
     });
   }
 
   if (!DATABASE_HEALTH_CONFIG.enabled) {
-    return Object.freeze({
-      available: false,
+    return createHealthResult({
       status: DATABASE_STATUS.UNKNOWN,
       reason: 'health_monitoring_disabled'
     });
   }
 
+  if (
+    typeof fetch !== 'function' ||
+    typeof AbortController !== 'function'
+  ) {
+    return createHealthResult({
+      status: DATABASE_STATUS.UNAVAILABLE,
+      reason: 'browser_api_unavailable'
+    });
+  }
+
+  // Do not start a network request if the caller has already aborted.
+  if (signal?.aborted) {
+    return createHealthResult({
+      status: DATABASE_STATUS.DISCONNECTED,
+      reason: 'request_aborted'
+    });
+  }
+
   const controller = new AbortController();
 
-  const timeoutId = setTimeout(
+  let timeoutId;
+  let callerAborted = false;
+
+  const startedAt = Date.now();
+
+  const abortFromCaller = () => {
+    callerAborted = true;
+    controller.abort();
+  };
+
+  if (signal) {
+    signal.addEventListener(
+      'abort',
+      abortFromCaller,
+      { once: true }
+    );
+
+    // Handle abort between the initial check and listener registration.
+    if (signal.aborted) {
+      abortFromCaller();
+    }
+  }
+
+  if (callerAborted) {
+    signal?.removeEventListener(
+      'abort',
+      abortFromCaller
+    );
+
+    return createHealthResult({
+      status: DATABASE_STATUS.DISCONNECTED,
+      reason: 'request_aborted'
+    });
+  }
+
+  timeoutId = setTimeout(
     () => controller.abort(),
     DATABASE_HEALTH_CONFIG.timeout
   );
-
-  const abortFromCaller = () => controller.abort();
-
-  if (signal) {
-    if (signal.aborted) {
-      controller.abort();
-    } else {
-      signal.addEventListener(
-        'abort',
-        abortFromCaller,
-        { once: true }
-      );
-    }
-  }
 
   try {
     const response = await fetch(
       DATABASE_HEALTH_CONFIG.endpoint,
       {
         method: DATABASE_HEALTH_CONFIG.method,
+
         credentials: DATABASE_API_CONFIG.credentials,
+
         cache: DATABASE_API_CONFIG.cache,
+
         headers: DATABASE_API_CONFIG.headers,
+
+        redirect: 'error',
+
         signal: controller.signal
       }
     );
 
+    const responseTime = Date.now() - startedAt;
+
     if (!response.ok) {
-      return Object.freeze({
-        available: false,
+      return createHealthResult({
         status: DATABASE_STATUS.UNAVAILABLE,
-        httpStatus: response.status
+        reason: 'health_endpoint_unavailable',
+        httpStatus: response.status,
+        responseTime
       });
     }
 
-    const result = await response.json();
+    const contentType = response.headers.get(
+      'content-type'
+    );
 
-    // Only a documented readiness response establishes database readiness.
-    const databaseReady =
-      result?.database?.status === 'ready' ||
-      result?.database?.status === 'connected';
+    if (
+      !contentType ||
+      !contentType.toLowerCase().includes('application/json')
+    ) {
+      return createHealthResult({
+        status: DATABASE_STATUS.UNKNOWN,
+        reason: 'invalid_health_response',
+        httpStatus: response.status,
+        responseTime
+      });
+    }
 
-    return Object.freeze({
-      available: databaseReady,
-      status: databaseReady
-        ? DATABASE_STATUS.CONNECTED
-        : DATABASE_STATUS.UNKNOWN
+    let result;
+
+    try {
+      result = await response.json();
+    } catch {
+      return createHealthResult({
+        status: DATABASE_STATUS.UNKNOWN,
+        reason: 'invalid_health_response',
+        httpStatus: response.status,
+        responseTime
+      });
+    }
+
+    if (!isValidHealthResponse(result)) {
+      return createHealthResult({
+        status: DATABASE_STATUS.UNKNOWN,
+        reason: 'database_readiness_not_confirmed',
+        httpStatus: response.status,
+        responseTime
+      });
+    }
+
+    return createHealthResult({
+      available: true,
+      status: DATABASE_STATUS.CONNECTED,
+      httpStatus: response.status,
+      responseTime
     });
+
   } catch (error) {
-    const timedOut =
-      error?.name === 'AbortError' &&
-      !signal?.aborted;
+    const responseTime = Date.now() - startedAt;
 
-    return Object.freeze({
-      available: false,
+    if (callerAborted || signal?.aborted) {
+      return createHealthResult({
+        status: DATABASE_STATUS.DISCONNECTED,
+        reason: 'request_aborted',
+        responseTime
+      });
+    }
+
+    if (
+      error?.name === 'AbortError' ||
+      controller.signal.aborted
+    ) {
+      return createHealthResult({
+        status: DATABASE_STATUS.UNAVAILABLE,
+        reason: 'request_timeout',
+        responseTime
+      });
+    }
+
+    return createHealthResult({
       status: DATABASE_STATUS.UNAVAILABLE,
-      reason: signal?.aborted
-        ? 'request_aborted'
-        : timedOut
-          ? 'request_timeout'
-          : 'network_error'
+      reason: 'network_error',
+      responseTime
     });
+
   } finally {
-    clearTimeout(timeoutId);
+    if (timeoutId !== undefined) {
+      clearTimeout(timeoutId);
+    }
 
     signal?.removeEventListener(
       'abort',
@@ -390,21 +568,57 @@ export const checkDatabaseHealth = async ({
 };
 
 // =============================================================================
-// CONFIGURATION VALIDATION
+// DATABASE CONFIGURATION VALIDATION
 // =============================================================================
 
 export const validateDatabaseConfig = () => {
   const errors = [];
 
-  if (DATABASE_ACCESS_CONFIG.directClientConnection) {
+  if (
+    DATABASE_ACCESS_CONFIG.directClientConnection !== false
+  ) {
     errors.push(
       'Direct frontend database connections are prohibited.'
     );
   }
 
-  if (DATABASE_SECURITY_CONFIG.credentialsInFrontend) {
+  if (
+    DATABASE_ACCESS_CONFIG.allowClientSideSQL !== false
+  ) {
+    errors.push(
+      'Client-side SQL execution is prohibited.'
+    );
+  }
+
+  if (
+    DATABASE_ACCESS_CONFIG.allowClientSideTransactions !== false
+  ) {
+    errors.push(
+      'Client-side database transactions are prohibited.'
+    );
+  }
+
+  if (
+    DATABASE_ACCESS_CONFIG.allowClientSideMigrations !== false
+  ) {
+    errors.push(
+      'Client-side database migrations are prohibited.'
+    );
+  }
+
+  if (
+    DATABASE_SECURITY_CONFIG.credentialsInFrontend !== false
+  ) {
     errors.push(
       'Database credentials must not be exposed to the frontend.'
+    );
+  }
+
+  if (
+    DATABASE_SECURITY_CONFIG.connectionStringInFrontend !== false
+  ) {
+    errors.push(
+      'Database connection strings must not be exposed to the frontend.'
     );
   }
 
@@ -418,17 +632,68 @@ export const validateDatabaseConfig = () => {
   }
 
   if (
-    !DATABASE_API_CONFIG.healthEndpoint.startsWith('/') &&
-    !DATABASE_API_CONFIG.healthEndpoint.startsWith('https://')
+    typeof DATABASE_API_CONFIG.healthEndpoint !== 'string' ||
+    DATABASE_API_CONFIG.healthEndpoint.trim().length === 0
   ) {
     errors.push(
-      'Invalid database health endpoint.'
+      'Database health endpoint is missing.'
+    );
+  } else {
+    try {
+      const endpoint = new URL(
+        DATABASE_API_CONFIG.healthEndpoint,
+        'https://medorbits.invalid'
+      );
+
+      const isRelative =
+        DATABASE_API_CONFIG.healthEndpoint.startsWith('/');
+
+      if (
+        !isRelative &&
+        endpoint.protocol !== 'https:'
+      ) {
+        errors.push(
+          'External database health endpoints must use HTTPS.'
+        );
+      }
+
+      if (
+        isRelative &&
+        !DATABASE_API_CONFIG.healthEndpoint.startsWith('/')
+      ) {
+        errors.push(
+          'Relative database health endpoints must start with /.'
+        );
+      }
+
+      if (
+        IS_PRODUCTION &&
+        !isRelative &&
+        endpoint.protocol !== 'https:'
+      ) {
+        errors.push(
+          'Production API communication must use HTTPS.'
+        );
+      }
+    } catch {
+      errors.push(
+        'Invalid database health endpoint.'
+      );
+    }
+  }
+
+  if (
+    !Number.isFinite(DATABASE_API_CONFIG.timeout) ||
+    DATABASE_API_CONFIG.timeout < 1000
+  ) {
+    errors.push(
+      'Database API timeout must be at least 1000 milliseconds.'
     );
   }
 
   return Object.freeze({
     valid: errors.length === 0,
-    errors: Object.freeze(errors)
+    errors: freezeArray(errors)
   });
 };
 
