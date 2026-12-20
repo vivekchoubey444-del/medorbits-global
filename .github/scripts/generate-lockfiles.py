@@ -1,10 +1,9 @@
-
 #!/usr/bin/env python3
 # =============================================================================
 # MEDORBITS GLOBAL | UNIVERSAL PACKAGE AND LOCKFILE GENERATOR
 #
 # File: .github/scripts/generate-lockfiles.py
-# Version: 4.0.0
+# Version: 4.1.0
 # Policy: MO-DEPENDENCY-LOCK-001
 #
 # Supported ecosystems:
@@ -18,23 +17,15 @@
 #
 # Features:
 #   - Recursive manifest discovery.
-#   - Native package-manager lockfile generation.
-#   - Package-manager detection.
-#   - Existing lockfile preservation where supported.
-#   - Workspace-aware JavaScript manager selection.
-#   - Parallel independent package processing.
-#   - Configurable command timeout; zero means unlimited.
-#   - JSON and CSV reporting.
+#   - Native package manager lockfile generation.
+#   - Automatic package manager detection.
+#   - Parallel package processing.
+#   - Configurable timeout; zero means unlimited.
+#   - JSON and CSV reports.
 #   - SHA-256 integrity reporting.
-#   - Optional Git staging, commit and push.
-#   - Configurable Git remote and branch.
-#   - No fixed manifest-count or lockfile-size limits.
-#
-# IMPORTANT:
-#   - Package managers must be installed in the execution environment.
-#   - Native package-manager commands may access package registries.
-#   - Generated files are written directly to the repository.
-#   - Git push requires appropriate credentials and repository permissions.
+#   - Repair-only execution mode.
+#   - Optional Git commit and push.
+#   - No artificial manifest-count or lockfile-size limits.
 # =============================================================================
 
 from __future__ import annotations
@@ -57,122 +48,56 @@ from pathlib import Path
 from typing import Any
 
 
-VERSION = "4.0.0"
+VERSION = "4.1.0"
 TOOL_NAME = "MedOrbits Universal Lockfile Generator"
 POLICY = "MO-DEPENDENCY-LOCK-001"
 
 IGNORED_DIRS = {
-    ".git",
-    ".hg",
-    ".svn",
-    "node_modules",
-    "vendor",
-    ".venv",
-    "venv",
-    "__pycache__",
-    "dist",
-    "build",
-    "target",
-    "coverage",
-    ".next",
-    ".nuxt",
-    ".turbo",
-    ".cache",
-    ".npm",
-    ".pnpm-store",
-    ".yarn",
-    ".tox",
-    ".pytest_cache",
-    ".mypy_cache",
-    ".ruff_cache",
-    ".gradle",
-    "bin",
-    "obj",
-    "packages",
-    ".bundle",
-    "Pods",
+    ".git", ".hg", ".svn",
+    "node_modules", "vendor",
+    ".venv", "venv", "__pycache__",
+    "dist", "build", "target", "coverage",
+    ".next", ".nuxt", ".turbo", ".cache",
+    ".npm", ".pnpm-store", ".yarn",
+    ".tox", ".pytest_cache", ".mypy_cache",
+    ".ruff_cache", ".gradle",
+    "bin", "obj", ".bundle", "Pods",
 }
 
 MANAGERS = {
-    "npm": {
-        "executable": "npm",
-        "manifests": {"package.json"},
-    },
-    "pnpm": {
-        "executable": "pnpm",
-        "manifests": {"package.json"},
-    },
-    "yarn": {
-        "executable": "yarn",
-        "manifests": {"package.json"},
-    },
-    "bun": {
-        "executable": "bun",
-        "manifests": {"package.json"},
-    },
-    "uv": {
-        "executable": "uv",
-        "manifests": {"pyproject.toml"},
-    },
-    "poetry": {
-        "executable": "poetry",
-        "manifests": {"pyproject.toml"},
-    },
-    "pip-tools": {
-        "executable": "pip-compile",
-        "manifests": {"requirements.in"},
-    },
-    "pipenv": {
-        "executable": "pipenv",
-        "manifests": {"Pipfile"},
-    },
-    "cargo": {
-        "executable": "cargo",
-        "manifests": {"Cargo.toml"},
-    },
-    "composer": {
-        "executable": "composer",
-        "manifests": {"composer.json"},
-    },
-    "bundler": {
-        "executable": "bundle",
-        "manifests": {"Gemfile"},
-    },
-    "go": {
-        "executable": "go",
-        "manifests": {"go.mod"},
-    },
-    "dotnet": {
-        "executable": "dotnet",
-        "manifests": {".csproj", ".fsproj", ".vbproj"},
-    },
+    "npm": "npm",
+    "pnpm": "pnpm",
+    "yarn": "yarn",
+    "bun": "bun",
+    "uv": "uv",
+    "poetry": "poetry",
+    "pip-tools": "pip-compile",
+    "pipenv": "pipenv",
+    "cargo": "cargo",
+    "composer": "composer",
+    "bundler": "bundle",
+    "go": "go",
+    "dotnet": "dotnet",
 }
+
+PRINT_LOCK = threading.Lock()
 
 
 class GeneratorError(Exception):
     """Raised when lockfile generation cannot continue."""
 
 
-PRINT_LOCK = threading.Lock()
+def log(message: str) -> None:
+    with PRINT_LOCK:
+        print(message, flush=True)
 
 
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-
-    return digest.hexdigest()
-
-
-def log(message: str) -> None:
-    with PRINT_LOCK:
-        print(message, flush=True)
+def elapsed(start: float) -> float:
+    return round(time.monotonic() - start, 3)
 
 
 def find_executable(name: str) -> str | None:
@@ -191,6 +116,16 @@ def validate_root(path: Path) -> Path:
     return root
 
 
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+
+    return digest.hexdigest()
+
+
 def run_command(
     command: list[str],
     cwd: Path,
@@ -200,7 +135,7 @@ def run_command(
     started = time.monotonic()
 
     try:
-        result = subprocess.run(
+        completed = subprocess.run(
             command,
             cwd=cwd,
             env=environment,
@@ -216,9 +151,9 @@ def run_command(
         )
 
         return {
-            "return_code": result.returncode,
-            "output": result.stdout or "",
-            "duration": round(time.monotonic() - started, 3),
+            "return_code": completed.returncode,
+            "output": completed.stdout or "",
+            "duration": elapsed(started),
         }
 
     except subprocess.TimeoutExpired as exc:
@@ -230,14 +165,14 @@ def run_command(
         return {
             "return_code": 124,
             "output": f"Command timed out.\n{output}",
-            "duration": round(time.monotonic() - started, 3),
+            "duration": elapsed(started),
         }
 
     except OSError as exc:
         return {
             "return_code": 1,
             "output": str(exc),
-            "duration": round(time.monotonic() - started, 3),
+            "duration": elapsed(started),
         }
 
 
@@ -256,7 +191,7 @@ def load_json(path: Path) -> dict[str, Any]:
 
 
 def discover_manifests(root: Path) -> list[Path]:
-    discovered: list[Path] = []
+    discovered = []
 
     for current, directories, filenames in os.walk(
         root,
@@ -278,7 +213,7 @@ def discover_manifests(root: Path) -> list[Path]:
             if path.is_symlink() or not path.is_file():
                 continue
 
-            if (
+            supported = (
                 filename in {
                     "package.json",
                     "pyproject.toml",
@@ -289,8 +224,12 @@ def discover_manifests(root: Path) -> list[Path]:
                     "Gemfile",
                     "go.mod",
                 }
-                or filename.endswith((".csproj", ".fsproj", ".vbproj"))
-            ):
+                or filename.endswith(
+                    (".csproj", ".fsproj", ".vbproj")
+                )
+            )
+
+            if supported:
                 discovered.append(path)
 
     return sorted(discovered)
@@ -298,7 +237,6 @@ def discover_manifests(root: Path) -> list[Path]:
 
 def detect_javascript_manager(directory: Path) -> str:
     manifest = load_json(directory / "package.json")
-
     package_manager = manifest.get("packageManager", "")
 
     if isinstance(package_manager, str):
@@ -313,9 +251,10 @@ def detect_javascript_manager(directory: Path) -> str:
     if (directory / "yarn.lock").exists():
         return "yarn"
 
-    if (directory / "bun.lock").exists() or (
-        directory / "bun.lockb"
-    ).exists():
+    if (
+        (directory / "bun.lock").exists()
+        or (directory / "bun.lockb").exists()
+    ):
         return "bun"
 
     if (directory / "package-lock.json").exists():
@@ -338,20 +277,17 @@ def detect_python_manager(manifest: Path) -> str:
         if "poetry" in tool:
             return "poetry"
 
-        if "uv" in tool or (directory / "uv.lock").exists():
+        if "uv" in tool:
             return "uv"
-
-        if (directory / "poetry.lock").exists():
-            return "poetry"
 
     except (ImportError, OSError, ValueError):
         pass
 
-    if (directory / "uv.lock").exists():
-        return "uv"
-
     if (directory / "poetry.lock").exists():
         return "poetry"
+
+    if (directory / "uv.lock").exists():
+        return "uv"
 
     return "uv"
 
@@ -394,52 +330,42 @@ def get_command(
     manager: str,
     directory: Path,
     manifest: Path,
-    npm: str | None = None,
 ) -> list[str]:
-    executable = MANAGERS[manager]["executable"]
+    executable = MANAGERS[manager]
     tool = find_executable(executable)
-
-    if manager == "npm" and npm:
-        tool = npm
 
     if not tool:
         raise GeneratorError(
-            f"Required package manager is unavailable: {executable}"
+            f"Required package manager not installed: {executable}"
         )
 
     commands = {
         "npm": [
-            tool,
-            "install",
+            tool, "install",
             "--package-lock-only",
             "--ignore-scripts",
             "--no-audit",
             "--no-fund",
         ],
         "pnpm": [
-            tool,
-            "install",
+            tool, "install",
             "--lockfile-only",
             "--ignore-scripts",
         ],
         "yarn": [
-            tool,
-            "install",
+            tool, "install",
             "--mode=skip-builds",
         ],
         "bun": [
-            tool,
-            "install",
+            tool, "install",
             "--lockfile-only",
             "--ignore-scripts",
         ],
         "uv": [
-            tool,
-            "lock",
+            tool, "lock",
         ],
         "poetry": [
-            tool,
-            "lock",
+            tool, "lock",
         ],
         "pip-tools": [
             tool,
@@ -448,33 +374,26 @@ def get_command(
             str(directory / "requirements.txt"),
         ],
         "pipenv": [
-            tool,
-            "lock",
+            tool, "lock",
         ],
         "cargo": [
-            tool,
-            "generate-lockfile",
+            tool, "generate-lockfile",
         ],
         "composer": [
-            tool,
-            "update",
+            tool, "update",
             "--lock",
             "--no-install",
             "--no-scripts",
             "--no-interaction",
         ],
         "bundler": [
-            tool,
-            "lock",
+            tool, "lock",
         ],
         "go": [
-            tool,
-            "mod",
-            "tidy",
+            tool, "mod", "tidy",
         ],
         "dotnet": [
-            tool,
-            "restore",
+            tool, "restore",
             str(manifest),
             "--use-lock-file",
         ],
@@ -541,11 +460,10 @@ def process_manifest(
     root: Path,
     manifest: Path,
     timeout: int,
-    npm: str | None,
 ) -> dict[str, Any]:
     started = time.monotonic()
 
-    result: dict[str, Any] = {
+    result = {
         "manifest": manifest.relative_to(root).as_posix(),
         "manager": None,
         "status": "FAILED",
@@ -566,7 +484,6 @@ def process_manifest(
             manager,
             manifest.parent,
             manifest,
-            npm,
         )
 
         environment = os.environ.copy()
@@ -579,7 +496,6 @@ def process_manifest(
             "PIP_DISABLE_PIP_VERSION_CHECK": "1",
             "PIP_NO_INPUT": "1",
             "COMPOSER_NO_INTERACTION": "1",
-            "BUNDLE_WITHOUT": "",
         })
 
         log(
@@ -603,14 +519,9 @@ def process_manifest(
             )
             return result
 
-        files = expected_lockfiles(
-            manager,
-            manifest.parent,
-        )
-
         details = validate_generated_files(
             manager,
-            files,
+            expected_lockfiles(manager, manifest.parent),
         )
 
         result.update(details)
@@ -618,15 +529,10 @@ def process_manifest(
         result["message"] = "Lockfiles generated successfully."
 
     except Exception as exc:
-        result["message"] = (
-            f"{type(exc).__name__}: {exc}"
-        )
+        result["message"] = f"{type(exc).__name__}: {exc}"
 
     finally:
-        result["duration_seconds"] = round(
-            time.monotonic() - started,
-            3,
-        )
+        result["duration_seconds"] = elapsed(started)
 
     return result
 
@@ -638,29 +544,36 @@ def write_json_report(
     directory.mkdir(parents=True, exist_ok=True)
 
     target = directory / "generate-lockfiles-report.json"
+    temporary = None
 
-    with tempfile.NamedTemporaryFile(
-        mode="w",
-        encoding="utf-8",
-        dir=directory,
-        prefix=".lockfiles-",
-        suffix=".tmp",
-        delete=False,
-    ) as handle:
-        temporary = Path(handle.name)
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=directory,
+            prefix=".lockfiles-",
+            suffix=".tmp",
+            delete=False,
+        ) as handle:
+            temporary = Path(handle.name)
 
-        json.dump(
-            report,
-            handle,
-            indent=2,
-            ensure_ascii=False,
-        )
+            json.dump(
+                report,
+                handle,
+                indent=2,
+                ensure_ascii=False,
+            )
 
-        handle.write("\n")
-        handle.flush()
-        os.fsync(handle.fileno())
+            handle.write("\n")
+            handle.flush()
+            os.fsync(handle.fileno())
 
-    os.replace(temporary, target)
+        os.replace(temporary, target)
+        temporary = None
+
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
     return target
 
@@ -684,30 +597,38 @@ def write_csv_report(
         "message",
     ]
 
-    with tempfile.NamedTemporaryFile(
-        mode="w",
-        encoding="utf-8",
-        newline="",
-        dir=directory,
-        prefix=".lockfiles-",
-        suffix=".tmp",
-        delete=False,
-    ) as handle:
-        temporary = Path(handle.name)
+    temporary = None
 
-        writer = csv.DictWriter(
-            handle,
-            fieldnames=fields,
-            extrasaction="ignore",
-        )
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            newline="",
+            dir=directory,
+            prefix=".lockfiles-",
+            suffix=".tmp",
+            delete=False,
+        ) as handle:
+            temporary = Path(handle.name)
 
-        writer.writeheader()
-        writer.writerows(results)
+            writer = csv.DictWriter(
+                handle,
+                fieldnames=fields,
+                extrasaction="ignore",
+            )
 
-        handle.flush()
-        os.fsync(handle.fileno())
+            writer.writeheader()
+            writer.writerows(results)
 
-    os.replace(temporary, target)
+            handle.flush()
+            os.fsync(handle.fileno())
+
+        os.replace(temporary, target)
+        temporary = None
+
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
     return target
 
@@ -724,16 +645,10 @@ def git_publish(
     if not git:
         raise GeneratorError("Git is not installed.")
 
-    def git_command(
-        arguments: list[str],
-    ) -> dict[str, Any]:
-        return run_command(
-            [git, *arguments],
-            root,
-            0,
-        )
+    def execute(arguments: list[str]) -> dict[str, Any]:
+        return run_command([git, *arguments], root)
 
-    status = git_command(["status", "--short"])
+    status = execute(["status", "--short"])
 
     if status["return_code"] != 0:
         raise GeneratorError(status["output"])
@@ -745,16 +660,12 @@ def git_publish(
             "push": "NOT_REQUIRED",
         }
 
-    add = git_command(["add", "-A"])
+    added = execute(["add", "-A"])
 
-    if add["return_code"] != 0:
-        raise GeneratorError(add["output"])
+    if added["return_code"] != 0:
+        raise GeneratorError(added["output"])
 
-    staged = git_command([
-        "diff",
-        "--cached",
-        "--quiet",
-    ])
+    staged = execute(["diff", "--cached", "--quiet"])
 
     if staged["return_code"] == 0:
         return {
@@ -766,19 +677,16 @@ def git_publish(
     if staged["return_code"] != 1:
         raise GeneratorError(staged["output"])
 
-    commit = git_command([
+    committed = execute([
         "commit",
         "-m",
         commit_message,
     ])
 
-    if commit["return_code"] != 0:
-        raise GeneratorError(commit["output"])
+    if committed["return_code"] != 0:
+        raise GeneratorError(committed["output"])
 
-    revision = git_command([
-        "rev-parse",
-        "HEAD",
-    ])
+    revision = execute(["rev-parse", "HEAD"])
 
     if revision["return_code"] != 0:
         raise GeneratorError(revision["output"])
@@ -791,7 +699,7 @@ def git_publish(
 
     if push:
         if not branch:
-            current = git_command([
+            current = execute([
                 "branch",
                 "--show-current",
             ])
@@ -803,10 +711,10 @@ def git_publish(
 
         if not branch:
             raise GeneratorError(
-                "Cannot determine Git branch. Specify --branch."
+                "Cannot determine Git branch. Use --branch."
             )
 
-        pushed = git_command([
+        pushed = execute([
             "push",
             remote,
             f"HEAD:refs/heads/{branch}",
@@ -815,9 +723,11 @@ def git_publish(
         if pushed["return_code"] != 0:
             raise GeneratorError(pushed["output"])
 
-        result["push"] = "SUCCESS"
-        result["branch"] = branch
-        result["remote"] = remote
+        result.update({
+            "push": "SUCCESS",
+            "branch": branch,
+            "remote": remote,
+        })
 
     return result
 
@@ -876,6 +786,12 @@ def parse_args() -> argparse.Namespace:
     )
 
     parser.add_argument(
+        "--repair-only",
+        action="store_true",
+        help="Generate lockfiles only. Skip reports and Git publishing.",
+    )
+
+    parser.add_argument(
         "--push",
         action="store_true",
         help="Commit all repository changes and push to Git remote.",
@@ -925,9 +841,16 @@ def parse_args() -> argparse.Namespace:
         )
 
     if args.push and args.commit:
+        parser.error("Use --push or --commit, not both.")
+
+    if args.repair_only and (args.push or args.commit):
         parser.error(
-            "Use --push or --commit, not both."
+            "--repair-only cannot be combined with --push or --commit."
         )
+
+    if args.repair_only:
+        args.no_report = True
+        args.json_only = False
 
     return args
 
@@ -939,16 +862,14 @@ def main() -> int:
         args = parse_args()
         root = validate_root(args.root)
 
-        npm = find_executable("npm")
-
         print("=" * 78)
         print(f"{TOOL_NAME} v{VERSION}")
         print(f"Policy       : {POLICY}")
         print(f"Repository   : {root}")
         print(f"Workers      : {args.workers}")
         print(f"Timeout      : {args.timeout or 'Unlimited'}")
+        print(f"Repair only  : {args.repair_only}")
         print(f"Git push     : {args.push}")
-        print(f"Git commit   : {args.commit or args.push}")
         print("=" * 78)
 
         manifests = discover_manifests(root)
@@ -959,20 +880,18 @@ def main() -> int:
             print("No supported package manifests found.")
             return 1
 
-        results: list[dict[str, Any]] = []
+        results = []
 
         with ThreadPoolExecutor(
             max_workers=args.workers,
             thread_name_prefix="medorbits-lockfiles",
         ) as executor:
-
             futures = {
                 executor.submit(
                     process_manifest,
                     root,
                     manifest,
                     args.timeout,
-                    npm,
                 ): manifest
                 for manifest in manifests
             }
@@ -1027,14 +946,11 @@ def main() -> int:
             "successful": successful,
             "failed": failed,
             "generated_lockfiles": total_lockfiles,
-            "duration_seconds": round(
-                time.monotonic() - started,
-                3,
-            ),
+            "duration_seconds": elapsed(started),
             "status": "FAILED" if failed else "SUCCESS",
         }
 
-        report: dict[str, Any] = {
+        report = {
             "tool": TOOL_NAME,
             "version": VERSION,
             "policy": POLICY,
@@ -1044,6 +960,7 @@ def main() -> int:
                 "workers": args.workers,
                 "timeout": args.timeout,
                 "strict": args.strict,
+                "repair_only": args.repair_only,
                 "push": args.push,
                 "commit": args.commit,
                 "remote": args.remote,
@@ -1061,19 +978,20 @@ def main() -> int:
         print(f"Failed              : {summary['failed']}")
         print(f"Generated lockfiles : {summary['generated_lockfiles']}")
         print(f"Duration            : {summary['duration_seconds']} seconds")
+        print(f"Final status        : {summary['status']}")
 
-        output_directory = (
-            args.output_dir
-            if args.output_dir
-            else root / "repository-reports"
-        )
+        if not args.repair_only and not args.no_report:
+            output_directory = (
+                args.output_dir
+                if args.output_dir
+                else root / "repository-reports"
+            )
 
-        if not output_directory.is_absolute():
-            output_directory = root / output_directory
+            if not output_directory.is_absolute():
+                output_directory = root / output_directory
 
-        output_directory = output_directory.resolve()
+            output_directory = output_directory.resolve()
 
-        if not args.no_report:
             json_path = write_json_report(
                 output_directory,
                 report,
@@ -1089,7 +1007,7 @@ def main() -> int:
 
                 print(f"CSV report : {csv_path}")
 
-        if args.push or args.commit:
+        if not args.repair_only and (args.push or args.commit):
             print("\nPublishing repository changes...")
 
             publication = git_publish(
@@ -1111,7 +1029,17 @@ def main() -> int:
                     report,
                 )
 
-        print("\nExecution completed.")
+        if args.repair_only:
+            print("\nRepair-only mode completed.")
+            print("Reports skipped.")
+            print("Git commit skipped.")
+            print("Git push skipped.")
+
+        if failed:
+            print(
+                f"\nWARNING: {failed} package operation(s) failed.",
+                file=sys.stderr,
+            )
 
         if args.strict and failed:
             return 1
