@@ -5,8 +5,8 @@
  * MEDORBITS -- HTTP SERVER LIFECYCLE
  * =============================================================================
  *
- * File: src/server.js
- * Version: 1.0.0
+ * File: /mobile/src/server.js
+ * Version: 1.2.0
  *
  * Responsibilities:
  *   - Create the Node.js HTTP server.
@@ -16,6 +16,7 @@
  *   - Configure HTTP server timeouts.
  *   - Support graceful shutdown.
  *   - Close active connections safely.
+ *   - Prevent duplicate shutdown operations.
  *
  * Architecture:
  *
@@ -36,34 +37,37 @@
  *   - This module does not connect directly to a database.
  *   - This module does not listen automatically when imported.
  *   - Database initialization belongs to the application/bootstrap layer.
+ *   - Shutdown handlers must be installed by the executable entrypoint.
  *
  * Runtime:
- *   Node.js 20+
- *   Express 5 compatible
+ *   Node.js >=22.19.0
+ *   Express 4 compatible
  *   ES modules
  * =============================================================================
  */
 
 import { createServer } from 'node:http';
 
-/**
- * Default server configuration.
- */
+// =============================================================================
+// 1. DEFAULT CONFIGURATION
+// =============================================================================
+
 const DEFAULT_CONFIG = Object.freeze({
   host: '0.0.0.0',
   port: 3000,
 
   requestTimeout: 120_000,
-  headersTimeout: 30_000,
-  keepAliveTimeout: 65_000,
+  headersTimeout: 65_000,
+  keepAliveTimeout: 5_000,
   shutdownTimeout: 15_000,
 
   maxRequestsPerSocket: 1_000,
 });
 
-/**
- * Server lifecycle states.
- */
+// =============================================================================
+// 2. SERVER LIFECYCLE STATES
+// =============================================================================
+
 const SERVER_STATE = Object.freeze({
   CREATED: 'created',
   STARTING: 'starting',
@@ -72,6 +76,16 @@ const SERVER_STATE = Object.freeze({
   STOPPED: 'stopped',
   FAILED: 'failed',
 });
+
+// =============================================================================
+// 3. INTERNAL STATE
+// =============================================================================
+
+const shutdownOperations = new WeakMap();
+
+// =============================================================================
+// 4. VALIDATION UTILITIES
+// =============================================================================
 
 /**
  * Validate a TCP port.
@@ -103,7 +117,9 @@ function normalizePort(value) {
  */
 function normalizeHost(value) {
   if (typeof value !== 'string') {
-    throw new TypeError('HOST must be a string.');
+    throw new TypeError(
+      'HOST must be a string.'
+    );
   }
 
   const host = value.trim();
@@ -112,14 +128,16 @@ function normalizeHost(value) {
     !host ||
     /[\u0000-\u0020\u007f]/.test(host)
   ) {
-    throw new TypeError('HOST is invalid.');
+    throw new TypeError(
+      'HOST is invalid.'
+    );
   }
 
   return host;
 }
 
 /**
- * Validate a positive timeout value.
+ * Validate a positive integer timeout or limit.
  *
  * @param {unknown} value
  * @param {string} name
@@ -148,6 +166,16 @@ function normalizeTimeout(value, name) {
  * @returns {Readonly<object>}
  */
 function normalizeConfig(options = {}) {
+  if (
+    options === null ||
+    typeof options !== 'object' ||
+    Array.isArray(options)
+  ) {
+    throw new TypeError(
+      'Server configuration must be an object.'
+    );
+  }
+
   const config = {
     ...DEFAULT_CONFIG,
     ...options,
@@ -198,8 +226,6 @@ function normalizeConfig(options = {}) {
 /**
  * Validate the Express application.
  *
- * Express applications are callable request handlers.
- *
  * @param {unknown} app
  * @returns {Function}
  */
@@ -220,8 +246,13 @@ function validateApplication(app) {
  * @returns {object}
  */
 function validateLogger(logger) {
-  if (!logger || typeof logger !== 'object') {
-    throw new TypeError('A valid logger is required.');
+  if (
+    !logger ||
+    typeof logger !== 'object'
+  ) {
+    throw new TypeError(
+      'A valid logger is required.'
+    );
   }
 
   for (const method of ['info', 'warn', 'error']) {
@@ -234,6 +265,34 @@ function validateLogger(logger) {
 
   return logger;
 }
+
+/**
+ * Validate a server context.
+ *
+ * @param {object} context
+ * @returns {object}
+ */
+function validateServerContext(context) {
+  if (
+    !context ||
+    typeof context !== 'object' ||
+    !context.server ||
+    typeof context.server.close !== 'function' ||
+    typeof context.getState !== 'function' ||
+    typeof context.setState !== 'function' ||
+    !context.config
+  ) {
+    throw new TypeError(
+      'A valid server context is required.'
+    );
+  }
+
+  return context;
+}
+
+// =============================================================================
+// 5. HTTP SERVER CREATION
+// =============================================================================
 
 /**
  * Create the HTTP server.
@@ -272,11 +331,13 @@ function createHttpServer({
 
   let state = SERVER_STATE.CREATED;
 
-  /**
-   * Handle low-level HTTP server errors.
-   */
   server.on('error', (error) => {
-    state = SERVER_STATE.FAILED;
+    if (
+      state !== SERVER_STATE.STOPPING &&
+      state !== SERVER_STATE.STOPPED
+    ) {
+      state = SERVER_STATE.FAILED;
+    }
 
     logger.error('[Server] HTTP server error.', {
       errorName: error?.name ?? 'UnknownError',
@@ -285,9 +346,6 @@ function createHttpServer({
     });
   });
 
-  /**
-   * Report HTTP connections that close prematurely.
-   */
   server.on('clientError', (error, socket) => {
     logger.warn('[Server] Client connection error.', {
       errorCode: error?.code ?? null,
@@ -302,15 +360,19 @@ function createHttpServer({
     }
   });
 
-  /**
-   * Expose lifecycle information without allowing callers
-   * to directly mutate the internal state.
-   */
   function getState() {
     return state;
   }
 
   function setState(nextState) {
+    if (
+      !Object.values(SERVER_STATE).includes(nextState)
+    ) {
+      throw new TypeError(
+        'Invalid server lifecycle state.'
+      );
+    }
+
     state = nextState;
   }
 
@@ -322,8 +384,14 @@ function createHttpServer({
   });
 }
 
+// =============================================================================
+// 6. HTTP SERVER STARTUP
+// =============================================================================
+
 /**
  * Start the HTTP server.
+ *
+ * Returns the complete server context.
  *
  * @param {object} options
  * @param {Function} options.app
@@ -384,23 +452,23 @@ async function startServer({
           : null,
     });
 
-    return Object.freeze({
-      server,
-      config: normalizedConfig,
-      state: SERVER_STATE.RUNNING,
-    });
+    return context;
   } catch (error) {
     setState(SERVER_STATE.FAILED);
 
     logger.error('[Server] Startup failed.', {
       errorName: error?.name ?? 'UnknownError',
       errorCode: error?.code ?? null,
-      message: error?.message ?? 'Unknown startup error',
+      message: error?.message ?? 'Unknown server error',
     });
 
     throw error;
   }
 }
+
+// =============================================================================
+// 7. HTTP SERVER CLOSING
+// =============================================================================
 
 /**
  * Close an HTTP server safely.
@@ -418,20 +486,25 @@ async function closeHttpServer(
     logger = console,
   } = {}
 ) {
-  if (!server || typeof server.close !== 'function') {
+  if (
+    !server ||
+    typeof server.close !== 'function'
+  ) {
     throw new TypeError(
       'A valid HTTP server instance is required.'
     );
   }
 
-  if (!server.listening) {
-    return;
-  }
+  validateLogger(logger);
 
   const shutdownTimeout = normalizeTimeout(
     timeout,
     'shutdown timeout'
   );
+
+  if (!server.listening) {
+    return;
+  }
 
   let timeoutHandle;
 
@@ -446,9 +519,6 @@ async function closeHttpServer(
     });
   });
 
-  /**
-   * Stop idle keep-alive connections where supported.
-   */
   server.closeIdleConnections?.();
 
   const timeoutPromise = new Promise((_, reject) => {
@@ -460,7 +530,9 @@ async function closeHttpServer(
       server.closeAllConnections?.();
 
       reject(
-        new Error('HTTP server shutdown timed out.')
+        new Error(
+          'HTTP server shutdown timed out.'
+        )
       );
     }, shutdownTimeout);
 
@@ -477,26 +549,32 @@ async function closeHttpServer(
   }
 }
 
+// =============================================================================
+// 8. GRACEFUL SHUTDOWN
+// =============================================================================
+
 /**
  * Gracefully stop the HTTP server.
+ *
+ * Concurrent calls share the same shutdown operation.
  *
  * @param {object} options
  * @param {object} options.serverContext
  * @param {object} [options.logger]
  * @returns {Promise<void>}
  */
-async function shutdownServer({
+function shutdownServer({
   serverContext,
   logger = console,
 } = {}) {
-  if (
-    !serverContext ||
-    !serverContext.server ||
-    typeof serverContext.setState !== 'function'
-  ) {
-    throw new TypeError(
-      'A valid server context is required.'
-    );
+  validateServerContext(serverContext);
+  validateLogger(logger);
+
+  const existingOperation =
+    shutdownOperations.get(serverContext);
+
+  if (existingOperation) {
+    return existingOperation;
   }
 
   const {
@@ -508,63 +586,90 @@ async function shutdownServer({
 
   const currentState = getState();
 
-  if (
-    currentState === SERVER_STATE.STOPPED ||
-    currentState === SERVER_STATE.STOPPING
-  ) {
-    return;
+  if (currentState === SERVER_STATE.STOPPED) {
+    return Promise.resolve();
+  }
+
+  if (currentState === SERVER_STATE.STOPPING) {
+    return Promise.resolve();
   }
 
   if (currentState === SERVER_STATE.CREATED) {
     setState(SERVER_STATE.STOPPED);
-    return;
+    return Promise.resolve();
   }
 
-  setState(SERVER_STATE.STOPPING);
+  const operation = (async () => {
+    setState(SERVER_STATE.STOPPING);
 
-  logger.info('[Server] Graceful shutdown started.');
+    logger.info(
+      '[Server] Graceful shutdown started.'
+    );
 
-  try {
-    await closeHttpServer(server, {
-      timeout: config.shutdownTimeout,
-      logger,
-    });
+    try {
+      await closeHttpServer(server, {
+        timeout: config.shutdownTimeout,
+        logger,
+      });
 
-    setState(SERVER_STATE.STOPPED);
+      setState(SERVER_STATE.STOPPED);
 
-    logger.info('[Server] HTTP server stopped.');
-  } catch (error) {
-    setState(SERVER_STATE.FAILED);
+      logger.info(
+        '[Server] HTTP server stopped.'
+      );
+    } catch (error) {
+      setState(SERVER_STATE.FAILED);
 
-    logger.error('[Server] Graceful shutdown failed.', {
-      errorName: error?.name ?? 'UnknownError',
-      message: error?.message ?? 'Unknown shutdown error',
-    });
+      logger.error(
+        '[Server] Graceful shutdown failed.',
+        {
+          errorName: error?.name ?? 'UnknownError',
+          message: error?.message ?? 'Unknown shutdown error',
+        }
+      );
 
-    throw error;
-  }
+      throw error;
+    }
+  })();
+
+  shutdownOperations.set(
+    serverContext,
+    operation
+  );
+
+  return operation;
 }
+
+// =============================================================================
+// 9. PROCESS SHUTDOWN HANDLERS
+// =============================================================================
 
 /**
  * Install process shutdown handlers.
  *
- * Call this from the executable root entrypoint, not automatically
- * when this module is imported.
+ * onShutdown runs after HTTP connections have been closed.
+ * Use it for application-level cleanup such as database disconnection.
  *
  * @param {object} options
  * @param {object} options.serverContext
  * @param {object} [options.logger]
  * @param {Function} [options.onShutdown]
- * @returns {Function} Removes installed process listeners.
+ * @returns {Function}
  */
 function installShutdownHandlers({
   serverContext,
   logger = console,
   onShutdown,
 } = {}) {
-  if (!serverContext) {
+  validateServerContext(serverContext);
+  validateLogger(logger);
+
+  if (
+    onShutdown !== undefined &&
+    typeof onShutdown !== 'function'
+  ) {
     throw new TypeError(
-      'A server context is required.'
+      'onShutdown must be a function.'
     );
   }
 
@@ -577,34 +682,44 @@ function installShutdownHandlers({
         { signal }
       );
 
-      return;
+      return shutdownPromise;
     }
 
     shutdownPromise = (async () => {
-      logger.info('[Server] Shutdown signal received.', {
-        signal,
-      });
+      logger.info(
+        '[Server] Shutdown signal received.',
+        { signal }
+      );
 
       try {
-        await onShutdown?.();
-
         await shutdownServer({
           serverContext,
           logger,
         });
 
+        await onShutdown?.();
+
         process.exitCode = 0;
+
+        logger.info(
+          '[Server] Shutdown completed.',
+          { signal }
+        );
       } catch (error) {
-        logger.error('[Server] Shutdown handler failed.', {
-          signal,
-          errorName: error?.name ?? 'UnknownError',
-        });
+        logger.error(
+          '[Server] Shutdown handler failed.',
+          {
+            signal,
+            errorName: error?.name ?? 'UnknownError',
+            message: error?.message ?? 'Unknown shutdown error',
+          }
+        );
 
         process.exitCode = 1;
       }
     })();
 
-    await shutdownPromise;
+    return shutdownPromise;
   }
 
   const onSigint = () => {
@@ -624,13 +739,27 @@ function installShutdownHandlers({
   };
 }
 
+// =============================================================================
+// 10. ENVIRONMENT CONFIGURATION
+// =============================================================================
+
 /**
  * Runtime configuration from environment variables.
  *
  * @param {object} env
- * @returns {object}
+ * @returns {Readonly<object>}
  */
 function getServerConfig(env = process.env) {
+  if (
+    !env ||
+    typeof env !== 'object' ||
+    Array.isArray(env)
+  ) {
+    throw new TypeError(
+      'Environment configuration must be an object.'
+    );
+  }
+
   return normalizeConfig({
     host: env.HOST ?? DEFAULT_CONFIG.host,
     port: env.PORT ?? DEFAULT_CONFIG.port,
@@ -657,13 +786,19 @@ function getServerConfig(env = process.env) {
   });
 }
 
+// =============================================================================
+// 11. PUBLIC EXPORTS
+// =============================================================================
+
 export {
   DEFAULT_CONFIG,
   SERVER_STATE,
+
   createHttpServer,
   startServer,
   closeHttpServer,
   shutdownServer,
+
   installShutdownHandlers,
   getServerConfig,
 };

@@ -8,27 +8,27 @@
  *
  * Runtime: Node.js >=22.19.0 | npm >=10.9.0 | ESM
  * Framework: Express 4
- * Database: PostgreSQL through config/database.js
+ * Database: PostgreSQL through config/database.config.js
  *
  * Start:
  *   node server.js
  *
  * REQUIRED MODULE CONTRACTS
  *
- * config/database.js
+ * config/database.config.js
  *   default export:
  *     dialect
  *     connect()
  *     disconnect()
  *     getStatus()
  *
- * config/logger.js
+ * config/logger.config.js
  *   default export:
  *     info()
  *     warn()
  *     error()
  *
- * config/environment.js
+ * config/environment.config.js
  *   default export: configuration object
  *   optional validate()
  *
@@ -152,7 +152,11 @@ const unavailableOptionalRoutes = [];
 // ============================================================================
 
 function positiveInteger(value, fallback) {
-    if (value === undefined || value === null || value === '') {
+    if (
+        value === undefined ||
+        value === null ||
+        value === ''
+    ) {
         return fallback;
     }
 
@@ -360,8 +364,8 @@ function assertRouter(value, name) {
 /**
  * Imports a local .js ESM module after checking its resolved real path.
  *
- * This prevents ordinary traversal and symlink escapes outside the
- * repository. It is not a sandbox for trusted application code.
+ * Prevents ordinary traversal and symlink escapes outside the repository.
+ * This is not a sandbox for trusted application code.
  *
  * @param {string} modulePath
  * @returns {Promise<object>}
@@ -457,9 +461,13 @@ async function loadRequiredModules() {
         'modules/security/helmet.js',
         'modules/security/cors.js',
         'modules/security/rateLimiter.js',
-        'config/database.js',
-        'config/environment.js',
-        'config/logger.js',
+
+        // Actual root-level configuration paths.
+        'config/database.config.js',
+        'config/environment.config.js',
+        'config/logger.config.js',
+
+        // Application services and middleware.
         'modules/email/service.js',
         'modules/error/handler.js',
         'modules/middleware/api.js'
@@ -546,11 +554,22 @@ async function loadRequiredModules() {
         typeof modules.database?.getStatus !== 'function'
     ) {
         throw new TypeError(
-            'Database adapter must expose connect(), disconnect(), and getStatus()'
+            'config/database.config.js must expose connect(), disconnect(), and getStatus()'
         );
     }
 
-    if (typeof modules.emailService?.initialize !== 'function') {
+    if (
+        typeof modules.database?.dialect !== 'string' ||
+        !modules.database.dialect.trim()
+    ) {
+        throw new TypeError(
+            'config/database.config.js must declare its database dialect'
+        );
+    }
+
+    if (
+        typeof modules.emailService?.initialize !== 'function'
+    ) {
         throw new TypeError(
             'Email service must expose initialize()'
         );
@@ -559,7 +578,7 @@ async function loadRequiredModules() {
     for (const method of ['info', 'warn', 'error']) {
         if (typeof modules.logger?.[method] !== 'function') {
             throw new TypeError(
-                `Logger must expose ${method}()`
+                `config/logger.config.js must expose ${method}()`
             );
         }
     }
@@ -570,7 +589,7 @@ async function loadRequiredModules() {
         !isPlainObject(modules.config)
     ) {
         throw new TypeError(
-            'config/environment.js must default-export a plain configuration object'
+            'config/environment.config.js must default-export a plain configuration object'
         );
     }
 
@@ -707,7 +726,7 @@ function assertPostgreSQLDialect() {
         !['postgres', 'postgresql', 'pg'].includes(dialect)
     ) {
         throw new Error(
-            'config/database.js must explicitly declare dialect as postgres, postgresql, or pg'
+            'config/database.config.js must explicitly declare dialect as postgres, postgresql, or pg'
         );
     }
 }
@@ -1156,7 +1175,7 @@ function configureStaticRoutes() {
 
     // Only intentionally public directories are exposed.
     // Do not mount private documents, uploads, accounts, backups,
-    // logs, secrets, or the complete data directory here.
+    // logs, secrets, or the complete data directory.
 
     const publicDirectories = [
         ['/public', 'public'],
@@ -1398,8 +1417,7 @@ async function performShutdown(signal) {
         signal
     });
 
-    // Allow an in-progress startup to settle before disconnecting
-    // its database connection.
+    // Wait for startup to settle before disconnecting the database.
     if (startPromise) {
         try {
             await startPromise;
@@ -1676,3 +1694,7 @@ if (isDirectExecution) {
         process.exitCode = 1;
     });
 }
+
+// =============================================================================
+// END OF FILE
+// =============================================================================
