@@ -14,6 +14,7 @@
     "execution",
     "security",
     "workflows",
+    "operations",
     "reporting",
     "notifications",
     "approval",
@@ -56,6 +57,13 @@
       "minItems": 1,
       "items": {
         "$ref": "#/$defs/workflow"
+      }
+    },
+    "operations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/operation"
       }
     },
     "reporting": {
@@ -159,7 +167,8 @@
           "type": "boolean"
         },
         "allowParallelExecution": {
-          "type": "boolean"
+          "type": "boolean",
+          "const": false
         },
         "defaultTimeoutMs": {
           "type": "integer",
@@ -197,31 +206,40 @@
       ],
       "properties": {
         "allowShellExecution": {
-          "type": "boolean"
+          "type": "boolean",
+          "const": false
         },
         "allowDestructiveOperations": {
-          "type": "boolean"
+          "type": "boolean",
+          "const": false
         },
         "allowDependencyInstallation": {
-          "type": "boolean"
+          "type": "boolean",
+          "const": false
         },
         "allowDatabaseMigrations": {
-          "type": "boolean"
+          "type": "boolean",
+          "const": false
         },
         "allowCredentialModification": {
-          "type": "boolean"
+          "type": "boolean",
+          "const": false
         },
         "protectEnvironmentFiles": {
-          "type": "boolean"
+          "type": "boolean",
+          "const": true
         },
         "redactSensitiveOutput": {
-          "type": "boolean"
+          "type": "boolean",
+          "const": true
         },
         "validatePaths": {
-          "type": "boolean"
+          "type": "boolean",
+          "const": true
         },
         "rejectPathTraversal": {
-          "type": "boolean"
+          "type": "boolean",
+          "const": true
         }
       }
     },
@@ -233,7 +251,7 @@
         "name",
         "category",
         "enabled",
-        "tasks"
+        "operations"
       ],
       "properties": {
         "id": {
@@ -261,102 +279,203 @@
         "enabled": {
           "type": "boolean"
         },
-        "tasks": {
+        "operations": {
           "type": "array",
           "minItems": 1,
+          "uniqueItems": true,
           "items": {
-            "$ref": "#/$defs/task"
+            "type": "string",
+            "pattern": "^MO-OP-[0-9]{3,}$"
           }
         }
       }
     },
-    "task": {
+    "operation": {
       "type": "object",
       "additionalProperties": false,
       "required": [
         "id",
-        "name",
-        "required"
+        "action",
+        "required",
+        "description"
       ],
       "properties": {
         "id": {
           "type": "string",
-          "pattern": "^MO-TASK-[0-9]{3,}$"
+          "pattern": "^MO-OP-[0-9]{3,}$"
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "mkdir",
+            "write",
+            "copy",
+            "move",
+            "delete",
+            "run",
+            "shell"
+          ]
         },
         "name": {
           "type": "string",
-          "minLength": 3,
-          "maxLength": 150
+          "pattern": "^[a-zA-Z0-9:_-]+$"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "from": {
+          "type": "string",
+          "minLength": 1
+        },
+        "content": {
+          "type": "string"
         },
         "command": {
           "type": "string",
           "minLength": 1
         },
-        "script": {
+        "cwd": {
           "type": "string",
           "minLength": 1
         },
-        "runtime": {
-          "type": "string",
-          "enum": [
-            "node",
-            "python",
-            "bash",
-            "npm"
-          ]
-        },
-        "args": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "required": {
-          "type": "boolean"
-        },
-        "timeoutMs": {
+        "timeout": {
           "type": "integer",
           "minimum": 1000,
-          "maximum": 7200000
+          "maximum": 3600000
         },
         "retries": {
           "type": "integer",
           "minimum": 0,
-          "maximum": 10
+          "maximum": 5
         },
-        "workingDirectory": {
-          "type": "string",
-          "minLength": 1
-        },
-        "dependsOn": {
-          "type": "array",
-          "uniqueItems": true,
-          "items": {
-            "type": "string",
-            "pattern": "^MO-TASK-[0-9]{3,}$"
-          }
-        },
-        "enabled": {
+        "required": {
           "type": "boolean"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 500
         }
       },
-      "oneOf": [
+      "allOf": [
         {
-          "required": [
-            "command"
-          ],
-          "not": {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "mkdir"
+              }
+            },
             "required": [
-              "script"
+              "action"
+            ]
+          },
+          "then": {
+            "required": [
+              "path"
             ]
           }
         },
         {
-          "required": [
-            "script",
-            "runtime"
-          ],
-          "not": {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "write"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "required": [
+              "path",
+              "content"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "copy"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "required": [
+              "from",
+              "path"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "move"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "required": [
+              "from",
+              "path"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "delete"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "required": [
+              "path"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "run"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "required": [
+              "name"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "shell"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
             "required": [
               "command"
             ]

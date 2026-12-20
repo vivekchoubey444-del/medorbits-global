@@ -1,216 +1,252 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "name": "MedOrbits Global AutoBot Execution Plan",
-  "version": "1.0.0",
-  "policy": "MO-AUTOBOT-001",
-  "description": "Centralized plan for controlled repository automation, validation, security checks and maintenance.",
-  "project": {
-    "name": "MedOrbits Global",
-    "root": "..",
-    "environment": "development",
-    "runtime": {
-      "node": ">=22.13.0",
-      "npm": ">=10.8.0",
-      "python": ">=3.12.0"
-    }
-  },
-  "execution": {
-    "mode": "sequential",
-    "enabled": true,
-    "dryRunByDefault": true,
-    "stopOnFailure": true,
-    "allowParallelExecution": false,
-    "defaultTimeoutMs": 120000,
-    "maxRetries": 2,
-    "retryDelayMs": 2000,
-    "requireApprovalForDestructiveActions": true
-  },
-  "security": {
-    "allowShellExecution": false,
-    "allowDestructiveOperations": false,
-    "allowDependencyInstallation": false,
-    "allowDatabaseMigrations": false,
-    "allowCredentialModification": false,
-    "protectEnvironmentFiles": true,
-    "redactSensitiveOutput": true,
-    "validatePaths": true,
-    "rejectPathTraversal": true
-  },
-  "workflows": [
-    {
-      "id": "MO-AUTO-001",
-      "name": "Repository Preflight",
-      "category": "validation",
-      "enabled": true,
-      "tasks": [
-        {
-          "id": "MO-TASK-001",
-          "name": "Check Node.js version",
-          "command": "node",
-          "args": [
-            "--version"
-          ],
-          "required": true
-        },
-        {
-          "id": "MO-TASK-002",
-          "name": "Check npm version",
-          "command": "npm",
-          "args": [
-            "--version"
-          ],
-          "required": true
-        },
-        {
-          "id": "MO-TASK-003",
-          "name": "Validate repository structure",
-          "script": "tools/validate_repository.py",
-          "runtime": "python",
-          "required": true
-        }
-      ]
-    },
-    {
-      "id": "MO-AUTO-002",
-      "name": "Repository Verification",
-      "category": "quality",
-      "enabled": true,
-      "tasks": [
-        {
-          "id": "MO-TASK-004",
-          "name": "Run repository verification",
-          "script": "scripts/verify.sh",
-          "runtime": "bash",
-          "args": [
-            "--strict"
-          ],
-          "required": true
-        },
-        {
-          "id": "MO-TASK-005",
-          "name": "Validate JSON files",
-          "script": "scripts/validate-json.js",
-          "runtime": "node",
-          "args": [
-            "--strict"
-          ],
-          "required": true
-        }
-      ]
-    },
-    {
-      "id": "MO-AUTO-003",
-      "name": "Security Audit",
-      "category": "security",
-      "enabled": true,
-      "tasks": [
-        {
-          "id": "MO-TASK-006",
-          "name": "Run repository security audit",
-          "script": "tools/security_audit.py",
-          "runtime": "python",
-          "required": true
-        },
-        {
-          "id": "MO-TASK-007",
-          "name": "Validate security configuration",
-          "script": "scripts/check-security.mjs",
-          "runtime": "node",
-          "required": true
-        }
-      ]
-    },
-    {
-      "id": "MO-AUTO-004",
-      "name": "Data Integrity",
-      "category": "data",
-      "enabled": true,
-      "tasks": [
-        {
-          "id": "MO-TASK-008",
-          "name": "Validate education datasets",
-          "script": "scripts/validate-data.mjs",
-          "runtime": "node",
-          "required": true
-        },
-        {
-          "id": "MO-TASK-009",
-          "name": "Validate HTML pages",
-          "script": "scripts/validate-html.mjs",
-          "runtime": "node",
-          "required": true
-        },
-        {
-          "id": "MO-TASK-010",
-          "name": "Check internal links",
-          "script": "scripts/check-links.mjs",
-          "runtime": "node",
-          "required": true
-        }
-      ]
-    },
-    {
-      "id": "MO-AUTO-005",
-      "name": "Repository Reporting",
-      "category": "reporting",
-      "enabled": true,
-      "tasks": [
-        {
-          "id": "MO-TASK-011",
-          "name": "Generate file inventory",
-          "script": "tools/file_catalog.py",
-          "runtime": "python",
-          "required": false
-        },
-        {
-          "id": "MO-TASK-012",
-          "name": "Generate security report",
-          "script": "tools/security_audit.py",
-          "runtime": "python",
-          "required": false
-        }
-      ]
-    }
-  ],
-  "reporting": {
-    "enabled": true,
-    "format": [
-      "json",
-      "txt"
-    ],
-    "directory": "reports/",
-    "includeTaskDuration": true,
-    "includeExitCodes": true,
-    "includeFailureDetails": true,
-    "redactSecrets": true
-  },
-  "notifications": {
-    "enabled": false,
-    "onSuccess": false,
-    "onFailure": false,
-    "channels": []
-  },
-  "approval": {
-    "requiredFor": [
-      "file_deletion",
-      "file_overwrite",
-      "dependency_installation",
-      "database_migration",
-      "deployment",
-      "credential_changes"
-    ],
-    "approvalTimeoutMs": 300000
-  },
-  "exitCodes": {
-    "success": 0,
-    "validationFailure": 1,
-    "configurationError": 2,
-    "interrupted": 130
-  },
-  "metadata": {
-    "maintainer": "MedOrbits Global Engineering",
-    "status": "development",
-    "generated": false,
-    "lastReviewed": null
-  }
+"$schema": "https://json-schema.org/draft/2020-12/schema",
+"name": "MedOrbits Global AutoBot Execution Plan",
+"version": "2.0.0",
+"policy": "MO-AUTOBOT-001",
+"description": "Controlled repository validation, quality assurance, security checks and reporting using existing npm scripts.",
+"project": {
+"name": "MedOrbits Global",
+"root": "..",
+"environment": "development",
+"runtime": {
+"node": ">=22.19.0",
+"npm": ">=10.9.0",
+"python": ">=3.12.0"
+}
+},
+"execution": {
+"mode": "sequential",
+"enabled": true,
+"dryRunByDefault": true,
+"stopOnFailure": true,
+"allowParallelExecution": false,
+"defaultTimeoutMs": 600000,
+"maxRetries": 0,
+"retryDelayMs": 0,
+"requireApprovalForDestructiveActions": true
+},
+"security": {
+"allowShellExecution": false,
+"allowDestructiveOperations": false,
+"allowDependencyInstallation": false,
+"allowDatabaseMigrations": false,
+"allowCredentialModification": false,
+"protectEnvironmentFiles": true,
+"redactSensitiveOutput": true,
+"validatePaths": true,
+"rejectPathTraversal": true
+},
+"workflows": [
+{
+"id": "MO-AUTO-001",
+"name": "Repository Preflight",
+"category": "validation",
+"enabled": true,
+"operations": [
+"MO-OP-001",
+"MO-OP-002",
+"MO-OP-003",
+"MO-OP-004"
+]
+},
+{
+"id": "MO-AUTO-002",
+"name": "Repository Verification",
+"category": "quality",
+"enabled": true,
+"operations": [
+"MO-OP-005",
+"MO-OP-006",
+"MO-OP-007",
+"MO-OP-008",
+"MO-OP-009"
+]
+},
+{
+"id": "MO-AUTO-003",
+"name": "Security Audit",
+"category": "security",
+"enabled": true,
+"operations": [
+"MO-OP-010",
+"MO-OP-011"
+]
+},
+{
+"id": "MO-AUTO-004",
+"name": "Data Integrity",
+"category": "data",
+"enabled": true,
+"operations": [
+"MO-OP-012",
+"MO-OP-013",
+"MO-OP-014"
+]
+},
+{
+"id": "MO-AUTO-005",
+"name": "Repository Reporting",
+"category": "reporting",
+"enabled": true,
+"operations": [
+"MO-OP-015",
+"MO-OP-016"
+]
+}
+],
+"operations": [
+{
+"id": "MO-OP-001",
+"action": "run",
+"name": "check:runtime",
+"required": true,
+"description": "Validate the installed Node.js and npm runtime versions."
+},
+{
+"id": "MO-OP-002",
+"action": "run",
+"name": "check:workspace",
+"required": true,
+"description": "Verify configured npm workspace dependencies."
+},
+{
+"id": "MO-OP-003",
+"action": "run",
+"name": "validate:repository:strict",
+"required": true,
+"description": "Run strict repository structure validation."
+},
+{
+"id": "MO-OP-004",
+"action": "run",
+"name": "check:node:strict",
+"required": true,
+"description": "Run strict Node.js version validation."
+},
+{
+"id": "MO-OP-005",
+"action": "run",
+"name": "check:syntax:strict",
+"required": true,
+"description": "Validate JavaScript syntax in strict mode."
+},
+{
+"id": "MO-OP-006",
+"action": "run",
+"name": "check:typescript",
+"required": true,
+"description": "Validate TypeScript project configuration and compilation."
+},
+{
+"id": "MO-OP-007",
+"action": "run",
+"name": "check:data:strict",
+"required": true,
+"description": "Validate JSON data files in strict mode."
+},
+{
+"id": "MO-OP-008",
+"action": "run",
+"name": "check:html",
+"required": true,
+"description": "Validate repository HTML files."
+},
+{
+"id": "MO-OP-009",
+"action": "run",
+"name": "check:lockfiles:strict",
+"required": true,
+"description": "Validate dependency lockfiles in strict mode."
+},
+{
+"id": "MO-OP-010",
+"action": "run",
+"name": "check:security",
+"required": true,
+"description": "Run repository secret checks, npm high-severity audit and Python dependency audit."
+},
+{
+"id": "MO-OP-011",
+"action": "run",
+"name": "check:migrations:strict",
+"required": true,
+"description": "Validate database migration files without applying migrations."
+},
+{
+"id": "MO-OP-012",
+"action": "run",
+"name": "check:yaml",
+"required": true,
+"description": "Validate YAML configuration files."
+},
+{
+"id": "MO-OP-013",
+"action": "run",
+"name": "check:python",
+"required": true,
+"description": "Run Python linting, formatting checks and type checking."
+},
+{
+"id": "MO-OP-014",
+"action": "run",
+"name": "build:documents",
+"required": true,
+"description": "Build the document index using the existing project script."
+},
+{
+"id": "MO-OP-015",
+"action": "run",
+"name": "autobot:inventory",
+"required": false,
+"description": "Generate repository inventory output."
+},
+{
+"id": "MO-OP-016",
+"action": "run",
+"name": "validate:json:report",
+"required": false,
+"description": "Generate a JSON validation report."
+}
+],
+"reporting": {
+"enabled": true,
+"format": [
+"json",
+"txt"
+],
+"directory": "reports/",
+"includeTaskDuration": true,
+"includeExitCodes": true,
+"includeFailureDetails": true,
+"redactSecrets": true
+},
+"notifications": {
+"enabled": false,
+"onSuccess": false,
+"onFailure": false,
+"channels": []
+},
+"approval": {
+"requiredFor": [
+"file_deletion",
+"file_overwrite",
+"dependency_installation",
+"database_migration",
+"deployment",
+"credential_changes"
+],
+"approvalTimeoutMs": 300000
+},
+"exitCodes": {
+"success": 0,
+"validationFailure": 1,
+"configurationError": 2,
+"interrupted": 130
+},
+"metadata": {
+"maintainer": "MedOrbits Global Engineering",
+"status": "development",
+"generated": false,
+"lastReviewed": null
+}
 }

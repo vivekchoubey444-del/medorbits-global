@@ -1,76 +1,34 @@
 #!/usr/bin/env node
 
+'use strict';
+
 // =============================================================================
-// MEDORBITS -- REPOSITORY AUTOBOT
-// =============================================================================
-//
+// MEDORBITS GLOBAL
 // File: scripts/site-autobot.js
-// Version: 5.0.0
-// Runtime: Node.js >= 22
+// Version: 6.0.0
+// Runtime: Node.js >= 22.19.0
 // Module: ESM
+// Policy: MO-AUTOBOT-001
 //
-// CAPABILITIES
+// FEATURES
+//   - Repository scan and inventory
+//   - JSON, HTML and CSS asset validation
+//   - Notification schedule reporting
+//   - Operation plan validation and execution
+//   - Sequential npm script execution
+//   - Dry-run, retries, timeouts and failure handling
+//   - JSON reports and operation audit
+//   - Watch mode
+//   - Controlled Git status, commit and push
 //
-// 01. Repository discovery and inventory
-// 02. Project architecture inspection
-// 03. JSON validation
-// 04. HTML asset validation
-// 05. CSS asset validation
-// 06. Notification schedule reporting
-// 07. Package and dependency inspection
-// 08. Repository health reporting
-// 09. Continuous watch mode
-// 10. File creation
-// 11. File rewriting
-// 12. File copying and moving
-// 13. File and directory deletion
-// 14. Directory creation
-// 15. Named npm script execution
-// 16. Explicit shell command execution
-// 17. Git status and staging
-// 18. Git commit and push
-// 19. JSON reports
-// 20. Operation audit log
-//
-// USAGE
-//
-//   node scripts/site-autobot.js
-//   node scripts/site-autobot.js --scan
-//   node scripts/site-autobot.js --inventory
-//   node scripts/site-autobot.js --json
-//   node scripts/site-autobot.js --watch
-//
-//   node scripts/site-autobot.js --run-script lint
-//   node scripts/site-autobot.js --run-script test
-//   node scripts/site-autobot.js --run-script build
-//
-//   node scripts/site-autobot.js --plan scripts/autobot-plan.json
-//   node scripts/site-autobot.js --plan scripts/autobot-plan.json --apply
-//
-//   node scripts/site-autobot.js --plan scripts/autobot-plan.json \
-//     --apply --allow-delete
-//
-//   node scripts/site-autobot.js --plan scripts/autobot-plan.json \
-//     --apply --allow-shell
-//
-//   node scripts/site-autobot.js --git-status
-//   node scripts/site-autobot.js --commit "chore: repository maintenance"
-//   node scripts/site-autobot.js --push
-//
-//   node scripts/site-autobot.js --commit "chore: maintenance" --push
-//
-// SAFETY MODEL
-//
-// - Repository file operations cannot intentionally target paths outside ROOT.
-// - Symlinks are rejected for mutation targets.
-// - Destructive operations require --allow-delete.
-// - Shell operations require --allow-shell.
-// - Git commits require an explicit commit message.
-// - Git pushes require --push.
-// - Force push is not supported.
-// - Secrets and environment files are excluded from inventory.
-// - Operation plans are validated before execution.
-//
+// SAFETY
+//   - Repository path containment
+//   - Symlink rejection for mutation targets
+//   - Protected environment and credential paths
+//   - Shell execution disabled unless explicitly authorized
+//   - Delete operations disabled unless explicitly authorized
+//   - Plan metadata never grants execution permissions
+//   - No force-push support
 // =============================================================================
 
 import fs from 'node:fs/promises';
@@ -80,18 +38,20 @@ import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-/* ============================================================================
-   CONFIGURATION
-============================================================================ */
+// =============================================================================
+// CONFIGURATION
+// =============================================================================
 
-const VERSION = '5.0.0';
+const VERSION = '6.0.0';
 
 const SCRIPT_DIRECTORY = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(SCRIPT_DIRECTORY, '..');
 
-const WATCH_INTERVAL_MS = 10 * 60 * 1000;
+const DEFAULT_TIMEOUT_MS = 600000;
+const MAX_TIMEOUT_MS = 3600000;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
-const COMMAND_TIMEOUT_MS = 10 * 60 * 1000;
+const MAX_PLAN_SIZE = 2 * 1024 * 1024;
+const MAX_RETRIES = 5;
 
 const IGNORED_DIRECTORIES = new Set([
   '.git',
@@ -150,21 +110,33 @@ const HTML_ASSET_REFERENCE =
 const CSS_ASSET_REFERENCE =
   /url\(\s*["']?(\/assets\/[^"')]+)["']?\s*\)/gi;
 
+const ALLOWED_ACTIONS = new Set([
+  'mkdir',
+  'write',
+  'copy',
+  'move',
+  'delete',
+  'run',
+  'shell'
+]);
+
+const FILE_ACTIONS = new Set([
+  'mkdir',
+  'write',
+  'copy',
+  'move',
+  'delete'
+]);
+
+// =============================================================================
+// COMMAND-LINE ARGUMENTS
+// =============================================================================
+
 const args = process.argv.slice(2);
 
-const OPTIONS = {
-  json: args.includes('--json'),
-  watch: args.includes('--watch'),
-  scan: args.includes('--scan'),
-  inventory: args.includes('--inventory'),
-  gitStatus: args.includes('--git-status'),
-  apply: args.includes('--apply'),
-  allowDelete: args.includes('--allow-delete'),
-  allowShell: args.includes('--allow-shell'),
-  push: args.includes('--push'),
-  dryRun: args.includes('--dry-run'),
-  help: args.includes('--help')
-};
+function hasOption(name) {
+  return args.includes(name);
+}
 
 function optionValue(name) {
   const index = args.indexOf(name);
@@ -187,21 +159,27 @@ function equalsOption(name) {
   return found ? found.slice(prefix.length) : null;
 }
 
-const PLAN_FILE =
-  optionValue('--plan') || equalsOption('--plan');
+const OPTIONS = {
+  json: hasOption('--json'),
+  watch: hasOption('--watch'),
+  scan: hasOption('--scan'),
+  inventory: hasOption('--inventory'),
+  gitStatus: hasOption('--git-status'),
+  apply: hasOption('--apply'),
+  allowDelete: hasOption('--allow-delete'),
+  allowShell: hasOption('--allow-shell'),
+  push: hasOption('--push'),
+  dryRun: hasOption('--dry-run'),
+  help: hasOption('--help'),
+  plan: optionValue('--plan') || equalsOption('--plan'),
+  script: optionValue('--run-script') || equalsOption('--run-script'),
+  commit: optionValue('--commit') || equalsOption('--commit'),
+  report: optionValue('--report') || equalsOption('--report')
+};
 
-const SCRIPT_NAME =
-  optionValue('--run-script') || equalsOption('--run-script');
-
-const COMMIT_MESSAGE =
-  optionValue('--commit') || equalsOption('--commit');
-
-const REPORT_FILE =
-  optionValue('--report') || equalsOption('--report');
-
-/* ============================================================================
-   RUNTIME STATE
-============================================================================ */
+// =============================================================================
+// RUNTIME STATE
+// =============================================================================
 
 const state = {
   running: false,
@@ -213,21 +191,15 @@ const state = {
 };
 
 function log(message = '') {
-  if (!OPTIONS.json) {
-    console.log(message);
-  }
+  if (!OPTIONS.json) console.log(message);
 }
 
 function warn(message) {
-  if (!OPTIONS.json) {
-    console.warn(`[WARNING] ${message}`);
-  }
+  if (!OPTIONS.json) console.warn(`[WARNING] ${message}`);
 }
 
 function error(message) {
-  if (!OPTIONS.json) {
-    console.error(`[ERROR] ${message}`);
-  }
+  if (!OPTIONS.json) console.error(`[ERROR] ${message}`);
 }
 
 function audit(action, details = {}) {
@@ -262,11 +234,31 @@ function sha256(content) {
     .digest('hex');
 }
 
-/* ============================================================================
-   PATH VALIDATION
-============================================================================ */
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
-function resolveRepositoryPath(input) {
+function boundedInteger(value, fallback, min, max, label) {
+  if (value === undefined || value === null) return fallback;
+
+  if (
+    !Number.isInteger(value) ||
+    value < min ||
+    value > max
+  ) {
+    throw new Error(
+      `${label} must be an integer between ${min} and ${max}.`
+    );
+  }
+
+  return value;
+}
+
+// =============================================================================
+// PATH VALIDATION
+// =============================================================================
+
+function resolveRepositoryPath(input, options = {}) {
   if (typeof input !== 'string' || input.trim() === '') {
     throw new Error('A non-empty repository path is required.');
   }
@@ -283,8 +275,12 @@ function resolveRepositoryPath(input) {
 
   const target = path.resolve(ROOT, normalized);
 
-  if (!isInside(ROOT, target) || target === ROOT) {
-    throw new Error(`Path is outside the repository or targets its root: ${input}`);
+  if (!isInside(ROOT, target)) {
+    throw new Error(`Path escapes the repository: ${input}`);
+  }
+
+  if (target === ROOT && !options.allowRoot) {
+    throw new Error('Repository root cannot be used as an operation target.');
   }
 
   const relativePath = relative(target);
@@ -295,12 +291,14 @@ function resolveRepositoryPath(input) {
   }
 
   if (
+    !options.allowProtected &&
     segments.some((segment) => PROTECTED_MUTATION_PATHS.has(segment))
   ) {
     throw new Error(`Protected repository path: ${input}`);
   }
 
   if (
+    !options.allowProtected &&
     PROTECTED_EXTENSIONS.has(path.extname(target).toLowerCase())
   ) {
     throw new Error(`Protected file extension: ${input}`);
@@ -311,7 +309,7 @@ function resolveRepositoryPath(input) {
 
 async function assertNoSymlinkComponents(target) {
   if (!isInside(ROOT, target)) {
-    throw new Error(`Target escapes repository: ${target}`);
+    throw new Error('Target escapes repository.');
   }
 
   let current = ROOT;
@@ -337,18 +335,6 @@ async function assertNoSymlinkComponents(target) {
   }
 }
 
-async function assertSafeTarget(input, options = {}) {
-  const target = resolveRepositoryPath(input);
-
-  await assertNoSymlinkComponents(target);
-
-  if (!options.allowExisting && await exists(target)) {
-    throw new Error(`Target already exists: ${input}`);
-  }
-
-  return target;
-}
-
 async function exists(target) {
   try {
     await fs.lstat(target);
@@ -359,15 +345,79 @@ async function exists(target) {
   }
 }
 
-/* ============================================================================
-   FILE DISCOVERY
-============================================================================ */
+async function assertSafeTarget(input, options = {}) {
+  const target = resolveRepositoryPath(input, options);
+
+  await assertNoSymlinkComponents(target);
+
+  if (!options.allowExisting && await exists(target)) {
+    throw new Error(`Target already exists: ${input}`);
+  }
+
+  return target;
+}
+
+async function assertRegularFile(target) {
+  const stat = await fs.lstat(target);
+
+  if (!stat.isFile() || stat.isSymbolicLink()) {
+    throw new Error(`Expected a regular file: ${relative(target)}`);
+  }
+
+  return stat;
+}
+
+async function assertDirectory(target) {
+  const stat = await fs.lstat(target);
+
+  if (!stat.isDirectory() || stat.isSymbolicLink()) {
+    throw new Error(`Expected a directory: ${relative(target)}`);
+  }
+
+  return stat;
+}
+
+// =============================================================================
+// FILE READING
+// =============================================================================
+
+async function readText(file) {
+  const stat = await fs.stat(file);
+
+  if (stat.size > MAX_FILE_SIZE) {
+    throw new Error(
+      `File exceeds inspection size limit: ${relative(file)}`
+    );
+  }
+
+  return fs.readFile(file, 'utf8');
+}
+
+async function readPlanFile(file) {
+  const target = resolveRepositoryPath(file);
+
+  await assertNoSymlinkComponents(target);
+
+  const stat = await assertRegularFile(target);
+
+  if (stat.size > MAX_PLAN_SIZE) {
+    throw new Error('Operation plan exceeds the maximum allowed size.');
+  }
+
+  return JSON.parse(await fs.readFile(target, 'utf8'));
+}
+
+// =============================================================================
+// FILE DISCOVERY
+// =============================================================================
 
 async function listFiles(directory, predicate = () => true) {
   let entries;
 
   try {
-    entries = await fs.readdir(directory, { withFileTypes: true });
+    entries = await fs.readdir(directory, {
+      withFileTypes: true
+    });
   } catch (err) {
     if (err.code === 'ENOENT') return [];
 
@@ -380,12 +430,10 @@ async function listFiles(directory, predicate = () => true) {
 
   for (const entry of entries) {
     if (entry.name.startsWith('.')) continue;
-
     if (IGNORED_DIRECTORIES.has(entry.name)) continue;
+    if (entry.isSymbolicLink()) continue;
 
     const target = path.join(directory, entry.name);
-
-    if (entry.isSymbolicLink()) continue;
 
     if (entry.isDirectory()) {
       results.push(...await listFiles(target, predicate));
@@ -400,25 +448,12 @@ async function listFiles(directory, predicate = () => true) {
   return results;
 }
 
-async function readText(file) {
-  const stat = await fs.stat(file);
-
-  if (stat.size > MAX_FILE_SIZE) {
-    throw new Error(
-      `File exceeds inspection size limit: ${relative(file)}`
-    );
-  }
-
-  return fs.readFile(file, 'utf8');
-}
-
-/* ============================================================================
-   REPOSITORY INVENTORY
-============================================================================ */
+// =============================================================================
+// REPOSITORY INVENTORY
+// =============================================================================
 
 async function buildInventory() {
   const files = await listFiles(ROOT);
-
   const extensions = {};
   const directories = new Set();
   const fileRecords = [];
@@ -439,9 +474,7 @@ async function buildInventory() {
 
     const parent = path.posix.dirname(rel);
 
-    if (parent !== '.') {
-      directories.add(parent);
-    }
+    if (parent !== '.') directories.add(parent);
 
     const stat = await fs.stat(file);
 
@@ -461,9 +494,9 @@ async function buildInventory() {
   };
 }
 
-/* ============================================================================
-   PROJECT CONFIGURATION
-============================================================================ */
+// =============================================================================
+// PACKAGE INSPECTION
+// =============================================================================
 
 async function inspectPackage() {
   const packageFile = path.join(ROOT, 'package.json');
@@ -496,9 +529,9 @@ async function inspectPackage() {
   }
 }
 
-/* ============================================================================
-   JSON VALIDATION
-============================================================================ */
+// =============================================================================
+// JSON VALIDATION
+// =============================================================================
 
 async function checkJson() {
   const files = await listFiles(
@@ -544,9 +577,9 @@ async function checkJson() {
   };
 }
 
-/* ============================================================================
-   HTML AND CSS ASSET VALIDATION
-============================================================================ */
+// =============================================================================
+// HTML AND CSS ASSET VALIDATION
+// =============================================================================
 
 function extractReferences(content, pattern) {
   pattern.lastIndex = 0;
@@ -554,7 +587,7 @@ function extractReferences(content, pattern) {
   return [...content.matchAll(pattern)].map((match) => match[1]);
 }
 
-async function checkAssetReference(sourceFile, reference) {
+async function checkAssetReference(reference) {
   let decoded;
 
   try {
@@ -566,7 +599,7 @@ async function checkAssetReference(sourceFile, reference) {
   if (
     decoded.includes('\0') ||
     decoded.includes('\\') ||
-    decoded.includes('..')
+    decoded.split('/').includes('..')
   ) {
     return `Unsafe asset reference: ${reference}`;
   }
@@ -637,7 +670,7 @@ async function checkLocalAssets() {
     }
 
     for (const reference of extractReferences(content, pattern)) {
-      const problem = await checkAssetReference(file, reference);
+      const problem = await checkAssetReference(reference);
 
       if (problem) {
         errors.push(`${relative(file)}: ${problem}`);
@@ -653,9 +686,9 @@ async function checkLocalAssets() {
   };
 }
 
-/* ============================================================================
-   NOTIFICATION REPORT
-============================================================================ */
+// =============================================================================
+// NOTIFICATION REPORT
+// =============================================================================
 
 function parseDate(value, field, index, errors) {
   if (value === undefined || value === null || value === '') {
@@ -666,10 +699,7 @@ function parseDate(value, field, index, errors) {
     typeof value !== 'string' ||
     Number.isNaN(Date.parse(value))
   ) {
-    errors.push(
-      `notifications[${index}].${field}: invalid date.`
-    );
-
+    errors.push(`notifications[${index}].${field}: invalid date.`);
     return null;
   }
 
@@ -741,19 +771,8 @@ async function reportNotifications() {
       return;
     }
 
-    const startsAt = parseDate(
-      item.startsAt,
-      'startsAt',
-      index,
-      errors
-    );
-
-    const endsAt = parseDate(
-      item.endsAt,
-      'endsAt',
-      index,
-      errors
-    );
+    const startsAt = parseDate(item.startsAt, 'startsAt', index, errors);
+    const endsAt = parseDate(item.endsAt, 'endsAt', index, errors);
 
     if (
       startsAt !== null &&
@@ -783,9 +802,7 @@ async function reportNotifications() {
       scheduled++;
     }
 
-    if (endsAt !== null && endsAt <= now) {
-      expired++;
-    }
+    if (endsAt !== null && endsAt <= now) expired++;
 
     if (
       item.active === true &&
@@ -809,9 +826,9 @@ async function reportNotifications() {
   };
 }
 
-/* ============================================================================
-   REPOSITORY SCAN
-============================================================================ */
+// =============================================================================
+// REPOSITORY SCAN
+// =============================================================================
 
 async function runChecks() {
   if (state.running) return null;
@@ -889,35 +906,29 @@ async function runChecks() {
       log('\n============================================================');
       log('MEDORBITS -- REPOSITORY AUTOBOT');
       log('============================================================');
-
+      log(`Version: ${VERSION}`);
       log(`Repository: ${ROOT}`);
       log(`Files discovered: ${inventory.totalFiles}`);
       log(`Directories discovered: ${inventory.totalDirectories}`);
       log(`JSON files checked: ${json.checked}`);
-
       log(
         `HTML pages: ${assets.pages} | CSS stylesheets: ${assets.stylesheets}`
       );
-
       log(
         `Notifications: ${notifications.live} live, ` +
         `${notifications.scheduled} scheduled, ` +
         `${notifications.expired} expired`
       );
-
       log(`Errors: ${errors.length}`);
       log(`Warnings: ${warnings.length}`);
 
-      for (const warning of warnings) {
-        warn(warning);
-      }
+      for (const warning of warnings) warn(warning);
+      for (const problem of errors) error(problem);
 
-      for (const problem of errors) {
-        error(problem);
-      }
-
-      log(result.ok ? '[PASS] Repository checks passed.' :
-        '[FAIL] Repository checks failed.');
+      log(result.ok
+        ? '[PASS] Repository checks passed.'
+        : '[FAIL] Repository checks failed.'
+      );
 
       log('============================================================');
     }
@@ -935,9 +946,9 @@ async function runChecks() {
   }
 }
 
-/* ============================================================================
-   INVENTORY REPORT
-============================================================================ */
+// =============================================================================
+// INVENTORY OUTPUT
+// =============================================================================
 
 async function printInventory() {
   const inventory = await buildInventory();
@@ -967,28 +978,197 @@ async function printInventory() {
   return inventory;
 }
 
-/* ============================================================================
-   OPERATION PLAN VALIDATION
-============================================================================ */
+// =============================================================================
+// OPERATION PLAN VALIDATION
+// =============================================================================
 
-const ALLOWED_ACTIONS = new Set([
-  'mkdir',
-  'write',
-  'copy',
-  'move',
-  'delete',
-  'run',
-  'shell'
-]);
+async function loadPackageScripts() {
+  const packageFile = path.join(ROOT, 'package.json');
+  const pkg = JSON.parse(await readText(packageFile));
 
-async function loadPlan(file) {
-  const planPath = resolveRepositoryPath(file);
-
-  if (!await exists(planPath)) {
-    throw new Error(`Operation plan not found: ${file}`);
+  if (!pkg.scripts || typeof pkg.scripts !== 'object') {
+    throw new Error('package.json must contain a scripts object.');
   }
 
-  const data = JSON.parse(await readText(planPath));
+  return pkg.scripts;
+}
+
+function validateOperation(operation, index, knownScripts, ids) {
+  if (
+    !operation ||
+    typeof operation !== 'object' ||
+    Array.isArray(operation)
+  ) {
+    throw new Error(`Operation ${index} must be an object.`);
+  }
+
+  if (!ALLOWED_ACTIONS.has(operation.action)) {
+    throw new Error(
+      `Unsupported action at operation ${index}: ${operation.action}`
+    );
+  }
+
+  if (operation.id !== undefined) {
+    if (
+      typeof operation.id !== 'string' ||
+      operation.id.trim() === ''
+    ) {
+      throw new Error(`Operation ${index} has an invalid ID.`);
+    }
+
+    if (ids.has(operation.id)) {
+      throw new Error(`Duplicate operation ID: ${operation.id}`);
+    }
+
+    ids.add(operation.id);
+  }
+
+  if (
+    FILE_ACTIONS.has(operation.action) &&
+    typeof operation.path !== 'string'
+  ) {
+    throw new Error(
+      `Operation ${index} requires a path.`
+    );
+  }
+
+  if (operation.action === 'write') {
+    if (typeof operation.content !== 'string') {
+      throw new Error(
+        `Write operation ${index} requires string content.`
+      );
+    }
+  }
+
+  if (['copy', 'move'].includes(operation.action)) {
+    if (typeof operation.from !== 'string') {
+      throw new Error(
+        `${operation.action} operation ${index} requires a from path.`
+      );
+    }
+  }
+
+  if (operation.action === 'run') {
+    if (
+      typeof operation.name !== 'string' ||
+      !/^[a-zA-Z0-9:_-]+$/.test(operation.name)
+    ) {
+      throw new Error(
+        `Run operation ${index} requires a valid npm script name.`
+      );
+    }
+
+    if (!Object.hasOwn(knownScripts, operation.name)) {
+      throw new Error(
+        `Operation ${index} references an unknown npm script: ${operation.name}`
+      );
+    }
+  }
+
+  if (operation.action === 'shell') {
+    if (
+      typeof operation.command !== 'string' ||
+      operation.command.trim() === ''
+    ) {
+      throw new Error(
+        `Shell operation ${index} requires a command.`
+      );
+    }
+  }
+
+  if (operation.timeout !== undefined) {
+    boundedInteger(
+      operation.timeout,
+      DEFAULT_TIMEOUT_MS,
+      1000,
+      MAX_TIMEOUT_MS,
+      `Operation ${index} timeout`
+    );
+  }
+
+  if (operation.retries !== undefined) {
+    boundedInteger(
+      operation.retries,
+      0,
+      0,
+      MAX_RETRIES,
+      `Operation ${index} retries`
+    );
+  }
+
+  if (
+    operation.required !== undefined &&
+    typeof operation.required !== 'boolean'
+  ) {
+    throw new Error(
+      `Operation ${index} required must be a boolean.`
+    );
+  }
+}
+
+function validateWorkflows(plan, operationIds) {
+  if (plan.workflows === undefined) return;
+
+  if (!Array.isArray(plan.workflows)) {
+    throw new Error('Plan workflows must be an array.');
+  }
+
+  const workflowIds = new Set();
+
+  for (const [index, workflow] of plan.workflows.entries()) {
+    if (
+      !workflow ||
+      typeof workflow !== 'object' ||
+      Array.isArray(workflow)
+    ) {
+      throw new Error(`Workflow ${index} must be an object.`);
+    }
+
+    if (
+      typeof workflow.id !== 'string' ||
+      workflow.id.trim() === ''
+    ) {
+      throw new Error(`Workflow ${index} requires an ID.`);
+    }
+
+    if (workflowIds.has(workflow.id)) {
+      throw new Error(`Duplicate workflow ID: ${workflow.id}`);
+    }
+
+    workflowIds.add(workflow.id);
+
+    if (
+      workflow.enabled !== undefined &&
+      typeof workflow.enabled !== 'boolean'
+    ) {
+      throw new Error(
+        `Workflow ${workflow.id} enabled must be a boolean.`
+      );
+    }
+
+    if (workflow.operations !== undefined) {
+      if (!Array.isArray(workflow.operations)) {
+        throw new Error(
+          `Workflow ${workflow.id} operations must be an array.`
+        );
+      }
+
+      for (const operationId of workflow.operations) {
+        if (
+          typeof operationId !== 'string' ||
+          !operationIds.has(operationId)
+        ) {
+          throw new Error(
+            `Workflow ${workflow.id} references an unknown operation: ${operationId}`
+          );
+        }
+      }
+    }
+  }
+}
+
+async function loadPlan(file) {
+  const data = await readPlanFile(file);
 
   if (
     !data ||
@@ -999,56 +1179,209 @@ async function loadPlan(file) {
   }
 
   if (!Array.isArray(data.operations)) {
-    throw new Error('Operation plan must contain an operations array.');
+    throw new Error(
+      'Operation plan must contain an operations array.'
+    );
   }
+
+  const execution = data.execution || {};
+
+  if (
+    !execution ||
+    typeof execution !== 'object' ||
+    Array.isArray(execution)
+  ) {
+    throw new Error('Plan execution configuration must be an object.');
+  }
+
+  if (
+    execution.stopOnFailure !== undefined &&
+    typeof execution.stopOnFailure !== 'boolean'
+  ) {
+    throw new Error('stopOnFailure must be a boolean.');
+  }
+
+  if (
+    execution.dryRunByDefault !== undefined &&
+    typeof execution.dryRunByDefault !== 'boolean'
+  ) {
+    throw new Error('dryRunByDefault must be a boolean.');
+  }
+
+  const timeout = boundedInteger(
+    execution.defaultTimeoutMs,
+    DEFAULT_TIMEOUT_MS,
+    1000,
+    MAX_TIMEOUT_MS,
+    'defaultTimeoutMs'
+  );
+
+  const retries = boundedInteger(
+    execution.maxRetries,
+    0,
+    0,
+    MAX_RETRIES,
+    'maxRetries'
+  );
+
+  const retryDelay = boundedInteger(
+    execution.retryDelayMs,
+    0,
+    0,
+    60000,
+    'retryDelayMs'
+  );
+
+  const knownScripts = await loadPackageScripts();
+  const ids = new Set();
 
   for (const [index, operation] of data.operations.entries()) {
-    if (
-      !operation ||
-      typeof operation !== 'object' ||
-      !ALLOWED_ACTIONS.has(operation.action)
-    ) {
-      throw new Error(
-        `Invalid operation at index ${index}.`
-      );
-    }
-
-    if (
-      ['mkdir', 'write', 'copy', 'move', 'delete'].includes(
-        operation.action
-      ) &&
-      typeof operation.path !== 'string'
-    ) {
-      throw new Error(
-        `Operation ${index} requires a path.`
-      );
-    }
+    validateOperation(operation, index, knownScripts, ids);
   }
 
-  return data;
+  validateWorkflows(data, ids);
+
+  if (
+    data.execution?.allowParallelExecution === true
+  ) {
+    throw new Error(
+      'Parallel plan execution is not supported by this version.'
+    );
+  }
+
+  return {
+    ...data,
+    runtime: {
+      timeout,
+      retries,
+      retryDelay,
+      stopOnFailure: execution.stopOnFailure !== false,
+      dryRunByDefault: execution.dryRunByDefault === true
+    },
+    knownScripts
+  };
 }
 
-/* ============================================================================
-   FILE OPERATIONS
-============================================================================ */
+// =============================================================================
+// COMMAND EXECUTION
+// =============================================================================
+
+function executeCommand(command, commandArgs, options = {}) {
+  return new Promise((resolve, reject) => {
+    const timeout = boundedInteger(
+      options.timeout,
+      DEFAULT_TIMEOUT_MS,
+      1000,
+      MAX_TIMEOUT_MS,
+      'Command timeout'
+    );
+
+    const child = spawn(command, commandArgs, {
+      cwd: options.cwd || ROOT,
+      shell: false,
+      stdio: 'inherit',
+      env: process.env,
+      windowsHide: true
+    });
+
+    let settled = false;
+    let timedOut = false;
+
+    const timer = setTimeout(() => {
+      if (settled) return;
+
+      timedOut = true;
+      child.kill('SIGTERM');
+
+      const killTimer = setTimeout(() => {
+        if (!settled) child.kill('SIGKILL');
+      }, 5000);
+
+      killTimer.unref();
+    }, timeout);
+
+    child.once('error', (err) => {
+      if (settled) return;
+
+      settled = true;
+      clearTimeout(timer);
+      reject(err);
+    });
+
+    child.once('close', (code, signal) => {
+      if (settled) return;
+
+      settled = true;
+      clearTimeout(timer);
+
+      if (timedOut) {
+        reject(new Error(`Command timed out after ${timeout} ms.`));
+        return;
+      }
+
+      if (code === 0) {
+        resolve({ code: 0, signal });
+      } else {
+        reject(
+          new Error(
+            `Command failed: ${command}; exit=${code}; signal=${signal || 'none'}`
+          )
+        );
+      }
+    });
+  });
+}
+
+async function runNpmScript(name, options = {}) {
+  if (
+    typeof name !== 'string' ||
+    !/^[a-zA-Z0-9:_-]+$/.test(name)
+  ) {
+    throw new Error('Invalid npm script name.');
+  }
+
+  const scripts = options.knownScripts || await loadPackageScripts();
+
+  if (!Object.hasOwn(scripts, name)) {
+    throw new Error(`npm script not found: ${name}`);
+  }
+
+  const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+
+  log(`[NPM] Running npm run ${name}`);
+
+  await executeCommand(npm, ['run', name], {
+    timeout: options.timeout || DEFAULT_TIMEOUT_MS
+  });
+
+  audit('npm.run', { script: name });
+
+  return `npm run ${name} completed.`;
+}
+
+// =============================================================================
+// FILE OPERATIONS
+// =============================================================================
 
 async function createDirectory(input) {
   const target = await assertSafeTarget(input, {
     allowExisting: true
   });
 
-  await fs.mkdir(target, {
-    recursive: true
-  });
+  if (await exists(target)) {
+    await assertDirectory(target);
 
-  audit('file.mkdir', {
-    path: relative(target)
-  });
+    return `Directory already exists: ${input}`;
+  }
 
-  return `Directory created or confirmed: ${input}`;
+  await fs.mkdir(target, { recursive: true });
+
+  audit('file.mkdir', { path: relative(target) });
+
+  return `Directory created: ${input}`;
 }
 
-async function writeFileOperation(operation) {
+async function writeFileOperation(operation, dryRun) {
   const target = await assertSafeTarget(operation.path, {
     allowExisting: true
   });
@@ -1059,23 +1392,33 @@ async function writeFileOperation(operation) {
     );
   }
 
+  if (await exists(target)) {
+    await assertRegularFile(target);
+  }
+
   const content = operation.content;
   const hash = sha256(content);
 
-  if (OPTIONS.dryRun) {
-    return `[DRY-RUN] Would write ${operation.path} (${content.length} characters).`;
+  if (dryRun) {
+    return `[DRY-RUN] Would write ${operation.path} (${Buffer.byteLength(content)} bytes).`;
   }
 
-  await fs.mkdir(path.dirname(target), {
-    recursive: true
-  });
-
+  await fs.mkdir(path.dirname(target), { recursive: true });
   await assertNoSymlinkComponents(target);
 
-  await fs.writeFile(target, content, {
-    encoding: 'utf8',
-    flag: 'w'
-  });
+  const temporary = `${target}.autobot-${crypto.randomUUID()}.tmp`;
+
+  try {
+    await fs.writeFile(temporary, content, {
+      encoding: 'utf8',
+      flag: 'wx'
+    });
+
+    await fs.rename(temporary, target);
+  } catch (err) {
+    await fs.rm(temporary, { force: true }).catch(() => {});
+    throw err;
+  }
 
   audit('file.write', {
     path: relative(target),
@@ -1086,7 +1429,7 @@ async function writeFileOperation(operation) {
   return `File written: ${operation.path}`;
 }
 
-async function copyFileOperation(operation) {
+async function copyFileOperation(operation, dryRun) {
   if (typeof operation.from !== 'string') {
     throw new Error('Copy operation requires a from path.');
   }
@@ -1099,21 +1442,16 @@ async function copyFileOperation(operation) {
     allowExisting: false
   });
 
-  const stat = await fs.stat(source);
+  await assertRegularFile(source);
 
-  if (!stat.isFile()) {
-    throw new Error('Copy source must be a regular file.');
-  }
-
-  if (OPTIONS.dryRun) {
+  if (dryRun) {
     return `[DRY-RUN] Would copy ${operation.from} to ${operation.path}.`;
   }
 
-  await fs.mkdir(path.dirname(destination), {
-    recursive: true
-  });
+  await fs.mkdir(path.dirname(destination), { recursive: true });
+  await assertNoSymlinkComponents(destination);
 
-  await fs.copyFile(source, destination);
+  await fs.copyFile(source, destination, fs.constants.COPYFILE_EXCL);
 
   audit('file.copy', {
     from: relative(source),
@@ -1123,7 +1461,7 @@ async function copyFileOperation(operation) {
   return `Copied ${operation.from} to ${operation.path}`;
 }
 
-async function moveFileOperation(operation) {
+async function moveFileOperation(operation, dryRun) {
   if (typeof operation.from !== 'string') {
     throw new Error('Move operation requires a from path.');
   }
@@ -1136,19 +1474,14 @@ async function moveFileOperation(operation) {
     allowExisting: false
   });
 
-  const stat = await fs.stat(source);
+  await assertRegularFile(source);
 
-  if (!stat.isFile()) {
-    throw new Error('Move source must be a regular file.');
-  }
-
-  if (OPTIONS.dryRun) {
+  if (dryRun) {
     return `[DRY-RUN] Would move ${operation.from} to ${operation.path}.`;
   }
 
-  await fs.mkdir(path.dirname(destination), {
-    recursive: true
-  });
+  await fs.mkdir(path.dirname(destination), { recursive: true });
+  await assertNoSymlinkComponents(destination);
 
   await fs.rename(source, destination);
 
@@ -1160,10 +1493,10 @@ async function moveFileOperation(operation) {
   return `Moved ${operation.from} to ${operation.path}`;
 }
 
-async function deleteOperation(operation) {
+async function deleteOperation(operation, dryRun) {
   if (!OPTIONS.allowDelete) {
     throw new Error(
-      'Delete requires the --allow-delete option.'
+      'Delete requires the --allow-delete command-line option.'
     );
   }
 
@@ -1181,7 +1514,7 @@ async function deleteOperation(operation) {
     throw new Error('Refusing to delete a symbolic link.');
   }
 
-  if (OPTIONS.dryRun) {
+  if (dryRun) {
     return `[DRY-RUN] Would delete ${operation.path}.`;
   }
 
@@ -1190,101 +1523,15 @@ async function deleteOperation(operation) {
     force: false
   });
 
-  audit('file.delete', {
-    path: relative(target)
-  });
+  audit('file.delete', { path: relative(target) });
 
   return `Deleted: ${operation.path}`;
 }
 
-/* ============================================================================
-   COMMAND EXECUTION
-============================================================================ */
-
-function executeCommand(command, commandArgs, options = {}) {
-  return new Promise((resolve, reject) => {
-    const child = spawn(command, commandArgs, {
-      cwd: options.cwd || ROOT,
-      shell: options.shell === true,
-      stdio: 'inherit',
-      env: process.env,
-      windowsHide: true
-    });
-
-    let settled = false;
-
-    const timer = setTimeout(() => {
-      if (settled) return;
-
-      child.kill('SIGTERM');
-
-      setTimeout(() => {
-        if (!settled) child.kill('SIGKILL');
-      }, 5000).unref();
-    }, options.timeout || COMMAND_TIMEOUT_MS);
-
-    child.once('error', (err) => {
-      if (settled) return;
-
-      settled = true;
-      clearTimeout(timer);
-      reject(err);
-    });
-
-    child.once('close', (code, signal) => {
-      if (settled) return;
-
-      settled = true;
-      clearTimeout(timer);
-
-      if (code === 0) {
-        resolve({
-          code: 0,
-          signal
-        });
-      } else {
-        reject(
-          new Error(
-            `Command failed: ${command}; exit=${code}; signal=${signal || 'none'}`
-          )
-        );
-      }
-    });
-  });
-}
-
-async function runNpmScript(name) {
-  if (
-    typeof name !== 'string' ||
-    !/^[a-zA-Z0-9:_-]+$/.test(name)
-  ) {
-    throw new Error('Invalid npm script name.');
-  }
-
-  const packageFile = path.join(ROOT, 'package.json');
-  const pkg = JSON.parse(await readText(packageFile));
-
-  if (!pkg.scripts || !Object.hasOwn(pkg.scripts, name)) {
-    throw new Error(`npm script not found: ${name}`);
-  }
-
-  const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-
-  log(`[NPM] Running npm run ${name}`);
-
-  await executeCommand(npm, ['run', name]);
-
-  audit('npm.run', {
-    script: name
-  });
-
-  return `npm run ${name} completed.`;
-}
-
-async function runShellOperation(operation) {
+async function runShellOperation(operation, dryRun) {
   if (!OPTIONS.allowShell) {
     throw new Error(
-      'Shell operation requires --allow-shell.'
+      'Shell operation requires the --allow-shell command-line option.'
     );
   }
 
@@ -1301,14 +1548,10 @@ async function runShellOperation(operation) {
       })
     : ROOT;
 
-  const stat = await fs.stat(workingDirectory);
+  await assertDirectory(workingDirectory);
 
-  if (!stat.isDirectory()) {
-    throw new Error('Shell working directory must be a directory.');
-  }
-
-  if (OPTIONS.dryRun) {
-    return `[DRY-RUN] Would execute shell command in ${relative(workingDirectory)}.`;
+  if (dryRun) {
+    return '[DRY-RUN] Shell operation was not executed.';
   }
 
   const shellCommand = process.platform === 'win32'
@@ -1323,122 +1566,267 @@ async function runShellOperation(operation) {
 
   await executeCommand(shellCommand, shellArgs, {
     cwd: workingDirectory,
-    shell: false,
-    timeout: operation.timeout || COMMAND_TIMEOUT_MS
+    timeout: operation.timeout || DEFAULT_TIMEOUT_MS
   });
 
   audit('shell.execute', {
     cwd: relative(workingDirectory),
-    command: operation.command
+    command: '[REDACTED FROM AUDIT]'
   });
 
   return 'Shell command completed.';
 }
 
-/* ============================================================================
-   PLAN EXECUTION
-============================================================================ */
+// =============================================================================
+// OPERATION DISPATCH AND RETRIES
+// =============================================================================
 
-async function executePlan() {
-  if (!PLAN_FILE) {
-    throw new Error('Provide a plan using --plan <file>.');
-  }
+async function executeOperation(operation, context) {
+  const { dryRun, plan } = context;
 
-  const plan = await loadPlan(PLAN_FILE);
+  switch (operation.action) {
+    case 'mkdir':
+      return createDirectory(operation.path);
 
-  if (!OPTIONS.apply) {
-    log('[PLAN] Plan loaded successfully.');
-    log('[PLAN] Use --apply to execute its operations.');
+    case 'write':
+      return writeFileOperation(operation, dryRun);
 
-    if (OPTIONS.json) {
-      console.log(JSON.stringify({
-        plan: PLAN_FILE,
-        operations: plan.operations.length,
-        applied: false
-      }, null, 2));
-    } else {
-      for (const [index, operation] of plan.operations.entries()) {
-        log(
-          `${index + 1}. ${operation.action}: ` +
-          `${operation.path || operation.command || operation.name || ''}`
-        );
-      }
-    }
+    case 'copy':
+      return copyFileOperation(operation, dryRun);
 
-    return;
-  }
+    case 'move':
+      return moveFileOperation(operation, dryRun);
 
-  const results = [];
+    case 'delete':
+      return deleteOperation(operation, dryRun);
 
-  for (const [index, operation] of plan.operations.entries()) {
-    let message;
+    case 'run':
+      return runNpmScript(operation.name, {
+        knownScripts: plan.knownScripts,
+        timeout: operation.timeout || plan.runtime.timeout
+      });
 
-    switch (operation.action) {
-      case 'mkdir':
-        message = await createDirectory(operation.path);
-        break;
+    case 'shell':
+      return runShellOperation(operation, dryRun);
 
-      case 'write':
-        message = await writeFileOperation(operation);
-        break;
-
-      case 'copy':
-        message = await copyFileOperation(operation);
-        break;
-
-      case 'move':
-        message = await moveFileOperation(operation);
-        break;
-
-      case 'delete':
-        message = await deleteOperation(operation);
-        break;
-
-      case 'run':
-        message = await runNpmScript(operation.name);
-        break;
-
-      case 'shell':
-        message = await runShellOperation(operation);
-        break;
-
-      default:
-        throw new Error(`Unsupported operation: ${operation.action}`);
-    }
-
-    results.push({
-      index,
-      action: operation.action,
-      result: message
-    });
-
-    log(`[PLAN ${index + 1}] ${message}`);
-  }
-
-  audit('plan.execute', {
-    plan: PLAN_FILE,
-    operationCount: results.length
-  });
-
-  if (OPTIONS.json) {
-    console.log(JSON.stringify({
-      plan: PLAN_FILE,
-      applied: true,
-      results
-    }, null, 2));
+    default:
+      throw new Error(`Unsupported operation: ${operation.action}`);
   }
 }
 
-/* ============================================================================
-   GIT OPERATIONS
-============================================================================ */
+async function executeWithRetry(operation, context) {
+  const retries = operation.retries ?? context.plan.runtime.retries;
+  const delay = context.plan.runtime.retryDelay;
+
+  let attempt = 0;
+
+  while (true) {
+    try {
+      return await executeOperation(operation, context);
+    } catch (err) {
+      if (attempt >= retries) throw err;
+
+      attempt++;
+
+      warn(
+        `Operation ${operation.id || operation.action} failed. ` +
+        `Retry ${attempt}/${retries}: ${err.message}`
+      );
+
+      await sleep(delay);
+    }
+  }
+}
+
+// =============================================================================
+// PLAN EXECUTION
+// =============================================================================
+
+function enabledOperationIds(plan) {
+  if (!Array.isArray(plan.workflows)) {
+    return null;
+  }
+
+  const enabledWorkflows = plan.workflows.filter(
+    (workflow) => workflow.enabled !== false
+  );
+
+  const referenced = enabledWorkflows.flatMap(
+    (workflow) => workflow.operations || []
+  );
+
+  return referenced.length ? new Set(referenced) : null;
+}
+
+async function executePlan() {
+  if (!OPTIONS.plan) {
+    throw new Error('Provide a plan using --plan <file>.');
+  }
+
+  const plan = await loadPlan(OPTIONS.plan);
+
+  const selectedIds = enabledOperationIds(plan);
+
+  const operations = selectedIds
+    ? plan.operations.filter((operation) => selectedIds.has(operation.id))
+    : plan.operations;
+
+  const disabledCount = plan.operations.length - operations.length;
+
+  const dryRun = OPTIONS.dryRun ||
+    (!OPTIONS.apply && plan.runtime.dryRunByDefault);
+
+  if (!OPTIONS.apply && !dryRun) {
+    log('[PLAN] Plan loaded. No operations executed.');
+  }
+
+  log(`[PLAN] ${plan.name || 'Unnamed plan'}`);
+  log(`[PLAN] Operations selected: ${operations.length}`);
+  log(`[PLAN] Operations excluded by workflow selection: ${disabledCount}`);
+  log(`[PLAN] Mode: ${dryRun ? 'DRY-RUN' : 'APPLY'}`);
+
+  if (!OPTIONS.apply || dryRun) {
+    for (const [index, operation] of operations.entries()) {
+      log(
+        `${index + 1}. ${operation.action}: ` +
+        `${operation.path || operation.name || operation.command || ''}`
+      );
+    }
+  }
+
+  if (!OPTIONS.apply) {
+    const preview = {
+      plan: OPTIONS.plan,
+      version: plan.version || null,
+      operations: operations.length,
+      excludedOperations: disabledCount,
+      applied: false,
+      dryRun
+    };
+
+    if (OPTIONS.json) {
+      console.log(JSON.stringify(preview, null, 2));
+    }
+
+    return preview;
+  }
+
+  const results = [];
+  const failures = [];
+
+  for (const [index, operation] of operations.entries()) {
+    const startedAt = Date.now();
+
+    try {
+      const message = await executeWithRetry(operation, {
+        plan,
+        dryRun
+      });
+
+      const result = {
+        id: operation.id || null,
+        index,
+        action: operation.action,
+        name: operation.name || null,
+        status: 'success',
+        durationMs: Date.now() - startedAt,
+        result: message
+      };
+
+      results.push(result);
+
+      log(`[PLAN ${index + 1}] ${message}`);
+
+      audit('plan.operation.success', {
+        id: result.id,
+        action: result.action,
+        durationMs: result.durationMs
+      });
+    } catch (err) {
+      const result = {
+        id: operation.id || null,
+        index,
+        action: operation.action,
+        name: operation.name || null,
+        status: 'failed',
+        durationMs: Date.now() - startedAt,
+        error: err.message
+      };
+
+      results.push(result);
+      failures.push(result);
+
+      error(
+        `[PLAN ${index + 1}] ${operation.id || operation.action}: ${err.message}`
+      );
+
+      audit('plan.operation.failure', {
+        id: result.id,
+        action: result.action,
+        durationMs: result.durationMs,
+        error: err.message
+      });
+
+      if (plan.runtime.stopOnFailure) {
+        break;
+      }
+    }
+  }
+
+  const summary = {
+    plan: OPTIONS.plan,
+    planVersion: plan.version || null,
+    timestamp: new Date().toISOString(),
+    applied: true,
+    dryRun,
+    totalSelected: operations.length,
+    executed: results.length,
+    succeeded: results.filter((item) => item.status === 'success').length,
+    failed: failures.length,
+    skipped: operations.length - results.length,
+    ok: failures.length === 0,
+    results
+  };
+
+  state.latestFailed = !summary.ok;
+  state.latestResult = summary;
+
+  audit('plan.execute', {
+    plan: OPTIONS.plan,
+    operationCount: results.length,
+    failures: failures.length
+  });
+
+  if (OPTIONS.json) {
+    console.log(JSON.stringify(summary, null, 2));
+  } else {
+    log('\nPLAN EXECUTION SUMMARY');
+    log('======================');
+    log(`Selected: ${summary.totalSelected}`);
+    log(`Executed: ${summary.executed}`);
+    log(`Succeeded: ${summary.succeeded}`);
+    log(`Failed: ${summary.failed}`);
+    log(`Skipped: ${summary.skipped}`);
+    log(summary.ok ? '[PASS] Plan completed.' : '[FAIL] Plan failed.');
+  }
+
+  if (!summary.ok) {
+    process.exitCode = 1;
+  }
+
+  return summary;
+}
+
+// =============================================================================
+// GIT OPERATIONS
+// =============================================================================
 
 async function git(argsList, description) {
-  const gitExecutable = 'git';
-
   log(`[GIT] ${description}`);
 
-  await executeCommand(gitExecutable, argsList);
+  await executeCommand('git', argsList, {
+    timeout: DEFAULT_TIMEOUT_MS
+  });
 
   audit('git.command', {
     arguments: argsList
@@ -1457,15 +1845,8 @@ async function gitCommit(message) {
     throw new Error('A non-empty commit message is required.');
   }
 
-  await git(
-    ['add', '-A'],
-    'Stage repository changes'
-  );
-
-  await git(
-    ['commit', '-m', message],
-    'Create repository commit'
-  );
+  await git(['add', '-A'], 'Stage repository changes');
+  await git(['commit', '-m', message], 'Create repository commit');
 
   audit('git.commit', {
     message
@@ -1485,14 +1866,18 @@ async function gitPush() {
   audit('git.push', {});
 }
 
-/* ============================================================================
-   REPORT OUTPUT
-============================================================================ */
+// =============================================================================
+// REPORT OUTPUT
+// =============================================================================
 
 async function writeReport(input, content) {
   const target = await assertSafeTarget(input, {
     allowExisting: true
   });
+
+  if (await exists(target)) {
+    await assertRegularFile(target);
+  }
 
   if (OPTIONS.dryRun) {
     log(`[DRY-RUN] Would write report: ${input}`);
@@ -1502,6 +1887,8 @@ async function writeReport(input, content) {
   await fs.mkdir(path.dirname(target), {
     recursive: true
   });
+
+  await assertNoSymlinkComponents(target);
 
   await fs.writeFile(
     target,
@@ -1516,9 +1903,9 @@ async function writeReport(input, content) {
   log(`[REPORT] ${relative(target)}`);
 }
 
-/* ============================================================================
-   WATCH MODE
-============================================================================ */
+// =============================================================================
+// WATCH MODE
+// =============================================================================
 
 function shutdown() {
   state.stopped = true;
@@ -1550,15 +1937,15 @@ async function startWatch() {
       process.exitCode = 1;
       error(err.message);
     }
-  }, WATCH_INTERVAL_MS);
+  }, 10 * 60 * 1000);
 
   process.once('SIGINT', shutdown);
   process.once('SIGTERM', shutdown);
 }
 
-/* ============================================================================
-   HELP
-============================================================================ */
+// =============================================================================
+// HELP
+// =============================================================================
 
 function printHelp() {
   console.log(`
@@ -1572,12 +1959,12 @@ CHECKS
   --report <file>        Save a JSON report
 
 NPM
-  --run-script <name>    Execute a named package.json script
+  --run-script <name>    Execute an existing package.json script
 
 OPERATION PLANS
   --plan <file>          Load a JSON operation plan
-  --apply                Execute the loaded operation plan
-  --dry-run              Preview operations without applying changes
+  --apply                Execute the loaded plan
+  --dry-run              Preview without applying changes
   --allow-delete         Authorize delete operations
   --allow-shell          Authorize shell operations in a plan
 
@@ -1595,14 +1982,14 @@ EXAMPLES
   node scripts/site-autobot.js --run-script lint
   node scripts/site-autobot.js --plan scripts/autobot-plan.json
   node scripts/site-autobot.js --plan scripts/autobot-plan.json --apply
+  node scripts/site-autobot.js --plan scripts/autobot-plan.json --dry-run
   node scripts/site-autobot.js --git-status
-  node scripts/site-autobot.js --commit "chore: maintenance" --push
 `);
 }
 
-/* ============================================================================
-   MAIN
-============================================================================ */
+// =============================================================================
+// MAIN
+// =============================================================================
 
 async function main() {
   if (OPTIONS.help) {
@@ -1610,20 +1997,22 @@ async function main() {
     return;
   }
 
-  if (!await exists(path.join(ROOT, '.git'))) {
+  const gitDirectory = path.join(ROOT, '.git');
+
+  if (!await exists(gitDirectory)) {
     throw new Error(
       'Git repository not detected. Run from the MedOrbits repository.'
     );
   }
 
-  if (PLAN_FILE) {
+  if (OPTIONS.plan) {
     await executePlan();
-  } else if (SCRIPT_NAME) {
-    await runNpmScript(SCRIPT_NAME);
+  } else if (OPTIONS.script) {
+    await runNpmScript(OPTIONS.script);
   } else if (OPTIONS.gitStatus) {
     await gitStatus();
-  } else if (COMMIT_MESSAGE) {
-    await gitCommit(COMMIT_MESSAGE);
+  } else if (OPTIONS.commit) {
+    await gitCommit(OPTIONS.commit);
 
     if (OPTIONS.push) {
       await gitPush();
@@ -1633,14 +2022,14 @@ async function main() {
   } else if (OPTIONS.inventory) {
     const inventory = await printInventory();
 
-    if (REPORT_FILE) {
-      await writeReport(REPORT_FILE, inventory);
+    if (OPTIONS.report) {
+      await writeReport(OPTIONS.report, inventory);
     }
   } else {
     await runChecks();
 
-    if (REPORT_FILE && state.latestResult) {
-      await writeReport(REPORT_FILE, state.latestResult);
+    if (OPTIONS.report && state.latestResult) {
+      await writeReport(OPTIONS.report, state.latestResult);
     }
   }
 
@@ -1659,6 +2048,7 @@ main().catch((err) => {
   if (OPTIONS.json) {
     console.log(JSON.stringify({
       ok: false,
+      version: VERSION,
       timestamp: new Date().toISOString(),
       error: err.message,
       audit: state.audit
