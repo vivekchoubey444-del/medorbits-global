@@ -1,49 +1,47 @@
 #!/usr/bin/env node
 
-/**
- * =============================================================================
- * MEDORBITS GLOBAL
- * ENVIRONMENT CONFIGURATION AUDIT & MANAGEMENT ENGINE
- *
- * File: /tools/environment/environment-audit.js
- * Version: 3.0.0
- * Runtime: Node.js >=22
- * Module: ES Module
- *
- * PURPOSE
- *   1. Discover environment-variable references.
- *   2. Audit .env.example and environment schemas.
- *   3. Detect missing, unused and suspicious variables.
- *   4. Read and write supported configuration files.
- *   5. Automatically repair environment templates.
- *   6. Generate JSON and human-readable reports.
- *   7. Generate configuration inventories.
- *   8. Maintain backups before modifying existing files.
- *   9. Support local development and CI/CD automation.
- *
- * SECURITY
- *   - Never prints actual environment values.
- *   - Excludes real .env files from source scanning.
- *   - Excludes private keys and certificate files.
- *   - Does not execute repository modules.
- *   - Does not import environment configurations.
- *   - Rejects symbolic links in managed paths.
- *   - Uses bounded file reads.
- *   - Uses atomic writes where supported.
- *   - Preserves existing configuration entries.
- *
- * MODIFICATION POLICY
- *   - Audit operations are read-only.
- *   - --apply enables template repairs.
- *   - --write-report explicitly writes reports.
- *   - --write-inventory explicitly writes inventories.
- *   - Existing files are backed up before replacement.
- *
- * LIMITATIONS
- *   Static analysis is heuristic and does not replace
- *   a full JavaScript/TypeScript parser.
- * =============================================================================
- */
+// =============================================================================
+// MEDORBITS GLOBAL
+// ENVIRONMENT CONFIGURATION AUDIT & MANAGEMENT ENGINE
+//
+// File: /tools/environment/environment-audit.js
+// Version: 3.0.0
+// Runtime: Node.js >=22
+// Module: ES Module
+//
+// PURPOSE
+//   1. Discover environment-variable references.
+//   2. Audit .env.example and environment schemas.
+//   3. Detect missing, unused and suspicious variables.
+//   4. Read and write supported configuration files.
+//   5. Automatically repair environment templates.
+//   6. Generate JSON and human-readable reports.
+//   7. Generate configuration inventories.
+//   8. Maintain backups before modifying existing files.
+//   9. Support local development and CI/CD automation.
+//
+// SECURITY
+//   - Never prints actual environment values.
+//   - Excludes real .env files from source scanning.
+//   - Excludes private keys and certificate files.
+//   - Does not execute repository modules.
+//   - Does not import environment configurations.
+//   - Rejects symbolic links in managed paths.
+//   - Uses bounded file reads.
+//   - Uses atomic writes where supported.
+//   - Preserves existing configuration entries.
+//
+// MODIFICATION POLICY
+//   - Audit operations are read-only.
+//   - --apply enables template repairs.
+//   - --write-report explicitly writes reports.
+//   - --write-inventory explicitly writes inventories.
+//   - Existing files are backed up before replacement.
+//
+// LIMITATIONS
+//   Static analysis is heuristic and does not replace
+//   a full JavaScript/TypeScript parser.
+// =============================================================================
 
 import fs from "node:fs";
 import path from "node:path";

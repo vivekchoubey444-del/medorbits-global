@@ -1,44 +1,42 @@
-/**
- * =============================================================================
- * MEDORBITS GLOBAL | ENVIRONMENT SECURITY AUDIT ENGINE
- * =============================================================================
- *
- * File:
- *   /tools/environment/environment-security.js
- *
- * Policy:
- *   MO-ENVIRONMENT-SECURITY-001
- *
- * Version:
- *   1.0.0
- *
- * Runtime:
- *   Node.js >=22.19.0
- *
- * PURPOSE
- *   - Audit environment configuration security.
- *   - Detect exposed or inadequately protected environment files.
- *   - Check file permissions and symbolic links.
- *   - Detect weak, empty and placeholder credentials.
- *   - Identify potentially unsafe production configuration.
- *   - Verify environment-file exclusions in .gitignore.
- *   - Detect duplicate environment declarations.
- *   - Generate sanitized security reports.
- *   - Support strict CI security enforcement.
- *
- * SECURITY
- *   - Never prints or stores environment variable values.
- *   - Does not modify environment configuration.
- *   - Does not generate or rotate credentials.
- *   - Does not execute environment files.
- *   - Does not follow symbolic links.
- *   - Does not transmit configuration data.
- *
- * OUTPUT
- *   reports/environment/security/
- *
- * =============================================================================
- */
+// =============================================================================
+// MEDORBITS GLOBAL | ENVIRONMENT SECURITY AUDIT ENGINE
+// =============================================================================
+//
+// File:
+//   /tools/environment/environment-security.js
+//
+// Policy:
+//   MO-ENVIRONMENT-SECURITY-001
+//
+// Version:
+//   1.0.0
+//
+// Runtime:
+//   Node.js >=22.19.0
+//
+// PURPOSE
+//   - Audit environment configuration security.
+//   - Detect exposed or inadequately protected environment files.
+//   - Check file permissions and symbolic links.
+//   - Detect weak, empty and placeholder credentials.
+//   - Identify potentially unsafe production configuration.
+//   - Verify environment-file exclusions in .gitignore.
+//   - Detect duplicate environment declarations.
+//   - Generate sanitized security reports.
+//   - Support strict CI security enforcement.
+//
+// SECURITY
+//   - Never prints or stores environment variable values.
+//   - Does not modify environment configuration.
+//   - Does not generate or rotate credentials.
+//   - Does not execute environment files.
+//   - Does not follow symbolic links.
+//   - Does not transmit configuration data.
+//
+// OUTPUT
+//   reports/environment/security/
+//
+// =============================================================================
 
 import {
   constants

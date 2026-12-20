@@ -1,13 +1,12 @@
 #!/usr/bin/env node
-/**
- * MedOrbits Repository Supervisor
- * Version: 1.0.0
- * Requires: Node.js >= 22, ES modules
- *
- * Continuous polling supervisor with bounded, allowlisted repairs.
- * Publishing is deliberately delegated to a tag-gated GitHub Actions workflow.
- * Security exceptions are read-only records; they never disable security gates.
- */
+// MedOrbits Repository Supervisor
+// Version: 1.0.0
+// Requires: Node.js >= 22, ES modules
+//
+// Continuous polling supervisor with bounded, allowlisted repairs.
+// Publishing is deliberately delegated to a tag-gated GitHub Actions workflow.
+// Security exceptions are read-only records; they never disable security gates.
+
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";

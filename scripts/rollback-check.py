@@ -1,62 +1,62 @@
 #!/usr/bin/env python3
-“””
-MEDORBITS — Rollback Readiness Checker
-=======================================
-
-Read-only pre-rollback safety verification.
-
-Checks:
-  1. Project structure
-  2. Application URL configuration
-  3. Current application health
-  4. Previous deployment metadata
-  5. Current Git commit
-  6. Previous known-good Git commit
-  7. Rollback manifest
-  8. Database engine configuration
-  9. Database backup availability
- 10. Migration inventory
- 11. Rollback procedure configuration
- 12. Generates a JSON report
-
-Security:
-  - Validates and normalizes application URLs.
-  - Rejects embedded URL credentials.
-  - Uses certificate-verified HTTPS.
-  - Rejects cross-origin redirects.
-  - Rejects HTTPS-to-HTTP redirects.
-  - Restricts health checks to the configured origin.
-  - Limits HTTP response body size.
-  - Does not expose database credentials.
-  - Does not execute rollback commands.
-  - Does not modify application source files.
-  - Writes reports atomically.
-
-Python: 3.10+
-
-Usage:
-  python scripts/rollback-check.py
-  python scripts/rollback-check.py —url https://medorbits.in
-  python scripts/rollback-check.py —previous-commit <git-sha>
-  python scripts/rollback-check.py —strict
-  python scripts/rollback-check.py —report rollback-report.json
-
-Environment:
-  APP_URL
-  DEPLOYMENT_ID
-  PREVIOUS_DEPLOYMENT_ID
-  CURRENT_GIT_COMMIT
-  PREVIOUS_GIT_COMMIT
-  BACKUP_PATH
-  BACKUP_TIMESTAMP
-  DATABASE_TYPE
-  ROLLBACK_COMMAND
-
-Exit codes:
-  0 = Rollback readiness checks passed
-  1 = Rollback blocked or strict-mode warning
-  2 = Execution or configuration error
-“””
+#
+# MEDORBITS - Rollback Readiness Checker
+# =======================================
+#
+# Read-only pre-rollback safety verification.
+#
+# Checks:
+#   1. Project structure
+#   2. Application URL configuration
+#   3. Current application health
+#   4. Previous deployment metadata
+#   5. Current Git commit
+#   6. Previous known-good Git commit
+#   7. Rollback manifest
+#   8. Database engine configuration
+#   9. Database backup availability
+#  10. Migration inventory
+#  11. Rollback procedure configuration
+#  12. Generates a JSON report
+#
+# Security:
+#   - Validates and normalizes application URLs.
+#   - Rejects embedded URL credentials.
+#   - Uses certificate-verified HTTPS.
+#   - Rejects cross-origin redirects.
+#   - Rejects HTTPS-to-HTTP redirects.
+#   - Restricts health checks to the configured origin.
+#   - Limits HTTP response body size.
+#   - Does not expose database credentials.
+#   - Does not execute rollback commands.
+#   - Does not modify application source files.
+#   - Writes reports atomically.
+#
+# Python: 3.10+
+#
+# Usage:
+#   python scripts/rollback-check.py
+#   python scripts/rollback-check.py —url https://medorbits.in
+#   python scripts/rollback-check.py —previous-commit <git-sha>
+#   python scripts/rollback-check.py —strict
+#   python scripts/rollback-check.py —report rollback-report.json
+#
+# Environment:
+#   APP_URL
+#   DEPLOYMENT_ID
+#   PREVIOUS_DEPLOYMENT_ID
+#   CURRENT_GIT_COMMIT
+#   PREVIOUS_GIT_COMMIT
+#   BACKUP_PATH
+#   BACKUP_TIMESTAMP
+#   DATABASE_TYPE
+#   ROLLBACK_COMMAND
+#
+# Exit codes:
+#   0 = Rollback readiness checks passed
+#   1 = Rollback blocked or strict-mode warning
+#   2 = Execution or configuration error
+#
 
 from __future__ import annotations
 

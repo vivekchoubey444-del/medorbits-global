@@ -1,27 +1,25 @@
 #!/usr/bin/env node
 "use strict";
 
-/**
- * MedOrbits -- Database Fixture Schema Validator
- * File: scripts/validate-fixtures.js
- *
- * Requirements:
- *   npm install ajv ajv-formats
- *
- * Expected structure:
- *   database/fixtures/*.fixture.json
- *   schemas/*.schema.json
- *
- * Usage:
- *   node scripts/validate-fixtures.js
- *   node scripts/validate-fixtures.js --json
- *   node scripts/validate-fixtures.js --help
- *
- * Safety:
- * - Read-only validation.
- * - Never changes fixture or schema files.
- * - Suitable for local development and CI.
- */
+// MedOrbits -- Database Fixture Schema Validator
+// File: scripts/validate-fixtures.js
+//
+// Requirements:
+//   npm install ajv ajv-formats
+//
+// Expected structure:
+//   database/fixtures/*.fixture.json
+//   schemas/*.schema.json
+//
+// Usage:
+//   node scripts/validate-fixtures.js
+//   node scripts/validate-fixtures.js --json
+//   node scripts/validate-fixtures.js --help
+//
+// Safety:
+// - Read-only validation.
+// - Never changes fixture or schema files.
+// - Suitable for local development and CI.
 
 const fs = require("node:fs");
 const path = require("node:path");

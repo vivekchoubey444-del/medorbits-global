@@ -1,34 +1,34 @@
 #!/usr/bin/env python3
-“””
-MedOrbits Career Pages Builder
-==============================
-
-File: scripts/complete_medorbits_career.py
-Version: 4.0.0
-Python: 3.10+
-Dependencies: Python standard library only
-
-Usage:
-    python scripts/complete_medorbits_career.py
-    python scripts/complete_medorbits_career.py —dry-run
-    python scripts/complete_medorbits_career.py —validate-only
-    python scripts/complete_medorbits_career.py —force
-    python scripts/complete_medorbits_career.py —report-json reports/career-build.json
-    python scripts/complete_medorbits_career.py —root .
-
-Behaviour:
-    - Generates and maintains the MedOrbits Career Hub.
-    - Preserves existing files unless —force is supplied.
-    - Creates missing HTML, CSS, JS, JSON and documentation files.
-    - Updates the career README when —force is supplied.
-    - Validates generated and existing project files.
-    - Uses atomic writes.
-    - Rejects paths outside the selected repository root.
-    - Does not delete, commit, push, deploy or merge files.
-
-The enquiry form uses mailto: only. It does not submit data to a server.
-Vacancy pages provide guidance and do not claim to advertise live vacancies.
-“””
+#
+# MedOrbits Career Pages Builder
+# ==============================
+#
+# File: scripts/complete_medorbits_career.py
+# Version: 4.0.0
+# Python: 3.10+
+# Dependencies: Python standard library only
+#
+# Usage:
+#     python scripts/complete_medorbits_career.py
+#     python scripts/complete_medorbits_career.py —dry-run
+#     python scripts/complete_medorbits_career.py —validate-only
+#     python scripts/complete_medorbits_career.py —force
+#     python scripts/complete_medorbits_career.py —report-json reports/career-build.json
+#     python scripts/complete_medorbits_career.py —root .
+#
+# Behaviour:
+#     - Generates and maintains the MedOrbits Career Hub.
+#     - Preserves existing files unless —force is supplied.
+#     - Creates missing HTML, CSS, JS, JSON and documentation files.
+#     - Updates the career README when —force is supplied.
+#     - Validates generated and existing project files.
+#     - Uses atomic writes.
+#     - Rejects paths outside the selected repository root.
+#     - Does not delete, commit, push, deploy or merge files.
+#
+# The enquiry form uses mailto: only. It does not submit data to a server.
+# Vacancy pages provide guidance and do not claim to advertise live vacancies.
+#
 
 from __future__ import annotations
 

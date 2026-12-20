@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
-"""Validate MedOrbits JSON datasets in assets/data.
-
-Checks:
-- JSON syntax and UTF-8 encoding
-- Duplicate record IDs and slugs
-- Configured cross-file references
-- Verification-field consistency
-- Date formats and application date ordering
-- Warnings for zero-valued financial amounts
-- Expected dataset files
-
-Exit codes:
-0: Validation passed; warnings are non-blocking.
-1: Validation failed.
-"""
+#
+# Validate MedOrbits JSON datasets in assets/data.
+#
+# Checks:
+#   - JSON syntax and UTF-8 encoding
+#   - Duplicate record IDs and slugs
+#   - Configured cross-file references
+#   - Verification-field consistency
+#   - Date formats and application date ordering
+#   - Warnings for zero-valued financial amounts
+#   - Expected dataset files
+#
+# Exit codes:
+#   0: Validation passed; warnings are non-blocking.
+#   1: Validation failed.
+#
 
 from datetime import date
 import json

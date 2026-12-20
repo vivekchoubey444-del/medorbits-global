@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-“””Normalize MedOrbits Python source to ASCII-safe syntax.”””
+#
+# Normalize MedOrbits Python source to ASCII-safe syntax.
+#
 
 from __future__ import annotations
 

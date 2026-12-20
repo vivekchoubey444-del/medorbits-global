@@ -1,32 +1,32 @@
 #!/usr/bin/env python3
-"""
-MEDORBITS -- Pre-Deployment Validation
--------------------------
-Validates the project before deployment.
-
-Checks:
-  1. Project structure
-  2. package.json and npm scripts
-  3. Dependency lockfile
-  4. Environment configuration
-  5. JSON configuration files
-  6. JavaScript syntax (Node.js)
-  7. Python compilation
-  8. Deployment configuration
-  9. Secret and security configuration
- 10. Git working tree information
-
-Usage:
-  python scripts/pre-deploy.py
-  python scripts/pre-deploy.py --strict
-  python scripts/pre-deploy.py --skip-dependencies
-  python scripts/pre-deploy.py --report pre-deploy-report.json
-
-Exit codes:
-  0 = Validation passed
-  1 = Validation failed
-  2 = Invalid invocation or execution error
-"""
+#
+# MEDORBITS — Pre-Deployment Validation
+# —————————————
+# Validates the project before deployment.
+#
+# Checks:
+#   1. Project structure
+#   2. package.json and npm scripts
+#   3. Dependency lockfile
+#   4. Environment configuration
+#   5. JSON configuration files
+#   6. JavaScript syntax (Node.js)
+#   7. Python compilation
+#   8. Deployment configuration
+#   9. Secret and security configuration
+#  10. Git working tree information
+#
+# Usage:
+#   python scripts/pre-deploy.py
+#   python scripts/pre-deploy.py —strict
+#   python scripts/pre-deploy.py —skip-dependencies
+#   python scripts/pre-deploy.py —report pre-deploy-report.json
+#
+# Exit codes:
+#   0 = Validation passed
+#   1 = Validation failed
+#   2 = Invalid invocation or execution error
+#
 
 from __future__ import annotations
 

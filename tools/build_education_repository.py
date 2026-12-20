@@ -1,54 +1,52 @@
 #!/usr/bin/env python3
-“””
-===============================================================================
-MedOrbits Education Repository Builder
-===============================================================================
-
-File       : tools/build_education_repository.py
-Version    : 3.0.0
-Python     : 3.10+
-Dependencies: Python standard library only
-
-PURPOSE
-    Build and synchronize the MedOrbits Education repository section.
-
-WORKFLOW
-    1. Read existing generated files.
-    2. Compare them with the current Python string templates.
-    3. Skip unchanged files.
-    4. Back up outdated files.
-    5. Regenerate missing or outdated files.
-    6. Validate generated content.
-    7. Write a build manifest and report.
-
-USAGE
-    python tools/build_education_repository.py
-    python tools/build_education_repository.py —dry-run
-    python tools/build_education_repository.py —validate
-    python tools/build_education_repository.py —root .
-    python tools/build_education_repository.py —site-url https://medorbits.in
-    python tools/build_education_repository.py —force
-    python tools/build_education_repository.py —version
-
-SAFETY
-    - Writes only inside the selected repository root.
-    - Rejects symlinked output paths.
-    - Rejects path traversal.
-    - Reads existing generated files before changing them.
-    - Automatically backs up replaced files.
-    - Uses temporary files and atomic replacement.
-    - Does not install dependencies.
-    - Does not download external resources.
-    - Does not execute generated code.
-    - Does not run SQL or deploy.
-    - Does not modify Git state.
-
-IMPORTANT
-    This builder owns the files listed in its artifact manifest.
-    Manual changes to those files may be replaced during synchronization.
-    Their previous contents are backed up before replacement.
-===============================================================================
-“””
+# ===============================================================================
+# MedOrbits Education Repository Builder
+# ===============================================================================
+#
+# File       : tools/build_education_repository.py
+# Version    : 3.0.0
+# Python     : 3.10+
+# Dependencies: Python standard library only
+#
+# PURPOSE
+#     Build and synchronize the MedOrbits Education repository section.
+#
+# WORKFLOW
+#     1. Read existing generated files.
+#     2. Compare them with the current Python string templates.
+#     3. Skip unchanged files.
+#     4. Back up outdated files.
+#     5. Regenerate missing or outdated files.
+#     6. Validate generated content.
+#     7. Write a build manifest and report.
+#
+# USAGE
+#     python tools/build_education_repository.py
+#     python tools/build_education_repository.py —dry-run
+#     python tools/build_education_repository.py —validate
+#     python tools/build_education_repository.py —root .
+#     python tools/build_education_repository.py —site-url https://medorbits.in
+#     python tools/build_education_repository.py —force
+#     python tools/build_education_repository.py —version
+#
+# SAFETY
+#     - Writes only inside the selected repository root.
+#     - Rejects symlinked output paths.
+#     - Rejects path traversal.
+#     - Reads existing generated files before changing them.
+#     - Automatically backs up replaced files.
+#     - Uses temporary files and atomic replacement.
+#     - Does not install dependencies.
+#     - Does not download external resources.
+#     - Does not execute generated code.
+#     - Does not run SQL or deploy.
+#     - Does not modify Git state.
+#
+# IMPORTANT
+#     This builder owns the files listed in its artifact manifest.
+#     Manual changes to those files may be replaced during synchronization.
+#     Their previous contents are backed up before replacement.
+# ===============================================================================
 
 from __future__ import annotations
 

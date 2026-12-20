@@ -1,41 +1,39 @@
 #!/usr/bin/env python3
-“””
-MedOrbits Continuous Repository Runner
-======================================
-
-File:
-    tools/continuous_runner.py
-
-Version:
-    2.1.0
-
-Python:
-    >= 3.10
-
-Purpose:
-    Safely coordinate approved repository checks with resumable state,
-    bounded scans, execution controls and JSON reports.
-
-Safety:
-    - Default mode is PLAN ONLY.
-    - No execution without —execute.
-    - No dependency installation.
-    - No Git reset, clean, commit, push or deployment.
-    - No automatic page generation unless —apply-pages is supplied.
-    - Repository-manager commands run only when the manager script is
-      explicitly present in repair-config.json’s approved_python_scripts.
-    - Symbolic-link traversal is rejected during repository scans.
-    - Checkpoint and log paths are restricted to the repository.
-    - Existing checkpoint files are validated before being loaded.
-    - Commands are executed without a shell.
-    - Subprocess output is captured to a temporary file and bounded
-      when read back into memory.
-
-Important:
-    This runner does not override the repository’s execution policy.
-    If it is invoked through a policy-controlled runner, this file itself
-    must be explicitly authorized by that policy.
-“””
+# MedOrbits Continuous Repository Runner
+# ======================================
+#
+# File:
+#     tools/continuous_runner.py
+#
+# Version:
+#     2.1.0
+#
+# Python:
+#     >= 3.10
+#
+# Purpose:
+#     Safely coordinate approved repository checks with resumable state,
+#     bounded scans, execution controls and JSON reports.
+#
+# Safety:
+#     - Default mode is PLAN ONLY.
+#     - No execution without —execute.
+#     - No dependency installation.
+#     - No Git reset, clean, commit, push or deployment.
+#     - No automatic page generation unless —apply-pages is supplied.
+#     - Repository-manager commands run only when the manager script is
+#       explicitly present in repair-config.json’s approved_python_scripts.
+#     - Symbolic-link traversal is rejected during repository scans.
+#     - Checkpoint and log paths are restricted to the repository.
+#     - Existing checkpoint files are validated before being loaded.
+#     - Commands are executed without a shell.
+#     - Subprocess output is captured to a temporary file and bounded
+#       when read back into memory.
+#
+# Important:
+#     This runner does not override the repository’s execution policy.
+#     If it is invoked through a policy-controlled runner, this file itself
+#     must be explicitly authorized by that policy.
 
 from __future__ import annotations
 

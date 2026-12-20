@@ -1,51 +1,49 @@
 #!/usr/bin/env node
 "use strict";
 
-/**
- * MedOrbits -- Advanced JSON Validation Utility
- * File: scripts/validate-json.js
- * Version: 2.0.0
- *
- * Purpose:
- *   Validate repository JSON files without modifying them.
- *
- * Features:
- *   - Recursive JSON discovery.
- *   - UTF-8 BOM handling.
- *   - Empty-file detection.
- *   - Accurate line and column diagnostics.
- *   - Duplicate object-key detection.
- *   - Nested duplicate-key detection.
- *   - Configurable directory exclusions.
- *   - Symbolic-link protection.
- *   - Configurable maximum file size.
- *   - Strict validation mode.
- *   - Machine-readable JSON output.
- *   - Optional JSON report generation.
- *   - CI-compatible exit codes.
- *   - No dependencies or network access.
- *
- * Usage:
- *   node scripts/validate-json.js
- *   node scripts/validate-json.js --strict
- *   node scripts/validate-json.js --dir api/schemas
- *   node scripts/validate-json.js --json
- *   node scripts/validate-json.js --report
- *   node scripts/validate-json.js --max-size=5242880
- *   node scripts/validate-json.js --help
- *
- * Exit codes:
- *   0 = Validation passed.
- *   1 = JSON validation failed.
- *   2 = Invalid arguments or execution error.
- *
- * Safety:
- *   - Never modifies JSON source files.
- *   - Never deletes repository files.
- *   - Never executes JSON content.
- *   - Never follows symbolic links.
- *   - Never accesses the network.
- */
+// MedOrbits -- Advanced JSON Validation Utility
+// File: scripts/validate-json.js
+// Version: 2.0.0
+//
+// Purpose:
+//   Validate repository JSON files without modifying them.
+//
+// Features:
+//   - Recursive JSON discovery.
+//   - UTF-8 BOM handling.
+//   - Empty-file detection.
+//   - Accurate line and column diagnostics.
+//   - Duplicate object-key detection.
+//   - Nested duplicate-key detection.
+//   - Configurable directory exclusions.
+//   - Symbolic-link protection.
+//   - Configurable maximum file size.
+//   - Strict validation mode.
+//   - Machine-readable JSON output.
+//   - Optional JSON report generation.
+//   - CI-compatible exit codes.
+//   - No dependencies or network access.
+//
+// Usage:
+//   node scripts/validate-json.js
+//   node scripts/validate-json.js --strict
+//   node scripts/validate-json.js --dir api/schemas
+//   node scripts/validate-json.js --json
+//   node scripts/validate-json.js --report
+//   node scripts/validate-json.js --max-size=5242880
+//   node scripts/validate-json.js --help
+//
+// Exit codes:
+//   0 = Validation passed.
+//   1 = JSON validation failed.
+//   2 = Invalid arguments or execution error.
+//
+// Safety:
+//   - Never modifies JSON source files.
+//   - Never deletes repository files.
+//   - Never executes JSON content.
+//   - Never follows symbolic links.
+//   - Never accesses the network.
 
 const fs = require("node:fs");
 const path = require("node:path");

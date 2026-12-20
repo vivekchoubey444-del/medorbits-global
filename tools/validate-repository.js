@@ -1,44 +1,42 @@
 #!/usr/bin/env node
 
-/**
- * =============================================================================
- * MEDORBITS | REPOSITORY VALIDATION RUNNER
- *
- * File: tools/validate-repository.js
- * Version: 4.0.0
- *
- * Runtime:
- *   Node.js >= 22
- *
- * PURPOSE
- *   Execute the repository's approved validation scripts through one
- *   controlled, sequential runner.
- *
- * EXECUTION POLICY
- *   - Run every configured validator, even after individual failures.
- *   - Collect and report PASS, FAIL, and SKIP results.
- *   - Enforce per-validator time and output limits.
- *   - Never invoke a shell.
- *   - Never install dependencies.
- *   - Never execute application entry points.
- *   - Never modify repository source files.
- *
- * USAGE
- *   node tools/validate-repository.js
- *   node tools/validate-repository.js --strict
- *   node tools/validate-repository.js --json
- *   node tools/validate-repository.js --timeout 120000
- *   node tools/validate-repository.js --max-buffer 20
- *   node tools/validate-repository.js --strict --json
- *   node tools/validate-repository.js --help
- *
- * EXIT CODES
- *   0  All executed checks passed.
- *   1  Validation failure or strict-mode skipped check.
- *   2  Configuration, runtime, or runner failure.
- *
- * =============================================================================
- */
+// =============================================================================
+// MEDORBITS | REPOSITORY VALIDATION RUNNER
+//
+// File: tools/validate-repository.js
+// Version: 4.0.0
+//
+// Runtime:
+//   Node.js >= 22
+//
+// PURPOSE
+//   Execute the repository's approved validation scripts through one
+//   controlled, sequential runner.
+//
+// EXECUTION POLICY
+//   - Run every configured validator, even after individual failures.
+//   - Collect and report PASS, FAIL, and SKIP results.
+//   - Enforce per-validator time and output limits.
+//   - Never invoke a shell.
+//   - Never install dependencies.
+//   - Never execute application entry points.
+//   - Never modify repository source files.
+//
+// USAGE
+//   node tools/validate-repository.js
+//   node tools/validate-repository.js --strict
+//   node tools/validate-repository.js --json
+//   node tools/validate-repository.js --timeout 120000
+//   node tools/validate-repository.js --max-buffer 20
+//   node tools/validate-repository.js --strict --json
+//   node tools/validate-repository.js --help
+//
+// EXIT CODES
+//   0  All executed checks passed.
+//   1  Validation failure or strict-mode skipped check.
+//   2  Configuration, runtime, or runner failure.
+//
+// =============================================================================
 
 import fs from 'node:fs';
 import path from 'node:path';

@@ -1,5 +1,55 @@
 'use strict';
 
+// =============================================================================
+// MEDORBITS GLOBAL -- HTTP SMOKE TEST RUNNER
+// =============================================================================
+//
+// File: scripts/smoke-test.js
+//
+// PURPOSE:
+//   - Verify application availability through HTTP and HTTPS.
+//   - Check configured health and application endpoints.
+//   - Validate target URL and smoke-test configuration.
+//   - Enforce configurable request timeouts.
+//   - Validate expected HTTP response status codes.
+//   - Process response streams without exposing response bodies.
+//   - Report endpoint-level results and response durations.
+//   - Support machine-readable JSON output.
+//   - Return appropriate exit codes for local development and CI.
+//
+// CONFIGURATION:
+//   SMOKE_TEST_URL
+//   SMOKE_TEST_TIMEOUT_MS
+//   SMOKE_TEST_PATHS
+//   SMOKE_TEST_EXPECT_STATUS
+//   SMOKE_TEST_JSON
+//
+// DEFAULTS:
+//   Base URL: http://localhost:3000
+//   Timeout: 8000 ms
+//   Paths: /health, /
+//   Expected HTTP status: 200
+//
+// USAGE:
+//   node scripts/smoke-test.js
+//
+// ENVIRONMENT EXAMPLE:
+//   SMOKE_TEST_URL=http://localhost:3000
+//   SMOKE_TEST_TIMEOUT_MS=8000
+//   SMOKE_TEST_PATHS=/health,/
+//   SMOKE_TEST_EXPECT_STATUS=200
+//   SMOKE_TEST_JSON=1
+//
+// DEPENDENCIES:
+//   Node.js built-in modules only.
+//
+// EXIT CODES:
+//   0 - All endpoint checks passed.
+//   1 - One or more endpoint checks failed.
+//   2 - Invalid smoke-test configuration.
+//
+// =============================================================================
+
 const http = require('node:http');
 const https = require('node:https');
 const { URL } = require('node:url');

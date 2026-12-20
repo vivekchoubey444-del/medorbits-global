@@ -1,45 +1,46 @@
 #!/usr/bin/env node
 
-/**
- * =============================================================================
- * MEDORBITS GLOBAL
- * File: scripts/backup-db.js
- * Version: 2.0.0
- * Policy: MO-BACKUP-001
- *
- * PURPOSE
- *   Secure PostgreSQL database backup and retention utility.
- *
- * REQUIREMENTS
- *   - Node.js >= 22.13.0
- *   - PostgreSQL pg_dump and pg_restore
- *   - DATABASE_URL
- *
- * FEATURES
- *   - PostgreSQL custom-format backups.
- *   - Archive integrity verification.
- *   - Atomic backup finalization.
- *   - Private temporary credential files.
- *   - Symlink-aware destination validation.
- *   - Concurrent execution protection.
- *   - Configurable retention.
- *   - Dry-run mode.
- *   - JSON reporting.
- *   - Signal-aware process termination.
- *
- * SAFETY
- *   - Never logs DATABASE_URL or raw PostgreSQL output.
- *   - Does not install packages.
- *   - Does not modify application source files.
- *   - Prunes only matching backup archives.
- *   - Does not overwrite existing backup files.
- *   - Does not automatically recover stale lock files.
- *
- * IMPORTANT
- *   Local backups are not encrypted off-site backups.
- *   Keep backups outside public web roots and source control.
- * =============================================================================
- */
+// =============================================================================
+// MEDORBITS GLOBAL
+// =============================================================================
+//
+// File: scripts/backup-db.js
+// Version: 2.0.0
+// Policy: MO-BACKUP-001
+//
+// PURPOSE
+//   Secure PostgreSQL database backup and retention utility.
+//
+// REQUIREMENTS
+//   - Node.js >= 22.13.0
+//   - PostgreSQL pg_dump and pg_restore
+//   - DATABASE_URL
+//
+// FEATURES
+//   - PostgreSQL custom-format backups.
+//   - Archive integrity verification.
+//   - Atomic backup finalization.
+//   - Private temporary credential files.
+//   - Symlink-aware destination validation.
+//   - Concurrent execution protection.
+//   - Configurable retention.
+//   - Dry-run mode.
+//   - JSON reporting.
+//   - Signal-aware process termination.
+//
+// SAFETY
+//   - Never logs DATABASE_URL or raw PostgreSQL output.
+//   - Does not install packages.
+//   - Does not modify application source files.
+//   - Prunes only matching backup archives.
+//   - Does not overwrite existing backup files.
+//   - Does not automatically recover stale lock files.
+//
+// IMPORTANT
+//   Local backups are not encrypted off-site backups.
+//   Keep backups outside public web roots and source control.
+//
+// =============================================================================
 
 import fs from 'node:fs';
 import path from 'node:path';

@@ -1,42 +1,49 @@
 #!/usr/bin/env node
 'use strict';
-/**
- * MedOrbits -- JSON Validation Utility
- * File: /scripts/validate-json.js
- * Runtime: Node.js >= 20
- * Dependencies: None
- *
- * Features:
- * - Recursive JSON syntax validation.
- * - Line and column reporting where available.
- * - UTF-8 BOM detection without modifying files.
- * - Strict mode: warnings cause failure.
- * - Configurable scan root and repeated directory exclusions.
- * - Optional hidden-file inclusion.
- * - Symbolic-link avoidance.
- * - Bounded file reads and configurable maximum size.
- * - Best-effort detection of files changed during validation.
- * - Deterministic human-readable or JSON output.
- * - Stable exit codes for CI/CD.
- *
- * Usage:
- *   node scripts/validate-json.js
- *   node scripts/validate-json.js --strict
- *   node scripts/validate-json.js --root ./api
- *   node scripts/validate-json.js --exclude uploads --exclude temp
- *   node scripts/validate-json.js --include-hidden
- *   node scripts/validate-json.js --max-size 20
- *   node scripts/validate-json.js --max-size 0
- *   node scripts/validate-json.js --json
- *   node scripts/validate-json.js --help
- *
- * Exit codes:
- *   0 = success
- *   1 = validation failure
- *   2 = invalid arguments or fatal configuration error
- *
- * This utility validates JSON syntax only. It does not validate JSON Schema.
- */
+
+// =============================================================================
+// MEDORBITS -- JSON VALIDATION UTILITY
+// =============================================================================
+//
+// File: /scripts/validate-json.js
+// Runtime: Node.js >= 20
+// Dependencies: None
+//
+// FEATURES:
+//   - Recursive JSON syntax validation.
+//   - Line and column reporting where available.
+//   - UTF-8 BOM detection without modifying files.
+//   - Strict mode: warnings cause failure.
+//   - Configurable scan root and repeated directory exclusions.
+//   - Optional hidden-file inclusion.
+//   - Symbolic-link avoidance.
+//   - Bounded file reads and configurable maximum size.
+//   - Best-effort detection of files changed during validation.
+//   - Deterministic human-readable or JSON output.
+//   - Stable exit codes for CI/CD.
+//
+// USAGE:
+//   node scripts/validate-json.js
+//   node scripts/validate-json.js --strict
+//   node scripts/validate-json.js --root ./api
+//   node scripts/validate-json.js --exclude uploads --exclude temp
+//   node scripts/validate-json.js --include-hidden
+//   node scripts/validate-json.js --max-size 20
+//   node scripts/validate-json.js --max-size 0
+//   node scripts/validate-json.js --json
+//   node scripts/validate-json.js --help
+//
+// EXIT CODES:
+//   0 - Success.
+//   1 - Validation failure.
+//   2 - Invalid arguments or fatal configuration error.
+//
+// SCOPE:
+//   This utility validates JSON syntax only.
+//   It does not validate JSON Schema.
+//
+// =============================================================================
+
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';

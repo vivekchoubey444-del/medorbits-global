@@ -1,39 +1,41 @@
 #!/usr/bin/env node
 'use strict';
 
-/**
- * MedOrbits -- PDF Branding Utility
- *
- * File: scripts/brand-pdfs.js
- * Version: 2.0.0
- *
- * Purpose:
- *   - Discover PDF files recursively.
- *   - Read PDF files automatically.
- *   - Add consistent MedOrbits document metadata.
- *   - Write processed PDFs to a separate output directory.
- *   - Automatically create output directories.
- *   - Automatically replace existing branded output files.
- *   - Support dry-run and JSON reporting.
- *
- * Requirements:
- *   - Node.js 20+
- *   - pdf-lib
- *
- * Usage:
- *   node scripts/brand-pdfs.js --help
- *   node scripts/brand-pdfs.js --dry-run
- *   node scripts/brand-pdfs.js
- *   node scripts/brand-pdfs.js --json
- *   node scripts/brand-pdfs.js --input=documents/pdfs
- *   node scripts/brand-pdfs.js --output=storage/branded-pdfs
- *
- * Environment:
- *   PDF_INPUT_DIR
- *   PDF_OUTPUT_DIR
- *   PDF_AUTHOR
- *   PDF_SUBJECT
- */
+// =============================================================================
+// MEDORBITS -- PDF BRANDING UTILITY
+// =============================================================================
+//
+// File: scripts/brand-pdfs.js
+// Version: 2.0.0
+//
+// PURPOSE:
+//   - Discover PDF files recursively.
+//   - Read PDF files automatically.
+//   - Add consistent MedOrbits document metadata.
+//   - Write processed PDFs to a separate output directory.
+//   - Automatically create output directories.
+//   - Automatically replace existing branded output files.
+//   - Support dry-run and JSON reporting.
+//
+// REQUIREMENTS:
+//   - Node.js 20+
+//   - pdf-lib
+//
+// USAGE:
+//   node scripts/brand-pdfs.js --help
+//   node scripts/brand-pdfs.js --dry-run
+//   node scripts/brand-pdfs.js
+//   node scripts/brand-pdfs.js --json
+//   node scripts/brand-pdfs.js --input=documents/pdfs
+//   node scripts/brand-pdfs.js --output=storage/branded-pdfs
+//
+// ENVIRONMENT:
+//   PDF_INPUT_DIR
+//   PDF_OUTPUT_DIR
+//   PDF_AUTHOR
+//   PDF_SUBJECT
+//
+// =============================================================================
 
 import fs from 'node:fs';
 import path from 'node:path';

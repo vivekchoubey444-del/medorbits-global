@@ -1,42 +1,39 @@
 #!/usr/bin/env python3
-“””
-MEDORBITS - ADAPTIVE REPOSITORY COMPLETER AND WEBSITE EXPANDER
-==============================================================
-
-File: tools/complete_repository.py
-Version: 4.0.0
-Policy: MO-TOOLS-REPOSITORY-COMPLETER-004
-Python: >= 3.10
-
-Purpose:
-    Audit local HTML links.
-    Discover related educational topic pages.
-    Identify missing local HTML resources.
-    Identify small and thin files.
-    Generate separate editorial upgrade proposals.
-    Create a related-resources hub.
-    Produce bounded JSON reports.
-
-Safety:
-    - Dry-run is the default.
-    - File creation requires —apply.
-    - Existing files are never overwritten.
-    - Files are created exclusively.
-    - Partial files are removed after write failures.
-    - Symbolic links are rejected.
-    - Paths outside the repository are rejected.
-    - Repository code is never executed.
-    - No files are deleted.
-    - No dependencies are installed.
-    - No Git operations are performed.
-    - No deployment is performed.
-    - Generated educational content requires editorial review.
-
-Important:
-    Generated admissions content is generic editorial scaffolding.
-    It is not verified admissions information or official guidance.
-    Review and verify all content before publication.
-“””
+# MEDORBITS - ADAPTIVE REPOSITORY COMPLETER AND WEBSITE EXPANDER
+# ==============================================================
+#
+# File: tools/complete_repository.py
+# Version: 4.0.0
+# Policy: MO-TOOLS-REPOSITORY-COMPLETER-004
+# Python: >= 3.10
+#
+# Purpose:
+#     Audit local HTML links.
+#     Discover related educational topic pages.
+#     Identify missing local HTML resources.
+#     Identify small and thin files.
+#     Generate separate editorial upgrade proposals.
+#     Create a related-resources hub.
+#     Produce bounded JSON reports.
+#
+# Safety:
+#     - Dry-run is the default.
+#     - File creation requires —apply.
+#     - Existing files are never overwritten.
+#     - Files are created exclusively.
+#     - Partial files are removed after write failures.
+#     - Symbolic links are rejected.
+#     - Paths outside the repository are rejected.
+#     - Repository code is never executed.
+#     - No files are deleted.
+#     - No dependencies are installed.
+#     - No Git operations are performed.
+#     - No deployment is performed.
+#     - Generated educational content requires editorial review.
+# IMPORTANT:
+#     Generated admissions content is generic editorial scaffolding.
+#     It is not verified admissions information or official guidance.
+#     Review and verify all content before publication.
 
 from __future__ import annotations
 

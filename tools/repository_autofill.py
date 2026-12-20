@@ -1,38 +1,36 @@
 #!/usr/bin/env python3
-“””
-MedOrbits Repository Auto-Filler
-================================
-
-Purpose:
-    Find and safely populate empty text files throughout a repository.
-    Optionally create missing files from an explicit JSON manifest.
-
-Supported formats:
-    HTML, CSS, SCSS, JavaScript, TypeScript, JSON, JSONC, Python,
-    Markdown, YAML, TOML, XML, SVG, SQL, shell, CSV, TSV and more.
-
-Safety:
-    - Dry-run by default; —apply is required to write.
-    - Non-empty files are never overwritten.
-    - Existing empty files are backed up before replacement.
-    - Atomic individual file writes.
-    - Missing files are created only from a manifest.
-    - Symbolic links are skipped or rejected.
-    - Binary files and excluded directories are skipped.
-    - File size limits.
-    - Generated JSON, Python and XML are validated before writing.
-    - No external commands or network requests.
-
-Python: 3.10+
-Dependencies: Python standard library only.
-
-Examples:
-    python tools/repository_autofill.py
-    python tools/repository_autofill.py —root .
-    python tools/repository_autofill.py —apply
-    python tools/repository_autofill.py —apply —manifest tools/file-manifest.json —create-missing
-    python tools/repository_autofill.py —apply —no-backup
-“””
+# MedOrbits Repository Auto-Filler
+# ================================
+#
+# Purpose:
+#     Find and safely populate empty text files throughout a repository.
+#     Optionally create missing files from an explicit JSON manifest.
+#
+# Supported formats:
+#     HTML, CSS, SCSS, JavaScript, TypeScript, JSON, JSONC, Python,
+#     Markdown, YAML, TOML, XML, SVG, SQL, shell, CSV, TSV and more.
+#
+# Safety:
+#     - Dry-run by default; —apply is required to write.
+#     - Non-empty files are never overwritten.
+#     - Existing empty files are backed up before replacement.
+#     - Atomic individual file writes.
+#     - Missing files are created only from a manifest.
+#     - Symbolic links are skipped or rejected.
+#     - Binary files and excluded directories are skipped.
+#     - File size limits.
+#     - Generated JSON, Python and XML are validated before writing.
+#     - No external commands or network requests.
+#
+# Python: 3.10+
+# Dependencies: Python standard library only.
+#
+# Examples:
+#     python tools/repository_autofill.py
+#     python tools/repository_autofill.py —root .
+#     python tools/repository_autofill.py —apply
+#     python tools/repository_autofill.py —apply —manifest tools/file-manifest.json —create-missing
+#     python tools/repository_autofill.py —apply —no-backup
 
 from __future__ import annotations
 

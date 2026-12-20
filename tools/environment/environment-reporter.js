@@ -1,46 +1,44 @@
-/**
- * =============================================================================
- * MEDORBITS GLOBAL | ENVIRONMENT AUDIT REPORTER
- * =============================================================================
- *
- * File:
- *   /tools/environment/environment-reporter.js
- *
- * Policy:
- *   MO-ENVIRONMENT-REPORTER-001
- *
- * Version:
- *   1.0.0
- *
- * Runtime:
- *   Node.js >=22.19.0
- *
- * PURPOSE
- *   - Generate centralized environment audit reports.
- *   - Inspect environment configuration files.
- *   - Report missing and duplicate variable declarations.
- *   - Identify empty and placeholder values.
- *   - Evaluate file permissions.
- *   - Record runtime and package metadata.
- *   - Integrate discovery, reader and repair utilities.
- *   - Generate JSON and Markdown reports.
- *   - Support CI strict mode.
- *
- * SECURITY
- *   - Never reports environment variable values.
- *   - Never prints credentials.
- *   - Never modifies environment files.
- *   - Never executes environment configuration.
- *   - Rejects symbolic links.
- *   - Restricts report output to project root.
- *
- * OUTPUT
- *   reports/environment/
- *     environment-audit-<timestamp>.json
- *     environment-audit-<timestamp>.md
- *
- * =============================================================================
- */
+// =============================================================================
+// MEDORBITS GLOBAL | ENVIRONMENT AUDIT REPORTER
+// =============================================================================
+//
+// File:
+//   /tools/environment/environment-reporter.js
+//
+// Policy:
+//   MO-ENVIRONMENT-REPORTER-001
+//
+// Version:
+//   1.0.0
+//
+// Runtime:
+//   Node.js >=22.19.0
+//
+// PURPOSE
+//   - Generate centralized environment audit reports.
+//   - Inspect environment configuration files.
+//   - Report missing and duplicate variable declarations.
+//   - Identify empty and placeholder values.
+//   - Evaluate file permissions.
+//   - Record runtime and package metadata.
+//   - Integrate discovery, reader and repair utilities.
+//   - Generate JSON and Markdown reports.
+//   - Support CI strict mode.
+//
+// SECURITY
+//   - Never reports environment variable values.
+//   - Never prints credentials.
+//   - Never modifies environment files.
+//   - Never executes environment configuration.
+//   - Rejects symbolic links.
+//   - Restricts report output to project root.
+//
+// OUTPUT
+//   reports/environment/
+//     environment-audit-<timestamp>.json
+//     environment-audit-<timestamp>.md
+//
+// =============================================================================
 
 import {
   constants

@@ -1,59 +1,57 @@
 #!/usr/bin/env node
 
-/**
- * =============================================================================
- * MEDORBITS | NPM LOCKFILE MANAGER
- *
- * File: tools/validate-lockfiles.js
- * Version: 4.0.0
- *
- * Runtime:
- *   Node.js >= 22
- *   npm >= 10
- *
- * PURPOSE
- *   Validate and synchronize npm package manifests and lockfiles.
- *
- * CAPABILITIES
- *   - Validate package.json and package-lock.json consistency.
- *   - Support npm lockfile versions 2 and 3.
- *   - Compare package identity and dependency declarations.
- *   - Regenerate lockfiles with an explicit --write operation.
- *   - Preview synchronization with --dry-run.
- *   - Preserve original files for rollback after failed writes.
- *   - Validate regenerated lockfiles before accepting changes.
- *   - Produce machine-readable JSON reports.
- *
- * TARGETS
- *   - Root: package.json + package-lock.json (required).
- *   - API:  api/package.json + api/package-lock.json (optional).
- *
- * USAGE
- *   node tools/validate-lockfiles.js
- *   node tools/validate-lockfiles.js --strict
- *   node tools/validate-lockfiles.js --json
- *   node tools/validate-lockfiles.js --dry-run
- *
- * WRITE
- *   npm run locks:write
- *   npm run locks:write -- --strict
- *
- * SAFETY
- *   - Read-only unless --write is explicitly supplied.
- *   - Never modifies package.json.
- *   - npm lifecycle scripts are disabled during lockfile generation.
- *   - Does not run application entry points.
- *   - Does not invoke a shell.
- *   - Rejects repository paths containing symbolic links.
- *   - Uses bounded file reads and bounded process execution.
- *   - Restores original lockfiles if writing or post-validation fails.
- *
- * EXIT CODES
- *   0  All required checks passed.
- *   1  Validation failure, skipped target in strict mode, or write failure.
- *   2  Configuration, dependency, or runtime failure.
- * =============================================================================
- */
+// =============================================================================
+// MEDORBITS | NPM LOCKFILE MANAGER
+//
+// File: tools/validate-lockfiles.js
+// Version: 4.0.0
+//
+// Runtime:
+//   Node.js >= 22
+//   npm >= 10
+//
+// PURPOSE
+//   Validate and synchronize npm package manifests and lockfiles.
+//
+// CAPABILITIES
+//   - Validate package.json and package-lock.json consistency.
+//   - Support npm lockfile versions 2 and 3.
+//   - Compare package identity and dependency declarations.
+//   - Regenerate lockfiles with an explicit --write operation.
+//   - Preview synchronization with --dry-run.
+//   - Preserve original files for rollback after failed writes.
+//   - Validate regenerated lockfiles before accepting changes.
+//   - Produce machine-readable JSON reports.
+//
+// TARGETS
+//   - Root: package.json + package-lock.json (required).
+//   - API:  api/package.json + api/package-lock.json (optional).
+//
+// USAGE
+//   node tools/validate-lockfiles.js
+//   node tools/validate-lockfiles.js --strict
+//   node tools/validate-lockfiles.js --json
+//   node tools/validate-lockfiles.js --dry-run
+//
+// WRITE
+//   npm run locks:write
+//   npm run locks:write -- --strict
+//
+// SAFETY
+//   - Read-only unless --write is explicitly supplied.
+//   - Never modifies package.json.
+//   - npm lifecycle scripts are disabled during lockfile generation.
+//   - Does not run application entry points.
+//   - Does not invoke a shell.
+//   - Rejects repository paths containing symbolic links.
+//   - Uses bounded file reads and bounded process execution.
+//   - Restores original lockfiles if writing or post-validation fails.
+//
+// EXIT CODES
+//   0  All required checks passed.
+//   1  Validation failure, skipped target in strict mode, or write failure.
+//   2  Configuration, dependency, or runtime failure.
+// =============================================================================
 
 import fs from 'node:fs';
 import path from 'node:path';

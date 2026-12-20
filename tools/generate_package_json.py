@@ -1,42 +1,40 @@
 #!/usr/bin/env python3
-“””
-===============================================================================
-MedOrbits Package JSON Generator
-File: tools/generate_package_json.py
-Version: 2.3.0
-Python: >=3.10
-
-PURPOSE
-- Generate or safely update the root package.json.
-
-FEATURES
-- Preserve valid existing package metadata.
-- Preserve dependencies, devDependencies, and custom scripts.
-- Detect project files and add applicable scripts.
-- Validate generated JSON before writing.
-- Detect duplicate JSON keys.
-- Create exclusive timestamped backups before replacement.
-- Avoid unnecessary rewrites.
-- Reject symbolic-link package files and project detection paths.
-- Use same-directory temporary files and atomic replacement.
-- Warn when package-lock.json may need review.
-
-SAFETY
-- Does not install packages.
-- Does not execute project scripts.
-- Does not delete repository files.
-- Does not overwrite existing backups.
-- Does not modify package-lock.json.
-- Does not silently discard malformed dependency configuration.
-- Defaults to preview mode unless —apply is supplied.
-
-USAGE
-    python tools/generate_package_json.py —dry-run
-    python tools/generate_package_json.py —apply
-    python tools/generate_package_json.py —root .
-    python tools/generate_package_json.py —force —apply
-===============================================================================
-“””
+# ===============================================================================
+# MedOrbits Package JSON Generator
+# File: tools/generate_package_json.py
+# Version: 2.3.0
+# Python: >=3.10
+#
+# PURPOSE
+# - Generate or safely update the root package.json.
+#
+# FEATURES
+# - Preserve valid existing package metadata.
+# - Preserve dependencies, devDependencies, and custom scripts.
+# - Detect project files and add applicable scripts.
+# - Validate generated JSON before writing.
+# - Detect duplicate JSON keys.
+# - Create exclusive timestamped backups before replacement.
+# - Avoid unnecessary rewrites.
+# - Reject symbolic-link package files and project detection paths.
+# - Use same-directory temporary files and atomic replacement.
+# - Warn when package-lock.json may need review.
+#
+# SAFETY
+# - Does not install packages.
+# - Does not execute project scripts.
+# - Does not delete repository files.
+# - Does not overwrite existing backups.
+# - Does not modify package-lock.json.
+# - Does not silently discard malformed dependency configuration.
+# - Defaults to preview mode unless —apply is supplied.
+#
+# USAGE
+#     python tools/generate_package_json.py —dry-run
+#     python tools/generate_package_json.py —apply
+#     python tools/generate_package_json.py —root .
+#     python tools/generate_package_json.py —force —apply
+# ===============================================================================
 
 from __future__ import annotations
 

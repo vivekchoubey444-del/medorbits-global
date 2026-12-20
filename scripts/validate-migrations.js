@@ -1,42 +1,40 @@
 #!/usr/bin/env node
 "use strict";
 
-/**
- * MedOrbits -- Database Migration Validator
- * File: scripts/validate-migrations.js
- *
- * Version: 3.0.0
- * Policy: MO-DB-MIGRATION-VALIDATION-001
- *
- * PURPOSE
- * - Discover database migration files.
- * - Validate migration naming conventions.
- * - Detect duplicate migration identifiers.
- * - Check numeric migration ordering.
- * - Perform conservative static SQL checks.
- * - Identify potentially destructive SQL for manual review.
- * - Detect filesystem and encoding problems.
- *
- * SAFETY
- * - Read-only operation.
- * - Never executes SQL or migration scripts.
- * - Never connects to a database.
- * - Never invokes a shell command.
- * - Never modifies migration files.
- * - Rejects symbolic links in migration paths.
- *
- * REQUIREMENTS
- * - Node.js >= 22.13.0
- * - No third-party dependencies.
- *
- * USAGE
- *   node scripts/validate-migrations.js
- *   node scripts/validate-migrations.js --strict
- *   node scripts/validate-migrations.js --dir database/postgresql/migrations
- *   node scripts/validate-migrations.js --json
- *   node scripts/validate-migrations.js --strict --json
- *   node scripts/validate-migrations.js --help
- */
+// MedOrbits -- Database Migration Validator
+// File: scripts/validate-migrations.js
+//
+// Version: 3.0.0
+// Policy: MO-DB-MIGRATION-VALIDATION-001
+//
+// PURPOSE
+// - Discover database migration files.
+// - Validate migration naming conventions.
+// - Detect duplicate migration identifiers.
+// - Check numeric migration ordering.
+// - Perform conservative static SQL checks.
+// - Identify potentially destructive SQL for manual review.
+// - Detect filesystem and encoding problems.
+//
+// SAFETY
+// - Read-only operation.
+// - Never executes SQL or migration scripts.
+// - Never connects to a database.
+// - Never invokes a shell command.
+// - Never modifies migration files.
+// - Rejects symbolic links in migration paths.
+//
+// REQUIREMENTS
+// - Node.js >= 22.13.0
+// - No third-party dependencies.
+//
+// USAGE
+//   node scripts/validate-migrations.js
+//   node scripts/validate-migrations.js --strict
+//   node scripts/validate-migrations.js --dir database/postgresql/migrations
+//   node scripts/validate-migrations.js --json
+//   node scripts/validate-migrations.js --strict --json
+//   node scripts/validate-migrations.js --help
 
 const fs = require("node:fs");
 const path = require("node:path");

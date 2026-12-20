@@ -1,77 +1,75 @@
 #!/usr/bin/env node
 
-/**
- * =============================================================================
- * MEDORBITS GLOBAL
- * ENTERPRISE JSON & JSON SCHEMA VALIDATION ENGINE
- * =============================================================================
- *
- * File           : /tools/validate-json.js
- * Version        : 2.0.0
- * Policy         : MO-JSON-VALIDATION-001
- * Status         : ACTIVE
- * Classification : Data Integrity / Repository Quality / Schema Governance
- *
- * =============================================================================
- * 01. RUNTIME REQUIREMENTS
- * =============================================================================
- *
- * Node.js        : >= 22.13.0
- * npm            : >= 10.8.0
- * Git            : Required
- * Ajv            : >= 8
- * ajv-formats    : >= 3
- *
- * Schema dialect : JSON Schema Draft 2020-12
- *
- * =============================================================================
- * 02. CAPABILITIES
- * =============================================================================
- *
- *   - JSON syntax validation.
- *   - JSON Schema Draft 2020-12 validation.
- *   - Local $ref resolution.
- *   - Full schema registry initialization.
- *   - Explicit data-to-schema mappings.
- *   - Automatic schema discovery.
- *   - Duplicate $id detection.
- *   - Schema metadata validation.
- *   - Strict UTF-8 decoding.
- *   - Detailed validation diagnostics.
- *   - Git-aware file selection.
- *   - Tracked, staged, changed and all-file modes.
- *   - Symbolic-link protection.
- *   - Repository path protection.
- *   - GitHub Actions annotations.
- *   - GitHub Actions job summaries.
- *   - Machine-readable JSON reporting.
- *   - Validation statistics.
- *
- * =============================================================================
- * 03. SECURITY POLICY
- * =============================================================================
- *
- *   - Read-only validation.
- *   - No shell execution.
- *   - No application code execution.
- *   - No automatic file modification.
- *   - No automatic schema generation.
- *   - No automatic dependency installation.
- *   - No repository secrets access.
- *   - No unrestricted filesystem traversal.
- *   - Bounded subprocess output.
- *   - Strict repository path boundaries.
- *
- * =============================================================================
- * 04. EXIT CODES
- * =============================================================================
- *
- *   0 = Validation successful.
- *   1 = JSON or schema validation failure.
- *   2 = Configuration, Git, filesystem or execution failure.
- *
- * =============================================================================
- */
+// =============================================================================
+// MEDORBITS GLOBAL
+// ENTERPRISE JSON & JSON SCHEMA VALIDATION ENGINE
+// =============================================================================
+//
+// File           : /tools/validate-json.js
+// Version        : 2.0.0
+// Policy         : MO-JSON-VALIDATION-001
+// Status         : ACTIVE
+// Classification : Data Integrity / Repository Quality / Schema Governance
+//
+// =============================================================================
+// 01. RUNTIME REQUIREMENTS
+// =============================================================================
+//
+// Node.js        : >= 22.13.0
+// npm            : >= 10.8.0
+// Git            : Required
+// Ajv            : >= 8
+// ajv-formats    : >= 3
+//
+// Schema dialect : JSON Schema Draft 2020-12
+//
+// =============================================================================
+// 02. CAPABILITIES
+// =============================================================================
+//
+//   - JSON syntax validation.
+//   - JSON Schema Draft 2020-12 validation.
+//   - Local $ref resolution.
+//   - Full schema registry initialization.
+//   - Explicit data-to-schema mappings.
+//   - Automatic schema discovery.
+//   - Duplicate $id detection.
+//   - Schema metadata validation.
+//   - Strict UTF-8 decoding.
+//   - Detailed validation diagnostics.
+//   - Git-aware file selection.
+//   - Tracked, staged, changed and all-file modes.
+//   - Symbolic-link protection.
+//   - Repository path protection.
+//   - GitHub Actions annotations.
+//   - GitHub Actions job summaries.
+//   - Machine-readable JSON reporting.
+//   - Validation statistics.
+//
+// =============================================================================
+// 03. SECURITY POLICY
+// =============================================================================
+//
+//   - Read-only validation.
+//   - No shell execution.
+//   - No application code execution.
+//   - No automatic file modification.
+//   - No automatic schema generation.
+//   - No automatic dependency installation.
+//   - No repository secrets access.
+//   - No unrestricted filesystem traversal.
+//   - Bounded subprocess output.
+//   - Strict repository path boundaries.
+//
+// =============================================================================
+// 04. EXIT CODES
+// =============================================================================
+//
+//   0 = Validation successful.
+//   1 = JSON or schema validation failure.
+//   2 = Configuration, Git, filesystem or execution failure.
+//
+// =============================================================================
 
 import fs from 'node:fs';
 import path from 'node:path';

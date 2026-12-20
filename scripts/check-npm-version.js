@@ -1,27 +1,29 @@
 #!/usr/bin/env node
 
-/**
- * MedOrbits -- npm Version Validator
- *
- * File: /scripts/check-npm-version.js
- * Version: 1.0.0
- * Policy: MO-NODE-NPM-001
- *
- * Purpose:
- *   - Enforce the minimum supported npm version.
- *   - Validate the npm CLI available in the current environment.
- *   - Reject unsupported and prerelease versions.
- *   - Provide actionable diagnostics for developers and CI/CD.
- *
- * Minimum supported version:
- *   npm >= 10.8.0
- *
- * Dependencies:
- *   Node.js built-in modules only.
- *
- * Compatibility:
- *   Node.js >= 22.13.0
- */
+// =============================================================================
+// MEDORBITS -- NPM VERSION VALIDATOR
+// =============================================================================
+//
+// File: /scripts/check-npm-version.js
+// Version: 1.0.0
+// Policy: MO-NODE-NPM-001
+//
+// PURPOSE:
+//   - Enforce the minimum supported npm version.
+//   - Validate the npm CLI available in the current environment.
+//   - Reject unsupported and prerelease versions.
+//   - Provide actionable diagnostics for developers and CI/CD.
+//
+// MINIMUM SUPPORTED VERSION:
+//   npm >= 10.8.0
+//
+// DEPENDENCIES:
+//   Node.js built-in modules only.
+//
+// COMPATIBILITY:
+//   Node.js >= 22.13.0
+//
+// =============================================================================
 
 'use strict';
 

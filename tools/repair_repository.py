@@ -1,53 +1,51 @@
 #!/usr/bin/env python3
-“””
-MedOrbits - Controlled Repository Repair Utility
-=================================================
-File: tools/repair_repository.py
-Version: 3.2.0
-Python: >= 3.10
-Dependencies: Python standard library only
-
-DEFAULT BEHAVIOUR
-——————
-Read-only repository audit.
-
-SAFE REPAIR
-————
-Only explicitly selected JSON files can be reformatted.
-
-A repair:
-  1. Requires —apply to modify a file.
-  2. Requires —fix-json with an explicit relative path.
-  3. Rejects paths outside the repository.
-  4. Rejects symbolic links.
-  5. Rejects invalid JSON, duplicate keys, and non-standard constants.
-  6. Creates an exclusive timestamped backup.
-  7. Writes atomically.
-  8. Revalidates the result.
-
-This tool does NOT:
-  - Execute repository scripts.
-  - Run npm, pip, Git, shell commands or applications.
-  - Install or update dependencies.
-  - Automatically modify package manifests or lockfiles.
-  - Modify environment files or secrets.
-  - Run database migrations.
-  - Deploy applications.
-  - Modify files outside the repository.
-  - Automatically rewrite source code.
-
-Examples:
-  python tools/repair_repository.py
-  python tools/repair_repository.py —root .
-  python tools/repair_repository.py —report
-  python tools/repair_repository.py —fix-json config/settings.json —dry-run
-  python tools/repair_repository.py —fix-json config/settings.json —apply
-
-Exit codes:
-  0 = Audit passed / repair successful
-  1 = Repository issues found / incomplete audit
-  2 = Execution or configuration error
-“””
+# MedOrbits - Controlled Repository Repair Utility
+# =================================================
+# File: tools/repair_repository.py
+# Version: 3.2.0
+# Python: >= 3.10
+# Dependencies: Python standard library only
+#
+# DEFAULT BEHAVIOUR
+# ——————
+# Read-only repository audit.
+#
+# SAFE REPAIR
+# ————
+# Only explicitly selected JSON files can be reformatted.
+#
+# A repair:
+#   1. Requires —apply to modify a file.
+#   2. Requires —fix-json with an explicit relative path.
+#   3. Rejects paths outside the repository.
+#   4. Rejects symbolic links.
+#   5. Rejects invalid JSON, duplicate keys, and non-standard constants.
+#   6. Creates an exclusive timestamped backup.
+#   7. Writes atomically.
+#   8. Revalidates the result.
+#
+# This tool does NOT:
+#   - Execute repository scripts.
+#   - Run npm, pip, Git, shell commands or applications.
+#   - Install or update dependencies.
+#   - Automatically modify package manifests or lockfiles.
+#   - Modify environment files or secrets.
+#   - Run database migrations.
+#   - Deploy applications.
+#   - Modify files outside the repository.
+#   - Automatically rewrite source code.
+#
+# Examples:
+#   python tools/repair_repository.py
+#   python tools/repair_repository.py —root .
+#   python tools/repair_repository.py —report
+#   python tools/repair_repository.py —fix-json config/settings.json —dry-run
+#   python tools/repair_repository.py —fix-json config/settings.json —apply
+#
+# Exit codes:
+#   0 = Audit passed / repair successful
+#   1 = Repository issues found / incomplete audit
+#   2 = Execution or configuration error
 
 from __future__ import annotations
 

@@ -1,44 +1,42 @@
 #!/usr/bin/env node
 'use strict';
 
-/**
- * MedOrbits -- Data Validation CLI
- *
- * File: scripts/validate-data.mjs
- *
- * Purpose:
- * - Validate project JSON data files and their structure.
- * - Validate JSON syntax, required fields, duplicate IDs, and common data errors.
- * - Validate known MedOrbits data collections using configurable rules.
- * - Optionally validate JSON files against JSON Schema files.
- * - Detect missing files, invalid references, malformed URLs, and suspicious values.
- * - Support CI-friendly exit codes, concise output, and JSON reports.
- *
- * Requirements:
- * - Node.js >= 20
- * - No third-party dependencies required for built-in validation.
- *
- * Optional JSON Schema validation:
- * - Install Ajv in the project if you want schema validation.
- * - The script attempts to load Ajv when schema validation is requested.
- *
- * Usage:
- *   node scripts/validate-data.mjs
- *   node scripts/validate-data.mjs --root .
- *   node scripts/validate-data.mjs --dir data
- *   node scripts/validate-data.mjs --dir assets/data
- *   node scripts/validate-data.mjs --file data/jobs.json
- *   node scripts/validate-data.mjs --schema-dir api/schemas
- *   node scripts/validate-data.mjs --strict
- *   node scripts/validate-data.mjs --report-json reports/data-validation.json
- *   node scripts/validate-data.mjs --quiet
- *   node scripts/validate-data.mjs --help
- *
- * Exit codes:
- *   0 = validation passed
- *   1 = validation errors found
- *   2 = invalid CLI arguments or execution failure
- */
+// MedOrbits -- Data Validation CLI
+//
+// File: scripts/validate-data.mjs
+//
+// Purpose:
+// - Validate project JSON data files and their structure.
+// - Validate JSON syntax, required fields, duplicate IDs, and common data errors.
+// - Validate known MedOrbits data collections using configurable rules.
+// - Optionally validate JSON files against JSON Schema files.
+// - Detect missing files, invalid references, malformed URLs, and suspicious values.
+// - Support CI-friendly exit codes, concise output, and JSON reports.
+//
+// Requirements:
+// - Node.js >= 20
+// - No third-party dependencies required for built-in validation.
+//
+// Optional JSON Schema validation:
+// - Install Ajv in the project if you want schema validation.
+// - The script attempts to load Ajv when schema validation is requested.
+//
+// Usage:
+//   node scripts/validate-data.mjs
+//   node scripts/validate-data.mjs --root .
+//   node scripts/validate-data.mjs --dir data
+//   node scripts/validate-data.mjs --dir assets/data
+//   node scripts/validate-data.mjs --file data/jobs.json
+//   node scripts/validate-data.mjs --schema-dir api/schemas
+//   node scripts/validate-data.mjs --strict
+//   node scripts/validate-data.mjs --report-json reports/data-validation.json
+//   node scripts/validate-data.mjs --quiet
+//   node scripts/validate-data.mjs --help
+//
+// Exit codes:
+//   0 = validation passed
+//   1 = validation errors found
+//   2 = invalid CLI arguments or execution failure
 
 import fs from 'node:fs';
 import path from 'node:path';

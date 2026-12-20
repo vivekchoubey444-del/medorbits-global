@@ -1,55 +1,55 @@
 #!/usr/bin/env python3
-“””
-MEDORBITS — Post-Deployment Verification
-========================================
-
-Verifies:
-  1. Application availability
-  2. Health endpoint
-  3. Critical application endpoints
-  4. Response time
-  5. Optional MySQL database health
-  6. Deployment metadata
-
-Security:
-  - Uses a configured urllib opener, not urlopen().
-  - Uses certificate-verified HTTPS.
-  - Rejects cross-origin redirects.
-  - Rejects HTTPS-to-HTTP redirects.
-  - Rejects malformed URLs and embedded credentials.
-  - Restricts endpoints to application-relative paths.
-  - Rejects endpoint path traversal and encoded separators.
-  - Limits HTTP response body size.
-  - Does not include database credentials in reports.
-  - Never modifies application source files.
-  - Writes reports atomically.
-
-Python: 3.10+
-
-Usage:
-  python scripts/post-deploy.py
-  python scripts/post-deploy.py —url https://medorbits.in
-  python scripts/post-deploy.py —url https://medorbits.in —strict
-  python scripts/post-deploy.py —url https://medorbits.in —skip-database
-  python scripts/post-deploy.py —url https://medorbits.in —report deployment-report.json
-
-Environment:
-  APP_URL
-  HEALTH_ENDPOINT
-  POST_DEPLOY_ENDPOINTS
-  DEPLOYMENT_ID
-  GIT_COMMIT
-  DB_HOST
-  DB_PORT
-  DB_USER
-  DB_PASSWORD
-  DB_NAME
-
-Exit codes:
-  0 = Verification successful
-  1 = Verification failed or strict-mode warning
-  2 = Invalid configuration or execution error
-“””
+#
+# MEDORBITS - Post-Deployment Verification
+# ========================================
+#
+# Verifies:
+#   1. Application availability
+#   2. Health endpoint
+#   3. Critical application endpoints
+#   4. Response time
+#   5. Optional MySQL database health
+#   6. Deployment metadata
+#
+# Security:
+#   - Uses a configured urllib opener, not urlopen().
+#   - Uses certificate-verified HTTPS.
+#   - Rejects cross-origin redirects.
+#   - Rejects HTTPS-to-HTTP redirects.
+#   - Rejects malformed URLs and embedded credentials.
+#   - Restricts endpoints to application-relative paths.
+#   - Rejects endpoint path traversal and encoded separators.
+#   - Limits HTTP response body size.
+#   - Does not include database credentials in reports.
+#   - Never modifies application source files.
+#   - Writes reports atomically.
+#
+# Python: 3.10+
+#
+# Usage:
+#   python scripts/post-deploy.py
+#   python scripts/post-deploy.py —url https://medorbits.in
+#   python scripts/post-deploy.py —url https://medorbits.in —strict
+#   python scripts/post-deploy.py —url https://medorbits.in —skip-database
+#   python scripts/post-deploy.py —url https://medorbits.in —report deployment-report.json
+#
+# Environment:
+#   APP_URL
+#   HEALTH_ENDPOINT
+#   POST_DEPLOY_ENDPOINTS
+#   DEPLOYMENT_ID
+#   GIT_COMMIT
+#   DB_HOST
+#   DB_PORT
+#   DB_USER
+#   DB_PASSWORD
+#   DB_NAME
+#
+# Exit codes:
+#   0 = Verification successful
+#   1 = Verification failed or strict-mode warning
+#   2 = Invalid configuration or execution error
+#
 
 from __future__ import annotations
 

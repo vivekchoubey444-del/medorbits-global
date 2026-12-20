@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
-“””
-MedOrbits Global
-GitHub Actions Workflow Health Validation Engine
-=================================================
-
-File:
-    .github/scripts/workflow-health.validation.py
-
-Version:
-    1.0.0
-
-Policy:
-    MO-GITHUB-WORKFLOW-HEALTH-001
-
-Purpose:
-    Static validation and health auditing of GitHub Actions workflows.
+#
+# MedOrbits Global
+# GitHub Actions Workflow Health Validation Engine
+# =================================================
+#
+# File:
+#   .github/scripts/workflow-health.validation.py
+#
+# Version:
+#   1.0.0
+#
+# Policy:
+#   MO-GITHUB-WORKFLOW-HEALTH-001
+#
+# Purpose:
+#   Static validation and health auditing of GitHub Actions workflows.
+#
 
 Features:
     - Discover GitHub Actions workflow YAML files.

@@ -1,42 +1,42 @@
 #!/usr/bin/env python3
-“””
-MedOrbits — Safe Repository Repair & Integrity Guard
-File: scripts/safe-repair.py
-Version: 2.0.0
-
-Purpose:
-    Validate repository structure and cross-file references.
-
-Capabilities:
-    1. Validate required repository directories and files.
-    2. Detect known directory naming mistakes.
-    3. Scan HTML links, scripts, stylesheets and assets.
-    4. Scan CSS imports, fonts and image references.
-    5. Scan JavaScript and TypeScript imports.
-    6. Scan JSON local file references.
-    7. Scan Markdown links.
-    8. Detect broken internal links and missing files.
-    9. Detect duplicate HTML IDs and broken anchors.
-   10. Build a repository-wide reference graph.
-   11. Generate JSON and Markdown reports.
-   12. Optionally create missing report directories.
-
-Safety:
-    - Does not delete source files.
-    - Does not overwrite application source files.
-    - Does not modify package.json or lockfiles.
-    - Does not modify database migrations.
-    - Does not execute repository code.
-    - Does not follow symbolic links.
-    - Does not invent missing dependency versions.
-    - Does not rewrite ambiguous references.
-
-Usage:
-    python scripts/safe-repair.py —plan
-    python scripts/safe-repair.py —apply
-    python scripts/safe-repair.py —strict
-    python scripts/safe-repair.py —root .
-“””
+#
+# MedOrbits - Safe Repository Repair & Integrity Guard
+# File: scripts/safe-repair.py
+# Version: 2.0.0
+#
+# Purpose:
+#     Validate repository structure and cross-file references.
+#
+# Capabilities:
+#     1. Validate required repository directories and files.
+#     2. Detect known directory naming mistakes.
+#     3. Scan HTML links, scripts, stylesheets and assets.
+#     4. Scan CSS imports, fonts and image references.
+#     5. Scan JavaScript and TypeScript imports.
+#     6. Scan JSON local file references.
+#     7. Scan Markdown links.
+#     8. Detect broken internal links and missing files.
+#     9. Detect duplicate HTML IDs and broken anchors.
+#    10. Build a repository-wide reference graph.
+#    11. Generate JSON and Markdown reports.
+#    12. Optionally create missing report directories.
+#
+# Safety:
+#     - Does not delete source files.
+#     - Does not overwrite application source files.
+#     - Does not modify package.json or lockfiles.
+#     - Does not modify database migrations.
+#     - Does not execute repository code.
+#     - Does not follow symbolic links.
+#     - Does not invent missing dependency versions.
+#     - Does not rewrite ambiguous references.
+#
+# Usage:
+#     python scripts/safe-repair.py —plan
+#     python scripts/safe-repair.py —apply
+#     python scripts/safe-repair.py —strict
+#     python scripts/safe-repair.py —root .
+#
 
 from __future__ import annotations
 

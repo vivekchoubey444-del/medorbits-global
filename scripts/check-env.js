@@ -1,16 +1,23 @@
 #!/usr/bin/env node
 'use strict';
-/**
- * MedOrbits -- Environment Secret Validator
- * Suggested path: /scripts/check-secrets.js
- *
- * Validates required environment secrets before startup or deployment.
- *
- * Exit codes:
- *   0 = Validation passed
- *   1 = Validation failed
- *   2 = Configuration or dependency error
- */
+
+// =============================================================================
+// MEDORBITS -- ENVIRONMENT SECRET VALIDATOR
+// =============================================================================
+//
+// Suggested path: /scripts/check-secrets.js
+//
+// PURPOSE:
+//   Validate required environment secrets before application startup
+//   or deployment.
+//
+// EXIT CODES:
+//   0 - Validation passed.
+//   1 - Validation failed.
+//   2 - Configuration or dependency error.
+//
+// =============================================================================
+
 const REQUIRED_SECRETS = ['SESSION_SECRET', 'JWT_SECRET'];
 const MIN_SECRET_LENGTH = 32;
 const RECOMMENDED_SECRET_LENGTH = 48;

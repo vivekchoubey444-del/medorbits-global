@@ -1,91 +1,89 @@
 #!/usr/bin/env python3
-“””
-MedOrbits Global
-Real Data Importer, Exporter and Compilation Validator
-=======================================================
-
-File:
-    tools/real_data_importer_and_exporter.py
-
-Version:
-    2.0.0
-
-Policy:
-    MO-DATA-IMPORT-EXPORT-001
-
-Compatibility:
-    Python >= 3.10
-    Standard library by default.
-    Optional jsonschema package for JSON Schema validation.
-
-Features:
-    - Import JSON, CSV and JSON Lines (JSONL).
-    - Export JSON, CSV and JSONL.
-    - Convert between supported formats.
-    - Strict JSON parsing and duplicate-key detection.
-    - Structural data validation.
-    - Optional JSON Schema validation.
-    - CSV header and row-width validation.
-    - UTF-8 and UTF-8-BOM support.
-    - Repository-boundary enforcement.
-    - Symbolic-link protection.
-    - Atomic file writes.
-    - Timestamped, SHA-256-verified backups.
-    - Safe destination replacement.
-    - Dry-run operations.
-    - Configurable input size limits.
-    - Python source compilation without execution.
-    - Recursive compilation discovery.
-    - Excluded directory support.
-    - Machine-readable JSON reports.
-    - No network access.
-    - No imported-data execution.
-    - No automatic database writes.
-
-Commands:
-    python tools/real_data_importer_and_exporter.py —help
-
-    python tools/real_data_importer_and_exporter.py import \
-        assets/data/colleges.csv \
-        assets/data/colleges.json
-
-    python tools/real_data_importer_and_exporter.py export \
-        assets/data/colleges.json \
-        storage/exports/colleges.csv
-
-    python tools/real_data_importer_and_exporter.py validate \
-        assets/data/colleges.json
-
-    python tools/real_data_importer_and_exporter.py validate \
-        assets/data/colleges.json \
-        —schema config/schemas/colleges.schema.json
-
-    python tools/real_data_importer_and_exporter.py compile
-
-    python tools/real_data_importer_and_exporter.py compile \
-        —path scripts \
-        —path tools
-
-    python tools/real_data_importer_and_exporter.py compile \
-        —exclude tests \
-        —exclude migrations
-
-    python tools/real_data_importer_and_exporter.py import \
-        input.csv output.json —dry-run
-
-    python tools/real_data_importer_and_exporter.py import \
-        input.csv output.json —force
-
-Safety:
-    - No automatic deletion of user data.
-    - No network requests.
-    - No execution of imported data.
-    - No automatic database modifications.
-    - No silent overwriting.
-    - Existing destinations are backed up before replacement.
-    - Input size limits are enforced.
-    - Temporary files are cleaned up where possible.
-“””
+# MedOrbits Global
+# Real Data Importer, Exporter and Compilation Validator
+# =======================================================
+#
+# File:
+#     tools/real_data_importer_and_exporter.py
+#
+# Version:
+#     2.0.0
+#
+# Policy:
+#     MO-DATA-IMPORT-EXPORT-001
+#
+# Compatibility:
+#     Python >= 3.10
+#     Standard library by default.
+#     Optional jsonschema package for JSON Schema validation.
+#
+# Features:
+#     - Import JSON, CSV and JSON Lines (JSONL).
+#     - Export JSON, CSV and JSONL.
+#     - Convert between supported formats.
+#     - Strict JSON parsing and duplicate-key detection.
+#     - Structural data validation.
+#     - Optional JSON Schema validation.
+#     - CSV header and row-width validation.
+#     - UTF-8 and UTF-8-BOM support.
+#     - Repository-boundary enforcement.
+#     - Symbolic-link protection.
+#     - Atomic file writes.
+#     - Timestamped, SHA-256-verified backups.
+#     - Safe destination replacement.
+#     - Dry-run operations.
+#     - Configurable input size limits.
+#     - Python source compilation without execution.
+#     - Recursive compilation discovery.
+#     - Excluded directory support.
+#     - Machine-readable JSON reports.
+#     - No network access.
+#     - No imported-data execution.
+#     - No automatic database writes.
+#
+# Commands:
+#     python tools/real_data_importer_and_exporter.py —help
+#
+#     python tools/real_data_importer_and_exporter.py import \
+#         assets/data/colleges.csv \
+#         assets/data/colleges.json
+#
+#     python tools/real_data_importer_and_exporter.py export \
+#         assets/data/colleges.json \
+#         storage/exports/colleges.csv
+#
+#     python tools/real_data_importer_and_exporter.py validate \
+#         assets/data/colleges.json
+#
+#     python tools/real_data_importer_and_exporter.py validate \
+#         assets/data/colleges.json \
+#         —schema config/schemas/colleges.schema.json
+#
+#     python tools/real_data_importer_and_exporter.py compile
+#
+#     python tools/real_data_importer_and_exporter.py compile \
+#         —path scripts \
+#         —path tools
+#
+#     python tools/real_data_importer_and_exporter.py compile \
+#         —exclude tests \
+#         —exclude migrations
+#
+#     python tools/real_data_importer_and_exporter.py import \
+#         input.csv output.json —dry-run
+#
+#     python tools/real_data_importer_and_exporter.py import \
+#         input.csv output.json —force
+#
+# Safety:
+#     - No automatic deletion of user data.
+#     - No network requests.
+#     - No execution of imported data.
+#     - No automatic database modifications.
+#     - No silent overwriting.
+#     - Existing destinations are backed up before replacement.
+#     - Input size limits are enforced.
+#     - Temporary files are cleaned up where possible.
 
 from __future__ import annotations
 

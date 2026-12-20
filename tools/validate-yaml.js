@@ -1,40 +1,38 @@
 #!/usr/bin/env node
 
-/**
- * =============================================================================
- * MEDORBITS | YAML VALIDATOR
- * File: tools/validate-yaml.js
- * Version: 4.0.0
- *
- * Runtime: Node.js >= 22
- * Dependency: yaml >= 2.0.0
- *
- * USAGE
- *   node tools/validate-yaml.js
- *   node tools/validate-yaml.js --strict
- *   node tools/validate-yaml.js --json
- *   node tools/validate-yaml.js --max-file-size 10
- *   node tools/validate-yaml.js --max-files 20000
- *   node tools/validate-yaml.js .github/workflows
- *   node tools/validate-yaml.js .github/workflows/ci.yml
- *   node tools/validate-yaml.js tools .github/workflows
- *
- * EXIT CODES
- *   0  Validation successful
- *   1  Validation errors, skipped files, or strict-mode warnings
- *   2  Configuration, dependency, or runtime failure
- *
- * SAFETY
- *   - Read-only; never modifies source files.
- *   - Does not execute shell commands.
- *   - Does not install dependencies.
- *   - Rejects paths outside the repository.
- *   - Rejects explicitly supplied symbolic links.
- *   - Does not traverse discovered symbolic links.
- *   - Uses bounded file reads and bounded discovery.
- *   - JSON mode writes machine-readable JSON to stdout.
- * =============================================================================
- */
+// =============================================================================
+// MEDORBITS | YAML VALIDATOR
+// File: tools/validate-yaml.js
+// Version: 4.0.0
+//
+// Runtime: Node.js >= 22
+// Dependency: yaml >= 2.0.0
+//
+// USAGE
+//   node tools/validate-yaml.js
+//   node tools/validate-yaml.js --strict
+//   node tools/validate-yaml.js --json
+//   node tools/validate-yaml.js --max-file-size 10
+//   node tools/validate-yaml.js --max-files 20000
+//   node tools/validate-yaml.js .github/workflows
+//   node tools/validate-yaml.js .github/workflows/ci.yml
+//   node tools/validate-yaml.js tools .github/workflows
+//
+// EXIT CODES
+//   0  Validation successful
+//   1  Validation errors, skipped files, or strict-mode warnings
+//   2  Configuration, dependency, or runtime failure
+//
+// SAFETY
+//   - Read-only; never modifies source files.
+//   - Does not execute shell commands.
+//   - Does not install dependencies.
+//   - Rejects paths outside the repository.
+//   - Rejects explicitly supplied symbolic links.
+//   - Does not traverse discovered symbolic links.
+//   - Uses bounded file reads and bounded discovery.
+//   - JSON mode writes machine-readable JSON to stdout.
+// =============================================================================
 
 import fs from 'node:fs';
 import path from 'node:path';

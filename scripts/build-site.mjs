@@ -1,38 +1,42 @@
 #!/usr/bin/env node
-/**
- * MedOrbits -- Site Build Orchestrator
- * File: /scripts/build-site.mjs
- *
- * Requirements:
- *   Node.js 20+
- *
- * Usage:
- *   node scripts/build-site.mjs
- *   node scripts/build-site.mjs --dry-run
- *   node scripts/build-site.mjs --json
- *   node scripts/build-site.mjs --help
- *
- * Optional environment:
- *   BUILD_TIMEOUT_MS=300000
- *   BUILD_CONFIG=build.config.json
- *
- * Configuration:
- *   Optional build.config.json in the repository root.
- *
- * Safety:
- *   - Does not execute commands through a shell.
- *   - Does not install packages or modify dependencies.
- *   - Does not delete build directories.
- *   - Validates configured task executables and arguments.
- *   - Supports a dry-run mode.
- *   - Stops after a required task fails.
- *   - Keeps runtime storage outside generated public assets.
- *
- * Note:
- *   This orchestrator does not assume a specific bundler. It can run
- *   explicitly configured tasks, or perform safe repository checks when
- *   no build configuration is present.
- */
+// =============================================================================
+// MEDORBITS -- SITE BUILD ORCHESTRATOR
+// =============================================================================
+//
+// File: /scripts/build-site.mjs
+//
+// REQUIREMENTS:
+//   Node.js 20+
+//
+// USAGE:
+//   node scripts/build-site.mjs
+//   node scripts/build-site.mjs --dry-run
+//   node scripts/build-site.mjs --json
+//   node scripts/build-site.mjs --help
+//
+// OPTIONAL ENVIRONMENT:
+//   BUILD_TIMEOUT_MS=300000
+//   BUILD_CONFIG=build.config.json
+//
+// CONFIGURATION:
+//   Optional build.config.json in the repository root.
+//
+// SAFETY:
+//   - Does not execute commands through a shell.
+//   - Does not install packages or modify dependencies.
+//   - Does not delete build directories.
+//   - Validates configured task executables and arguments.
+//   - Supports a dry-run mode.
+//   - Stops after a required task fails.
+//   - Keeps runtime storage outside generated public assets.
+//
+// NOTE:
+//   This orchestrator does not assume a specific bundler. It can run
+//   explicitly configured tasks, or perform safe repository checks when
+//   no build configuration is present.
+//
+// =============================================================================
+
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";

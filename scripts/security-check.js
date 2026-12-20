@@ -1,41 +1,46 @@
 #!/usr/bin/env node
 'use strict';
-/**
- * MedOrbits -- Security Configuration Checker
- * File: /scripts/check-security.mjs
- * Runtime: Node.js >= 20
- * Dependencies: None (npm audit is optional)
- *
- * Checks:
- * - Project configuration and package scripts
- * - Required secret configuration
- * - Placeholder and weak-secret detection
- * - .gitignore protection for environment and runtime files
- * - Accidental committed environment files
- * - HTTPS and security-header configuration indicators
- * - Cookie, CORS, and CSP configuration indicators
- * - Dependency lockfile presence
- * - Optional npm audit execution
- *
- * Important:
- * - This is a static configuration audit, not a penetration test.
- * - Does not print secret values.
- * - Does not modify project files or install dependencies.
- * - npm audit may access the configured registry when enabled.
- *
- * Usage:
- *   node scripts/check-security.mjs
- *   node scripts/check-security.mjs --strict
- *   node scripts/check-security.mjs --json
- *   node scripts/check-security.mjs --audit
- *   node scripts/check-security.mjs --root .
- *   node scripts/check-security.mjs --help
- *
- * Exit codes:
- *   0 = Checks passed
- *   1 = Security findings detected
- *   2 = Configuration or execution error
- */
+
+// =============================================================================
+// MEDORBITS -- SECURITY CONFIGURATION CHECKER
+// =============================================================================
+//
+// File: /scripts/check-security.mjs
+// Runtime: Node.js >= 20
+// Dependencies: None (npm audit is optional)
+//
+// CHECKS:
+//   - Project configuration and package scripts.
+//   - Required secret configuration.
+//   - Placeholder and weak-secret detection.
+//   - .gitignore protection for environment and runtime files.
+//   - Accidental committed environment files.
+//   - HTTPS and security-header configuration indicators.
+//   - Cookie, CORS, and CSP configuration indicators.
+//   - Dependency lockfile presence.
+//   - Optional npm audit execution.
+//
+// IMPORTANT:
+//   - This is a static configuration audit, not a penetration test.
+//   - Does not print secret values.
+//   - Does not modify project files or install dependencies.
+//   - npm audit may access the configured registry when enabled.
+//
+// USAGE:
+//   node scripts/check-security.mjs
+//   node scripts/check-security.mjs --strict
+//   node scripts/check-security.mjs --json
+//   node scripts/check-security.mjs --audit
+//   node scripts/check-security.mjs --root .
+//   node scripts/check-security.mjs --help
+//
+// EXIT CODES:
+//   0 - Checks passed.
+//   1 - Security findings detected.
+//   2 - Configuration or execution error.
+//
+// =============================================================================
+
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';

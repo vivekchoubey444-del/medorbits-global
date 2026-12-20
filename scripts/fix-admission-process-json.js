@@ -1,28 +1,30 @@
 #!/usr/bin/env node
 "use strict";
 
-/**
- * MedOrbits -- Admission Process JSON Repair Utility
- *
- * File: scripts/repair-admission-process.cjs
- *
- * Purpose:
- *   Safely repair assets/data/admission-process.json when it contains
- *   exactly two concatenated JSON objects.
- *
- * Safety:
- *   - Does not modify the source until both JSON objects validate.
- *   - Requires schemaVersion 1.1.0 and a non-empty processes array.
- *   - Rejects duplicate process IDs and slugs.
- *   - Rejects symlinked input files.
- *   - Creates a backup without overwriting an existing backup.
- *   - Writes a temporary file and verifies it before replacement.
- *   - Preserves the original if validation or preparation fails.
- *
- * Usage:
- *   node scripts/repair-admission-process.cjs
- *   node scripts/repair-admission-process.cjs --dry-run
- */
+// =============================================================================
+// MEDORBITS -- ADMISSION PROCESS JSON REPAIR UTILITY
+// =============================================================================
+//
+// File: scripts/repair-admission-process.cjs
+//
+// PURPOSE:
+//   Safely repair assets/data/admission-process.json when it contains
+//   exactly two concatenated JSON objects.
+//
+// SAFETY:
+//   - Does not modify the source until both JSON objects validate.
+//   - Requires schemaVersion 1.1.0 and a non-empty processes array.
+//   - Rejects duplicate process IDs and slugs.
+//   - Rejects symlinked input files.
+//   - Creates a backup without overwriting an existing backup.
+//   - Writes a temporary file and verifies it before replacement.
+//   - Preserves the original if validation or preparation fails.
+//
+// USAGE:
+//   node scripts/repair-admission-process.cjs
+//   node scripts/repair-admission-process.cjs --dry-run
+//
+// =============================================================================
 
 const fs = require("node:fs");
 const path = require("node:path");

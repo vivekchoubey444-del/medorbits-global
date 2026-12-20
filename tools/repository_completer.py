@@ -1,54 +1,52 @@
 #!/usr/bin/env python3
-“””
-===============================================================================
-MedOrbits Repository Completer
-File: tools/repository_completer.py
-Version: 3.0.0
-Python: 3.10+
-
-PURPOSE
-    Audit repository completeness and apply a limited set of deterministic,
-    safe repairs without inventing application business logic.
-
-FEATURES
-    - Repository text-file inventory.
-    - Empty and suspiciously small file detection.
-    - TODO, placeholder and merge-conflict detection.
-    - Python, JSON, TOML and optional YAML validation.
-    - JavaScript syntax validation when Node.js is available.
-    - Shell syntax validation when Bash is available.
-    - Hardened XML parsing using defusedxml.
-    - HTML parser-level structural validation.
-    - Internal HTML reference checking.
-    - Safe root README.md, .gitignore and .editorconfig creation.
-    - Backups before modifying existing support files.
-    - Atomic file replacement.
-    - JSON audit report.
-    - Audit-only, apply, dry-run and strict modes.
-
-SAFETY
-    - Does not invent application business logic.
-    - Does not execute application scripts.
-    - Does not install dependencies.
-    - Does not modify package manifests or lockfiles.
-    - Does not follow symbolic links during scanning.
-    - Does not overwrite existing non-empty support files.
-    - Does not write reports outside the repository.
-    - Does not compile Python files to bytecode.
-    - Uses defusedxml to reject dangerous XML constructs.
-
-DEPENDENCY
-    defusedxml>=0.7.1,<1.0
-
-USAGE
-    python tools/repository_completer.py
-    python tools/repository_completer.py —root .
-    python tools/repository_completer.py —dry-run
-    python tools/repository_completer.py —apply
-    python tools/repository_completer.py —strict
-    python tools/repository_completer.py —validate-python
-===============================================================================
-“””
+# ===============================================================================
+# MedOrbits Repository Completer
+# File: tools/repository_completer.py
+# Version: 3.0.0
+# Python: 3.10+
+#
+# PURPOSE
+#     Audit repository completeness and apply a limited set of deterministic,
+#     safe repairs without inventing application business logic.
+#
+# FEATURES
+#     - Repository text-file inventory.
+#     - Empty and suspiciously small file detection.
+#     - TODO, placeholder and merge-conflict detection.
+#     - Python, JSON, TOML and optional YAML validation.
+#     - JavaScript syntax validation when Node.js is available.
+#     - Shell syntax validation when Bash is available.
+#     - Hardened XML parsing using defusedxml.
+#     - HTML parser-level structural validation.
+#     - Internal HTML reference checking.
+#     - Safe root README.md, .gitignore and .editorconfig creation.
+#     - Backups before modifying existing support files.
+#     - Atomic file replacement.
+#     - JSON audit report.
+#     - Audit-only, apply, dry-run and strict modes.
+#
+# SAFETY
+#     - Does not invent application business logic.
+#     - Does not execute application scripts.
+#     - Does not install dependencies.
+#     - Does not modify package manifests or lockfiles.
+#     - Does not follow symbolic links during scanning.
+#     - Does not overwrite existing non-empty support files.
+#     - Does not write reports outside the repository.
+#     - Does not compile Python files to bytecode.
+#     - Uses defusedxml to reject dangerous XML constructs.
+#
+# DEPENDENCY
+#     defusedxml>=0.7.1,<1.0
+#
+# USAGE
+#     python tools/repository_completer.py
+#     python tools/repository_completer.py —root .
+#     python tools/repository_completer.py —dry-run
+#     python tools/repository_completer.py —apply
+#     python tools/repository_completer.py —strict
+#     python tools/repository_completer.py —validate-python
+# ===============================================================================
 
 from __future__ import annotations
 

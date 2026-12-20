@@ -1,31 +1,36 @@
 'use strict';
-/**
- * MedOrbits Institution Directory Compiler
- * File: /scripts/compile-institutions.js
- * Runtime: Node.js >= 20
- * Dependencies: Node.js built-ins only
- *
- * Inputs:
- *   /data/colleges.json
- *   /data/universities.json
- *
- * Output:
- *   /data/institutions.json
- *
- * Features:
- * - Validates input JSON and records.
- * - Normalizes IDs, country codes, URLs, and strings.
- * - Merges duplicate IDs and country/name combinations.
- * - Preserves source dataset provenance.
- * - Adds curated institution directory candidates.
- * - Writes output atomically using a temporary file.
- * - Avoids following symlinks for input and output files.
- * - Supports --root, --check, --strict, --json, and --help.
- *
- * Important:
- * This script does not verify regulatory recognition, current
- * admissions, fees, courses, rankings, or seat availability.
- */
+
+// =============================================================================
+// MEDORBITS -- INSTITUTION DIRECTORY COMPILER
+// =============================================================================
+//
+// File: /scripts/compile-institutions.js
+// Runtime: Node.js >= 20
+// Dependencies: Node.js built-in modules only
+//
+// INPUTS:
+//   /data/colleges.json
+//   /data/universities.json
+//
+// OUTPUT:
+//   /data/institutions.json
+//
+// FEATURES:
+//   - Validates input JSON and records.
+//   - Normalizes IDs, country codes, URLs, and strings.
+//   - Merges duplicate IDs and country/name combinations.
+//   - Preserves source dataset provenance.
+//   - Adds curated institution directory candidates.
+//   - Writes output atomically using a temporary file.
+//   - Avoids following symlinks for input and output files.
+//   - Supports --root, --check, --strict, --json, and --help.
+//
+// IMPORTANT:
+//   This script does not verify regulatory recognition, current
+//   admissions, fees, courses, rankings, or seat availability.
+//
+// =============================================================================
+
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');

@@ -1,37 +1,35 @@
 #!/usr/bin/env python3
-"""
-MedOrbits Repository Connector
-==============================
-
-Version 3.0.0
-
-Read-only repository inventory, dependency/reference scanner, API route
-candidate inventory, conflict-marker detector, and advisory HTML connection
-planner.
-
-Safety properties:
-- Never edits application source files or deletes files.
-- Never executes discovered source code or runs Git commands.
-- Does not follow directory symlinks; ignores file symlinks.
-- Resolves local references conservatively and rejects paths outside root.
-- Writes reports only below tools/repository-reports/.
-- Uses atomic replacement for individual report files.
-- Never applies HTML connection suggestions automatically.
-- Uses only the Python standard library.
-
-Python 3.10+
-
-Examples:
-    python tools/repository_connector.py
-    python tools/repository_connector.py --root .
-    python tools/repository_connector.py --dry-run
-    python tools/repository_connector.py --include-hidden
-    python tools/repository_connector.py --show-conflicts
-    python tools/repository_connector.py --max-links 12
-    python tools/repository_connector.py --max-file-mb 20
-    python tools/repository_connector.py --strict
-    python tools/repository_connector.py --json-summary
-"""
+# MedOrbits Repository Connector
+# ==============================
+#
+# Version 3.0.0
+#
+# Read-only repository inventory, dependency/reference scanner, API route
+# candidate inventory, conflict-marker detector, and advisory HTML connection
+# planner.
+#
+# Safety properties:
+# - Never edits application source files or deletes files.
+# - Never executes discovered source code or runs Git commands.
+# - Does not follow directory symlinks; ignores file symlinks.
+# - Resolves local references conservatively and rejects paths outside root.
+# - Writes reports only below tools/repository-reports/.
+# - Uses atomic replacement for individual report files.
+# - Never applies HTML connection suggestions automatically.
+# - Uses only the Python standard library.
+#
+# Python 3.10+
+#
+# Examples:
+#     python tools/repository_connector.py
+#     python tools/repository_connector.py —root .
+#     python tools/repository_connector.py —dry-run
+#     python tools/repository_connector.py —include-hidden
+#     python tools/repository_connector.py —show-conflicts
+#     python tools/repository_connector.py —max-links 12
+#     python tools/repository_connector.py —max-file-mb 20
+#     python tools/repository_connector.py —strict
+#     python tools/repository_connector.py —json-summary
 
 from __future__ import annotations
 

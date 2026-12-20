@@ -1,43 +1,43 @@
 #!/usr/bin/env python3
-“””
-MedOrbits - GitHub Actions Permission Validator
-File: .github/scripts/validate-permissions.py
-
-Purpose:
-    Audit GitHub Actions workflow permissions and identify excessive,
-    missing, invalid, or risky permission configurations.
-
-Checks:
-    - Workflow-level and job-level permissions.
-    - Explicit least-privilege permission declarations.
-    - Broad read-all and write-all permission shortcuts.
-    - Invalid permission names and levels.
-    - Unspecified permissions.
-    - Pull request write access and privileged trigger risks.
-    - Reusable workflow permission declarations.
-    - Job-level permission overrides and potential escalation.
-    - Duplicate YAML mapping keys.
-    - Workflow paths and symlink escapes outside the repository.
-
-Requirements:
-    Python 3.10+
-    PyYAML
-
-Usage:
-    python .github/scripts/validate-permissions.py
-    python .github/scripts/validate-permissions.py —strict
-    python .github/scripts/validate-permissions.py —json
-    python .github/scripts/validate-permissions.py —root .
-
-Exit codes:
-    0 = Validation passed
-    1 = Permission issues found
-    2 = Configuration or execution error
-
-Note:
-    Static analysis cannot prove that a workflow is secure or replace
-    review of GitHub’s effective token permissions and event behavior.
-“””
+#
+# MedOrbits - GitHub Actions Permission Validator
+# File: .github/scripts/validate-permissions.py
+#
+# Purpose:
+#     Audit GitHub Actions workflow permissions and identify excessive,
+#     missing, invalid, or risky permission configurations.
+#
+# Checks:
+#     - Workflow-level and job-level permissions.
+#     - Explicit least-privilege permission declarations.
+#     - Broad read-all and write-all permission shortcuts.
+#     - Invalid permission names and levels.
+#     - Unspecified permissions.
+#     - Pull request write access and privileged trigger risks.
+#     - Reusable workflow permission declarations.
+#     - Job-level permission overrides and potential escalation.
+#     - Duplicate YAML mapping keys.
+#     - Workflow paths and symlink escapes outside the repository.
+#
+# Requirements:
+#     Python 3.10+
+#     PyYAML
+#
+# Usage:
+#     python .github/scripts/validate-permissions.py
+#     python .github/scripts/validate-permissions.py —strict
+#     python .github/scripts/validate-permissions.py —json
+#     python .github/scripts/validate-permissions.py —root .
+#
+# Exit codes:
+#     0 = Validation passed
+#     1 = Permission issues found
+#     2 = Configuration or execution error
+#
+# Note:
+#     Static analysis cannot prove that a workflow is secure or replace
+#     review of GitHub’s effective token permissions and event behavior.
+#
 
 from __future__ import annotations
 

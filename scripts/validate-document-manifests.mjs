@@ -1,38 +1,36 @@
 #!/usr/bin/env node
 
-/**
- * MedOrbits -- Document Manifest Validator
- *
- * File: scripts/validate-document-manifests.mjs
- *
- * Validates document manifest JSON files without modifying repository files.
- *
- * Checks:
- * - Valid JSON syntax, including UTF-8 BOM handling
- * - Required manifest fields and field types
- * - Duplicate document IDs across all manifests
- * - Document title length
- * - Safe relative document paths
- * - Path traversal and symlink protection
- * - Referenced file existence and regular-file status
- * - Allowed document extensions
- * - Empty manifests and empty discovery results
- *
- * Usage:
- *   node scripts/validate-document-manifests.mjs
- *   node scripts/validate-document-manifests.mjs --strict
- *   node scripts/validate-document-manifests.mjs --json
- *   node scripts/validate-document-manifests.mjs --help
- *
- * Environment variables:
- *   MANIFEST_DIR=./documents/manifests
- *   DOCUMENT_ROOT=./documents
- *
- * Exit codes:
- *   0 = validation passed
- *   1 = validation errors, or warnings in strict mode
- *   2 = invalid configuration or runtime failure
- */
+// MedOrbits -- Document Manifest Validator
+//
+// File: scripts/validate-document-manifests.mjs
+//
+// Validates document manifest JSON files without modifying repository files.
+//
+// Checks:
+// - Valid JSON syntax, including UTF-8 BOM handling
+// - Required manifest fields and field types
+// - Duplicate document IDs across all manifests
+// - Document title length
+// - Safe relative document paths
+// - Path traversal and symlink protection
+// - Referenced file existence and regular-file status
+// - Allowed document extensions
+// - Empty manifests and empty discovery results
+//
+// Usage:
+//   node scripts/validate-document-manifests.mjs
+//   node scripts/validate-document-manifests.mjs --strict
+//   node scripts/validate-document-manifests.mjs --json
+//   node scripts/validate-document-manifests.mjs --help
+//
+// Environment variables:
+//   MANIFEST_DIR=./documents/manifests
+//   DOCUMENT_ROOT=./documents
+//
+// Exit codes:
+//   0 = validation passed
+//   1 = validation errors, or warnings in strict mode
+//   2 = invalid configuration or runtime failure
 
 import fs from "node:fs";
 import path from "node:path";

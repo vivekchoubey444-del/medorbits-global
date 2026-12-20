@@ -1,32 +1,93 @@
 #!/usr/bin/env node
-"use strict";
+'use strict';
 
-/**
- * MedOrbits -- MySQL Migration Runner
- * File: scripts/migrate.js
- *
- * Requirements:
- *   npm install mysql2 dotenv
- *
- * Environment:
- *   DB_HOST
- *   DB_PORT=3306
- *   DB_USER
- *   DB_PASSWORD
- *   DB_NAME
- *
- * Usage:
- *   node scripts/migrate.js --status
- *   node scripts/migrate.js --dry-run
- *   node scripts/migrate.js --apply
- *
- * Safety:
- * - Dry-run is the default.
- * - --apply explicitly enables migration execution.
- * - Uses a MySQL advisory lock.
- * - Verifies checksums of previously applied migrations.
- * - Never automatically rolls back migrations.
- */
+// =============================================================================
+// MEDORBITS GLOBAL - MYSQL DATABASE MIGRATION RUNNER
+// =============================================================================
+//
+// File:
+//   scripts/migrate.js
+//
+// Version:
+//   3.0.0
+//
+// Policy:
+//   MO-DATABASE-MIGRATION-001
+//
+// Runtime:
+//   Node.js >=20
+//
+// PURPOSE
+//   - Discover SQL migration files.
+//   - Validate migration filename conventions.
+//   - Validate migration file integrity.
+//   - Calculate SHA-256 migration checksums.
+//   - Initialize the schema migration tracking table.
+//   - Detect pending and previously applied migrations.
+//   - Detect modifications to previously applied migrations.
+//   - Detect missing migration files.
+//   - Acquire and release MySQL advisory locks.
+//   - Support migration status inspection.
+//   - Support dry-run migration previews.
+//   - Execute explicitly approved migrations.
+//   - Record successfully applied migrations.
+//   - Prevent automatic rollback of applied migrations.
+//
+// DEPENDENCIES
+//   - mysql2
+//   - dotenv
+//
+// INSTALL
+//   npm install mysql2 dotenv
+//
+// ENVIRONMENT VARIABLES
+//   DB_HOST
+//   DB_PORT
+//   DB_USER
+//   DB_PASSWORD
+//   DB_NAME
+//
+// USAGE
+//   node scripts/migrate.js --help
+//   node scripts/migrate.js --status
+//   node scripts/migrate.js --dry-run
+//   node scripts/migrate.js --apply
+//
+// DEFAULT BEHAVIOUR
+//   - Dry-run mode is the default.
+//   - Migration execution requires --apply.
+//   - Status mode does not execute migration SQL.
+//   - Previously applied migration checksums are verified.
+//   - Migration history is preserved.
+//   - Automatic rollback is not supported.
+//
+// SECURITY
+//   - Uses parameterized queries where applicable.
+//   - Disables MySQL multipleStatements.
+//   - Uses a bounded advisory lock timeout.
+//   - Rejects symbolic-link migration files.
+//   - Rejects unsafe migration filenames.
+//   - Does not print database credentials.
+//   - Does not automatically delete migration history.
+//
+// SQL EXECUTION LIMITATIONS
+//   - Supports one SQL statement per migration file.
+//   - Does not support DELIMITER directives.
+//   - Does not claim to parse all MySQL SQL dialect features.
+//   - Complex stored procedures and triggers require a proper
+//     SQL-aware migration framework.
+//
+// MIGRATION DIRECTORY
+//   db/migrations/
+//
+// TRACKING TABLE
+//   schema_migrations
+//
+// EXIT CODES
+//   0 = Migration operation completed successfully.
+//   1 = Migration, validation, or database operation failed.
+//
+// =============================================================================
 
 const fs = require("node:fs/promises");
 const path = require("node:path");
@@ -564,3 +625,5 @@ module.exports = {
   sha256,
   splitSimpleStatements,
 };
+
+Here too

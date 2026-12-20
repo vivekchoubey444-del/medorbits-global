@@ -1,53 +1,51 @@
-/**
- * =============================================================================
- * MEDORBITS GLOBAL | ENVIRONMENT DISCOVERY ENGINE
- * =============================================================================
- *
- * File:
- *   /tools/environment/environment-discovery.js
- *
- * Policy:
- *   MO-ENVIRONMENT-DISCOVERY-001
- *
- * Version:
- *   1.0.0
- *
- * Runtime:
- *   Node.js >=22.19.0
- *
- * PURPOSE
- *   - Discover environment configuration files.
- *   - Inspect runtime and package environment requirements.
- *   - Identify missing required environment variables.
- *   - Identify duplicate variable declarations.
- *   - Identify potentially exposed credentials without displaying values.
- *   - Inspect environment file permissions.
- *   - Detect conflicting environment configuration files.
- *   - Generate sanitized JSON discovery reports.
- *   - Support CI-friendly strict mode and dry-run execution.
- *
- * SECURITY
- *   - Never prints environment variable values.
- *   - Never includes secret values in reports.
- *   - Does not execute discovered scripts.
- *   - Does not follow symbolic links.
- *   - Does not modify environment configuration files.
- *   - Excludes dependencies, build output and backup directories.
- *
- * USAGE
- *   node tools/environment/environment-discovery.js
- *   node tools/environment/environment-discovery.js --dry-run
- *   node tools/environment/environment-discovery.js --strict
- *   node tools/environment/environment-discovery.js --root /path/to/project
- *   node tools/environment/environment-discovery.js --json
- *
- * OPTIONAL ENVIRONMENT
- *   MEDORBITS_ENV_DISCOVERY_ROOT
- *   MEDORBITS_ENV_DISCOVERY_OUTPUT
- *   MEDORBITS_ENV_DISCOVERY_MAX_FILES
- *
- * =============================================================================
- */
+// =============================================================================
+// MEDORBITS GLOBAL | ENVIRONMENT DISCOVERY ENGINE
+// =============================================================================
+//
+// File:
+//   /tools/environment/environment-discovery.js
+//
+// Policy:
+//   MO-ENVIRONMENT-DISCOVERY-001
+//
+// Version:
+//   1.0.0
+//
+// Runtime:
+//   Node.js >=22.19.0
+//
+// PURPOSE
+//   - Discover environment configuration files.
+//   - Inspect runtime and package environment requirements.
+//   - Identify missing required environment variables.
+//   - Identify duplicate variable declarations.
+//   - Identify potentially exposed credentials without displaying values.
+//   - Inspect environment file permissions.
+//   - Detect conflicting environment configuration files.
+//   - Generate sanitized JSON discovery reports.
+//   - Support CI-friendly strict mode and dry-run execution.
+//
+// SECURITY
+//   - Never prints environment variable values.
+//   - Never includes secret values in reports.
+//   - Does not execute discovered scripts.
+//   - Does not follow symbolic links.
+//   - Does not modify environment configuration files.
+//   - Excludes dependencies, build output and backup directories.
+//
+// USAGE
+//   node tools/environment/environment-discovery.js
+//   node tools/environment/environment-discovery.js --dry-run
+//   node tools/environment/environment-discovery.js --strict
+//   node tools/environment/environment-discovery.js --root /path/to/project
+//   node tools/environment/environment-discovery.js --json
+//
+// OPTIONAL ENVIRONMENT
+//   MEDORBITS_ENV_DISCOVERY_ROOT
+//   MEDORBITS_ENV_DISCOVERY_OUTPUT
+//   MEDORBITS_ENV_DISCOVERY_MAX_FILES
+//
+// =============================================================================
 
 import {
   createHash

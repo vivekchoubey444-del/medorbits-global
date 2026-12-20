@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-“””
-MedOrbits Global | Automated GitHub Repository Configuration Manager
-=====================================================================
+# MedOrbits Global | Automated GitHub Repository Configuration Manager
+# =====================================================================
+#
+# File: tools/setup_github_files.py
+# Version: 3.0.0
+# Python: >= 3.10
+# Dependencies: Python standard library only
+#
+# GENERATES
+# -——
 
-File: tools/setup_github_files.py
-Version: 3.0.0
-Python: >= 3.10
-Dependencies: Python standard library only
-
-GENERATES
-———
 .github/
     SECURITY.md
     CONTRIBUTING.md

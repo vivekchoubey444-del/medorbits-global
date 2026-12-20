@@ -1,55 +1,53 @@
-/**
- * =============================================================================
- * MEDORBITS GLOBAL | ENVIRONMENT SCHEMA SYNCHRONIZATION ENGINE
- * =============================================================================
- *
- * File:
- *   /tools/environment/environment-schema-sync.js
- *
- * Policy:
- *   MO-ENVIRONMENT-SCHEMA-SYNC-001
- *
- * Version:
- *   1.0.0
- *
- * Runtime:
- *   Node.js >=22.19.0
- *
- * PURPOSE
- *   - Maintain a canonical environment variable schema.
- *   - Validate environment schema structure.
- *   - Generate a sanitized .env.example template.
- *   - Detect missing and obsolete template variables.
- *   - Detect required-variable inconsistencies.
- *   - Detect unsafe schema defaults for sensitive variables.
- *   - Preserve deterministic template ordering.
- *   - Generate JSON and Markdown synchronization reports.
- *   - Support read-only CI validation.
- *
- * DEFAULT PATHS
- *   config/environment.schema.json
- *   .env.example
- *   reports/environment/schema-sync/
- *
- * MODES
- *   Default: check only.
- *   --write: synchronize .env.example after creating a backup.
- *   --strict: fail when schema or template drift is detected.
- *
- * SECURITY
- *   - Does not read production .env files.
- *   - Does not read process environment values.
- *   - Does not copy real credentials into templates.
- *   - Does not generate secret values.
- *   - Does not execute configuration files.
- *   - Rejects symbolic links.
- *   - Uses atomic writes and restrictive report permissions.
- *
- * SCHEMA FORMAT
- *   JSON Schema Draft 2020-12.
- *
- * =============================================================================
- */
+// =============================================================================
+// MEDORBITS GLOBAL | ENVIRONMENT SCHEMA SYNCHRONIZATION ENGINE
+// =============================================================================
+//
+// File:
+//   /tools/environment/environment-schema-sync.js
+//
+// Policy:
+//   MO-ENVIRONMENT-SCHEMA-SYNC-001
+//
+// Version:
+//   1.0.0
+//
+// Runtime:
+//   Node.js >=22.19.0
+//
+// PURPOSE
+//   - Maintain a canonical environment variable schema.
+//   - Validate environment schema structure.
+//   - Generate a sanitized .env.example template.
+//   - Detect missing and obsolete template variables.
+//   - Detect required-variable inconsistencies.
+//   - Detect unsafe schema defaults for sensitive variables.
+//   - Preserve deterministic template ordering.
+//   - Generate JSON and Markdown synchronization reports.
+//   - Support read-only CI validation.
+//
+// DEFAULT PATHS
+//   config/environment.schema.json
+//   .env.example
+//   reports/environment/schema-sync/
+//
+// MODES
+//   Default: check only.
+//   --write: synchronize .env.example after creating a backup.
+//   --strict: fail when schema or template drift is detected.
+//
+// SECURITY
+//   - Does not read production .env files.
+//   - Does not read process environment values.
+//   - Does not copy real credentials into templates.
+//   - Does not generate secret values.
+//   - Does not execute configuration files.
+//   - Rejects symbolic links.
+//   - Uses atomic writes and restrictive report permissions.
+//
+// SCHEMA FORMAT
+//   JSON Schema Draft 2020-12.
+//
+// =============================================================================
 
 import {
   constants

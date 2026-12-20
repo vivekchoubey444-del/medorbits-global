@@ -1,56 +1,54 @@
 #!/usr/bin/env python3
-“””
-MEDORBITS — Repository Toolkit
-================================
-
-Version: 3.1.0
-Python: 3.10+
-Dependencies: Python standard library only.
-
-Commands:
-    inspect
-    validate
-    organize
-    create
-    download
-    pages
-    audit-pages
-
-Examples:
-    python tools/medorbits_repo_toolkit.py inspect
-    python tools/medorbits_repo_toolkit.py validate
-    python tools/medorbits_repo_toolkit.py organize
-    python tools/medorbits_repo_toolkit.py organize —apply
-    python tools/medorbits_repo_toolkit.py create —manifest tools/content-manifest.json
-    python tools/medorbits_repo_toolkit.py download —manifest tools/content-manifest.json
-    python tools/medorbits_repo_toolkit.py pages
-    python tools/medorbits_repo_toolkit.py pages —discover
-    python tools/medorbits_repo_toolkit.py audit-pages
-
-Safety:
-    - Write operations are dry-run by default.
-    - Existing files are preserved unless —update is explicitly supplied.
-    - Page updates create backups before replacement.
-    - Downloads require explicit manifest entries and exact host allowlisting.
-    - Downloads require HTTPS, reject redirects, and have a byte limit.
-    - Downloaded files are never executed.
-    - SQL is inspected but never executed.
-    - Repository-relative paths are checked for traversal and symlink escapes.
-    - Symlinks are not followed during repository scans.
-    - No automatic source-code repairs are performed.
-
-Important:
-    DNS addresses are checked before download, but urllib performs its own
-    hostname resolution when connecting. This standard-library implementation
-    therefore does not claim to eliminate DNS-rebinding races. For hostile
-    networks or high-assurance downloads, use a transport with destination-IP
-    pinning and TLS hostname verification.
-
-Exit codes:
-    0 = Command completed without validation errors
-    1 = Report contains one or more errors
-    2 = Invalid configuration or execution error
-“””
+# MEDORBITS - Repository Toolkit
+# ================================
+#
+# Version: 3.1.0
+# Python: 3.10+
+# Dependencies: Python standard library only.
+#
+# Commands:
+#     inspect
+#     validate
+#     organize
+#     create
+#     download
+#     pages
+#     audit-pages
+#
+# Examples:
+#     python tools/medorbits_repo_toolkit.py inspect
+#     python tools/medorbits_repo_toolkit.py validate
+#     python tools/medorbits_repo_toolkit.py organize
+#     python tools/medorbits_repo_toolkit.py organize —apply
+#     python tools/medorbits_repo_toolkit.py create —manifest tools/content-manifest.json
+#     python tools/medorbits_repo_toolkit.py download —manifest tools/content-manifest.json
+#     python tools/medorbits_repo_toolkit.py pages
+#     python tools/medorbits_repo_toolkit.py pages —discover
+#     python tools/medorbits_repo_toolkit.py audit-pages
+#
+# Safety:
+#     - Write operations are dry-run by default.
+#     - Existing files are preserved unless —update is explicitly supplied.
+#     - Page updates create backups before replacement.
+#     - Downloads require explicit manifest entries and exact host allowlisting.
+#     - Downloads require HTTPS, reject redirects, and have a byte limit.
+#     - Downloaded files are never executed.
+#     - SQL is inspected but never executed.
+#     - Repository-relative paths are checked for traversal and symlink escapes.
+#     - Symlinks are not followed during repository scans.
+#     - No automatic source-code repairs are performed.
+#
+# Important:
+#     DNS addresses are checked before download, but urllib performs its own
+#     hostname resolution when connecting. This standard-library implementation
+#     therefore does not claim to eliminate DNS-rebinding races. For hostile
+#     networks or high-assurance downloads, use a transport with destination-IP
+#     pinning and TLS hostname verification.
+#
+# Exit codes:
+#     0 = Command completed without validation errors
+#     1 = Report contains one or more errors
+#     2 = Invalid configuration or execution error
 
 from __future__ import annotations
 

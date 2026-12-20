@@ -1,28 +1,29 @@
 #!/usr/bin/env node
 'use strict';
 
-/**
- * =============================================================================
- * MEDORBITS GLOBAL
- * File: scripts/run-ci-tests.js
- * Version: 1.0.0
- *
- * Purpose:
- *   Centralized CI test and validation runner.
- *
- * Features:
- *   - Sequential test execution.
- *   - Configurable task list.
- *   - Execution timeout.
- *   - Structured result reporting.
- *   - Non-zero exit code on failure.
- *   - No shell command execution.
- *   - Graceful interruption handling.
- *
- * Requirements:
- *   - Node.js >= 22.0.0
- * =============================================================================
- */
+// =============================================================================
+// MEDORBITS GLOBAL
+// =============================================================================
+//
+// File: scripts/run-ci-tests.js
+// Version: 1.0.0
+//
+// PURPOSE:
+//   Centralized CI test and validation runner.
+//
+// FEATURES:
+//   - Sequential test execution.
+//   - Configurable task list.
+//   - Execution timeout.
+//   - Structured result reporting.
+//   - Non-zero exit code on failure.
+//   - No shell command execution.
+//   - Graceful interruption handling.
+//
+// REQUIREMENTS:
+//   - Node.js >= 22.0.0
+//
+// =============================================================================
 
 import { spawn } from 'node:child_process';
 import path from 'node:path';

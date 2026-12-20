@@ -1,48 +1,49 @@
 #!/usr/bin/env node
 
-/**
- * ============================================================
- * MEDORBITS -- RECURSIVE NPM MANIFEST & LOCKFILE REPAIR
- * File: scripts/repair-lockfile.mjs
- * Version: 2.0.0
- *
- * Purpose:
- *   1. Discover package.json files throughout the repository.
- *   2. Validate package manifests.
- *   3. Recover a malformed manifest when its lockfile contains
- *      sufficient root metadata.
- *   4. Regenerate package-lock.json from package.json.
- *   5. Verify manifest and lockfile consistency.
- *   6. Optionally run clean npm installation checks.
- *   7. Generate a JSON repair report.
- *
- * Requirements:
- *   Node.js >= 22
- *   npm >= 10
- *
- * Usage:
- *   node scripts/repair-lockfile.mjs
- *   node scripts/repair-lockfile.mjs --dry-run
- *   node scripts/repair-lockfile.mjs --root .
- *   node scripts/repair-lockfile.mjs --check-install
- *   node scripts/repair-lockfile.mjs --force
- *   node scripts/repair-lockfile.mjs --report-json reports/lock-repair.json
- *
- * Behaviour:
- *   - Recursively scans package.json files.
- *   - Excludes dependency, VCS and generated directories.
- *   - Rebuilds incorrect package-lock.json files.
- *   - Preserves dependency version ranges in package.json.
- *   - Creates backups before modifying existing files.
- *   - Does not delete source files or dependency directories.
- *   - Does not commit, push or deploy.
- *
- * Important:
- *   A malformed package.json can only be reconstructed when
- *   its existing lockfile contains sufficient root metadata.
- *   Missing dependency versions are never guessed.
- * ============================================================
- */
+// ============================================================
+// MEDORBITS -- RECURSIVE NPM MANIFEST & LOCKFILE REPAIR
+// ============================================================
+//
+// File: scripts/repair-lockfile.mjs
+// Version: 2.0.0
+//
+// PURPOSE:
+//   1. Discover package.json files throughout the repository.
+//   2. Validate package manifests.
+//   3. Recover a malformed manifest when its lockfile contains
+//      sufficient root metadata.
+//   4. Regenerate package-lock.json from package.json.
+//   5. Verify manifest and lockfile consistency.
+//   6. Optionally run clean npm installation checks.
+//   7. Generate a JSON repair report.
+//
+// REQUIREMENTS:
+//   Node.js >= 22
+//   npm >= 10
+//
+// USAGE:
+//   node scripts/repair-lockfile.mjs
+//   node scripts/repair-lockfile.mjs --dry-run
+//   node scripts/repair-lockfile.mjs --root .
+//   node scripts/repair-lockfile.mjs --check-install
+//   node scripts/repair-lockfile.mjs --force
+//   node scripts/repair-lockfile.mjs --report-json reports/lock-repair.json
+//
+// BEHAVIOUR:
+//   - Recursively scans package.json files.
+//   - Excludes dependency, VCS and generated directories.
+//   - Rebuilds incorrect package-lock.json files.
+//   - Preserves dependency version ranges in package.json.
+//   - Creates backups before modifying existing files.
+//   - Does not delete source files or dependency directories.
+//   - Does not commit, push or deploy.
+//
+// IMPORTANT:
+//   A malformed package.json can only be reconstructed when
+//   its existing lockfile contains sufficient root metadata.
+//   Missing dependency versions are never guessed.
+//
+// ============================================================
 
 import fs from 'node:fs';
 import path from 'node:path';

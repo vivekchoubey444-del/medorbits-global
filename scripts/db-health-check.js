@@ -1,6 +1,71 @@
 #!/usr/bin/env node
 'use strict';
 
+// =============================================================================
+// MEDORBITS GLOBAL - MYSQL DATABASE HEALTH CHECK
+// =============================================================================
+//
+// File:
+//   scripts/db-health-check.js
+//
+// Version:
+//   2.0.0
+//
+// Policy:
+//   MO-DATABASE-HEALTH-001
+//
+// Runtime:
+//   Node.js >=20
+//
+// PURPOSE
+//   - Validate required database environment variables.
+//   - Validate MySQL connection configuration.
+//   - Establish a MySQL database connection.
+//   - Verify database connectivity using a health query.
+//   - Verify the configured database name.
+//   - Count application database tables.
+//   - Detect migration tracking table availability.
+//   - Inspect migration tracking table structure.
+//   - Count applied migrations when supported.
+//   - Measure database response latency.
+//   - Generate human-readable and JSON health reports.
+//   - Return CI-compatible process exit codes.
+//
+// DEPENDENCIES
+//   - mysql2
+//   - dotenv
+//
+// INSTALL
+//   npm install mysql2 dotenv
+//
+// REQUIRED ENVIRONMENT VARIABLES
+//   DB_HOST
+//   DB_USER
+//   DB_NAME
+//
+// OPTIONAL ENVIRONMENT VARIABLES
+//   DB_PORT
+//   DB_PASSWORD
+//
+// USAGE
+//   node scripts/db-health-check.js
+//   node scripts/db-health-check.js --json
+//
+// SECURITY
+//   - Does not print database credentials.
+//   - Does not execute database modifications.
+//   - Does not execute migration commands.
+//   - Disables multiple SQL statements.
+//   - Uses a bounded connection timeout.
+//   - Uses parameter-free read-only inspection queries.
+//   - Closes database connections after execution.
+//
+// EXIT CODES
+//   0 = Database health check passed.
+//   1 = Database health check failed.
+// 
+// =============================================================================
+
 require('dotenv').config();
 
 const mysql = require('mysql2/promise');
@@ -167,3 +232,5 @@ module.exports = {
   checkDatabase,
   getConfig,
 };
+
+This too

@@ -1,44 +1,42 @@
-/**
- * =============================================================================
- * MEDORBITS GLOBAL | ENVIRONMENT CONFIGURATION REPAIR ENGINE
- * =============================================================================
- *
- * File:
- *   /tools/environment/environment-repair.js
- *
- * Policy:
- *   MO-ENVIRONMENT-REPAIR-001
- *
- * Version:
- *   1.0.0
- *
- * Runtime:
- *   Node.js >=22.19.0
- *
- * PURPOSE
- *   - Audit environment configuration files.
- *   - Detect malformed declarations.
- *   - Detect duplicate environment variables.
- *   - Detect invalid variable names.
- *   - Detect missing assignment operators.
- *   - Detect unterminated quoted values.
- *   - Detect empty assignments.
- *   - Produce sanitized repair reports.
- *   - Generate repaired files without exposing secret values.
- *   - Preserve original files through timestamped backups.
- *
- * DEFAULT BEHAVIOR
- *   - Dry-run enabled.
- *   - No source file modifications.
- *   - No secret values printed.
- *   - No automatic deletion of duplicate declarations.
- *   - No automatic generation of credentials.
- *
- * APPLY MODE
- *   --apply
- *
- * =============================================================================
- */
+// =============================================================================
+// MEDORBITS GLOBAL | ENVIRONMENT CONFIGURATION REPAIR ENGINE
+// =============================================================================
+//
+// File:
+//   /tools/environment/environment-repair.js
+//
+// Policy:
+//   MO-ENVIRONMENT-REPAIR-001
+//
+// Version:
+//   1.0.0
+//
+// Runtime:
+//   Node.js >=22.19.0
+//
+// PURPOSE
+//   - Audit environment configuration files.
+//   - Detect malformed declarations.
+//   - Detect duplicate environment variables.
+//   - Detect invalid variable names.
+//   - Detect missing assignment operators.
+//   - Detect unterminated quoted values.
+//   - Detect empty assignments.
+//   - Produce sanitized repair reports.
+//   - Generate repaired files without exposing secret values.
+//   - Preserve original files through timestamped backups.
+//
+// DEFAULT BEHAVIOR
+//   - Dry-run enabled.
+//   - No source file modifications.
+//   - No secret values printed.
+//   - No automatic deletion of duplicate declarations.
+//   - No automatic generation of credentials.
+//
+// APPLY MODE
+//   --apply
+//
+// =============================================================================
 
 import {
   constants

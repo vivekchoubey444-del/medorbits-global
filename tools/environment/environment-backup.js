@@ -1,54 +1,52 @@
-/**
- * =============================================================================
- * MEDORBITS GLOBAL | ENVIRONMENT BACKUP ENGINE
- * =============================================================================
- *
- * File:
- *   /tools/environment/environment-backup.js
- *
- * Policy:
- *   MO-ENVIRONMENT-BACKUP-001
- *
- * Version:
- *   1.0.0
- *
- * Runtime:
- *   Node.js >=22.19.0
- *
- * Purpose:
- *   - Discover environment configuration files.
- *   - Create encrypted environment backups.
- *   - Protect secrets using AES-256-GCM.
- *   - Derive encryption keys using scrypt.
- *   - Generate SHA-256 file checksums.
- *   - Prevent accidental plaintext secret exposure.
- *   - Exclude dependency, build and backup directories.
- *   - Write backups atomically.
- *
- * Security:
- *   - No third-party dependencies.
- *   - No plaintext backup files.
- *   - No secret values in console output.
- *   - No symbolic-link traversal.
- *   - Restrictive backup file permissions.
- *
- * Required environment variable:
- *   MEDORBITS_BACKUP_PASSPHRASE
- *
- * Optional:
- *   MEDORBITS_BACKUP_ROOT
- *   MEDORBITS_BACKUP_OUTPUT
- *   MEDORBITS_BACKUP_MAX_FILES
- *   MEDORBITS_BACKUP_MAX_FILE_BYTES
- *   MEDORBITS_BACKUP_MAX_TOTAL_BYTES
- *
- * Usage:
- *   node tools/environment/environment-backup.js
- *   node tools/environment/environment-backup.js --dry-run
- *   node tools/environment/environment-backup.js --root /path/to/project
- *
- * =============================================================================
- */
+// =============================================================================
+// MEDORBITS GLOBAL | ENVIRONMENT BACKUP ENGINE
+// =============================================================================
+//
+// File:
+//   /tools/environment/environment-backup.js
+//
+// Policy:
+//   MO-ENVIRONMENT-BACKUP-001
+//
+// Version:
+//   1.0.0
+//
+// Runtime:
+//   Node.js >=22.19.0
+//
+// Purpose:
+//   - Discover environment configuration files.
+//   - Create encrypted environment backups.
+//   - Protect secrets using AES-256-GCM.
+//   - Derive encryption keys using scrypt.
+//   - Generate SHA-256 file checksums.
+//   - Prevent accidental plaintext secret exposure.
+//   - Exclude dependency, build and backup directories.
+//   - Write backups atomically.
+//
+// Security:
+//   - No third-party dependencies.
+//   - No plaintext backup files.
+//   - No secret values in console output.
+//   - No symbolic-link traversal.
+//   - Restrictive backup file permissions.
+//
+// Required environment variable:
+//   MEDORBITS_BACKUP_PASSPHRASE
+//
+// Optional:
+//   MEDORBITS_BACKUP_ROOT
+//   MEDORBITS_BACKUP_OUTPUT
+//   MEDORBITS_BACKUP_MAX_FILES
+//   MEDORBITS_BACKUP_MAX_FILE_BYTES
+//   MEDORBITS_BACKUP_MAX_TOTAL_BYTES
+//
+// Usage:
+//   node tools/environment/environment-backup.js
+//   node tools/environment/environment-backup.js --dry-run
+//   node tools/environment/environment-backup.js --root /path/to/project
+//
+// =============================================================================
 
 import {
   createCipheriv,

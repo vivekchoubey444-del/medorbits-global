@@ -1,72 +1,72 @@
 #!/usr/bin/env node
 
-/**
- * =============================================================================
- * MEDORBITS -- SITE BUILD ORCHESTRATOR
- * File: /scripts/build-site.mjs
- * Version: 2.0.0
- * Policy: MO-BUILD-001
- *
- * Runtime:
- *   Node.js >= 22.13.0
- *   npm >= 10.8.0
- *
- * PURPOSE:
- *   Centralized, safe, parallelized repository validation and site building.
- *
- * BUILD PIPELINE:
- *   1. Validate repository configuration.
- *   2. Validate JSON and structured data.
- *   3. Validate HTML.
- *   4. Validate JavaScript syntax, when configured.
- *   5. Build document catalogue and document assets.
- *   6. Execute the configured project build.
- *   7. Verify generated build output.
- *   8. Generate a machine-readable build report.
- *
- * FEATURES:
- *   - Parallel independent validation.
- *   - Automatic npm script detection.
- *   - Optional direct script fallbacks.
- *   - Dry-run support.
- *   - JSON reporting.
- *   - Configurable stage skipping.
- *   - Configurable concurrency.
- *   - Per-command timeout.
- *   - Safe output-directory validation.
- *   - Symlink protection.
- *   - No shell command execution.
- *   - No automatic deletion of existing output.
- *   - No deployment or publishing.
- *
- * ENVIRONMENT:
- *   SITE_BUILD_DIR
- *   SITE_BUILD_TIMEOUT
- *   SITE_BUILD_JOBS
- *   SITE_BUILD_RUN_PROJECT
- *   SITE_BUILD_SKIP_OPTIONAL
- *
- * USAGE:
- *   node scripts/build-site.mjs
- *   node scripts/build-site.mjs --dry-run
- *   node scripts/build-site.mjs --json
- *   node scripts/build-site.mjs --strict
- *   node scripts/build-site.mjs --skip=html,json
- *   node scripts/build-site.mjs --jobs=4
- *   node scripts/build-site.mjs --output=dist-public
- *   node scripts/build-site.mjs --help
- *
- * SAFETY:
- *   - Does not delete existing build output.
- *   - Does not invoke a shell to execute commands.
- *   - Does not print environment variables or secrets.
- *   - Does not automatically deploy or publish.
- *   - Does not overwrite original documents.
- *   - Does not automatically brand third-party documents.
- *   - Rejects symlinked build output paths.
- *
- * =============================================================================
- */
+// =============================================================================
+// MEDORBITS -- SITE BUILD ORCHESTRATOR
+// =============================================================================
+//
+// File: /scripts/build-site.mjs
+// Version: 2.0.0
+// Policy: MO-BUILD-001
+//
+// RUNTIME:
+//   Node.js >= 22.13.0
+//   npm >= 10.8.0
+//
+// PURPOSE:
+//   Centralized, safe, parallelized repository validation and site building.
+//
+// BUILD PIPELINE:
+//   1. Validate repository configuration.
+//   2. Validate JSON and structured data.
+//   3. Validate HTML.
+//   4. Validate JavaScript syntax, when configured.
+//   5. Build document catalogue and document assets.
+//   6. Execute the configured project build.
+//   7. Verify generated build output.
+//   8. Generate a machine-readable build report.
+//
+// FEATURES:
+//   - Parallel independent validation.
+//   - Automatic npm script detection.
+//   - Optional direct script fallbacks.
+//   - Dry-run support.
+//   - JSON reporting.
+//   - Configurable stage skipping.
+//   - Configurable concurrency.
+//   - Per-command timeout.
+//   - Safe output-directory validation.
+//   - Symlink protection.
+//   - No shell command execution.
+//   - No automatic deletion of existing output.
+//   - No deployment or publishing.
+//
+// ENVIRONMENT:
+//   SITE_BUILD_DIR
+//   SITE_BUILD_TIMEOUT
+//   SITE_BUILD_JOBS
+//   SITE_BUILD_RUN_PROJECT
+//   SITE_BUILD_SKIP_OPTIONAL
+//
+// USAGE:
+//   node scripts/build-site.mjs
+//   node scripts/build-site.mjs --dry-run
+//   node scripts/build-site.mjs --json
+//   node scripts/build-site.mjs --strict
+//   node scripts/build-site.mjs --skip=html,json
+//   node scripts/build-site.mjs --jobs=4
+//   node scripts/build-site.mjs --output=dist-public
+//   node scripts/build-site.mjs --help
+//
+// SAFETY:
+//   - Does not delete existing build output.
+//   - Does not invoke a shell to execute commands.
+//   - Does not print environment variables or secrets.
+//   - Does not automatically deploy or publish.
+//   - Does not overwrite original documents.
+//   - Does not automatically brand third-party documents.
+//   - Rejects symlinked build output paths.
+//
+// =============================================================================
 
 import fs from "node:fs";
 import path from "node:path";

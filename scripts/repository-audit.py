@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Read-only MedOrbits repository audit. Never edits or deletes project files."""
+#
+# Read-only MedOrbits repository audit.
+# Never edits or deletes project files.
+#
 
 import argparse
 import hashlib

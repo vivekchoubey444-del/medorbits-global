@@ -1,55 +1,53 @@
-/**
- * =============================================================================
- * MEDORBITS GLOBAL | ENVIRONMENT CONFIGURATION READER
- * =============================================================================
- *
- * File:
- *   /tools/environment/environment-reader.js
- *
- * Policy:
- *   MO-ENVIRONMENT-READER-001
- *
- * Version:
- *   1.0.0
- *
- * Runtime:
- *   Node.js >=22.19.0
- *
- * PURPOSE
- *   - Read environment configuration files.
- *   - Parse dotenv-compatible declarations.
- *   - Support environment-specific configuration profiles.
- *   - Load configuration into process.env.
- *   - Preserve externally injected environment variables.
- *   - Detect duplicate and malformed declarations.
- *   - Reject symbolic links and path traversal.
- *   - Support programmatic configuration access.
- *
- * DEFAULT FILE PRECEDENCE
- *   1. .env.<NODE_ENV>.local
- *   2. .env.local
- *   3. .env.<NODE_ENV>
- *   4. .env
- *
- * The first declaration wins across files.
- * Existing process.env values also win unless override is enabled.
- *
- * SECURITY
- *   - No third-party dependencies.
- *   - No secret values in logs.
- *   - No configuration values in error messages.
- *   - No remote configuration loading.
- *   - No symbolic-link traversal.
- *   - No automatic variable interpolation.
- *   - No modification of environment files.
- *
- * USAGE
- *   import { loadEnvironment } from './environment-reader.js';
- *
- *   await loadEnvironment();
- *
- * =============================================================================
- */
+// =============================================================================
+// MEDORBITS GLOBAL | ENVIRONMENT CONFIGURATION READER
+// =============================================================================
+//
+// File:
+//   /tools/environment/environment-reader.js
+//
+// Policy:
+//   MO-ENVIRONMENT-READER-001
+//
+// Version:
+//   1.0.0
+//
+// Runtime:
+//   Node.js >=22.19.0
+//
+// PURPOSE
+//   - Read environment configuration files.
+//   - Parse dotenv-compatible declarations.
+//   - Support environment-specific configuration profiles.
+//   - Load configuration into process.env.
+//   - Preserve externally injected environment variables.
+//   - Detect duplicate and malformed declarations.
+//   - Reject symbolic links and path traversal.
+//   - Support programmatic configuration access.
+//
+// DEFAULT FILE PRECEDENCE
+//   1. .env.<NODE_ENV>.local
+//   2. .env.local
+//   3. .env.<NODE_ENV>
+//   4. .env
+//
+// The first declaration wins across files.
+// Existing process.env values also win unless override is enabled.
+//
+// SECURITY
+//   - No third-party dependencies.
+//   - No secret values in logs.
+//   - No configuration values in error messages.
+//   - No remote configuration loading.
+//   - No symbolic-link traversal.
+//   - No automatic variable interpolation.
+//   - No modification of environment files.
+//
+// USAGE
+//   import { loadEnvironment } from './environment-reader.js';
+//
+//   await loadEnvironment();
+//
+// =============================================================================
 
 import {
   constants

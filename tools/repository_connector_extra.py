@@ -1,50 +1,48 @@
 #!/usr/bin/env python3
-"""
-===============================================================================
-MedOrbits Extra Repository Connector
-File: tools/repository_connector_extra.py
-Version: 1.0.1
-Python: 3.10+
-
-PURPOSE
-    Extended, read-only repository analysis independent of
-    tools/repository_connector.py.
-
-FEATURES
-    - File inventory and SHA-256 checksums.
-    - HTML, CSS, JavaScript, Python and Markdown reference extraction.
-    - Dependency edge reporting.
-    - Broken and unresolved reference detection.
-    - Express-style API route discovery.
-    - Git conflict-marker detection without executing Git.
-    - Advisory HTML connection suggestions.
-    - JSON and CSV report generation.
-    - Hidden-file scanning option.
-    - Dry-run and strict modes.
-
-SAFETY
-    - Does not edit or delete source files.
-    - Does not execute repository scripts.
-    - Does not execute Git commands.
-    - Does not install dependencies.
-    - Does not automatically apply suggested HTML changes.
-    - Does not follow symbolic links.
-    - Skips large files above the configured size limit.
-
-REPORT DIRECTORY
-    tools/repository-reports/
-
-USAGE
-    python tools/repository_connector_extra.py
-    python tools/repository_connector_extra.py —root .
-    python tools/repository_connector_extra.py —dry-run
-    python tools/repository_connector_extra.py —include-hidden
-    python tools/repository_connector_extra.py —show-conflicts
-    python tools/repository_connector_extra.py —strict
-    python tools/repository_connector_extra.py —json-summary
-
-===============================================================================
-"""
+# ===============================================================================
+# MedOrbits Extra Repository Connector
+# File: tools/repository_connector_extra.py
+# Version: 1.0.1
+# Python: 3.10+
+#
+# PURPOSE
+#     Extended, read-only repository analysis independent of
+#     tools/repository_connector.py.
+#
+# FEATURES
+#     - File inventory and SHA-256 checksums.
+#     - HTML, CSS, JavaScript, Python and Markdown reference extraction.
+#     - Dependency edge reporting.
+#     - Broken and unresolved reference detection.
+#     - Express-style API route discovery.
+#     - Git conflict-marker detection without executing Git.
+#     - Advisory HTML connection suggestions.
+#     - JSON and CSV report generation.
+#     - Hidden-file scanning option.
+#     - Dry-run and strict modes.
+#
+# SAFETY
+#     - Does not edit or delete source files.
+#     - Does not execute repository scripts.
+#     - Does not execute Git commands.
+#     - Does not install dependencies.
+#     - Does not automatically apply suggested HTML changes.
+#     - Does not follow symbolic links.
+#     - Skips large files above the configured size limit.
+#
+# REPORT DIRECTORY
+#     tools/repository-reports/
+#
+# USAGE
+#     python tools/repository_connector_extra.py
+#     python tools/repository_connector_extra.py —root .
+#     python tools/repository_connector_extra.py —dry-run
+#     python tools/repository_connector_extra.py —include-hidden
+#     python tools/repository_connector_extra.py —show-conflicts
+#     python tools/repository_connector_extra.py —strict
+#     python tools/repository_connector_extra.py —json-summary
+#
+# ===============================================================================
 
 from __future__ import annotations
 

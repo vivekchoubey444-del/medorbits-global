@@ -1,43 +1,49 @@
 #!/usr/bin/env node
 'use strict';
 
-/**
- * MedOrbits -- Official Release Feed Synchronizer
- * File: scripts/sync-official-releases.cjs
- * Version: 2.0.0
- *
- * Node.js: 20+
- * Dependencies: rss-parser
- *
- * Required files:
- *   assets/data/release-sources.json
- *   assets/data/news.json
- *
- * Features:
- *   - HTTPS-only official feed fetching.
- *   - Exact hostname/subdomain allowlisting.
- *   - Redirect validation on every redirect.
- *   - Bounded response size and request timeout.
- *   - Retry with exponential backoff.
- *   - Controlled parallel feed processing.
- *   - Conditional HTTP requests using ETag/Last-Modified.
- *   - Persistent feed state and diagnostics.
- *   - Deterministic candidate IDs.
- *   - Duplicate detection.
- *   - Strict draft-only record generation.
- *   - Existing dataset validation.
- *   - Atomic JSON writes.
- *   - Dry-run, JSON, verbose and report modes.
- *   - Per-feed failure reporting.
- *
- * Safety:
- *   - Never automatically publishes news.
- *   - Never executes feed content.
- *   - Never modifies database records.
- *   - Never follows unapproved hosts.
- *   - Never overwrites invalid news.json.
- *   - Feed content remains untrusted.
- */
+// =============================================================================
+// MEDORBITS -- OFFICIAL RELEASE FEED SYNCHRONIZER
+// =============================================================================
+//
+// File: scripts/sync-official-releases.cjs
+// Version: 2.0.0
+//
+// Runtime:
+//   Node.js 20+
+//
+// Dependencies:
+//   rss-parser
+//
+// REQUIRED FILES:
+//   assets/data/release-sources.json
+//   assets/data/news.json
+//
+// FEATURES:
+//   - HTTPS-only official feed fetching.
+//   - Exact hostname/subdomain allowlisting.
+//   - Redirect validation on every redirect.
+//   - Bounded response size and request timeout.
+//   - Retry with exponential backoff.
+//   - Controlled parallel feed processing.
+//   - Conditional HTTP requests using ETag/Last-Modified.
+//   - Persistent feed state and diagnostics.
+//   - Deterministic candidate IDs.
+//   - Duplicate detection.
+//   - Strict draft-only record generation.
+//   - Existing dataset validation.
+//   - Atomic JSON writes.
+//   - Dry-run, JSON, verbose and report modes.
+//   - Per-feed failure reporting.
+//
+// SAFETY:
+//   - Never automatically publishes news.
+//   - Never executes feed content.
+//   - Never modifies database records.
+//   - Never follows unapproved hosts.
+//   - Never overwrites invalid news.json.
+//   - Feed content remains untrusted.
+//
+// =============================================================================
 
 const crypto = require('node:crypto');
 const fs = require('node:fs');

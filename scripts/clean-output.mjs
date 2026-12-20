@@ -1,30 +1,33 @@
 #!/usr/bin/env node
 
-/**
- * MedOrbits -- Safe Build Output Cleaner
- * File: scripts/clean-output.mjs
- *
- * Purpose:
- * - Remove generated build and test output.
- * - Remove common temporary artifacts.
- * - Preserve source files, public assets, JSON datasets,
- *   migrations, configuration and repository tooling.
- *
- * Safety:
- * - Dry-run by default.
- * - --apply is required to delete anything.
- * - Only removes explicitly allowlisted paths and patterns.
- * - Refuses to operate outside the repository.
- * - Never follows symbolic links.
- * - Does not execute shell commands.
- *
- * Usage:
- *   node scripts/clean-output.mjs
- *   node scripts/clean-output.mjs --apply
- *   node scripts/clean-output.mjs --target dist
- *   node scripts/clean-output.mjs --apply --target coverage
- *   node scripts/clean-output.mjs --help
- */
+// =============================================================================
+// MEDORBITS -- SAFE BUILD OUTPUT CLEANER
+// =============================================================================
+//
+// File: scripts/clean-output.mjs
+//
+// PURPOSE:
+//   - Remove generated build and test output.
+//   - Remove common temporary artifacts.
+//   - Preserve source files, public assets, JSON datasets,
+//     migrations, configuration and repository tooling.
+//
+// SAFETY:
+//   - Dry-run by default.
+//   - --apply is required to delete anything.
+//   - Only removes explicitly allowlisted paths and patterns.
+//   - Refuses to operate outside the repository.
+//   - Never follows symbolic links.
+//   - Does not execute shell commands.
+//
+// USAGE:
+//   node scripts/clean-output.mjs
+//   node scripts/clean-output.mjs --apply
+//   node scripts/clean-output.mjs --target dist
+//   node scripts/clean-output.mjs --apply --target coverage
+//   node scripts/clean-output.mjs --help
+//
+// =============================================================================
 
 import fs from "node:fs";
 import path from "node:path";

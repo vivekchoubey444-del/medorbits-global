@@ -1,59 +1,60 @@
 #!/usr/bin/env python3
-“””
-===============================================================================
-MEDORBITS GLOBAL — AUTOMATED FILE AND PAGE CREATION ENGINE
-File: /scripts/create-new-files.py
-Version: 3.0.0
-Policy: MO-FILES-001
-
-Runtime:
-    Python >= 3.12
-
-PURPOSE:
-    Automatically discover, create, read, update, connect, and report
-    repository files and website pages.
-
-FEATURES:
-    - Recursive repository discovery.
-    - Automatic directory and file creation.
-    - HTML, CSS, JavaScript, JSON, Markdown and text support.
-    - Read and write operations.
-    - Reference-page template discovery.
-    - Empty and incomplete file detection.
-    - Broken HTML page detection.
-    - HTML page navigation linking.
-    - Sitemap and index updates.
-    - Automatic replacement of empty generated files.
-    - JSON execution report.
-    - Batch file creation from a manifest.
-    - Dry-run mode.
-    - No external Python dependencies.
-
-USAGE:
-    python scripts/create-new-files.py
-    python scripts/create-new-files.py —scan
-    python scripts/create-new-files.py —create
-    python scripts/create-new-files.py —repair
-    python scripts/create-new-files.py —connect
-    python scripts/create-new-files.py —all
-    python scripts/create-new-files.py —manifest scripts/file-manifest.json
-    python scripts/create-new-files.py —report
-    python scripts/create-new-files.py —dry-run
-
-MANIFEST:
-    {
-      “files”: [
-        {
-          “path”: “pages/example.html”,
-          “type”: “html”,
-          “title”: “Example”,
-          “reference”: “pages/about.html”
-        }
-      ]
-    }
-
-===============================================================================
-“””
+#
+# =============================================================================
+# MEDORBITS GLOBAL — AUTOMATED FILE AND PAGE CREATION ENGINE
+# =============================================================================
+#
+# File: /scripts/create-new-files.py
+# Version: 3.0.0
+# Policy: MO-FILES-001
+#
+# Runtime:
+#     Python >= 3.12
+#
+# PURPOSE:
+#     Automatically discover, create, read, update, connect, and report
+#     repository files and website pages.
+#
+# FEATURES:
+#     - Recursive repository discovery.
+#     - Automatic directory and file creation.
+#     - HTML, CSS, JavaScript, JSON, Markdown and text support.
+#     - Read and write operations.
+#     - Reference-page template discovery.
+#     - Empty and incomplete file detection.
+#     - Broken HTML page detection.
+#     - HTML page navigation linking.
+#     - Sitemap and index updates.
+#     - Automatic replacement of empty generated files.
+#     - JSON execution report.
+#     - Batch file creation from a manifest.
+#     - Dry-run mode.
+#     - No external Python dependencies.
+#
+# USAGE:
+#     python scripts/create-new-files.py
+#     python scripts/create-new-files.py —scan
+#     python scripts/create-new-files.py —create
+#     python scripts/create-new-files.py —repair
+#     python scripts/create-new-files.py —connect
+#     python scripts/create-new-files.py —all
+#     python scripts/create-new-files.py —manifest scripts/file-manifest.json
+#     python scripts/create-new-files.py —report
+#     python scripts/create-new-files.py —dry-run
+#
+# MANIFEST:
+#     {
+#       “files”: [
+#         {
+#           “path”: “pages/example.html”,
+#           “type”: “html”,
+#           “title”: “Example”,
+#           “reference”: “pages/about.html”
+#         }
+#       ]
+#     }
+#
+# =============================================================================
 
 from __future__ import annotations
 

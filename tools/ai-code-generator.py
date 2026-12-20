@@ -1,12 +1,10 @@
 #!/usr/bin/env python3
-“””
-MEDORBIT GLOBAL
-Local AI Code Generator
-Version: 1.0.0
-
-Uses Ollama locally.
-No API key or paid API required.
-“””
+# MEDORBIT GLOBAL
+# Local AI Code Generator
+# Version: 1.0.0
+#
+# Uses Ollama locally.
+# No API key or paid API required.
 
 from __future__ import annotations
 

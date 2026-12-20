@@ -1,35 +1,35 @@
 #!/usr/bin/env node
 'use strict';
 
-const fs = require('node:fs/promises');
-const path = require('node:path');
-const crypto = require('node:crypto');
-const { PDFDocument, StandardFonts, rgb } = require('pdf-lib');
+  const fs = require('node:fs/promises');
+  const path = require('node:path');
+  const crypto = require('node:crypto');
+  const { PDFDocument, StandardFonts, rgb } = require('pdf-lib');
 
-const ROOT = path.resolve(__dirname, '..');
-const OUTPUT = path.join(
-  ROOT,
-  'assets',
-  'documents',
-  'checklists',
-  'general',
-  'official-notice-verification-checklist.pdf',
-);
-const LOGO = path.join(ROOT, 'assets', 'images', 'logo', 'medorbits-logo.png');
-
-const PAGE_WIDTH = 612;
-const PAGE_HEIGHT = 792;
-const OVERWRITE = process.argv.includes('--overwrite');
-
-function color(hex) {
-  const value = hex.replace('#', '');
-
-  return rgb(
-    Number.parseInt(value.slice(0, 2), 16) / 255,
-    Number.parseInt(value.slice(2, 4), 16) / 255,
-    Number.parseInt(value.slice(4, 6), 16) / 255,
+  const ROOT = path.resolve(__dirname, '..');
+  const OUTPUT = path.join(
+    ROOT,
+    'assets',
+    'documents',
+    'checklists',
+    'general',
+    'official-notice-verification-checklist.pdf',
   );
-}
+  const LOGO = path.join(ROOT, 'assets', 'images', 'logo', 'medorbits-logo.png');
+
+  const PAGE_WIDTH = 612;
+  const PAGE_HEIGHT = 792;
+  const OVERWRITE = process.argv.includes('--overwrite');
+
+  function color(hex) {
+    const value = hex.replace('#', '');
+
+    return rgb(
+      Number.parseInt(value.slice(0, 2), 16) / 255,
+      Number.parseInt(value.slice(2, 4), 16) / 255,
+      Number.parseInt(value.slice(4, 6), 16) / 255,
+    );
+  }
 
 function wrap(text, font, size, maxWidth) {
   const lines = [];

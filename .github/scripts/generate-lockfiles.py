@@ -1,24 +1,24 @@
 #!/usr/bin/env python3
-“””
-MedOrbits Global | Automated npm Lockfile Generator
-
-Version: 3.0.0
-Policy: MO-DEPENDENCY-LOCK-001
-
-Features:
-    - Recursive package.json discovery.
-    - npm workspace root detection.
-    - Workspace exclusion pattern support.
-    - Independent package lockfile generation.
-    - Configurable parallel execution.
-    - npm runtime identification.
-    - Lockfile JSON and metadata validation.
-    - SHA-256 integrity reporting.
-    - Dry-run execution.
-    - Atomic JSON reporting.
-    - Strict and non-strict execution modes.
-    - Detailed execution statistics.
-“””
+#
+# MedOrbits Global | Automated npm Lockfile Generator
+#
+# Version: 3.0.0
+# Policy: MO-DEPENDENCY-LOCK-001
+#
+# Features:
+#   - Recursive package.json discovery.
+#   - npm workspace root detection.
+#   - Workspace exclusion pattern support.
+#   - Independent package lockfile generation.
+#   - Configurable parallel execution.
+#   - npm runtime identification.
+#   - Lockfile JSON and metadata validation.
+#   - SHA-256 integrity reporting.
+#   - Dry-run execution.
+#   - Atomic JSON reporting.
+#   - Strict and non-strict execution modes.
+#   - Detailed execution statistics.
+#
 
 from __future__ import annotations
 
@@ -211,7 +211,6 @@ def get_runtime_information(
     )
 
     node_version = None
-    node_code = None
 
     if node:
         node_code, node_output = run_command(

@@ -1,30 +1,35 @@
 #!/usr/bin/env node
 'use strict';
-/**
- * MedOrbits -- Website Link Integrity Checker
- * File: /scripts/check-links.mjs
- * Runtime: Node.js >= 20
- * Dependencies: None
- *
- * Checks:
- * - HTML and HTM files
- * - Local assets and page references
- * - Same-page and cross-page fragments
- * - Duplicate IDs
- * - Root-relative and document-relative paths
- * - Optional external HTTP/HTTPS links
- *
- * Security:
- * - Does not execute website JavaScript.
- * - Does not follow filesystem symlinks.
- * - External requests are disabled by default.
- * - External requests reject obvious private/local destinations.
- * - Redirects are validated before following.
- *
- * Note:
- * External checking is intended for trusted website content.
- * For untrusted URLs, use network-level egress restrictions as well.
- */
+
+// =============================================================================
+// MEDORBITS -- WEBSITE LINK INTEGRITY CHECKER
+// =============================================================================
+//
+// File: /scripts/check-links.mjs
+// Runtime: Node.js >= 20
+// Dependencies: None
+//
+// CHECKS:
+//   - HTML and HTM files.
+//   - Local assets and page references.
+//   - Same-page and cross-page fragments.
+//   - Duplicate IDs.
+//   - Root-relative and document-relative paths.
+//   - Optional external HTTP/HTTPS links.
+//
+// SECURITY:
+//   - Does not execute website JavaScript.
+//   - Does not follow filesystem symlinks.
+//   - External requests are disabled by default.
+//   - External requests reject obvious private/local destinations.
+//   - Redirects are validated before following.
+//
+// NOTE:
+//   External checking is intended for trusted website content.
+//   For untrusted URLs, use network-level egress restrictions as well.
+//
+// =============================================================================
+
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';

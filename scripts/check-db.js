@@ -1,33 +1,38 @@
 #!/usr/bin/env node
 'use strict';
-/**
- * MedOrbits -- Database Health Checker
- * File: /scripts/check-db.js
- *
- * Purpose:
- *   - Verify PostgreSQL connectivity.
- *   - Check server version and connection latency.
- *   - Report database and schema information safely.
- *   - Optionally verify required tables.
- *   - Support JSON output for CI/CD and monitoring.
- *
- * Requirements:
- *   - Node.js >= 20
- *   - npm package: pg
- *   - DATABASE_URL or standard PG* environment variables
- *
- * Usage:
- *   node scripts/check-db.js
- *   node scripts/check-db.js --json
- *   node scripts/check-db.js --strict
- *   node scripts/check-db.js --schema=public
- *   node scripts/check-db.js --require-tables=users,properties
- *
- * Safety:
- *   - Read-only database checks.
- *   - Never prints DATABASE_URL, passwords, or connection strings.
- *   - Does not create, update, or delete database records.
- */
+
+// =============================================================================
+// MEDORBITS -- DATABASE HEALTH CHECKER
+// =============================================================================
+//
+// File: /scripts/check-db.js
+//
+// PURPOSE:
+//   - Verify PostgreSQL connectivity.
+//   - Check server version and connection latency.
+//   - Report database and schema information safely.
+//   - Optionally verify required tables.
+//   - Support JSON output for CI/CD and monitoring.
+//
+// REQUIREMENTS:
+//   - Node.js >= 20
+//   - npm package: pg
+//   - DATABASE_URL or standard PG* environment variables
+//
+// USAGE:
+//   node scripts/check-db.js
+//   node scripts/check-db.js --json
+//   node scripts/check-db.js --strict
+//   node scripts/check-db.js --schema=public
+//   node scripts/check-db.js --require-tables=users,properties
+//
+// SAFETY:
+//   - Read-only database checks.
+//   - Never prints DATABASE_URL, passwords, or connection strings.
+//   - Does not create, update, or delete database records.
+//
+// =============================================================================
+
 const { performance } = require('node:perf_hooks');
 const process = require('node:process');
 const EXIT = Object.freeze({

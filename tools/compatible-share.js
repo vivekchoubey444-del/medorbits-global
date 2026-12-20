@@ -1,35 +1,33 @@
-/**
- * MEDORBITS -- Universal Compatible Sharing Module
- * =================================================
- * File: tools/compatible-share.js
- *
- * Version: 1.0.0
- * Node.js: >= 22
- * Module: ES Modules
- *
- * FEATURES
- * 1. Native Web Share API support.
- * 2. Clipboard API support.
- * 3. Fallback clipboard implementation.
- * 4. Secure backend share-link creation.
- * 5. Share-link access and validation.
- * 6. Share-link revocation.
- * 7. Expiry configuration.
- * 8. Permission configuration.
- * 9. Optional recipient restrictions.
- * 10. Browser and Node.js compatibility.
- *
- * REQUIRED BACKEND ENDPOINTS
- * POST   /api/shares
- * GET    /api/shares/:token
- * DELETE /api/shares/:shareId
- *
- * SECURITY
- * This module does not replace backend authorization.
- * The server must authenticate users, authorize resources,
- * hash stored tokens, enforce expiry and permissions,
- * rate-limit requests, and audit sensitive operations.
- */
+// MEDORBITS -- Universal Compatible Sharing Module
+// =================================================
+// File: tools/compatible-share.js
+//
+// Version: 1.0.0
+// Node.js: >= 22
+// Module: ES Modules
+//
+// FEATURES
+// 1. Native Web Share API support.
+// 2. Clipboard API support.
+// 3. Fallback clipboard implementation.
+// 4. Secure backend share-link creation.
+// 5. Share-link access and validation.
+// 6. Share-link revocation.
+// 7. Expiry configuration.
+// 8. Permission configuration.
+// 9. Optional recipient restrictions.
+// 10. Browser and Node.js compatibility.
+//
+// REQUIRED BACKEND ENDPOINTS
+// POST   /api/shares
+// GET    /api/shares/:token
+// DELETE /api/shares/:shareId
+//
+// SECURITY
+// This module does not replace backend authorization.
+// The server must authenticate users, authorize resources,
+// hash stored tokens, enforce expiry and permissions,
+// rate-limit requests, and audit sensitive operations.
 
 const VERSION = '1.0.0';
 

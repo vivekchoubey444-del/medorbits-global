@@ -1,55 +1,55 @@
 #!/usr/bin/env python3
-“””
-===============================================================================
-MEDORBITS GLOBAL | ADVANCED JSON CATALOG GENERATOR
-===============================================================================
-
-File       : .github/scripts/schema_generator.py
-Version    : 3.0.0
-Policy     : MO-DATA-JSON-001
-Python     : >= 3.12
-Platform   : GitHub Actions | Local Development
-
-PURPOSE
-    - Discover repository JSON files.
-    - Initialize empty JSON files.
-    - Create missing MedOrbits JSON catalogs.
-    - Recover malformed JSON with timestamped backups.
-    - Normalize JSON formatting.
-    - Validate JSON syntax and duplicate keys.
-    - Reject non-standard JSON constants.
-    - Generate detailed JSON and CSV reports.
-    - Export GitHub Actions outputs.
-    - Track file changes and execution metrics.
-
-POLICY
-    - Repository-relative paths only.
-    - Symbolic links are not followed.
-    - Backups are created before recovery.
-    - Writes use atomic replacement.
-    - Dry-run does not modify repository files.
-    - No external dependencies are installed.
-    - No JSON Schema validation is claimed or performed.
-
-DEPENDENCIES
-    - Python standard library only.
-
-EXECUTION
-    python .github/scripts/schema_generator.py
-
-OPTIONS
-    —root .
-    —data-dir data
-    —backup-dir .json-recovery-backups
-    —report-dir repository-reports/schema-generator
-    —dry-run
-    —strict
-    —no-repair
-    —no-create
-    —no-normalize
-    —no-report
-===============================================================================
-“””
+#
+# =============================================================================
+# MEDORBITS GLOBAL | ADVANCED JSON CATALOG GENERATOR
+# =============================================================================
+#
+# File       : .github/scripts/schema_generator.py
+# Version    : 3.0.0
+# Policy     : MO-DATA-JSON-001
+# Python     : >= 3.12
+# Platform   : GitHub Actions | Local Development
+#
+# PURPOSE
+#     - Discover repository JSON files.
+#     - Initialize empty JSON files.
+#     - Create missing MedOrbits JSON catalogs.
+#     - Recover malformed JSON with timestamped backups.
+#     - Normalize JSON formatting.
+#     - Validate JSON syntax and duplicate keys.
+#     - Reject non-standard JSON constants.
+#     - Generate detailed JSON and CSV reports.
+#     - Export GitHub Actions outputs.
+#     - Track file changes and execution metrics.
+#
+# POLICY
+#     - Repository-relative paths only.
+#     - Symbolic links are not followed.
+#     - Backups are created before recovery.
+#     - Writes use atomic replacement.
+#     - Dry-run does not modify repository files.
+#     - No external dependencies are installed.
+#     - No JSON Schema validation is claimed or performed.
+#
+# DEPENDENCIES
+#     - Python standard library only.
+#
+# EXECUTION
+#     python .github/scripts/schema_generator.py
+#
+# OPTIONS
+#     —root .
+#     —data-dir data
+#     —backup-dir .json-recovery-backups
+#     —report-dir repository-reports/schema-generator
+#     —dry-run
+#     —strict
+#     —no-repair
+#     —no-create
+#     —no-normalize
+#     —no-report
+#
+# =============================================================================
 
 from __future__ import annotations
 

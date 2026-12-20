@@ -1,68 +1,68 @@
 #!/usr/bin/env python3
-“””
-MedOrbits - Advanced GitHub Actions Workflow Validator
-File: .github/scripts/validate-workflows.py
-Version: 3.0.0
-
-Purpose:
-    - Discover and validate GitHub Actions workflow YAML files.
-    - Reject duplicate YAML keys and malformed workflow documents.
-    - Validate workflow triggers, jobs, steps and reusable workflows.
-    - Validate permissions at workflow and job level.
-    - Detect excessive permissions and missing least-privilege settings.
-    - Validate runners, timeouts, concurrency and job dependencies.
-    - Detect circular job dependencies and unknown needs references.
-    - Validate remote action references and recommend immutable SHA pins.
-    - Validate local action directories and action metadata.
-    - Validate local reusable workflow references.
-    - Inspect action.yml/action.yaml metadata.
-    - Detect suspicious shell commands and deprecated workflow commands.
-    - Detect unsafe GitHub expression interpolation.
-    - Inspect pull_request_target and workflow_run security risks.
-    - Inspect checkout credential persistence and unsafe checkout patterns.
-    - Detect dangerous script injection patterns.
-    - Validate environment, outputs, artifacts and deployment configuration.
-    - Optionally run actionlint when installed.
-    - Support GitHub Actions annotations and job summaries.
-    - Generate JSON and Markdown reports.
-    - Support strict, changed-files, JSON, quiet and CI modes.
-    - Provide deterministic output and non-zero CI exit codes.
-
-Requirements:
-    Python 3.10+
-    PyYAML
-
-Optional:
-    actionlint
-    Git
-
-Install:
-    python -m pip install PyYAML
-
-Usage:
-    python .github/scripts/validate-workflows.py
-    python .github/scripts/validate-workflows.py —strict
-    python .github/scripts/validate-workflows.py —json
-    python .github/scripts/validate-workflows.py —root .
-    python .github/scripts/validate-workflows.py —verbose
-    python .github/scripts/validate-workflows.py —actionlint
-    python .github/scripts/validate-workflows.py —changed
-    python .github/scripts/validate-workflows.py —no-report
-
-Exit codes:
-    0 = Validation passed
-    1 = Validation errors
-    2 = Invalid configuration or execution failure
-    130 = Interrupted
-
-Security:
-    - Does not execute workflow commands.
-    - Does not execute actions.
-    - Does not access GitHub credentials.
-    - Does not modify workflow files.
-    - Does not automatically fix or rewrite YAML.
-    - Does not fetch remote actions or workflows.
-“””
+#
+# MedOrbits - Advanced GitHub Actions Workflow Validator
+# File: .github/scripts/validate-workflows.py
+# Version: 3.0.0
+#
+# Purpose:
+#     - Discover and validate GitHub Actions workflow YAML files.
+#     - Reject duplicate YAML keys and malformed workflow documents.
+#     - Validate workflow triggers, jobs, steps and reusable workflows.
+#     - Validate permissions at workflow and job level.
+#     - Detect excessive permissions and missing least-privilege settings.
+#     - Validate runners, timeouts, concurrency and job dependencies.
+#     - Detect circular job dependencies and unknown needs references.
+#     - Validate remote action references and recommend immutable SHA pins.
+#     - Validate local action directories and action metadata.
+#     - Validate local reusable workflow references.
+#     - Inspect action.yml/action.yaml metadata.
+#     - Detect suspicious shell commands and deprecated workflow commands.
+#     - Detect unsafe GitHub expression interpolation.
+#     - Inspect pull_request_target and workflow_run security risks.
+#     - Inspect checkout credential persistence and unsafe checkout patterns.
+#     - Detect dangerous script injection patterns.
+#     - Validate environment, outputs, artifacts and deployment configuration.
+#     - Optionally run actionlint when installed.
+#     - Support GitHub Actions annotations and job summaries.
+#     - Generate JSON and Markdown reports.
+#     - Support strict, changed-files, JSON, quiet and CI modes.
+#     - Provide deterministic output and non-zero CI exit codes.
+#
+# Requirements:
+#     Python 3.10+
+#     PyYAML
+#
+# Optional:
+#     actionlint
+#     Git
+#
+# Install:
+#     python -m pip install PyYAML
+#
+# Usage:
+#     python .github/scripts/validate-workflows.py
+#     python .github/scripts/validate-workflows.py —strict
+#     python .github/scripts/validate-workflows.py —json
+#     python .github/scripts/validate-workflows.py —root .
+#     python .github/scripts/validate-workflows.py —verbose
+#     python .github/scripts/validate-workflows.py —actionlint
+#     python .github/scripts/validate-workflows.py —changed
+#     python .github/scripts/validate-workflows.py —no-report
+#
+# Exit codes:
+#     0 = Validation passed
+#     1 = Validation errors
+#     2 = Invalid configuration or execution failure
+#     130 = Interrupted
+#
+# Security:
+#     - Does not execute workflow commands.
+#     - Does not execute actions.
+#     - Does not access GitHub credentials.
+#     - Does not modify workflow files.
+#     - Does not automatically fix or rewrite YAML.
+#     - Does not fetch remote actions or workflows.
+#
 
 from __future__ import annotations
 

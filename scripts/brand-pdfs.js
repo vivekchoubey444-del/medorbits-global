@@ -1,39 +1,39 @@
 #!/usr/bin/env node
 
-/**
- * =============================================================================
- * MEDORBITS -- DOCUMENT BRANDING AND PDF GENERATION ENGINE
- * File: /scripts/brand-pdfs.js
- * Version: 3.1.0
- *
- * Purpose:
- *   Download, read, save, convert, generate, and brand company documents.
- *
- * Features:
- *   - HTTPS document downloads
- *   - Original-file preservation
- *   - PDF conversion through LibreOffice
- *   - Image-to-PDF conversion
- *   - Text-to-PDF generation
- *   - Existing PDF branding
- *   - Company logo and watermark
- *   - Corporate headers and footers
- *   - Third-party copyright preservation
- *   - Batch directory processing
- *   - Automatic output creation and replacement
- *   - JSON reporting
- *
- * Runtime:
- *   Node.js >= 22.13.0
- *
- * Required dependency:
- *   pdf-lib
- *
- * Optional system dependency:
- *   LibreOffice (soffice)
- *
- * =============================================================================
- */
+// =============================================================================
+// MEDORBITS -- DOCUMENT BRANDING AND PDF GENERATION ENGINE
+// =============================================================================
+//
+// File: /scripts/brand-pdfs.js
+// Version: 3.1.0
+//
+// PURPOSE:
+//   Download, read, save, convert, generate, and brand company documents.
+//
+// FEATURES:
+//   - HTTPS document downloads
+//   - Original-file preservation
+//   - PDF conversion through LibreOffice
+//   - Image-to-PDF conversion
+//   - Text-to-PDF generation
+//   - Existing PDF branding
+//   - Company logo and watermark
+//   - Corporate headers and footers
+//   - Third-party copyright preservation
+//   - Batch directory processing
+//   - Automatic output creation and replacement
+//   - JSON reporting
+//
+// RUNTIME:
+//   Node.js >= 22.13.0
+//
+// REQUIRED DEPENDENCY:
+//   pdf-lib
+//
+// OPTIONAL SYSTEM DEPENDENCY:
+//   LibreOffice (soffice)
+//
+// =============================================================================
 
 import {
   PDFDocument,

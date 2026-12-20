@@ -1,42 +1,40 @@
 #!/usr/bin/env node
 
-/**
- * MedOrbits JSON and JSON Schema Validator
- * File: tools/validate-json-schema.js
- * Version: 3.0.0
- *
- * Requirements:
- *   Node.js >= 22
- *
- * Optional development dependencies:
- *   npm install --save-dev ajv
- *
- * Optional Draft 04 support:
- *   npm install --save-dev ajv-draft-04
- *
- * Usage:
- *   node tools/validate-json-schema.js
- *   node tools/validate-json-schema.js data
- *   node tools/validate-json-schema.js data/schemas
- *   node tools/validate-json-schema.js data/schemas/college.schema.json
- *   node tools/validate-json-schema.js --strict
- *   node tools/validate-json-schema.js --max-files 5000
- *
- * Exit codes:
- *   0 = All applicable checks passed
- *   1 = Validation errors found
- *   2 = Execution error or incomplete validation
- *
- * Safety:
- *   - Read-only.
- *   - Does not install dependencies.
- *   - Does not execute application code.
- *   - Does not fetch remote schema references.
- *   - Rejects paths outside the repository.
- *   - Rejects symbolic links.
- *   - Detects duplicate JSON object keys.
- *   - Limits file size and scan count.
- */
+// MedOrbits JSON and JSON Schema Validator
+// File: tools/validate-json-schema.js
+// Version: 3.0.0
+//
+// Requirements:
+//   Node.js >= 22
+//
+// Optional development dependencies:
+//   npm install --save-dev ajv
+//
+// Optional Draft 04 support:
+//   npm install --save-dev ajv-draft-04
+//
+// Usage:
+//   node tools/validate-json-schema.js
+//   node tools/validate-json-schema.js data
+//   node tools/validate-json-schema.js data/schemas
+//   node tools/validate-json-schema.js data/schemas/college.schema.json
+//   node tools/validate-json-schema.js --strict
+//   node tools/validate-json-schema.js --max-files 5000
+//
+// Exit codes:
+//   0 = All applicable checks passed
+//   1 = Validation errors found
+//   2 = Execution error or incomplete validation
+//
+// Safety:
+//   - Read-only.
+//   - Does not install dependencies.
+//   - Does not execute application code.
+//   - Does not fetch remote schema references.
+//   - Rejects paths outside the repository.
+//   - Rejects symbolic links.
+//   - Detects duplicate JSON object keys.
+//   - Limits file size and scan count.
 
 import fs from "node:fs";
 import path from "node:path";

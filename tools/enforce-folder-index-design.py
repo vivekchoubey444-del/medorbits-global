@@ -1,37 +1,35 @@
 #!/usr/bin/env python3
-“””
-MedOrbits - Autonomous Page-Type-Aware Design Engine
-====================================================
-
-File: tools/enforce-folder-index-design.py
-Version: 3.0.0
-Python: >= 3.10
-
-CAPABILITIES
-- Learns design patterns from existing repository files.
-- Extracts CSS variables, colors, typography and breakpoints.
-- Learns navigation, stylesheets, scripts and page components.
-- Classifies HTML pages by purpose.
-- Finds the nearest applicable index.html reference.
-- Generates missing folder index pages.
-- Generates page-specific HTML drafts.
-- Produces design system, component catalogue and audit reports.
-- Creates page-specific implementation instructions.
-
-MODES
-- Audit only by default.
-- —apply writes reports and design instructions.
-- —generate creates page drafts and missing folder index pages.
-- —force replaces previously generated outputs.
-- Existing production pages are never automatically overwritten.
-
-SAFETY
-- No external dependencies.
-- No JavaScript execution.
-- No deployment, database or Git operations.
-- Symbolic links are excluded.
-- Generated files are separated from production source files.
-“””
+# MedOrbits - Autonomous Page-Type-Aware Design Engine
+# ====================================================
+#
+# File: tools/enforce-folder-index-design.py
+# Version: 3.0.0
+# Python: >= 3.10
+#
+# CAPABILITIES
+# - Learns design patterns from existing repository files.
+# - Extracts CSS variables, colors, typography and breakpoints.
+# - Learns navigation, stylesheets, scripts and page components.
+# - Classifies HTML pages by purpose.
+# - Finds the nearest applicable index.html reference.
+# - Generates missing folder index pages.
+# - Generates page-specific HTML drafts.
+# - Produces design system, component catalogue and audit reports.
+# - Creates page-specific implementation instructions.
+#
+# MODES
+# - Audit only by default.
+# - —apply writes reports and design instructions.
+# - —generate creates page drafts and missing folder index pages.
+# - —force replaces previously generated outputs.
+# - Existing production pages are never automatically overwritten.
+#
+# SAFETY
+# - No external dependencies.
+# - No JavaScript execution.
+# - No deployment, database or Git operations.
+# - Symbolic links are excluded.
+# - Generated files are separated from production source files.
 
 from __future__ import annotations
 

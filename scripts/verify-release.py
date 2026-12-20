@@ -1,51 +1,51 @@
 #!/usr/bin/env python3
-"""
-MedOrbits -- Release Structure Verification
-
-File: scripts/verify-release.py
-Version: 3.0.0
-Policy: MO-RELEASE-VERIFY-001
-
-Purpose:
-    Verify that required security, API, database, and architecture
-    files are present and suitable for inclusion in a release.
-
-Checks:
-    - Required release files exist.
-    - Required files are regular, readable, non-empty files.
-    - Required files resolve inside the repository root.
-    - Symbolic links are rejected in required file paths.
-    - Forbidden environment files are absent.
-    - Repository root is valid and accessible.
-    - Strict mode converts warnings into failures.
-    - JSON output is suitable for CI consumption.
-
-Usage:
-    python3 scripts/verify-release.py
-    python3 scripts/verify-release.py --strict
-    python3 scripts/verify-release.py --json
-    python3 scripts/verify-release.py --root /path/to/repository
-    python3 scripts/verify-release.py --strict --json
-    python3 scripts/verify-release.py --help
-
-Options:
-    --strict    Treat warnings as release-blocking failures.
-    --json      Print a machine-readable JSON report.
-    --root      Specify the repository root.
-    --help      Display usage.
-
-Exit codes:
-    0  Release structure checks passed.
-    1  Release verification failed.
-    2  Invalid configuration or execution error.
-
-Safety:
-    - Read-only verification.
-    - No source modifications.
-    - No environment file contents are read.
-    - No credentials or secret values are printed.
-    - No package installation or deployment is performed.
-"""
+#
+# MedOrbits — Release Structure Verification
+#
+# File: scripts/verify-release.py
+# Version: 3.0.0
+# Policy: MO-RELEASE-VERIFY-001
+#
+# Purpose:
+#     Verify that required security, API, database, and architecture
+#     files are present and suitable for inclusion in a release.
+#
+# Checks:
+#     - Required release files exist.
+#     - Required files are regular, readable, non-empty files.
+#     - Required files resolve inside the repository root.
+#     - Symbolic links are rejected in required file paths.
+#     - Forbidden environment files are absent.
+#     - Repository root is valid and accessible.
+#     - Strict mode converts warnings into failures.
+#     - JSON output is suitable for CI consumption.
+#
+# Usage:
+#     python3 scripts/verify-release.py
+#     python3 scripts/verify-release.py —strict
+#     python3 scripts/verify-release.py —json
+#     python3 scripts/verify-release.py —root /path/to/repository
+#     python3 scripts/verify-release.py —strict —json
+#     python3 scripts/verify-release.py —help
+#
+# Options:
+#     —strict    Treat warnings as release-blocking failures.
+#     —json      Print a machine-readable JSON report.
+#     —root      Specify the repository root.
+#     —help      Display usage.
+#
+# Exit codes:
+#     0  Release structure checks passed.
+#     1  Release verification failed.
+#     2  Invalid configuration or execution error.
+#
+# Safety:
+#     - Read-only verification.
+#     - No source modifications.
+#     - No environment file contents are read.
+#     - No credentials or secret values are printed.
+#     - No package installation or deployment is performed.
+#
 
 from __future__ import annotations
 

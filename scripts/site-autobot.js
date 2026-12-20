@@ -1,79 +1,77 @@
 #!/usr/bin/env node
 
-/**
- * ============================================================================
- * MEDORBITS -- REPOSITORY AUTOBOT
- * ============================================================================
- *
- * File: scripts/site-autobot.js
- * Version: 5.0.0
- * Runtime: Node.js >= 22
- * Module: ESM
- *
- * CAPABILITIES
- *
- * 01. Repository discovery and inventory
- * 02. Project architecture inspection
- * 03. JSON validation
- * 04. HTML asset validation
- * 05. CSS asset validation
- * 06. Notification schedule reporting
- * 07. Package and dependency inspection
- * 08. Repository health reporting
- * 09. Continuous watch mode
- * 10. File creation
- * 11. File rewriting
- * 12. File copying and moving
- * 13. File and directory deletion
- * 14. Directory creation
- * 15. Named npm script execution
- * 16. Explicit shell command execution
- * 17. Git status and staging
- * 18. Git commit and push
- * 19. JSON reports
- * 20. Operation audit log
- *
- * USAGE
- *
- *   node scripts/site-autobot.js
- *   node scripts/site-autobot.js --scan
- *   node scripts/site-autobot.js --inventory
- *   node scripts/site-autobot.js --json
- *   node scripts/site-autobot.js --watch
- *
- *   node scripts/site-autobot.js --run-script lint
- *   node scripts/site-autobot.js --run-script test
- *   node scripts/site-autobot.js --run-script build
- *
- *   node scripts/site-autobot.js --plan scripts/autobot-plan.json
- *   node scripts/site-autobot.js --plan scripts/autobot-plan.json --apply
- *
- *   node scripts/site-autobot.js --plan scripts/autobot-plan.json \
- *     --apply --allow-delete
- *
- *   node scripts/site-autobot.js --plan scripts/autobot-plan.json \
- *     --apply --allow-shell
- *
- *   node scripts/site-autobot.js --git-status
- *   node scripts/site-autobot.js --commit "chore: repository maintenance"
- *   node scripts/site-autobot.js --push
- *
- *   node scripts/site-autobot.js --commit "chore: maintenance" --push
- *
- * SAFETY MODEL
- *
- * - Repository file operations cannot intentionally target paths outside ROOT.
- * - Symlinks are rejected for mutation targets.
- * - Destructive operations require --allow-delete.
- * - Shell operations require --allow-shell.
- * - Git commits require an explicit commit message.
- * - Git pushes require --push.
- * - Force push is not supported.
- * - Secrets and environment files are excluded from inventory.
- * - Operation plans are validated before execution.
- *
- * ============================================================================
- */
+// =============================================================================
+// MEDORBITS -- REPOSITORY AUTOBOT
+// =============================================================================
+//
+// File: scripts/site-autobot.js
+// Version: 5.0.0
+// Runtime: Node.js >= 22
+// Module: ESM
+//
+// CAPABILITIES
+//
+// 01. Repository discovery and inventory
+// 02. Project architecture inspection
+// 03. JSON validation
+// 04. HTML asset validation
+// 05. CSS asset validation
+// 06. Notification schedule reporting
+// 07. Package and dependency inspection
+// 08. Repository health reporting
+// 09. Continuous watch mode
+// 10. File creation
+// 11. File rewriting
+// 12. File copying and moving
+// 13. File and directory deletion
+// 14. Directory creation
+// 15. Named npm script execution
+// 16. Explicit shell command execution
+// 17. Git status and staging
+// 18. Git commit and push
+// 19. JSON reports
+// 20. Operation audit log
+//
+// USAGE
+//
+//   node scripts/site-autobot.js
+//   node scripts/site-autobot.js --scan
+//   node scripts/site-autobot.js --inventory
+//   node scripts/site-autobot.js --json
+//   node scripts/site-autobot.js --watch
+//
+//   node scripts/site-autobot.js --run-script lint
+//   node scripts/site-autobot.js --run-script test
+//   node scripts/site-autobot.js --run-script build
+//
+//   node scripts/site-autobot.js --plan scripts/autobot-plan.json
+//   node scripts/site-autobot.js --plan scripts/autobot-plan.json --apply
+//
+//   node scripts/site-autobot.js --plan scripts/autobot-plan.json \
+//     --apply --allow-delete
+//
+//   node scripts/site-autobot.js --plan scripts/autobot-plan.json \
+//     --apply --allow-shell
+//
+//   node scripts/site-autobot.js --git-status
+//   node scripts/site-autobot.js --commit "chore: repository maintenance"
+//   node scripts/site-autobot.js --push
+//
+//   node scripts/site-autobot.js --commit "chore: maintenance" --push
+//
+// SAFETY MODEL
+//
+// - Repository file operations cannot intentionally target paths outside ROOT.
+// - Symlinks are rejected for mutation targets.
+// - Destructive operations require --allow-delete.
+// - Shell operations require --allow-shell.
+// - Git commits require an explicit commit message.
+// - Git pushes require --push.
+// - Force push is not supported.
+// - Secrets and environment files are excluded from inventory.
+// - Operation plans are validated before execution.
+//
+// =============================================================================
 
 import fs from 'node:fs/promises';
 import path from 'node:path';

@@ -1,32 +1,34 @@
 #!/usr/bin/env node
 "use strict";
 
-/**
- * MedOrbits -- Node.js Runtime Version Validator
- *
- * File: scripts/check-node-version.js
- * Version: 2.0.0
- * Policy: MO-NODE-RUNTIME-001
- *
- * Purpose:
- *   - Enforce the minimum supported Node.js version.
- *   - Validate the active Node.js runtime.
- *   - Reject unsupported and prerelease versions.
- *   - Provide actionable developer and CI feedback.
- *   - Support machine-readable JSON output.
- *
- * Minimum supported version:
- *   Node.js >= 22.13.0
- *
- * Dependencies:
- *   Node.js built-in modules only.
- *
- * Usage:
- *   node scripts/check-node-version.js
- *   node scripts/check-node-version.js --strict
- *   node scripts/check-node-version.js --json
- *   node scripts/check-node-version.js --help
- */
+// =============================================================================
+// MEDORBITS GLOBAL -- NODE.JS RUNTIME VERSION VALIDATOR
+// =============================================================================
+//
+// File: scripts/check-node-version.js
+// Version: 2.0.0
+// Policy: MO-NODE-RUNTIME-001
+//
+// PURPOSE:
+//   - Enforce the minimum supported Node.js version.
+//   - Validate the active Node.js runtime.
+//   - Reject unsupported and prerelease versions.
+//   - Provide actionable developer and CI feedback.
+//   - Support machine-readable JSON output.
+//
+// MINIMUM SUPPORTED VERSION:
+//   Node.js >= 22.13.0
+//
+// DEPENDENCIES:
+//   Node.js built-in modules only.
+//
+// USAGE:
+//   node scripts/check-node-version.js
+//   node scripts/check-node-version.js --strict
+//   node scripts/check-node-version.js --json
+//   node scripts/check-node-version.js --help
+//
+// =============================================================================
 
 const SCRIPT_NAME = "MedOrbits Node.js Version Check";
 const SCRIPT_VERSION = "2.0.0";

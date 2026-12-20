@@ -1,31 +1,29 @@
 #!/usr/bin/env node
-/**
- * =============================================================================
- * MEDORBITS -- JAVASCRIPT SYNTAX VALIDATOR
- * File: tools/validate-javascript.js
- * Version: 2.0.0
- *
- * Purpose:
- *   Validate JavaScript syntax across the repository.
- *
- * Features:
- *   - Node.js built-in syntax validation
- *   - ESM, CommonJS and module detection
- *   - Repository-aware file discovery
- *   - Exclusion of generated and dependency directories
- *   - Symbolic-link rejection
- *   - Detailed error reporting
- *   - CI-compatible exit codes
- *   - No source-file modifications
- *
- * Runtime:
- *   Node.js >= 22
- *
- * Usage:
- *   node tools/validate-javascript.js
- *   npm run check:syntax
- * =============================================================================
- */
+// =============================================================================
+// MEDORBITS -- JAVASCRIPT SYNTAX VALIDATOR
+// File: tools/validate-javascript.js
+// Version: 2.0.0
+//
+// Purpose:
+//   Validate JavaScript syntax across the repository.
+//
+// Features:
+//   - Node.js built-in syntax validation
+//   - ESM, CommonJS and module detection
+//   - Repository-aware file discovery
+//   - Exclusion of generated and dependency directories
+//   - Symbolic-link rejection
+//   - Detailed error reporting
+//   - CI-compatible exit codes
+//   - No source-file modifications
+//
+// Runtime:
+//   Node.js >= 22
+//
+// Usage:
+//   node tools/validate-javascript.js
+//   npm run check:syntax
+// =============================================================================
 
 import fs from 'node:fs';
 import path from 'node:path';

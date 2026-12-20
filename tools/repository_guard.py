@@ -1,30 +1,31 @@
 #!/usr/bin/env python3
-"""
-MedOrbits Repository Guard
-==========================
-Read-only repository safety checks.
-Checks:
-- Git working-tree state and unresolved index conflicts.
-- Merge-conflict markers in tracked text files.
-- Syntax validity of tracked JSON files.
-- Common secret-like filenames already tracked by Git.
-- Optional repository status report in JSON format.
-Exit codes:
-    0: Checks passed.
-    1: One or more safety findings were detected.
-    2: The guard could not complete.
-Examples:
-    python tools/repository_guard.py
-    python tools/repository_guard.py --repo .
-    python tools/repository_guard.py --skip-json
-    python tools/repository_guard.py --report /tmp/medorbits-guard.json
-This tool does not:
-- Resolve conflicts.
-- Delete or edit files.
-- Stage or commit changes.
-- Reset branches or change Git history.
-- Print secret contents.
-"""
+# MedOrbits Repository Guard
+# ==========================
+# Read-only repository safety checks.
+# Checks:
+# - Git working-tree state and unresolved index conflicts.
+# - Merge-conflict markers in tracked text files.
+# - Syntax validity of tracked JSON files.
+# - Common secret-like filenames already tracked by Git.
+# - Optional repository status report in JSON format.
+#
+# Exit codes:
+#     0: Checks passed.
+#     1: One or more safety findings were detected.
+#     2: The guard could not complete.
+#
+# Examples:
+#     python tools/repository_guard.py
+#     python tools/repository_guard.py —repo .
+#     python tools/repository_guard.py —skip-json
+#     python tools/repository_guard.py —report /tmp/medorbits-guard.json
+#
+# This tool does not:
+# - Resolve conflicts.
+# - Delete or edit files.
+# - Stage or commit changes.
+# - Reset branches or change Git history.
+# - Print secret contents.
 
 from __future__ import annotations
 

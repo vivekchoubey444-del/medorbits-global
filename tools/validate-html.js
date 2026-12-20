@@ -1,46 +1,44 @@
 #!/usr/bin/env node
 
-/**
- * MedOrbits HTML Validator
- * File: tools/validate-html.js
- * Version: 3.0.0
- *
- * Requirements:
- *   Node.js >= 22
- *
- * Optional development dependency:
- *   npm install --save-dev parse5
- *
- * Usage:
- *   node tools/validate-html.js
- *   node tools/validate-html.js pages
- *   node tools/validate-html.js index.html
- *   node tools/validate-html.js --strict
- *   node tools/validate-html.js --max-files 5000
- *
- * Checks:
- *   - HTML parser errors
- *   - Missing local script, stylesheet, image and link targets
- *   - Duplicate IDs
- *   - Missing image alt attributes
- *   - Broken local HTML fragment references
- *   - Local references resolved using HTML base href
- *   - Unsafe paths and symbolic links
- *
- * Safety:
- *   - Read-only.
- *   - Does not execute application code.
- *   - Does not install dependencies.
- *   - Does not follow symbolic links.
- *   - Rejects paths outside the repository.
- *   - Limits file sizes and scan counts.
- *
- * Limitations:
- *   - Does not validate external URLs.
- *   - Does not evaluate JavaScript-generated references.
- *   - Does not perform a complete accessibility audit.
- *   - Does not validate CSS url() references.
- */
+// MedOrbits HTML Validator
+// File: tools/validate-html.js
+// Version: 3.0.0
+//
+// Requirements:
+//   Node.js >= 22
+//
+// Optional development dependency:
+//   npm install --save-dev parse5
+//
+// Usage:
+//   node tools/validate-html.js
+//   node tools/validate-html.js pages
+//   node tools/validate-html.js index.html
+//   node tools/validate-html.js --strict
+//   node tools/validate-html.js --max-files 5000
+//
+// Checks:
+//   - HTML parser errors
+//   - Missing local script, stylesheet, image and link targets
+//   - Duplicate IDs
+//   - Missing image alt attributes
+//   - Broken local HTML fragment references
+//   - Local references resolved using HTML base href
+//   - Unsafe paths and symbolic links
+//
+// Safety:
+//   - Read-only.
+//   - Does not execute application code.
+//   - Does not install dependencies.
+//   - Does not follow symbolic links.
+//   - Rejects paths outside the repository.
+//   - Limits file sizes and scan counts.
+//
+// Limitations:
+//   - Does not validate external URLs.
+//   - Does not evaluate JavaScript-generated references.
+//   - Does not perform a complete accessibility audit.
+//   - Does not validate CSS url() references.
 
 import fs from "node:fs";
 import path from "node:path";

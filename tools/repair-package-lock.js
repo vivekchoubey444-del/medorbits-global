@@ -1,36 +1,34 @@
 #!/usr/bin/env node
-/**
- * MedOrbits - Package Lock Repair Utility
- * File: tools/repair-package-lock.js
- * Version: 3.0.0
- *
- * Requirements:
- *   - Node.js >= 22.0.0
- *   - npm >= 10.8.0
- *
- * Default:
- *   node tools/repair-package-lock.js
- *
- * Check:
- *   node tools/repair-package-lock.js --check
- *
- * Repair:
- *   node tools/repair-package-lock.js --fix
- *
- * Custom root:
- *   node tools/repair-package-lock.js --root .
- *
- * Safety:
- *   - Default mode is read-only.
- *   - --fix is required to regenerate package-lock.json.
- *   - Existing lockfiles are backed up before repair.
- *   - Backups are never automatically deleted.
- *   - Failed repairs restore the original lockfile.
- *   - Newly generated invalid lockfiles are removed on failure.
- *   - package.json is checked for unexpected modifications.
- *   - Dependency lifecycle scripts are disabled.
- *   - No application code, database, deployment, or Git operations.
- */
+// MedOrbits - Package Lock Repair Utility
+// File: tools/repair-package-lock.js
+// Version: 3.0.0
+//
+// Requirements:
+//   - Node.js >= 22.0.0
+//   - npm >= 10.8.0
+//
+// Default:
+//   node tools/repair-package-lock.js
+//
+// Check:
+//   node tools/repair-package-lock.js --check
+//
+// Repair:
+//   node tools/repair-package-lock.js --fix
+//
+// Custom root:
+//   node tools/repair-package-lock.js --root .
+//
+// Safety:
+//   - Default mode is read-only.
+//   - --fix is required to regenerate package-lock.json.
+//   - Existing lockfiles are backed up before repair.
+//   - Backups are never automatically deleted.
+//   - Failed repairs restore the original lockfile.
+//   - Newly generated invalid lockfiles are removed on failure.
+//   - package.json is checked for unexpected modifications.
+//   - Dependency lifecycle scripts are disabled.
+//   - No application code, database, deployment, or Git operations.
 
 import fs from "node:fs";
 import path from "node:path";

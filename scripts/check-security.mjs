@@ -1,17 +1,25 @@
 #!/usr/bin/env node
 'use strict';
-/**
- * MedOrbits -- Security Configuration Checker
- * File: /scripts/check-security.mjs
- * Runtime: Node.js >= 20
- * Dependencies: None for static checks.
- *
- * Performs read-only configuration checks.
- * Optional npm audit requires npm, package-lock.json, and registry access.
- *
- * Important:
- * Static indicators do not prove that security controls are effective.
- */
+
+// =============================================================================
+// MEDORBITS -- SECURITY CONFIGURATION CHECKER
+// =============================================================================
+//
+// File: /scripts/check-security.mjs
+// Runtime: Node.js >= 20
+// Dependencies: None for static checks.
+//
+// PURPOSE:
+//   Perform read-only security configuration checks.
+//
+// OPTIONAL DEPENDENCY:
+//   npm audit requires npm, package-lock.json, and registry access.
+//
+// IMPORTANT:
+//   Static indicators do not prove that security controls are effective.
+//
+// =============================================================================
+
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';

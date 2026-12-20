@@ -1,39 +1,37 @@
 #!/usr/bin/env python3
-“””
-MEDORBITS MASTER REPOSITORY REPAIR ENGINE
-=========================================
-
-File: tools/master_repository_repair.py
-Version: 3.0.0
-Python: >= 3.10
-
-Capabilities:
-    - Read and inventory repository files
-    - SHA-256 hashing and duplicate detection
-    - Python, JavaScript, shell, JSON, YAML and TOML validation
-    - HTML structural and local-reference inspection
-    - JavaScript import and API route discovery
-    - Broken reference reporting
-    - Automatic formatting of valid JSON
-    - Automatic normalization of text files
-    - Creation of missing supporting files
-    - Relationship index generation
-    - Sitemap generation
-    - JSON and CSV reports
-    - Git status and change inspection
-    - Optional Git commit
-    - Optional Git push
-    - Continuous automated maintenance
-
-Git:
-    - Never force-pushes
-    - Never deletes repository files
-    - Does not stage secrets
-    - Does not automatically overwrite unrelated Git changes
-    - Commit and push require explicit command-line options
-
-No application execution, npm install, database access or deployment.
-“””
+# MEDORBITS MASTER REPOSITORY REPAIR ENGINE
+# =========================================
+#
+# File: tools/master_repository_repair.py
+# Version: 3.0.0
+# Python: >= 3.10
+#
+# Capabilities:
+#     - Read and inventory repository files
+#     - SHA-256 hashing and duplicate detection
+#     - Python, JavaScript, shell, JSON, YAML and TOML validation
+#     - HTML structural and local-reference inspection
+#     - JavaScript import and API route discovery
+#     - Broken reference reporting
+#     - Automatic formatting of valid JSON
+#     - Automatic normalization of text files
+#     - Creation of missing supporting files
+#     - Relationship index generation
+#     - Sitemap generation
+#     - JSON and CSV reports
+#     - Git status and change inspection
+#     - Optional Git commit
+#     - Optional Git push
+#     - Continuous automated maintenance
+#
+# Git:
+#     - Never force-pushes
+#     - Never deletes repository files
+#     - Does not stage secrets
+#     - Does not automatically overwrite unrelated Git changes
+#     - Commit and push require explicit command-line options
+#
+# No application execution, npm install, database access or deployment.
 
 from __future__ import annotations
 

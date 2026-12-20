@@ -1,30 +1,30 @@
 #!/usr/bin/env python3
-“””
-MEDORBITS — TypeScript Working Copy Repair
-Version: 3.0.0
-
-Purpose:
-    Repair common TypeScript working-copy configuration issues by:
-      - Installing compatible Node.js type declarations.
-      - Enabling Node.js types in the root tsconfig.json.
-      - Inspecting Playwright configuration without rewriting it.
-      - Running the root TypeScript validation command.
-      - Creating backups before modifying existing files.
-
-Run from the repository root:
-    python scripts/fix-typescript-working-copy.py
-
-Options:
-    —dry-run          Preview changes without modifying files.
-    —skip-install     Do not install @types/node.
-    —skip-typecheck   Do not run TypeScript validation.
-    —help             Show command options.
-
-Requirements:
-    Python 3.10+
-    Node.js and npm
-    A valid MedOrbits repository
-“””
+#
+# MEDORBITS - TypeScript Working Copy Repair
+# Version: 3.0.0
+#
+# Purpose:
+#     Repair common TypeScript working-copy configuration issues by:
+#       - Installing compatible Node.js type declarations.
+#       - Enabling Node.js types in the root tsconfig.json.
+#       - Inspecting Playwright configuration without rewriting it.
+#       - Running the root TypeScript validation command.
+#       - Creating backups before modifying existing files.
+#
+# Run from the repository root:
+#     python scripts/fix-typescript-working-copy.py
+#
+# Options:
+#     —dry-run          Preview changes without modifying files.
+#     —skip-install     Do not install @types/node.
+#     —skip-typecheck   Do not run TypeScript validation.
+#     —help             Show command options.
+#
+# Requirements:
+#     Python 3.10+
+#     Node.js and npm
+#     A valid MedOrbits repository
+#
 
 from __future__ import annotations
 

@@ -1,51 +1,49 @@
-/**
- * =============================================================================
- * MEDORBITS GLOBAL | ENVIRONMENT CONFIGURATION VALIDATOR
- * =============================================================================
- *
- * File:
- *   /tools/environment/environment-validator.js
- *
- * Policy:
- *   MO-ENVIRONMENT-VALIDATOR-001
- *
- * Version:
- *   1.0.0
- *
- * Runtime:
- *   Node.js >=22.19.0
- *
- * PURPOSE
- *   - Validate environment variables against a canonical JSON Schema.
- *   - Integrate with environment-reader.js.
- *   - Validate required and optional configuration.
- *   - Validate string, number, integer and boolean values.
- *   - Validate enums, patterns and numeric boundaries.
- *   - Validate supported standard formats.
- *   - Apply production-specific security checks.
- *   - Detect unresolved variable references and placeholders.
- *   - Detect undeclared variables in environment files.
- *   - Generate sanitized JSON and Markdown reports.
- *   - Support strict CI and application startup validation.
- *
- * DEFAULT PATHS
- *   config/environment.schema.json
- *   reports/environment/validation/
- *
- * CONFIGURATION PRECEDENCE
- *   1. Existing process.env values.
- *   2. Environment files discovered by environment-reader.js.
- *
- * SECURITY
- *   - Never prints environment variable values.
- *   - Never writes secret values to reports.
- *   - Does not modify process.env.
- *   - Does not generate credentials.
- *   - Does not modify configuration files.
- *   - Does not execute environment configuration.
- *
- * =============================================================================
- */
+// =============================================================================
+// MEDORBITS GLOBAL | ENVIRONMENT CONFIGURATION VALIDATOR
+// =============================================================================
+//
+// File:
+//   /tools/environment/environment-validator.js
+//
+// Policy:
+//   MO-ENVIRONMENT-VALIDATOR-001
+//
+// Version:
+//   1.0.0
+//
+// Runtime:
+//   Node.js >=22.19.0
+//
+// PURPOSE
+//   - Validate environment variables against a canonical JSON Schema.
+//   - Integrate with environment-reader.js.
+//   - Validate required and optional configuration.
+//   - Validate string, number, integer and boolean values.
+//   - Validate enums, patterns and numeric boundaries.
+//   - Validate supported standard formats.
+//   - Apply production-specific security checks.
+//   - Detect unresolved variable references and placeholders.
+//   - Detect undeclared variables in environment files.
+//   - Generate sanitized JSON and Markdown reports.
+//   - Support strict CI and application startup validation.
+//
+// DEFAULT PATHS
+//   config/environment.schema.json
+//   reports/environment/validation/
+//
+// CONFIGURATION PRECEDENCE
+//   1. Existing process.env values.
+//   2. Environment files discovered by environment-reader.js.
+//
+// SECURITY
+//   - Never prints environment variable values.
+//   - Never writes secret values to reports.
+//   - Does not modify process.env.
+//   - Does not generate credentials.
+//   - Does not modify configuration files.
+//   - Does not execute environment configuration.
+//
+// =============================================================================
 
 import {
   constants

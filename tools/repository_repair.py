@@ -1,42 +1,40 @@
 #!/usr/bin/env python3
-"""
-MEDORBITS - REPOSITORY-WIDE REPAIR ENGINE
-File: tools/repository_repair.py
-Version: 2.0.0
-
-Features:
-    - Recursive repository discovery.
-    - Optional baseline comparison for new and removed files.
-    - Python, JavaScript, JSON, HTML and CSS checks.
-    - Local HTML/CSS reference detection.
-    - package.json validation.
-    - Conservative automatic repairs.
-    - Backups before source modifications.
-    - Before/after validation.
-    - JSON and Markdown reports.
-    - Optional npm dependency inspection.
-    - No destructive Git operations.
-    - No deployment or database migrations.
-
-Requirements:
-    Python >= 3.10
-    Node.js >= 20 (optional)
-    npm (optional)
-    No mandatory third-party Python dependencies.
-
-Usage:
-    python tools/repository_repair.py
-    python tools/repository_repair.py --dry-run
-    python tools/repository_repair.py --fix
-    python tools/repository_repair.py --fix --dependencies
-    python tools/repository_repair.py --root .
-    python tools/repository_repair.py --baseline
-    python tools/repository_repair.py --compare-baseline
-
-Safety:
-    Automatic repair is limited to UTF-8 BOM removal and line-ending
-    normalization. It does not rewrite application logic or dependencies.
-"""
+# MEDORBITS - REPOSITORY-WIDE REPAIR ENGINE
+# File: tools/repository_repair.py
+# Version: 2.0.0
+#
+# Features:
+#     - Recursive repository discovery.
+#     - Optional baseline comparison for new and removed files.
+#     - Python, JavaScript, JSON, HTML and CSS checks.
+#     - Local HTML/CSS reference detection.
+#     - package.json validation.
+#     - Conservative automatic repairs.
+#     - Backups before source modifications.
+#     - Before/after validation.
+#     - JSON and Markdown reports.
+#     - Optional npm dependency inspection.
+#     - No destructive Git operations.
+#     - No deployment or database migrations.
+#
+# Requirements:
+#     Python >= 3.10
+#     Node.js >= 20 (optional)
+#     npm (optional)
+#     No mandatory third-party Python dependencies.
+#
+# Usage:
+#     python tools/repository_repair.py
+#     python tools/repository_repair.py —dry-run
+#     python tools/repository_repair.py —fix
+#     python tools/repository_repair.py —fix —dependencies
+#     python tools/repository_repair.py —root .
+#     python tools/repository_repair.py —baseline
+#     python tools/repository_repair.py —compare-baseline
+#
+# Safety:
+#     Automatic repair is limited to UTF-8 BOM removal and line-ending
+#     normalization. It does not rewrite application logic or dependencies.
 
 from __future__ import annotations
 

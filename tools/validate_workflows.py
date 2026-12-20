@@ -1,39 +1,37 @@
 #!/usr/bin/env python3
-“””
-MedOrbits GitHub Actions Workflow Validator
-===========================================
-
-File: tools/validate_workflows.py
-Version: 3.1.0
-
-Requirements:
-    Python >= 3.10
-    PyYAML
-
-Install:
-    python -m pip install PyYAML
-
-Run:
-    python tools/validate_workflows.py
-    python tools/validate_workflows.py —strict
-    python tools/validate_workflows.py .github/workflows/ci.yml
-    python tools/validate_workflows.py .github/workflows/
-    python tools/validate_workflows.py —max-files 5000
-
-Exit codes:
-    0 = Validation passed
-    1 = Workflow validation failed
-    2 = Configuration or incomplete scan
-
-Safety:
-    - Read-only.
-    - Does not install dependencies.
-    - Does not execute workflows or application code.
-    - Does not follow symbolic links during discovery.
-    - Rejects paths outside repository/workflow boundaries.
-    - Limits file size and discovery count.
-    - Does not access remote URLs.
-“””
+# MedOrbits GitHub Actions Workflow Validator
+# ===========================================
+#
+# File: tools/validate_workflows.py
+# Version: 3.1.0
+#
+# Requirements:
+#     Python >= 3.10
+#     PyYAML
+#
+# Install:
+#     python -m pip install PyYAML
+#
+# Run:
+#     python tools/validate_workflows.py
+#     python tools/validate_workflows.py —strict
+#     python tools/validate_workflows.py .github/workflows/ci.yml
+#     python tools/validate_workflows.py .github/workflows/
+#     python tools/validate_workflows.py —max-files 5000
+#
+# Exit codes:
+#     0 = Validation passed
+#     1 = Workflow validation failed
+#     2 = Configuration or incomplete scan
+#
+# Safety:
+#     - Read-only.
+#     - Does not install dependencies.
+#     - Does not execute workflows or application code.
+#     - Does not follow symbolic links during discovery.
+#     - Rejects paths outside repository/workflow boundaries.
+#     - Limits file size and discovery count.
+#     - Does not access remote URLs.
 
 from __future__ import annotations
 

@@ -1,22 +1,20 @@
 #!/usr/bin/env python3
-“””
-MedOrbits Repository Health Checker
-====================================
-
-File: tools/validate_repository.py
-Version: 3.1.0
-
-Python: 3.10+
-Dependencies: Python standard library only
-
-Exit codes:
-    0 = Validation passed
-    1 = Validation errors found
-    2 = Execution/configuration error
-
-Read-only static validation.
-Never imports or executes application code.
-“””
+# MedOrbits Repository Health Checker
+# ====================================
+#
+# File: tools/validate_repository.py
+# Version: 3.1.0
+#
+# Python: 3.10+
+# Dependencies: Python standard library only
+#
+# Exit codes:
+#     0 = Validation passed
+#     1 = Validation errors found
+#     2 = Execution/configuration error
+#
+# Read-only static validation.
+# Never imports or executes application code.
 
 from __future__ import annotations
 

@@ -1,31 +1,29 @@
 #!/usr/bin/env node
 
-/**
- * MedOrbits -- npm Lockfile Validator
- *
- * File: /scripts/validate-lockfile.js
- * Version: 1.0.0
- * Policy: MO-NODE-LOCK-001
- *
- * Purpose:
- *   - Validate package.json and package-lock.json.
- *   - Detect missing or malformed lockfiles.
- *   - Verify lockfile version compatibility.
- *   - Check root package metadata consistency.
- *   - Validate dependency declarations.
- *   - Detect invalid package entries.
- *   - Verify resolved package integrity metadata.
- *   - Support root and API package validation.
- *
- * Usage:
- *   node scripts/validate-lockfile.js
- *   node scripts/validate-lockfile.js --root .
- *   node scripts/validate-lockfile.js --root api
- *   node scripts/validate-lockfile.js --all
- *
- * Dependencies:
- *   Node.js built-in modules only.
- */
+// MedOrbits -- npm Lockfile Validator
+//
+// File: /scripts/validate-lockfile.js
+// Version: 1.0.0
+// Policy: MO-NODE-LOCK-001
+//
+// Purpose:
+//   - Validate package.json and package-lock.json.
+//   - Detect missing or malformed lockfiles.
+//   - Verify lockfile version compatibility.
+//   - Check root package metadata consistency.
+//   - Validate dependency declarations.
+//   - Detect invalid package entries.
+//   - Verify resolved package integrity metadata.
+//   - Support root and API package validation.
+//
+// Usage:
+//   node scripts/validate-lockfile.js
+//   node scripts/validate-lockfile.js --root .
+//   node scripts/validate-lockfile.js --root api
+//   node scripts/validate-lockfile.js --all
+//
+// Dependencies:
+//   Node.js built-in modules only.
 
 'use strict';
 

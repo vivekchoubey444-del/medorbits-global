@@ -1,33 +1,35 @@
 #!/usr/bin/env python3
-“””
-===============================================================================
-MEDORBITS — UNIFIED PROJECT AUTOMATION ENGINE
-File: scripts/medorbits_auto.py
-Version: 2.0.0
-Python: >=3.12
-
-CAPABILITIES
-————
-- Repository-wide project scanning and classification.
-- Python syntax and JSON validation.
-- GitHub Actions workflow inspection.
-- Missing test detection and scaffold generation.
-- Page, module, and directory generation from JSON specifications.
-- Controlled overwrite of existing files.
-- Explicit deletion of specified files.
-- Continuous repository monitoring.
-- Audit reports and persistent logs.
-- Git staging, commit, and push.
-
-GOVERNANCE
--———
-—allow-destructive : permits overwrite and specified file deletion.
-—commit            : permits Git commit of automation-touched files.
-—push              : permits pushing the automation commit to origin.
-
-No automatic deployment or database migration is performed.
-===============================================================================
-“””
+#
+# =============================================================================
+# MEDORBITS - UNIFIED PROJECT AUTOMATION ENGINE
+# =============================================================================
+#
+# File: scripts/medorbits_auto.py
+# Version: 2.0.0
+# Python: >=3.12
+#
+# CAPABILITIES
+# ————
+# - Repository-wide project scanning and classification.
+# - Python syntax and JSON validation.
+# - GitHub Actions workflow inspection.
+# - Missing test detection and scaffold generation.
+# - Page, module, and directory generation from JSON specifications.
+# - Controlled overwrite of existing files.
+# - Explicit deletion of specified files.
+# - Continuous repository monitoring.
+# - Audit reports and persistent logs.
+# - Git staging, commit, and push.
+#
+# GOVERNANCE
+# -———
+# —allow-destructive : permits overwrite and specified file deletion.
+# —commit            : permits Git commit of automation-touched files.
+# —push              : permits pushing the automation commit to origin.
+#
+# No automatic deployment or database migration is performed.
+#
+# =============================================================================
 
 from __future__ import annotations
 

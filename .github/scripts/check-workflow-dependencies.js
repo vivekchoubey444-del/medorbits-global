@@ -2,11 +2,21 @@
 'use strict';
 
 // =============================================================================
-// MEDORBITS GLOBAL | GITHUB ACTIONS WORKFLOW DEPENDENCY AUDITOR
-// File: .github/scripts/check-workflow-dependencies.js
-// Version: 1.0.0
-// Policy: MO-GITHUB-WORKFLOW-DEPENDENCIES-001
-// Runtime: Node.js >=20
+// MEDORBITS GLOBAL
+// GITHUB ACTIONS WORKFLOW DEPENDENCY AUDITOR
+// =============================================================================
+//
+// File:
+//   .github/scripts/check-workflow-dependencies.js
+//
+// Version:
+//   1.0.0
+//
+// Policy:
+//   MO-GITHUB-WORKFLOW-DEPENDENCIES-001
+//
+// Runtime:
+//   Node.js >=20
 //
 // PURPOSE
 //   - Recognize and validate GitHub Actions workflow dependencies.
@@ -27,6 +37,7 @@
 //   node .github/scripts/check-workflow-dependencies.js --strict
 //   node .github/scripts/check-workflow-dependencies.js --json
 //   node .github/scripts/check-workflow-dependencies.js --report ci-reports/workflow-dependencies.json
+//
 // =============================================================================
 
 const fs = require('node:fs');

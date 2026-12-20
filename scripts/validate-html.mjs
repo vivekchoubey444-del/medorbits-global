@@ -2,29 +2,27 @@
 
 "use strict";
 
-/**
- * MedOrbits -- HTML Validation Utility
- * File: scripts/validate-html.mjs
- *
- * Requirements:
- *   Node.js >= 20
- *
- * Usage:
- *   node scripts/validate-html.mjs
- *   node scripts/validate-html.mjs --strict
- *   node scripts/validate-html.mjs --dir education/india
- *   node scripts/validate-html.mjs --json
- *
- * Safety:
- * - Read-only.
- * - No network requests.
- * - No dependency installation.
- * - Does not rewrite or delete source files.
- *
- * Note:
- * This is a lightweight static validator, not a complete HTML5
- * conformance checker. Use the Nu HTML Checker for full validation.
- */
+// MedOrbits -- HTML Validation Utility
+// File: scripts/validate-html.mjs
+//
+// Requirements:
+//   Node.js >= 20
+//
+// Usage:
+//   node scripts/validate-html.mjs
+//   node scripts/validate-html.mjs --strict
+//   node scripts/validate-html.mjs --dir education/india
+//   node scripts/validate-html.mjs --json
+//
+// Safety:
+// - Read-only.
+// - No network requests.
+// - No dependency installation.
+// - Does not rewrite or delete source files.
+//
+// Note:
+// This is a lightweight static validator, not a complete HTML5
+// conformance checker. Use the Nu HTML Checker for full validation.
 
 import fs from "node:fs";
 import path from "node:path";

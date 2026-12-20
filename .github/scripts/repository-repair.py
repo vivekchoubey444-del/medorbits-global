@@ -1,63 +1,63 @@
 #!/usr/bin/env python3
-“””
-MedOrbits - Advanced Repository Repair, Scaffolding and Git Release Engine
-File: .github/scripts/repository-repair.py
-Version: 2.0.0
-
-Purpose:
-    - Read and inspect repository files and directory structure.
-    - Discover project conventions from existing files.
-    - Create missing standard and project-related support directories.
-    - Scaffold useful documentation and repository support files.
-    - Add missing .gitignore rules without removing existing rules.
-    - Validate JSON files, package.json and package-lock.json.
-    - Optionally synchronize package-lock.json using npm.
-    - Support explicitly requested directory creation.
-    - Generate timestamped JSON and Markdown reports.
-    - Stage only files created or updated by this execution.
-    - Commit validated changes and optionally push to the configured remote.
-    - Support dry-run, check-only, interactive and non-interactive modes.
-
-Safety:
-    - Existing support files are preserved by default.
-    - Existing application source files are never automatically rewritten.
-    - No files or directories are deleted.
-    - Symlink traversal and paths outside the repository are rejected.
-    - Git publishing requires explicit —commit / —push options.
-    - Force push is not supported.
-    - Git staging is limited to files changed by this script.
-    - No credentials, tokens or secrets are generated.
-
-Requirements:
-    Python 3.10+
-    Node.js and npm only for —sync-lockfile.
-    Git only for —commit and —push.
-
-Examples:
-    python .github/scripts/repository-repair.py
-    python .github/scripts/repository-repair.py —dry-run
-    python .github/scripts/repository-repair.py —check
-    python .github/scripts/repository-repair.py —scaffold
-    python .github/scripts/repository-repair.py —mkdir docs/api
-    python .github/scripts/repository-repair.py —sync-lockfile
-    python .github/scripts/repository-repair.py —commit
-    python .github/scripts/repository-repair.py —push
-    python .github/scripts/repository-repair.py —push —yes
-    python .github/scripts/repository-repair.py —root /path/to/repository
-
-Publishing:
-    —commit creates a commit after validation.
-    —push validates, stages, commits and pushes.
-    —yes skips the interactive confirmation prompt.
-    —message sets the commit message.
-    —remote and —branch select the push destination.
-
-Exit codes:
-    0 = Success
-    1 = Repair, validation or Git operation failure
-    2 = Invalid configuration or arguments
-    130 = Interrupted
-“””
+#
+# MedOrbits - Advanced Repository Repair, Scaffolding and Git Release Engine
+# File: .github/scripts/repository-repair.py
+# Version: 2.0.0
+#
+# Purpose:
+#     - Read and inspect repository files and directory structure.
+#     - Discover project conventions from existing files.
+#     - Create missing standard and project-related support directories.
+#     - Scaffold useful documentation and repository support files.
+#     - Add missing .gitignore rules without removing existing rules.
+#     - Validate JSON files, package.json and package-lock.json.
+#     - Optionally synchronize package-lock.json using npm.
+#     - Support explicitly requested directory creation.
+#     - Generate timestamped JSON and Markdown reports.
+#     - Stage only files created or updated by this execution.
+#     - Commit validated changes and optionally push to the configured remote.
+#     - Support dry-run, check-only, interactive and non-interactive modes.
+#
+# Safety:
+#     - Existing support files are preserved by default.
+#     - Existing application source files are never automatically rewritten.
+#     - No files or directories are deleted.
+#     - Symlink traversal and paths outside the repository are rejected.
+#     - Git publishing requires explicit —commit / —push options.
+#     - Force push is not supported.
+#     - Git staging is limited to files changed by this script.
+#     - No credentials, tokens or secrets are generated.
+#
+# Requirements:
+#     Python 3.10+
+#     Node.js and npm only for —sync-lockfile.
+#     Git only for —commit and —push.
+#
+# Examples:
+#     python .github/scripts/repository-repair.py
+#     python .github/scripts/repository-repair.py —dry-run
+#     python .github/scripts/repository-repair.py —check
+#     python .github/scripts/repository-repair.py —scaffold
+#     python .github/scripts/repository-repair.py —mkdir docs/api
+#     python .github/scripts/repository-repair.py —sync-lockfile
+#     python .github/scripts/repository-repair.py —commit
+#     python .github/scripts/repository-repair.py —push
+#     python .github/scripts/repository-repair.py —push —yes
+#     python .github/scripts/repository-repair.py —root /path/to/repository
+#
+# Publishing:
+#     —commit creates a commit after validation.
+#     —push validates, stages, commits and pushes.
+#     —yes skips the interactive confirmation prompt.
+#     —message sets the commit message.
+#     —remote and —branch select the push destination.
+#
+# Exit codes:
+#     0 = Success
+#     1 = Repair, validation or Git operation failure
+#     2 = Invalid configuration or arguments
+#     130 = Interrupted
+#
 
 from __future__ import annotations
 
