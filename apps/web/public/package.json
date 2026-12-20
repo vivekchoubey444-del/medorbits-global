@@ -1,5 +1,4 @@
 {
-  "$schema": "https://json.schemastore.org/package.json",
   "name": "@medorbits/web-public",
   "version": "1.0.0",
   "private": true,
@@ -10,5 +9,6 @@
     "npm": ">=10.9.0"
   },
   "packageManager": "npm@10.9.0",
-  "type": "module"
+  "type": "module",
+  "$schema": "https://json.schemastore.org/package.json"
 }

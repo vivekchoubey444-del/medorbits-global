@@ -1,5 +1,4 @@
 {
-  "$schema": "https://json.schemastore.org/package.json",
   "name": "@medorbits/web",
   "version": "1.0.0",
   "private": true,
@@ -11,6 +10,7 @@
   },
   "packageManager": "npm@10.9.0",
   "type": "module",
+  "$schema": "https://json.schemastore.org/package.json",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
