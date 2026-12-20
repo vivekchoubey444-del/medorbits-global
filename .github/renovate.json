@@ -1,60 +1,40 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "MedOrbits Global dependency lifecycle, vulnerability remediation, supply-chain security, version governance and automated maintenance policy. Version 5.0.0.",
+  "description": "MedOrbits Global dependency management configuration.",
 
   "extends": [
     "config:recommended",
-    "config:best-practices",
     ":dependencyDashboard",
     ":semanticCommits",
     ":semanticCommitType(chore)",
     ":semanticCommitScope(dependencies)",
-    ":enableVulnerabilityAlerts",
-    ":maintainLockFilesWeekly",
-    ":automergeDisabled"
+    ":maintainLockFilesWeekly"
   ],
 
   "enabled": true,
-  "requireConfig": "required",
   "timezone": "Asia/Kolkata",
 
   "schedule": [
     "after 2am and before 6am every weekday"
   ],
-  "updateNotScheduled": false,
 
   "dependencyDashboard": true,
-  "dependencyDashboardTitle": "MedOrbits Global | Dependency Governance",
-  "dependencyDashboardAutoclose": true,
+  "dependencyDashboardTitle": "MedOrbits Global | Dependency Updates",
+
+  "labels": [
+    "dependencies",
+    "renovate"
+  ],
 
   "assignees": [],
   "reviewers": [],
-  "labels": [
-    "dependencies",
-    "automated",
-    "renovate"
-  ],
-  "addLabels": [
-    "dependency-management"
-  ],
 
-  "commitMessageAction": "update",
-  "commitMessageTopic": "{{depName}}",
-  "commitMessageExtra": "to {{newVersion}}",
-  "branchPrefix": "renovate/",
-
-  "prCreation": "not-pending",
-  "internalChecksFilter": "strict",
-  "internalChecksAsSuccess": true,
-
-  "rebaseWhen": "behind-base-branch",
-  "recreateWhen": "auto",
-  "recreateClosed": false,
-  "rollbackPrs": true,
+  "automerge": false,
+  "platformAutomerge": false,
+  "autoApprove": false,
 
   "prConcurrentLimit": 5,
   "prHourlyLimit": 2,
-  "branchConcurrentLimit": 10,
 
   "minimumReleaseAge": "3 days",
   "minimumReleaseAgeBehaviour": "timestamp-required",
@@ -63,22 +43,14 @@
   "separateMajorMinor": true,
   "separateMinorPatch": false,
   "ignoreUnstable": true,
-  "respectLatest": true,
-
-  "automerge": false,
-  "platformAutomerge": false,
-  "autoApprove": false,
-  "assignAutomerge": false,
 
   "pinDigests": true,
-  "updatePinnedDependencies": true,
 
   "lockFileMaintenance": {
     "enabled": true,
     "schedule": [
       "before 6am on Monday"
     ],
-    "rebaseStalePrs": true,
     "automerge": false
   },
 
@@ -87,145 +59,41 @@
     "labels": [
       "security",
       "dependencies",
-      "vulnerability",
-      "priority-high"
+      "vulnerability"
     ],
-    "schedule": [
-      "at any time"
-    ],
-    "rangeStrategy": "bump",
     "automerge": false
   },
 
-  "osvVulnerabilityAlerts": true,
-
   "packageRules": [
     {
-      "description": "Apply a three-day release cooldown to npm packages.",
+      "description": "Group npm patch and minor updates.",
       "matchManagers": [
         "npm"
-      ],
-      "matchDatasources": [
-        "npm"
-      ],
-      "minimumReleaseAge": "3 days",
-      "minimumReleaseAgeBehaviour": "timestamp-required"
-    },
-    {
-      "description": "Apply a three-day release cooldown to Python packages.",
-      "matchManagers": [
-        "pip_requirements",
-        "pep621",
-        "poetry",
-        "uv"
-      ],
-      "matchDatasources": [
-        "pypi"
-      ],
-      "minimumReleaseAge": "3 days",
-      "minimumReleaseAgeBehaviour": "timestamp-required"
-    },
-    {
-      "description": "Group npm production patch updates.",
-      "matchManagers": [
-        "npm"
-      ],
-      "matchDepTypes": [
-        "dependencies"
       ],
       "matchUpdateTypes": [
-        "patch"
-      ],
-      "groupName": "npm production patch updates",
-      "groupSlug": "npm-production-patch",
-      "automerge": false,
-      "labels": [
-        "dependencies",
-        "npm",
-        "patch-update"
-      ]
-    },
-    {
-      "description": "Group npm development patch updates.",
-      "matchManagers": [
-        "npm"
-      ],
-      "matchDepTypes": [
-        "devDependencies"
-      ],
-      "matchUpdateTypes": [
-        "patch"
-      ],
-      "groupName": "npm development patch updates",
-      "groupSlug": "npm-development-patch",
-      "automerge": false,
-      "labels": [
-        "dependencies",
-        "npm",
-        "development",
-        "patch-update"
-      ]
-    },
-    {
-      "description": "Group npm production minor updates.",
-      "matchManagers": [
-        "npm"
-      ],
-      "matchDepTypes": [
-        "dependencies"
-      ],
-      "matchUpdateTypes": [
+        "patch",
         "minor"
       ],
-      "groupName": "npm production minor updates",
-      "groupSlug": "npm-production-minor",
-      "automerge": false,
-      "labels": [
-        "dependencies",
-        "npm",
-        "minor-update"
-      ]
+      "groupName": "npm dependency updates",
+      "automerge": false
     },
     {
-      "description": "Group npm development minor updates.",
-      "matchManagers": [
-        "npm"
-      ],
-      "matchDepTypes": [
-        "devDependencies"
-      ],
-      "matchUpdateTypes": [
-        "minor"
-      ],
-      "groupName": "npm development minor updates",
-      "groupSlug": "npm-development-minor",
-      "automerge": false,
-      "labels": [
-        "dependencies",
-        "npm",
-        "development",
-        "minor-update"
-      ]
-    },
-    {
-      "description": "Keep npm major updates individually reviewable.",
+      "description": "Keep npm major updates separate.",
       "matchManagers": [
         "npm"
       ],
       "matchUpdateTypes": [
         "major"
       ],
-      "groupName": null,
       "automerge": false,
       "labels": [
         "dependencies",
-        "npm",
         "major-update",
         "review-required"
       ]
     },
     {
-      "description": "Group Python patch updates.",
+      "description": "Group Python patch and minor updates.",
       "matchManagers": [
         "pip_requirements",
         "pep621",
@@ -233,39 +101,14 @@
         "uv"
       ],
       "matchUpdateTypes": [
-        "patch"
-      ],
-      "groupName": "Python patch updates",
-      "groupSlug": "python-patch",
-      "automerge": false,
-      "labels": [
-        "dependencies",
-        "python",
-        "patch-update"
-      ]
-    },
-    {
-      "description": "Group Python minor updates.",
-      "matchManagers": [
-        "pip_requirements",
-        "pep621",
-        "poetry",
-        "uv"
-      ],
-      "matchUpdateTypes": [
+        "patch",
         "minor"
       ],
-      "groupName": "Python minor updates",
-      "groupSlug": "python-minor",
-      "automerge": false,
-      "labels": [
-        "dependencies",
-        "python",
-        "minor-update"
-      ]
+      "groupName": "Python dependency updates",
+      "automerge": false
     },
     {
-      "description": "Keep Python major updates individually reviewable.",
+      "description": "Keep Python major updates separate.",
       "matchManagers": [
         "pip_requirements",
         "pep621",
@@ -275,7 +118,6 @@
       "matchUpdateTypes": [
         "major"
       ],
-      "groupName": null,
       "automerge": false,
       "labels": [
         "dependencies",
@@ -285,7 +127,7 @@
       ]
     },
     {
-      "description": "Group GitHub Actions patch and minor updates.",
+      "description": "Group GitHub Actions updates.",
       "matchManagers": [
         "github-actions"
       ],
@@ -294,23 +136,16 @@
         "minor"
       ],
       "groupName": "GitHub Actions updates",
-      "groupSlug": "github-actions",
-      "automerge": false,
-      "labels": [
-        "dependencies",
-        "github-actions",
-        "ci-cd"
-      ]
+      "automerge": false
     },
     {
-      "description": "Require individual review for GitHub Actions major updates.",
+      "description": "Keep GitHub Actions major updates separate.",
       "matchManagers": [
         "github-actions"
       ],
       "matchUpdateTypes": [
         "major"
       ],
-      "groupName": null,
       "automerge": false,
       "labels": [
         "dependencies",
@@ -320,175 +155,44 @@
       ]
     },
     {
-      "description": "Group Docker patch updates.",
-      "matchManagers": [
-        "dockerfile",
-        "docker-compose",
-        "devcontainer"
+      "description": "Require manual review for critical dependencies.",
+      "matchPackageNames": [
+        "express",
+        "react",
+        "react-dom",
+        "next",
+        "vite",
+        "typescript",
+        "pg",
+        "mysql2",
+        "sequelize",
+        "prisma",
+        "@prisma/client",
+        "jsonwebtoken",
+        "jose",
+        "bcrypt",
+        "argon2",
+        "razorpay",
+        "stripe"
       ],
-      "matchUpdateTypes": [
-        "patch"
-      ],
-      "groupName": "Docker patch updates",
-      "groupSlug": "docker-patch",
       "automerge": false,
       "labels": [
         "dependencies",
-        "docker",
-        "patch-update"
-      ]
-    },
-    {
-      "description": "Keep Docker minor and major updates individually reviewable.",
-      "matchManagers": [
-        "dockerfile",
-        "docker-compose",
-        "devcontainer"
-      ],
-      "matchUpdateTypes": [
-        "minor",
-        "major"
-      ],
-      "groupName": null,
-      "automerge": false,
-      "labels": [
-        "dependencies",
-        "docker",
         "review-required"
       ]
     },
     {
-      "description": "Prioritize security-related dependency updates.",
+      "description": "Prioritize security updates.",
       "matchCategories": [
         "security"
-      ],
-      "matchUpdateTypes": [
-        "patch",
-        "minor",
-        "major"
       ],
       "prPriority": 10,
       "automerge": false,
       "labels": [
         "security",
         "dependencies",
-        "priority-high",
         "review-required"
       ]
-    },
-    {
-      "description": "Require manual review for database engines, drivers and ORMs.",
-      "matchPackageNames": [
-        "pg",
-        "mysql2",
-        "mysql",
-        "sequelize",
-        "prisma",
-        "@prisma/client",
-        "typeorm",
-        "knex",
-        "drizzle-orm",
-        "mongodb",
-        "mongoose",
-        "redis",
-        "ioredis"
-      ],
-      "automerge": false,
-      "labels": [
-        "dependencies",
-        "database",
-        "review-required"
-      ]
-    },
-    {
-      "description": "Require manual review for authentication and security libraries.",
-      "matchPackageNames": [
-        "jsonwebtoken",
-        "jose",
-        "bcrypt",
-        "bcryptjs",
-        "argon2",
-        "passport",
-        "helmet",
-        "express-rate-limit",
-        "cors",
-        "cookie-parser",
-        "csrf",
-        "csurf"
-      ],
-      "automerge": false,
-      "labels": [
-        "dependencies",
-        "security",
-        "authentication",
-        "review-required"
-      ]
-    },
-    {
-      "description": "Require manual review for payment integrations.",
-      "matchPackageNames": [
-        "razorpay",
-        "stripe",
-        "cashfree-pg",
-        "paytm"
-      ],
-      "automerge": false,
-      "labels": [
-        "dependencies",
-        "payments",
-        "review-required"
-      ]
-    },
-    {
-      "description": "Require manual review for application frameworks and runtimes.",
-      "matchPackageNames": [
-        "express",
-        "next",
-        "react",
-        "react-dom",
-        "vite",
-        "typescript",
-        "node",
-        "eslint",
-        "webpack"
-      ],
-      "automerge": false,
-      "labels": [
-        "dependencies",
-        "framework",
-        "review-required"
-      ]
-    },
-    {
-      "description": "Require manual review for major infrastructure and deployment upgrades.",
-      "matchManagers": [
-        "terraform",
-        "terraform-provider",
-        "terraform-module",
-        "dockerfile",
-        "docker-compose",
-        "devcontainer"
-      ],
-      "matchUpdateTypes": [
-        "major"
-      ],
-      "automerge": false,
-      "labels": [
-        "dependencies",
-        "infrastructure",
-        "deployment",
-        "review-required"
-      ]
-    },
-    {
-      "description": "Do not propose unstable prerelease updates.",
-      "matchCurrentVersion": "/(alpha|beta|rc|canary|next)/i",
-      "matchUpdateTypes": [
-        "major",
-        "minor",
-        "patch"
-      ],
-      "enabled": false
     }
   ],
 
@@ -502,22 +206,10 @@
     "**/dist/**",
     "**/build/**",
     "**/coverage/**",
-    "**/.next/**",
     "**/.venv/**",
     "**/venv/**",
     "**/__pycache__/**",
-    "**/.pytest_cache/**",
-    "**/.mypy_cache/**",
-    "**/.ruff_cache/**",
     "**/playwright-report/**",
-    "**/test-results/**",
-    "**/.medorbits-local-agent/logs/**"
-  ],
-
-  "prBodyTemplate": "{{{header}}}\n\n{{{table}}}\n\n{{{notes}}}\n\n{{{controls}}}\n\n{{{footer}}}",
-
-  "prFooter": "MedOrbits Global | Automated dependency governance. Review, test and approve changes before merging.",
-
-  "platformAutomerge": false,
-  "automerge": false
+    "**/test-results/**"
+  ]
 }
