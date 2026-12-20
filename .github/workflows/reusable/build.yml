@@ -2,7 +2,7 @@
 # MEDORBITS GLOBAL | REUSABLE PROJECT BUILD PIPELINE
 # File: .github/workflows/reusable/build.yml
 # Policy: MO-BUILD-001
-# Version: 3.0.0
+# Version: 3.1.0
 #
 # PURPOSE
 #   - Reusable build pipeline for MedOrbits applications and packages.
@@ -12,6 +12,7 @@
 #   - Run installation, validation, lint, tests and build independently.
 #   - Continue subsequent checks after individual failures.
 #   - Capture every stage outcome.
+#   - Configure GitHub Pages.
 #   - Upload available build output, including after build failures.
 #   - Commit and push eligible project changes to the current branch.
 #   - Generate a consolidated execution report.
@@ -798,6 +799,8 @@ jobs:
 
     permissions:
       contents: write
+      pages: write
+      id-token: write
 
     outputs:
       build-result: ${{ steps.outcome.outputs.build-result }}
@@ -816,6 +819,19 @@ jobs:
         with:
           persist-credentials: true
           fetch-depth: 0
+
+      # -----------------------------------------------------------------------
+      # GITHUB PAGES CONFIGURATION
+      # -----------------------------------------------------------------------
+
+      - name: Configure GitHub Pages
+        id: configure-pages
+        if: steps.checkout.outcome == 'success'
+        continue-on-error: true
+        uses: actions/configure-pages@v5
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          enablement: true
 
       - name: Set up Node.js
         id: node
@@ -1183,6 +1199,7 @@ jobs:
           BUILD: ${{ steps.execute-build.outcome }}
           OUTPUT: ${{ steps.output-check.outcome }}
           ARTIFACT: ${{ steps.upload-artifact.outcome }}
+          PAGES: ${{ steps.configure-pages.outcome }}
           PUBLISH: ${{ steps.publish.outcome }}
           PUBLISH_RESULT: ${{ steps.publish.outputs.result }}
           PUBLISH_ENABLED: ${{ needs.configuration.outputs.publish-changes }}
@@ -1214,8 +1231,10 @@ jobs:
             fi
           fi
 
-          echo "build-result=$BUILD_RESULT" >> "$GITHUB_OUTPUT"
-          echo "publish-result=$PUBLISH_STATUS" >> "$GITHUB_OUTPUT"
+          {
+            echo "build-result=$BUILD_RESULT"
+            echo "publish-result=$PUBLISH_STATUS"
+          } >> "$GITHUB_OUTPUT"
 
           {
             echo "## Build execution summary"
@@ -1223,6 +1242,7 @@ jobs:
             echo "| Stage | Outcome |"
             echo "|---|---|"
             echo "| Checkout | $CHECKOUT |"
+            echo "| GitHub Pages configuration | ${PAGES:-skipped} |"
             echo "| Node setup | ${NODE:-skipped} |"
             echo "| Python setup | ${PYTHON:-skipped} |"
             echo "| Installation | ${INSTALL:-skipped} |"
