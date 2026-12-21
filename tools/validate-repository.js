@@ -4,19 +4,18 @@
 // MEDORBITS | REPOSITORY VALIDATION RUNNER
 //
 // File: tools/validate-repository.js
-// Version: 4.0.0
+// Version: 4.1.0
 //
-// Runtime:
-//   Node.js >= 22
+// Runtime: Node.js >= 22
 //
 // PURPOSE
-//   Execute the repository's approved validation scripts through one
-//   controlled, sequential runner.
+//   Execute explicitly approved repository validators sequentially.
 //
 // EXECUTION POLICY
-//   - Run every configured validator, even after individual failures.
-//   - Collect and report PASS, FAIL, and SKIP results.
-//   - Enforce per-validator time and output limits.
+//   - Run every configured validator after individual failures.
+//   - Record PASS, FAIL and SKIP.
+//   - Preserve useful stdout and stderr diagnostics.
+//   - Enforce validator time and output limits.
 //   - Never invoke a shell.
 //   - Never install dependencies.
 //   - Never execute application entry points.
@@ -28,13 +27,12 @@
 //   node tools/validate-repository.js --json
 //   node tools/validate-repository.js --timeout 120000
 //   node tools/validate-repository.js --max-buffer 20
-//   node tools/validate-repository.js --strict --json
-//   node tools/validate-repository.js --help
+//   node tools/validate-repository.js --max-output 50000
 //
 // EXIT CODES
 //   0  All executed checks passed.
 //   1  Validation failure or strict-mode skipped check.
-//   2  Configuration, runtime, or runner failure.
+//   2  Configuration, runtime or runner failure.
 //
 // =============================================================================
 
@@ -47,7 +45,7 @@ import { fileURLToPath } from 'node:url';
 // 01 | IDENTITY AND CONFIGURATION
 // =============================================================================
 
-const VERSION = '4.0.0';
+const VERSION = '4.1.0';
 const TOOL_NAME = 'MedOrbits Repository Validation Runner';
 
 const SCRIPT_FILE = fileURLToPath(import.meta.url);
@@ -62,12 +60,15 @@ const DEFAULT_TIMEOUT_MS = 180000;
 const MIN_TIMEOUT_MS = 1000;
 const MAX_TIMEOUT_MS = 3600000;
 
-const DEFAULT_MAX_BUFFER_MB = 10;
+const DEFAULT_MAX_BUFFER_MB = 20;
 const MIN_MAX_BUFFER_MB = 1;
 const MAX_MAX_BUFFER_MB = 256;
 
+const DEFAULT_MAX_OUTPUT_CHARS = 50000;
+const MIN_MAX_OUTPUT_CHARS = 1000;
+const MAX_MAX_OUTPUT_CHARS = 500000;
+
 const MAX_VALIDATOR_SIZE = 2 * 1024 * 1024;
-const MAX_REPORTED_OUTPUT_CHARS = 16000;
 
 const VALID_STATUSES = new Set([
   'PASS',
@@ -78,16 +79,6 @@ const VALID_STATUSES = new Set([
 // =============================================================================
 // 02 | EXPLICIT VALIDATOR REGISTRY
 // =============================================================================
-
-/**
- * Only scripts listed here are eligible for execution.
- *
- * Keep this registry explicit.
- * Do not discover and execute arbitrary JavaScript files automatically.
- *
- * Add new validators here after confirming that they are safe to execute
- * and that their command-line behavior is compatible with this runner.
- */
 
 const CHECKS = Object.freeze([
   Object.freeze({
@@ -151,27 +142,17 @@ function log(level, message) {
 }
 
 const info = (message) => log('INFO', message);
-const pass = (message) => log('PASS', message);
-const warn = (message) => log('WARN', message);
-const fail = (message) => log('FAIL', message);
 
 // =============================================================================
 // 04 | COMMAND-LINE ARGUMENTS
 // =============================================================================
 
-function parsePositiveInteger(
-  value,
-  option,
-  minimum,
-  maximum
-) {
+function parsePositiveInteger(value, option, minimum, maximum) {
   if (
     typeof value !== 'string' ||
     !/^\d+$/.test(value)
   ) {
-    throw new Error(
-      `${option} requires a positive integer.`
-    );
+    throw new Error(`${option} requires a positive integer.`);
   }
 
   const parsed = Number(value);
@@ -196,7 +177,8 @@ function parseArguments(argv) {
     help: false,
     version: false,
     timeout: DEFAULT_TIMEOUT_MS,
-    maxBuffer: DEFAULT_MAX_BUFFER_MB * 1024 * 1024
+    maxBuffer: DEFAULT_MAX_BUFFER_MB * 1024 * 1024,
+    maxOutput: DEFAULT_MAX_OUTPUT_CHARS
   };
 
   const seen = new Set();
@@ -205,26 +187,24 @@ function parseArguments(argv) {
     const argument = argv[index];
 
     if (argument === '--') {
-      throw new Error(
-        'Positional arguments are not supported.'
-      );
+      throw new Error('Positional arguments are not supported.');
     }
 
-    if ([
+    const flags = [
       '--strict',
       '--json',
       '--help',
       '-h',
       '--version'
-    ].includes(argument)) {
+    ];
+
+    if (flags.includes(argument)) {
       const normalized = argument === '-h'
         ? '--help'
         : argument;
 
       if (seen.has(normalized)) {
-        throw new Error(
-          `Duplicate option: ${normalized}`
-        );
+        throw new Error(`Duplicate option: ${normalized}`);
       }
 
       seen.add(normalized);
@@ -237,14 +217,13 @@ function parseArguments(argv) {
       continue;
     }
 
-    if (
-      argument === '--timeout' ||
-      argument === '--max-buffer'
-    ) {
+    if ([
+      '--timeout',
+      '--max-buffer',
+      '--max-output'
+    ].includes(argument)) {
       if (seen.has(argument)) {
-        throw new Error(
-          `Duplicate option: ${argument}`
-        );
+        throw new Error(`Duplicate option: ${argument}`);
       }
 
       seen.add(argument);
@@ -252,9 +231,7 @@ function parseArguments(argv) {
       const value = argv[index + 1];
 
       if (!value || value.startsWith('-')) {
-        throw new Error(
-          `${argument} requires a value.`
-        );
+        throw new Error(`${argument} requires a value.`);
       }
 
       if (argument === '--timeout') {
@@ -264,30 +241,32 @@ function parseArguments(argv) {
           MIN_TIMEOUT_MS,
           MAX_TIMEOUT_MS
         );
+      } else if (argument === '--max-buffer') {
+        options.maxBuffer =
+          parsePositiveInteger(
+            value,
+            argument,
+            MIN_MAX_BUFFER_MB,
+            MAX_MAX_BUFFER_MB
+          ) * 1024 * 1024;
       } else {
-        const megabytes = parsePositiveInteger(
+        options.maxOutput = parsePositiveInteger(
           value,
           argument,
-          MIN_MAX_BUFFER_MB,
-          MAX_MAX_BUFFER_MB
+          MIN_MAX_OUTPUT_CHARS,
+          MAX_MAX_OUTPUT_CHARS
         );
-
-        options.maxBuffer = megabytes * 1024 * 1024;
       }
 
       index += 1;
       continue;
     }
 
-    throw new Error(
-      `Unknown option: ${argument}`
-    );
+    throw new Error(`Unknown option: ${argument}`);
   }
 
   if (options.help && options.version) {
-    throw new Error(
-      '--help and --version cannot be combined.'
-    );
+    throw new Error('--help and --version cannot be combined.');
   }
 
   return options;
@@ -301,10 +280,11 @@ USAGE
   node tools/validate-repository.js [options]
 
 OPTIONS
-  --strict              Treat missing or skipped checks as failures.
+  --strict              Treat skipped checks as failures.
   --json                Output a machine-readable JSON report.
   --timeout <ms>        Per-validator timeout (1000-3600000).
-  --max-buffer <mb>     Maximum output buffer per stream (1-256).
+  --max-buffer <mb>     Maximum output buffer (1-256 MB).
+  --max-output <chars>  Maximum reported output (1000-500000).
   --help, -h            Display help.
   --version             Display version.
 
@@ -358,33 +338,24 @@ function validateRoot() {
   try {
     const stat = fs.lstatSync(ROOT);
 
-    if (
-      stat.isSymbolicLink() ||
-      !stat.isDirectory()
-    ) {
+    if (stat.isSymbolicLink() || !stat.isDirectory()) {
       return 'Repository root must be a real directory.';
     }
 
     const realRoot = fs.realpathSync(ROOT);
 
-    if (
-      path.resolve(realRoot) !== path.resolve(ROOT)
-    ) {
+    if (path.resolve(realRoot) !== path.resolve(ROOT)) {
       return 'Repository root resolves to an unexpected location.';
     }
 
     return null;
   } catch (error) {
-    return (
-      `Repository root validation failed: ${error.message}`
-    );
+    return `Repository root validation failed: ${error.message}`;
   }
 }
 
 function validateNodeRuntime() {
-  const major = Number(
-    process.versions.node.split('.')[0]
-  );
+  const major = Number(process.versions.node.split('.')[0]);
 
   if (
     !Number.isSafeInteger(major) ||
@@ -408,10 +379,7 @@ function inspectPathWithoutSymlinks(target) {
   }
 
   const relative = path.relative(ROOT, target);
-
-  const components = relative
-    .split(path.sep)
-    .filter(Boolean);
+  const components = relative.split(path.sep).filter(Boolean);
 
   let current = ROOT;
 
@@ -433,18 +401,14 @@ function inspectPathWithoutSymlinks(target) {
 
       return {
         ok: false,
-        reason: (
-          `Cannot inspect ${relativePath(current)}: ${error.message}`
-        )
+        reason: `Cannot inspect ${relativePath(current)}: ${error.message}`
       };
     }
 
     if (stat.isSymbolicLink()) {
       return {
         ok: false,
-        reason: (
-          `Symbolic link rejected: ${relativePath(current)}`
-        )
+        reason: `Symbolic link rejected: ${relativePath(current)}`
       };
     }
   }
@@ -498,31 +462,21 @@ function validateConfiguration() {
       return 'Invalid validator configuration.';
     }
 
-    if (
-      check.args.some(
-        argument => typeof argument !== 'string'
-      )
-    ) {
-      return (
-        `Invalid arguments configured for validator: ${check.name}`
-      );
+    if (check.args.some(argument => typeof argument !== 'string')) {
+      return `Invalid arguments configured for validator: ${check.name}`;
     }
 
     if (
       path.isAbsolute(check.file) ||
       check.file.includes('\0')
     ) {
-      return (
-        `Invalid validator path: ${check.file}`
-      );
+      return `Invalid validator path: ${check.file}`;
     }
 
     const resolved = path.resolve(ROOT, check.file);
 
     if (!isInsideRoot(resolved)) {
-      return (
-        `Validator path escapes repository root: ${check.file}`
-      );
+      return `Validator path escapes repository root: ${check.file}`;
     }
 
     if (ids.has(check.id)) {
@@ -553,7 +507,8 @@ function createResult(
   check,
   status,
   detail = '',
-  durationMs = 0
+  durationMs = 0,
+  diagnostics = {}
 ) {
   return {
     id: check.id,
@@ -561,18 +516,20 @@ function createResult(
     file: check.file,
     status,
     detail,
+    stdout: diagnostics.stdout || '',
+    stderr: diagnostics.stderr || '',
+    exitCode: diagnostics.exitCode ?? null,
+    signal: diagnostics.signal ?? null,
     durationMs: Number(durationMs.toFixed(2))
   };
 }
 
 function elapsedMilliseconds(started) {
-  return Number(
-    process.hrtime.bigint() - started
-  ) / 1e6;
+  return Number(process.hrtime.bigint() - started) / 1e6;
 }
 
 // =============================================================================
-// 08 | CHILD PROCESS OUTPUT
+// 08 | OUTPUT REDACTION AND LIMITING
 // =============================================================================
 
 function bufferToString(value) {
@@ -580,9 +537,7 @@ function bufferToString(value) {
     return value.toString('utf8');
   }
 
-  return typeof value === 'string'
-    ? value
-    : '';
+  return typeof value === 'string' ? value : '';
 }
 
 function redactSensitiveOutput(value) {
@@ -597,28 +552,51 @@ function redactSensitiveOutput(value) {
     );
 }
 
-function truncateOutput(value) {
-  const safe = redactSensitiveOutput(value.trim());
+function limitOutput(value, maximum) {
+  const safe = redactSensitiveOutput(value);
 
-  if (safe.length <= MAX_REPORTED_OUTPUT_CHARS) {
-    return safe;
+  if (safe.length <= maximum) {
+    return {
+      text: safe,
+      truncated: false
+    };
   }
 
-  return (
-    safe.slice(0, MAX_REPORTED_OUTPUT_CHARS) +
-    '\n[OUTPUT TRUNCATED BY VALIDATION RUNNER]'
-  );
+  const marker = '\n[OUTPUT TRUNCATED BY VALIDATION RUNNER]';
+  const available = Math.max(0, maximum - marker.length);
+
+  return {
+    text: safe.slice(0, available) + marker,
+    truncated: true
+  };
 }
 
-function getProcessOutput(result) {
-  const stdoutText = bufferToString(result.stdout);
-  const stderrText = bufferToString(result.stderr);
+function collectOutput(execution, options) {
+  const rawStdout = bufferToString(execution.stdout);
+  const rawStderr = bufferToString(execution.stderr);
 
-  return truncateOutput(
-    [stdoutText, stderrText]
-      .filter(Boolean)
-      .join('\n')
+  const stdoutResult = limitOutput(
+    rawStdout,
+    options.maxOutput
   );
+
+  const stderrResult = limitOutput(
+    rawStderr,
+    options.maxOutput
+  );
+
+  return {
+    stdout: stdoutResult.text,
+    stderr: stderrResult.text,
+    truncated: stdoutResult.truncated || stderrResult.truncated
+  };
+}
+
+function combineDiagnostics(output) {
+  return [
+    output.stdout ? `STDOUT:\n${output.stdout}` : '',
+    output.stderr ? `STDERR:\n${output.stderr}` : ''
+  ].filter(Boolean).join('\n\n');
 }
 
 // =============================================================================
@@ -658,19 +636,11 @@ function inspectValidator(check) {
     };
   }
 
-  if (stat.isSymbolicLink()) {
+  if (stat.isSymbolicLink() || !stat.isFile()) {
     return {
       ok: false,
       status: 'FAIL',
-      reason: 'Symbolic links are not permitted.'
-    };
-  }
-
-  if (!stat.isFile()) {
-    return {
-      ok: false,
-      status: 'FAIL',
-      reason: 'Validator is not a regular file.'
+      reason: 'Validator must be a regular non-symbolic-link file.'
     };
   }
 
@@ -686,18 +656,11 @@ function inspectValidator(check) {
     return {
       ok: false,
       status: 'FAIL',
-      reason: (
-        `Validator exceeds the maximum permitted size of ` +
-        `${MAX_VALIDATOR_SIZE} bytes.`
-      )
+      reason: `Validator exceeds ${MAX_VALIDATOR_SIZE} bytes.`
     };
   }
 
-  return {
-    ok: true,
-    script,
-    stat
-  };
+  return { ok: true, script, stat };
 }
 
 // =============================================================================
@@ -734,11 +697,7 @@ function runCheck(check, options) {
       maxBuffer: options.maxBuffer,
       windowsHide: true,
       shell: false,
-      stdio: [
-        'ignore',
-        'pipe',
-        'pipe'
-      ],
+      stdio: ['ignore', 'pipe', 'pipe'],
       env: {
         ...process.env,
         MEDORBITS_VALIDATION_RUNNER: '1',
@@ -749,32 +708,33 @@ function runCheck(check, options) {
   );
 
   const durationMs = elapsedMilliseconds(started);
-  const output = getProcessOutput(execution);
+  const output = collectOutput(execution, options);
+  const diagnostics = combineDiagnostics(output);
 
   if (execution.error) {
     let message;
 
     if (execution.error.code === 'ETIMEDOUT') {
-      message = (
-        `Validator exceeded its ${options.timeout} ms timeout.`
-      );
+      message = `Validator exceeded its ${options.timeout} ms timeout.`;
     } else if (
       execution.error.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER'
     ) {
-      message = (
-        'Validator exceeded the configured output buffer.'
-      );
+      message = 'Validator exceeded the configured output buffer.';
     } else {
-      message = (
-        `Validator execution error: ${execution.error.message}`
-      );
+      message = `Validator execution error: ${execution.error.message}`;
     }
 
     return createResult(
       check,
       'FAIL',
-      [message, output].filter(Boolean).join('\n'),
-      durationMs
+      [message, diagnostics].filter(Boolean).join('\n\n'),
+      durationMs,
+      {
+        stdout: output.stdout,
+        stderr: output.stderr,
+        exitCode: execution.status,
+        signal: execution.signal
+      }
     );
   }
 
@@ -784,9 +744,15 @@ function runCheck(check, options) {
       'FAIL',
       [
         `Validator terminated by signal: ${execution.signal}.`,
-        output
-      ].filter(Boolean).join('\n'),
-      durationMs
+        diagnostics
+      ].filter(Boolean).join('\n\n'),
+      durationMs,
+      {
+        stdout: output.stdout,
+        stderr: output.stderr,
+        exitCode: execution.status,
+        signal: execution.signal
+      }
     );
   }
 
@@ -797,11 +763,13 @@ function runCheck(check, options) {
     return createResult(
       check,
       'FAIL',
-      [
-        'Validator returned no exit status.',
-        output
-      ].filter(Boolean).join('\n'),
-      durationMs
+      ['Validator returned no exit status.', diagnostics]
+        .filter(Boolean).join('\n\n'),
+      durationMs,
+      {
+        stdout: output.stdout,
+        stderr: output.stderr
+      }
     );
   }
 
@@ -811,13 +779,19 @@ function runCheck(check, options) {
       'FAIL',
       [
         `Validator exited with code ${execution.status}.`,
-        output
-      ].filter(Boolean).join('\n'),
-      durationMs
+        diagnostics
+      ].filter(Boolean).join('\n\n'),
+      durationMs,
+      {
+        stdout: output.stdout,
+        stderr: output.stderr,
+        exitCode: execution.status,
+        signal: execution.signal
+      }
     );
   }
 
-  // Detect a validator that was replaced while it was executing.
+  // Verify that the validator file was not replaced during execution.
   try {
     const after = fs.lstatSync(script);
 
@@ -831,7 +805,12 @@ function runCheck(check, options) {
         check,
         'FAIL',
         'Validator file identity changed during execution.',
-        durationMs
+        durationMs,
+        {
+          stdout: output.stdout,
+          stderr: output.stderr,
+          exitCode: execution.status
+        }
       );
     }
   } catch (error) {
@@ -839,15 +818,25 @@ function runCheck(check, options) {
       check,
       'FAIL',
       `Could not verify validator after execution: ${error.message}`,
-      durationMs
+      durationMs,
+      {
+        stdout: output.stdout,
+        stderr: output.stderr,
+        exitCode: execution.status
+      }
     );
   }
 
   return createResult(
     check,
     'PASS',
-    output,
-    durationMs
+    diagnostics,
+    durationMs,
+    {
+      stdout: output.stdout,
+      stderr: output.stderr,
+      exitCode: execution.status
+    }
   );
 }
 
@@ -884,7 +873,7 @@ function buildSummary(results, durationMs, options) {
     configuration: {
       timeoutMs: options.timeout,
       maxBufferBytes: options.maxBuffer,
-      maxReportedOutputChars: MAX_REPORTED_OUTPUT_CHARS
+      maxReportedOutputCharsPerStream: options.maxOutput
     },
 
     summary: {
@@ -896,20 +885,17 @@ function buildSummary(results, durationMs, options) {
     },
 
     results,
-
     exitCode,
 
     note: (
       'Passing these checks does not guarantee application runtime, ' +
-      'security, business logic, or deployment success.'
+      'security, business logic or deployment success.'
     )
   };
 }
 
 function printResult(result) {
-  console.log(
-    `\n[${result.status}] ${result.name}`
-  );
+  console.log(`\n[${result.status}] ${result.name}`);
 
   if (result.detail) {
     for (const line of result.detail.split(/\r?\n/)) {
@@ -917,9 +903,7 @@ function printResult(result) {
     }
   }
 
-  console.log(
-    `  Duration: ${result.durationMs.toFixed(2)} ms`
-  );
+  console.log(`  Duration: ${result.durationMs.toFixed(2)} ms`);
 }
 
 function printTextSummary(report) {
@@ -937,9 +921,7 @@ function printTextSummary(report) {
   console.log(`Failed:     ${summary.failed}`);
   console.log(`Skipped:    ${summary.skipped}`);
   console.log(`Total:      ${summary.total}`);
-  console.log(
-    `Duration:   ${(summary.durationMs / 1000).toFixed(2)} seconds`
-  );
+  console.log(`Duration:   ${(summary.durationMs / 1000).toFixed(2)} seconds`);
 
   console.log('============================================================');
 
@@ -947,33 +929,24 @@ function printTextSummary(report) {
     console.error('\n[RESULT] REPOSITORY VALIDATION FAILED');
 
     for (const result of report.results) {
-      if (result.status === 'FAIL') {
-        const firstLine = result.detail
-          .split(/\r?\n/)[0];
+      if (result.status !== 'FAIL') continue;
 
-        console.error(
-          ` - ${result.name}: ${firstLine}`
-        );
+      console.error(`\n[FAIL] ${result.name}`);
+      console.error(`File: ${result.file}`);
+
+      if (result.detail) {
+        console.error(result.detail);
       }
     }
 
     if (report.mode === 'strict' && summary.skipped > 0) {
-      console.error(
-        ' - Strict mode does not permit skipped validators.'
-      );
+      console.error('\n[FAIL] Strict mode does not permit skipped validators.');
     }
   } else if (summary.skipped > 0) {
-    console.log(
-      '\n[RESULT] COMPLETED WITH SKIPPED VALIDATORS.'
-    );
-
-    console.log(
-      '[NOTE] Skipped checks are not counted as passed.'
-    );
+    console.log('\n[RESULT] COMPLETED WITH SKIPPED VALIDATORS.');
+    console.log('[NOTE] Skipped checks are not counted as passed.');
   } else {
-    console.log(
-      '\n[RESULT] ALL CONFIGURED VALIDATORS PASSED.'
-    );
+    console.log('\n[RESULT] ALL CONFIGURED VALIDATORS PASSED.');
   }
 
   console.log(`\n${report.note}`);
@@ -993,9 +966,7 @@ function printReport(report) {
 // =============================================================================
 
 function main() {
-  const options = parseArguments(
-    process.argv.slice(2)
-  );
+  const options = parseArguments(process.argv.slice(2));
 
   JSON_MODE = options.json;
 
@@ -1038,14 +1009,11 @@ function main() {
     console.log(`Root:       ${ROOT}`);
     console.log(`Version:    ${VERSION}`);
     console.log(`Node:       ${process.version}`);
-    console.log(
-      `Mode:       ${options.strict ? 'strict' : 'standard'}`
-    );
+    console.log(`Mode:       ${options.strict ? 'strict' : 'standard'}`);
     console.log(`Validators: ${CHECKS.length}`);
     console.log(`Timeout:    ${options.timeout} ms`);
-    console.log(
-      `Max buffer: ${(options.maxBuffer / 1024 / 1024).toFixed(0)} MB`
-    );
+    console.log(`Max buffer: ${(options.maxBuffer / 1024 / 1024).toFixed(0)} MB`);
+    console.log(`Max output: ${options.maxOutput} characters per stream`);
 
     console.log('============================================================');
   } else {
@@ -1056,18 +1024,13 @@ function main() {
     const check = CHECKS[index];
 
     if (!JSON_MODE) {
-      console.log(
-        `\n[${index + 1}/${CHECKS.length}] ${check.name}`
-      );
+      console.log(`\n[${index + 1}/${CHECKS.length}] ${check.name}`);
     } else {
-      info(
-        `Running ${index + 1}/${CHECKS.length}: ${check.name}`
-      );
+      info(`Running ${index + 1}/${CHECKS.length}: ${check.name}`);
     }
 
     let result;
 
-    // Individual validator failures must not stop the full run.
     try {
       result = runCheck(check, options);
     } catch (error) {
@@ -1098,11 +1061,9 @@ function main() {
     }
   }
 
-  const durationMs = elapsedMilliseconds(started);
-
   const report = buildSummary(
     results,
-    durationMs,
+    elapsedMilliseconds(started),
     options
   );
 
@@ -1119,7 +1080,6 @@ try {
   process.exitCode = main();
 } catch (error) {
   const message = error.stack || error.message || String(error);
-
   const jsonRequested = process.argv.includes('--json');
 
   if (jsonRequested) {
@@ -1133,9 +1093,7 @@ try {
       }, null, 2)}\n`
     );
   } else {
-    process.stderr.write(
-      `[FATAL] ${message}\n`
-    );
+    process.stderr.write(`[FATAL] ${message}\n`);
   }
 
   process.exitCode = 2;

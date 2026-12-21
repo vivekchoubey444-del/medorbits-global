@@ -3,19 +3,13 @@
 // =============================================================================
 // MEDORBITS GLOBAL
 // ENTERPRISE JSON & JSON SCHEMA VALIDATION ENGINE
-// =============================================================================
 //
 // File           : /tools/validate-json.js
-// Version        : 2.0.0
+// Version        : 2.1.0
 // Policy         : MO-JSON-VALIDATION-001
 // Status         : ACTIVE
-// Classification : Data Integrity / Repository Quality / Schema Governance
 //
-// =============================================================================
-// 01. RUNTIME REQUIREMENTS
-// =============================================================================
-//
-// Node.js        : >= 22.13.0
+// Runtime        : Node.js >= 22.13.0
 // npm            : >= 10.8.0
 // Git            : Required
 // Ajv            : >= 8
@@ -24,31 +18,7 @@
 // Schema dialect : JSON Schema Draft 2020-12
 //
 // =============================================================================
-// 02. CAPABILITIES
-// =============================================================================
-//
-//   - JSON syntax validation.
-//   - JSON Schema Draft 2020-12 validation.
-//   - Local $ref resolution.
-//   - Full schema registry initialization.
-//   - Explicit data-to-schema mappings.
-//   - Automatic schema discovery.
-//   - Duplicate $id detection.
-//   - Schema metadata validation.
-//   - Strict UTF-8 decoding.
-//   - Detailed validation diagnostics.
-//   - Git-aware file selection.
-//   - Tracked, staged, changed and all-file modes.
-//   - Symbolic-link protection.
-//   - Repository path protection.
-//   - GitHub Actions annotations.
-//   - GitHub Actions job summaries.
-//   - Machine-readable JSON reporting.
-//   - Validation statistics.
-//
-// =============================================================================
-// 03. SECURITY POLICY
-// =============================================================================
+// SECURITY POLICY
 //
 //   - Read-only validation.
 //   - No shell execution.
@@ -56,14 +26,11 @@
 //   - No automatic file modification.
 //   - No automatic schema generation.
 //   - No automatic dependency installation.
-//   - No repository secrets access.
 //   - No unrestricted filesystem traversal.
 //   - Bounded subprocess output.
 //   - Strict repository path boundaries.
 //
-// =============================================================================
-// 04. EXIT CODES
-// =============================================================================
+// EXIT CODES
 //
 //   0 = Validation successful.
 //   1 = JSON or schema validation failure.
@@ -81,11 +48,10 @@ import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 
 // =============================================================================
-// 01. CONSTANTS
+// 01 | CONSTANTS
 // =============================================================================
 
-const VERSION = '2.0.0';
-
+const VERSION = '2.1.0';
 const POLICY = 'MO-JSON-VALIDATION-001';
 
 const SCRIPT_DIR = path.dirname(
@@ -94,14 +60,7 @@ const SCRIPT_DIR = path.dirname(
 
 const ROOT = path.resolve(SCRIPT_DIR, '..');
 
-const SCHEMA_DIR = path.join(
-  ROOT,
-  'api',
-  'schemas'
-);
-
 const MAX_BUFFER = 50 * 1024 * 1024;
-
 const MAX_FILE_SIZE = 25 * 1024 * 1024;
 
 const EXIT = Object.freeze({
@@ -113,7 +72,7 @@ const EXIT = Object.freeze({
 const JSON_PATTERN = /\.json$/i;
 
 const SCHEMA_PATTERN =
-  /(?:^|[/\\])schemas[/\\].+\.schema\.json$/i;
+  /(?:^|\/)schemas\/.+\.schema\.json$/i;
 
 const SCHEMA_DIALECT =
   'https://json-schema.org/draft/2020-12/schema';
@@ -121,20 +80,6 @@ const SCHEMA_DIALECT =
 const UTF8_DECODER = new TextDecoder('utf-8', {
   fatal: true,
 });
-
-// =============================================================================
-// 02. EXPLICIT DATA-TO-SCHEMA MAPPINGS
-// =============================================================================
-
-/**
- * Explicit mappings have priority over filename inference.
- *
- * Catalogue and feed documents must use catalogue/feed schemas.
- * Individual record schemas must not be substituted automatically.
- *
- * These schema files must exist for their corresponding mappings
- * to pass validation.
- */
 
 const DATA_SCHEMA_OVERRIDES = Object.freeze({
   'assets/data/colleges.json':
@@ -151,14 +96,16 @@ const DATA_SCHEMA_OVERRIDES = Object.freeze({
 });
 
 // =============================================================================
-// 03. GLOBAL STATE
+// 02 | STATE
 // =============================================================================
 
 const schemaRegistry = new Map();
-
 const schemaPathRegistry = new Map();
-
+const schemaFailureRegistry = new Map();
 const validationCache = new Map();
+
+const diagnostics = [];
+const fileResults = [];
 
 const statistics = {
   discovered: 0,
@@ -168,40 +115,36 @@ const statistics = {
   schemasFailed: 0,
   dataPassed: 0,
   dataFailed: 0,
-  filesSkipped: 0,
+  syntaxOnly: 0,
+  schemaValidated: 0,
+  schemaSkipped: 0,
+  schemaFailed: 0,
 };
 
-const diagnostics = [];
-
 // =============================================================================
-// 04. AJV CONFIGURATION
+// 03 | OUTPUT
 // =============================================================================
 
-const ajv = new Ajv2020({
-  allErrors: true,
-  strict: true,
-  strictSchema: true,
-  strictTypes: true,
-  strictTuples: true,
-  validateSchema: true,
-  verbose: true,
-  messages: true,
-  allowUnionTypes: false,
-  addUsedSchema: true,
-});
+let JSON_MODE = false;
 
-addFormats(ajv);
-
-// =============================================================================
-// 05. LOGGING
-// =============================================================================
-
-function log(message = '') {
+function stdout(message = '') {
   process.stdout.write(`${message}\n`);
 }
 
-function logError(message = '') {
+function stderr(message = '') {
   process.stderr.write(`${message}\n`);
+}
+
+function log(message = '') {
+  if (!JSON_MODE) {
+    stdout(message);
+  }
+}
+
+function logError(message = '') {
+  if (!JSON_MODE) {
+    stderr(message);
+  }
 }
 
 function normalizePath(value) {
@@ -228,16 +171,16 @@ function reportAnnotation({
   level = 'error',
   file,
   message,
-  line,
-  column,
 }) {
+  if (JSON_MODE) {
+    return;
+  }
+
   const location = file
-    ? ` file=${escapeWorkflowProperty(file)}` +
-      (line ? `,line=${line}` : '') +
-      (column ? `,col=${column}` : '')
+    ? ` file=${escapeWorkflowProperty(file)}`
     : '';
 
-  logError(
+  stderr(
     `::${level}${location}::${escapeWorkflowMessage(message)}`
   );
 }
@@ -265,57 +208,53 @@ function recordDiagnostic({
       file,
       message,
     });
+
+    logError(
+      `[${category}] ${file || ''} ${message}`
+    );
   } else {
-    log(`WARNING: ${message}`);
+    log(
+      `[WARNING] ${message}`
+    );
   }
 }
 
 // =============================================================================
-// 06. ARGUMENT PARSING
+// 04 | ARGUMENT PARSING
 // =============================================================================
 
 function printHelp() {
-  log(`
+  stdout(`
 MedOrbits Enterprise JSON & JSON Schema Validator
 Version: ${VERSION}
 
 USAGE
-
   node tools/validate-json.js [options]
 
 DISCOVERY MODES
-
-  --all          Validate tracked and untracked JSON files.
-  --staged       Validate staged JSON files.
-  --changed      Validate changed tracked JSON files.
-  --tracked      Validate Git-tracked JSON files.
+  --all          Tracked and untracked JSON files.
+  --staged       Staged JSON files.
+  --changed      Changed tracked JSON files.
+  --tracked      Git-tracked JSON files.
 
 VALIDATION OPTIONS
-
-  --strict       Reject empty JSON files.
-  --json         Emit machine-readable JSON report.
+  --strict       Require a matching schema for data files.
+  --json         Emit machine-readable JSON to stdout.
   --no-summary   Disable GitHub Actions summary.
-  --help, -h     Display this help.
+  --help, -h     Display help.
 
-DEFAULT BEHAVIOUR
-
+DEFAULT
   Mode: tracked
-  Empty files: rejected as invalid JSON
+  Empty files: rejected
   Schema dialect: Draft 2020-12
-  Schema discovery: all available repository schemas
+  Schema discovery: all available repository schemas.
 
 EXAMPLES
-
   node tools/validate-json.js
-
   node tools/validate-json.js --all
-
   node tools/validate-json.js --staged
-
   node tools/validate-json.js --changed
-
   node tools/validate-json.js --strict
-
   node tools/validate-json.js --all --json
 `);
 }
@@ -330,8 +269,15 @@ function parseArguments(args) {
   };
 
   const modes = new Set();
+  const seen = new Set();
 
   for (const argument of args) {
+    if (seen.has(argument)) {
+      throw new Error(`Duplicate option: ${argument}`);
+    }
+
+    seen.add(argument);
+
     switch (argument) {
       case '--all':
         modes.add('all');
@@ -388,7 +334,7 @@ function parseArguments(args) {
 }
 
 // =============================================================================
-// 07. GIT EXECUTION
+// 05 | GIT EXECUTION
 // =============================================================================
 
 function runGit(args, cwd = ROOT) {
@@ -398,6 +344,7 @@ function runGit(args, cwd = ROOT) {
     maxBuffer: MAX_BUFFER,
     windowsHide: true,
     shell: false,
+    stdio: ['ignore', 'pipe', 'pipe'],
   });
 
   if (result.error) {
@@ -409,6 +356,12 @@ function runGit(args, cwd = ROOT) {
   if (result.signal) {
     throw new Error(
       `Git terminated by signal: ${result.signal}`
+    );
+  }
+
+  if (result.status === null || result.status === undefined) {
+    throw new Error(
+      'Git returned no exit status.'
     );
   }
 
@@ -428,9 +381,7 @@ function assertGitRepository() {
     );
   }
 
-  const gitRoot = path.resolve(
-    result.stdout.trim()
-  );
+  const gitRoot = path.resolve(result.stdout.trim());
 
   if (gitRoot !== ROOT) {
     throw new Error(
@@ -444,7 +395,7 @@ function assertGitRepository() {
 }
 
 // =============================================================================
-// 08. GIT FILE DISCOVERY
+// 06 | GIT FILE DISCOVERY
 // =============================================================================
 
 function parseGitPaths(output) {
@@ -473,11 +424,7 @@ function getGitFiles(args, message) {
 
 function getTrackedJsonFiles() {
   return getGitFiles(
-    [
-      'ls-files',
-      '--cached',
-      '-z',
-    ],
+    ['ls-files', '--cached', '-z'],
     'Unable to discover tracked JSON files.'
   );
 }
@@ -509,22 +456,27 @@ function getStagedJsonFiles() {
 }
 
 function getChangedJsonFiles() {
-  const result = runGit([
-    'diff',
+  const head = runGit([
+    'rev-parse',
+    '--verify',
     'HEAD',
-    '--name-only',
-    '--diff-filter=ACMR',
-    '-z',
   ]);
 
-  if (result.status !== 0) {
-    throw new Error(
-      result.stderr.trim() ||
-      'Unable to discover changed JSON files.'
-    );
+  if (head.status !== 0) {
+    // Initial commit or unborn branch: validate staged files.
+    return getStagedJsonFiles();
   }
 
-  return parseGitPaths(result.stdout);
+  return getGitFiles(
+    [
+      'diff',
+      'HEAD',
+      '--name-only',
+      '--diff-filter=ACMR',
+      '-z',
+    ],
+    'Unable to discover changed JSON files.'
+  );
 }
 
 function discoverSelectedFiles(mode) {
@@ -549,7 +501,7 @@ function discoverSelectedFiles(mode) {
 }
 
 // =============================================================================
-// 09. SAFE PATH RESOLUTION
+// 07 | SAFE PATH RESOLUTION
 // =============================================================================
 
 function resolveSafePath(relativePath) {
@@ -563,15 +515,9 @@ function resolveSafePath(relativePath) {
     );
   }
 
-  const absolutePath = path.resolve(
-    ROOT,
-    relativePath
-  );
+  const absolutePath = path.resolve(ROOT, relativePath);
 
-  const relative = path.relative(
-    ROOT,
-    absolutePath
-  );
+  const relative = path.relative(ROOT, absolutePath);
 
   if (
     relative === '' ||
@@ -587,17 +533,18 @@ function resolveSafePath(relativePath) {
   return absolutePath;
 }
 
-/**
- * Validate both the final file and its resolved filesystem path.
- *
- * This protects against symlinked parent directories as well as
- * symlinked final files.
- */
-
 function inspectSafeFile(relativePath) {
   const absolutePath = resolveSafePath(relativePath);
 
-  const information = fs.lstatSync(absolutePath);
+  let information;
+
+  try {
+    information = fs.lstatSync(absolutePath);
+  } catch (error) {
+    throw new Error(
+      `Cannot inspect file: ${error.message}`
+    );
+  }
 
   if (information.isSymbolicLink()) {
     throw new Error(
@@ -612,11 +559,7 @@ function inspectSafeFile(relativePath) {
   }
 
   const realPath = fs.realpathSync(absolutePath);
-
-  const relativeRealPath = path.relative(
-    ROOT,
-    realPath
-  );
+  const relativeRealPath = path.relative(ROOT, realPath);
 
   if (
     relativeRealPath === '..' ||
@@ -638,19 +581,82 @@ function inspectSafeFile(relativePath) {
     absolutePath,
     realPath,
     size: information.size,
+    dev: information.dev,
+    ino: information.ino,
+    mtimeMs: information.mtimeMs,
   };
 }
 
 // =============================================================================
-// 10. SAFE UTF-8 FILE READING
+// 08 | SAFE UTF-8 FILE READING
 // =============================================================================
 
 function readSafeFile(relativePath) {
-  const information = inspectSafeFile(relativePath);
+  const before = inspectSafeFile(relativePath);
 
-  const buffer = fs.readFileSync(
-    information.absolutePath
+  const descriptor = fs.openSync(
+    before.absolutePath,
+    fs.constants.O_RDONLY |
+      (fs.constants.O_NOFOLLOW || 0)
   );
+
+  let buffer;
+
+  try {
+    const opened = fs.fstatSync(descriptor);
+
+    if (
+      !opened.isFile() ||
+      opened.dev !== before.dev ||
+      opened.ino !== before.ino
+    ) {
+      throw new Error(
+        'File identity changed during validation.'
+      );
+    }
+
+    if (opened.size > MAX_FILE_SIZE) {
+      throw new Error(
+        'File exceeds configured size limit.'
+      );
+    }
+
+    buffer = Buffer.alloc(opened.size);
+    let offset = 0;
+
+    while (offset < buffer.length) {
+      const bytesRead = fs.readSync(
+        descriptor,
+        buffer,
+        offset,
+        buffer.length - offset,
+        offset
+      );
+
+      if (bytesRead === 0) {
+        throw new Error(
+          'Unexpected end of file while reading.'
+        );
+      }
+
+      offset += bytesRead;
+    }
+
+    const after = fs.fstatSync(descriptor);
+
+    if (
+      after.dev !== opened.dev ||
+      after.ino !== opened.ino ||
+      after.size !== opened.size ||
+      after.mtimeMs !== opened.mtimeMs
+    ) {
+      throw new Error(
+        'File changed during validation.'
+      );
+    }
+  } finally {
+    fs.closeSync(descriptor);
+  }
 
   let contents;
 
@@ -662,11 +668,12 @@ function readSafeFile(relativePath) {
     );
   }
 
+  // UTF-8 BOM is removed deliberately and consistently.
   return contents.replace(/^\uFEFF/, '');
 }
 
 // =============================================================================
-// 11. JSON PARSING
+// 09 | JSON PARSING
 // =============================================================================
 
 function parseJsonFile(relativePath) {
@@ -682,18 +689,8 @@ function parseJsonFile(relativePath) {
 }
 
 // =============================================================================
-// 12. SCHEMA DISCOVERY
+// 10 | SCHEMA DISCOVERY
 // =============================================================================
-
-/**
- * Schema discovery is independent of the selected data-file mode.
- *
- * This is important because staged or changed datasets can reference
- * schemas that are not themselves staged or changed.
- *
- * All tracked schemas and non-ignored untracked schemas are discovered
- * before data validation begins.
- */
 
 function discoverSchemaFiles() {
   const files = getAllJsonFiles();
@@ -704,7 +701,7 @@ function discoverSchemaFiles() {
 }
 
 // =============================================================================
-// 13. SCHEMA REGISTRATION
+// 11 | SCHEMA REGISTRATION
 // =============================================================================
 
 function validateSchemaMetadata(schema, relativePath) {
@@ -733,12 +730,19 @@ function validateSchemaMetadata(schema, relativePath) {
     );
   }
 
-  if (
-    schema.$id.startsWith('#') ||
-    schema.$id.startsWith(' ')
-  ) {
+  let parsedId;
+
+  try {
+    parsedId = new URL(schema.$id);
+  } catch {
     throw new Error(
-      'Schema $id must be a valid absolute URI or URI reference.'
+      'Schema $id must be an absolute valid URI.'
+    );
+  }
+
+  if (!['http:', 'https:', 'urn:'].includes(parsedId.protocol)) {
+    throw new Error(
+      'Schema $id must use HTTP, HTTPS or URN.'
     );
   }
 
@@ -755,12 +759,6 @@ function validateSchemaMetadata(schema, relativePath) {
   }
 }
 
-/**
- * Register all schemas before compiling any data validator.
- *
- * This permits local references to other registered schemas.
- */
-
 function loadSchemaFiles(files) {
   let failures = 0;
 
@@ -775,10 +773,6 @@ function loadSchemaFiles(files) {
         relativePath
       );
 
-      /**
-       * Ajv validates schemas against the selected meta-schema
-       * during registration.
-       */
       ajv.addSchema(schema);
 
       schemaRegistry.set(
@@ -797,18 +791,18 @@ function loadSchemaFiles(files) {
 
     } catch (error) {
       failures++;
-
       statistics.schemasFailed++;
+
+      schemaFailureRegistry.set(
+        relativePath,
+        error.message
+      );
 
       recordDiagnostic({
         category: 'schema-registration',
         file: relativePath,
         message: error.message,
       });
-
-      logError(
-        `FAIL SCHEMA ${relativePath}`
-      );
     }
   }
 
@@ -816,20 +810,27 @@ function loadSchemaFiles(files) {
 }
 
 // =============================================================================
-// 14. DATA-TO-SCHEMA RESOLUTION
+// 12 | AJV CONFIGURATION
 // =============================================================================
 
-/**
- * Resolve the schema for a JSON data file.
- *
- * Priority:
- *
- *   1. Explicit mapping.
- *   2. Exact filename match.
- *   3. Singular filename fallback.
- *
- * Schema files are not treated as ordinary data files.
- */
+const ajv = new Ajv2020({
+  allErrors: true,
+  strict: true,
+  strictSchema: true,
+  strictTypes: true,
+  strictTuples: true,
+  validateSchema: true,
+  verbose: true,
+  messages: true,
+  allowUnionTypes: false,
+  addUsedSchema: true,
+});
+
+addFormats(ajv);
+
+// =============================================================================
+// 13 | DATA-TO-SCHEMA RESOLUTION
+// =============================================================================
 
 function getDataSchema(relativePath) {
   const normalized = normalizePath(relativePath);
@@ -838,32 +839,31 @@ function getDataSchema(relativePath) {
     return null;
   }
 
-  const explicitSchema =
-    DATA_SCHEMA_OVERRIDES[normalized];
+  const explicit = DATA_SCHEMA_OVERRIDES[normalized];
 
-  if (explicitSchema) {
-    if (!schemaPathRegistry.has(explicitSchema)) {
+  if (explicit) {
+    if (schemaPathRegistry.has(explicit)) {
+      return explicit;
+    }
+
+    if (schemaFailureRegistry.has(explicit)) {
       throw new Error(
-        [
-          `Explicit schema is missing or was not registered.`,
-          `Data file: ${normalized}`,
-          `Expected schema: ${explicitSchema}`,
-        ].join('\n')
+        `Mapped schema failed registration: ${explicit}. ` +
+        schemaFailureRegistry.get(explicit)
       );
     }
 
-    return explicitSchema;
+    throw new Error(
+      `Explicit schema is missing: ${explicit}`
+    );
   }
 
-  const basename = path.basename(
+  const basename = path.posix.basename(
     normalized,
     '.json'
   );
 
-  const singularBasename = basename.replace(
-    /s$/i,
-    ''
-  );
+  const singular = basename.replace(/s$/i, '');
 
   const candidates = [
     path.posix.join(
@@ -874,7 +874,7 @@ function getDataSchema(relativePath) {
     path.posix.join(
       'api',
       'schemas',
-      `${singularBasename}.schema.json`
+      `${singular}.schema.json`
     ),
   ];
 
@@ -882,13 +882,20 @@ function getDataSchema(relativePath) {
     if (schemaPathRegistry.has(candidate)) {
       return candidate;
     }
+
+    if (schemaFailureRegistry.has(candidate)) {
+      throw new Error(
+        `Matching schema failed registration: ${candidate}. ` +
+        schemaFailureRegistry.get(candidate)
+      );
+    }
   }
 
   return null;
 }
 
 // =============================================================================
-// 15. VALIDATOR COMPILATION
+// 14 | VALIDATOR COMPILATION
 // =============================================================================
 
 function getValidator(schemaPath) {
@@ -914,16 +921,13 @@ function getValidator(schemaPath) {
     );
   }
 
-  validationCache.set(
-    schemaPath,
-    validate
-  );
+  validationCache.set(schemaPath, validate);
 
   return validate;
 }
 
 // =============================================================================
-// 16. SCHEMA ERROR FORMATTING
+// 15 | SCHEMA ERROR FORMATTING
 // =============================================================================
 
 function formatSchemaErrors(errors = []) {
@@ -944,19 +948,24 @@ function formatSchemaErrors(errors = []) {
 }
 
 // =============================================================================
-// 17. INDIVIDUAL FILE VALIDATION
+// 16 | INDIVIDUAL FILE VALIDATION
 // =============================================================================
 
 function validateFile(relativePath, options) {
+  const result = {
+    file: relativePath,
+    status: 'FAIL',
+    category: 'json',
+    schema: null,
+    errors: [],
+  };
+
   try {
     const contents = readSafeFile(relativePath);
 
-    if (
-      options.strict &&
-      contents.trim().length === 0
-    ) {
+    if (contents.trim().length === 0) {
       throw new Error(
-        'Empty JSON files are not accepted in strict mode.'
+        'Empty JSON files are not accepted.'
       );
     }
 
@@ -970,40 +979,50 @@ function validateFile(relativePath, options) {
       );
     }
 
-    /**
-     * Schema documents are validated during registration.
-     */
+    result.status = 'PASS_SYNTAX_ONLY';
+
     if (SCHEMA_PATTERN.test(relativePath)) {
-      return {
-        valid: true,
-        file: relativePath,
-        category: 'schema',
-      };
+      result.status = 'PASS_SCHEMA_DOCUMENT';
+      result.category = 'schema';
+
+      return result;
     }
 
     const schemaPath = getDataSchema(relativePath);
 
     if (!schemaPath) {
+      statistics.syntaxOnly++;
+
+      if (options.strict) {
+        throw new Error(
+          'No matching JSON Schema was found in strict mode.'
+        );
+      }
+
+      statistics.schemaSkipped++;
+
+      result.status = 'PASS_SYNTAX_ONLY';
+      result.errors = [];
+
       log(
-        `PASS JSON ${relativePath} (no matching schema)`
+        `PASS SYNTAX ONLY ${relativePath}`
       );
 
-      return {
-        valid: true,
-        file: relativePath,
-        category: 'json',
-        schema: null,
-      };
+      return result;
     }
 
     const validate = getValidator(schemaPath);
-
     const valid = validate(data);
 
     if (!valid) {
-      const errors = formatSchemaErrors(
-        validate.errors
-      );
+      const errors = formatSchemaErrors(validate.errors);
+
+      statistics.schemaFailed++;
+
+      result.status = 'FAIL_SCHEMA';
+      result.category = 'schema';
+      result.schema = schemaPath;
+      result.errors = errors;
 
       recordDiagnostic({
         category: 'schema-validation',
@@ -1012,68 +1031,45 @@ function validateFile(relativePath, options) {
         details: errors,
       });
 
-      logError(
-        `FAIL SCHEMA ${relativePath}`
-      );
-
-      logError(
-        `  Schema: ${schemaPath}`
-      );
-
       for (const error of errors) {
         logError(`  ${error}`);
       }
 
-      return {
-        valid: false,
-        file: relativePath,
-        category: 'schema',
-        schema: schemaPath,
-        errors,
-      };
+      return result;
     }
+
+    statistics.schemaValidated++;
+
+    result.status = 'PASS_SCHEMA';
+    result.category = 'schema';
+    result.schema = schemaPath;
 
     log(
       `PASS JSON + SCHEMA ${relativePath}`
     );
 
-    return {
-      valid: true,
-      file: relativePath,
-      category: 'schema',
-      schema: schemaPath,
-    };
+    return result;
 
   } catch (error) {
+    result.status = 'FAIL';
+    result.errors = [error.message];
+
     recordDiagnostic({
       category: 'json-validation',
       file: relativePath,
       message: error.message,
     });
 
-    logError(`FAIL JSON ${relativePath}`);
-    logError(`  ${error.message}`);
-
-    return {
-      valid: false,
-      file: relativePath,
-      category: 'json',
-      errors: [error.message],
-    };
+    return result;
   }
 }
 
 // =============================================================================
-// 18. GITHUB ACTIONS SUMMARY
+// 17 | GITHUB ACTIONS SUMMARY
 // =============================================================================
 
-function createSummary({
-  mode,
-  passed,
-  failed,
-  total,
-}) {
-  const status = failed === 0
+function createSummary(metrics) {
+  const status = metrics.failed === 0
     ? 'PASSED'
     : 'FAILED';
 
@@ -1084,14 +1080,17 @@ function createSummary({
     '| Metric | Result |',
     '|---|---:|',
     `| Policy | ${POLICY} |`,
-    `| Validator version | ${VERSION} |`,
-    `| Discovery mode | ${mode} |`,
-    `| Files discovered | ${total} |`,
-    `| Passed | ${passed} |`,
-    `| Failed | ${failed} |`,
-    `| Schemas discovered | ${statistics.schemasDiscovered} |`,
-    `| Schemas registered | ${statistics.schemasRegistered} |`,
-    `| Schema registration failures | ${statistics.schemasFailed} |`,
+    `| Version | ${VERSION} |`,
+    `| Mode | ${metrics.mode} |`,
+    `| Files selected | ${metrics.total} |`,
+    `| Passed | ${metrics.passed} |`,
+    `| Failed | ${metrics.failed} |`,
+    `| Syntax-only | ${metrics.syntaxOnly} |`,
+    `| Schema validated | ${metrics.schemaValidated} |`,
+    `| Schema skipped | ${metrics.schemaSkipped} |`,
+    `| Schemas discovered | ${metrics.schemasDiscovered} |`,
+    `| Schemas registered | ${metrics.schemasRegistered} |`,
+    `| Schema registration failures | ${metrics.schemasFailed} |`,
     `| Result | **${status}** |`,
     '',
   ].join('\n');
@@ -1103,25 +1102,25 @@ function publishSummary(metrics, options) {
   }
 
   const summary = createSummary(metrics);
-
   const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 
   if (!summaryFile) {
-    if (!options.json) {
-      log(summary);
-    }
-
+    log(summary);
     return;
   }
 
-  fs.appendFileSync(summaryFile, summary, {
-    encoding: 'utf8',
-    flag: 'a',
-  });
+  fs.appendFileSync(
+    summaryFile,
+    summary,
+    {
+      encoding: 'utf8',
+      flag: 'a',
+    }
+  );
 }
 
 // =============================================================================
-// 19. MACHINE-READABLE REPORT
+// 18 | MACHINE-READABLE REPORT
 // =============================================================================
 
 function publishJsonReport(metrics) {
@@ -1132,21 +1131,18 @@ function publishJsonReport(metrics) {
     timestamp: new Date().toISOString(),
     repository: ROOT,
     metrics,
-    schemas: {
-      discovered: statistics.schemasDiscovered,
-      registered: statistics.schemasRegistered,
-      failed: statistics.schemasFailed,
-    },
+    statistics,
+    files: fileResults,
     diagnostics,
   };
 
-  process.stdout.write(
-    `${JSON.stringify(report, null, 2)}\n`
+  stdout(
+    JSON.stringify(report, null, 2)
   );
 }
 
 // =============================================================================
-// 20. MAIN EXECUTION
+// 19 | MAIN EXECUTION
 // =============================================================================
 
 function main() {
@@ -1156,6 +1152,8 @@ function main() {
     options = parseArguments(
       process.argv.slice(2)
     );
+
+    JSON_MODE = options.json;
 
     if (options.help) {
       printHelp();
@@ -1174,7 +1172,7 @@ function main() {
   }
 
   // ---------------------------------------------------------------------------
-  // 20.01 DISCOVER SELECTED DATA FILES
+  // 19.01 | DISCOVER SELECTED DATA FILES
   // ---------------------------------------------------------------------------
 
   let selectedFiles;
@@ -1197,7 +1195,7 @@ function main() {
   }
 
   // ---------------------------------------------------------------------------
-  // 20.02 DISCOVER ALL AVAILABLE SCHEMAS
+  // 19.02 | DISCOVER SCHEMAS
   // ---------------------------------------------------------------------------
 
   let schemaFiles;
@@ -1215,7 +1213,7 @@ function main() {
   }
 
   // ---------------------------------------------------------------------------
-  // 20.03 INITIALIZE VALIDATION ENGINE
+  // 19.03 | INITIALIZE ENGINE
   // ---------------------------------------------------------------------------
 
   log('='.repeat(72));
@@ -1231,63 +1229,65 @@ function main() {
   log(`Strict mode      : ${options.strict ? 'ON' : 'OFF'}`);
   log(`Schema dialect   : Draft 2020-12`);
   log('='.repeat(72));
-  log('');
 
   // ---------------------------------------------------------------------------
-  // 20.04 REGISTER SCHEMAS BEFORE DATA VALIDATION
+  // 19.04 | REGISTER ALL SCHEMAS
   // ---------------------------------------------------------------------------
 
-  const schemaFailures = loadSchemaFiles(
-    schemaFiles
-  );
+  loadSchemaFiles(schemaFiles);
 
   // ---------------------------------------------------------------------------
-  // 20.05 VALIDATE SELECTED DATA FILES
+  // 19.05 | VALIDATE SELECTED FILES
   // ---------------------------------------------------------------------------
 
-  let dataPassed = 0;
-  let dataFailed = 0;
-
-  const selectedDataFiles = selectedFiles.filter(
-    file => !SCHEMA_PATTERN.test(file)
-  );
-
-  const selectedSchemaFiles = selectedFiles.filter(
-    file => SCHEMA_PATTERN.test(file)
-  );
-
-  statistics.filesSkipped =
-    selectedSchemaFiles.length;
-
-  for (const file of selectedDataFiles) {
+  for (const file of selectedFiles) {
     const result = validateFile(
       file,
       options
     );
 
-    if (result.valid) {
-      dataPassed++;
-    } else {
-      dataFailed++;
-    }
+    fileResults.push(result);
   }
+
+  // ---------------------------------------------------------------------------
+  // 19.06 | CALCULATE METRICS
+  // ---------------------------------------------------------------------------
+
+  const dataFiles = fileResults.filter(
+    result => result.category !== 'schema'
+  );
+
+  const schemaDocuments = fileResults.filter(
+    result => result.category === 'schema'
+  );
+
+  const dataPassed = dataFiles.filter(
+    result => result.status === 'PASS_SCHEMA' ||
+      result.status === 'PASS_SYNTAX_ONLY'
+  ).length;
+
+  const dataFailed = dataFiles.filter(
+    result => result.status === 'FAIL' ||
+      result.status === 'FAIL_SCHEMA'
+  ).length;
+
+  const schemaDocumentFailures = schemaDocuments.filter(
+    result => result.status === 'FAIL'
+  ).length;
+
+  const failed =
+    dataFailed +
+    schemaDocumentFailures +
+    statistics.schemasFailed;
+
+  const passed =
+    dataPassed +
+    schemaDocuments.filter(
+      result => result.status === 'PASS_SCHEMA_DOCUMENT'
+    ).length;
 
   statistics.dataPassed = dataPassed;
   statistics.dataFailed = dataFailed;
-
-  // ---------------------------------------------------------------------------
-  // 20.06 CALCULATE FINAL METRICS
-  // ---------------------------------------------------------------------------
-
-  const schemaRegistrationFailures = schemaFailures;
-
-  const failed =
-    schemaRegistrationFailures +
-    dataFailed;
-
-  const passed =
-    selectedSchemaFiles.length +
-    dataPassed;
 
   const metrics = {
     mode: options.mode,
@@ -1296,13 +1296,16 @@ function main() {
     failed,
     dataPassed,
     dataFailed,
+    syntaxOnly: statistics.syntaxOnly,
+    schemaValidated: statistics.schemaValidated,
+    schemaSkipped: statistics.schemaSkipped,
     schemasDiscovered: statistics.schemasDiscovered,
     schemasRegistered: statistics.schemasRegistered,
     schemasFailed: statistics.schemasFailed,
   };
 
   // ---------------------------------------------------------------------------
-  // 20.07 REPORT SUMMARY
+  // 19.07 | REPORT
   // ---------------------------------------------------------------------------
 
   log('');
@@ -1310,48 +1313,41 @@ function main() {
   log('JSON VALIDATION SUMMARY');
   log('='.repeat(72));
 
-  log(`Files selected          : ${selectedFiles.length}`);
-  log(`Data files passed       : ${dataPassed}`);
-  log(`Data files failed       : ${dataFailed}`);
-  log(`Schemas discovered      : ${statistics.schemasDiscovered}`);
-  log(`Schemas registered      : ${statistics.schemasRegistered}`);
-  log(`Schema registration err : ${schemaRegistrationFailures}`);
-  log(`Total passed            : ${passed}`);
-  log(`Total failed            : ${failed}`);
+  log(`Files selected          : ${metrics.total}`);
+  log(`Data files passed       : ${metrics.dataPassed}`);
+  log(`Data files failed       : ${metrics.dataFailed}`);
+  log(`Syntax-only             : ${metrics.syntaxOnly}`);
+  log(`Schema validated       : ${metrics.schemaValidated}`);
+  log(`Schema skipped         : ${metrics.schemaSkipped}`);
+  log(`Schemas discovered      : ${metrics.schemasDiscovered}`);
+  log(`Schemas registered      : ${metrics.schemasRegistered}`);
+  log(`Schema registration err : ${metrics.schemasFailed}`);
+  log(`Total passed            : ${metrics.passed}`);
+  log(`Total failed            : ${metrics.failed}`);
 
   log('='.repeat(72));
 
   try {
     publishSummary(metrics, options);
-
   } catch (error) {
     recordDiagnostic({
       level: 'warning',
       category: 'reporting',
-      message: `Unable to publish GitHub Actions summary: ${error.message}`,
+      message: (
+        `Unable to publish GitHub Actions summary: ${error.message}`
+      ),
     });
   }
-
-  // ---------------------------------------------------------------------------
-  // 20.08 MACHINE-READABLE OUTPUT
-  // ---------------------------------------------------------------------------
 
   if (options.json) {
     publishJsonReport(metrics);
   }
 
-  // ---------------------------------------------------------------------------
-  // 20.09 FINAL RESULT
-  // ---------------------------------------------------------------------------
-
   if (failed > 0) {
-    logError('');
     logError('VALIDATION FAILED.');
-
     return EXIT.VALIDATION_FAILED;
   }
 
-  log('');
   log('SUCCESS: All selected JSON validation checks passed.');
   log('No repository files were modified.');
 
@@ -1359,18 +1355,28 @@ function main() {
 }
 
 // =============================================================================
-// 21. PROCESS ENTRY POINT
+// 20 | ENTRY POINT
 // =============================================================================
 
 try {
   process.exitCode = main();
 
 } catch (error) {
-  reportAnnotation({
+  recordDiagnostic({
+    category: 'fatal',
     message: error instanceof Error
       ? error.message
       : String(error),
   });
+
+  if (JSON_MODE) {
+    publishJsonReport({
+      mode: 'error',
+      total: 0,
+      passed: 0,
+      failed: 1,
+    });
+  }
 
   process.exitCode = EXIT.EXECUTION_ERROR;
 }
@@ -1378,5 +1384,5 @@ try {
 // =============================================================================
 // END OF MEDORBITS JSON VALIDATION ENGINE
 // POLICY  : MO-JSON-VALIDATION-001
-// VERSION : 2.0.0
+// VERSION : 2.1.0
 // =============================================================================

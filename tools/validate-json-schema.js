@@ -1,84 +1,97 @@
 #!/usr/bin/env node
 
-// MedOrbits JSON and JSON Schema Validator
+// =============================================================================
+// MEDORBITS GLOBAL
+// JSON & JSON SCHEMA GOVERNANCE VALIDATOR
+//
 // File: tools/validate-json-schema.js
-// Version: 3.0.0
+// Version: 3.1.0
+// Policy: MO-JSON-SCHEMA-003
 //
 // Requirements:
 //   Node.js >= 22
 //
-// Optional development dependencies:
-//   npm install --save-dev ajv
-//
-// Optional Draft 04 support:
+// Optional dependencies:
+//   npm install --save-dev ajv ajv-formats
 //   npm install --save-dev ajv-draft-04
 //
-// Usage:
-//   node tools/validate-json-schema.js
-//   node tools/validate-json-schema.js data
-//   node tools/validate-json-schema.js data/schemas
-//   node tools/validate-json-schema.js data/schemas/college.schema.json
-//   node tools/validate-json-schema.js --strict
-//   node tools/validate-json-schema.js --max-files 5000
+// Supported drafts:
+//   Draft 04
+//   Draft 06
+//   Draft 07
+//   Draft 2019-09
+//   Draft 2020-12
 //
-// Exit codes:
-//   0 = All applicable checks passed
-//   1 = Validation errors found
-//   2 = Execution error or incomplete validation
+// EXIT CODES:
+//   0 = All applicable checks passed.
+//   1 = Validation errors found.
+//   2 = Execution error or incomplete validation.
 //
-// Safety:
+// SECURITY:
 //   - Read-only.
-//   - Does not install dependencies.
-//   - Does not execute application code.
-//   - Does not fetch remote schema references.
-//   - Rejects paths outside the repository.
-//   - Rejects symbolic links.
-//   - Detects duplicate JSON object keys.
-//   - Limits file size and scan count.
+//   - No application-code execution.
+//   - No shell execution.
+//   - No dependency installation.
+//   - No network fetching.
+//   - No automatic source modification.
+//   - Repository path boundaries enforced.
+//   - Symbolic links rejected.
+//   - File size and scan limits enforced.
+//
+// =============================================================================
 
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { TextDecoder } from "node:util";
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { TextDecoder } from 'node:util';
 
-// -----------------------------------------------------------------------------
-// CONFIGURATION
-// -----------------------------------------------------------------------------
+// =============================================================================
+// 01 | CONFIGURATION
+// =============================================================================
 
-const VERSION = "3.0.0";
+const VERSION = '3.1.0';
+const POLICY = 'MO-JSON-SCHEMA-003';
 
 const SCRIPT_FILE = fileURLToPath(import.meta.url);
 const SCRIPT_DIR = path.dirname(SCRIPT_FILE);
-const ROOT = fs.realpathSync(path.resolve(SCRIPT_DIR, ".."));
+
+const ROOT_LEXICAL = path.resolve(SCRIPT_DIR, '..');
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const DEFAULT_MAX_FILES = 20000;
+const MAX_MAX_FILES = 1000000;
 
 const EXCLUDED_DIRS = new Set([
-  ".git",
-  ".hg",
-  ".svn",
-  "node_modules",
-  ".venv",
-  "venv",
-  "__pycache__",
-  "vendor",
-  "dist",
-  "build",
-  "coverage",
-  ".next",
-  ".nuxt",
-  ".output",
-  ".pytest_cache",
-  ".mypy_cache",
-  ".ruff_cache",
-  ".turbo",
-  ".cache",
-  "repository-reports"
+  '.git',
+  '.hg',
+  '.svn',
+  'node_modules',
+  '.venv',
+  'venv',
+  '__pycache__',
+  'vendor',
+  'dist',
+  'build',
+  'coverage',
+  '.next',
+  '.nuxt',
+  '.output',
+  '.pytest_cache',
+  '.mypy_cache',
+  '.ruff_cache',
+  '.turbo',
+  '.cache',
+  'repository-reports',
 ]);
 
-const UTF8_DECODER = new TextDecoder("utf-8", {
-  fatal: true
+const UTF8_DECODER = new TextDecoder('utf-8', {
+  fatal: true,
+});
+
+const EXIT = Object.freeze({
+  SUCCESS: 0,
+  VALIDATION_FAILED: 1,
+  EXECUTION_ERROR: 2,
 });
 
 const counters = {
@@ -89,60 +102,219 @@ const counters = {
   skipped: 0,
   syntaxPassed: 0,
   schemaPassed: 0,
-  duplicateKeys: 0
+  schemaFailed: 0,
+  duplicateKeys: 0,
+  drafts: {},
 };
 
 const failures = [];
 const warnings = [];
+const results = [];
 
 let strictMode = false;
+let jsonMode = false;
 
-// -----------------------------------------------------------------------------
-// CLI
-// -----------------------------------------------------------------------------
+// =============================================================================
+// 02 | ROOT VALIDATION
+// =============================================================================
+
+function isInsideRoot(target) {
+  const relative = path.relative(ROOT, target);
+
+  return (
+    relative === '' ||
+    (
+      relative !== '..' &&
+      !relative.startsWith(`..${path.sep}`) &&
+      !path.isAbsolute(relative)
+    )
+  );
+}
+
+function containsSymlink(target) {
+  const absolute = path.resolve(target);
+  const components = path.parse(absolute).root
+    ? absolute.slice(path.parse(absolute).root.length)
+        .split(path.sep)
+        .filter(Boolean)
+    : absolute.split(path.sep).filter(Boolean);
+
+  let current = path.parse(absolute).root;
+
+  for (const component of components) {
+    current = path.join(current, component);
+
+    try {
+      const stat = fs.lstatSync(current);
+
+      if (stat.isSymbolicLink()) {
+        return true;
+      }
+    } catch (error) {
+      if (error.code === 'ENOENT') {
+        return false;
+      }
+
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function initializeRoot() {
+  if (containsSymlink(ROOT_LEXICAL)) {
+    throw new Error(
+      'Repository root or one of its components is a symbolic link.'
+    );
+  }
+
+  const rootStat = fs.lstatSync(ROOT_LEXICAL);
+
+  if (
+    rootStat.isSymbolicLink() ||
+    !rootStat.isDirectory()
+  ) {
+    throw new Error(
+      'Repository root must be a real directory.'
+    );
+  }
+
+  const realRoot = fs.realpathSync(ROOT_LEXICAL);
+
+  if (path.resolve(realRoot) !== path.resolve(ROOT_LEXICAL)) {
+    throw new Error(
+      'Repository root resolves to an unexpected location.'
+    );
+  }
+
+  return realRoot;
+}
+
+let ROOT;
+
+try {
+  ROOT = initializeRoot();
+} catch (error) {
+  console.error(`[FATAL] ${error.message}`);
+  process.exit(2);
+}
+
+// =============================================================================
+// 03 | LOGGING
+// =============================================================================
+
+function log(message = '') {
+  if (!jsonMode) {
+    process.stdout.write(`${message}\n`);
+  }
+}
+
+function logError(message = '') {
+  if (!jsonMode) {
+    process.stderr.write(`${message}\n`);
+  }
+}
+
+function relativePath(file) {
+  return path.relative(ROOT, file)
+    .split(path.sep)
+    .join('/') || '.';
+}
+
+function addWarning(file, message) {
+  const item = {
+    file: file ? relativePath(file) : null,
+    message: String(message),
+  };
+
+  warnings.push(item);
+
+  log(`[WARNING] ${item.file || ''} ${item.message}`);
+}
+
+function addFailure(file, category, message, details = null) {
+  const item = {
+    file: file ? relativePath(file) : null,
+    category,
+    message: String(message),
+    details,
+  };
+
+  failures.push(item);
+
+  logError(
+    `[FAIL] ${item.file || ''} ${item.message}`
+  );
+}
+
+function recordResult(file, status, category, details = {}) {
+  const item = {
+    file: relativePath(file),
+    status,
+    category,
+    ...details,
+  };
+
+  results.push(item);
+  counters.checked++;
+
+  if (status === 'PASS') {
+    counters.passed++;
+  } else if (status === 'FAIL') {
+    counters.failed++;
+  } else if (status === 'SKIP') {
+    counters.skipped++;
+  }
+
+  return item;
+}
+
+// =============================================================================
+// 04 | CLI
+// =============================================================================
 
 function printHelp() {
-  console.log(`
-MedOrbits JSON and JSON Schema Validator v${VERSION}
+  log(`
+MedOrbits JSON and JSON Schema Governance Validator
+Version: ${VERSION}
+Policy: ${POLICY}
 
-Usage:
+USAGE
   node tools/validate-json-schema.js [options] [paths...]
 
-Examples:
+EXAMPLES
   node tools/validate-json-schema.js
   node tools/validate-json-schema.js data
-  node tools/validate-json-schema.js data/schemas
-  node tools/validate-json-schema.js data/schemas/college.schema.json
+  node tools/validate-json-schema.js api/schemas
+  node tools/validate-json-schema.js api/schemas/college.schema.json
   node tools/validate-json-schema.js --strict
   node tools/validate-json-schema.js --max-files 5000
+  node tools/validate-json-schema.js --json
 
-Options:
-  --help, -h          Show this help.
-  --version           Show version.
-  --strict            Treat skipped schema checks as validation failures.
-  --max-files N       Maximum number of JSON files to inspect.
-  --                   End option parsing.
+OPTIONS
+  --help, -h          Display help.
+  --version           Display version.
+  --strict            Treat skipped schema checks as failures.
+  --max-files N       Maximum JSON files to inspect.
+  --json              Emit machine-readable JSON.
+  --no-progress       Suppress per-file progress.
+  --                 End option parsing.
 
-Schema filename patterns:
+SCHEMA FILENAME PATTERNS
   *.schema.json
   *.schema-*.json
 
-Supported schema drafts:
-  Draft 04       Requires ajv-draft-04
-  Draft 06       Ajv
-  Draft 07       Ajv
-  Draft 2019-09  Ajv 2019 module
-  Draft 2020-12  Ajv 2020 module
+SUPPORTED DRAFTS
+  Draft 04
+  Draft 06
+  Draft 07
+  Draft 2019-09
+  Draft 2020-12
 
-Validation:
-  Every discovered JSON file receives syntax validation.
-  Duplicate JSON object keys are rejected.
-  Schema-named files receive JSON Schema validation when
-  the matching Ajv implementation is installed.
-
-Safety:
+SECURITY
   Read-only. No dependency installation, network fetching,
-  application-code execution, or source modification.
+  application-code execution or source modification.
 `);
 }
 
@@ -150,67 +322,108 @@ function parseArguments(argv) {
   const options = {
     targets: [],
     maxFiles: DEFAULT_MAX_FILES,
-    strict: false
+    strict: false,
+    json: false,
+    progress: true,
+    help: false,
+    version: false,
   };
 
   let parseOptions = true;
+  const seen = new Set();
 
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index];
 
-    if (parseOptions && arg === "--") {
+    if (parseOptions && arg === '--') {
       parseOptions = false;
       continue;
     }
 
-    if (parseOptions && (arg === "--help" || arg === "-h")) {
-      printHelp();
-      process.exit(0);
-    }
+    if (parseOptions && arg.startsWith('--')) {
+      const [name, inlineValue] = arg.split(/=(.*)/s, 2);
 
-    if (parseOptions && arg === "--version") {
-      console.log(`MedOrbits JSON and JSON Schema Validator v${VERSION}`);
-      process.exit(0);
-    }
+      if (seen.has(name)) {
+        throw new Error(`Duplicate option: ${name}`);
+      }
 
-    if (parseOptions && arg === "--strict") {
-      options.strict = true;
+      seen.add(name);
+
+      switch (name) {
+        case '--help':
+          if (inlineValue !== undefined) {
+            throw new Error('--help does not accept a value.');
+          }
+          options.help = true;
+          break;
+
+        case '--version':
+          if (inlineValue !== undefined) {
+            throw new Error('--version does not accept a value.');
+          }
+          options.version = true;
+          break;
+
+        case '--strict':
+          if (inlineValue !== undefined) {
+            throw new Error('--strict does not accept a value.');
+          }
+          options.strict = true;
+          break;
+
+        case '--json':
+          if (inlineValue !== undefined) {
+            throw new Error('--json does not accept a value.');
+          }
+          options.json = true;
+          break;
+
+        case '--no-progress':
+          if (inlineValue !== undefined) {
+            throw new Error('--no-progress does not accept a value.');
+          }
+          options.progress = false;
+          break;
+
+        case '--max-files': {
+          const value = inlineValue ?? argv[++index];
+
+          if (
+            typeof value !== 'string' ||
+            !/^[1-9]\d*$/.test(value)
+          ) {
+            throw new Error(
+              '--max-files requires a positive integer.'
+            );
+          }
+
+          options.maxFiles = Number(value);
+
+          if (
+            !Number.isSafeInteger(options.maxFiles) ||
+            options.maxFiles > MAX_MAX_FILES
+          ) {
+            throw new Error(
+              `--max-files must not exceed ${MAX_MAX_FILES}.`
+            );
+          }
+
+          break;
+        }
+
+        default:
+          throw new Error(`Unknown option: ${name}`);
+      }
+
       continue;
     }
 
-    if (parseOptions && arg === "--max-files") {
-      const value = argv[++index];
-
-      if (!value || !/^[1-9]\d*$/.test(value)) {
-        throw new Error("--max-files requires a positive integer.");
+    if (parseOptions && arg.startsWith('-')) {
+      if (arg === '-h') {
+        options.help = true;
+        continue;
       }
 
-      options.maxFiles = Number(value);
-
-      if (!Number.isSafeInteger(options.maxFiles)) {
-        throw new Error("--max-files is outside the supported range.");
-      }
-
-      continue;
-    }
-
-    if (parseOptions && arg.startsWith("--max-files=")) {
-      const value = arg.slice("--max-files=".length);
-
-      if (!/^[1-9]\d*$/.test(value)) {
-        throw new Error("--max-files requires a positive integer.");
-      }
-
-      options.maxFiles = Number(value);
-
-      if (!Number.isSafeInteger(options.maxFiles)) {
-        throw new Error("--max-files is outside the supported range.");
-      }
-
-      continue;
-    }
-
-    if (parseOptions && arg.startsWith("-")) {
       throw new Error(`Unknown option: ${arg}`);
     }
 
@@ -220,99 +433,60 @@ function parseArguments(argv) {
   return options;
 }
 
-// -----------------------------------------------------------------------------
-// PATH SECURITY
-// -----------------------------------------------------------------------------
-
-function isInsideRoot(target) {
-  const relative = path.relative(ROOT, target);
-
-  return (
-    relative === "" ||
-    (
-      relative !== ".." &&
-      !relative.startsWith(`..${path.sep}`) &&
-      !path.isAbsolute(relative)
-    )
-  );
-}
+// =============================================================================
+// 05 | PATH SECURITY
+// =============================================================================
 
 function assertSafePath(target) {
   const absolute = path.resolve(ROOT, target);
 
   if (!isInsideRoot(absolute)) {
-    throw new Error(`Path outside repository rejected: ${target}`);
+    throw new Error(
+      `Path outside repository rejected: ${target}`
+    );
   }
 
-  const rootStat = fs.lstatSync(ROOT);
-
-  if (rootStat.isSymbolicLink() || !rootStat.isDirectory()) {
-    throw new Error("Repository root must be a real directory.");
-  }
-
-  const relative = path.relative(ROOT, absolute);
-  let current = ROOT;
-
-  for (const part of relative.split(path.sep).filter(Boolean)) {
-    current = path.join(current, part);
-
-    let currentStat;
-
-    try {
-      currentStat = fs.lstatSync(current);
-    } catch (error) {
-      if (error.code === "ENOENT") {
-        throw new Error(`Path does not exist: ${target}`);
-      }
-
-      throw error;
-    }
-
-    if (currentStat.isSymbolicLink()) {
-      throw new Error(`Symbolic-link path rejected: ${target}`);
-    }
+  if (containsSymlink(absolute)) {
+    throw new Error(
+      `Symbolic-link path rejected: ${target}`
+    );
   }
 
   return absolute;
-}
-
-function relativePath(file) {
-  return path.relative(ROOT, file).split(path.sep).join("/") || ".";
 }
 
 function isSchemaFile(file) {
   const filename = path.basename(file).toLowerCase();
 
   return (
-    filename.endsWith(".schema.json") ||
+    filename.endsWith('.schema.json') ||
     /\.schema-[^/]+\.json$/i.test(filename)
   );
 }
 
-// -----------------------------------------------------------------------------
-// SAFE FILE READING
-// -----------------------------------------------------------------------------
+// =============================================================================
+// 06 | SAFE FILE READING
+// =============================================================================
 
 function readRegularFile(file) {
   const safeFile = assertSafePath(file);
 
-  const noFollow = fs.constants.O_NOFOLLOW || 0;
-
   const descriptor = fs.openSync(
     safeFile,
-    fs.constants.O_RDONLY | noFollow
+    fs.constants.O_RDONLY |
+      (fs.constants.O_NOFOLLOW || 0)
   );
 
   try {
-    const fileStat = fs.fstatSync(descriptor);
+    const before = fs.fstatSync(descriptor);
 
-    if (!fileStat.isFile()) {
-      throw new Error("Expected a regular file.");
+    if (!before.isFile()) {
+      throw new Error('Expected a regular file.');
     }
 
-    if (fileStat.size > MAX_FILE_SIZE) {
+    if (before.size > MAX_FILE_SIZE) {
       throw new Error(
-        `File exceeds the ${MAX_FILE_SIZE / 1024 / 1024} MB size limit.`
+        `File exceeds ${MAX_FILE_SIZE / 1024 / 1024} MB limit.`
       );
     }
 
@@ -337,11 +511,26 @@ function readRegularFile(file) {
 
       if (total > MAX_FILE_SIZE) {
         throw new Error(
-          `File exceeds the ${MAX_FILE_SIZE / 1024 / 1024} MB size limit.`
+          `File exceeds ${MAX_FILE_SIZE / 1024 / 1024} MB limit.`
         );
       }
 
-      chunks.push(Buffer.from(buffer.subarray(0, bytesRead)));
+      chunks.push(
+        Buffer.from(buffer.subarray(0, bytesRead))
+      );
+    }
+
+    const after = fs.fstatSync(descriptor);
+
+    if (
+      before.dev !== after.dev ||
+      before.ino !== after.ino ||
+      before.size !== after.size ||
+      before.mtimeMs !== after.mtimeMs
+    ) {
+      throw new Error(
+        'File changed during validation.'
+      );
     }
 
     return Buffer.concat(chunks);
@@ -350,17 +539,9 @@ function readRegularFile(file) {
   }
 }
 
-// -----------------------------------------------------------------------------
-// DUPLICATE JSON KEY DETECTION
-// -----------------------------------------------------------------------------
-
-/**
- * JSON.parse does not report duplicate object keys.
- *
- * This scanner runs after JSON.parse has confirmed valid JSON.
- * It walks the valid JSON text and checks each object independently.
- * It does not evaluate or execute JSON content.
- */
+// =============================================================================
+// 07 | DUPLICATE JSON KEY DETECTION
+// =============================================================================
 
 function detectDuplicateKeys(source) {
   let position = 0;
@@ -369,7 +550,7 @@ function detectDuplicateKeys(source) {
   function skipWhitespace() {
     while (
       position < source.length &&
-      /\s/.test(source[position])
+      /[\u0009\u000a\u000d\u0020]/.test(source[position])
     ) {
       position++;
     }
@@ -379,7 +560,9 @@ function detectDuplicateKeys(source) {
     const start = position;
 
     if (source[position] !== '"') {
-      throw new Error("Internal JSON scanner error: expected string.");
+      throw new Error(
+        'Internal JSON scanner error: expected string.'
+      );
     }
 
     position++;
@@ -387,7 +570,7 @@ function detectDuplicateKeys(source) {
     while (position < source.length) {
       const character = source[position];
 
-      if (character === "\\") {
+      if (character === '\\') {
         position += 2;
         continue;
       }
@@ -403,17 +586,18 @@ function detectDuplicateKeys(source) {
       position++;
     }
 
-    throw new Error("Internal JSON scanner error: unterminated string.");
+    throw new Error(
+      'Internal JSON scanner error: unterminated string.'
+    );
   }
 
   function parseObject() {
     position++;
-
     skipWhitespace();
 
     const keys = new Set();
 
-    if (source[position] === "}") {
+    if (source[position] === '}') {
       position++;
       return;
     }
@@ -431,51 +615,68 @@ function detectDuplicateKeys(source) {
 
       skipWhitespace();
 
-      position++; // Colon
+      if (source[position] !== ':') {
+        throw new Error(
+          'Internal JSON scanner error: expected colon.'
+        );
+      }
 
+      position++;
       skipWhitespace();
 
       parseValue();
-
       skipWhitespace();
 
-      if (source[position] === "}") {
+      if (source[position] === '}') {
         position++;
         return;
       }
 
-      position++; // Comma
+      if (source[position] !== ',') {
+        throw new Error(
+          'Internal JSON scanner error: expected comma.'
+        );
+      }
+
+      position++;
     }
 
-    throw new Error("Internal JSON scanner error in object.");
+    throw new Error(
+      'Internal JSON scanner error in object.'
+    );
   }
 
   function parseArray() {
     position++;
-
     skipWhitespace();
 
-    if (source[position] === "]") {
+    if (source[position] === ']') {
       position++;
       return;
     }
 
     while (position < source.length) {
-      skipWhitespace();
-
       parseValue();
-
       skipWhitespace();
 
-      if (source[position] === "]") {
+      if (source[position] === ']') {
         position++;
         return;
       }
 
-      position++; // Comma
+      if (source[position] !== ',') {
+        throw new Error(
+          'Internal JSON scanner error: expected array comma.'
+        );
+      }
+
+      position++;
+      skipWhitespace();
     }
 
-    throw new Error("Internal JSON scanner error in array.");
+    throw new Error(
+      'Internal JSON scanner error in array.'
+    );
   }
 
   function parseValue() {
@@ -483,12 +684,12 @@ function detectDuplicateKeys(source) {
 
     const character = source[position];
 
-    if (character === "{") {
+    if (character === '{') {
       parseObject();
       return;
     }
 
-    if (character === "[") {
+    if (character === '[') {
       parseArray();
       return;
     }
@@ -498,24 +699,30 @@ function detectDuplicateKeys(source) {
       return;
     }
 
-    // JSON.parse already validated the document.
-    // Primitive values contain no nested objects.
+    // JSON.parse has already validated primitive syntax.
     while (
       position < source.length &&
-      !/[\s,\]}]/.test(source[position])
+      !/[\u0009\u000a\u000d\u0020,\]}]/.test(source[position])
     ) {
       position++;
     }
   }
 
   parseValue();
+  skipWhitespace();
+
+  if (position !== source.length) {
+    throw new Error(
+      'Internal JSON scanner did not consume the complete document.'
+    );
+  }
 
   return [...new Set(duplicates)];
 }
 
-// -----------------------------------------------------------------------------
-// JSON PARSING
-// -----------------------------------------------------------------------------
+// =============================================================================
+// 08 | JSON PARSING
+// =============================================================================
 
 function parseJson(file) {
   const raw = readRegularFile(file);
@@ -527,7 +734,7 @@ function parseJson(file) {
     raw[2] === 0xbf
   ) {
     throw new Error(
-      "UTF-8 BOM detected. Save JSON without a BOM."
+      'UTF-8 BOM detected. Save JSON without a BOM.'
     );
   }
 
@@ -536,11 +743,11 @@ function parseJson(file) {
   try {
     source = UTF8_DECODER.decode(raw);
   } catch {
-    throw new Error("File is not valid UTF-8.");
+    throw new Error('File is not valid UTF-8.');
   }
 
   if (!source.trim()) {
-    throw new Error("JSON file is empty.");
+    throw new Error('JSON file is empty.');
   }
 
   let data;
@@ -559,19 +766,19 @@ function parseJson(file) {
     throw new Error(
       `Duplicate JSON object key(s): ${duplicates
         .map(key => JSON.stringify(key))
-        .join(", ")}`
+        .join(', ')}`
     );
   }
 
   return {
     data,
-    source
+    source,
   };
 }
 
-// -----------------------------------------------------------------------------
-// FILE DISCOVERY
-// -----------------------------------------------------------------------------
+// =============================================================================
+// 09 | FILE DISCOVERY
+// =============================================================================
 
 function collectFiles(directory, maxFiles, results = []) {
   const safeDirectory = assertSafePath(directory);
@@ -584,7 +791,7 @@ function collectFiles(directory, maxFiles, results = []) {
   }
 
   const entries = fs.readdirSync(safeDirectory, {
-    withFileTypes: true
+    withFileTypes: true,
   });
 
   entries.sort((a, b) => a.name.localeCompare(b.name));
@@ -593,8 +800,9 @@ function collectFiles(directory, maxFiles, results = []) {
     const fullPath = path.join(safeDirectory, entry.name);
 
     if (entry.isSymbolicLink()) {
-      warnings.push(
-        `${relativePath(fullPath)}: symbolic link skipped`
+      addWarning(
+        fullPath,
+        'Symbolic link skipped.'
       );
       continue;
     }
@@ -604,9 +812,11 @@ function collectFiles(directory, maxFiles, results = []) {
         continue;
       }
 
-      if (
-        collectFiles(fullPath, maxFiles, results)
-      ) {
+      if (results.length >= maxFiles) {
+        return true;
+      }
+
+      if (collectFiles(fullPath, maxFiles, results)) {
         return true;
       }
 
@@ -615,7 +825,7 @@ function collectFiles(directory, maxFiles, results = []) {
 
     if (
       entry.isFile() &&
-      path.extname(entry.name).toLowerCase() === ".json"
+      path.extname(entry.name).toLowerCase() === '.json'
     ) {
       if (results.length >= maxFiles) {
         return true;
@@ -633,26 +843,32 @@ function resolveTargets(targets, maxFiles) {
   let truncated = false;
 
   if (targets.length === 0) {
-    truncated = collectFiles(ROOT, maxFiles, [...files]);
     const collected = [];
-    collectFiles(ROOT, maxFiles, collected);
+
+    truncated = collectFiles(
+      ROOT,
+      maxFiles,
+      collected
+    );
 
     return {
       files: collected,
-      truncated
+      truncated,
     };
   }
 
   for (const target of targets) {
     const absolute = assertSafePath(target);
-    const fileStat = fs.lstatSync(absolute);
+    const information = fs.lstatSync(absolute);
 
-    if (fileStat.isSymbolicLink()) {
-      throw new Error(`Symbolic links are not permitted: ${target}`);
+    if (information.isSymbolicLink()) {
+      throw new Error(
+        `Symbolic links are not permitted: ${target}`
+      );
     }
 
-    if (fileStat.isFile()) {
-      if (path.extname(absolute).toLowerCase() !== ".json") {
+    if (information.isFile()) {
+      if (path.extname(absolute).toLowerCase() !== '.json') {
         throw new Error(`Not a JSON file: ${target}`);
       }
 
@@ -660,8 +876,9 @@ function resolveTargets(targets, maxFiles) {
       continue;
     }
 
-    if (fileStat.isDirectory()) {
+    if (information.isDirectory()) {
       const collected = [];
+
       const wasTruncated = collectFiles(
         absolute,
         maxFiles - files.size,
@@ -680,30 +897,32 @@ function resolveTargets(targets, maxFiles) {
       continue;
     }
 
-    throw new Error(`Unsupported path type: ${target}`);
+    throw new Error(
+      `Unsupported path type: ${target}`
+    );
   }
 
   return {
     files: [...files].sort(),
-    truncated
+    truncated,
   };
 }
 
-// -----------------------------------------------------------------------------
-// AJV LOADING
-// -----------------------------------------------------------------------------
+// =============================================================================
+// 10 | OPTIONAL AJV MODULE LOADING
+// =============================================================================
 
 async function importOptionalConstructor(modulePath, exportNames = []) {
   try {
     const imported = await import(modulePath);
 
     for (const name of exportNames) {
-      if (typeof imported[name] === "function") {
+      if (typeof imported[name] === 'function') {
         return imported[name];
       }
     }
 
-    if (typeof imported.default === "function") {
+    if (typeof imported.default === 'function') {
       return imported.default;
     }
 
@@ -712,8 +931,8 @@ async function importOptionalConstructor(modulePath, exportNames = []) {
     );
   } catch (error) {
     if (
-      error.code === "ERR_MODULE_NOT_FOUND" ||
-      error.code === "MODULE_NOT_FOUND"
+      error.code === 'ERR_MODULE_NOT_FOUND' ||
+      error.code === 'MODULE_NOT_FOUND'
     ) {
       return null;
     }
@@ -727,81 +946,81 @@ async function loadAjvModules() {
     standard,
     draft2019,
     draft2020,
-    draft04
+    draft04,
   ] = await Promise.all([
-    importOptionalConstructor("ajv", ["Ajv"]),
-    importOptionalConstructor("ajv/dist/2019.js", ["Ajv2019"]),
-    importOptionalConstructor("ajv/dist/2020.js", ["Ajv2020"]),
-    importOptionalConstructor("ajv-draft-04", ["Ajv"])
+    importOptionalConstructor('ajv', ['Ajv']),
+    importOptionalConstructor('ajv/dist/2019.js', ['Ajv2019']),
+    importOptionalConstructor('ajv/dist/2020.js', ['Ajv2020']),
+    importOptionalConstructor('ajv-draft-04', ['Ajv']),
   ]);
 
   return {
     standard,
     draft2019,
     draft2020,
-    draft04
+    draft04,
   };
 }
 
-// -----------------------------------------------------------------------------
-// SCHEMA DRAFT DETECTION
-// -----------------------------------------------------------------------------
+// =============================================================================
+// 11 | SCHEMA DRAFT DETECTION
+// =============================================================================
 
 function getSchemaDraft(schema) {
-  if (typeof schema === "boolean") {
-    return "default";
+  if (typeof schema === 'boolean') {
+    return 'default';
   }
 
   const declared = schema?.$schema;
 
-  if (typeof declared !== "string") {
-    return "default";
+  if (typeof declared !== 'string') {
+    return 'default';
   }
 
-  if (declared.includes("2020-12")) {
-    return "2020";
+  if (declared.includes('2020-12')) {
+    return '2020';
   }
 
-  if (declared.includes("2019-09")) {
-    return "2019";
+  if (declared.includes('2019-09')) {
+    return '2019';
   }
 
-  if (declared.includes("draft-04")) {
-    return "04";
+  if (declared.includes('draft-04')) {
+    return '04';
   }
 
-  if (declared.includes("draft-06")) {
-    return "default";
+  if (declared.includes('draft-06')) {
+    return 'default';
   }
 
-  if (declared.includes("draft-07")) {
-    return "default";
+  if (declared.includes('draft-07')) {
+    return 'default';
   }
 
-  return "unsupported";
+  return 'unsupported';
 }
 
 function createValidator(Constructor) {
   return new Constructor({
     allErrors: true,
     strict: false,
-    validateSchema: true
+    validateSchema: true,
   });
 }
 
 function formatAjvErrors(errors = []) {
   return errors.map(error => {
-    const location = error.instancePath || "/";
-    const keyword = error.keyword || "schema";
-    const message = error.message || "Validation error";
+    const location = error.instancePath || '/';
+    const keyword = error.keyword || 'schema';
+    const message = error.message || 'Validation error';
 
     return `${location}: ${message} [${keyword}]`;
   });
 }
 
-// -----------------------------------------------------------------------------
-// JSON SCHEMA VALIDATION
-// -----------------------------------------------------------------------------
+// =============================================================================
+// 12 | SCHEMA VALIDATION
+// =============================================================================
 
 function validateSchema(schema, ajvModules) {
   if (
@@ -809,52 +1028,44 @@ function validateSchema(schema, ajvModules) {
     schema !== false &&
     (
       schema === null ||
-      typeof schema !== "object" ||
+      typeof schema !== 'object' ||
       Array.isArray(schema)
     )
   ) {
     return {
-      status: "FAIL",
+      status: 'FAIL',
       message: [
-        "A JSON Schema document must be an object or boolean."
-      ]
+        'A JSON Schema document must be an object or boolean.',
+      ],
     };
   }
 
   const draft = getSchemaDraft(schema);
 
-  if (draft === "unsupported") {
+  if (draft === 'unsupported') {
     return {
-      status: "FAIL",
+      status: 'FAIL',
       message: [
-        `Unsupported or unrecognized $schema URI: ${schema.$schema}`
-      ]
+        `Unsupported or unrecognized $schema URI: ${schema.$schema}`,
+      ],
     };
   }
 
-  let Constructor;
+  const constructors = {
+    '04': ajvModules.draft04,
+    '2019': ajvModules.draft2019,
+    '2020': ajvModules.draft2020,
+    default: ajvModules.standard,
+  };
 
-  switch (draft) {
-    case "04":
-      Constructor = ajvModules.draft04;
-      break;
-
-    case "2019":
-      Constructor = ajvModules.draft2019;
-      break;
-
-    case "2020":
-      Constructor = ajvModules.draft2020;
-      break;
-
-    default:
-      Constructor = ajvModules.standard;
-  }
+  const Constructor = constructors[draft];
 
   if (!Constructor) {
     return {
-      status: "SKIP",
-      message: `Required Ajv implementation for Draft ${draft} is unavailable.`
+      status: 'SKIP',
+      message: [
+        `Required Ajv implementation for Draft ${draft} is unavailable.`,
+      ],
     };
   }
 
@@ -865,191 +1076,291 @@ function validateSchema(schema, ajvModules) {
 
     if (!validMetaSchema) {
       return {
-        status: "FAIL",
-        message: formatAjvErrors(validator.errors)
+        status: 'FAIL',
+        message: formatAjvErrors(validator.errors),
       };
     }
 
-    // Compile locally. No loadSchema function is supplied.
-    // Remote references are never fetched by this validator.
+    // No loadSchema callback is configured.
+    // This prevents remote reference retrieval.
     validator.compile(schema);
 
     const draftLabel = {
-      "04": "Draft 04",
-      "2019": "Draft 2019-09",
-      "2020": "Draft 2020-12",
-      default: "Draft 06/07 or default"
+      '04': 'Draft 04',
+      '2019': 'Draft 2019-09',
+      '2020': 'Draft 2020-12',
+      default: 'Draft 06/07 or default',
     }[draft];
 
     return {
-      status: "PASS",
-      message: `Valid JSON Schema (${draftLabel}).`
+      status: 'PASS',
+      draft,
+      message: `Valid JSON Schema (${draftLabel}).`,
     };
   } catch (error) {
     return {
-      status: "FAIL",
+      status: 'FAIL',
+      draft,
       message: [
-        error.message || "Unknown JSON Schema compilation error."
-      ]
+        error.message || 'Unknown JSON Schema compilation error.',
+      ],
     };
   }
 }
 
-// -----------------------------------------------------------------------------
-// RESULT RECORDING
-// -----------------------------------------------------------------------------
+// =============================================================================
+// 13 | FILE VALIDATION
+// =============================================================================
 
-function recordFailure(file, message) {
-  counters.checked++;
-  counters.failed++;
+function validateFile(file, ajvModules) {
+  const relative = relativePath(file);
 
-  const description = `${relativePath(file)}: ${message}`;
+  let parsed;
 
-  failures.push(description);
-  console.error(`[FAIL] ${description}`);
-}
+  try {
+    parsed = parseJson(file);
+    counters.syntaxPassed++;
+  } catch (error) {
+    addFailure(
+      file,
+      'json-syntax',
+      error.message
+    );
 
-function recordPass(file, message) {
-  counters.checked++;
-  counters.passed++;
+    recordResult(
+      file,
+      'FAIL',
+      'json-syntax',
+      {
+        message: error.message,
+      }
+    );
 
-  console.log(
-    `[PASS] ${relativePath(file)} -- ${message}`
+    return;
+  }
+
+  if (!isSchemaFile(file)) {
+    recordResult(
+      file,
+      'PASS',
+      'json-syntax',
+      {
+        message: 'Valid JSON syntax and no duplicate object keys.',
+      }
+    );
+
+    log(
+      `[PASS] ${relative} -- valid JSON syntax`
+    );
+
+    return;
+  }
+
+  const schemaResult = validateSchema(
+    parsed.data,
+    ajvModules
+  );
+
+  if (schemaResult.status === 'PASS') {
+    counters.schemaPassed++;
+
+    if (schemaResult.draft) {
+      counters.drafts[schemaResult.draft] =
+        (counters.drafts[schemaResult.draft] || 0) + 1;
+    }
+
+    recordResult(
+      file,
+      'PASS',
+      'json-schema',
+      {
+        draft: schemaResult.draft,
+        message: schemaResult.message,
+      }
+    );
+
+    log(
+      `[PASS] ${relative} -- ${schemaResult.message}`
+    );
+
+    return;
+  }
+
+  if (schemaResult.status === 'SKIP') {
+    if (strictMode) {
+      addFailure(
+        file,
+        'schema-unavailable',
+        schemaResult.message.join(' ')
+      );
+
+      recordResult(
+        file,
+        'FAIL',
+        'schema-unavailable',
+        {
+          message: schemaResult.message,
+        }
+      );
+    } else {
+      addWarning(
+        file,
+        schemaResult.message.join(' ')
+      );
+
+      recordResult(
+        file,
+        'SKIP',
+        'schema-unavailable',
+        {
+          message: schemaResult.message,
+        }
+      );
+    }
+
+    return;
+  }
+
+  counters.schemaFailed++;
+
+  addFailure(
+    file,
+    'json-schema',
+    'Schema validation failed.',
+    schemaResult.message
+  );
+
+  recordResult(
+    file,
+    'FAIL',
+    'json-schema',
+    {
+      draft: schemaResult.draft || null,
+      errors: schemaResult.message,
+    }
   );
 }
 
-function recordSkip(file, message) {
-  counters.checked++;
-  counters.skipped++;
+// =============================================================================
+// 14 | REPORTING
+// =============================================================================
 
-  const description = `${relativePath(file)}: ${message}`;
+function buildReport(truncated) {
+  const failed =
+    counters.failed > 0 ||
+    (strictMode && counters.skipped > 0) ||
+    (strictMode && warnings.length > 0) ||
+    truncated;
 
-  warnings.push(description);
-  console.warn(`[SKIP] ${description}`);
+  return {
+    tool: 'MedOrbits JSON Schema Governance Validator',
+    version: VERSION,
+    policy: POLICY,
+    timestamp: new Date().toISOString(),
+    repository: ROOT,
+    mode: strictMode ? 'strict' : 'standard',
+    status: failed ? 'failed' : 'passed',
+    summary: {
+      discovered: counters.discovered,
+      checked: counters.checked,
+      passed: counters.passed,
+      failed: counters.failed,
+      skipped: counters.skipped,
+      syntaxPassed: counters.syntaxPassed,
+      schemaPassed: counters.schemaPassed,
+      schemaFailed: counters.schemaFailed,
+      duplicateKeys: counters.duplicateKeys,
+      truncated,
+    },
+    drafts: counters.drafts,
+    results,
+    failures,
+    warnings,
+    exitCode: failed
+      ? (truncated ? EXIT.EXECUTION_ERROR : EXIT.VALIDATION_FAILED)
+      : EXIT.SUCCESS,
+  };
 }
 
-// -----------------------------------------------------------------------------
-// VALIDATION ENGINE
-// -----------------------------------------------------------------------------
-
-async function validateFiles(files, ajvModules) {
-  const schemaFiles = files.filter(isSchemaFile);
-
-  console.log("============================================================");
-  console.log("MedOrbits JSON and JSON Schema Validation");
-  console.log("============================================================");
-  console.log(`Repository: ${ROOT}`);
-  console.log(`Version:    ${VERSION}`);
-  console.log(`Files:      ${files.length}`);
-  console.log(`Schemas:    ${schemaFiles.length}`);
-  console.log(`Ajv:        ${ajvModules.standard ? "available" : "not installed"}`);
-  console.log("============================================================");
-
-  if (schemaFiles.length > 0 && !ajvModules.standard) {
-    console.warn(
-      "[WARNING] Ajv is not installed. Schema semantic validation is unavailable."
+function printSummary(report) {
+  if (jsonMode) {
+    process.stdout.write(
+      `${JSON.stringify(report, null, 2)}\n`
     );
+    return;
   }
 
-  for (const file of files) {
-    let parsed;
+  const summary = report.summary;
 
-    try {
-      parsed = parseJson(file);
-      counters.syntaxPassed++;
-    } catch (error) {
-      recordFailure(file, error.message);
-      continue;
-    }
+  log('');
+  log('='.repeat(64));
+  log('MEDORBITS JSON SCHEMA VALIDATION SUMMARY');
+  log('='.repeat(64));
 
-    if (!isSchemaFile(file)) {
-      recordPass(
-        file,
-        "Valid JSON syntax and no duplicate object keys."
-      );
-      continue;
-    }
+  log(`Version:             ${report.version}`);
+  log(`Policy:              ${report.policy}`);
+  log(`Repository:          ${report.repository}`);
+  log(`Mode:                ${report.mode}`);
+  log(`Files discovered:    ${summary.discovered}`);
+  log(`Files checked:       ${summary.checked}`);
+  log(`Passed:              ${summary.passed}`);
+  log(`Failed:              ${summary.failed}`);
+  log(`Skipped:             ${summary.skipped}`);
+  log(`JSON syntax passed:  ${summary.syntaxPassed}`);
+  log(`Schema passed:       ${summary.schemaPassed}`);
+  log(`Schema failed:       ${summary.schemaFailed}`);
+  log(`Duplicate keys:      ${summary.duplicateKeys}`);
+  log(`Scan truncated:      ${summary.truncated ? 'YES' : 'NO'}`);
 
-    const result = validateSchema(
-      parsed.data,
-      ajvModules
-    );
+  log('-'.repeat(64));
 
-    if (result.status === "FAIL") {
-      recordFailure(
-        file,
-        `JSON Schema validation:\n${result.message.join("\n")}`
-      );
-      continue;
-    }
-
-    if (result.status === "SKIP") {
-      recordSkip(file, result.message);
-      continue;
-    }
-
-    counters.schemaPassed++;
-
-    recordPass(file, result.message);
+  for (const warning of report.warnings) {
+    log(`[WARNING] ${warning.file || ''} ${warning.message}`);
   }
+
+  for (const failure of report.failures) {
+    logError(`[ERROR] ${failure.file || ''} ${failure.message}`);
+
+    if (failure.details) {
+      for (const detail of failure.details) {
+        logError(`  ${detail}`);
+      }
+    }
+  }
+
+  log('='.repeat(64));
+  log(`[RESULT] ${report.status.toUpperCase()}`);
 }
 
-// -----------------------------------------------------------------------------
-// FINAL REPORT
-// -----------------------------------------------------------------------------
-
-function printSummary(truncated) {
-  console.log("\n============================================================");
-  console.log("MedOrbits JSON Validation Summary");
-  console.log("============================================================");
-
-  console.log(`Files discovered:     ${counters.discovered}`);
-  console.log(`Files checked:        ${counters.checked}`);
-  console.log(`Passed:               ${counters.passed}`);
-  console.log(`Failed:               ${counters.failed}`);
-  console.log(`Skipped:              ${counters.skipped}`);
-  console.log(`JSON syntax passed:   ${counters.syntaxPassed}`);
-  console.log(`Schema checks passed: ${counters.schemaPassed}`);
-  console.log(`Duplicate keys:       ${counters.duplicateKeys}`);
-  console.log(`Scan truncated:       ${truncated ? "YES" : "NO"}`);
-  console.log(`Strict mode:          ${strictMode ? "ON" : "OFF"}`);
-
-  console.log("============================================================");
-
-  if (warnings.length > 0) {
-    console.log("\nWarnings:");
-
-    for (const warning of warnings) {
-      console.log(`[WARNING] ${warning}`);
-    }
-  }
-
-  if (failures.length > 0) {
-    console.log("\nFailures:");
-
-    for (const failure of failures) {
-      console.log(`[ERROR] ${failure}`);
-    }
-  }
-
-  console.log("============================================================");
-}
-
-// -----------------------------------------------------------------------------
-// MAIN
-// -----------------------------------------------------------------------------
+// =============================================================================
+// 15 | MAIN
+// =============================================================================
 
 async function main() {
   let options;
 
   try {
-    options = parseArguments(process.argv.slice(2));
+    options = parseArguments(
+      process.argv.slice(2)
+    );
+
     strictMode = options.strict;
+    jsonMode = options.json;
+
+    if (options.help) {
+      printHelp();
+      return EXIT.SUCCESS;
+    }
+
+    if (
+      process.argv.includes('--version')
+    ) {
+      log(`MedOrbits JSON Schema Governance Validator v${VERSION}`);
+      return EXIT.SUCCESS;
+    }
   } catch (error) {
-    console.error(`[ERROR] ${error.message}`);
-    printHelp();
-    process.exitCode = 2;
-    return;
+    logError(`[ERROR] ${error.message}`);
+    return EXIT.EXECUTION_ERROR;
   }
 
   let discovery;
@@ -1060,17 +1371,25 @@ async function main() {
       options.maxFiles
     );
   } catch (error) {
-    console.error(`[ERROR] ${error.message}`);
-    process.exitCode = 2;
-    return;
+    logError(`[ERROR] ${error.message}`);
+    return EXIT.EXECUTION_ERROR;
   }
 
   const files = discovery.files;
+
   counters.discovered = files.length;
 
   if (files.length === 0) {
-    console.log("[INFO] No JSON files found.");
-    return;
+    if (jsonMode) {
+      const report = buildReport(discovery.truncated);
+      printSummary(report);
+      return report.exitCode;
+    }
+
+    log('[INFO] No JSON files found.');
+    return discovery.truncated
+      ? EXIT.EXECUTION_ERROR
+      : EXIT.SUCCESS;
   }
 
   let ajvModules;
@@ -1078,51 +1397,56 @@ async function main() {
   try {
     ajvModules = await loadAjvModules();
   } catch (error) {
-    console.error(
+    logError(
       `[ERROR] Cannot initialize Ajv modules: ${error.message}`
     );
-    process.exitCode = 2;
-    return;
+    return EXIT.EXECUTION_ERROR;
   }
 
-  await validateFiles(files, ajvModules);
+  log('='.repeat(64));
+  log('MEDORBITS JSON SCHEMA GOVERNANCE VALIDATOR');
+  log('='.repeat(64));
+  log(`Version: ${VERSION}`);
+  log(`Policy: ${POLICY}`);
+  log(`Repository: ${ROOT}`);
+  log(`Files: ${files.length}`);
+  log(`Strict mode: ${strictMode ? 'ON' : 'OFF'}`);
+  log('='.repeat(64));
 
-  if (discovery.truncated) {
-    warnings.push(
-      `Maximum file limit reached (${options.maxFiles}). The scan is incomplete.`
+  for (const file of files) {
+    if (options.progress && !jsonMode) {
+      log(`[CHECK] ${relativePath(file)}`);
+    }
+
+    validateFile(
+      file,
+      ajvModules
     );
   }
 
-  printSummary(discovery.truncated);
+  const report = buildReport(discovery.truncated);
 
-  if (counters.failed > 0) {
-    console.error("\n[RESULT] VALIDATION FAILED");
-    process.exitCode = 1;
-    return;
-  }
+  printSummary(report);
 
-  if (
-    discovery.truncated ||
-    counters.skipped > 0 ||
-    (strictMode && warnings.length > 0)
-  ) {
-    console.warn(
-      "\n[RESULT] PARTIAL VALIDATION. Review skipped checks and warnings."
-    );
-    process.exitCode = 2;
-    return;
-  }
-
-  console.log(
-    "\n[RESULT] All applicable JSON and JSON Schema checks passed."
-  );
-
-  console.log(
-    "[INFO] This tool checks JSON syntax and schema definitions. It does not validate application data against every schema."
-  );
+  return report.exitCode;
 }
 
-main().catch(error => {
-  console.error(`[FATAL] ${error.stack || error.message}`);
-  process.exitCode = 2;
-});
+// =============================================================================
+// 16 | ENTRY POINT
+// =============================================================================
+
+main()
+  .then(exitCode => {
+    process.exitCode = exitCode;
+  })
+  .catch(error => {
+    logError(
+      `[FATAL] ${error.stack || error.message || String(error)}`
+    );
+
+    process.exitCode = EXIT.EXECUTION_ERROR;
+  });
+
+// =============================================================================
+// END OF MEDORBITS JSON SCHEMA GOVERNANCE VALIDATOR
+// =============================================================================
