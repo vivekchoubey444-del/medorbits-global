@@ -1,0 +1,13 @@
+{
+  "name": "medorbits-python",
+  "version": "3.2.2",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "MedOrbits Global - Medical Education, Admissions, Student Services, Career Guidance and Recruitment Platform",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "packageManager": "npm@10.9.0",
+  "type": "module"
+}
