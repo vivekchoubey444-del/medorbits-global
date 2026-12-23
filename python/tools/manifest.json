@@ -1,0 +1,11 @@
+{
+  "package": {
+    "name": "medorbits-python-tools",
+    "version": "1.0.0",
+    "private": true
+  },
+  "manifestVersion": "1.0.0",
+  "name": "medorbits-python-tools",
+  "version": "1.0.0",
+  "private": true
+}
